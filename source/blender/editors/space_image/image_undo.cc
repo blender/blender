@@ -1125,6 +1125,10 @@ void ED_image_undo_restore(UndoStep *us)
 static ImageUndoStep *image_undo_push_begin(const char *name, PaintMode paint_mode)
 {
   UndoStack *ustack = ED_undo_stack_get();
+  /* No undo stack, for example in background mode. */
+  if (ustack == nullptr) {
+    return nullptr;
+  }
   bContext *C = nullptr; /* special case, we never read from this. */
   UndoStep *us_p = BKE_undosys_step_push_init_with_type(ustack, C, name, BKE_UNDOSYS_TYPE_IMAGE);
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
@@ -1144,6 +1148,9 @@ void ED_image_undo_push_begin_with_image(const char *name,
                                          ImageUser *iuser)
 {
   ImageUndoStep *us = image_undo_push_begin(name, PaintMode::Texture2D);
+  if (us == nullptr) {
+    return;
+  }
 
   ED_image_undo_push(image, ibuf, iuser, us);
 }
@@ -1153,6 +1160,9 @@ void ED_image_undo_push_begin_with_image_all_udims(const char *name,
                                                    ImageUser *iuser)
 {
   ImageUndoStep *us = image_undo_push_begin(name, PaintMode::Texture2D);
+  if (us == nullptr) {
+    return;
+  }
 
   for (ImageTile &current_tile : image->tiles) {
     iuser->tile = current_tile.tile_number;
@@ -1196,6 +1206,10 @@ void ED_image_undo_push(Image *image, ImBuf *ibuf, ImageUser *iuser, ImageUndoSt
 void ED_image_undo_push_end()
 {
   UndoStack *ustack = ED_undo_stack_get();
+  if (ustack == nullptr) {
+    /* No undo stack in background mode. */
+    return;
+  }
   BKE_undosys_step_push(ustack, nullptr, nullptr, UndoEncodeHints::None);
   BKE_undosys_stack_limit_steps_and_memory_defaults(ustack);
   WM_file_tag_modified();
