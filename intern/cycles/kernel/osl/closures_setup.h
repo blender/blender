@@ -345,7 +345,9 @@ ccl_device void osl_closure_dielectric_bsdf_setup(KernelGlobals kg,
   bsdf->T = closure->T;
 
   const bool beckmann = closure->distribution == make_string("beckmann", 14712237670914973463ull);
-  const bool multiggx = closure->distribution == make_string("multi_ggx", 16842698693386468366ull);
+  const bool multiggx = (closure->distribution ==
+                         make_string("multi_ggx", 16842698693386468366ull)) ||
+                        (closure->distribution == make_string("ggx", 11253504724482777663ull));
 
   fresnel->thin_film = {closure->thinfilm_thickness, closure->thinfilm_ior, 1.0f};
   fresnel->tint = {rgb_to_spectrum(closure->reflection_tint),
@@ -405,7 +407,9 @@ ccl_device void osl_closure_conductor_bsdf_setup(KernelGlobals kg,
   /* GGX (either single- or multi-scattering) */
   else {
     sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
-    preserve_energy = (closure->distribution == make_string("multi_ggx", 16842698693386468366ull));
+    preserve_energy = ((closure->distribution ==
+                        make_string("multi_ggx", 16842698693386468366ull)) ||
+                       (closure->distribution == make_string("ggx", 11253504724482777663ull)));
   }
 
   fresnel->thin_film.thickness = closure->thinfilm_thickness;
@@ -497,7 +501,9 @@ ccl_device void osl_closure_generalized_schlick_bsdf_setup(
       sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
     }
 
-    preserve_energy = (closure->distribution == make_string("multi_ggx", 16842698693386468366ull));
+    preserve_energy = ((closure->distribution ==
+                        make_string("multi_ggx", 16842698693386468366ull)) ||
+                       (closure->distribution == make_string("ggx", 11253504724482777663ull)));
   }
 
   const bool reflective_caustics = (kernel_data.integrator.caustics_reflective ||
@@ -666,7 +672,9 @@ ccl_device void osl_closure_microfacet_setup(KernelGlobals kg,
       sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
     }
 
-    if (closure->distribution == make_string("multi_ggx", 16842698693386468366ull)) {
+    if ((closure->distribution == make_string("multi_ggx", 16842698693386468366ull)) ||
+        (closure->distribution == make_string("ggx", 11253504724482777663ull)))
+    {
       /* Since there's no dedicated color input, the weight is the best we got. */
       bsdf_microfacet_setup_fresnel_constant(kg, bsdf, sd->wi, rgb_to_spectrum(weight));
     }
@@ -724,7 +732,9 @@ ccl_device void osl_closure_microfacet_f82_tint_setup(
   /* GGX (either single- or multi-scattering) */
   else {
     sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
-    preserve_energy = (closure->distribution == make_string("multi_ggx", 16842698693386468366ull));
+    preserve_energy = ((closure->distribution ==
+                        make_string("multi_ggx", 16842698693386468366ull)) ||
+                       (closure->distribution == make_string("ggx", 11253504724482777663ull)));
   }
 
   fresnel->f0 = rgb_to_spectrum(closure->f0);

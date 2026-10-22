@@ -9,7 +9,7 @@
 /* A small cutoff number. Same as in `kernel/constants.h`. */
 #define EPS 1e-5
 
-shader node_principled_bsdf(string distribution = "multi_ggx",
+shader node_principled_bsdf(string distribution = "ggx",
                             string subsurface_method = "random_walk",
                             color BaseColor = color(0.8, 0.8, 0.8),
                             float SubsurfaceWeight = 0.0,
