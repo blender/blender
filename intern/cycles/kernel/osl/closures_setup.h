@@ -15,6 +15,7 @@
 
 #include "kernel/geom/object.h"
 
+#include "kernel/osl/strings.h"
 #include "kernel/osl/types.h"
 
 CCL_NAMESPACE_BEGIN
@@ -344,10 +345,9 @@ ccl_device void osl_closure_dielectric_bsdf_setup(KernelGlobals kg,
   bsdf->ior = bsdf_glass_ior(sd, bsdf->ior, closure->inv_abbe);
   bsdf->T = closure->T;
 
-  const bool beckmann = closure->distribution == make_string("beckmann", 14712237670914973463ull);
-  const bool multiggx = (closure->distribution ==
-                         make_string("multi_ggx", 16842698693386468366ull)) ||
-                        (closure->distribution == make_string("ggx", 11253504724482777663ull));
+  const bool beckmann = closure->distribution == DeviceStrings::u_beckmann;
+  const bool multiggx = (closure->distribution == DeviceStrings::u_multi_ggx) ||
+                        (closure->distribution == DeviceStrings::u_ggx);
 
   fresnel->thin_film = {closure->thinfilm_thickness, closure->thinfilm_ior, 1.0f};
   fresnel->tint = {rgb_to_spectrum(closure->reflection_tint),
@@ -401,15 +401,14 @@ ccl_device void osl_closure_conductor_bsdf_setup(KernelGlobals kg,
   bool preserve_energy = false;
 
   /* Beckmann */
-  if (closure->distribution == make_string("beckmann", 14712237670914973463ull)) {
+  if (closure->distribution == DeviceStrings::u_beckmann) {
     sd->runtime_flag |= bsdf_microfacet_beckmann_setup(bsdf);
   }
   /* GGX (either single- or multi-scattering) */
   else {
     sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
-    preserve_energy = ((closure->distribution ==
-                        make_string("multi_ggx", 16842698693386468366ull)) ||
-                       (closure->distribution == make_string("ggx", 11253504724482777663ull)));
+    preserve_energy = ((closure->distribution == DeviceStrings::u_multi_ggx) ||
+                       (closure->distribution == DeviceStrings::u_ggx));
   }
 
   fresnel->thin_film.thickness = closure->thinfilm_thickness;
@@ -478,7 +477,7 @@ ccl_device void osl_closure_generalized_schlick_bsdf_setup(
   bool preserve_energy = false;
 
   /* Beckmann */
-  if (closure->distribution == make_string("beckmann", 14712237670914973463ull)) {
+  if (closure->distribution == DeviceStrings::u_beckmann) {
     if (has_reflection && has_transmission) {
       sd->runtime_flag |= bsdf_microfacet_beckmann_glass_setup(bsdf);
     }
@@ -501,9 +500,8 @@ ccl_device void osl_closure_generalized_schlick_bsdf_setup(
       sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
     }
 
-    preserve_energy = ((closure->distribution ==
-                        make_string("multi_ggx", 16842698693386468366ull)) ||
-                       (closure->distribution == make_string("ggx", 11253504724482777663ull)));
+    preserve_energy = ((closure->distribution == DeviceStrings::u_multi_ggx) ||
+                       (closure->distribution == DeviceStrings::u_ggx));
   }
 
   const bool reflective_caustics = (kernel_data.integrator.caustics_reflective ||
@@ -645,7 +643,7 @@ ccl_device void osl_closure_microfacet_setup(KernelGlobals kg,
   bsdf->T = closure->T;
 
   /* Beckmann */
-  if (closure->distribution == make_string("beckmann", 14712237670914973463ull)) {
+  if (closure->distribution == DeviceStrings::u_beckmann) {
     if (closure->refract == 1) {
       sd->runtime_flag |= bsdf_microfacet_beckmann_refraction_setup(bsdf);
     }
@@ -657,7 +655,7 @@ ccl_device void osl_closure_microfacet_setup(KernelGlobals kg,
     }
   }
   /* Ashikhmin-Shirley */
-  else if (closure->distribution == make_string("ashikhmin_shirley", 11318482998918370922ull)) {
+  else if (closure->distribution == DeviceStrings::u_ashikhmin_shirley) {
     sd->runtime_flag |= bsdf_ashikhmin_shirley_setup(bsdf);
   }
   /* GGX (either single- or multi-scattering) */
@@ -672,8 +670,8 @@ ccl_device void osl_closure_microfacet_setup(KernelGlobals kg,
       sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
     }
 
-    if ((closure->distribution == make_string("multi_ggx", 16842698693386468366ull)) ||
-        (closure->distribution == make_string("ggx", 11253504724482777663ull)))
+    if ((closure->distribution == DeviceStrings::u_multi_ggx) ||
+        (closure->distribution == DeviceStrings::u_ggx))
     {
       /* Since there's no dedicated color input, the weight is the best we got. */
       bsdf_microfacet_setup_fresnel_constant(kg, bsdf, sd->wi, rgb_to_spectrum(weight));
@@ -726,15 +724,14 @@ ccl_device void osl_closure_microfacet_f82_tint_setup(
   bool preserve_energy = false;
 
   /* Beckmann */
-  if (closure->distribution == make_string("beckmann", 14712237670914973463ull)) {
+  if (closure->distribution == DeviceStrings::u_beckmann) {
     sd->runtime_flag |= bsdf_microfacet_beckmann_setup(bsdf);
   }
   /* GGX (either single- or multi-scattering) */
   else {
     sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
-    preserve_energy = ((closure->distribution ==
-                        make_string("multi_ggx", 16842698693386468366ull)) ||
-                       (closure->distribution == make_string("ggx", 11253504724482777663ull)));
+    preserve_energy = ((closure->distribution == DeviceStrings::u_multi_ggx) ||
+                       (closure->distribution == DeviceStrings::u_ggx));
   }
 
   fresnel->f0 = rgb_to_spectrum(closure->f0);
@@ -1068,16 +1065,16 @@ ccl_device void osl_closure_bssrdf_setup(KernelGlobals /*kg*/,
                                          float3 * /*layer_albedo*/)
 {
   ClosureType type;
-  if (closure->method == make_string("burley", 186330084368958868ull)) {
+  if (closure->method == DeviceStrings::u_burley) {
     type = CLOSURE_BSSRDF_BURLEY_ID;
   }
-  else if (closure->method == make_string("random_walk", 11360609267673527222ull)) {
+  else if (closure->method == DeviceStrings::u_random_walk) {
     type = CLOSURE_BSSRDF_RANDOM_WALK_ID;
   }
-  else if (closure->method == make_string("random_walk_skin", 3096325052680726300ull)) {
+  else if (closure->method == DeviceStrings::u_random_walk_skin) {
     type = CLOSURE_BSSRDF_RANDOM_WALK_SKIN_ID;
   }
-  else if (closure->method == make_string("random_walk_legacy", 3162086485308246001ull)) {
+  else if (closure->method == DeviceStrings::u_random_walk_legacy) {
     type = CLOSURE_BSSRDF_RANDOM_WALK_LEGACY_ID;
   }
   else {
