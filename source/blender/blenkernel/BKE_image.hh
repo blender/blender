@@ -70,9 +70,6 @@ struct ImageLayersRuntime {
   /** #RenderResult::layers_version of the render result layers, zero if none. */
   std::atomic<uint64_t> render_result_layers_version = 0;
 
-  /** Frame the layers and buffers were loaded from, for image sequences. */
-  int framenr = 0;
-
   /** Replaced older layers and views, kept as other threads may still use them. */
   Vector<ListBaseT<ImageLayer>> old_layers;
   Vector<ListBaseT<ImageView>> old_views;

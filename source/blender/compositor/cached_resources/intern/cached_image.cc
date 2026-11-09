@@ -268,9 +268,10 @@ CachedImage::CachedImage(Context &context,
   }
 
   if (BKE_image_is_multilayer(&image)) {
-    /* Channels may also differ from the file the layers were built from. */
     const ImagePass *render_pass = BKE_image_user_pass(&image, &image_user_for_pass);
     if (!render_pass || render_pass->channels_num != image_buffer->channels) {
+      /* Layers may have changed with a file reload, causing the pass to be missing
+       * or have different channels than the buffer. */
       BKE_image_release_ibuf(&image, image_buffer, nullptr);
       return;
     }

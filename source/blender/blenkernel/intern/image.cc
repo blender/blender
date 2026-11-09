@@ -3537,7 +3537,6 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       if (ima->type != IMA_TYPE_R_RESULT) {
         image_layers_replace(ima, {});
       }
-      ima->runtime->layers.framenr = 0;
 
       if (iuser) {
         image_tag_frame_recalc(ima, nullptr, iuser, ima);
@@ -3582,7 +3581,6 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       if (ima->type != IMA_TYPE_R_RESULT) {
         image_layers_replace(ima, {});
       }
-      ima->runtime->layers.framenr = 0;
 
       if (ima->source == IMA_SRC_TILED) {
         ListBaseT<LinkData> new_tiles = {nullptr, nullptr};
@@ -4495,12 +4493,16 @@ static void image_add_view(Image *ima, const char *viewname, const char *filepat
 }
 
 /**
- * Build #Image.layers and #Image.views from the header of an EXR file, replacing
- * any previous layers and cached buffers.
+ * Build #Image.layers and #Image.views from the header of the first EXR file loaded.
+ * They are shared by all frames and UDIM tiles.
  */
 static void image_create_layers(Image *ima, RenderResult *rr, const Span<ExrPassInfo> passes)
 {
-  /* Replace any previous layers and cached buffers. */
+  if (image_has_layers(ima)) {
+    return;
+  }
+
+  /* Clear buffers cached before the layers existed, for example a failed load. */
   image_free_cached_frames(ima);
 
   /* Build the image views from the render views. */
@@ -4531,10 +4533,9 @@ static void image_create_layers(Image *ima, RenderResult *rr, const Span<ExrPass
 }
 
 /**
- * After an EXR-handle #ImBuf load, build #Image.layers from the
- * file header and move the file's pixel buffers into the per-Image keyed cache.
- * The layers and buffers replace whatever was loaded
- * before; \a key carries the cache slot (frame or UDIM tile) the buffers belong to.
+ * After an EXR-handle #ImBuf load, ensure #Image.layers exists and move the
+ * file's pixel buffers into the per-Image keyed cache. \a key carries the cache
+ * slot (frame or UDIM tile) the buffers belong to.
  */
 static void image_create_multilayer(Image *ima,
                                     ImBuf *ibuf,
@@ -4580,7 +4581,9 @@ static void image_create_multilayer(Image *ima,
     for (const RenderPass &rp : rl.passes) {
       ImagePass *pass = static_cast<ImagePass *>(
           BLI_findstring(&layer->passes, rp.name, offsetof(ImagePass, name)));
-      if (pass == nullptr || rp.ibuf == nullptr) {
+      /* Layers are shared by all frames, tiles and views. Skip passes that changed
+       * in the meantime and differ in this file. */
+      if (pass == nullptr || rp.ibuf == nullptr || rp.channels != pass->channels_num) {
         continue;
       }
 
@@ -4606,10 +4609,6 @@ static void image_create_multilayer(Image *ima,
       imagecache_put(ima, put_key, rp.ibuf);
     }
   }
-
-  /* For animated multi-layer EXR the layers and cache belong to a specific frame; static
-   * (or tiled) sources use 0. */
-  ima->runtime->layers.framenr = key.frame;
 
   RE_FreeRenderResult(rr);
 }
@@ -4669,47 +4668,41 @@ static ImBuf *image_load_sequence_multilayer(Image *ima,
                                              ImageCacheKey key,
                                              int frame)
 {
-  ImBuf *ibuf = nullptr;
-
-  /* (Re)build Image.layers and the cache from the EXR file when it is
-   * not yet loaded, or when an animated EXR has moved to a different frame. */
-  const bool need_load = !image_has_layers(ima) || (ima->source == IMA_SRC_SEQUENCE &&
-                                                    ima->runtime->layers.framenr != frame);
-  if (need_load) {
-    ibuf = image_load_image_file(ima, iuser, key, frame, true);
-
-    if (ibuf) { /* actually an error */
-      ima->type = IMA_TYPE_IMAGE;
-      printf("error, multi is normal image\n");
-    }
-
-    key.view = image_effective_view(ima, iuser);
-  }
-
+  /* Layers are shared by all frames and tiles, buffers are per frame and tile. */
   if (image_has_layers(ima)) {
-    const ImagePass *pass = image_user_find_pass(ima, iuser);
-    ImageCacheKey lookup_key = key;
-    lookup_key.pass = pass;
-    ibuf = imagecache_get(ima, lookup_key, nullptr);
-    if (ibuf == nullptr && !need_load) {
-      /* The layers are loaded but the buffers were evicted from the cache;
-       * reload them from the file (mirrors #image_get_ibuf_multilayer). */
-      image_load_image_file(ima, iuser, key, frame, true);
-      pass = image_user_find_pass(ima, iuser);
-      lookup_key.pass = pass;
-      ibuf = imagecache_get(ima, lookup_key, nullptr);
-    }
-    if (ibuf) {
+    ImageCacheKey pass_key = key;
+    pass_key.pass = image_user_find_pass(ima, iuser);
+    if (ImBuf *ibuf = imagecache_get(ima, pass_key, nullptr)) {
       image_init_after_load(ima, iuser, ibuf);
-    }
-    else {
-      /* Cache null to indicate a missing pass. */
-      imagecache_put(ima, lookup_key, nullptr);
+      return ibuf;
     }
   }
+
+  /* Load the buffers of this frame or tile, building the layers if needed. Without a pass in the
+   * key, for caching the buffer of a file that is not multi-layer. */
+  ImBuf *ibuf = image_load_image_file(ima, iuser, key, frame, true);
+  if (ibuf) { /* actually an error */
+    ima->type = IMA_TYPE_IMAGE;
+    image_layers_replace(ima, {});
+    printf("error, multi is normal image\n");
+    return ibuf;
+  }
+
+  key.view = image_effective_view(ima, iuser);
 
   /* Cache null to indicate failed load. */
-  if (ibuf == nullptr && !image_has_layers(ima)) {
+  if (!image_has_layers(ima)) {
+    imagecache_put(ima, key, nullptr);
+    return nullptr;
+  }
+
+  key.pass = image_user_find_pass(ima, iuser);
+  ibuf = imagecache_get(ima, key, nullptr);
+  if (ibuf) {
+    image_init_after_load(ima, iuser, ibuf);
+  }
+  else {
+    /* Cache null to indicate a missing pass. */
     imagecache_put(ima, key, nullptr);
   }
 
@@ -5084,6 +5077,7 @@ static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
   if (ibuf) {
     /* Not a multi-layer EXR after all. */
     ima->type = IMA_TYPE_IMAGE;
+    image_layers_replace(ima, {});
     return ibuf;
   }
 
@@ -5316,6 +5310,7 @@ static ImBuf *image_get_cached_ibuf(Image *ima,
     }
     else if (ima->type == IMA_TYPE_MULTILAYER) {
       ibuf = imagecache_get(ima, key, r_is_cached_empty);
+      ima->lastframe = key.frame;
     }
   }
   else if (ima->source == IMA_SRC_FILE) {

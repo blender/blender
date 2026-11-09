@@ -364,17 +364,6 @@ static bool image_save_single(ReportList *reports,
                                     nullptr;
   const char *exr_layer_name = exr_layer ? exr_layer->name : nullptr;
 
-  void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, &lock);
-  RenderResult *rr = nullptr;
-  bool ok = false;
-
-  if (ibuf == nullptr || (!ibuf->byte_data() && !ibuf->float_data())) {
-    BKE_image_release_ibuf(ima, ibuf, lock);
-    return ok;
-  }
-
-  ImBuf *colormanaged_ibuf = nullptr;
   /* Scene render result and viewer images must keep their type, always save a copy. */
   const bool save_copy = opts->save_copy || BKE_image_owner_scene(ima) != nullptr;
   const bool save_as_render = opts->save_as_render;
@@ -385,10 +374,24 @@ static bool image_save_single(ReportList *reports,
                              !(imf->imtype == R_IMF_IMTYPE_OPENEXR &&
                                imf->views_format == R_IMF_VIEWS_STEREO_3D);
 
+  void *lock;
+  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, &lock);
+  RenderResult *rr = nullptr;
+  bool ok = false;
+
   if (is_exr_layers && ima->type == IMA_TYPE_MULTILAYER && BKE_image_has_layers(ima)) {
+    /* The selected pass may be missing in this frame or UDIM tile while others exist, so
+     * \a ibuf may be null here. Passes are acquired individually for writing. */
     BKE_image_release_ibuf(ima, ibuf, lock);
     return image_save_multilayer_exr(reports, ima, iuser, opts);
   }
+
+  if (ibuf == nullptr || (!ibuf->byte_data() && !ibuf->float_data())) {
+    BKE_image_release_ibuf(ima, ibuf, lock);
+    return ok;
+  }
+
+  ImBuf *colormanaged_ibuf = nullptr;
 
   if (ima->type == IMA_TYPE_R_RESULT) {
     /* enforce user setting for RGB, RGBA or BW_A, but skip BW */
