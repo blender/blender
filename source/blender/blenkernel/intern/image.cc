@@ -4495,6 +4495,42 @@ static void image_add_view(Image *ima, const char *viewname, const char *filepat
 }
 
 /**
+ * Build #Image.layers and #Image.views from the header of an EXR file, replacing
+ * any previous layers and cached buffers.
+ */
+static void image_create_layers(Image *ima, RenderResult *rr, const Span<ExrPassInfo> passes)
+{
+  /* Replace any previous layers and cached buffers. */
+  image_free_cached_frames(ima);
+
+  /* Build the image views from the render views. */
+  image_init_multilayer_multiview(ima, rr);
+
+  /* Build the view-independent layers from the EXR header (file order). */
+  ListBaseT<ImageLayer> layers = {nullptr, nullptr};
+  for (const ExrPassInfo &info : passes) {
+    const std::string layer_name(info.layer);
+    ImageLayer *layer = static_cast<ImageLayer *>(
+        BLI_findstring(&layers, layer_name.c_str(), offsetof(ImageLayer, name)));
+    if (layer == nullptr) {
+      layer = MEM_new<ImageLayer>(__func__);
+      STRNCPY(layer->name, layer_name.c_str());
+      BLI_addtail(&layers, layer);
+    }
+    const std::string pass_name(info.pass);
+    if (BLI_findstring(&layer->passes, pass_name.c_str(), offsetof(ImagePass, name)) != nullptr) {
+      continue;
+    }
+    ImagePass *pass = MEM_new<ImagePass>(__func__);
+    STRNCPY(pass->name, pass_name.c_str());
+    STRNCPY(pass->chan_id, std::string(info.chan_id).c_str());
+    pass->channels_num = info.channels;
+    BLI_addtail(&layer->passes, pass);
+  }
+  image_layers_replace(ima, std::move(layers));
+}
+
+/**
  * After an EXR-handle #ImBuf load, build #Image.layers from the
  * file header and move the file's pixel buffers into the per-Image keyed cache.
  * The layers and buffers replace whatever was loaded
@@ -4523,37 +4559,10 @@ static void image_create_multilayer(Image *ima,
     return;
   }
 
-  /* Replace any previous layers and cached buffers. */
-  image_free_cached_frames(ima);
-
-  /* Build the image views from the render views. */
-  image_init_multilayer_multiview(ima, rr);
+  image_create_layers(ima, rr, passes);
 
   /* Metadata from the EXR header, shared by the pass buffers below. */
   BKE_stamp_info_from_imbuf(rr, ibuf);
-
-  /* Build the view-independent layers from the EXR header (file order). */
-  ListBaseT<ImageLayer> layers = {nullptr, nullptr};
-  for (const ExrPassInfo &info : passes) {
-    const std::string layer_name(info.layer);
-    ImageLayer *layer = static_cast<ImageLayer *>(
-        BLI_findstring(&layers, layer_name.c_str(), offsetof(ImageLayer, name)));
-    if (layer == nullptr) {
-      layer = MEM_new<ImageLayer>(__func__);
-      STRNCPY(layer->name, layer_name.c_str());
-      BLI_addtail(&layers, layer);
-    }
-    const std::string pass_name(info.pass);
-    if (BLI_findstring(&layer->passes, pass_name.c_str(), offsetof(ImagePass, name)) != nullptr) {
-      continue;
-    }
-    ImagePass *pass = MEM_new<ImagePass>(__func__);
-    STRNCPY(pass->name, pass_name.c_str());
-    STRNCPY(pass->chan_id, std::string(info.chan_id).c_str());
-    pass->channels_num = info.channels;
-    BLI_addtail(&layer->passes, pass);
-  }
-  image_layers_replace(ima, std::move(layers));
 
   /* The layers are built; the EXR header data (which the #ExrPassInfo names point into)
    * is no longer needed. */
