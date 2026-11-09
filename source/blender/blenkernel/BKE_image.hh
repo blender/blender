@@ -118,10 +118,6 @@ void BKE_stamp_info_callback(void *data,
                              StampData *stamp_data,
                              StampCallback callback,
                              bool noskip);
-void BKE_image_multilayer_stamp_info_callback(void *data,
-                                              const Image &image,
-                                              StampCallback callback,
-                                              bool noskip);
 void BKE_render_result_stamp_data(RenderResult *rr, const char *key, const char *value);
 StampData *BKE_stamp_data_copy(const StampData *stamp_data);
 void BKE_stamp_data_free(StampData *stamp_data);
@@ -456,11 +452,6 @@ bool BKE_image_autosave_memorypack(Image *ima);
  * Prints memory statistics for images.
  */
 void BKE_image_print_memlist(Main *bmain);
-
-/**
- * Merge source into `dest`, and free `source`.
- */
-void BKE_image_merge(Main *bmain, Image *dest, Image *source);
 
 /**
  * Scale the image.

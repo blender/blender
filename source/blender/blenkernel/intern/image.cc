@@ -885,30 +885,6 @@ static void copy_image_packedfiles(ListBaseT<ImagePackedFile> *lb_dst,
   }
 }
 
-void BKE_image_merge(Main *bmain, Image *dest, Image *source)
-{
-  /* sanity check */
-  if (dest && source && dest != source) {
-    {
-      std::scoped_lock lock_src(source->runtime->cache_mutex);
-      std::scoped_lock lock_dst(dest->runtime->cache_mutex);
-
-      if (source->runtime->cache != nullptr) {
-        ImBufCacheIter *iter;
-        iter = IMB_cacheIter_new(source->runtime->cache);
-        while (!IMB_cacheIter_done(iter)) {
-          ImBuf *ibuf = IMB_cacheIter_getImBuf(iter);
-          ImageCacheKey *key = static_cast<ImageCacheKey *>(IMB_cacheIter_getUserKey(iter));
-          imagecache_put(dest, *key, ibuf);
-          IMB_cacheIter_step(iter);
-        }
-        IMB_cacheIter_free(iter);
-      }
-    }
-    BKE_id_free(bmain, source);
-  }
-}
-
 bool BKE_image_scale(Image *image, int width, int height, ImageUser *iuser)
 {
   /* NOTE: We could be clever and scale all imbuf's
@@ -2650,20 +2626,6 @@ void BKE_stamp_info_callback(void *data,
   }
 
 #undef CALL
-}
-
-void BKE_image_multilayer_stamp_info_callback(void *data,
-                                              const Image &image,
-                                              StampCallback callback,
-                                              bool noskip)
-{
-  std::scoped_lock lock(image.runtime->cache_mutex);
-
-  if (!image.rr || !image.rr->stamp_data) {
-    return;
-  }
-
-  BKE_stamp_info_callback(data, image.rr->stamp_data, callback, noskip);
 }
 
 void BKE_render_result_stamp_data(RenderResult *rr, const char *key, const char *value)
