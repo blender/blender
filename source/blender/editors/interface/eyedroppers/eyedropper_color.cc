@@ -222,6 +222,27 @@ static bool eyedropper_cryptomatte_sample_view3d_fl(bContext *C,
   return true;
 }
 
+/**
+ * Pass name prefix of Cryptomatte \a prefix within the layer named \a layer_name,
+ * or null if the prefix is not in this layer.
+ */
+static const char *eyedropper_cryptomatte_pass_name_prefix(const char *layer_name,
+                                                           const char *prefix)
+{
+  const int layer_name_len = strlen(layer_name);
+  if (strncmp(prefix, layer_name, layer_name_len) != 0) {
+    return nullptr;
+  }
+
+  const int prefix_len = strlen(prefix);
+  if (prefix_len <= layer_name_len + 1) {
+    return nullptr;
+  }
+
+  /* Multi-layer images and render results can have an unnamed layer. */
+  return layer_name_len ? prefix + 1 + layer_name_len : prefix;
+}
+
 static bool eyedropper_cryptomatte_sample_renderlayer_fl(RenderLayer *render_layer,
                                                          const char *prefix,
                                                          const float fpos[2],
@@ -231,20 +252,11 @@ static bool eyedropper_cryptomatte_sample_renderlayer_fl(RenderLayer *render_lay
     return false;
   }
 
-  const int render_layer_name_len = STRNLEN(render_layer->name);
-  if (strncmp(prefix, render_layer->name, render_layer_name_len) != 0) {
+  const char *render_pass_name_prefix = eyedropper_cryptomatte_pass_name_prefix(render_layer->name,
+                                                                                prefix);
+  if (render_pass_name_prefix == nullptr) {
     return false;
   }
-
-  const int prefix_len = strlen(prefix);
-  if (prefix_len <= render_layer_name_len + 1) {
-    return false;
-  }
-
-  /* RenderResult from images can have no render layer name. */
-  const char *render_pass_name_prefix = render_layer_name_len ?
-                                            prefix + 1 + render_layer_name_len :
-                                            prefix;
 
   for (RenderPass &render_pass : render_layer->passes) {
     if (STRPREFIX(render_pass.name, render_pass_name_prefix) &&
@@ -266,6 +278,69 @@ static bool eyedropper_cryptomatte_sample_renderlayer_fl(RenderLayer *render_lay
     }
   }
 
+  return false;
+}
+
+/**
+ * Sample a Cryptomatte pass within one layer of an image's #Image.layers
+ * matching \a prefix against the layer and pass names. The pass buffer
+ * is acquired through the regular Image API.
+ */
+static bool eyedropper_cryptomatte_sample_image_layer_fl(Image *image,
+                                                         const ImageUser &iuser,
+                                                         const ImageLayer *layer,
+                                                         const char *prefix,
+                                                         const float fpos[2],
+                                                         float r_col[3])
+{
+  const char *pass_name_prefix = eyedropper_cryptomatte_pass_name_prefix(layer->name, prefix);
+  if (pass_name_prefix == nullptr) {
+    return false;
+  }
+
+  for (const ImagePass &pass : layer->passes) {
+    if (STRPREFIX(pass.name, pass_name_prefix) &&
+        !STREQLEN(pass.name, pass_name_prefix, sizeof(pass.name)))
+    {
+      BLI_assert(pass.channels_num == 4);
+
+      /* Select this layer/pass by name and acquire its buffer through the Image
+       * API, keeping the incoming view selection. */
+      ImageUser pass_iuser = iuser;
+      STRNCPY(pass_iuser.layer_name, layer->name);
+      STRNCPY(pass_iuser.pass_name, pass.name);
+      void *lock;
+      ImBuf *pass_ibuf = BKE_image_acquire_ibuf(image, &pass_iuser, &lock);
+
+      bool success = false;
+      if (pass_ibuf && pass_ibuf->float_data()) {
+        const int x = int(fpos[0] * pass_ibuf->x);
+        const int y = int(fpos[1] * pass_ibuf->y);
+        const int offset = 4 * (y * pass_ibuf->x + x);
+        zero_v3(r_col);
+        r_col[0] = pass_ibuf->float_data()[offset];
+        success = true;
+      }
+      BKE_image_release_ibuf(image, pass_ibuf, lock);
+      return success;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Sample a Cryptomatte pass of a multi-layer image, by matching \a prefix
+ * against the layer/pass names of #Image.layers.
+ */
+static bool eyedropper_cryptomatte_sample_image_layers_fl(
+    Image *image, const ImageUser &iuser, const char *prefix, const float fpos[2], float r_col[3])
+{
+  for (const ImageLayer &layer : BKE_image_layers(image)) {
+    if (eyedropper_cryptomatte_sample_image_layer_fl(image, iuser, &layer, prefix, fpos, r_col)) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -302,28 +377,29 @@ static bool eyedropper_cryptomatte_sample_image_fl(bContext *C,
                                                    const float fpos[2],
                                                    float r_col[3])
 {
-  bool success = false;
   Image *image = id_cast<Image *>(node->id);
   BLI_assert((image == nullptr) || (GS(image->id.name) == ID_IM));
+
+  if (!image) {
+    return false;
+  }
 
   /* Compute the effective frame number of the image if it was animated. */
   Scene *scene = CTX_data_scene(C);
   ImageUser image_user_for_frame = crypto->iuser;
   BKE_image_user_frame_calc(image, &image_user_for_frame, scene->r.cfra);
 
-  if (image && image->type == IMA_TYPE_MULTILAYER) {
-    ImBuf *ibuf = BKE_image_acquire_ibuf(image, &image_user_for_frame, nullptr);
-    if (image->rr) {
-      for (RenderLayer &render_layer : image->rr->layers) {
-        success = eyedropper_cryptomatte_sample_renderlayer_fl(&render_layer, prefix, fpos, r_col);
-        if (success) {
-          break;
-        }
-      }
-    }
-    BKE_image_release_ibuf(image, ibuf, nullptr);
+  /* Load the image to build its layers, e.g. after opening a file. */
+  void *lock;
+  ImBuf *ibuf = BKE_image_acquire_ibuf(image, &image_user_for_frame, &lock);
+  BKE_image_release_ibuf(image, ibuf, lock);
+
+  if (image->type != IMA_TYPE_MULTILAYER || !BKE_image_has_layers(image)) {
+    return false;
   }
-  return success;
+
+  return eyedropper_cryptomatte_sample_image_layers_fl(
+      image, image_user_for_frame, prefix, fpos, r_col);
 }
 
 static bool eyedropper_cryptomatte_sample_fl(bContext *C,

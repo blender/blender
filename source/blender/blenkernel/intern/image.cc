@@ -4317,6 +4317,11 @@ ImagePass *BKE_image_user_pass(const Image *ima, const ImageUser *iuser)
   return const_cast<ImagePass *>(image_user_find_pass(ima, iuser));
 }
 
+ImageView *BKE_image_user_view(const Image *ima, const ImageUser *iuser)
+{
+  return static_cast<ImageView *>(BLI_findlink(&ima->views, image_user_view_index(ima, iuser)));
+}
+
 void BKE_image_user_layer_set(const Image *ima, ImageUser *iuser, const StringRefNull layer_name)
 {
   /* Convert first, to keep a legacy pass selection if the new layer has the same pass. */
@@ -5178,13 +5183,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
 
   Render *re = RE_GetSceneRender(scene);
 
-  const int layer = iuser->layer;
-  const int pass = iuser->pass;
-  int actview = iuser->view;
-
-  if (BKE_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO)) {
-    actview = iuser->multiview_eye;
-  }
+  const int actview = image_user_view_index(ima, iuser);
 
   RenderResult rres{};
   RenderSlot *slot;
@@ -5234,7 +5233,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
     /* Without output, fall back to the first layer like final renders. While rendering, show
      * the progress of the layer being rendered instead. */
     RenderLayer *rl = (from_render && G.is_rendering) ?
-                          static_cast<RenderLayer *>(BLI_findlink(&rres.layers, layer)) :
+                          RE_GetRenderLayer(&rres, iuser->layer_name) :
                           nullptr;
     if (rl == nullptr) {
       rl = rres.layers.first();
@@ -5242,12 +5241,21 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
     RenderPass *rpass = (rl) ? image_render_pass_get(rl, 0, actview, nullptr) : nullptr;
     pass_ibuf = (rpass) ? rpass->ibuf : nullptr;
   }
-  else if (RenderLayer *rl = static_cast<RenderLayer *>(BLI_findlink(&rres.layers, layer))) {
+  else if (rres.layers.first()) {
     /* Render layer and pass. */
-    RenderPass *rpass = image_render_pass_get(rl, pass, actview, nullptr);
+    RenderLayer *rl = RE_GetRenderLayer(&rres, iuser->layer_name);
+    if (rl == nullptr) {
+      rl = rres.layers.first();
+    }
+    /* A running render has no #rv, look up the view by id then. */
+    const RenderView *view = rv ? rv : RE_RenderViewGetById(&rres, actview);
+    RenderPass *rpass = RE_pass_find_by_name(rl, iuser->pass_name, view ? view->name : "");
+    if (rpass == nullptr) {
+      rpass = image_render_pass_get(rl, 0, actview, nullptr);
+    }
     if (rpass) {
       pass_ibuf = rpass->ibuf;
-      if (pass != 0) {
+      if (!STREQ(rpass->name, RE_PASSNAME_COMBINED)) {
         dither = 0.0f; /* don't dither passes */
       }
     }

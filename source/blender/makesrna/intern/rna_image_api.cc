@@ -225,11 +225,9 @@ static int rna_Image_gl_load(
   ImageUser iuser;
   BKE_imageuser_default(&iuser);
   iuser.framenr = frame;
+  /* Legacy indices, with a pass index for each view. Zero selects the default pass. */
   iuser.layer = layer_index;
   iuser.pass = pass_index;
-  if (image->rr != nullptr) {
-    BKE_image_multilayer_index(image->rr, &iuser);
-  }
 
   gpu::Texture *tex = BKE_image_acquire_gpu_texture(image, &iuser);
 

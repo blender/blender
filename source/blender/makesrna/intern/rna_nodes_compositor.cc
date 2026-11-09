@@ -59,21 +59,48 @@ static void rna_Node_scene_set(PointerRNA *ptr, PointerRNA value, ReportList * /
   id_us_plus(node->id);
 }
 
-static void rna_Node_image_layer_view_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+/* Image of image and cryptomatte nodes, null for cryptomatte nodes using a render result. */
+static const Image *rna_Node_image_get(const bNode *node)
 {
-  bNode *node = ptr->data_as<bNode>();
-  Image *ima = reinterpret_cast<Image *>(node->id);
-  ImageUser *iuser = static_cast<ImageUser *>(node->storage);
-
   if (node->type_legacy == CMP_NODE_CRYPTOMATTE &&
       node->custom1 != CMP_NODE_CRYPTOMATTE_SOURCE_IMAGE)
   {
+    return nullptr;
+  }
+  return reinterpret_cast<const Image *>(node->id);
+}
+
+static int rna_Node_image_layer_get(PointerRNA *ptr)
+{
+  const bNode *node = ptr->data_as<bNode>();
+  const Image *ima = rna_Node_image_get(node);
+  if (ima == nullptr) {
+    return 0;
+  }
+  const ImageUser *iuser = static_cast<const ImageUser *>(node->storage);
+  return std::max(0, BLI_findindex(&BKE_image_layers(ima), BKE_image_user_layer(ima, iuser)));
+}
+
+static void rna_Node_image_layer_set(PointerRNA *ptr, const int value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  const Image *ima = rna_Node_image_get(node);
+  if (ima == nullptr) {
     return;
   }
+  ImageUser *iuser = static_cast<ImageUser *>(node->storage);
+  if (const ImageLayer *layer = static_cast<const ImageLayer *>(
+          BLI_findlink(&BKE_image_layers(ima), value)))
+  {
+    BKE_image_user_layer_set(ima, iuser, layer->name);
+  }
+}
 
-  BKE_image_multilayer_index(ima->rr, iuser);
-  BKE_image_signal(bmain, ima, iuser, IMA_SIGNAL_SRC_CHANGE);
-
+static void rna_Node_image_layer_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  /* Refresh output sockets for the new layer. */
+  bNode *node = ptr->data_as<bNode>();
+  bke::node_tag_update_id(*node);
   rna_Node_update(bmain, scene, ptr);
 }
 
@@ -91,11 +118,11 @@ static Span<EnumPropertyItem> rna_Node_image_layer_itemf(bContext * /*C*/,
     return rna_enum_dummy_NULL_items;
   }
 
-  if (ima == nullptr || ima->rr == nullptr) {
+  if (ima == nullptr || BKE_image_layers(ima).is_empty()) {
     return rna_enum_dummy_NULL_items;
   }
 
-  const auto &item_from_render_layer = [&](const RenderLayer &rl,
+  const auto &item_from_render_layer = [&](const ImageLayer &rl,
                                            const int index) -> EnumPropertyItem {
     EnumPropertyItem tmp = {0};
     tmp.identifier = rl.name;
@@ -110,7 +137,7 @@ static Span<EnumPropertyItem> rna_Node_image_layer_itemf(bContext * /*C*/,
     tmp.value = index;
     return tmp;
   };
-  rna_enum_property_items_from_listbase(ima->rr->layers, item_from_render_layer, r_items);
+  rna_enum_property_items_from_listbase(BKE_image_layers(ima), item_from_render_layer, r_items);
   return r_items;
 }
 
@@ -125,11 +152,11 @@ static bool rna_Node_image_has_layers_get(PointerRNA *ptr)
     return false;
   }
 
-  if (!ima || !(ima->rr)) {
+  if (!ima || !BKE_image_has_layers(ima)) {
     return false;
   }
 
-  return RE_layers_have_name(ima->rr);
+  return BKE_image_layers_have_name(ima);
 }
 
 static bool rna_Node_image_has_views_get(PointerRNA *ptr)
@@ -143,15 +170,15 @@ static bool rna_Node_image_has_views_get(PointerRNA *ptr)
     return false;
   }
 
-  if (!ima || !(ima->rr)) {
+  if (!ima || !BKE_image_has_layers(ima)) {
     return false;
   }
 
-  return BLI_listbase_count_at_most(&ima->rr->views, 2) > 1;
+  return BLI_listbase_count_at_most(&ima->views, 2) > 1;
 }
 
-static Span<EnumPropertyItem> renderresult_views_add_enum(RenderView *rv,
-                                                          Vector<EnumPropertyItem> &r_items)
+static Span<EnumPropertyItem> image_views_add_enum(const ImageView *rv,
+                                                   Vector<EnumPropertyItem> &r_items)
 {
   EnumPropertyItem tmp = {0, "ALL", 0, "All", ""};
   int i = 1;
@@ -184,7 +211,6 @@ static Span<EnumPropertyItem> rna_Node_image_view_itemf(bContext * /*C*/,
 {
   bNode *node = ptr->data_as<bNode>();
   Image *ima = reinterpret_cast<Image *>(node->id);
-  RenderView *rv;
 
   if (node->type_legacy == CMP_NODE_CRYPTOMATTE &&
       node->custom1 != CMP_NODE_CRYPTOMATTE_SOURCE_IMAGE)
@@ -192,12 +218,11 @@ static Span<EnumPropertyItem> rna_Node_image_view_itemf(bContext * /*C*/,
     return rna_enum_dummy_NULL_items;
   }
 
-  if (ima == nullptr || ima->rr == nullptr) {
+  if (ima == nullptr || !BKE_image_has_layers(ima)) {
     return rna_enum_dummy_NULL_items;
   }
 
-  rv = ima->rr->views.first();
-  return renderresult_views_add_enum(rv, r_items);
+  return image_views_add_enum(ima->views.first(), r_items);
 }
 
 static Span<EnumPropertyItem> rna_Node_view_layer_itemf(bContext * /*C*/,
@@ -582,12 +607,11 @@ static void def_node_image_user(BlenderRNA * /*brna*/, rna::StructBuilder srna)
       .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
   srna.add_enum("layer")
-      .sdna("layer")
       .items(prop_image_layer_items)
-      .funcs(nullptr, nullptr, "rna_Node_image_layer_itemf")
+      .funcs("rna_Node_image_layer_get", "rna_Node_image_layer_set", "rna_Node_image_layer_itemf")
       .enum_no_translate()
       .label("Layer")
-      .update(NC_NODE | NA_EDITED, "rna_Node_image_layer_view_update");
+      .update(NC_NODE | NA_EDITED, "rna_Node_image_layer_update");
 
   srna.add_bool("has_layers")
       .funcs("rna_Node_image_has_layers_get")
@@ -601,7 +625,7 @@ static void def_node_image_user(BlenderRNA * /*brna*/, rna::StructBuilder srna)
       .funcs(nullptr, nullptr, "rna_Node_image_view_itemf")
       .enum_no_translate()
       .label("View")
-      .update(NC_NODE | NA_EDITED, "rna_Node_image_layer_view_update");
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
   srna.add_bool("has_views")
       .funcs("rna_Node_image_has_views_get")

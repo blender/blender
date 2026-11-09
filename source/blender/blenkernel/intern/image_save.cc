@@ -345,19 +345,6 @@ static bool image_save_multilayer_exr(ReportList *reports,
                                       const ImageSaveOptions *opts);
 
 /**
- * Layer index for #BKE_image_render_write_exr, -1 for the compositor or sequencer output.
- */
-static int image_save_exr_layer(const Image &ima, const ImageUser &iuser)
-{
-  if (ima.type == IMA_TYPE_R_RESULT &&
-      BKE_image_user_render_stage(&ima, &iuser) != IMA_RENDER_STAGE_LAYERS)
-  {
-    return -1;
-  }
-  return iuser.layer;
-}
-
-/**
  * \return success.
  * \note `ima->filepath` and `ibuf->filepath` will reference the same path
  * (although `ima->filepath` may be blend-file relative).
@@ -369,6 +356,14 @@ static bool image_save_single(ReportList *reports,
                               const ImageSaveOptions *opts,
                               bool *r_colorspace_changed)
 {
+  /* Render layer to write for single layer EXR, or null for compositor or sequencer output.
+   * Before #BKE_image_acquire_ibuf since #BKE_image_user_layer locks the render result too. */
+  const ImageLayer *exr_layer = (iuser && BKE_image_user_render_stage(ima, iuser) ==
+                                              IMA_RENDER_STAGE_LAYERS) ?
+                                    BKE_image_user_layer(ima, iuser) :
+                                    nullptr;
+  const char *exr_layer_name = exr_layer ? exr_layer->name : nullptr;
+
   void *lock;
   ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, &lock);
   RenderResult *rr = nullptr;
@@ -423,9 +418,6 @@ static bool image_save_single(ReportList *reports,
   const bool is_mono = !(rr ? RE_ResultIsMultiView(rr) : BKE_image_is_multiview(ima));
   const bool is_exr_rr = rr && ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
                          RE_HasFloatPixels(rr);
-  const bool is_multilayer = is_exr_rr && (imf->imtype == R_IMF_IMTYPE_MULTILAYER);
-  const int layer = (iuser && is_exr_rr && !is_multilayer) ? image_save_exr_layer(*ima, *iuser) :
-                                                             -1;
 
   /* error handling */
   if (rr == nullptr) {
@@ -494,7 +486,7 @@ static bool image_save_single(ReportList *reports,
   if (imf->views_format == R_IMF_VIEWS_MULTIVIEW && is_exr_rr) {
     /* save render result */
     ok = BKE_image_render_write_exr(
-        reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
+        reports, rr, opts->filepath, imf, save_as_render, nullptr, exr_layer_name);
 
     render_result_restore_ppm();
     BKE_image_release_renderresult(ima, rr);
@@ -505,7 +497,7 @@ static bool image_save_single(ReportList *reports,
   else if (is_mono) {
     if (is_exr_rr) {
       ok = BKE_image_render_write_exr(
-          reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
+          reports, rr, opts->filepath, imf, save_as_render, nullptr, exr_layer_name);
     }
     else {
       colormanaged_ibuf = IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, true, imf);
@@ -543,7 +535,7 @@ static bool image_save_single(ReportList *reports,
       if (is_exr_rr) {
         BKE_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
         ok_view = BKE_image_render_write_exr(
-            reports, rr, filepath, imf, save_as_render, view, layer);
+            reports, rr, filepath, imf, save_as_render, view, exr_layer_name);
         image_save_post(reports, ima, ibuf, ok_view, opts, true, filepath, r_colorspace_changed);
       }
       else {
@@ -593,7 +585,7 @@ static bool image_save_single(ReportList *reports,
   else if (opts->im_format.views_format == R_IMF_VIEWS_STEREO_3D) {
     if (imf->imtype == R_IMF_IMTYPE_MULTILAYER) {
       ok = BKE_image_render_write_exr(
-          reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
+          reports, rr, opts->filepath, imf, save_as_render, nullptr, exr_layer_name);
 
       render_result_restore_ppm();
       BKE_image_release_renderresult(ima, rr);
@@ -835,7 +827,6 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
                                        const ImageFormatData *imf,
                                        bool save_as_render,
                                        const char *view_name,
-                                       int layer,
                                        Vector<float *> &temporary_buffers)
 {
   /* Render result has no compositing result. */
@@ -843,11 +834,7 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
     return;
   }
 
-  /* Skip compositing result if we are saving a single layer EXR of a render layer. */
   const bool is_multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
-  if (!is_multi_layer && layer != -1) {
-    return;
-  }
 
   /* Write the compositing result for the view with the given view name, or for all views if no
    * view name is given. */
@@ -1052,11 +1039,24 @@ bool BKE_image_render_write_exr(ReportList *reports,
                                 const ImageFormatData *imf,
                                 const bool save_as_render,
                                 const char *view,
-                                int layer)
+                                const char *single_layer_name)
 {
   const int write_multipart = (imf ? imf->exr_flag & R_IMF_EXR_FLAG_MULTIPART : true);
   ExrWriteHandle *exrhandle = IMB_exr_write_begin(write_multipart);
   const bool multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
+
+  /* Render layer for single layer EXR. Without one, write the compositing result, or the first
+   * render layer when there is no compositing result. */
+  const RenderLayer *single_layer = nullptr;
+  if (!multi_layer && (single_layer_name || !rr->have_combined)) {
+    single_layer = static_cast<const RenderLayer *>(
+        single_layer_name ?
+            BLI_findstring(&rr->layers, single_layer_name, offsetof(RenderLayer, name)) :
+            nullptr);
+    if (single_layer == nullptr) {
+      single_layer = rr->layers.first();
+    }
+  }
 
   /* First add views since IMB_exr_add_channels checks number of views. */
   const RenderView *first_rview = rr->views.first();
@@ -1069,23 +1069,17 @@ bool BKE_image_render_write_exr(ReportList *reports,
   }
 
   Vector<float *> tmp_output_rects;
-  add_exr_compositing_result(exrhandle, rr, imf, save_as_render, view, layer, tmp_output_rects);
-
-  /* Without compositing result, single layer EXR writes the first render layer instead. */
-  if (!multi_layer && layer == -1 && !rr->have_combined) {
-    layer = 0;
+  if (multi_layer || single_layer == nullptr) {
+    add_exr_compositing_result(exrhandle, rr, imf, save_as_render, view, tmp_output_rects);
   }
 
   /* Other render layers. */
-  int nr = 0;
   const bool has_multiple_layers = BLI_listbase_count_at_most(&rr->layers, 2) > 1;
   for (RenderLayer &rl : rr->layers) {
     /* Skip other render layers if requested. */
-    if (!multi_layer && nr != layer) {
-      nr++;
+    if (!multi_layer && &rl != single_layer) {
       continue;
     }
-    nr++;
 
     /* Unless we have a single unnamed layer, include the layer name. */
     const char *layer_name = (has_multiple_layers || rl.name[0] != '\0') ? rl.name : nullptr;
@@ -1443,7 +1437,7 @@ bool BKE_image_render_write(ReportList *reports,
 
   if (image_format.views_format == R_IMF_VIEWS_MULTIVIEW && is_exr_rr) {
     ok = BKE_image_render_write_exr(
-        reports, rr, filepath_basis, &image_format, save_as_render, nullptr, -1);
+        reports, rr, filepath_basis, &image_format, save_as_render, nullptr, nullptr);
     image_render_print_save_message(reports, filepath_basis, ok, errno);
   }
 
@@ -1461,7 +1455,7 @@ bool BKE_image_render_write(ReportList *reports,
 
       if (is_exr_rr) {
         ok = BKE_image_render_write_exr(
-            reports, rr, filepath, &image_format, save_as_render, rv->name, -1);
+            reports, rr, filepath, &image_format, save_as_render, rv->name, nullptr);
         image_render_print_save_message(reports, filepath, ok, errno);
 
         /* optional preview images for exr */

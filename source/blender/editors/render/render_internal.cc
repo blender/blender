@@ -8,11 +8,15 @@
 
 #include <cstddef>
 #include <cstring>
+#include <optional>
+#include <string>
 
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
+#include "BLI_mutex.hh"
+#include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_time.hh"
@@ -87,8 +91,11 @@ struct RenderJob : public RenderJobBase {
   bool *do_update;
   float *progress;
   ReportList *reports;
-  int orig_layer;
-  int last_layer;
+  /** Original layer name before rendering started, to restore. */
+  std::string orig_layer_name;
+  /** Current layer being rendered, mutex to copy from render to main threaad. */
+  Mutex render_layer_name_mutex;
+  std::optional<std::string> render_layer_name;
   bool use_sequencer_scene;
   ScrArea *area;
   ColorManagedViewSettings view_settings;
@@ -464,7 +471,7 @@ static void render_progress_update(void *rjv, float progress)
  * for the whole render result is applied (which was already
  * happening already).
  */
-static void render_image_update_pass_and_layer(RenderJob *rj, RenderResult *rr, ImageUser *iuser)
+static void render_image_update_layer(RenderJob *rj, const char *layer_name)
 {
   ScrArea *first_area = nullptr, *matched_area = nullptr;
 
@@ -504,20 +511,23 @@ static void render_image_update_pass_and_layer(RenderJob *rj, RenderResult *rr, 
 
   if (matched_area) {
     SpaceImage *sima = matched_area->spacedata.first_as<SpaceImage>();
-    RenderResult *main_rr = RE_AcquireResultRead(rj->re);
+    STRNCPY(sima->iuser.layer_name, layer_name);
+  }
+}
 
-    /* TODO(sergey): is there faster way to get the layer index? */
-    if (rr->renlay) {
-      int layer = BLI_findstringindex(
-          &main_rr->layers, static_cast<char *>(rr->renlay->name), offsetof(RenderLayer, name));
-      sima->iuser.layer = layer;
-      rj->last_layer = layer;
-    }
+/* Show the layer being rendered in the image editor, on the main thread. */
+static void render_updatejob(void *rjv)
+{
+  RenderJob *rj = static_cast<RenderJob *>(rjv);
 
-    iuser->pass = sima->iuser.pass;
-    iuser->layer = sima->iuser.layer;
+  std::optional<std::string> layer_name;
+  {
+    std::scoped_lock lock(rj->render_layer_name_mutex);
+    std::swap(layer_name, rj->render_layer_name);
+  }
 
-    RE_ReleaseResult(rj->re);
+  if (layer_name) {
+    render_image_update_layer(rj, layer_name->c_str());
   }
 }
 
@@ -550,8 +560,11 @@ static void image_rect_update(void *rjv, RenderResult *rr)
     return;
   }
 
-  /* Update layer and pass to be displayed, and tag update to redraw. */
-  render_image_update_pass_and_layer(rj, rr, &rj->iuser);
+  /* Update layer to be displayed in #render_updatejob, and tag update to redraw. */
+  if (rr->renlay) {
+    std::scoped_lock lock(rj->render_layer_name_mutex);
+    rj->render_layer_name = rr->renlay->name;
+  }
   *(rj->do_update) = true;
 }
 
@@ -620,7 +633,7 @@ static void render_image_restore_scene_and_layer(RenderJob *rj)
             /* For single layer renders keep the rendered layer visible. For multiple layer
              * renders, set back the layer that was set at the start of rendering. */
             if (!RE_HasSingleLayer(rj->re)) {
-              sima->iuser.layer = rj->orig_layer;
+              STRNCPY(sima->iuser.layer_name, rj->orig_layer_name.c_str());
             }
           }
           return;
@@ -666,6 +679,9 @@ static void render_endjob(void *rjv)
     BKE_ntree_update(*rj->main);
     WM_main_add_notifier(NC_NODE | NA_EDITED, rj->scene);
   }
+
+  /* Apply the last rendered layer, the job may end before its last update. */
+  render_updatejob(rj);
 
   if (rj->area) {
     render_image_restore_scene_and_layer(rj);
@@ -912,8 +928,6 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   rj->anim = is_animation;
   rj->write_still = is_write_still && !is_animation;
   rj->reports = op->reports;
-  rj->orig_layer = 0;
-  rj->last_layer = 0;
   rj->use_sequencer_scene = use_sequencer_scene;
   rj->area = area;
   rj->frame_start = frame_start;
@@ -924,7 +938,7 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
 
   if (area) {
     SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-    rj->orig_layer = sima->iuser.layer;
+    rj->orig_layer_name = sima->iuser.layer_name;
   }
 
   if (v3d) {
@@ -968,7 +982,7 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
                        WM_JOB_TYPE_RENDER);
   WM_jobs_customdata_set(wm_job, rj, render_freejob);
   WM_jobs_timer(wm_job, 0.2, NC_SCENE | ND_RENDER_RESULT, 0);
-  WM_jobs_callbacks(wm_job, render_startjob, nullptr, nullptr, render_endjob);
+  WM_jobs_callbacks(wm_job, render_startjob, nullptr, render_updatejob, render_endjob);
 
   if (RNA_struct_property_is_set(op->ptr, "layer")) {
     WM_jobs_delay_start(wm_job, 0.2);

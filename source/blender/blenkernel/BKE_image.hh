@@ -458,6 +458,11 @@ ImageLayer *BKE_image_user_layer(const Image *ima, const ImageUser *iuser);
 ImagePass *BKE_image_user_pass(const Image *ima, const ImageUser *iuser);
 
 /**
+ * The #ImageView selected by \a iuser.
+ */
+ImageView *BKE_image_user_view(const Image *ima, const ImageUser *iuser);
+
+/**
  * Select a layer by name, keeping the selected pass if the layer has a pass with the same name.
  */
 void BKE_image_user_layer_set(const Image *ima, ImageUser *iuser, StringRefNull layer_name);

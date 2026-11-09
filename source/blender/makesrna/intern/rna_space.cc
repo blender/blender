@@ -2256,23 +2256,6 @@ static bool rna_SpaceImageEditor_show_stereo_get(PointerRNA *ptr)
   return (sima->iuser.flag & IMA_SHOW_STEREO) != 0;
 }
 
-static void rna_SpaceImageEditor_show_stereo_update(Main * /*bmain*/,
-                                                    Scene * /*scene*/,
-                                                    PointerRNA *ptr)
-{
-  SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  Image *ima = ED_space_image(sima);
-
-  if (ima) {
-    if (ima->rr) {
-      BKE_image_multilayer_index(ima->rr, &sima->iuser);
-    }
-    else {
-      BKE_image_multiview_index(ima, &sima->iuser);
-    }
-  }
-}
-
 static void rna_SpaceImageEditor_show_sequencer_scene_set(PointerRNA *ptr, bool value)
 {
   /* The sequencer scene is shown in the sequence stage of the Render Viewer. */
@@ -2477,20 +2460,6 @@ static void rna_SpaceImageEditor_cursor_location_set(PointerRNA *ptr, const floa
 static void rna_SpaceImageEditor_image_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  Image *ima = ED_space_image(sima);
-
-  /* make sure all the iuser settings are valid for the sima image */
-  if (ima) {
-    if (ima->rr) {
-      if (BKE_image_multilayer_index(ima->rr, &sima->iuser) == nullptr) {
-        BKE_image_init_imageuser(ima, &sima->iuser);
-      }
-    }
-    else {
-      BKE_image_multiview_index(ima, &sima->iuser);
-    }
-  }
-
   rna_SpaceImageEditor_viewer_tag_update(sima);
 }
 
@@ -6796,7 +6765,7 @@ static void rna_def_space_image(BlenderRNA *brna)
       .label("Show Stereo")
       .description("Display the image in Stereo 3D")
       .icon(ICON_CAMERA_STEREO)
-      .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_show_stereo_update");
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
   srna.add_bool("show_sequencer_scene")
       .funcs("rna_SpaceImageEditor_show_sequencer_scene_get",
