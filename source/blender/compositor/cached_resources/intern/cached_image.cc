@@ -316,14 +316,13 @@ CachedImage::CachedImage(Context &context,
     this->result.set_type(get_pass_type(render_pass));
   }
 
-  this->populate_cryptomatte_meta_data(render_result, image_user_for_pass);
-
-  BKE_image_release_renderresult(nullptr, &image, render_result);
-
   ImBuf *image_buffer = BKE_image_acquire_ibuf(&image, &image_user_for_pass, nullptr);
   ImBuf *linear_image_buffer = compute_linear_buffer(image_buffer);
 
+  this->populate_cryptomatte_meta_data(render_result, image_user_for_pass, image_buffer);
   this->populate_meta_data(image_buffer);
+
+  BKE_image_release_renderresult(nullptr, &image, render_result);
 
   const bool use_half_float = linear_image_buffer->foptions.flag & OPENEXR_HALF;
   this->result.set_precision(use_half_float ? ResultPrecision::Half : ResultPrecision::Full);
@@ -379,9 +378,10 @@ CachedImage::CachedImage(Context &context,
 }
 
 void CachedImage::populate_cryptomatte_meta_data(const RenderResult *render_result,
-                                                 const ImageUser &image_user)
+                                                 const ImageUser &image_user,
+                                                 const ImBuf *image_buffer)
 {
-  if (!render_result) {
+  if (!render_result || image_buffer == nullptr || image_buffer->metadata() == nullptr) {
     return;
   }
 
@@ -408,33 +408,32 @@ void CachedImage::populate_cryptomatte_meta_data(const RenderResult *render_resu
     Result *result;
   };
 
-  /* Go over the stamp data and add any Cryptomatte related meta data. */
+  /* Go over the image metadata and add any Cryptomatte related meta data. */
   StampCallbackData callback_data = {cryptomatte_layer_name, &this->result};
-  BKE_stamp_info_callback(
-      &callback_data,
-      render_result->stamp_data,
-      [](void *user_data, const char *key, MutableCStr value) {
+  IMB_metadata_foreach(
+      image_buffer,
+      [](const char *key, const char *value, void *user_data) {
         StampCallbackData *data = static_cast<StampCallbackData *>(user_data);
 
         const std::string manifest_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
             data->cryptomatte_layer_name, "manifest");
         if (key == manifest_key) {
-          data->result->meta_data_for_write().cryptomatte.manifest = value.data();
+          data->result->meta_data_for_write().cryptomatte.manifest = value;
         }
 
         const std::string hash_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
             data->cryptomatte_layer_name, "hash");
         if (key == hash_key) {
-          data->result->meta_data_for_write().cryptomatte.hash = value.data();
+          data->result->meta_data_for_write().cryptomatte.hash = value;
         }
 
         const std::string conversion_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
             data->cryptomatte_layer_name, "conversion");
         if (key == conversion_key) {
-          data->result->meta_data_for_write().cryptomatte.conversion = value.data();
+          data->result->meta_data_for_write().cryptomatte.conversion = value;
         }
       },
-      false);
+      &callback_data);
 }
 
 void CachedImage::populate_meta_data(const ImBuf *image_buffer)

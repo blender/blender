@@ -4,10 +4,16 @@
 
 #include "testing/testing.h"
 
+#include "DNA_image_types.h"
+
 #include "BKE_cryptomatte.h"
 #include "BKE_cryptomatte.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_image.hh"
+
+#include "IMB_imbuf.hh"
+#include "IMB_imbuf_types.hh"
+#include "IMB_metadata.hh"
 
 #include "RE_pipeline.h"
 
@@ -79,17 +85,11 @@ TEST_F(CryptomatteTest, layer_from_manifest)
 TEST_F(CryptomatteTest, extract_layer_hash_from_metadata_key)
 {
   EXPECT_EQ("eb4c67b",
-            bke::cryptomatte::CryptomatteStampDataCallbackData::extract_layer_hash(
-                "cryptomatte/eb4c67b/conversion"));
-  EXPECT_EQ("qwerty",
-            bke::cryptomatte::CryptomatteStampDataCallbackData::extract_layer_hash(
-                "cryptomatte/qwerty/name"));
+            bke::cryptomatte::cryptomatte_extract_layer_hash("cryptomatte/eb4c67b/conversion"));
+  EXPECT_EQ("qwerty", bke::cryptomatte::cryptomatte_extract_layer_hash("cryptomatte/qwerty/name"));
   /* Check if undefined behaviors are handled. */
-  EXPECT_EQ(
-      "",
-      bke::cryptomatte::CryptomatteStampDataCallbackData::extract_layer_hash("cryptomatte/name"));
-  EXPECT_EQ(
-      "", bke::cryptomatte::CryptomatteStampDataCallbackData::extract_layer_hash("cryptomatte/"));
+  EXPECT_EQ("", bke::cryptomatte::cryptomatte_extract_layer_hash("cryptomatte/name"));
+  EXPECT_EQ("", bke::cryptomatte::cryptomatte_extract_layer_hash("cryptomatte/"));
 }
 
 static void validate_cryptomatte_session_from_stamp_data(void * /*data*/,
@@ -134,17 +134,16 @@ static void validate_cryptomatte_session_from_stamp_data(void * /*data*/,
 
 TEST_F(CryptomatteTest, session_from_stamp_data)
 {
-  /* Create CryptomatteSession from stamp data. */
-  RenderResult *render_result = MEM_new<RenderResult>(__func__);
-  BKE_render_result_stamp_data(render_result, "cryptomatte/qwerty/name", "layer1");
-  BKE_render_result_stamp_data(
-      render_result, "cryptomatte/qwerty/manifest", R"({"Object":"12345678"})");
-  BKE_render_result_stamp_data(render_result, "cryptomatte/uiop/name", "layer2");
-  BKE_render_result_stamp_data(
-      render_result, "cryptomatte/uiop/manifest", R"({"Object2":"87654321"})");
-  CryptomatteSessionPtr session(BKE_cryptomatte_init_from_render_result(render_result));
+  /* Build the Cryptomatte metadata on an image buffer and create a session from it. */
+  ImBuf *ibuf = IMB_allocImBuf(1, 1, ImBufFlags::Zero);
+  IDProperty *metadata = ibuf->metadata_for_write();
+  IMB_metadata_set_field(metadata, "cryptomatte/qwerty/name", "layer1");
+  IMB_metadata_set_field(metadata, "cryptomatte/qwerty/manifest", R"({"Object":"12345678"})");
+  IMB_metadata_set_field(metadata, "cryptomatte/uiop/name", "layer2");
+  IMB_metadata_set_field(metadata, "cryptomatte/uiop/manifest", R"({"Object2":"87654321"})");
+  CryptomatteSessionPtr session(BKE_cryptomatte_init_from_imbuf(ibuf));
   EXPECT_NE(session.get(), nullptr);
-  RE_FreeRenderResult(render_result);
+  IMB_freeImBuf(ibuf);
 
   /* Create StampData from CryptomatteSession. */
   RenderResult *render_result2 = MEM_new<RenderResult>(__func__);
