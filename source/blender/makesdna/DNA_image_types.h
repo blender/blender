@@ -136,7 +136,12 @@ enum eImageAlphaMode : char {
 struct ImageUser {
   /********************************* Saved Data ******************************/
 
-  /** Layer and pass selection. */
+  /** Layer and pass selection. An empty name selects an unnamed layer or pass if any, or else
+   * the first. */
+  char layer_name[/*MAX_NAME*/ 64] = "";
+  char pass_name[/*MAX_NAME*/ 64] = "";
+  /** Layer and pass indices of old files without names, converted to names when the selection
+   * changes. The pass index is for each view. Zero otherwise. */
   short layer = 0;
   short pass = 0;
 
@@ -224,6 +229,27 @@ struct ImageTile {
   char label[64] = "";
 };
 
+struct ImagePass {
+  struct ImagePass *next = nullptr, *prev = nullptr;
+
+  /** Pass name, e.g. "Combined", "Depth", "AO", "Roughness". */
+  char name[/*MAX_NAME*/ 64] = "";
+  /** Channels IDs (like RGBA or XYZ). */
+  char chan_id[24] = "";
+  /** Number of channels. */
+  int channels_num = 0;
+  char _pad[4] = {};
+};
+
+struct ImageLayer {
+  struct ImageLayer *next = nullptr, *prev = nullptr;
+
+  /** Layer name. */
+  char name[/*MAX_NAME*/ 64] = "";
+
+  ListBaseT<ImagePass> passes = {nullptr, nullptr};
+};
+
 struct Image {
 #ifdef __cplusplus
   /** See #ID_Type comment for why this is here. */
@@ -289,6 +315,8 @@ struct Image {
   /* ImageTile list for UDIMs. */
   int active_tile_index = 0;
   ListBaseT<ImageTile> tiles = {nullptr, nullptr};
+
+  ListBaseT<ImageLayer> layers = {nullptr, nullptr};
 
   ListBaseT<ImageView> views = {nullptr, nullptr};
   struct Stereo3dFormat *stereo3d_format = nullptr;

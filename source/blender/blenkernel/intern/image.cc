@@ -128,7 +128,9 @@ namespace blender {
 
 static CLG_LogRef LOG = {"image"};
 
+static void image_free_old_layers(Image *ima);
 static void image_init(Image *ima, eImageSource source, eImageType type);
+static void image_free_layers(ListBaseT<ImageLayer> *layers);
 static int image_effective_view(Image *ima, const ImageUser *iuser);
 static void image_free_packedfiles(Image *ima);
 static void image_free_autosave_packedfiles(Image *ima);
@@ -180,6 +182,17 @@ static void image_copy_data(Main * /*bmain*/,
 
   BLI_duplicatelist(&image_dst->tiles, &image_src->tiles);
 
+  {
+    /* Layers may be built or replaced by other threads holding the lock. */
+    std::scoped_lock lock(image_src->runtime->cache_mutex);
+    BLI_duplicatelist(&image_dst->layers, &image_src->layers);
+    ImageLayer *layer_dst = image_dst->layers.first();
+    for (const ImageLayer &layer_src : image_src->layers) {
+      BLI_duplicatelist(&layer_dst->passes, &layer_src.passes);
+      layer_dst = layer_dst->next;
+    }
+  }
+
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
     BKE_previewimg_id_copy(&image_dst->id, &image_src->id);
   }
@@ -208,6 +221,8 @@ static void image_free_data(ID *id)
 
   image->tiles.free_no_destruct();
 
+  image_free_layers(&image->layers);
+  image_free_old_layers(image);
   MEM_delete(image->runtime);
 }
 
@@ -360,6 +375,15 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   }
 }
 
+/**
+ * Test if image layers should be written to the blend file,
+ * Always false for now until layer and pass editing is supported.
+ */
+static bool image_layers_do_blend_write(const Image * /*ima*/)
+{
+  return false;
+}
+
 static void image_blend_write(BlendWriter *writer, ID *id, const void *id_address)
 {
   Image *ima = id_cast<Image *>(id);
@@ -370,6 +394,10 @@ static void image_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   ima->runtime = nullptr;
 
   ima->anims.clear_no_delete();
+
+  if (!image_layers_do_blend_write(ima)) {
+    BLI_listbase_clear(&ima->layers);
+  }
 
   ImagePackedFile *imapf;
 
@@ -415,6 +443,11 @@ static void image_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     }
   });
 
+  writer->write_struct_list(&ima->layers);
+  for (ImageLayer &layer : ima->layers) {
+    writer->write_struct_list(&layer.passes);
+  }
+
   ima->packedfile = nullptr;
 
   writer->write_struct_list(&ima->renderslots);
@@ -424,6 +457,11 @@ static void image_blend_read_data(BlendDataReader *reader, ID *id)
 {
   Image *ima = id_cast<Image *>(id);
   BLO_read_struct_list(reader, ImageTile, &ima->tiles);
+
+  BLO_read_struct_list(reader, ImageLayer, &ima->layers);
+  for (ImageLayer &layer : ima->layers) {
+    BLO_read_struct_list(reader, ImagePass, &layer.passes);
+  }
 
   /* Only read for versioning, render results are stored in #Scene.render_slots. */
   BLO_read_struct_list(reader, RenderSlot, &(ima->renderslots));
@@ -811,6 +849,88 @@ static ImageTile *imagetile_alloc(int tile_number)
   tile->gen_y = 1024;
   tile->gen_type = IMA_GENTYPE_GRID;
   return tile;
+}
+
+/* Free a layer list and all owned passes. */
+static void image_free_layers(ListBaseT<ImageLayer> *layers)
+{
+  for (ImageLayer &layer : *layers) {
+    layer.passes.free_no_destruct();
+  }
+  layers->free_no_destruct();
+}
+
+static bool image_has_layers(const Image *ima)
+{
+  /* Atomic to match atomic write in #image_layers_replace. */
+  return std::atomic_ref(const_cast<Image *>(ima)->layers.first_)
+             .load(std::memory_order_acquire) != nullptr;
+}
+
+static bool image_layers_equal(const ListBaseT<ImageLayer> &a, const ListBaseT<ImageLayer> &b)
+{
+  const ImageLayer *layer_a = a.first();
+  const ImageLayer *layer_b = b.first();
+  for (; layer_a && layer_b; layer_a = layer_a->next, layer_b = layer_b->next) {
+    if (!STREQ(layer_a->name, layer_b->name)) {
+      return false;
+    }
+    const ImagePass *pass_a = layer_a->passes.first();
+    const ImagePass *pass_b = layer_b->passes.first();
+    for (; pass_a && pass_b; pass_a = pass_a->next, pass_b = pass_b->next) {
+      if (!STREQ(pass_a->name, pass_b->name) || !STREQ(pass_a->chan_id, pass_b->chan_id) ||
+          pass_a->channels_num != pass_b->channels_num)
+      {
+        return false;
+      }
+    }
+    if (pass_a || pass_b) {
+      return false;
+    }
+  }
+  return layer_a == nullptr && layer_b == nullptr;
+}
+
+/** Replace #Image.layers, taking ownership of \a new_layers. */
+static void image_layers_replace(Image *ima, ListBaseT<ImageLayer> &&new_layers)
+{
+  ListBaseT<ImageLayer> layers = new_layers;
+  new_layers.clear_no_delete();
+
+  const ListBaseT<ImageLayer> replaced = ima->layers;
+  Vector<ListBaseT<ImageLayer>> &old = ima->runtime->layers.old_layers;
+
+  if (image_layers_equal(layers, replaced)) {
+    image_free_layers(&layers);
+    return;
+  }
+
+  /* Reuse equal old layers, to not accumulate copies, e.g. when reloading the same file. */
+  for (const int64_t i : old.index_range()) {
+    if (image_layers_equal(layers, old[i])) {
+      image_free_layers(&layers);
+      layers = old[i];
+      old.remove_and_reorder(i);
+      break;
+    }
+  }
+
+  ima->layers.last_ = layers.last_;
+  std::atomic_ref(ima->layers.first_).store(layers.first_, std::memory_order_release);
+
+  /* Keep old layers, as the Python/RNA API may access these from multiple
+   * threads and we have no concept of reference counting there. */
+  if (!BLI_listbase_is_empty(&replaced)) {
+    old.append(replaced);
+  }
+}
+
+static void image_free_old_layers(Image *ima)
+{
+  for (ListBaseT<ImageLayer> &layers : ima->runtime->layers.old_layers) {
+    image_free_layers(&layers);
+  }
+  ima->runtime->layers.old_layers.clear();
 }
 
 /* only image block itself */
@@ -3428,6 +3548,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
        * sequences behave stable
        */
       BKE_image_free_buffers(ima);
+      image_layers_replace(ima, {});
 
       if (iuser) {
         image_tag_frame_recalc(ima, nullptr, iuser, ima);
@@ -3468,6 +3589,8 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       else {
         BKE_image_free_buffers(ima);
       }
+
+      image_layers_replace(ima, {});
 
       if (ima->source == IMA_SRC_TILED) {
         ListBaseT<LinkData> new_tiles = {nullptr, nullptr};
@@ -3981,6 +4104,17 @@ void BKE_image_multiview_index(const Image *ima, ImageUser *iuser)
       }
     }
   }
+}
+
+bool BKE_image_has_layers(const Image *ima)
+{
+  return image_has_layers(ima);
+}
+
+const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima)
+{
+  static const ListBaseT<ImageLayer> empty_layers = {};
+  return image_has_layers(ima) ? ima->layers : empty_layers;
 }
 
 bool BKE_image_is_multilayer(const Image *ima)

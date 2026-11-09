@@ -14,6 +14,7 @@
 #include "BLI_mutex.hh"
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
+#include "BLI_vector.hh"
 
 #include "IMB_imbuf_enums.h"
 
@@ -40,6 +41,8 @@ struct ImBufCache;
 struct MovieReader;
 struct Image;
 struct ImageFormatData;
+struct ImageLayer;
+struct ImagePass;
 struct ImagePool;
 struct ImageTile;
 struct ImbFormatOptions;
@@ -60,6 +63,12 @@ enum eImageRenderStage : char;
 
 namespace bke {
 
+/** Runtime state of #Image.layers. */
+struct ImageLayersRuntime {
+  /** Replaced older layers, kept as other threads may still use them. */
+  Vector<ListBaseT<ImageLayer>> old_layers;
+};
+
 struct ImageRuntime {
   /* Mutex used to guarantee thread-safe access to the cached ImBuf of the corresponding image ID.
    */
@@ -78,6 +87,8 @@ struct ImageRuntime {
 
   /* Scene owning a runtime scene image like the render result, see #BKE_image_owner_scene. */
   Scene *owner_scene = nullptr;
+
+  ImageLayersRuntime layers;
 };
 
 }  // namespace bke
@@ -404,6 +415,19 @@ RenderPass *BKE_image_multilayer_index(RenderResult *rr, ImageUser *iuser);
  * Sets index offset for multi-view files.
  */
 void BKE_image_multiview_index(const Image *ima, ImageUser *iuser);
+
+/**
+ * Return true if this is a multilayer image.
+ */
+bool BKE_image_has_layers(const Image *ima);
+
+/**
+ * Layers of a multilayer image, empty if it has none. Use this instead of reading
+ * #Image.layers directly, as other threads may still be building them.
+ *
+ * The layers remain valid until the image is freed, also after reloading.
+ */
+const ListBaseT<ImageLayer> &BKE_image_layers(const Image *ima);
 
 /**
  * For multi-layer images as well as for render-viewer
