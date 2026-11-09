@@ -28,12 +28,12 @@ class Context;
  */
 class CachedImageKey {
  public:
-  const int layer_index;
+  const std::string layer_name;
   const std::string pass_name;
   const std::string view_name;
   const int frame;
 
-  CachedImageKey(const int layer_index,
+  CachedImageKey(const std::string layer_name,
                  const std::string pass_name,
                  const std::string view_name,
                  const int frame);
@@ -64,7 +64,7 @@ class CachedImage : public CachedResource {
 
  private:
   /* Populates the Cryptomatte meta data of the image. */
-  void populate_cryptomatte_meta_data(const RenderResult *render_result,
+  void populate_cryptomatte_meta_data(const Image *image,
                                       const ImageUser &image_user,
                                       const ImBuf *image_buffer);
 

@@ -14,6 +14,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
+#include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
@@ -90,7 +91,7 @@ static bke::cryptomatte::CryptomatteSessionPtr cryptomatte_init_from_node_image(
   }
 
   ImBuf *ibuf = BKE_image_acquire_ibuf(image, &image_user, nullptr);
-  if (ibuf && image->rr) {
+  if (ibuf && BKE_image_has_layers(image)) {
     session = bke::cryptomatte::CryptomatteSessionPtr(BKE_cryptomatte_init_from_imbuf(ibuf));
   }
   BKE_image_release_ibuf(image, ibuf, nullptr);
@@ -734,29 +735,26 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
     ImageUser image_user_for_layer = this->get_image_user();
     ImBuf *image_buffer = BKE_image_acquire_ibuf(image, &image_user_for_layer, nullptr);
     BKE_image_release_ibuf(image, image_buffer, nullptr);
-    if (!image_buffer || !image->rr) {
+    const ListBaseT<ImageLayer> &image_layers = BKE_image_layers(image);
+    if (!image_buffer || image_layers.is_empty()) {
       return layers;
     }
-
-    RenderResult *render_result = BKE_image_acquire_renderresult(image);
 
     /* Gather all pass names first before retrieving the images because render layers might get
      * freed when retrieving the images. */
     Vector<std::string> pass_names;
 
-    int layer_index = 0;
     const std::string type_name = this->get_type_name();
-    for (RenderLayer &render_layer : render_result->layers) {
+    for (const ImageLayer &render_layer : image_layers) {
       /* If the Cryptomatte type name doesn't start with the layer name, then it is not a
        * Cryptomatte layer. Unless it is an unnamed layer, in which case, we need to check its
        * passes. */
       const bool is_unnamed_layer = render_layer.name[0] == '\0';
       if (!is_unnamed_layer && !StringRefNull(type_name).startswith(render_layer.name)) {
-        layer_index++;
         continue;
       }
 
-      for (RenderPass &render_pass : render_layer.passes) {
+      for (const ImagePass &render_pass : render_layer.passes) {
         /* If the combined pass name doesn't start with the Cryptomatte type name, then it is not a
          * Cryptomatte layer. Furthermore, if it is equal to the Cryptomatte type name with no
          * suffix, then it can be ignored, because it is a deprecated Cryptomatte preview layer
@@ -772,14 +770,12 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
 
       /* If we already found Cryptomatte layers, no need to check other render layers. */
       if (!pass_names.is_empty()) {
+        STRNCPY(image_user_for_layer.layer_name, render_layer.name);
+        image_user_for_layer.layer = 0;
         break;
       }
-      layer_index++;
     }
 
-    BKE_image_release_renderresult(image, render_result);
-
-    image_user_for_layer.layer = layer_index;
     for (const std::string &pass_name : pass_names) {
       const Result &pass_result = context().cache_manager().cached_images.get(
           context(), *image, image_user_for_layer, pass_name.c_str());
@@ -822,7 +818,8 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
 
   /* Returns the combined name of the render layer and pass using the EXR convention of a period
    * separator. */
-  std::string get_combined_layer_pass_name(RenderLayer *render_layer, RenderPass *render_pass)
+  std::string get_combined_layer_pass_name(const ImageLayer *render_layer,
+                                           const ImagePass *render_pass)
   {
     if (render_layer->name[0] == '\0') {
       return std::string(render_pass->name);
