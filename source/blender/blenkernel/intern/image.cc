@@ -7,6 +7,7 @@
  */
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -241,6 +242,12 @@ static void image_foreach_cache(ID *id,
 
   key.identifier = offsetof(Image, rr);
   function_callback(id, &key, reinterpret_cast<void **>(&image->rr), 0, user_data);
+
+  /* Layers built from the file are not written, keep them so undo does not need to reload. */
+  key.identifier = offsetof(Image, layers.first_);
+  function_callback(id, &key, &image->layers.first_, 0, user_data);
+  key.identifier = offsetof(Image, layers.last_);
+  function_callback(id, &key, &image->layers.last_, 0, user_data);
 
   /* Ensure we don't collide with the identifiers used above. */
   constexpr size_t runtime_base_id = size_t(1) << 32u;
@@ -4414,6 +4421,31 @@ void BKE_image_release_renderresult(Image *ima, RenderResult *render_result)
   }
 }
 
+/* Build a new layer list from the render result, to be assigned to #Image.layers at once. */
+static ListBaseT<ImageLayer> image_copy_render_layers(const RenderResult *rr)
+{
+  ListBaseT<ImageLayer> layers = {nullptr, nullptr};
+  for (const RenderLayer &src_layer : rr->layers) {
+    ImageLayer *layer = MEM_new<ImageLayer>(__func__);
+    STRNCPY(layer->name, src_layer.name);
+    BLI_addtail(&layers, layer);
+
+    for (const RenderPass &src_pass : src_layer.passes) {
+      /* A render layer has a pass for each view, an image layer one for all views. */
+      if (BLI_findstring(&layer->passes, src_pass.name, offsetof(ImagePass, name))) {
+        continue;
+      }
+      ImagePass *pass = MEM_new<ImagePass>(__func__);
+      STRNCPY(pass->name, src_pass.name);
+      STRNCPY(pass->chan_id, src_pass.chan_id);
+      pass->channels_num = src_pass.channels;
+      BLI_addtail(&layer->passes, pass);
+    }
+  }
+
+  return layers;
+}
+
 bool BKE_image_is_openexr(Image *ima)
 {
   if (ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
@@ -4511,6 +4543,11 @@ static void image_create_multilayer(Image *ima, ImBuf *ibuf, ExrReadHandle *hand
   if (ima->rr != nullptr) {
     ima->rr->framenr = framenr;
     BKE_stamp_info_from_imbuf(ima->rr, ibuf);
+
+    /* Build layers and passes from the first #RenderResult loaded, shared by all frames. */
+    if (!image_has_layers(ima)) {
+      image_layers_replace(ima, image_copy_render_layers(ima->rr));
+    }
   }
 
   /* set proper views */
