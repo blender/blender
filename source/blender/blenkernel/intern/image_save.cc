@@ -339,6 +339,11 @@ static void imbuf_save_post(ImBuf *ibuf, ImBuf *colormanaged_ibuf)
   }
 }
 
+static bool image_save_multilayer_exr(ReportList *reports,
+                                      Image *ima,
+                                      ImageUser *iuser,
+                                      const ImageSaveOptions *opts);
+
 /**
  * Layer index for #BKE_image_render_write_exr, -1 for the compositor or sequencer output.
  */
@@ -379,6 +384,16 @@ static bool image_save_single(ReportList *reports,
   const bool save_copy = opts->save_copy || BKE_image_owner_scene(ima) != nullptr;
   const bool save_as_render = opts->save_as_render;
   const ImageFormatData *imf = &opts->im_format;
+
+  /* Write EXR from image layers. Except single layer stereo, written as stereo image below. */
+  const bool is_exr_layers = ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
+                             !(imf->imtype == R_IMF_IMTYPE_OPENEXR &&
+                               imf->views_format == R_IMF_VIEWS_STEREO_3D);
+
+  if (is_exr_layers && ima->type == IMA_TYPE_MULTILAYER && BKE_image_has_layers(ima)) {
+    BKE_image_release_ibuf(ima, ibuf, lock);
+    return image_save_multilayer_exr(reports, ima, iuser, opts);
+  }
 
   if (ima->type == IMA_TYPE_R_RESULT) {
     /* enforce user setting for RGB, RGBA or BW_A, but skip BW */
@@ -1125,6 +1140,236 @@ bool BKE_image_render_write_exr(ReportList *reports,
   }
 
   return success;
+}
+
+static ImageUser image_save_pass_iuser(const ImageUser *iuser,
+                                       const ImageLayer &layer,
+                                       const ImagePass &pass,
+                                       const int view_id)
+{
+  ImageUser pass_iuser;
+  if (iuser) {
+    pass_iuser = *iuser;
+  }
+  else {
+    BKE_imageuser_default(&pass_iuser);
+  }
+
+  STRNCPY(pass_iuser.layer_name, layer.name);
+  STRNCPY(pass_iuser.pass_name, pass.name);
+  pass_iuser.view = view_id;
+  pass_iuser.layer = pass_iuser.pass = 0;
+  pass_iuser.flag &= ~IMA_SHOW_STEREO;
+
+  return pass_iuser;
+}
+
+/**
+ * Write #Image.layers to an EXR file. For single layer EXR, only the combined pass
+ * of the layer selected by \a iuser is written.
+ *
+ * \param imf: Image format, or null for full float multi-layer without compression.
+ * \param view: Write only this view, or all views if null.
+ */
+static bool image_write_exr(ReportList *reports,
+                            Image *ima,
+                            const ImageUser *iuser,
+                            const char *filepath,
+                            const ImageFormatData *imf,
+                            const bool save_as_render,
+                            const char *view,
+                            const ImBufMetadata *meta,
+                            const StampData *stamp)
+{
+  const int write_multipart = (imf ? imf->exr_flag & R_IMF_EXR_FLAG_MULTIPART : true);
+  const bool multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
+  const ImageLayer *single_layer = multi_layer ? nullptr : BKE_image_user_layer(ima, iuser);
+  const ListBaseT<ImageLayer> &layers = BKE_image_layers(ima);
+  if (layers.is_empty()) {
+    BKE_report(reports, RPT_ERROR, "Did not write, image has no layers");
+    return false;
+  }
+  const bool has_multiple_layers = BLI_listbase_count_at_most(&layers, 2) > 1;
+
+  ExrWriteHandle *exrhandle = IMB_exr_write_begin(write_multipart);
+
+  /* Image views, or a single unnamed view. */
+  Vector<const char *> view_names;
+  for (const ImageView &image_view : ima->views) {
+    view_names.append(image_view.name);
+  }
+  if (view_names.is_empty()) {
+    view_names.append("");
+  }
+
+  /* First add views since IMB_exr_add_channels checks number of views. */
+  if (BKE_image_is_multiview(ima)) {
+    for (const char *view_name : view_names) {
+      if (!view || STREQ(view, view_name)) {
+        IMB_exr_write_view(exrhandle, view_name);
+      }
+    }
+  }
+
+  /* Image buffers must remain valid until the file is written. */
+  Vector<ImBuf *> ibufs;
+  Vector<float *> tmp_output_rects;
+  int width = 0, height = 0;
+
+  for (const ImageLayer &layer : layers) {
+    if (single_layer && &layer != single_layer) {
+      continue;
+    }
+
+    /* Unless we have a single unnamed layer, include the layer name. */
+    const char *layer_name = (has_multiple_layers || layer.name[0] != '\0') ? layer.name : nullptr;
+
+    for (const int view_id : view_names.index_range()) {
+      /* Skip views that don't match the requested view. When writing a single view, no need to
+       * identify the channels by view name. */
+      const char *viewname = view_names[view_id];
+      if (view) {
+        if (!STREQ(view, viewname)) {
+          continue;
+        }
+        viewname = "";
+      }
+
+      for (const ImagePass &pass : layer.passes) {
+        /* Skip non-RGBA and Z passes if not using multi layer. */
+        if (!multi_layer && !STR_ELEM(pass.name, RE_PASSNAME_COMBINED, "")) {
+          continue;
+        }
+
+        ImageUser pass_iuser = image_save_pass_iuser(iuser, layer, pass, view_id);
+        ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &pass_iuser, nullptr);
+        if (ibuf == nullptr) {
+          continue;
+        }
+        ibufs.append(ibuf);
+
+        /* Passes may not match layers built from another file, or be resized individually. */
+        const int channels = pass.channels_num;
+        if (width == 0) {
+          width = ibuf->x;
+          height = ibuf->y;
+        }
+        if (!ibuf->float_data() || ibuf->channels != channels || ibuf->x != width ||
+            ibuf->y != height)
+        {
+          BKE_reportf(reports,
+                      RPT_WARNING,
+                      "Skipped pass \"%s\" with mismatched size or channels",
+                      pass.name);
+          continue;
+        }
+
+        image_exr_write_pass(exrhandle,
+                             imf,
+                             save_as_render,
+                             layer_name,
+                             pass.name,
+                             pass.chan_id,
+                             channels,
+                             viewname,
+                             ibuf->x,
+                             ibuf->y,
+                             ibuf->float_data(),
+                             tmp_output_rects);
+      }
+    }
+  }
+
+  errno = 0;
+
+  BLI_file_ensure_parent_dir_exists(filepath);
+
+  const int compress = (imf ? imf->exr_codec : 0);
+  const int quality = (imf ? imf->quality : 90);
+  const bool success = IMB_exr_write_end(
+      exrhandle, filepath, width, height, meta, compress, quality, stamp);
+  if (!success) {
+    /* TODO: get the error from openexr's exception. */
+    BKE_reportf(
+        reports, RPT_ERROR, "Error writing render result, %s (see console)", strerror(errno));
+  }
+
+  for (float *rect : tmp_output_rects) {
+    MEM_delete(rect);
+  }
+  for (ImBuf *ibuf : ibufs) {
+    BKE_image_release_ibuf(ima, ibuf, nullptr);
+  }
+
+  return success;
+}
+
+/** Save EXR file(s) from #Image.layers, one file per view for individual views. */
+static bool image_save_exr_layers(ReportList *reports,
+                                  Image *ima,
+                                  ImageUser *iuser,
+                                  const ImageSaveOptions *opts,
+                                  const ImBufMetadata *meta,
+                                  const StampData *stamp)
+{
+  const ImageFormatData *imf = &opts->im_format;
+  const bool save_as_render = opts->save_as_render;
+
+  if (imf->views_format == R_IMF_VIEWS_STEREO_3D && !BKE_image_is_stereo(ima)) {
+    BKE_reportf(reports,
+                RPT_ERROR,
+                R"(Did not write, the image doesn't have a "%s" and "%s" views)",
+                STEREO_LEFT_NAME,
+                STEREO_RIGHT_NAME);
+    return false;
+  }
+
+  if (imf->views_format == R_IMF_VIEWS_INDIVIDUAL && BKE_image_is_multiview(ima)) {
+    bool ok = true;
+    for (const ImageView &view : ima->views) {
+      char filepath[FILE_MAX];
+      BKE_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view.name, filepath);
+      ok &= image_write_exr(
+          reports, ima, iuser, filepath, imf, save_as_render, view.name, meta, stamp);
+    }
+    return ok;
+  }
+
+  return image_write_exr(
+      reports, ima, iuser, opts->filepath, imf, save_as_render, nullptr, meta, stamp);
+}
+
+static bool image_save_multilayer_exr(ReportList *reports,
+                                      Image *ima,
+                                      ImageUser *iuser,
+                                      const ImageSaveOptions *opts)
+{
+  /* Metadata and pixel density are shared between passes, take them from the first that loads.
+   * Passes can be missing for a frame or tile, as layers are shared by all of them. */
+  ImBuf *ibuf = nullptr;
+  for (const ImageLayer &layer : BKE_image_layers(ima)) {
+    for (const ImagePass &pass : layer.passes) {
+      ImageUser pass_iuser = image_save_pass_iuser(iuser, layer, pass, 0);
+      ibuf = BKE_image_acquire_ibuf(ima, &pass_iuser, nullptr);
+      if (ibuf) {
+        break;
+      }
+    }
+    if (ibuf) {
+      break;
+    }
+  }
+  if (ibuf == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Did not write, no Multilayer Image");
+    return false;
+  }
+
+  StampData *stamp = BKE_stamp_data_from_imbuf(ibuf);
+  const bool ok = image_save_exr_layers(reports, ima, iuser, opts, &ibuf->meta, stamp);
+  BKE_stamp_data_free(stamp);
+
+  BKE_image_release_ibuf(ima, ibuf, nullptr);
+  return ok;
 }
 
 /* Render output. */
