@@ -8,7 +8,7 @@ if(WIN32)
   cmake_to_msys_path("${BUILD_DIR}/gmp/src/external_gmp/compile" compilescript_path)
 
   set(arlib_joint_path "ar-lib lib.exe")
-  set(GMP_CFLAGS "-nologo -W3 -utf-8 -MP -MD -Z7 -Ob0 -Od -Xcompiler -RTC1 -DWIN32 -D_WINDOWS")
+  set(GMP_CFLAGS "-nologo -W3 -utf-8 -MP -MD -Z7 -O2 -DWIN32 -D_WINDOWS")
   set(GMP_CC_CXX "${compilescript_path} cl")
   set(GMP_NM "dumpbin.exe -symbols -headers")
 
@@ -41,6 +41,7 @@ if(WIN32)
       ${GMP_OPTIONS}
       --enable-assembly=no
       --build=aarch64-pc-mingw32
+      ac_cv_func_memset=yes
     )
   else()
     set(GMP_OPTIONS
