@@ -540,7 +540,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
                                  const bool ensure_host_buffer,
                                  bool *r_load_failed = nullptr,
                                  const bool cached_only = false);
-static void image_update_views_format(Image *ima, ImageUser *iuser);
+static void image_update_views_format(Image *ima);
 static void image_add_view(Image *ima, const char *viewname, const char *filepath);
 
 /** \} */
@@ -3173,14 +3173,11 @@ static void image_tag_frame_recalc(Image *ima, ID *iuser_id, ImageUser *iuser, v
   }
 }
 
-static void image_tag_reload(Image *ima, ID *iuser_id, ImageUser *iuser, void *customdata)
+static void image_tag_reload(Image *ima, ID *iuser_id, ImageUser * /*iuser*/, void *customdata)
 {
   Image *changed_image = static_cast<Image *>(customdata);
 
   if (ima == changed_image) {
-    if (iuser->scene) {
-      image_update_views_format(ima, iuser);
-    }
     if (iuser_id) {
       /* Must copy image user changes to evaluated data-block. */
       DEG_id_tag_update(iuser_id, ID_RECALC_SYNC_TO_EVAL);
@@ -3258,12 +3255,6 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
   switch (signal) {
     case IMA_SIGNAL_FREE:
       BKE_image_free_buffers(ima);
-
-      if (iuser) {
-        if (iuser->scene) {
-          image_update_views_format(ima, iuser);
-        }
-      }
       break;
     case IMA_SIGNAL_SRC_CHANGE:
       if (ima->type == IMA_TYPE_UV_TEST) {
@@ -3415,6 +3406,10 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
         /* If the filepath is set at this point remove the generation flag. */
         ImageTile *base_tile = BKE_image_get_tile(ima, 0);
         base_tile->gen_flag &= ~IMA_GEN_TILE;
+      }
+
+      if (ima->source != IMA_SRC_VIEWER) {
+        image_update_views_format(ima);
       }
 
       if (iuser) {
@@ -5778,77 +5773,144 @@ ImBuf *BKE_image_get_first_ibuf(Image *image)
   return ibuf;
 }
 
-static void image_update_views_format(Image *ima, ImageUser *iuser)
+/**
+ * Create views stored in individual files, creating e.g. "shot_L.png" and "shot_R.png"
+ * from filename "shot.png" and suffixes "L" and "R".
+ */
+static void image_add_individual_views(
+    Image *ima, const Span<std::pair<std::string, std::string>> names_and_suffixes)
 {
-  ImageView *iv;
-  Scene *scene = iuser->scene;
-  const bool is_multiview = ((scene->r.scemode & R_MULTIVIEW) != 0) &&
-                            ((ima->flag & IMA_USE_VIEWS) != 0);
-
-  /* reset the image views */
-  BKE_image_free_views(ima);
-
-  if (!is_multiview) {
-    /* nothing to do */
+  /* Split file path into base name and extension. */
+  const char delims[] = {'.', '\0'};
+  const char *ext = nullptr;
+  const char *unused;
+  const size_t basename_len = BLI_str_rpartition(ima->filepath, delims, &ext, &unused);
+  if (ext == nullptr) {
+    return;
   }
-  else if (ima->views_format == R_IMF_VIEWS_STEREO_3D) {
-    const char *names[2] = {STEREO_LEFT_NAME, STEREO_RIGHT_NAME};
 
+  /* Split base name into prefix and the suffix of one of the views. */
+  char prefix[FILE_MAX] = {'\0'};
+  for (const auto &[name, suffix] : names_and_suffixes) {
+    if (basename_len >= suffix.size() &&
+        STREQLEN(ima->filepath + basename_len - suffix.size(), suffix.c_str(), suffix.size()))
+    {
+      BLI_strncpy(prefix, ima->filepath, basename_len - suffix.size() + 1);
+      break;
+    }
+  }
+  if (prefix[0] == '\0') {
+    return;
+  }
+
+  for (const auto &[name, suffix] : names_and_suffixes) {
+    char filepath_view[FILE_MAX];
+    SNPRINTF(filepath_view, "%s%s%s", prefix, suffix.c_str(), ext);
+
+    char filepath_abs[FILE_MAX];
+    STRNCPY(filepath_abs, filepath_view);
+    BLI_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
+    if (BLI_exists(filepath_abs)) {
+      image_add_view(ima, name.c_str(), filepath_view);
+    }
+  }
+
+  if (!BKE_image_is_multiview(ima)) {
+    BKE_image_free_views(ima);
+  }
+}
+
+/**
+ * Extract the name and file suffixes of views from the per-view filepaths,
+ * e.g. "shot_L.png" and "shot_R.png" give suffixes "L" and "R". This is used
+ * to update the image view filepaths when Image.filepath changes.
+ */
+static Vector<std::pair<std::string, std::string>> image_individual_view_suffixes(const Image *ima)
+{
+  /* Suffix is the part of the file name not shared between filepaths,
+   * without the extension. */
+  Vector<std::pair<std::string, std::string>> names_and_stems;
+  for (const ImageView &iv : ima->views) {
+    const StringRef filepath = iv.filepath;
+    const int64_t ext_start = filepath.rfind('.');
+    if (ext_start == StringRef::not_found) {
+      return {};
+    }
+    names_and_stems.append({iv.name, filepath.substr(0, ext_start)});
+  }
+  if (names_and_stems.size() < 2) {
+    return {};
+  }
+
+  size_t prefix_len = names_and_stems[0].second.size();
+  for (const auto &[name, stem] : names_and_stems.as_span().drop_front(1)) {
+    size_t i = 0;
+    while (i < prefix_len && i < stem.size() && stem[i] == names_and_stems[0].second[i]) {
+      i++;
+    }
+    prefix_len = i;
+  }
+
+  Vector<std::pair<std::string, std::string>> names_and_suffixes;
+  for (const auto &[name, stem] : names_and_stems) {
+    if (stem.size() == prefix_len) {
+      return {};
+    }
+    names_and_suffixes.append({name, stem.substr(prefix_len)});
+  }
+  return names_and_suffixes;
+}
+
+static void image_update_views_format(Image *ima)
+{
+  if ((ima->flag & IMA_USE_VIEWS) == 0) {
+    BKE_image_free_views(ima);
+    return;
+  }
+
+  if (ima->views_format == R_IMF_VIEWS_STEREO_3D) {
+    /* Left and right views packed in a single file. */
+    BKE_image_free_views(ima);
+    const char *names[2] = {STEREO_LEFT_NAME, STEREO_RIGHT_NAME};
     for (int i = 0; i < 2; i++) {
       image_add_view(ima, names[i], ima->filepath);
     }
     return;
   }
-  else {
-    /* R_IMF_VIEWS_INDIVIDUAL */
-    char prefix[FILE_MAX] = {'\0'};
-    char *filepath = ima->filepath;
-    const char *ext = nullptr;
 
-    BKE_scene_multiview_view_prefix_get(scene, filepath, prefix, &ext);
+  /* R_IMF_VIEWS_INDIVIDUAL: find the view files again, for the current image file path. */
+  const Vector<std::pair<std::string, std::string>> names_and_suffixes =
+      image_individual_view_suffixes(ima);
+  BKE_image_free_views(ima);
+  image_add_individual_views(ima, names_and_suffixes);
+}
 
-    if (prefix[0] == '\0') {
-      BKE_image_free_views(ima);
-      return;
-    }
+void BKE_image_views_init_from_scene(Image *ima, const Scene *scene)
+{
+  if (!((ima->flag & IMA_USE_VIEWS) && ima->views_format == R_IMF_VIEWS_INDIVIDUAL)) {
+    image_update_views_format(ima);
+    return;
+  }
 
-    /* create all the image views */
-    for (SceneRenderView &srv : scene->r.views) {
-      if (BKE_scene_multiview_is_render_view_active(&scene->r, &srv)) {
-        char filepath_view[FILE_MAX];
-        SNPRINTF(filepath_view, "%s%s%s", prefix, srv.suffix, ext);
-        image_add_view(ima, srv.name, filepath_view);
+  /* Use the names and file suffixes of the scene render views. */
+  Vector<std::pair<std::string, std::string>> names_and_suffixes;
+  if (scene) {
+    const RenderData &rd = scene->r;
+    for (const SceneRenderView &srv : rd.views) {
+      if (srv.viewflag & SCE_VIEW_DISABLE) {
+        continue;
       }
-    }
-
-    /* check if the files are all available */
-    iv = ima->views.last();
-    while (iv) {
-      int file;
-      char filepath[FILE_MAX];
-
-      STRNCPY(filepath, iv->filepath);
-      BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
-
-      /* exists? */
-      file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
-      if (file == -1) {
-        ImageView *iv_del = iv;
-        iv = iv->prev;
-        BLI_remlink(&ima->views, iv_del);
-        MEM_delete(iv_del);
+      if (rd.views_format != SCE_VIEWS_FORMAT_MULTIVIEW &&
+          !STR_ELEM(srv.name, STEREO_LEFT_NAME, STEREO_RIGHT_NAME))
+      {
+        continue;
       }
-      else {
-        iv = iv->prev;
-        close(file);
-      }
-    }
-
-    /* all good */
-    if (!BKE_image_is_multiview(ima)) {
-      BKE_image_free_views(ima);
+      names_and_suffixes.append({srv.name, srv.suffix});
     }
   }
+
+  BKE_image_free_views(ima);
+  image_add_individual_views(ima, names_and_suffixes);
 }
 
 /** \} */

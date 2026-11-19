@@ -244,12 +244,12 @@ static void rna_Image_views_format_update(Main *bmain, Scene *scene, PointerRNA 
   ImBuf *ibuf;
   void *lock;
 
+  BKE_image_views_init_from_scene(ima, scene);
+
   ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf) {
-    ImageUser iuser = {};
-    iuser.scene = scene;
-    BKE_image_signal(bmain, ima, &iuser, IMA_SIGNAL_FREE);
+    BKE_image_signal(bmain, ima, nullptr, IMA_SIGNAL_FREE);
   }
 
   BKE_image_release_ibuf(ima, ibuf, lock);

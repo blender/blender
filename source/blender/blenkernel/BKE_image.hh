@@ -334,6 +334,11 @@ void BKE_image_walk_all_users(
 Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name);
 
 /**
+ * Set up the views of an image based on the scene views.
+ */
+void BKE_image_views_init_from_scene(Image *ima, const Scene *scene);
+
+/**
  * Image shown in an image editor.
  */
 Image *BKE_image_space_image_get(const SpaceImage *sima);
