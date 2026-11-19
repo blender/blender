@@ -154,12 +154,11 @@ static void ui_imageuser_layer_menu(bContext * /*C*/, ui::Layout *layout, void *
   ui::Block *block = layout->block();
   Image *image = rnd_data->image;
   ImageUser *iuser = rnd_data->iuser;
-  Scene *scene = iuser->scene;
 
   /* May have been freed since drawing. */
-  RenderResult *rr = BKE_image_acquire_renderresult(scene, image);
+  RenderResult *rr = BKE_image_acquire_renderresult(image);
   if (rr == nullptr) [[unlikely]] {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return;
   }
 
@@ -210,7 +209,7 @@ static void ui_imageuser_layer_menu(bContext * /*C*/, ui::Layout *layout, void *
            0.0,
            "");
 
-  BKE_image_release_renderresult(scene, image, rr);
+  BKE_image_release_renderresult(image, rr);
 }
 
 static void ui_imageuser_pass_menu(bContext * /*C*/, ui::Layout *layout, void *rnd_pt)
@@ -221,16 +220,15 @@ static void ui_imageuser_pass_menu(bContext * /*C*/, ui::Layout *layout, void *r
   ImageUser *iuser = rnd_data->iuser;
   /* (rpass_index == -1) means composite result */
   const int rpass_index = rnd_data->rpass_index;
-  Scene *scene = iuser->scene;
   RenderResult *rr;
   RenderLayer *rl;
   RenderPass *rpass;
   int nr;
 
   /* may have been freed since drawing */
-  rr = BKE_image_acquire_renderresult(scene, image);
+  rr = BKE_image_acquire_renderresult(image);
   if (rr == nullptr) [[unlikely]] {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return;
   }
 
@@ -281,7 +279,7 @@ static void ui_imageuser_pass_menu(bContext * /*C*/, ui::Layout *layout, void *r
 
   added_passes.free_no_destruct();
 
-  BKE_image_release_renderresult(scene, image, rr);
+  BKE_image_release_renderresult(image, rr);
 }
 
 /**************************** view menus *****************************/
@@ -294,12 +292,11 @@ static void ui_imageuser_view_menu_rr(bContext * /*C*/, ui::Layout *layout, void
   RenderResult *rr;
   RenderView *rview;
   int nr;
-  Scene *scene = iuser->scene;
 
   /* may have been freed since drawing */
-  rr = BKE_image_acquire_renderresult(scene, image);
+  rr = BKE_image_acquire_renderresult(image);
   if (rr == nullptr) [[unlikely]] {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return;
   }
 
@@ -335,7 +332,7 @@ static void ui_imageuser_view_menu_rr(bContext * /*C*/, ui::Layout *layout, void
     button_enum_prop_value_set(but, nr);
   }
 
-  BKE_image_release_renderresult(scene, image, rr);
+  BKE_image_release_renderresult(image, rr);
 }
 
 static void ui_imageuser_view_menu_multiview(bContext * /*C*/, ui::Layout *layout, void *rnd_pt)
@@ -383,30 +380,28 @@ static void ui_imageuser_view_menu_multiview(bContext * /*C*/, ui::Layout *layou
 /* 5 layer button callbacks... */
 static void image_multi_cb(bContext *C, void *rnd_pt, void * /*unused*/)
 {
-  Scene *scene = CTX_data_scene(C);
   ImageUI_Data *rnd_data = static_cast<ImageUI_Data *>(rnd_pt);
   Image *image = rnd_data->image;
   ImageUser *iuser = rnd_data->iuser;
 
-  RenderResult *rr = BKE_image_acquire_renderresult(scene, image);
+  RenderResult *rr = BKE_image_acquire_renderresult(image);
   BKE_image_multilayer_index(rr, iuser);
-  BKE_image_release_renderresult(scene, image, rr);
+  BKE_image_release_renderresult(image, rr);
 
   WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
 }
 
 static bool ui_imageuser_layer_menu_step(bContext *C, int direction, void *rnd_pt)
 {
-  Scene *scene = CTX_data_scene(C);
   ImageUI_Data *rnd_data = static_cast<ImageUI_Data *>(rnd_pt);
   Image *image = rnd_data->image;
   ImageUser *iuser = rnd_data->iuser;
   RenderResult *rr;
   bool changed = false;
 
-  rr = BKE_image_acquire_renderresult(scene, image);
+  rr = BKE_image_acquire_renderresult(image);
   if (rr == nullptr) [[unlikely]] {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return false;
   }
 
@@ -437,14 +432,13 @@ static bool ui_imageuser_layer_menu_step(bContext *C, int direction, void *rnd_p
     WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
   }
 
-  BKE_image_release_renderresult(scene, image, rr);
+  BKE_image_release_renderresult(image, rr);
 
   return changed;
 }
 
 static bool ui_imageuser_pass_menu_step(bContext *C, int direction, void *rnd_pt)
 {
-  Scene *scene = CTX_data_scene(C);
   ImageUI_Data *rnd_data = static_cast<ImageUI_Data *>(rnd_pt);
   Image *image = rnd_data->image;
   ImageUser *iuser = rnd_data->iuser;
@@ -454,9 +448,9 @@ static bool ui_imageuser_pass_menu_step(bContext *C, int direction, void *rnd_pt
   RenderLayer *rl;
   RenderPass *rpass;
 
-  rr = BKE_image_acquire_renderresult(scene, image);
+  rr = BKE_image_acquire_renderresult(image);
   if (rr == nullptr) [[unlikely]] {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return false;
   }
 
@@ -466,13 +460,13 @@ static bool ui_imageuser_pass_menu_step(bContext *C, int direction, void *rnd_pt
 
   rl = static_cast<RenderLayer *>(BLI_findlink(&rr->layers, layer));
   if (rl == nullptr) {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return false;
   }
 
   rpass = static_cast<RenderPass *>(BLI_findlink(&rl->passes, iuser->pass));
   if (rpass == nullptr) {
-    BKE_image_release_renderresult(scene, image, rr);
+    BKE_image_release_renderresult(image, rr);
     return false;
   }
 
@@ -493,7 +487,7 @@ static bool ui_imageuser_pass_menu_step(bContext *C, int direction, void *rnd_pt
     int rp_index = 0;
 
     if (iuser->pass == 0) {
-      BKE_image_release_renderresult(scene, image, rr);
+      BKE_image_release_renderresult(image, rr);
       return false;
     }
 
@@ -514,7 +508,7 @@ static bool ui_imageuser_pass_menu_step(bContext *C, int direction, void *rnd_pt
     WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
   }
 
-  BKE_image_release_renderresult(scene, image, rr);
+  BKE_image_release_renderresult(image, rr);
 
   return changed;
 }
@@ -773,9 +767,9 @@ void uiTemplateImage(ui::Layout *layout,
       const int menus_width = 230 * dpi_fac;
 
       /* Use #BKE_image_acquire_renderresult so we get the correct slot in the menu. */
-      rr = BKE_image_acquire_renderresult(scene, ima);
+      rr = BKE_image_acquire_renderresult(ima);
       uiblock_layer_pass_buttons(*layout, ima, rr, iuser, menus_width, BKE_image_owner_scene(ima));
-      BKE_image_release_renderresult(scene, ima, rr);
+      BKE_image_release_renderresult(ima, rr);
     }
 
     return;
@@ -1157,10 +1151,8 @@ void uiTemplateImageFormatViews(ui::Layout *layout, PointerRNA *imfptr, PointerR
   }
 }
 
-void uiTemplateImageLayers(ui::Layout *layout, bContext *C, Image *ima, ImageUser *iuser)
+void uiTemplateImageLayers(ui::Layout *layout, bContext * /*C*/, Image *ima, ImageUser *iuser)
 {
-  Scene *scene = CTX_data_scene(C);
-
   /* render layers and passes */
   if (ima && iuser) {
     RenderResult *rr;
@@ -1169,14 +1161,14 @@ void uiTemplateImageLayers(ui::Layout *layout, bContext *C, Image *ima, ImageUse
     const bool is_render_result = (ima->type == IMA_TYPE_R_RESULT);
 
     /* Use BKE_image_acquire_renderresult so we get the correct slot in the menu. */
-    rr = BKE_image_acquire_renderresult(scene, ima);
+    rr = BKE_image_acquire_renderresult(ima);
     uiblock_layer_pass_buttons(*layout,
                                ima,
                                rr,
                                iuser,
                                menus_width,
                                is_render_result ? BKE_image_owner_scene(ima) : nullptr);
-    BKE_image_release_renderresult(scene, ima, rr);
+    BKE_image_release_renderresult(ima, rr);
   }
 }
 

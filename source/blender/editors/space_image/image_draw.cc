@@ -41,7 +41,6 @@
 #include "ED_gpencil_legacy.hh"
 #include "ED_image.hh"
 #include "ED_mask.hh"
-#include "ED_render.hh"
 #include "ED_screen.hh"
 #include "ED_util.hh"
 
@@ -56,23 +55,18 @@
 
 namespace blender {
 
-static void draw_render_info(
-    const bContext *C, Scene *scene, Image *ima, ARegion *region, float zoomx, float zoomy)
+static void draw_render_info(Scene *scene, Image *ima, ARegion *region, float zoomx, float zoomy)
 {
   Render *re = RE_GetSceneRender(scene);
-  Scene *stats_scene = ED_render_job_get_scene(C);
-  if (stats_scene == nullptr) {
-    stats_scene = scene;
-  }
 
-  RenderResult *rr = BKE_image_acquire_renderresult(stats_scene, ima);
+  RenderResult *rr = BKE_image_acquire_renderresult(ima);
 
   if (rr && rr->text) {
     float fill_color[4] = {0.0f, 0.0f, 0.0f, 0.25f};
     ED_region_info_draw(region, rr->text, fill_color, true);
   }
 
-  BKE_image_release_renderresult(stats_scene, ima, rr);
+  BKE_image_release_renderresult(ima, rr);
 
   if (re) {
     int total_tiles;
@@ -447,7 +441,7 @@ void draw_image_main_helpers(const bContext *C, ARegion *region)
   if (ima && show_render) {
     float zoomx, zoomy;
     ED_space_image_get_zoom(sima, region, &zoomx, &zoomy);
-    draw_render_info(C, sima->iuser.scene, ima, region, zoomx, zoomy);
+    draw_render_info(sima->iuser.scene, ima, region, zoomx, zoomy);
   }
 
   if (sima->mode == SI_MODE_UV) {

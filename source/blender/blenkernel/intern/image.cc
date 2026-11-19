@@ -4001,11 +4001,9 @@ static void image_init_multilayer_multiview(Image *ima, RenderResult *rr)
   }
 }
 
-RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
+RenderResult *BKE_image_acquire_renderresult(Image *ima)
 {
-  if (Scene *owner_scene = BKE_image_owner_scene(ima)) {
-    scene = owner_scene;
-  }
+  Scene *scene = BKE_image_owner_scene(ima);
 
   std::scoped_lock lock(ima->runtime->cache_mutex);
 
@@ -4033,11 +4031,9 @@ RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
   return rr;
 }
 
-void BKE_image_release_renderresult(Scene *scene, Image *ima, RenderResult *render_result)
+void BKE_image_release_renderresult(Image *ima, RenderResult *render_result)
 {
-  if (Scene *owner_scene = BKE_image_owner_scene(ima)) {
-    scene = owner_scene;
-  }
+  Scene *scene = BKE_image_owner_scene(ima);
 
   if (render_result) {
     /* Decrement user counter, and free if nobody else holds a reference to the result. */

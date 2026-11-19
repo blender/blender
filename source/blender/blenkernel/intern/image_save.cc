@@ -392,7 +392,7 @@ static bool image_save_single(ReportList *reports,
   }
 
   /* we need renderresult for exr and rendered multiview */
-  rr = BKE_image_acquire_renderresult(opts->scene, ima);
+  rr = BKE_image_acquire_renderresult(ima);
   const bool is_mono = !(rr ? RE_ResultIsMultiView(rr) : BKE_image_is_multiview(ima));
   const bool is_exr_rr = rr && ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
                          RE_HasFloatPixels(rr);
@@ -403,7 +403,7 @@ static bool image_save_single(ReportList *reports,
   if (rr == nullptr) {
     if (imf->imtype == R_IMF_IMTYPE_MULTILAYER) {
       BKE_report(reports, RPT_ERROR, "Did not write, no Multilayer Image");
-      BKE_image_release_renderresult(opts->scene, ima, rr);
+      BKE_image_release_renderresult(ima, rr);
       BKE_image_release_ibuf(ima, ibuf, lock);
       return ok;
     }
@@ -416,7 +416,7 @@ static bool image_save_single(ReportList *reports,
                     R"(Did not write, the image doesn't have a "%s" and "%s" views)",
                     STEREO_LEFT_NAME,
                     STEREO_RIGHT_NAME);
-        BKE_image_release_renderresult(opts->scene, ima, rr);
+        BKE_image_release_renderresult(ima, rr);
         BKE_image_release_ibuf(ima, ibuf, lock);
         return ok;
       }
@@ -430,7 +430,7 @@ static bool image_save_single(ReportList *reports,
                     R"(Did not write, the image doesn't have a "%s" and "%s" views)",
                     STEREO_LEFT_NAME,
                     STEREO_RIGHT_NAME);
-        BKE_image_release_renderresult(opts->scene, ima, rr);
+        BKE_image_release_renderresult(ima, rr);
         BKE_image_release_ibuf(ima, ibuf, lock);
         return ok;
       }
@@ -469,7 +469,7 @@ static bool image_save_single(ReportList *reports,
         reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BKE_image_release_renderresult(ima, rr);
     image_save_post(reports, ima, ibuf, ok, opts, true, opts->filepath, r_colorspace_changed);
     BKE_image_release_ibuf(ima, ibuf, lock);
   }
@@ -486,7 +486,7 @@ static bool image_save_single(ReportList *reports,
     }
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BKE_image_release_renderresult(ima, rr);
     image_save_post(reports,
                     ima,
                     ibuf,
@@ -555,7 +555,7 @@ static bool image_save_single(ReportList *reports,
     }
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BKE_image_release_renderresult(ima, rr);
 
     if (is_exr_rr) {
       BKE_image_release_ibuf(ima, ibuf, lock);
@@ -568,7 +568,7 @@ static bool image_save_single(ReportList *reports,
           reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
 
       render_result_restore_ppm();
-      BKE_image_release_renderresult(opts->scene, ima, rr);
+      BKE_image_release_renderresult(ima, rr);
       image_save_post(reports, ima, ibuf, ok, opts, true, opts->filepath, r_colorspace_changed);
       BKE_image_release_ibuf(ima, ibuf, lock);
     }
@@ -645,12 +645,12 @@ static bool image_save_single(ReportList *reports,
       }
 
       render_result_restore_ppm();
-      BKE_image_release_renderresult(opts->scene, ima, rr);
+      BKE_image_release_renderresult(ima, rr);
     }
   }
   else {
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BKE_image_release_renderresult(ima, rr);
     BKE_image_release_ibuf(ima, ibuf, lock);
   }
 

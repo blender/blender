@@ -750,7 +750,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
       return layers;
     }
 
-    RenderResult *render_result = BKE_image_acquire_renderresult(nullptr, image);
+    RenderResult *render_result = BKE_image_acquire_renderresult(image);
 
     /* Gather all pass names first before retrieving the images because render layers might get
      * freed when retrieving the images. */
@@ -789,7 +789,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
       layer_index++;
     }
 
-    BKE_image_release_renderresult(nullptr, image, render_result);
+    BKE_image_release_renderresult(image, render_result);
 
     image_user_for_layer.layer = layer_index;
     for (const std::string &pass_name : pass_names) {

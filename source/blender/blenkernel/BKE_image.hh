@@ -428,8 +428,8 @@ bool BKE_image_is_stereo(const Image *ima);
  * It is allowed to call #BKE_image_release_renderresult with render_result of nullptr, but it is
  * not required.
  */
-RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima);
-void BKE_image_release_renderresult(Scene *scene, Image *ima, RenderResult *render_result);
+RenderResult *BKE_image_acquire_renderresult(Image *ima);
+void BKE_image_release_renderresult(Image *ima, RenderResult *render_result);
 
 /**
  * For multi-layer images as well as for single-layer.

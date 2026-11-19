@@ -300,14 +300,14 @@ CachedImage::CachedImage(Context &context,
     return;
   }
 
-  RenderResult *render_result = BKE_image_acquire_renderresult(nullptr, &image);
+  RenderResult *render_result = BKE_image_acquire_renderresult(&image);
 
   ImageUser image_user_for_pass = compute_image_user_for_pass(
       context, image, render_result, image_user, pass_name);
 
   /* Pass or layer were not found. */
   if (BKE_image_is_multilayer(&image) && image_user_for_pass.pass == -1) {
-    BKE_image_release_renderresult(nullptr, &image, render_result);
+    BKE_image_release_renderresult(&image, render_result);
     return;
   }
 
@@ -322,7 +322,7 @@ CachedImage::CachedImage(Context &context,
   this->populate_cryptomatte_meta_data(render_result, image_user_for_pass, image_buffer);
   this->populate_meta_data(image_buffer);
 
-  BKE_image_release_renderresult(nullptr, &image, render_result);
+  BKE_image_release_renderresult(&image, render_result);
 
   const bool use_half_float = linear_image_buffer->foptions.flag & OPENEXR_HALF;
   this->result.set_precision(use_half_float ? ResultPrecision::Half : ResultPrecision::Full);

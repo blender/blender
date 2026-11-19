@@ -102,8 +102,8 @@ static void node_declare_multi_layer(NodeDeclarationBuilder &b,
                                      Image *image,
                                      const ImageUser *image_user)
 {
-  RenderResult *render_result = BKE_image_acquire_renderresult(nullptr, image);
-  BLI_SCOPED_DEFER([&]() { BKE_image_release_renderresult(nullptr, image, render_result); });
+  RenderResult *render_result = BKE_image_acquire_renderresult(image);
+  BLI_SCOPED_DEFER([&]() { BKE_image_release_renderresult(image, render_result); });
 
   if (!render_result) {
     declare_existing(b);
