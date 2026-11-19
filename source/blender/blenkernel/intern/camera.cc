@@ -241,8 +241,6 @@ static void camera_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct_list(reader, CameraBGImage, &ca->bg_images);
 
   for (CameraBGImage &bgpic : ca->bg_images) {
-    bgpic.iuser.scene = nullptr;
-
     /* If linking from a library, clear 'local' library override flag. */
     if (ID_IS_LINKED(ca)) {
       bgpic.flag &= ~CAM_BGIMG_FLAG_OVERRIDE_LIBRARY_LOCAL;

@@ -441,7 +441,7 @@ void draw_image_main_helpers(const bContext *C, ARegion *region)
   if (ima && show_render) {
     float zoomx, zoomy;
     ED_space_image_get_zoom(sima, region, &zoomx, &zoomy);
-    draw_render_info(sima->iuser.scene, ima, region, zoomx, zoomy);
+    draw_render_info(BKE_image_owner_scene(ima), ima, region, zoomx, zoomy);
   }
 
   if (sima->mode == SI_MODE_UV) {

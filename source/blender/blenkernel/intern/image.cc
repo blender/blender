@@ -2866,7 +2866,7 @@ Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name)
 Image *BKE_image_space_image_get(const SpaceImage *sima)
 {
   if (sima->flag & SI_RENDER_VIEWER) {
-    return (sima->iuser.scene) ? BKE_image_scene_render_find(sima->iuser.scene) : nullptr;
+    return (sima->iuser_scene) ? BKE_image_scene_render_find(sima->iuser_scene) : nullptr;
   }
   return sima->image;
 }

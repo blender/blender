@@ -2064,33 +2064,12 @@ static void node_blend_read_data_storage(BlendDataReader *reader, bNodeTree *ntr
       BLO_read_string(reader, &nss->bytecode);
       break;
     }
-    case SH_NODE_TEX_IMAGE: {
-      NodeTexImage *tex = static_cast<NodeTexImage *>(node->storage);
-      tex->iuser.scene = nullptr;
-      break;
-    }
-    case SH_NODE_TEX_ENVIRONMENT: {
-      NodeTexEnvironment *tex = static_cast<NodeTexEnvironment *>(node->storage);
-      tex->iuser.scene = nullptr;
-      break;
-    }
-    case CMP_NODE_IMAGE:
-    case CMP_NODE_VIEWER: {
-      ImageUser *iuser = static_cast<ImageUser *>(node->storage);
-      iuser->scene = nullptr;
-      break;
-    }
     case CMP_NODE_CRYPTOMATTE_LEGACY:
     case CMP_NODE_CRYPTOMATTE: {
       NodeCryptomatte *nc = static_cast<NodeCryptomatte *>(node->storage);
       BLO_read_string(reader, &nc->matte_id);
       BLO_read_struct_list(reader, CryptomatteEntry, &nc->entries);
       nc->runtime.layers.clear_no_delete();
-      break;
-    }
-    case TEX_NODE_IMAGE: {
-      ImageUser *iuser = static_cast<ImageUser *>(node->storage);
-      iuser->scene = nullptr;
       break;
     }
     default:

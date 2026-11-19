@@ -655,8 +655,11 @@ struct SpaceImage {
   char _pad0[6] = {};
   /* End 'SpaceLink' header. */
 
+  /* Image shown in the image editor. */
   struct Image *image = nullptr;
   struct ImageUser iuser;
+  /* Scene for which the render result image is shown. */
+  struct Scene *iuser_scene = nullptr;
 
   /** Histogram waveform and vector-scope. */
   struct Scopes scopes;

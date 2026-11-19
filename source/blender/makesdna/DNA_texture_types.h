@@ -375,8 +375,6 @@ struct Tex {
   /** Animation data (must be immediately after id for utilities to use it). */
   struct AnimData *adt = nullptr;
 
-  void *_pad3 = nullptr;
-
   float noisesize = 0.25, turbul = 5.0;
   float bright = 1.0, contrast = 1.0, saturation = 1.0, rfac = 1.0, gfac = 1.0, bfac = 1.0;
   float filtersize = 1.0;

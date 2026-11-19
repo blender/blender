@@ -85,9 +85,9 @@ static void image_scopes_tag_refresh(ScrArea *area)
 
 static void image_user_refresh_scene(const bContext *C, SpaceImage *sima)
 {
-  /* Update scene image user for acquiring render results. */
+  /* Update the scene of the editor, for render mode. */
   Scene *sequencer_scene = CTX_data_sequencer_scene(C);
-  sima->iuser.scene = (sima->iuser.flag & IMA_SHOW_SEQUENCER_SCENE) && sequencer_scene ?
+  sima->iuser_scene = (sima->iuser.flag & IMA_SHOW_SEQUENCER_SCENE) && sequencer_scene ?
                           sequencer_scene :
                           CTX_data_scene(C);
 
@@ -95,7 +95,7 @@ static void image_user_refresh_scene(const bContext *C, SpaceImage *sima)
     /* While rendering, prefer scene that is being rendered. */
     Scene *render_scene = ED_render_job_get_current_scene(C);
     if (render_scene) {
-      sima->iuser.scene = render_scene;
+      sima->iuser_scene = render_scene;
       SET_FLAG_FROM_TEST(
           sima->iuser.flag, render_scene == CTX_data_sequencer_scene(C), IMA_SHOW_SEQUENCER_SCENE);
     }
@@ -919,7 +919,6 @@ static void image_main_region_draw(const bContext *C, ARegion *region)
 
 static void image_main_region_listener(const wmRegionListenerParams *params)
 {
-  ScrArea *area = params->area;
   ARegion *region = params->region;
   const wmNotifier *wmn = params->notifier;
 
@@ -959,11 +958,8 @@ static void image_main_region_listener(const wmRegionListenerParams *params)
       break;
     case NC_MATERIAL:
       if (wmn->data == ND_SHADING_LINKS) {
-        SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-
-        if (sima->iuser.scene &&
-            (sima->iuser.scene->toolsettings->uv_flag & UV_FLAG_SHOW_SAME_IMAGE))
-        {
+        const Scene *scene = params->scene;
+        if (scene && (scene->toolsettings->uv_flag & UV_FLAG_SHOW_SAME_IMAGE)) {
           ED_region_tag_redraw(region);
         }
       }
@@ -1271,11 +1267,14 @@ static void image_id_remap(ScrArea * /*area*/,
 {
   SpaceImage *simg = reinterpret_cast<SpaceImage *>(slink);
 
-  if (!mappings.contains_mappings_for_any(FILTER_ID_IM | FILTER_ID_GD_LEGACY | FILTER_ID_MSK)) {
+  if (!mappings.contains_mappings_for_any(FILTER_ID_IM | FILTER_ID_GD_LEGACY | FILTER_ID_MSK |
+                                          FILTER_ID_SCE))
+  {
     return;
   }
 
   mappings.apply(reinterpret_cast<ID **>(&simg->image), ID_REMAP_APPLY_ENSURE_REAL);
+  mappings.apply(reinterpret_cast<ID **>(&simg->iuser_scene), ID_REMAP_APPLY_DEFAULT);
   mappings.apply(reinterpret_cast<ID **>(&simg->gpd), ID_REMAP_APPLY_UPDATE_REFCOUNT);
   mappings.apply(reinterpret_cast<ID **>(&simg->mask_info.mask), ID_REMAP_APPLY_ENSURE_REAL);
 }
@@ -1288,7 +1287,7 @@ static void image_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 
   BKE_LIB_FOREACHID_PROCESS_IDSUPER(
       data, simg->image, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, simg->iuser.scene, IDWALK_CB_DIRECT_WEAK_LINK);
+  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, simg->iuser_scene, IDWALK_CB_DIRECT_WEAK_LINK);
   BKE_LIB_FOREACHID_PROCESS_IDSUPER(
       data, simg->mask_info.mask, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
   BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, simg->gpd, IDWALK_CB_USER | IDWALK_CB_DIRECT_WEAK_LINK);
@@ -1365,7 +1364,7 @@ static void image_space_blend_read_data(BlendDataReader * /*reader*/, SpaceLink 
 {
   SpaceImage *sima = reinterpret_cast<SpaceImage *>(sl);
 
-  sima->iuser.scene = nullptr;
+  sima->iuser_scene = nullptr;
   sima->scopes.waveform_1 = nullptr;
   sima->scopes.waveform_2 = nullptr;
   sima->scopes.waveform_3 = nullptr;

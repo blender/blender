@@ -175,8 +175,6 @@ static void texture_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct(reader, PreviewImage, &tex->preview);
   BKE_previewimg_blend_read(reader, tex->preview);
 
-  tex->iuser.scene = nullptr;
-
   tex->runtime.last_update = 0;
 }
 

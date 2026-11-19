@@ -2022,8 +2022,8 @@ static PointerRNA rna_SpaceImageEditor_uvedit_get(PointerRNA *ptr)
 static void rna_SpaceImageEditor_mode_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   SpaceImage *sima = ptr->data_as<SpaceImage>();
-  if (sima->iuser.scene == nullptr) {
-    sima->iuser.scene = scene;
+  if (sima->iuser_scene == nullptr) {
+    sima->iuser_scene = scene;
   }
 
   if (scene != nullptr) {

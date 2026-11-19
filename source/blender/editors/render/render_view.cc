@@ -262,7 +262,7 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
 
   /* Show the render result of the scene. */
   ED_space_image_render_viewer_set(sima, true);
-  sima->iuser.scene = scene;
+  sima->iuser_scene = scene;
 
   /* If we're rendering to full screen, set appropriate hints on image editor
    * so it can restore properly on pressing escape. */

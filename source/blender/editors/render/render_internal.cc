@@ -481,7 +481,7 @@ static void render_image_update_pass_and_layer(RenderJob *rj, RenderResult *rr, 
           SpaceImage *sima = area.spacedata.first_as<SpaceImage>();
           /* area->spacedata might be empty when toggling full-screen mode. */
           if (sima != nullptr && (sima->flag & SI_RENDER_VIEWER) &&
-              ELEM(sima->iuser.scene, rj->scene, rj->current_scene))
+              ELEM(sima->iuser_scene, rj->scene, rj->current_scene))
           {
             if (first_area == nullptr) {
               first_area = &area;
@@ -557,7 +557,6 @@ static void current_scene_update(void *rjv, Scene *scene)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
   rj->current_scene = scene;
-  rj->iuser.scene = scene;
 }
 
 static void render_startjob(void *rjv, wmJobWorkerStatus *worker_status)
@@ -913,7 +912,6 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   rj->camera_override = camera_override;
   rj->anim = is_animation;
   rj->write_still = is_write_still && !is_animation;
-  rj->iuser.scene = scene;
   rj->reports = op->reports;
   rj->orig_layer = 0;
   rj->last_layer = 0;

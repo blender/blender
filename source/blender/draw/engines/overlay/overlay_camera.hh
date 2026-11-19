@@ -729,9 +729,7 @@ class Cameras : Overlay {
 
         Images::stereo_setup(state.scene, state.v3d, image, iuser);
 
-        iuser->scene = const_cast<Scene *>(state.scene);
         tex = BKE_image_acquire_gpu_viewer_texture(image, iuser);
-        iuser->scene = nullptr;
 
         if (tex == nullptr) {
           return nullptr;

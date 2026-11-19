@@ -93,8 +93,7 @@ class Instance : public DrawEngine {
 
     for (ImageTile &tile : this->state.image->tiles) {
       ImageTileWrapper image_tile(&tile);
-      ImageUser tile_user = space_->get_image_user() ? *space_->get_image_user() :
-                                                       ImageUser{.scene = nullptr};
+      ImageUser tile_user = space_->get_image_user() ? *space_->get_image_user() : ImageUser{};
       tile_user.tile = image_tile.get_tile_number();
       ImBuf *buffer = BKE_image_acquire_ibuf_gpu(this->state.image, &tile_user, nullptr);
       BLI_SCOPED_DEFER([&]() { BKE_image_release_ibuf(this->state.image, buffer, nullptr); });

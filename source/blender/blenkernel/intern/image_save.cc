@@ -61,7 +61,6 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
   if (iuser == nullptr) {
     BKE_imageuser_default(&save_iuser);
     iuser = &save_iuser;
-    iuser->scene = scene;
   }
 
   *opts = ImageSaveOptions{};
@@ -665,7 +664,6 @@ bool BKE_image_save(
   if (iuser == nullptr) {
     BKE_imageuser_default(&save_iuser);
     iuser = &save_iuser;
-    iuser->scene = opts->scene;
   }
 
   bool colorspace_changed = false;

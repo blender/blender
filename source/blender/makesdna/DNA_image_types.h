@@ -155,9 +155,6 @@ struct ImageUser {
   /** Resolved frame number, computed from animation settings and scene current frame. */
   int framenr = 0;
 
-  /** To retrieve render result. */
-  struct Scene *scene = nullptr;
-
   /** Multi-view eye to draw, for stereo drawing. */
   char multiview_eye = 0;
   char _pad2[7] = {};
