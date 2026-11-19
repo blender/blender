@@ -21,6 +21,7 @@
 #include "DNA_screen_types.h"
 #include "DNA_view3d_types.h"
 
+#include "BKE_image.hh"
 #include "BKE_view3d_runtime.hh"
 
 #include "ED_image.hh"
@@ -512,7 +513,12 @@ bool DRW_engine_external_acquire_for_image_editor(const DRWContext *draw_ctx)
     return false;
   }
 
-  if (image->render_slot != image->last_render_slot) {
+  /* Render image of a specific scene. */
+  if (Scene *owner_scene = BKE_image_owner_scene(image)) {
+    scene = owner_scene;
+  }
+
+  if (scene->render_slot != scene->last_render_slot) {
     return false;
   }
 

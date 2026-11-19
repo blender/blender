@@ -339,13 +339,18 @@ static const EnumPropertyItem rna_enum_space_image_mode_ui_items[] = {
     SI_ITEM_MASK,
 };
 
-static const EnumPropertyItem rna_enum_space_image_mode_items_data[] = {
-    SI_ITEM_VIEW("IMAGE_EDITOR", "Image Editor", ICON_IMAGE),
-    SI_ITEM_UV,
+static const EnumPropertyItem rna_enum_space_image_subtype_items_data[] = {
+    {SI_SUBTYPE_IMAGE, "IMAGE_EDITOR", ICON_IMAGE, "Image Editor", "View and edit images"},
+    {SI_SUBTYPE_UV, "UV", ICON_UV, "UV Editor", "View and edit UVs"},
+    {SI_SUBTYPE_RENDER_VIEWER,
+     "RENDER_VIEWER",
+     ICON_RENDER_STILL,
+     "Render Viewer",
+     "View the render result of the scene"},
 };
 
-const Span<EnumPropertyItem> rna_enum_space_image_mode_items =
-    rna_enum_space_image_mode_items_data;
+const Span<EnumPropertyItem> rna_enum_space_image_subtype_items =
+    rna_enum_space_image_subtype_items_data;
 
 #undef SI_ITEM_VIEW
 #undef SI_ITEM_UV
@@ -2016,12 +2021,33 @@ static PointerRNA rna_SpaceImageEditor_uvedit_get(PointerRNA *ptr)
 
 static void rna_SpaceImageEditor_mode_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
+  SpaceImage *sima = ptr->data_as<SpaceImage>();
+  if (sima->iuser.scene == nullptr) {
+    sima->iuser.scene = scene;
+  }
+
   if (scene != nullptr) {
     ED_space_image_paint_update(bmain, bmain->wm.first(), scene);
   }
 
   /* The mode defines the tool. */
   rna_space_active_tool_reset(ptr);
+}
+
+static Span<EnumPropertyItem> rna_SpaceImageEditor_ui_mode_itemf(bContext * /*C*/,
+                                                                 PointerRNA *ptr,
+                                                                 PropertyRNA * /*prop*/,
+                                                                 Vector<EnumPropertyItem> &r_items)
+{
+  const SpaceImage *sima = ptr->data_as<SpaceImage>();
+  if (!(sima->flag & SI_RENDER_VIEWER)) {
+    return rna_enum_space_image_mode_ui_items;
+  }
+
+  /* Painting is not supported in the Render Viewer. */
+  RNA_enum_items_add_value(r_items, rna_enum_space_image_mode_ui_items, SI_MODE_VIEW);
+  RNA_enum_items_add_value(r_items, rna_enum_space_image_mode_ui_items, SI_MODE_MASK);
+  return r_items;
 }
 
 static void rna_SpaceImageEditor_show_stereo_set(PointerRNA *ptr, bool value)
@@ -2075,12 +2101,6 @@ static bool rna_SpaceImageEditor_show_sequencer_scene_get(PointerRNA *ptr)
 {
   SpaceImage *sima = ptr->data_as<SpaceImage>();
   return (sima->iuser.flag & IMA_SHOW_SEQUENCER_SCENE) != 0;
-}
-
-static bool rna_SpaceImageEditor_show_render_get(PointerRNA *ptr)
-{
-  SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  return ED_space_image_show_render(sima);
 }
 
 static bool rna_SpaceImageEditor_show_paint_get(PointerRNA *ptr)
@@ -2139,8 +2159,15 @@ static void rna_SpaceImageEditor_image_set(PointerRNA *ptr,
                                            ReportList * /*reports*/)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
+  const eSpaceImage_Mode mode_prev = sima->mode;
   ED_space_image_set(
       ptr->owner_id->owner_bmain_for_write(), sima, static_cast<Image *>(value.data), false);
+
+  /* Assigning a render result or regular image switches between Render Viewer and Image Editor,
+   * which can change the mode and thereby the tool. */
+  if (sima->mode != mode_prev) {
+    rna_space_active_tool_reset(ptr);
+  }
 }
 
 static void rna_SpaceImageEditor_mask_set(PointerRNA *ptr,
@@ -6608,9 +6635,16 @@ static void rna_def_space_image(BlenderRNA *brna)
   srna.add_enum("ui_mode")
       .sdna("mode")
       .items(rna_enum_space_image_mode_ui_items)
+      .funcs(nullptr, nullptr, "rna_SpaceImageEditor_ui_mode_itemf")
       .label("Mode")
       .description("Editing context being displayed")
       .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_mode_update");
+
+  srna.add_bool("is_render_viewer")
+      .sdna("flag", SI_RENDER_VIEWER)
+      .editable(false)
+      .label("Is Render Viewer")
+      .description("The editor is a Render Viewer, showing the render result of the scene");
 
   /* transform */
   srna.add_float_array("cursor_location", 2, PROP_XYZ)
@@ -6649,7 +6683,7 @@ static void rna_def_space_image(BlenderRNA *brna)
 
   /* state */
   srna.add_bool("show_render")
-      .funcs("rna_SpaceImageEditor_show_render_get")
+      .sdna("flag", SI_RENDER_VIEWER)
       .editable(false)
       .label("Show Render")
       .description("Show render related properties");

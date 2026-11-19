@@ -20,6 +20,7 @@
 
 #ifdef RNA_RUNTIME
 
+#  include "BLI_listbase.hh"
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
@@ -418,6 +419,27 @@ static Light *rna_Main_lights_new(Main *bmain, const char *name, int type)
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
 
   return lamp;
+}
+
+static bool rna_Main_images_lookup_string(PointerRNA *ptr, const char *key, PointerRNA *r_ptr)
+{
+  Main *bmain = static_cast<Main *>(ptr->data);
+  ID *id = static_cast<ID *>(BLI_findstring(&bmain->images, key, offsetof(ID, name) + 2));
+
+  /* The render result is embedded in the scene and not part of Main. For Python RNA
+   * backwards compatibility it can still be found by name even if its not in the list. */
+  if (id == nullptr && STREQ(key, "Render Result")) {
+    Image *ima = BKE_image_render_result_find(bmain);
+    id = (ima) ? &ima->id : nullptr;
+  }
+
+  if (id == nullptr) {
+    *r_ptr = {};
+    return false;
+  }
+
+  *r_ptr = RNA_id_pointer_create(id);
+  return true;
 }
 
 static Image *rna_Main_images_new(Main *bmain,
@@ -1420,6 +1442,8 @@ void RNA_def_main_window_managers(BlenderRNA *brna, rna::CollectionPropertyBuild
 }
 void RNA_def_main_images(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
+  cprop.funcs(
+      nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "rna_Main_images_lookup_string");
   cprop.srna("BlendDataImages");
   rna::StructBuilder srna = rna::add_struct(brna, "BlendDataImages");
   srna.sdna("Main").label("Main Images").description("Collection of images");

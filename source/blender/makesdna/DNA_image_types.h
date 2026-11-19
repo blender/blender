@@ -231,8 +231,10 @@ struct Image {
   ListBaseT<ImageAnim> anims = {nullptr, nullptr};
   struct RenderResult *rr = nullptr;
 
-  ListBaseT<RenderSlot> renderslots = {nullptr, nullptr};
-  short render_slot = 0, last_render_slot = 0;
+  /** Moved to #Scene.render_slots, read for versioning only. */
+  DNA_DEPRECATED ListBaseT<RenderSlot> renderslots = {nullptr, nullptr};
+  DNA_DEPRECATED short render_slot = 0;
+  DNA_DEPRECATED short last_render_slot = 0;
 
   eImage_Flag flag = {};
   eImageSource source = {};

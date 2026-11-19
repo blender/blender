@@ -91,7 +91,7 @@ static void image_user_refresh_scene(const bContext *C, SpaceImage *sima)
                           sequencer_scene :
                           CTX_data_scene(C);
 
-  if (sima->image && sima->image->type == IMA_TYPE_R_RESULT) {
+  if (sima->flag & SI_RENDER_VIEWER) {
     /* While rendering, prefer scene that is being rendered. */
     Scene *render_scene = ED_render_job_get_current_scene(C);
     if (render_scene) {
@@ -334,7 +334,7 @@ static void image_listener(const wmSpaceTypeListenerParams *params)
         case ND_RENDER_RESULT:
         case ND_RENDER_OPTIONS:
         case ND_COMPO_RESULT:
-          if (ED_space_image_show_render(sima)) {
+          if (sima->flag & SI_RENDER_VIEWER) {
             image_scopes_tag_refresh(area);
           }
           ED_area_tag_redraw(area);
@@ -1299,54 +1299,66 @@ static void image_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 
 /**
  * \note Used for splitting out a subset of modes is more involved,
- * The previous non-uv-edit mode is stored so switching back to the
- * image doesn't always reset the sub-mode.
+ * The previous Image Editor mode is stored so switching back from the
+ * UV Editor or Render Viewer doesn't always reset the sub-mode.
  */
+static int image_space_subtype_get(const SpaceImage *sima)
+{
+  if (sima->flag & SI_RENDER_VIEWER) {
+    return SI_SUBTYPE_RENDER_VIEWER;
+  }
+  return sima->mode == SI_MODE_UV ? SI_SUBTYPE_UV : SI_SUBTYPE_IMAGE;
+}
+
 static int image_space_subtype_get(ScrArea *area)
 {
-  SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-  return sima->mode == SI_MODE_UV ? SI_MODE_UV : SI_MODE_VIEW;
+  return image_space_subtype_get(area->spacedata.first_as<SpaceImage>());
 }
 
 static void image_space_subtype_set(ScrArea *area, int value)
 {
   SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-  if (value == SI_MODE_UV) {
-    if (sima->mode != SI_MODE_UV) {
-      sima->mode_prev = sima->mode;
-    }
-    sima->mode = eSpaceImage_Mode(value);
-  }
-  else {
-    sima->mode = sima->mode_prev;
+  switch (value) {
+    case SI_SUBTYPE_UV:
+      ED_space_image_render_viewer_set(sima, false);
+      if (sima->mode != SI_MODE_UV) {
+        sima->mode_prev = sima->mode;
+        sima->mode = SI_MODE_UV;
+      }
+      break;
+    case SI_SUBTYPE_RENDER_VIEWER:
+      ED_space_image_render_viewer_set(sima, true);
+      break;
+    default:
+      ED_space_image_render_viewer_set(sima, false);
+      if (sima->mode == SI_MODE_UV) {
+        sima->mode = sima->mode_prev;
+      }
+      break;
   }
 }
 
 static void image_space_subtype_item_extend(bContext * /*C*/, Vector<EnumPropertyItem> &item)
 {
-  item.extend(rna_enum_space_image_mode_items);
+  item.extend(rna_enum_space_image_subtype_items);
+}
+
+static const EnumPropertyItem &image_space_subtype_item(const ScrArea *area)
+{
+  const SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
+  const int index = RNA_enum_from_value(rna_enum_space_image_subtype_items,
+                                        image_space_subtype_get(sima));
+  return rna_enum_space_image_subtype_items[std::max(index, 0)];
 }
 
 static StringRefNull image_space_name_get(const ScrArea *area)
 {
-  SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-  int index = RNA_enum_from_value(rna_enum_space_image_mode_items, sima->mode);
-  if (index < 0) {
-    index = SI_MODE_VIEW;
-  }
-  const EnumPropertyItem item = rna_enum_space_image_mode_items[index];
-  return item.name;
+  return image_space_subtype_item(area).name;
 }
 
 static int image_space_icon_get(const ScrArea *area)
 {
-  SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-  int index = RNA_enum_from_value(rna_enum_space_image_mode_items, sima->mode);
-  if (index < 0) {
-    index = SI_MODE_VIEW;
-  }
-  const EnumPropertyItem item = rna_enum_space_image_mode_items[index];
-  return item.icon;
+  return image_space_subtype_item(area).icon;
 }
 
 static void image_space_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *sl)

@@ -16,6 +16,7 @@ class TestRNAIDTypes(unittest.TestCase):
         # This test the coherence between ID types exposed in `bpy.data`, and these listed in `rna_enum_id_type_items`.
         new_args_extra = {
             "curves": {'type': 'CURVE'},
+            "images": {'width': 16, 'height': 16},
             "lightprobes": {'type': 'SPHERE'},
             "node_groups": {'type': 'CompositorNodeTree'},
             "textures": {'type': 'NONE'},

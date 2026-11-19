@@ -1287,6 +1287,12 @@ static bool rna_Scene_compositing_node_group_poll(PointerRNA * /*ptr*/, PointerR
   return ntree->type == NTREE_COMPOSIT;
 }
 
+static PointerRNA rna_Scene_render_image_get(PointerRNA *ptr)
+{
+  Image *ima = BKE_image_scene_render_find(id_cast<Scene *>(ptr->owner_id));
+  return RNA_id_pointer_create(reinterpret_cast<ID *>(ima));
+}
+
 static PointerRNA rna_Scene_compositing_node_group_get(PointerRNA *scene_ptr)
 {
   Scene *scene = scene_ptr->data_as<Scene>();
@@ -9943,6 +9949,13 @@ void RNA_def_scene(BlenderRNA *brna)
       .description(
           "Scene root collection that owns all the objects and other collections "
           "instantiated in the scene");
+
+  srna.add_pointer("render_image")
+      .struct_type("Image")
+      .funcs("rna_Scene_render_image_get")
+      .editable(false)
+      .label("Render Image")
+      .description("Image with the render result and render slots of the scene");
 
   /* Scene Display */
   srna.add_pointer("display")

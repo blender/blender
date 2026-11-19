@@ -29,6 +29,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "ED_image.hh"
 #include "ED_screen.hh"
 
 #include "wm_window.hh"
@@ -89,7 +90,7 @@ static ScrArea *find_area_showing_render_result(bContext *C, Scene *scene, wmWin
     for (ScrArea &area : screen->areabase) {
       if (area.spacetype == SPACE_IMAGE) {
         SpaceImage *sima = area.spacedata.first_as<SpaceImage>();
-        if (sima->image && sima->image->type == IMA_TYPE_R_RESULT) {
+        if (sima->flag & SI_RENDER_VIEWER) {
           area_render = &area;
           win_render = &win;
           break;
@@ -132,7 +133,6 @@ static ScrArea *find_area_image_empty(bContext *C)
 
 ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
 {
-  Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ScrArea *area = nullptr;
   SpaceImage *sima;
@@ -260,8 +260,9 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
   sima = area->spacedata.first_as<SpaceImage>();
   sima->link_flag |= SPACE_FLAG_TYPE_TEMPORARY;
 
-  /* get the correct image, and scale it */
-  sima->image = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
+  /* Show the render result of the scene. */
+  ED_space_image_render_viewer_set(sima, true);
+  sima->iuser.scene = scene;
 
   /* If we're rendering to full screen, set appropriate hints on image editor
    * so it can restore properly on pressing escape. */
@@ -334,8 +335,8 @@ static wmOperatorStatus render_view_cancel_exec(bContext *C, wmOperator * /*op*/
 void RENDER_OT_view_cancel(wmOperatorType *ot)
 {
   /* identifiers */
-  ot->name = "Cancel Render View";
-  ot->description = "Cancel showing the render view";
+  ot->name = "Cancel Render Viewer";
+  ot->description = "Cancel showing the Render Viewer";
   ot->idname = "RENDER_OT_view_cancel";
 
   /* API callbacks. */
@@ -404,8 +405,8 @@ static wmOperatorStatus render_view_show_invoke(bContext *C, wmOperator *op, con
 void RENDER_OT_view_show(wmOperatorType *ot)
 {
   /* identifiers */
-  ot->name = "Show/Hide Render View";
-  ot->description = "Toggle show render view";
+  ot->name = "Show/Hide Render Viewer";
+  ot->description = "Toggle show Render Viewer";
   ot->idname = "RENDER_OT_view_show";
 
   /* API callbacks. */

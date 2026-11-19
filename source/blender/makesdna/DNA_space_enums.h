@@ -795,9 +795,17 @@ enum eSpaceImage_Mode : char {
   SI_MODE_UV = 3,
 };
 
+/** Image editor area sub-types, from #SpaceImage.mode and #SI_RENDER_VIEWER. */
+enum eSpaceImage_SubType {
+  SI_SUBTYPE_IMAGE = 0,
+  SI_SUBTYPE_UV = 1,
+  SI_SUBTYPE_RENDER_VIEWER = 2,
+};
+
 /** #SpaceImage.flag */
 enum eSpaceImage_Flag : int {
-  SI_FLAG_UNUSED_0 = (1 << 0), /* cleared */
+  /** Render Viewer editor, showing the render result or compositor viewer of the scene. */
+  SI_RENDER_VIEWER = (1 << 0),
   SI_FLAG_UNUSED_1 = (1 << 1), /* cleared */
   SI_CLIP_UV = (1 << 2),
   SI_FLAG_UNUSED_3 = (1 << 3), /* cleared */

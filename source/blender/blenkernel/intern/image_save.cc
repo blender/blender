@@ -363,7 +363,8 @@ static bool image_save_single(ReportList *reports,
   }
 
   ImBuf *colormanaged_ibuf = nullptr;
-  const bool save_copy = opts->save_copy;
+  /* Scene render result and viewer images must keep their type, always save a copy. */
+  const bool save_copy = opts->save_copy || BKE_image_owner_scene(ima) != nullptr;
   const bool save_as_render = opts->save_as_render;
   const ImageFormatData *imf = &opts->im_format;
 

@@ -1161,11 +1161,11 @@ void IMB_colormanagement_check_file_config(Main *bmain)
   }
 
   /* Check image and movie input colorspace. */
-  for (Image &image : bmain->images) {
+  BKE_image_foreach(*bmain, [&](Image &image) {
     const bool ok = colormanage_check_colorspace_settings(
         &image.colorspace_settings, "image", log_level);
     is_missing_opencolorio_config |= (!ok && !ID_IS_LINKED(&image.id));
-  }
+  });
 
   for (MovieClip &clip : bmain->movieclips) {
     const bool ok = colormanage_check_colorspace_settings(

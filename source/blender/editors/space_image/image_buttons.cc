@@ -56,18 +56,19 @@ namespace blender {
 
 /* ********************* callbacks for standard image buttons *************** */
 
-static void ui_imageuser_slot_menu(bContext *C, ui::Layout *layout, void *image_p)
+static void ui_imageuser_slot_menu(bContext * /*C*/, ui::Layout *layout, void *image_p)
 {
   ui::Block *block = layout->block();
   Image *image = static_cast<Image *>(image_p);
+  Scene *scene = BKE_image_owner_scene(image);
+  if (scene == nullptr) {
+    return;
+  }
 
-  /* The scene isn't expected to be null, check since it's not a requirement
-   * for the value to be non-null for this function to work.
-   * It's OK if `has_active_render` is false. */
-  Scene *scene = CTX_data_scene(C);
-  bool has_active_render = scene && (RE_GetSceneRender(scene) != nullptr);
+  /* It's OK if `has_active_render` is false. */
+  bool has_active_render = RE_GetSceneRender(scene) != nullptr;
 
-  for (const auto [slot_id, slot] : image->renderslots.enumerate()) {
+  for (const auto [slot_id, slot] : scene->render_slots.enumerate()) {
     char str[64];
     if (slot.name[0] != '\0') {
       STRNCPY_UTF8(str, slot.name);
@@ -77,7 +78,7 @@ static void ui_imageuser_slot_menu(bContext *C, ui::Layout *layout, void *image_
     }
     /* Default to "blank" for nicer alignment. */
     int icon = ICON_BLANK1;
-    if (slot_id == image->last_render_slot) {
+    if (slot_id == scene->last_render_slot) {
       if (has_active_render) {
         icon = ICON_RENDER_RESULT;
       }
@@ -88,7 +89,7 @@ static void ui_imageuser_slot_menu(bContext *C, ui::Layout *layout, void *image_
     ui::Button *but = uiDefIconTextBut(
         block, ui::ButtonType::ButMenu, icon, str, 0, 0, UI_UNIT_X * 5, UI_UNIT_X, nullptr, "");
     button_func_set(
-        but, [image, slot_id = slot_id](bContext & /*C*/) { image->render_slot = slot_id; });
+        but, [scene, slot_id = slot_id](bContext & /*C*/) { scene->render_slot = slot_id; });
   }
 
   layout->separator();
@@ -108,8 +109,9 @@ static void ui_imageuser_slot_menu(bContext *C, ui::Layout *layout, void *image_
 static bool ui_imageuser_slot_menu_step(bContext *C, int direction, void *image_p)
 {
   Image *image = static_cast<Image *>(image_p);
+  Scene *scene = BKE_image_owner_scene(image);
 
-  if (ED_image_slot_cycle(image, direction)) {
+  if (scene && ED_image_slot_cycle(scene, direction)) {
     WM_event_add_notifier(C, NC_IMAGE | ND_DRAW, nullptr);
     return true;
   }
@@ -533,7 +535,7 @@ static void uiblock_layer_pass_buttons(ui::Layout &layout,
                                        RenderResult *rr,
                                        ImageUser *iuser,
                                        int w,
-                                       const short *render_slot)
+                                       Scene *render_slot_scene)
 {
   ImageUI_Data rnd_pt_local, *rnd_pt = nullptr;
   ui::Block *block = layout.block();
@@ -561,14 +563,15 @@ static void uiblock_layer_pass_buttons(ui::Layout &layout,
   rnd_pt_local.rpass_index = 0;
 
   /* menu buts */
-  if (render_slot) {
-    RenderSlot *slot = BKE_image_get_renderslot(image, *render_slot);
+  if (render_slot_scene) {
+    const int render_slot = render_slot_scene->render_slot;
+    RenderSlot *slot = BKE_image_get_renderslot(render_slot_scene, render_slot);
     char str[sizeof(slot->name)];
     if (slot && slot->name[0] != '\0') {
       STRNCPY_UTF8(str, slot->name);
     }
     else {
-      SNPRINTF_UTF8(str, IFACE_("Slot %d"), *render_slot + 1);
+      SNPRINTF_UTF8(str, IFACE_("Slot %d"), render_slot + 1);
     }
 
     rnd_pt = ui_imageuser_data_copy(&rnd_pt_local);
@@ -771,7 +774,7 @@ void uiTemplateImage(ui::Layout *layout,
 
       /* Use #BKE_image_acquire_renderresult so we get the correct slot in the menu. */
       rr = BKE_image_acquire_renderresult(scene, ima);
-      uiblock_layer_pass_buttons(*layout, ima, rr, iuser, menus_width, &ima->render_slot);
+      uiblock_layer_pass_buttons(*layout, ima, rr, iuser, menus_width, BKE_image_owner_scene(ima));
       BKE_image_release_renderresult(scene, ima, rr);
     }
 
@@ -1167,8 +1170,12 @@ void uiTemplateImageLayers(ui::Layout *layout, bContext *C, Image *ima, ImageUse
 
     /* Use BKE_image_acquire_renderresult so we get the correct slot in the menu. */
     rr = BKE_image_acquire_renderresult(scene, ima);
-    uiblock_layer_pass_buttons(
-        *layout, ima, rr, iuser, menus_width, is_render_result ? &ima->render_slot : nullptr);
+    uiblock_layer_pass_buttons(*layout,
+                               ima,
+                               rr,
+                               iuser,
+                               menus_width,
+                               is_render_result ? BKE_image_owner_scene(ima) : nullptr);
     BKE_image_release_renderresult(scene, ima, rr);
   }
 }

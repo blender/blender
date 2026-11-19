@@ -852,9 +852,7 @@ void BKE_image_free_gpu_texture_caches(Image *ima)
 void BKE_image_free_all_gpu_texture_caches(Main *bmain)
 {
   if (bmain) {
-    for (Image &ima : bmain->images) {
-      BKE_image_free_gpu_texture_caches(&ima);
-    }
+    BKE_image_foreach(*bmain, [](Image &ima) { BKE_image_free_gpu_texture_caches(&ima); });
   }
 }
 

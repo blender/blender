@@ -211,13 +211,10 @@ class IMAGE_MT_image(Menu):
 
         layout.operator("image.read_viewlayers")
 
-        if ima:
+        if ima and not show_render:
             layout.separator()
-
-            if not show_render:
-                layout.operator("image.replace", text="Replace...")
-                layout.operator("image.reload", text="Reload", icon='FILE_REFRESH')
-
+            layout.operator("image.replace", text="Replace...")
+            layout.operator("image.reload", text="Reload", icon='FILE_REFRESH')
             layout.operator("image.external_edit", text="Edit Externally")
 
         layout.separator()
@@ -246,9 +243,8 @@ class IMAGE_MT_image(Menu):
 
         layout.operator("image.save_all_modified", text="Save All Images")
 
-        if ima:
+        if ima and not show_render:
             layout.separator()
-
             layout.menu("IMAGE_MT_image_invert")
             layout.operator("image.resize", text="Resize...")
             layout.menu("IMAGE_MT_image_transform")
@@ -903,7 +899,10 @@ class IMAGE_HT_header(Header):
 
         IMAGE_HT_header.draw_xform_template(layout, context)
 
-        layout.template_ID(sima, "image", new="image.new", open="image.open")
+        if not sima.is_render_viewer:
+            layout.template_ID(sima, "image", new="image.new", open="image.open")
+            if not show_render:
+                layout.prop(sima, "use_image_pin", text="", emboss=False)
 
         if show_maskedit:
             layout.template_ID(sima, "mask", new="mask.new")
@@ -920,9 +919,6 @@ class IMAGE_HT_header(Header):
                 icon_only=True,
                 panel="IMAGE_PT_proportional_edit",
             )
-
-        if not show_render:
-            layout.prop(sima, "use_image_pin", text="", emboss=False)
 
         layout.separator_spacer()
 

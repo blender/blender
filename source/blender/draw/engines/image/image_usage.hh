@@ -12,6 +12,9 @@
 
 #include "DNA_color_types.h"
 #include "DNA_image_types.h"
+#include "DNA_scene_types.h"
+
+#include "BKE_image.hh"
 
 namespace blender::image_engine {
 
@@ -45,7 +48,8 @@ struct ImageUsage {
     pass = image_user ? image_user->pass : 0;
     layer = image_user ? image_user->layer : 0;
     view = image_user ? image_user->multi_index : 0;
-    render_slot = image->render_slot;
+    const Scene *scene = BKE_image_owner_scene(image);
+    render_slot = scene ? scene->render_slot : 0;
     colorspace_settings = image->colorspace_settings;
     alpha_mode = image->alpha_mode;
     last_image = static_cast<const void *>(image);

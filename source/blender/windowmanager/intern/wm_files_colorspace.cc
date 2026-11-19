@@ -127,10 +127,10 @@ static wmOperatorStatus wm_set_working_color_space_exec(bContext *C, wmOperator 
   }
 
   /* Free all images, they may have scene linear float buffers. */
-  for (Image &image : bmain->images) {
+  BKE_image_foreach(*bmain, [&](Image &image) {
     DEG_id_tag_update(&image.id, ID_RECALC_SOURCE);
     BKE_image_signal(bmain, &image, nullptr, IMA_SIGNAL_COLORMANAGE);
-  }
+  });
   for (MovieClip &clip : bmain->movieclips) {
     BKE_movieclip_clear_cache(&clip);
     BKE_movieclip_free_gputexture(&clip);

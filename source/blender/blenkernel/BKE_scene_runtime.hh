@@ -23,6 +23,7 @@
 namespace blender {
 
 struct Depsgraph;
+struct Image;
 
 namespace nodes::eval_log {
 class NodesEvalLog;
@@ -101,6 +102,11 @@ class SceneRuntime : NonCopyable, NonMovable {
   CompositorRuntime compositor;
   SequencerRuntime sequencer;
   SceneAudioRuntime audio;
+
+  /* Render result image shown in Render Viewer editor, runtime only and not in Main. */
+  Image *render_image = nullptr;
+
+  ~SceneRuntime();
 };
 
 }  // namespace bke

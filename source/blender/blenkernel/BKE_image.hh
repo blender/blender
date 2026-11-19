@@ -74,6 +74,9 @@ struct ImageRuntime {
 
   float view_offset[2] = {};
   float view_zoom = 1.0f;
+
+  /* Scene owning a runtime scene image like the render result, see #BKE_image_owner_scene. */
+  Scene *owner_scene = nullptr;
 };
 
 }  // namespace bke
@@ -339,9 +342,31 @@ Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name);
 void BKE_image_views_init_from_scene(Image *ima, const Scene *scene);
 
 /**
+ * Get the render result image of the scene, creating it and its render slots if needed.
+ */
+Image *BKE_image_scene_render_ensure(Scene *scene);
+Image *BKE_image_scene_render_find(const Scene *scene);
+/**
  * Image shown in an image editor.
  */
 Image *BKE_image_space_image_get(const SpaceImage *sima);
+/**
+ * Find the render result image for the scene of the active window, for Python API
+ * backwards compatibility only.
+ */
+Image *BKE_image_render_result_find(Main *bmain);
+/**
+ * Scene owning a runtime scene image like the render result, null for other images.
+ */
+Scene *BKE_image_owner_scene(const Image *ima);
+/**
+ * Free a runtime scene image like the render result.
+ */
+void BKE_image_free_runtime(Image *ima);
+/**
+ * Call \a fn for all images in \a bmain, including runtime scene images like the render result.
+ */
+void BKE_image_foreach(Main &bmain, FunctionRef<void(Image &ima)> fn);
 
 /**
  * Ensures the view node cache is compatible with the scene views.
@@ -414,7 +439,7 @@ bool BKE_image_is_openexr(Image *ima);
 /**
  * For multiple slot render, call this before render.
  */
-void BKE_image_backup_render(Scene *scene, Image *ima, bool free_current_slot);
+void BKE_image_backup_render(Scene *scene, bool free_current_slot);
 
 /**
  * Goes over all textures that use images.
@@ -638,9 +663,12 @@ ImBuf *BKE_image_get_ibuf_with_name(Image *image, const char *filepath);
  */
 ImBuf *BKE_image_get_first_ibuf(Image *image);
 
-RenderSlot *BKE_image_add_renderslot(Image *ima, const char *name);
-bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot);
-RenderSlot *BKE_image_get_renderslot(Image *ima, int index);
-bool BKE_image_clear_renderslot(Image *ima, ImageUser *iuser, int slot);
+/* Render slots of the scene, see #Scene.render_slots. */
+/** Add the default render slots if the scene has none. */
+void BKE_image_ensure_renderslots(Scene *scene);
+RenderSlot *BKE_image_add_renderslot(Scene *scene, const char *name);
+bool BKE_image_remove_renderslot(Scene *scene, int slot);
+RenderSlot *BKE_image_get_renderslot(Scene *scene, int index);
+bool BKE_image_clear_renderslot(Scene *scene, int slot);
 
 }  // namespace blender

@@ -69,8 +69,22 @@ static void rna_Image_save_render(Image *image,
 {
   Main *bmain = CTX_data_main(C);
 
+  /* Default to the scene owning a render result or viewer image. */
+  if (scene == nullptr) {
+    scene = BKE_image_owner_scene(image);
+  }
   if (scene == nullptr) {
     scene = CTX_data_scene(C);
+  }
+
+  /* Save the render result of the given scene, not of the scene owning the image.
+   * This argument only exists for backwards compatibility. */
+  if (image->type == IMA_TYPE_R_RESULT) {
+    image = BKE_image_scene_render_find(scene);
+    if (image == nullptr) {
+      BKE_reportf(reports, RPT_ERROR, "Scene '%s' has no render result", scene->id.name + 2);
+      return;
+    }
   }
 
   ImageSaveOptions opts;

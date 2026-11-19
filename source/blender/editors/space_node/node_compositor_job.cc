@@ -283,8 +283,8 @@ void ED_node_compositor_job(Main *bmain,
     return;
   }
 
-  Image *render_result_image = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
-  BKE_image_backup_render(scene, render_result_image, false);
+  BKE_image_scene_render_ensure(scene);
+  BKE_image_backup_render(scene, false);
 
   /* Create the viewer image on the main thread, the compositor job fills it. */
   Image *viewer_image = nullptr;

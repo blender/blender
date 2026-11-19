@@ -67,6 +67,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "ED_image.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_render.hh"
@@ -189,6 +190,8 @@ static void bake_update_image(ScrArea *area, Image *image)
   if (area && area->spacetype == SPACE_IMAGE) { /* in case the user changed while baking */
     SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
     if (sima) {
+      /* The Render Viewer ignores the editor image. */
+      ED_space_image_render_viewer_set(sima, false);
       sima->image = image;
     }
   }

@@ -45,6 +45,7 @@
 #  include "BKE_context.hh"
 
 #  include "BKE_global.hh"
+#  include "BKE_image.hh"
 #  include "BKE_image_format.hh"
 #  include "BKE_lib_id.hh"
 #  include "BKE_main.hh"
@@ -2544,6 +2545,7 @@ static int arg_handle_render_frame(int argc, const char **argv, void *data)
 
       re = RE_NewSceneRender(scene);
       RE_SetReports(re, &reports);
+      BKE_image_scene_render_ensure(scene);
 
       for (int i = 0; i < frames_range_len; i++) {
         /* We could pass in frame ranges,
@@ -2595,6 +2597,7 @@ static int arg_handle_render_animation(int /*argc*/, const char ** /*argv*/, voi
 
     Render *re = RE_NewSceneRender(scene);
     RE_SetReports(re, &reports);
+    BKE_image_scene_render_ensure(scene);
 
     RE_RenderAnim(
         re, bmain, scene, nullptr, nullptr, scene->r.sfra, scene->r.efra, scene->r.frame_step);

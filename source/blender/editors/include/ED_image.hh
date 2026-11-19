@@ -51,6 +51,8 @@ float ED_space_image_increment_snap_value(int grid_dimensions,
 
 Image *ED_space_image(const SpaceImage *sima);
 void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automatic);
+/** Switch between Image Editor and Render Viewer. */
+void ED_space_image_render_viewer_set(SpaceImage *sima, bool render_viewer);
 void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer);
 void ED_space_image_auto_set(const bContext *C, SpaceImage *sima);
 Mask *ED_space_image_get_mask(const SpaceImage *sima);
@@ -118,9 +120,8 @@ void ED_image_point_pos__reverse(SpaceImage *sima,
  * This is more a user-level functionality, for going to `next/prev` used slot,
  * Stepping onto the last unused slot too.
  */
-bool ED_image_slot_cycle(Image *image, int direction);
+bool ED_image_slot_cycle(Scene *scene, int direction);
 
-bool ED_space_image_show_render(const SpaceImage *sima);
 bool ED_space_image_show_paint(const SpaceImage *sima);
 bool ED_space_image_show_mask(const SpaceImage *sima);
 bool ED_space_image_show_uvedit(const SpaceImage *sima, Object *obedit);
