@@ -216,7 +216,7 @@ static void do_uvedit_vertex(bContext *C)
 
   uvedit_translate(scene, objects, delta);
 
-  WM_event_add_notifier(C, NC_IMAGE, sima->image);
+  WM_event_add_notifier(C, NC_IMAGE, ED_space_image(sima));
   for (Object *obedit : objects) {
     DEG_id_tag_update(obedit->data, ID_RECALC_GEOMETRY);
   }

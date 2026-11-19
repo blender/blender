@@ -987,7 +987,7 @@ void calculateCenterCursor2D(TransInfo *t, float r_center[2])
 
       if (t->spacetype == SPACE_IMAGE) {
         SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-        BKE_mask_coord_from_image(sima->image, &sima->iuser, co, cursor);
+        BKE_mask_coord_from_image(ED_space_image(sima), &sima->iuser, co, cursor);
       }
       else if (t->spacetype == SPACE_CLIP) {
         SpaceClip *space_clip = t->area->spacedata.first_as<SpaceClip>();

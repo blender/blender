@@ -678,7 +678,8 @@ void RE_FreeUnusedGPUResources()
         }
         else if (space.spacetype == SPACE_IMAGE) {
           const SpaceImage &sima = reinterpret_cast<const SpaceImage &>(space);
-          if (sima.image && sima.image->source == IMA_SRC_VIEWER) {
+          const Image *image = BKE_image_space_image_get(&sima);
+          if (image && image->source == IMA_SRC_VIEWER) {
             do_free = false;
           }
         }

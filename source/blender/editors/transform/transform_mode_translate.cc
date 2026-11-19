@@ -22,6 +22,7 @@
 #include "BKE_report.hh"
 #include "BKE_unit.hh"
 
+#include "ED_image.hh"
 #include "ED_screen.hh"
 
 #include "BLT_translation.hh"
@@ -457,7 +458,7 @@ static bool clip_uv_transform_translation(TransInfo *t, float vec[2])
 
   /* If tiled image then constrain to correct/closest UDIM tile, else 0-1 UV space. */
   const SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-  BKE_image_find_nearest_tile_with_offset(sima->image, t->center_global, base_offset);
+  BKE_image_find_nearest_tile_with_offset(ED_space_image(sima), t->center_global, base_offset);
 
   float min[2], max[2];
   min[0] = min[1] = FLT_MAX;

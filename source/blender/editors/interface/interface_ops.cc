@@ -71,6 +71,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "ED_image.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
 #include "ED_paint.hh"
@@ -2635,7 +2636,7 @@ bool drop_color_poll(bContext *C, wmDrag *drag, const wmEvent * /*event*/)
       return true;
     }
 
-    if (sima && (sima->mode == SI_MODE_PAINT) && sima->image &&
+    if (sima && (sima->mode == SI_MODE_PAINT) && ED_space_image(sima) &&
         (region && region->regiontype == RGN_TYPE_WINDOW))
     {
       return true;

@@ -344,7 +344,7 @@ static void image_listener(const wmSpaceTypeListenerParams *params)
       }
       break;
     case NC_IMAGE:
-      if (wmn->reference == sima->image || !wmn->reference) {
+      if (wmn->reference == ED_space_image(sima) || !wmn->reference) {
         if (wmn->action != NA_PAINTING) {
           image_scopes_tag_refresh(area);
           ED_area_tag_refresh(area);
@@ -1065,7 +1065,7 @@ static void image_buttons_region_draw(const bContext *C, ARegion *region)
         BKE_histogram_update_sample_line(
             &sima->sample_line_hist, ibuf, &scene->view_settings, &scene->display_settings);
       }
-      if (sima->image->flag & IMA_VIEW_AS_RENDER) {
+      if (ED_space_image(sima)->flag & IMA_VIEW_AS_RENDER) {
         ED_space_image_scopes_update(C, sima, ibuf, true);
       }
       else {

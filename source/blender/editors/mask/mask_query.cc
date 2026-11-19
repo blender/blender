@@ -505,7 +505,7 @@ void ED_mask_mouse_pos(ScrArea *area, ARegion *region, const int mval[2], float 
       case SPACE_IMAGE: {
         SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
         ED_image_mouse_pos(sima, region, mval, r_co);
-        BKE_mask_coord_from_image(sima->image, &sima->iuser, r_co, r_co);
+        BKE_mask_coord_from_image(ED_space_image(sima), &sima->iuser, r_co, r_co);
         break;
       }
       default:
@@ -539,7 +539,7 @@ void ED_mask_point_pos(ScrArea *area, ARegion *region, float x, float y, float *
       case SPACE_IMAGE: {
         SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
         ED_image_point_pos(sima, region, x, y, &co[0], &co[1]);
-        BKE_mask_coord_from_image(sima->image, &sima->iuser, co, co);
+        BKE_mask_coord_from_image(ED_space_image(sima), &sima->iuser, co, co);
         break;
       }
       default:
@@ -580,7 +580,7 @@ void ED_mask_point_pos__reverse(
         SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
         co[0] = x;
         co[1] = y;
-        BKE_mask_coord_to_image(sima->image, &sima->iuser, co, co);
+        BKE_mask_coord_to_image(ED_space_image(sima), &sima->iuser, co, co);
         ED_image_point_pos__reverse(sima, region, co, co);
         break;
       }

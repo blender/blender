@@ -54,6 +54,7 @@
 #include "BKE_colortools.hh"
 #include "BKE_context.hh"
 #include "BKE_idtype.hh"
+#include "BKE_image.hh"
 #include "BKE_image_format.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
@@ -709,8 +710,9 @@ void IMB_colormanagement_display_settings_from_ctx(
   *r_view_settings = &scene->view_settings;
   *r_display_settings = &scene->display_settings;
 
-  if (sima && sima->image) {
-    if ((sima->image->flag & IMA_VIEW_AS_RENDER) == 0) {
+  const Image *image = (sima) ? BKE_image_space_image_get(sima) : nullptr;
+  if (image) {
+    if ((image->flag & IMA_VIEW_AS_RENDER) == 0) {
       *r_view_settings = nullptr;
     }
   }

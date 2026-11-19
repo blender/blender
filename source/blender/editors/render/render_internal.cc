@@ -48,6 +48,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "ED_image.hh"
 #include "ED_render.hh"
 #include "ED_screen.hh"
 #include "ED_util.hh"
@@ -480,7 +481,7 @@ static void render_image_update_pass_and_layer(RenderJob *rj, RenderResult *rr, 
         if (area.spacetype == SPACE_IMAGE) {
           SpaceImage *sima = area.spacedata.first_as<SpaceImage>();
           /* area->spacedata might be empty when toggling full-screen mode. */
-          if (sima != nullptr && sima->image == rj->image) {
+          if (sima != nullptr && ED_space_image(sima) == rj->image) {
             if (first_area == nullptr) {
               first_area = &area;
             }

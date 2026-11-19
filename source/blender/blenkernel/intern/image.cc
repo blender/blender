@@ -2878,6 +2878,11 @@ Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name)
   return ima;
 }
 
+Image *BKE_image_space_image_get(const SpaceImage *sima)
+{
+  return sima->image;
+}
+
 static void image_viewer_create_views(const RenderData *rd, Image *ima)
 {
   if ((rd->scemode & R_MULTIVIEW) == 0) {
@@ -3097,7 +3102,7 @@ static void image_walk_id_all_users(
         for (ScrArea &area : screen->areabase) {
           if (area.spacetype == SPACE_IMAGE) {
             SpaceImage *sima = area.spacedata.first_as<SpaceImage>();
-            callback(sima->image, nullptr, &sima->iuser, customdata);
+            callback(BKE_image_space_image_get(sima), nullptr, &sima->iuser, customdata);
           }
         }
       }

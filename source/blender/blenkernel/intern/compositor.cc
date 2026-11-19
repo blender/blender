@@ -46,6 +46,7 @@
 #include "BKE_cryptomatte.hh"
 #include "BKE_global.hh"
 #include "BKE_idprop.hh"
+#include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_lib_query.hh"
 #include "BKE_node.hh"
@@ -660,7 +661,7 @@ bool is_compositor_viewer_visible(const ScrArea &area)
 
   if (space_link->spacetype == SPACE_IMAGE) {
     const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(space_link);
-    Image *image = space_image->image;
+    Image *image = BKE_image_space_image_get(space_image);
     return image && image->source == IMA_SRC_VIEWER && image->type == IMA_TYPE_COMPOSITE;
   }
 

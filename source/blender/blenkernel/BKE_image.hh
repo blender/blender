@@ -50,6 +50,7 @@ struct RenderResult;
 struct RenderSlot;
 struct ReportList;
 struct Scene;
+struct SpaceImage;
 struct StampData;
 enum eImbFileType : int8_t;
 
@@ -331,6 +332,12 @@ void BKE_image_walk_all_users(
  * \param name: Only for default, when making new one.
  */
 Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name);
+
+/**
+ * Image shown in an image editor.
+ */
+Image *BKE_image_space_image_get(const SpaceImage *sima);
+
 /**
  * Ensures the view node cache is compatible with the scene views.
  * Reset the image cache and views when the Viewer Nodes views don't match the scene views.

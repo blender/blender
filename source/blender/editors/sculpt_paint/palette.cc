@@ -26,6 +26,8 @@
 #include "BKE_paint.hh"
 #include "BKE_paint_types.hh"
 
+#include "ED_image.hh"
+
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -334,7 +336,7 @@ static bool palette_extract_img_poll(bContext *C)
   SpaceLink *sl = CTX_wm_space_data(C);
   if ((sl != nullptr) && (sl->spacetype == SPACE_IMAGE)) {
     SpaceImage *sima = CTX_wm_space_image(C);
-    Image *image = sima->image;
+    Image *image = ED_space_image(sima);
     ImageUser iuser = sima->iuser;
     return BKE_image_has_ibuf(image, &iuser);
   }
@@ -350,7 +352,7 @@ static wmOperatorStatus palette_extract_img_exec(bContext *C, wmOperator *op)
   bool done = false;
 
   SpaceImage *sima = CTX_wm_space_image(C);
-  Image *image = sima->image;
+  Image *image = ED_space_image(sima);
   ImageUser iuser = sima->iuser;
   void *lock;
   ImBuf *ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);

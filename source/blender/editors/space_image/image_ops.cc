@@ -202,7 +202,7 @@ static Image *image_from_context(const bContext *C)
 
   /* Image editor. */
   SpaceImage *sima = CTX_wm_space_image(C);
-  return (sima) ? sima->image : nullptr;
+  return (sima) ? ED_space_image(sima) : nullptr;
 }
 
 static ImageUser *image_user_from_context(const bContext *C)
@@ -296,16 +296,17 @@ static void image_view_all(SpaceImage *sima, ARegion *region, wmOperator *op)
   h = height * aspy;
 
   float xof = 0.0f, yof = 0.0f;
-  if ((sima->image == nullptr) || (sima->image->source == IMA_SRC_TILED)) {
+  Image *image = ED_space_image(sima);
+  if ((image == nullptr) || (image->source == IMA_SRC_TILED)) {
     /* Extend the shown area to cover all UDIM tiles. */
     int x_tiles, y_tiles;
-    if (sima->image == nullptr) {
+    if (image == nullptr) {
       x_tiles = sima->tile_grid_shape[0];
       y_tiles = sima->tile_grid_shape[1];
     }
     else {
       x_tiles = y_tiles = 1;
-      for (ImageTile &tile : sima->image->tiles) {
+      for (ImageTile &tile : image->tiles) {
         int tile_x = (tile.tile_number - 1001) % 10;
         int tile_y = (tile.tile_number - 1001) / 10;
         x_tiles = max_ii(x_tiles, tile_x + 1);
@@ -1054,8 +1055,8 @@ static wmOperatorStatus image_view_selected_exec(bContext *C, wmOperator * /*op*
     if (!ED_mask_selected_minmax(C, min, max, false, false)) {
       return OPERATOR_CANCELLED;
     }
-    BKE_mask_coord_to_image(sima->image, &sima->iuser, min, min);
-    BKE_mask_coord_to_image(sima->image, &sima->iuser, max, max);
+    BKE_mask_coord_to_image(ED_space_image(sima), &sima->iuser, min, min);
+    BKE_mask_coord_to_image(ED_space_image(sima), &sima->iuser, max, max);
   }
   rctf bounds{};
   bounds.xmin = min[0];
@@ -1533,7 +1534,7 @@ static wmOperatorStatus image_open_invoke(bContext *C, wmOperator *op, const wmE
   Scene *scene = CTX_data_scene(C);
 
   if (sima) {
-    ima = sima->image;
+    ima = ED_space_image(sima);
   }
 
   if (ima == nullptr) {
@@ -1845,36 +1846,37 @@ static wmOperatorStatus image_replace_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   SpaceImage *sima = CTX_wm_space_image(C);
+  Image *ima = ED_space_image(sima);
   char filepath[FILE_MAX];
 
-  if (!sima->image) {
+  if (!ima) {
     return OPERATOR_CANCELLED;
   }
 
   RNA_string_get(op->ptr, "filepath", filepath);
 
   /* we can't do much if the filepath is longer than FILE_MAX :/ */
-  STRNCPY(sima->image->filepath, filepath);
+  STRNCPY(ima->filepath, filepath);
 
-  if (sima->image->source == IMA_SRC_GENERATED) {
-    sima->image->source = IMA_SRC_FILE;
-    BKE_image_signal(bmain, sima->image, &sima->iuser, IMA_SIGNAL_SRC_CHANGE);
+  if (ima->source == IMA_SRC_GENERATED) {
+    ima->source = IMA_SRC_FILE;
+    BKE_image_signal(bmain, ima, &sima->iuser, IMA_SIGNAL_SRC_CHANGE);
   }
 
   if (BLI_path_extension_check_array(filepath, imb_ext_movie)) {
-    sima->image->source = IMA_SRC_MOVIE;
+    ima->source = IMA_SRC_MOVIE;
   }
   else {
-    sima->image->source = IMA_SRC_FILE;
+    ima->source = IMA_SRC_FILE;
   }
 
   /* XXX BKE_packedfile_unpack_image frees image buffers */
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
 
-  BKE_icon_changed(BKE_icon_id_ensure(&sima->image->id));
-  BKE_image_signal(bmain, sima->image, &sima->iuser, IMA_SIGNAL_RELOAD);
-  DEG_id_tag_update(&sima->image->id, 0);
-  WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, sima->image);
+  BKE_icon_changed(BKE_icon_id_ensure(&ima->id));
+  BKE_image_signal(bmain, ima, &sima->iuser, IMA_SIGNAL_RELOAD);
+  DEG_id_tag_update(&ima->id, 0);
+  WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, ima);
 
   return OPERATOR_FINISHED;
 }
@@ -1884,8 +1886,9 @@ static wmOperatorStatus image_replace_invoke(bContext *C,
                                              const wmEvent * /*event*/)
 {
   SpaceImage *sima = CTX_wm_space_image(C);
+  Image *ima = ED_space_image(sima);
 
-  if (!sima->image) {
+  if (!ima) {
     return OPERATOR_CANCELLED;
   }
 
@@ -1894,10 +1897,10 @@ static wmOperatorStatus image_replace_invoke(bContext *C,
   }
 
   if (!RNA_struct_property_is_set(op->ptr, "relative_path")) {
-    RNA_boolean_set(op->ptr, "relative_path", BLI_path_is_rel(sima->image->filepath));
+    RNA_boolean_set(op->ptr, "relative_path", BLI_path_is_rel(ima->filepath));
   }
 
-  image_filesel(C, op, sima->image->filepath);
+  image_filesel(C, op, ima->filepath);
 
   return OPERATOR_RUNNING_MODAL;
 }
@@ -3703,13 +3706,14 @@ bool ED_space_image_color_sample(
   if (r_is_data) {
     *r_is_data = false;
   }
-  if (sima->image == nullptr) {
+  Image *image = ED_space_image(sima);
+  if (image == nullptr) {
     return false;
   }
 
   float uv[2];
   ui::view2d_region_to_view(&region->v2d, mval[0], mval[1], &uv[0], &uv[1]);
-  const int tile = BKE_image_get_tile_from_pos(sima->image, uv, uv, nullptr);
+  const int tile = BKE_image_get_tile_from_pos(image, uv, uv, nullptr);
 
   void *lock;
   ImBuf *ibuf = ED_space_image_acquire_buffer(sima, &lock, tile, true);
@@ -3725,7 +3729,7 @@ bool ED_space_image_color_sample(
     sub_v2_v2(uv, normalized_offset);
   }
 
-  const bool is_repeat_display = sima->image->source != IMA_SRC_TILED &&
+  const bool is_repeat_display = image->source != IMA_SRC_TILED &&
                                  ((sima->flag & SI_DRAW_TILE) != 0);
   if (is_repeat_display) {
     /* When displaying with "Repeat Image" and the mouse outside the main view, make sure we still
@@ -4218,7 +4222,7 @@ static wmOperatorStatus image_read_viewlayers_exec(bContext *C, wmOperator * /*o
   Image *ima;
 
   ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
-  if (sima->image == nullptr) {
+  if (ED_space_image(sima) == nullptr) {
     ED_space_image_set(bmain, sima, ima, false);
   }
 

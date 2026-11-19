@@ -26,6 +26,7 @@
 #include "DNA_mesh_types.h"
 #include "DNA_userdef_types.h"
 
+#include "ED_image.hh"
 #include "ED_view3d.hh"
 
 #include "GPU_capabilities.hh"
@@ -560,7 +561,7 @@ class MeshUVs : Overlay {
 
     const ToolSettings *tool_setting = state.scene->toolsettings;
     const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(state.space_data);
-    blender::Image *image = space_image->image;
+    blender::Image *image = ED_space_image(space_image);
     const bool space_mode_is_paint = space_image->mode == SI_MODE_PAINT;
     const bool space_mode_is_mask = space_image->mode == SI_MODE_MASK;
     const bool space_mode_is_uv = space_image->mode == SI_MODE_UV;
@@ -943,7 +944,7 @@ class MeshUVs : Overlay {
 
     const ToolSettings *tool_setting = state.scene->toolsettings;
     const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(state.space_data);
-    blender::Image *image = space_image->image;
+    blender::Image *image = ED_space_image(space_image);
 
     if (show_tiled_image_border_) {
       float4 theme_color;

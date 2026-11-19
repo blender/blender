@@ -152,7 +152,7 @@ void geometry::UVPackIsland_Params::setUDIMOffsetFromSpaceImage(const SpaceImage
 
   /* NOTE: Presently, when UDIM grid and tiled image are present together, only active tile for
    * the tiled image is considered. */
-  const Image *image = sima->image;
+  const Image *image = ED_space_image(sima);
   if (image && image->source == IMA_SRC_TILED) {
     ImageTile *active_tile = static_cast<ImageTile *>(
         BLI_findlink(&image->tiles, image->active_tile_index));
@@ -165,7 +165,7 @@ void geometry::UVPackIsland_Params::setUDIMOffsetFromSpaceImage(const SpaceImage
 
   /* TODO: Support storing an active UDIM when there are no tiles present.
    * Until then, use 2D cursor to find the active tile index for the UDIM grid. */
-  if (uv_coords_isect_udim(sima->image, sima->tile_grid_shape, sima->cursor)) {
+  if (uv_coords_isect_udim(ED_space_image(sima), sima->tile_grid_shape, sima->cursor)) {
     udim_base_offset[0] = floorf(sima->cursor[0]);
     udim_base_offset[1] = floorf(sima->cursor[1]);
   }

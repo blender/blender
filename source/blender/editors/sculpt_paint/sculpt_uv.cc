@@ -813,7 +813,7 @@ static UvSculptData *uv_sculpt_stroke_init(bContext *C, wmOperator *op, const wm
 
   SpaceImage *sima = CTX_wm_space_image(C);
   data->constrain_to_bounds = (sima->flag & SI_CLIP_UV);
-  BKE_image_find_nearest_tile_with_offset(sima->image, co, data->uv_base_offset);
+  BKE_image_find_nearest_tile_with_offset(ED_space_image(sima), co, data->uv_base_offset);
 
   /* Allocate initial selection for grab tool */
   if (data->tool == UV_SCULPT_BRUSH_TYPE_GRAB) {

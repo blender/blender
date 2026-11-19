@@ -2047,7 +2047,7 @@ static void rna_SpaceImageEditor_show_stereo_update(Main * /*bmain*/,
                                                     PointerRNA *ptr)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  Image *ima = sima->image;
+  Image *ima = ED_space_image(sima);
 
   if (ima) {
     if (ima->rr) {
@@ -2125,6 +2125,13 @@ static bool rna_SpaceImageEditor_show_maskedit_get(PointerRNA *ptr)
     obedit = BKE_view_layer_edit_object_get(view_layer);
   }
   return ED_space_image_check_show_maskedit(sima, obedit);
+}
+
+static PointerRNA rna_SpaceImageEditor_image_get(PointerRNA *ptr)
+{
+  SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
+  Image *ima = ED_space_image(sima);
+  return RNA_id_pointer_create(ima ? &ima->id : nullptr);
 }
 
 static void rna_SpaceImageEditor_image_set(PointerRNA *ptr,
@@ -2255,13 +2262,13 @@ static void rna_SpaceImageEditor_cursor_location_set(PointerRNA *ptr, const floa
 static void rna_SpaceImageEditor_image_update(Main * /*bmain*/, Scene *scene, PointerRNA *ptr)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  Image *ima = sima->image;
+  Image *ima = ED_space_image(sima);
 
   /* make sure all the iuser settings are valid for the sima image */
   if (ima) {
     if (ima->rr) {
-      if (BKE_image_multilayer_index(sima->image->rr, &sima->iuser) == nullptr) {
-        BKE_image_init_imageuser(sima->image, &sima->iuser);
+      if (BKE_image_multilayer_index(ima->rr, &sima->iuser) == nullptr) {
+        BKE_image_init_imageuser(ima, &sima->iuser);
       }
     }
     else {
@@ -2286,7 +2293,7 @@ static void rna_SpaceImageEditor_scopes_update(bContext *C, PointerRNA *ptr)
   ibuf = ED_space_image_acquire_buffer(sima, &lock, 0, true);
   if (ibuf) {
     ED_space_image_scopes_update(C, sima, ibuf, true);
-    WM_main_add_notifier(NC_IMAGE, sima->image);
+    WM_main_add_notifier(NC_IMAGE, ED_space_image(sima));
   }
   ED_space_image_release_buffer(sima, ibuf, lock);
 }
@@ -6487,7 +6494,8 @@ static void rna_def_space_image(BlenderRNA *brna)
 
   /* image */
   srna.add_pointer("image")
-      .funcs(nullptr, "rna_SpaceImageEditor_image_set")
+      .struct_type("Image")
+      .funcs("rna_SpaceImageEditor_image_get", "rna_SpaceImageEditor_image_set")
       .editable_func("rna_ID_owner_editable_if_in_bmain")
       .label("Image")
       .description("Image displayed and edited in this space")

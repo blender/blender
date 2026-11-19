@@ -316,7 +316,7 @@ void projectIntViewEx(TransInfo *t, const float vec[3], int adr[2], const eV3DPr
       v[0] = vec[0] / t->aspect[0];
       v[1] = vec[1] / t->aspect[1];
 
-      BKE_mask_coord_to_image(sima->image, &sima->iuser, v, v);
+      BKE_mask_coord_to_image(ED_space_image(sima), &sima->iuser, v, v);
 
       ED_image_point_pos__reverse(sima, t->region, v, v);
 

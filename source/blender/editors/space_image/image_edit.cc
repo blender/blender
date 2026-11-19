@@ -44,8 +44,7 @@ namespace blender {
 
 Image *ED_space_image(const SpaceImage *sima)
 {
-  /* NOTE: image_panel_properties() uses pointer to `sima->image` directly. */
-  return sima->image;
+  return BKE_image_space_image_get(sima);
 }
 
 void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automatic)
@@ -98,9 +97,7 @@ void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer)
         if (sima->pin) {
           continue;
         }
-        if (ignore_render_viewer && sima->image &&
-            ELEM(sima->image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE))
-        {
+        if (ignore_render_viewer && ED_space_image_show_render(sima)) {
           continue;
         }
         ED_space_image_set(bmain, sima, image, true);
@@ -184,10 +181,9 @@ ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima,
                                      const bool ensure_host_buffer)
 {
   ImBuf *ibuf;
+  Image *image = (sima) ? ED_space_image(sima) : nullptr;
 
-  if (sima && sima->image) {
-    const Image *image = sima->image;
-
+  if (image) {
 #if 0
     if (image->type == IMA_TYPE_R_RESULT && BIF_show_render_spare()) {
       return BIF_render_spare_imbuf();
@@ -197,10 +193,10 @@ ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima,
     {
       sima->iuser.tile = tile;
       if (ensure_host_buffer) {
-        ibuf = BKE_image_acquire_ibuf(sima->image, &sima->iuser, r_lock);
+        ibuf = BKE_image_acquire_ibuf(image, &sima->iuser, r_lock);
       }
       else {
-        ibuf = BKE_image_acquire_ibuf_gpu(sima->image, &sima->iuser, r_lock);
+        ibuf = BKE_image_acquire_ibuf_gpu(image, &sima->iuser, r_lock);
       }
       sima->iuser.tile = 0;
     }
@@ -215,7 +211,7 @@ ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima,
       if (ibuf->byte_data() || ibuf->float_data() || ibuf->gpu.texture) {
         return ibuf;
       }
-      BKE_image_release_ibuf(sima->image, ibuf, *r_lock);
+      BKE_image_release_ibuf(image, ibuf, *r_lock);
       *r_lock = nullptr;
     }
   }
@@ -228,8 +224,9 @@ ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima,
 
 void ED_space_image_release_buffer(SpaceImage *sima, ImBuf *ibuf, void *lock)
 {
-  if (sima && sima->image) {
-    BKE_image_release_ibuf(sima->image, ibuf, lock);
+  Image *image = (sima) ? ED_space_image(sima) : nullptr;
+  if (image) {
+    BKE_image_release_ibuf(image, ibuf, lock);
   }
 }
 
@@ -272,6 +269,7 @@ bool ED_space_image_has_buffer(SpaceImage *sima)
 void ED_space_image_get_size(SpaceImage *sima, int *r_width, int *r_height)
 {
   Scene *scene = sima->iuser.scene;
+  const Image *image = ED_space_image(sima);
   ImBuf *ibuf;
   void *lock;
 
@@ -282,7 +280,7 @@ void ED_space_image_get_size(SpaceImage *sima, int *r_width, int *r_height)
     *r_width = ibuf->x;
     *r_height = ibuf->y;
   }
-  else if (sima->image && sima->image->type == IMA_TYPE_R_RESULT && scene) {
+  else if (image && image->type == IMA_TYPE_R_RESULT && scene) {
     /* not very important, just nice */
     BKE_render_resolution(&scene->r, true, r_width, r_height);
   }
@@ -306,7 +304,7 @@ void ED_space_image_get_size_fl(SpaceImage *sima, float r_size[2])
 
 void ED_space_image_get_aspect(SpaceImage *sima, float *r_aspx, float *r_aspy)
 {
-  Image *ima = sima->image;
+  Image *ima = ED_space_image(sima);
   if ((ima == nullptr) || (ima->aspx == 0.0f || ima->aspy == 0.0f)) {
     *r_aspx = *r_aspy = 1.0;
   }
@@ -474,7 +472,7 @@ void ED_space_image_scopes_update(const bContext *C,
 
   /* We also don't update scopes of render result during render. */
   if (G.is_rendering) {
-    const Image *image = sima->image;
+    const Image *image = ED_space_image(sima);
     if (image != nullptr && ELEM(image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE)) {
       return;
     }
@@ -488,7 +486,8 @@ void ED_space_image_scopes_update(const bContext *C,
 
 bool ED_space_image_show_render(const SpaceImage *sima)
 {
-  return (sima->image && ELEM(sima->image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE));
+  const Image *image = ED_space_image(sima);
+  return (image && ELEM(image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE));
 }
 
 bool ED_space_image_show_paint(const SpaceImage *sima)

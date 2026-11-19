@@ -268,9 +268,8 @@ static bool image_paint_poll_ex(bContext *C, bool check_tool)
   }
 
   if (SpaceImage *sima = CTX_wm_space_image(C)) {
-    if (sima->image != nullptr &&
-        (!ID_IS_EDITABLE(sima->image) || ID_IS_OVERRIDE_LIBRARY(sima->image)))
-    {
+    const Image *image = ED_space_image(sima);
+    if (image != nullptr && (!ID_IS_EDITABLE(image) || ID_IS_OVERRIDE_LIBRARY(image))) {
       return false;
     }
     if (sima->mode == SI_MODE_PAINT) {
@@ -845,8 +844,8 @@ void ED_imapaint_bucket_fill(bContext *C, float const color[3], wmOperator *op, 
 {
   SpaceImage *sima = CTX_wm_space_image(C);
 
-  if (sima && sima->image) {
-    Image *ima = sima->image;
+  Image *ima = (sima) ? ED_space_image(sima) : nullptr;
+  if (ima) {
 
     ED_image_undo_push_begin(op->type->name, PaintMode::Texture2D);
 

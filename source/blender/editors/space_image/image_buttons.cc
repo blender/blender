@@ -1276,14 +1276,14 @@ void uiTemplateImageInfo(ui::Layout *layout, bContext *C, Image *ima, ImageUser 
 static bool metadata_panel_context_poll(const bContext *C, PanelType * /*pt*/)
 {
   SpaceImage *space_image = CTX_wm_space_image(C);
-  return space_image != nullptr && space_image->image != nullptr;
+  return space_image != nullptr && ED_space_image(space_image) != nullptr;
 }
 
 static void metadata_panel_context_draw(const bContext *C, Panel *panel)
 {
   void *lock;
   SpaceImage *space_image = CTX_wm_space_image(C);
-  Image *image = space_image->image;
+  Image *image = ED_space_image(space_image);
   ImBuf *ibuf = BKE_image_acquire_ibuf(image, &space_image->iuser, &lock);
   if (ibuf != nullptr) {
     ED_region_image_metadata_panel_draw(ibuf, panel->layout);

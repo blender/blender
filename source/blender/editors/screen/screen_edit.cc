@@ -39,6 +39,7 @@
 #include "WM_types.hh"
 
 #include "ED_clip.hh"
+#include "ED_image.hh"
 #include "ED_node.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
@@ -2108,7 +2109,7 @@ bool ED_screen_stereo3d_required(const bScreen *screen, const Scene *scene)
         /* images should always show in stereo, even if
          * the file doesn't have views enabled */
         sima = area.spacedata.first_as<SpaceImage>();
-        if (sima->image && BKE_image_is_stereo(sima->image) &&
+        if (ED_space_image(sima) && BKE_image_is_stereo(ED_space_image(sima)) &&
             (sima->iuser.flag & IMA_SHOW_STEREO))
         {
           return true;

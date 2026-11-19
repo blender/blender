@@ -744,9 +744,10 @@ static wmOperatorStatus uv_arrange_islands_exec(bContext *C, wmOperator *op)
     }
   }
   else if (initial_position == UVAlignInitialPosition::ActiveUDIM) {
-    if (sima && sima->image && (sima->image->source == IMA_SRC_TILED)) {
-      const int tile_x = sima->image->active_tile_index % 10;
-      const int tile_y = sima->image->active_tile_index / 10;
+    const Image *image = (sima) ? ED_space_image(sima) : nullptr;
+    if (image && (image->source == IMA_SRC_TILED)) {
+      const int tile_x = image->active_tile_index % 10;
+      const int tile_y = image->active_tile_index / 10;
       bounds.min[0] = tile_x;
       bounds.min[1] = tile_y;
       bounds.max[0] = tile_x + 1.0f;
