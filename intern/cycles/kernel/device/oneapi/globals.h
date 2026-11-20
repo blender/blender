@@ -41,7 +41,7 @@ struct KernelParamsOneAPI {
 
 /* data lookup defines */
 
-#define kernel_data_fetch(name, index) this->name[(index)]
+#define kernel_data_fetch(name, index) this->name[ccl_array_index(index)]
 #define kernel_data_array(name) this->name
 
 CCL_NAMESPACE_END

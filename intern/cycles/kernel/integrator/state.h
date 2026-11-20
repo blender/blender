@@ -266,14 +266,16 @@ using ConstIntegratorBakeState = IntegratorBakeState;
 /* If we've opted in to packed layouts, we use the generated accessor functions (member##_fn) to
  * resolve different layouts (packed vs separate). */
 #    define INTEGRATOR_STATE(state, nested_struct, member) \
-      kernel_integrator_state.nested_struct.member##_fn()[state].member
+      kernel_integrator_state.nested_struct.member##_fn()[ccl_array_index(state)].member
 #    define INTEGRATOR_STATE_ARRAY(state, nested_struct, array_index, member) \
-      kernel_integrator_state.nested_struct[array_index].member##_fn()[state].member
+      kernel_integrator_state.nested_struct[array_index] \
+          .member##_fn()[ccl_array_index(state)] \
+          .member
 #  else
 #    define INTEGRATOR_STATE(state, nested_struct, member) \
-      kernel_integrator_state.nested_struct.member[state]
+      kernel_integrator_state.nested_struct.member[ccl_array_index(state)]
 #    define INTEGRATOR_STATE_ARRAY(state, nested_struct, array_index, member) \
-      kernel_integrator_state.nested_struct[array_index].member[state]
+      kernel_integrator_state.nested_struct[array_index].member[ccl_array_index(state)]
 #  endif
 
 #  define INTEGRATOR_STATE_WRITE(state, nested_struct, member) \

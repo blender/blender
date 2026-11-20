@@ -20,7 +20,7 @@ ccl_device ccl_private ShaderClosure *closure_alloc(ccl_private ShaderData *sd,
     return nullptr;
   }
 
-  ccl_private ShaderClosure *sc = &sd->closure[sd->num_closure];
+  ccl_private ShaderClosure *sc = &sd->closure[ccl_array_index(sd->num_closure)];
 
   sc->type = type;
   sc->weight = weight;
@@ -49,7 +49,8 @@ ccl_device ccl_private void *closure_alloc_extra(ccl_private ShaderData *sd, con
   }
 
   sd->num_closure_left -= num_extra;
-  return (ccl_private void *)(sd->closure + sd->num_closure + sd->num_closure_left);
+  return (ccl_private void *)(sd->closure +
+                              ccl_array_index(sd->num_closure + sd->num_closure_left));
 }
 
 ccl_device_inline float closure_sample_weight(const int runtime_flag, ccl_private Spectrum &weight)
