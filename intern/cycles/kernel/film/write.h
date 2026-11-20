@@ -59,7 +59,9 @@ ccl_device_inline void film_write_pass_float(ccl_global float *ccl_restrict buff
                                              const float value)
 {
 #ifdef __ATOMIC_PASS_WRITE__
-  atomic_add_and_fetch_float(buffer, value);
+  if (value != 0.0f) {
+    atomic_add_and_fetch_float(buffer, value);
+  }
 #else
   *buffer += value;
 #endif
@@ -69,13 +71,15 @@ ccl_device_inline void film_write_pass_float3(ccl_global float *ccl_restrict buf
                                               const float3 value)
 {
 #ifdef __ATOMIC_PASS_WRITE__
-  ccl_global float *buf_x = buffer + 0;
-  ccl_global float *buf_y = buffer + 1;
-  ccl_global float *buf_z = buffer + 2;
-
-  atomic_add_and_fetch_float(buf_x, value.x);
-  atomic_add_and_fetch_float(buf_y, value.y);
-  atomic_add_and_fetch_float(buf_z, value.z);
+  if (value.x != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 0, value.x);
+  }
+  if (value.y != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 1, value.y);
+  }
+  if (value.z != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 2, value.z);
+  }
 #else
   buffer[0] += value.x;
   buffer[1] += value.y;
@@ -93,15 +97,18 @@ ccl_device_inline void film_write_pass_float4(ccl_global float *ccl_restrict buf
                                               const float4 value)
 {
 #ifdef __ATOMIC_PASS_WRITE__
-  ccl_global float *buf_x = buffer + 0;
-  ccl_global float *buf_y = buffer + 1;
-  ccl_global float *buf_z = buffer + 2;
-  ccl_global float *buf_w = buffer + 3;
-
-  atomic_add_and_fetch_float(buf_x, value.x);
-  atomic_add_and_fetch_float(buf_y, value.y);
-  atomic_add_and_fetch_float(buf_z, value.z);
-  atomic_add_and_fetch_float(buf_w, value.w);
+  if (value.x != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 0, value.x);
+  }
+  if (value.y != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 1, value.y);
+  }
+  if (value.z != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 2, value.z);
+  }
+  if (value.w != 0.0f) {
+    atomic_add_and_fetch_float(buffer + 3, value.w);
+  }
 #else
   buffer[0] += value.x;
   buffer[1] += value.y;
