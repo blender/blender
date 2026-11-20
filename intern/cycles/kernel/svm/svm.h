@@ -355,8 +355,12 @@ ccl_device void svm_eval_nodes(KernelGlobals kg,
       svm_node_hsv(stack, svm_node_get<SVMNodeHSV>(kg, &offset));
       break;
       SVM_CASE(NODE_CLOSURE_HOLDOUT)
-      svm_node_closure_holdout(
-          sd, stack, closure_weight, svm_node_get<SVMNodeClosureHoldout>(kg, &offset));
+      {
+        const ccl_global auto &node = svm_node_get<SVMNodeClosureHoldout>(kg, &offset);
+        if constexpr (node_feature_mask != KERNEL_FEATURE_NODE_MASK_SURFACE_BACKGROUND) {
+          svm_node_closure_holdout(sd, stack, closure_weight, node);
+        }
+      }
       break;
       SVM_CASE(NODE_FRESNEL)
       svm_node_fresnel(sd, stack, svm_node_get<SVMNodeFresnel>(kg, &offset));

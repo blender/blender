@@ -41,6 +41,7 @@ ccl_device bool light_sample_shader_eval_nee_constant(KernelGlobals kg,
 
 /* Evaluate shader on light. Not supported for background and triangle lights, that happens
  * in shade_surface and shader_background. */
+template<uint64_t node_feature_mask = KERNEL_FEATURE_NODE_MASK_SURFACE_LIGHT>
 ccl_device_noinline_cpu ShaderEvalResult
 light_sample_shader_eval_forward(KernelGlobals kg,
                                  IntegratorState state,
@@ -89,7 +90,7 @@ light_sample_shader_eval_forward(KernelGlobals kg,
 
     /* No proper path flag, we're evaluating this for all closures. that's
      * weak but we'd have to do multiple evaluations otherwise. */
-    surface_shader_eval<KERNEL_FEATURE_NODE_MASK_SURFACE_LIGHT>(
+    surface_shader_eval<node_feature_mask>(
         kg, state, emission_sd, nullptr, PATH_RAY_VISIBILITY_NONE, PATH_RAY_EMISSION);
     if (emission_sd->runtime_flag & SR_CACHE_MISS) {
       return SHADER_EVAL_CACHE_MISS;

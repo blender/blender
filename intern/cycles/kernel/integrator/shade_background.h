@@ -220,8 +220,9 @@ ccl_device_inline ShaderEvalResult integrate_sun_lights(
 
     /* Evaluate light shader. */
     Spectrum shader_eval;
-    const ShaderEvalResult eval_result = light_sample_shader_eval_forward(
-        kg, state, lamp, zero_float3(), ray_D, FLT_MAX, ray_time, shader_eval);
+    const ShaderEvalResult eval_result =
+        light_sample_shader_eval_forward<KERNEL_FEATURE_NODE_MASK_SURFACE_BACKGROUND>(
+            kg, state, lamp, zero_float3(), ray_D, FLT_MAX, ray_time, shader_eval);
 
     if (eval_result == SHADER_EVAL_CACHE_MISS) {
       integrator_shade_background_cache_miss_set_resume_offset(state, lamp);
