@@ -19,6 +19,7 @@ enum class SideEffectOutputTypes : uint8_t;
 }  // namespace compositor
 
 struct bNodeTree;
+struct Image;
 struct Render;
 struct Main;
 struct RenderData;
@@ -46,6 +47,9 @@ class CompositorInputData {
   /* Identifies if the compositor is executing due to the user making a modification or if it is
    * executing due to playback or rendering. */
   const bool triggered_by_user = false;
+  /* Image to write the viewer node output to, created on the main thread. Only set when the
+   * viewer node output is needed. */
+  Image *viewer_image = nullptr;
 };
 
 }  // namespace render

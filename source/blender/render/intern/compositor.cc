@@ -24,7 +24,6 @@
 #include "BKE_compositor.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_cryptomatte.hh"
-#include "BKE_global.hh"
 #include "BKE_image.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
@@ -288,7 +287,10 @@ class Context : public compositor::Context {
 
   void write_viewer_image(const compositor::Result &viewer_result)
   {
-    Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
+    Image *image = input_data_.viewer_image;
+    if (image == nullptr) {
+      return;
+    }
 
     ImageUser image_user = {};
     const int view_identifier = BKE_scene_multiview_view_id_get(&input_data_.render_data,
@@ -681,6 +683,11 @@ class Context : public compositor::Context {
    * true. */
   bool write_frame_cache()
   {
+    Image *image = input_data_.viewer_image;
+    if (image == nullptr) {
+      return false;
+    }
+
     const Scene *original_scene = DEG_get_original(&this->get_scene());
     const int view_identifier = BKE_scene_multiview_view_id_get(&input_data_.render_data,
                                                                 input_data_.view_name.c_str());
@@ -689,8 +696,6 @@ class Context : public compositor::Context {
     if (!cached_buffer) {
       return false;
     }
-
-    Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
 
     ImageUser image_user = {};
     image_user.view = view_identifier;
@@ -770,10 +775,10 @@ class Context : public compositor::Context {
        * viewer was written, we free the stale viewer image data. This can happen for instance if
        * the active viewer node is inside a repeat zone whose iterations is zero and thus didn't
        * run. */
-      if (this->viewer_compute_context() && needs_viewer_output && !viewer_was_written_ &&
+      Image *image = input_data_.viewer_image;
+      if (image && this->viewer_compute_context() && needs_viewer_output && !viewer_was_written_ &&
           !this->is_canceled())
       {
-        Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
         BLI_thread_lock(LOCK_DRAW_IMAGE);
         BKE_image_free_buffers_ex(image, true);
         BLI_thread_unlock(LOCK_DRAW_IMAGE);

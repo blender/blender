@@ -48,6 +48,7 @@ struct CompositorJob {
   ViewLayer *view_layer;
   Render *render;
   compositor::SideEffectOutputTypes needed_side_effect_outputs;
+  Image *viewer_image = nullptr;
   /* Identifies if the compositor is executing due to the user making a modification or if it is
    * executing due to playback or rendering. */
   bool triggered_by_user = false;
@@ -122,7 +123,8 @@ static void compositor_job_start(void *compositor_job_data, wmJobWorkerStatus *w
                                          "",
                                          nullptr,
                                          compositor_job->needed_side_effect_outputs,
-                                         compositor_job->triggered_by_user);
+                                         compositor_job->triggered_by_user,
+                                         compositor_job->viewer_image);
   if (!(evaluated_scene->r.scemode & R_MULTIVIEW)) {
     RE_compositor_execute(input_data);
   }
@@ -284,6 +286,12 @@ void ED_node_compositor_job(Main *bmain,
   Image *render_result_image = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
   BKE_image_backup_render(scene, render_result_image, false);
 
+  /* Create the viewer image on the main thread, the compositor job fills it. */
+  Image *viewer_image = nullptr;
+  if (flag_is_set(needed_side_effect_outputs, compositor::SideEffectOutputTypes::ViewerNode)) {
+    viewer_image = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  }
+
   wmWindow *window = window_manager->runtime->winactive ? window_manager->runtime->winactive :
                                                           window_manager->windows.first();
   wmJob *job = WM_jobs_get(window_manager,
@@ -299,6 +307,7 @@ void ED_node_compositor_job(Main *bmain,
   compositor_job->scene = scene;
   compositor_job->view_layer = view_layer;
   compositor_job->needed_side_effect_outputs = needed_side_effect_outputs;
+  compositor_job->viewer_image = viewer_image;
   compositor_job->triggered_by_user = triggered_by_user;
 
   WM_jobs_customdata_set(job, compositor_job, compositor_job_free);
