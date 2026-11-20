@@ -4587,6 +4587,10 @@ static void image_create_multilayer(Image *ima,
         continue;
       }
 
+      /* File format and options, for saving. */
+      rp.ibuf->ftype = ibuf->ftype;
+      rp.ibuf->foptions = ibuf->foptions;
+
       /* Cryptomatte manifests can be large, so all passes share one metadata copy. */
       if (metadata_ibuf != nullptr) {
         rp.ibuf->assign_metadata(metadata_ibuf->metadata(), metadata_ibuf->metadata_sharing_info);

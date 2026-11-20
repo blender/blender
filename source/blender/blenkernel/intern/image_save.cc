@@ -99,6 +99,17 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
       opts->im_format.stereo3d_format = *ima->stereo3d_format;
       opts->im_format.views_format = ima->views_format;
 
+      /* Keep all layers of a multi-layer EXR, and its views in one file unless they were
+       * loaded from individual files. */
+      if (ima->type == IMA_TYPE_MULTILAYER && opts->im_format.imtype == R_IMF_IMTYPE_OPENEXR) {
+        BKE_image_format_set(&opts->im_format, nullptr, R_IMF_IMTYPE_MULTILAYER);
+        /* Views read from a multi-view EXR file have no file path. */
+        const ImageView *first_view = ima->views.first();
+        if (first_view == nullptr || first_view->filepath[0] == '\0') {
+          opts->im_format.views_format = R_IMF_VIEWS_MULTIVIEW;
+        }
+      }
+
       /* Render output: colorspace from render settings. */
       BKE_image_format_color_management_copy_from_scene(&opts->im_format, scene);
     }
@@ -262,7 +273,7 @@ static void image_save_post(ReportList *reports,
     return;
   }
 
-  if (opts->do_newpath) {
+  if (ibuf && opts->do_newpath) {
     ibuf->filepath = filepath;
   }
 
@@ -271,7 +282,9 @@ static void image_save_post(ReportList *reports,
     image_save_update_filepath(ima, filepath, opts);
   }
 
-  ibuf->userflags &= ~IB_BITMAPDIRTY;
+  if (ibuf) {
+    ibuf->userflags &= ~IB_BITMAPDIRTY;
+  }
 
   /* change type? */
   if (ima->type == IMA_TYPE_R_RESULT) {
@@ -280,8 +293,10 @@ static void image_save_post(ReportList *reports,
     /* workaround to ensure the render result buffer is no longer used
      * by this image, otherwise can crash when a new render result is
      * created. */
-    IMB_free_byte_pixels(ibuf);
-    IMB_free_float_pixels(ibuf);
+    if (ibuf) {
+      IMB_free_byte_pixels(ibuf);
+      IMB_free_float_pixels(ibuf);
+    }
   }
   if (ELEM(ima->source, IMA_SRC_GENERATED, IMA_SRC_VIEWER)) {
     ima->source = IMA_SRC_FILE;
@@ -342,7 +357,9 @@ static void imbuf_save_post(ImBuf *ibuf, ImBuf *colormanaged_ibuf)
 static bool image_save_multilayer_exr(ReportList *reports,
                                       Image *ima,
                                       ImageUser *iuser,
-                                      const ImageSaveOptions *opts);
+                                      const ImageSaveOptions *opts,
+                                      bool save_copy,
+                                      bool &r_complete);
 
 /**
  * \return success.
@@ -382,8 +399,21 @@ static bool image_save_single(ReportList *reports,
   if (is_exr_layers && ima->type == IMA_TYPE_MULTILAYER && BKE_image_has_layers(ima)) {
     /* The selected pass may be missing in this frame or UDIM tile while others exist, so
      * \a ibuf may be null here. Passes are acquired individually for writing. */
+    bool is_complete = false;
+    ok = image_save_multilayer_exr(reports, ima, iuser, opts, save_copy, is_complete);
+    if (ok) {
+      /* Only a file with the whole image replaces the image file. */
+      image_save_post(reports,
+                      ima,
+                      ibuf,
+                      ok,
+                      opts,
+                      save_copy || !is_complete,
+                      opts->filepath,
+                      r_colorspace_changed);
+    }
     BKE_image_release_ibuf(ima, ibuf, lock);
-    return image_save_multilayer_exr(reports, ima, iuser, opts);
+    return ok;
   }
 
   if (ibuf == nullptr || (!ibuf->byte_data() && !ibuf->float_data())) {
@@ -1147,6 +1177,9 @@ static ImageUser image_save_pass_iuser(const ImageUser *iuser,
  *
  * \param imf: Image format, or null for full float multi-layer without compression.
  * \param view: Write only this view, or all views if null.
+ * \param clear_dirty: Clear the modified state of the written buffers, if all passes were
+ * written.
+ * \param r_complete: Set to false if passes were skipped.
  */
 static bool image_write_exr(ReportList *reports,
                             Image *ima,
@@ -1155,7 +1188,9 @@ static bool image_write_exr(ReportList *reports,
                             const ImageFormatData *imf,
                             const char *view,
                             const ImBufMetadata *meta,
-                            const StampData *stamp)
+                            const StampData *stamp,
+                            const bool clear_dirty,
+                            bool &r_complete)
 {
   const int write_multipart = (imf ? imf->exr_flag & R_IMF_EXR_FLAG_MULTIPART : true);
   const bool multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
@@ -1167,8 +1202,6 @@ static bool image_write_exr(ReportList *reports,
   }
   const bool has_multiple_layers = BLI_listbase_count_at_most(&layers, 2) > 1;
 
-  ExrWriteHandle *exrhandle = IMB_exr_write_begin(write_multipart);
-
   /* Image views, or a single unnamed view. */
   Vector<const char *> view_names;
   for (const ImageView &image_view : ima->views) {
@@ -1178,19 +1211,17 @@ static bool image_write_exr(ReportList *reports,
     view_names.append("");
   }
 
-  /* First add views since IMB_exr_add_channels checks number of views. */
-  if (BKE_image_is_multiview(ima)) {
-    for (const char *view_name : view_names) {
-      if (!view || STREQ(view, view_name)) {
-        IMB_exr_write_view(exrhandle, view_name);
-      }
-    }
-  }
-
-  /* Image buffers must remain valid until the file is written. */
-  Vector<ImBuf *> ibufs;
-  Vector<float *> tmp_output_rects;
+  /* Acquire all passes before writing, to not write a file without passes that failed to load.
+   * Image buffers must remain valid until the file is written. */
+  struct WritePass {
+    const char *layer_name;
+    const ImagePass *pass;
+    const char *viewname;
+    ImBuf *ibuf;
+  };
+  Vector<WritePass> write_passes;
   int width = 0, height = 0;
+  bool load_failed = false;
 
   for (const ImageLayer &layer : layers) {
     if (single_layer && &layer != single_layer) {
@@ -1220,9 +1251,15 @@ static bool image_write_exr(ReportList *reports,
         ImageUser pass_iuser = image_save_pass_iuser(iuser, layer, pass, view_id);
         ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &pass_iuser, nullptr);
         if (ibuf == nullptr) {
+          /* Sequences and UDIM tiles share layers, and a pass may be missing in this frame or
+           * tile. A single file has all passes, so one failing to load would be lost. */
+          if (ima->source == IMA_SRC_FILE && !load_failed) {
+            BKE_reportf(
+                reports, RPT_ERROR, "Did not write, could not load pass \"%s\"", pass.name);
+            load_failed = true;
+          }
           continue;
         }
-        ibufs.append(ibuf);
 
         /* Passes may not match layers built from another file, or be resized individually. */
         const int channels = pass.channels_num;
@@ -1237,22 +1274,46 @@ static bool image_write_exr(ReportList *reports,
                       RPT_WARNING,
                       "Skipped pass \"%s\" with mismatched size or channels",
                       pass.name);
+          BKE_image_release_ibuf(ima, ibuf, nullptr);
+          r_complete = false;
           continue;
         }
-
-        image_exr_write_pass(exrhandle,
-                             imf,
-                             layer_name,
-                             pass.name,
-                             pass.chan_id,
-                             channels,
-                             viewname,
-                             ibuf->x,
-                             ibuf->y,
-                             ibuf->float_data(),
-                             tmp_output_rects);
+        write_passes.append({layer_name, &pass, viewname, ibuf});
       }
     }
+  }
+
+  if (load_failed) {
+    for (const WritePass &write_pass : write_passes) {
+      BKE_image_release_ibuf(ima, write_pass.ibuf, nullptr);
+    }
+    return false;
+  }
+
+  ExrWriteHandle *exrhandle = IMB_exr_write_begin(write_multipart);
+
+  /* First add views since IMB_exr_add_channels checks number of views. */
+  if (BKE_image_is_multiview(ima)) {
+    for (const char *view_name : view_names) {
+      if (!view || STREQ(view, view_name)) {
+        IMB_exr_write_view(exrhandle, view_name);
+      }
+    }
+  }
+
+  Vector<float *> tmp_output_rects;
+  for (const WritePass &write_pass : write_passes) {
+    image_exr_write_pass(exrhandle,
+                         imf,
+                         write_pass.layer_name,
+                         write_pass.pass->name,
+                         write_pass.pass->chan_id,
+                         write_pass.pass->channels_num,
+                         write_pass.viewname,
+                         write_pass.ibuf->x,
+                         write_pass.ibuf->y,
+                         write_pass.ibuf->float_data(),
+                         tmp_output_rects);
   }
 
   errno = 0;
@@ -1272,20 +1333,28 @@ static bool image_write_exr(ReportList *reports,
   for (float *rect : tmp_output_rects) {
     MEM_delete(rect);
   }
-  for (ImBuf *ibuf : ibufs) {
-    BKE_image_release_ibuf(ima, ibuf, nullptr);
+  for (const WritePass &write_pass : write_passes) {
+    if (success && clear_dirty && r_complete) {
+      write_pass.ibuf->userflags &= ~IB_BITMAPDIRTY;
+    }
+    BKE_image_release_ibuf(ima, write_pass.ibuf, nullptr);
   }
 
   return success;
 }
 
-/** Save EXR file(s) from #Image.layers, one file per view for individual views. */
+/**
+ * Save EXR file(s) from #Image.layers, one file per view for individual views.
+ * \param r_complete: Set to false if passes were skipped.
+ */
 static bool image_save_exr_layers(ReportList *reports,
                                   Image *ima,
                                   ImageUser *iuser,
                                   const ImageSaveOptions *opts,
                                   const ImBufMetadata *meta,
-                                  const StampData *stamp)
+                                  const StampData *stamp,
+                                  const bool clear_dirty,
+                                  bool &r_complete)
 {
   const ImageFormatData *imf = &opts->im_format;
 
@@ -1303,19 +1372,37 @@ static bool image_save_exr_layers(ReportList *reports,
     for (const ImageView &view : ima->views) {
       char filepath[FILE_MAX];
       BKE_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view.name, filepath);
-      ok &= image_write_exr(reports, ima, iuser, filepath, imf, view.name, meta, stamp);
+      ok &= image_write_exr(
+          reports, ima, iuser, filepath, imf, view.name, meta, stamp, clear_dirty, r_complete);
     }
     return ok;
   }
 
-  return image_write_exr(reports, ima, iuser, opts->filepath, imf, nullptr, meta, stamp);
+  return image_write_exr(
+      reports, ima, iuser, opts->filepath, imf, nullptr, meta, stamp, clear_dirty, r_complete);
 }
 
+/** True if the saved file contains all layers, passes and views, so can be a full replacement. */
+static bool image_save_multilayer_exr_is_complete(const Image *ima, const ImageSaveOptions *opts)
+{
+  const ImageFormatData *imf = &opts->im_format;
+  return imf->imtype == R_IMF_IMTYPE_MULTILAYER && !opts->save_as_render &&
+         !(imf->views_format == R_IMF_VIEWS_INDIVIDUAL && BKE_image_is_multiview(ima));
+}
+
+/**
+ * \param r_complete: Whether the file contains the whole image, see
+ * #image_save_multilayer_exr_is_complete.
+ */
 static bool image_save_multilayer_exr(ReportList *reports,
                                       Image *ima,
                                       ImageUser *iuser,
-                                      const ImageSaveOptions *opts)
+                                      const ImageSaveOptions *opts,
+                                      const bool save_copy,
+                                      bool &r_complete)
 {
+  r_complete = image_save_multilayer_exr_is_complete(ima, opts);
+
   /* Metadata and pixel density are shared between passes, take them from the first that loads.
    * Passes can be missing for a frame or tile, as layers are shared by all of them. */
   ImBuf *ibuf = nullptr;
@@ -1337,7 +1424,8 @@ static bool image_save_multilayer_exr(ReportList *reports,
   }
 
   StampData *stamp = BKE_stamp_data_from_imbuf(ibuf);
-  const bool ok = image_save_exr_layers(reports, ima, iuser, opts, &ibuf->meta, stamp);
+  const bool ok = image_save_exr_layers(
+      reports, ima, iuser, opts, &ibuf->meta, stamp, !save_copy && r_complete, r_complete);
   BKE_stamp_data_free(stamp);
 
   BKE_image_release_ibuf(ima, ibuf, nullptr);

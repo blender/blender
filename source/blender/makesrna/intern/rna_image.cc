@@ -373,6 +373,9 @@ static int rna_Image_file_format_get(PointerRNA *ptr)
   ImBuf *ibuf = BKE_image_acquire_ibuf(image, nullptr, nullptr);
   int imtype = BKE_ftype_to_imtype(ibuf ? ibuf->ftype : IMB_FTYPE_NONE,
                                    ibuf ? &ibuf->foptions : nullptr);
+  if (image->type == IMA_TYPE_MULTILAYER && imtype == R_IMF_IMTYPE_OPENEXR) {
+    imtype = R_IMF_IMTYPE_MULTILAYER;
+  }
 
   BKE_image_release_ibuf(image, ibuf, nullptr);
 
