@@ -921,6 +921,116 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
   }
 }
 
+/**
+ * Write a pass to an EXR file. For single layer EXR, only the channels required by the image
+ * format are written, converting as needed.
+ *
+ * \param layer_name: Layer name to include in the multi-layer pass name, or null.
+ */
+static void image_exr_write_pass(ExrWriteHandle *exrhandle,
+                                 const ImageFormatData *imf,
+                                 const bool save_as_render,
+                                 const char *layer_name,
+                                 const char *pass_name,
+                                 const char *chan_id,
+                                 const int channels,
+                                 const char *viewname,
+                                 const int width,
+                                 const int height,
+                                 const float *rect,
+                                 Vector<float *> &tmp_output_rects)
+{
+  const bool multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
+
+  /* We only store RGBA passes as half float, for
+   * others precision loss can be problematic. */
+  const bool pass_RGBA = IMB_chan_id_is_color(chan_id);
+  const bool half_float = (imf && imf->depth == R_IMF_CHAN_DEPTH_16);
+  const bool pass_half_float = half_float && pass_RGBA;
+
+  /* Color-space conversion only happens on RGBA passes. */
+  const float *output_rect = rect;
+  StringRefNull colorspace = IMB_colormanagement_role_colorspace_name_get(
+      (pass_RGBA) ? COLOR_ROLE_SCENE_LINEAR : COLOR_ROLE_DATA);
+
+  if (save_as_render && pass_RGBA) {
+    output_rect = image_exr_from_scene_linear_to_output(
+        output_rect, width, height, channels, imf, tmp_output_rects, colorspace);
+  }
+
+  /* For multi-layer EXRs, we write the pass as is with all of its channels. */
+  if (multi_layer) {
+    std::string layer_pass_name = pass_name;
+    if (layer_name) {
+      layer_pass_name = layer_name + ("." + layer_pass_name);
+    }
+
+    std::string channelnames = StringRef(chan_id, channels);
+    IMB_exr_write_pass(exrhandle,
+                       layer_pass_name,
+                       channelnames,
+                       viewname,
+                       colorspace,
+                       channels,
+                       channels * width,
+                       output_rect,
+                       pass_half_float);
+    return;
+  }
+
+  /* For single layer EXR, we only add the channels specified in the image format and do any
+   * needed color format conversion.
+   *
+   * First, if the required channels equal the pass channels, we add the channels as is. Or,
+   * we add the RGB[A] channels if the pass is RGB[A] and we require RGB[A]. If the alpha
+   * channel is required but does not exist in the pass, it will be added below. */
+  const int required_channels = imf ? int(imf->color_mode) / 8 : 4;
+  if (required_channels == channels || (required_channels != 1 && channels != 1)) {
+    std::string channelnames = StringRef(chan_id, std::min(required_channels, channels));
+    IMB_exr_write_pass(exrhandle,
+                       "",
+                       channelnames,
+                       viewname,
+                       colorspace,
+                       channels,
+                       channels * width,
+                       output_rect,
+                       pass_half_float);
+  }
+  else if (required_channels == 1) {
+    /* In case of a single required channel, we need to do RGB[A] to BW conversion. We know
+     * the input is RGB[A] and not single channel because it filed the condition above. */
+    const float *gray_scale_output = image_exr_from_rgb_to_bw(
+        output_rect, width, height, channels, tmp_output_rects);
+    IMB_exr_write_pass(
+        exrhandle, "", "V", viewname, colorspace, 1, width, gray_scale_output, pass_half_float);
+  }
+  else if (channels == 1) {
+    /* In case of a single channel pass, we need to broadcast the same channel for each of
+     * the RGB channels that are required. We know the RGB is required because single channel
+     * requirement was handled above. The alpha channel will be added later. */
+    for (int i = 0; i < 3; i++) {
+      IMB_exr_write_pass(exrhandle,
+                         "",
+                         std::string(1, "RGB"[i]).c_str(),
+                         viewname,
+                         colorspace,
+                         1,
+                         width,
+                         output_rect,
+                         pass_half_float);
+    }
+  }
+
+  /* Add an opaque alpha channel if the pass contains no alpha channel but an alpha channel
+   * is required. */
+  if (required_channels == 4 && channels < 4) {
+    float *alpha_output = image_exr_opaque_alpha_buffer(width, height, tmp_output_rects);
+    IMB_exr_write_pass(
+        exrhandle, "", "A", viewname, colorspace, 1, width, alpha_output, pass_half_float);
+  }
+}
+
 bool BKE_image_render_write_exr(ReportList *reports,
                                 const RenderResult *rr,
                                 const char *filepath,
@@ -962,6 +1072,9 @@ bool BKE_image_render_write_exr(ReportList *reports,
     }
     nr++;
 
+    /* Unless we have a single unnamed layer, include the layer name. */
+    const char *layer_name = (has_multiple_layers || rl.name[0] != '\0') ? rl.name : nullptr;
+
     for (RenderPass &render_pass : rl.passes) {
       /* Skip non-RGBA and Z passes if not using multi layer. */
       if (!multi_layer && !STR_ELEM(render_pass.name, RE_PASSNAME_COMBINED, "")) {
@@ -978,111 +1091,18 @@ bool BKE_image_render_write_exr(ReportList *reports,
         viewname = "";
       }
 
-      /* We only store RGBA passes as half float, for
-       * others precision loss can be problematic. */
-      const bool pass_RGBA = RE_RenderPassIsColor(&render_pass);
-      const bool half_float = (imf && imf->depth == R_IMF_CHAN_DEPTH_16);
-      const bool pass_half_float = half_float && pass_RGBA;
-
-      /* Color-space conversion only happens on RGBA passes. */
-      const float *output_rect = render_pass.ibuf->float_data();
-      StringRefNull colorspace = IMB_colormanagement_role_colorspace_name_get(
-          (pass_RGBA) ? COLOR_ROLE_SCENE_LINEAR : COLOR_ROLE_DATA);
-
-      if (save_as_render && pass_RGBA) {
-        output_rect = image_exr_from_scene_linear_to_output(output_rect,
-                                                            rr->rectx,
-                                                            rr->recty,
-                                                            render_pass.channels,
-                                                            imf,
-                                                            tmp_output_rects,
-                                                            colorspace);
-      }
-
-      /* For multi-layer EXRs, we write the pass as is with all of its channels. */
-      if (multi_layer) {
-        std::string layer_pass_name = render_pass.name;
-
-        /* Unless we have a single unnamed layer, include the layer name. */
-        if (has_multiple_layers || rl.name[0] != '\0') {
-          layer_pass_name = rl.name + ("." + layer_pass_name);
-        }
-
-        std::string channelnames = StringRef(render_pass.chan_id, render_pass.channels);
-        IMB_exr_write_pass(exrhandle,
-                           layer_pass_name,
-                           channelnames,
-                           viewname,
-                           colorspace,
+      image_exr_write_pass(exrhandle,
+                           imf,
+                           save_as_render,
+                           layer_name,
+                           render_pass.name,
+                           render_pass.chan_id,
                            render_pass.channels,
-                           render_pass.channels * rr->rectx,
-                           output_rect,
-                           pass_half_float);
-        continue;
-      }
-
-      /* For single layer EXR, we only add the channels specified in the image format and do any
-       * needed color format conversion.
-       *
-       * First, if the required channels equal the pass channels, we add the channels as is. Or,
-       * we add the RGB[A] channels if the pass is RGB[A] and we require RGB[A]. If the alpha
-       * channel is required but does not exist in the pass, it will be added below. */
-      const int required_channels = imf ? int(imf->color_mode) / 8 : 4;
-      if (required_channels == render_pass.channels ||
-          (required_channels != 1 && render_pass.channels != 1))
-      {
-        std::string channelnames = StringRef(render_pass.chan_id,
-                                             std::min(required_channels, render_pass.channels));
-        IMB_exr_write_pass(exrhandle,
-                           "",
-                           channelnames,
                            viewname,
-                           colorspace,
-                           render_pass.channels,
-                           render_pass.channels * rr->rectx,
-                           output_rect,
-                           pass_half_float);
-      }
-      else if (required_channels == 1) {
-        /* In case of a single required channel, we need to do RGB[A] to BW conversion. We know
-         * the input is RGB[A] and not single channel because it filed the condition above. */
-        const float *gray_scale_output = image_exr_from_rgb_to_bw(
-            output_rect, rr->rectx, rr->recty, render_pass.channels, tmp_output_rects);
-        IMB_exr_write_pass(exrhandle,
-                           "",
-                           "V",
-                           viewname,
-                           colorspace,
-                           1,
                            rr->rectx,
-                           gray_scale_output,
-                           pass_half_float);
-      }
-      else if (render_pass.channels == 1) {
-        /* In case of a single channel pass, we need to broadcast the same channel for each of
-         * the RGB channels that are required. We know the RGB is required because single channel
-         * requirement was handled above. The alpha channel will be added later. */
-        for (int i = 0; i < 3; i++) {
-          IMB_exr_write_pass(exrhandle,
-                             "",
-                             std::string(1, "RGB"[i]).c_str(),
-                             viewname,
-                             colorspace,
-                             1,
-                             rr->rectx,
-                             output_rect,
-                             pass_half_float);
-        }
-      }
-
-      /* Add an opaque alpha channel if the pass contains no alpha channel but an alpha channel
-       * is required. */
-      if (required_channels == 4 && render_pass.channels < 4) {
-        float *alpha_output = image_exr_opaque_alpha_buffer(
-            rr->rectx, rr->recty, tmp_output_rects);
-        IMB_exr_write_pass(
-            exrhandle, "", "A", viewname, colorspace, 1, rr->rectx, alpha_output, pass_half_float);
-      }
+                           rr->recty,
+                           render_pass.ibuf->float_data(),
+                           tmp_output_rects);
     }
   }
 
