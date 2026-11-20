@@ -433,6 +433,15 @@ ccl_device int lights_intersect_shadow_linked(KernelGlobals kg,
 
 /* Setup light sample from intersection. */
 
+/* Whether light_eval_from_intersection() uses the shading normal, so callers can skip
+ * fetching it otherwise. */
+ccl_device_inline bool light_eval_from_intersection_uses_normal(
+    const ccl_global KernelLight *klight)
+{
+  const LightType type = LightType(klight->type);
+  return (type == LIGHT_SPOT || type == LIGHT_POINT) && klight->spot.is_sphere;
+}
+
 ccl_device LightEval
 light_eval_from_intersection(KernelGlobals kg,
                              const ccl_private Intersection *ccl_restrict isect,

@@ -49,7 +49,6 @@ light_sample_shader_eval_forward(KernelGlobals kg,
                                  const float3 ray_P,
                                  const float3 ray_D,
                                  const float t,
-                                 const float time,
                                  ccl_private Spectrum &r_eval)
 {
   const ccl_global KernelLight *klight = &kernel_data_fetch(lights, light_id);
@@ -65,6 +64,7 @@ light_sample_shader_eval_forward(KernelGlobals kg,
     ShaderDataTinyStorage emission_sd_storage;
     ccl_private ShaderData *emission_sd = AS_SHADER_DATA(&emission_sd_storage);
 
+    const float time = INTEGRATOR_STATE(state, ray, time);
     const float3 P = (t == FLT_MAX) ? -ray_D : ray_P + ray_D * t;
     float3 Ng = zero_float3();
     float2 uv = zero_float2();

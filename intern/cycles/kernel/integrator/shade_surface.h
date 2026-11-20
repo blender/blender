@@ -245,54 +245,47 @@ integrate_direct_light_shadow_init_common(KernelGlobals kg,
 
   /* Copy state from main path to shadow path. */
   const Spectrum unlit_throughput = INTEGRATOR_STATE(state, path, throughput);
-  const Spectrum throughput = unlit_throughput * bsdf_spectrum;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, throughput) = unlit_throughput * bsdf_spectrum;
 
   if (!(kernel_data.kernel_features & KERNEL_FEATURE_LIGHT_TREE)) {
     INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, bsdf_eval_average) = average(bsdf_spectrum);
   }
 
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, render_pixel_index) = INTEGRATOR_STATE(
-      state, path, render_pixel_index);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_offset) = INTEGRATOR_STATE(
-      state, path, rng_offset);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_pixel) = INTEGRATOR_STATE(
-      state, path, rng_pixel);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, sample) = INTEGRATOR_STATE(
-      state, path, sample);
+  /* Read the remaining path state together, so the reads are not interleaved with writes the
+   * compiler can't prove to be independent. */
+  const uint32_t render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const uint16_t rng_offset = INTEGRATOR_STATE(state, path, rng_offset);
+  const uint32_t rng_pixel = INTEGRATOR_STATE(state, path, rng_pixel);
+  const uint32_t sample = INTEGRATOR_STATE(state, path, sample);
+  const uint16_t transparent_bounce = INTEGRATOR_STATE(state, path, transparent_bounce);
+  const uint16_t volume_bounds_bounce = INTEGRATOR_STATE(state, path, volume_bounds_bounce);
+  const uint16_t glossy_bounce = INTEGRATOR_STATE(state, path, glossy_bounce);
+  uint16_t transmission_bounce = INTEGRATOR_STATE(state, path, transmission_bounce);
+  uint16_t diffuse_bounce = INTEGRATOR_STATE(state, path, diffuse_bounce);
+  uint16_t bounce = INTEGRATOR_STATE(state, path, bounce);
+#ifdef __MNEE__
+  if (mnee_vertex_count > 0) {
+    transmission_bounce += mnee_vertex_count - 1;
+    diffuse_bounce += 1;
+    bounce += mnee_vertex_count;
+  }
+#endif
 
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, transparent_bounce) = INTEGRATOR_STATE(
-      state, path, transparent_bounce);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, volume_bounds_bounce) = INTEGRATOR_STATE(
-      state, path, volume_bounds_bounce);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, glossy_bounce) = INTEGRATOR_STATE(
-      state, path, glossy_bounce);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, throughput) = throughput;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, render_pixel_index) = render_pixel_index;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_offset) = rng_offset;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_pixel) = rng_pixel;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, sample) = sample;
+
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, transparent_bounce) = transparent_bounce;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, volume_bounds_bounce) = volume_bounds_bounce;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, glossy_bounce) = glossy_bounce;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, transmission_bounce) = transmission_bounce;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, diffuse_bounce) = diffuse_bounce;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, bounce) = bounce;
 
   if ((kernel_data.kernel_features & KERNEL_FEATURE_NODE_PORTAL)) {
     INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, portal_bounce) = INTEGRATOR_STATE(
         state, path, portal_bounce);
-  }
-
-#ifdef __MNEE__
-  if (mnee_vertex_count > 0) {
-    INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, transmission_bounce) =
-        INTEGRATOR_STATE(state, path, transmission_bounce) + mnee_vertex_count - 1;
-    INTEGRATOR_STATE_WRITE(shadow_state,
-                           shadow_path,
-                           diffuse_bounce) = INTEGRATOR_STATE(state, path, diffuse_bounce) + 1;
-    INTEGRATOR_STATE_WRITE(shadow_state,
-                           shadow_path,
-                           bounce) = INTEGRATOR_STATE(state, path, bounce) + mnee_vertex_count;
-  }
-  else
-#endif
-  {
-    INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, transmission_bounce) = INTEGRATOR_STATE(
-        state, path, transmission_bounce);
-    INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, diffuse_bounce) = INTEGRATOR_STATE(
-        state, path, diffuse_bounce);
-    INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, bounce) = INTEGRATOR_STATE(
-        state, path, bounce);
   }
 
   /* Write Light-group, +1 as light-group is int but we need to encode into a uint8_t. */
@@ -735,27 +728,28 @@ ccl_device_forceinline void integrate_surface_ao(KernelGlobals kg,
   integrator_state_write_shadow_ray_self(shadow_state, &ray);
 
   /* Copy state from main path to shadow path. */
+  const Spectrum throughput = INTEGRATOR_STATE(state, path, throughput) * surface_shader_alpha(sd);
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, throughput) = throughput;
+
+  const uint32_t render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const uint16_t rng_offset = INTEGRATOR_STATE(state, path, rng_offset);
+  const uint32_t rng_pixel = INTEGRATOR_STATE(state, path, rng_pixel);
+  const uint32_t sample = INTEGRATOR_STATE(state, path, sample);
+  const PathRayVisibility visibility = INTEGRATOR_STATE(state, path, visibility);
+  const uint32_t shadow_flag = INTEGRATOR_STATE(state, path, flag) | PATH_RAY_SHADOW_FOR_AO;
   const uint16_t bounce = INTEGRATOR_STATE(state, path, bounce);
   const uint16_t transparent_bounce = INTEGRATOR_STATE(state, path, transparent_bounce);
-  const uint32_t shadow_flag = INTEGRATOR_STATE(state, path, flag) | PATH_RAY_SHADOW_FOR_AO;
-  const Spectrum throughput = INTEGRATOR_STATE(state, path, throughput) * surface_shader_alpha(sd);
+  const uint16_t volume_bounds_bounce = INTEGRATOR_STATE(state, path, volume_bounds_bounce);
 
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, render_pixel_index) = INTEGRATOR_STATE(
-      state, path, render_pixel_index);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_offset) = INTEGRATOR_STATE(
-      state, path, rng_offset);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_pixel) = INTEGRATOR_STATE(
-      state, path, rng_pixel);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, sample) = INTEGRATOR_STATE(
-      state, path, sample);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, visibility) = INTEGRATOR_STATE(
-      state, path, visibility);
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, render_pixel_index) = render_pixel_index;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_offset) = rng_offset;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, rng_pixel) = rng_pixel;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, sample) = sample;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, visibility) = visibility;
   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, flag) = shadow_flag;
   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, bounce) = bounce;
   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, transparent_bounce) = transparent_bounce;
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, volume_bounds_bounce) = INTEGRATOR_STATE(
-      state, path, volume_bounds_bounce);
-  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, throughput) = throughput;
+  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, volume_bounds_bounce) = volume_bounds_bounce;
 
   if (kernel_data.kernel_features & KERNEL_FEATURE_AO_ADDITIVE) {
     INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, unshadowed_throughput) = ao_weight;

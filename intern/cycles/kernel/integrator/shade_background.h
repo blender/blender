@@ -169,19 +169,25 @@ ccl_device_inline ShaderEvalResult integrate_background(
 ccl_device_inline ShaderEvalResult integrate_sun_lights(
     KernelGlobals kg, IntegratorState state, ccl_global float *ccl_restrict render_buffer)
 {
-  const float3 ray_D = INTEGRATOR_STATE(state, ray, D);
-  const float ray_time = INTEGRATOR_STATE(state, ray, time);
-  const int lamp_offset = integrator_shade_background_cache_miss_get_resume_offset(state);
+  int lamp_offset = -1;
 
-  for (int lamp = lamp_offset; lamp < kernel_data.integrator.num_lights; lamp++) {
+  for (int lamp = 0; lamp < kernel_data.integrator.num_lights; lamp++) {
     const ccl_global KernelLight *klight = &kernel_data_fetch(lights, lamp);
 
     if (klight->type != LIGHT_SUN || !(klight->shader_id & SHADER_USE_MIS)) {
       continue;
     }
 
+    const float3 ray_D = INTEGRATOR_STATE(state, ray, D);
     LightEval light_eval = sun_light_eval_from_intersection(klight, ray_D);
     if (light_eval.eval_fac == 0.0f) {
+      continue;
+    }
+
+    if (lamp_offset < 0) {
+      lamp_offset = integrator_shade_background_cache_miss_get_resume_offset(state);
+    }
+    if (lamp < lamp_offset) {
       continue;
     }
 
@@ -222,7 +228,7 @@ ccl_device_inline ShaderEvalResult integrate_sun_lights(
     Spectrum shader_eval;
     const ShaderEvalResult eval_result =
         light_sample_shader_eval_forward<KERNEL_FEATURE_NODE_MASK_SURFACE_BACKGROUND>(
-            kg, state, lamp, zero_float3(), ray_D, FLT_MAX, ray_time, shader_eval);
+            kg, state, lamp, zero_float3(), ray_D, FLT_MAX, shader_eval);
 
     if (eval_result == SHADER_EVAL_CACHE_MISS) {
       integrator_shade_background_cache_miss_set_resume_offset(state, lamp);
