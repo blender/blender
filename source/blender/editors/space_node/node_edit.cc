@@ -100,6 +100,16 @@ bool composite_node_active(bContext *C)
   return false;
 }
 
+Scene *node_compositor_scene(const SpaceNode &snode)
+{
+  if (snode.node_tree_sub_type != SNODE_COMPOSITOR_SCENE || snode.id == nullptr ||
+      GS(snode.id->name) != ID_SCE)
+  {
+    return nullptr;
+  }
+  return id_cast<Scene *>(snode.id);
+}
+
 bool composite_node_editable(bContext *C)
 {
   if (ED_operator_node_editable(C)) {
@@ -343,6 +353,10 @@ void ED_node_set_active(
       if (was_output == 0) {
         BKE_ntree_update_tag_active_output_changed(ntree);
         BKE_main_ensure_invariants(*bmain, ntree->id);
+      }
+      /* Viewers in sequencer node groups are shown in the sequencer output instead. */
+      if (Scene *scene = snode ? ed::space_node::node_compositor_scene(*snode) : nullptr) {
+        ED_space_image_viewer_activate(bmain, *scene);
       }
     }
     else if (do_update) {
@@ -1395,6 +1409,10 @@ static wmOperatorStatus node_activate_viewer_exec(bContext *C, wmOperator * /*op
 
       WM_main_add_notifier(NC_NODE | NA_EDITED, &ntree->id);
       WM_main_add_notifier(NC_SCENE | ND_NODES, &ntree->id);
+    }
+    /* Viewers in sequencer node groups are shown in the sequencer output instead. */
+    if (Scene *scene = snode ? node_compositor_scene(*snode) : CTX_data_scene(C)) {
+      ED_space_image_viewer_activate(bmain, *scene);
     }
   }
   else if (node->is_type("GeometryNodeViewer"_ustr)) {

@@ -23,6 +23,8 @@ namespace blender {
 
 struct ARegion;
 struct NodeInsertOfsData;
+struct Scene;
+struct SpaceNode;
 struct View2D;
 struct bContext;
 struct bNode;
@@ -553,6 +555,8 @@ float2 node_link_calculate_multi_input_position(const float2 &socket_position,
 float node_socket_calculate_height(const bNodeSocket &socket);
 
 bool composite_node_active(bContext *C);
+/** Scene whose compositor the editor shows, null for other trees like sequencer node groups. */
+Scene *node_compositor_scene(const SpaceNode &snode);
 /** Operator poll callback. */
 bool composite_node_editable(bContext *C);
 
