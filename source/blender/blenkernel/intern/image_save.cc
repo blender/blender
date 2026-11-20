@@ -340,6 +340,19 @@ static void imbuf_save_post(ImBuf *ibuf, ImBuf *colormanaged_ibuf)
 }
 
 /**
+ * Layer index for #BKE_image_render_write_exr, -1 for the compositor or sequencer output.
+ */
+static int image_save_exr_layer(const Image &ima, const ImageUser &iuser)
+{
+  if (ima.type == IMA_TYPE_R_RESULT &&
+      BKE_image_user_render_stage(&ima, &iuser) != IMA_RENDER_STAGE_LAYERS)
+  {
+    return -1;
+  }
+  return iuser.layer;
+}
+
+/**
  * \return success.
  * \note `ima->filepath` and `ibuf->filepath` will reference the same path
  * (although `ima->filepath` may be blend-file relative).
@@ -396,7 +409,8 @@ static bool image_save_single(ReportList *reports,
   const bool is_exr_rr = rr && ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
                          RE_HasFloatPixels(rr);
   const bool is_multilayer = is_exr_rr && (imf->imtype == R_IMF_IMTYPE_MULTILAYER);
-  const int layer = (iuser && !is_multilayer) ? iuser->layer : -1;
+  const int layer = (iuser && is_exr_rr && !is_multilayer) ? image_save_exr_layer(*ima, *iuser) :
+                                                             -1;
 
   /* error handling */
   if (rr == nullptr) {
@@ -814,10 +828,9 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
     return;
   }
 
-  /* Skip compositing result if we are saving a single layer EXR that is not the compositing
-   * layer, which always has the layer index of 0. */
+  /* Skip compositing result if we are saving a single layer EXR of a render layer. */
   const bool is_multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
-  if (!is_multi_layer && layer != 0) {
+  if (!is_multi_layer && layer != -1) {
     return;
   }
 
@@ -920,11 +933,6 @@ bool BKE_image_render_write_exr(ReportList *reports,
   ExrWriteHandle *exrhandle = IMB_exr_write_begin(write_multipart);
   const bool multi_layer = !(imf && imf->imtype == R_IMF_IMTYPE_OPENEXR);
 
-  /* Write first layer if not multilayer and no layer was specified. */
-  if (!multi_layer && layer == -1) {
-    layer = 0;
-  }
-
   /* First add views since IMB_exr_add_channels checks number of views. */
   const RenderView *first_rview = rr->views.first();
   if (first_rview && (first_rview->next || first_rview->name[0])) {
@@ -938,8 +946,13 @@ bool BKE_image_render_write_exr(ReportList *reports,
   Vector<float *> tmp_output_rects;
   add_exr_compositing_result(exrhandle, rr, imf, save_as_render, view, layer, tmp_output_rects);
 
+  /* Without compositing result, single layer EXR writes the first render layer instead. */
+  if (!multi_layer && layer == -1 && !rr->have_combined) {
+    layer = 0;
+  }
+
   /* Other render layers. */
-  int nr = (rr->have_combined) ? 1 : 0;
+  int nr = 0;
   const bool has_multiple_layers = BLI_listbase_count_at_most(&rr->layers, 2) > 1;
   for (RenderLayer &rl : rr->layers) {
     /* Skip other render layers if requested. */

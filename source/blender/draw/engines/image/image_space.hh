@@ -16,7 +16,7 @@ struct ARegion;
 struct ImBuf;
 struct Image;
 struct ImageUser;
-struct Main;
+struct Scene;
 
 namespace image_engine {
 
@@ -39,7 +39,7 @@ class AbstractSpaceAccessor {
    *
    * The return value is optional.
    */
-  virtual blender::Image *get_image(Main *bmain) = 0;
+  virtual blender::Image *get_image(Scene *scene) = 0;
 
   /**
    * Return the #ImageUser of the space.

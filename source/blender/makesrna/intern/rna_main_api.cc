@@ -426,10 +426,10 @@ static bool rna_Main_images_lookup_string(PointerRNA *ptr, const char *key, Poin
   Main *bmain = static_cast<Main *>(ptr->data);
   ID *id = static_cast<ID *>(BLI_findstring(&bmain->images, key, offsetof(ID, name) + 2));
 
-  /* The render result is embedded in the scene and not part of Main. For Python RNA
-   * backwards compatibility it can still be found by name even if its not in the list. */
-  if (id == nullptr && STREQ(key, "Render Result")) {
-    Image *ima = BKE_image_render_result_find(bmain);
+  /* The render result and viewer images are embedded in the scene and not part of Main. For
+   * Python RNA backwards compatibility they can still be found by name even if not in the list. */
+  if (id == nullptr) {
+    Image *ima = BKE_image_scene_image_find_by_name(bmain, key);
     id = (ima) ? &ima->id : nullptr;
   }
 

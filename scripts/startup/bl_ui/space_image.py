@@ -915,28 +915,21 @@ class IMAGE_HT_header(Header):
             mesh = context.edit_object.data
             layout.prop_search(mesh.uv_layers, "active", mesh, "uv_layers", text="", icon='GROUP_UVS')
 
-        if ima:
-            seq_scene = context.sequencer_scene
-            scene = context.scene
-
-            if show_render and seq_scene and (seq_scene != scene):
-                row = layout.row()
-                row.prop(sima, "show_sequencer_scene", text="")
-
-            if ima.is_stereo_3d:
-                row = layout.row()
-                row.prop(sima, "show_stereo_3d", text="")
-
-            # layers.
-            layout.template_image_layers(ima, iuser)
-
         if sima.is_render_viewer:
+            IMAGE_HT_header.draw_render_viewer_select(layout, sima, ima, iuser)
             if show_maskedit:
                 layout.separator(factor=2.0)
                 IMAGE_HT_header.draw_mask(layout, sima, tool_settings)
             layout.separator_spacer()
+        elif ima:
+            # layers.
+            layout.template_image_layers(ima, iuser)
 
         if ima:
+            # Outside of the layers, as those hide views when showing stereo.
+            if ima.is_stereo_3d:
+                layout.prop(sima, "show_stereo_3d", text="")
+
             # draw options.
             row = layout.row()
             row.prop(sima, "display_channels", icon_only=True)
@@ -971,6 +964,28 @@ class IMAGE_HT_header(Header):
             icon_only=True,
             panel="IMAGE_PT_proportional_edit",
         )
+
+    @staticmethod
+    def draw_render_viewer_select(layout, sima, ima, iuser):
+        render_scene = sima.render_scene
+        stage = sima.render_stage
+
+        # Fixed width to keep centered buttons from moving.
+        row = layout.row(align=True)
+        if render_scene:
+            row.prop(sima, "render_slot", text="")
+        if sima.has_render_stages:
+            sub = row.row(align=True)
+            sub.ui_units_x = 5.5
+            sub.prop(sima, "render_stage", text="")
+
+        if stage == 'COMPOSITOR':
+            sub = row.row(align=True)
+            sub.ui_units_x = 6.5
+            sub.prop(sima, "render_display_compositor", text="")
+
+        if ima:
+            row.template_image_layers(ima, iuser)
 
 
 class IMAGE_MT_editor_menus(Menu):

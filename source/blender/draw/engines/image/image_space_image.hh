@@ -23,7 +23,7 @@ class SpaceImageAccessor : public AbstractSpaceAccessor {
  public:
   SpaceImageAccessor(SpaceImage *sima) : sima(sima) {}
 
-  blender::Image *get_image(Main * /*bmain*/) override
+  blender::Image *get_image(Scene * /*scene*/) override
   {
     return ED_space_image(sima);
   }

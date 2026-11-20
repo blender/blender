@@ -28,6 +28,8 @@
 #include "BKE_paint.hh"
 #include "BKE_scene.hh"
 
+#include "DEG_depsgraph.hh"
+
 #include "IMB_imbuf_types.hh"
 
 #include "ED_image.hh" /* own include */
@@ -56,12 +58,19 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
 
   Image *ima_prev = ED_space_image(sima);
 
-  if (ima && ima->type == IMA_TYPE_R_RESULT) {
-    /* Assigning a render result image, switch to Render Viewer and owner scene. */
+  if (ima && ELEM(ima->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE)) {
+    /* Assigning a render result or viewer image, switch to Render Viewer and owner scene. */
     if (Scene *scene = BKE_image_owner_scene(ima)) {
       sima->iuser_scene = scene;
     }
     ED_space_image_render_viewer_set(sima, true);
+    if (ima->type == IMA_TYPE_COMPOSITE) {
+      sima->iuser.render_stage = IMA_RENDER_STAGE_COMPOSITOR;
+      sima->render_display_compositor = SI_RENDER_DISPLAY_COMPOSITOR_ACTIVE_VIEWER;
+    }
+    else if (BKE_image_space_shows_viewer(sima)) {
+      sima->render_display_compositor = SI_RENDER_DISPLAY_COMPOSITOR_OUTPUT;
+    }
   }
   else {
     /* Assigning a regular image, switch back to Image Editor. */
@@ -113,6 +122,14 @@ void ED_space_image_render_viewer_set(SpaceImage *sima, const bool render_viewer
     sima->flag |= SI_RENDER_VIEWER;
     if (sima->mode != SI_MODE_MASK) {
       sima->mode = SI_MODE_VIEW;
+    }
+
+    /* Run the compositor when the viewer becomes visible, it's not computed while hidden. */
+    if (sima->iuser.render_stage == IMA_RENDER_STAGE_COMPOSITOR &&
+        sima->render_display_compositor == SI_RENDER_DISPLAY_COMPOSITOR_ACTIVE_VIEWER &&
+        sima->iuser_scene)
+    {
+      DEG_id_tag_update(&sima->iuser_scene->id, ID_RECALC_COMPOSITOR);
     }
   }
   else {

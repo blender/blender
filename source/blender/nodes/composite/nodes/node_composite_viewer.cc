@@ -29,7 +29,7 @@ static void node_init(bNodeTree * /*ntree*/, bNode *node)
 
 static void node_init_api(const bContext *C, PointerRNA * /*node_ptr*/)
 {
-  BKE_image_ensure_viewer(CTX_data_main(C), IMA_TYPE_COMPOSITE, "Viewer Node");
+  BKE_image_scene_viewer_ensure(CTX_data_scene(C));
 }
 
 using namespace blender::compositor;

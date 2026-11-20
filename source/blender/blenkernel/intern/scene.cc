@@ -147,6 +147,9 @@ SceneRuntime::~SceneRuntime()
   if (render_image) {
     BKE_image_free_runtime(render_image);
   }
+  if (viewer_image) {
+    BKE_image_free_runtime(viewer_image);
+  }
 }
 
 CurveMapping *BKE_sculpt_default_cavity_curve()
@@ -1705,8 +1708,11 @@ static void scene_undo_preserve(BlendLibReader *reader, ID *id_new, ID *id_old)
   std::swap(scene_old->render_slot, scene_new->render_slot);
   std::swap(scene_old->last_render_slot, scene_new->last_render_slot);
   std::swap(scene_old->runtime->render_image, scene_new->runtime->render_image);
-  if (Image *ima = scene_new->runtime->render_image) {
-    ima->runtime->owner_scene = scene_new;
+  std::swap(scene_old->runtime->viewer_image, scene_new->runtime->viewer_image);
+  for (Image *ima : {scene_new->runtime->render_image, scene_new->runtime->viewer_image}) {
+    if (ima) {
+      ima->runtime->owner_scene = scene_new;
+    }
   }
 }
 

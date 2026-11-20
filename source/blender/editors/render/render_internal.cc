@@ -608,21 +608,16 @@ static void render_image_restore_scene_and_layer(RenderJob *rj)
             SpaceImage *sima = area.spacedata.first_as<SpaceImage>();
 
             /* Automatically show scene we just rendered. */
-            SET_FLAG_FROM_TEST(
-                sima->iuser.flag, rj->use_sequencer_scene, IMA_SHOW_SEQUENCER_SCENE);
-
-            if (RE_HasSingleLayer(rj->re)) {
-              /* For single layer renders keep the active layer
-               * visible, or show the compositing result. */
-              RenderResult *rr = RE_AcquireResultRead(rj->re);
-              if (RE_HasCombinedLayer(rr)) {
-                sima->iuser.layer = 0;
-              }
-              RE_ReleaseResult(rj->re);
+            if (rj->use_sequencer_scene) {
+              sima->iuser.render_stage = IMA_RENDER_STAGE_SEQUENCER;
             }
-            else {
-              /* For multiple layer render, set back the layer
-               * that was set at the start of rendering. */
+            else if (sima->iuser.render_stage == IMA_RENDER_STAGE_SEQUENCER) {
+              sima->iuser.render_stage = IMA_RENDER_STAGE_COMPOSITOR;
+            }
+
+            /* For single layer renders keep the rendered layer visible. For multiple layer
+             * renders, set back the layer that was set at the start of rendering. */
+            if (!RE_HasSingleLayer(rj->re)) {
               sima->iuser.layer = rj->orig_layer;
             }
           }

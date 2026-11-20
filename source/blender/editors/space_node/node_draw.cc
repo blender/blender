@@ -4924,7 +4924,6 @@ void node_draw_space(const bContext &C, ARegion &region)
   SpaceNode &snode = *CTX_wm_space_node(&C);
   View2D &v2d = region.v2d;
   Scene &scene = *CTX_data_scene(&C);
-  Main &bmain = *CTX_data_main(&C);
 
   /* Setup off-screen buffers. */
   GPUViewport *viewport = WM_draw_region_get_viewport(&region);
@@ -5091,7 +5090,7 @@ void node_draw_space(const bContext &C, ARegion &region)
     int viewer_size_y = 0;
     void *lock;
 
-    Image *ima = BKE_image_ensure_viewer(&bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    Image *ima = BKE_image_scene_viewer_find(&scene);
     ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
     if (ibuf) {
       viewer_size_x = ibuf->x;

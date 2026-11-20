@@ -232,11 +232,11 @@ static compositor::SideEffectOutputTypes get_needed_side_effect_outputs(
 
 /* Free the data of the compositor viewer image such that it doesn't display a stale result. A
  * running compositor job is stopped first, since it would write the viewer image when done. */
-static void clear_viewer_image(Main &bmain, wmWindowManager &window_manager, Scene &scene)
+static void clear_viewer_image(wmWindowManager &window_manager, Scene &scene)
 {
   WM_jobs_kill_type(&window_manager, &scene, WM_JOB_TYPE_COMPOSITE);
 
-  Image *image = BKE_image_ensure_viewer(&bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  Image *image = BKE_image_scene_viewer_ensure(&scene);
   BKE_image_free_buffers_ex(image, true);
   WM_main_add_notifier(NC_SCENE | ND_COMPO_RESULT, nullptr);
 }
@@ -269,7 +269,7 @@ void ED_node_compositor_job(Main *bmain,
    * keep showing the result from when some effects were enabled. A disabled effect should act as
    * if it doesn't exist, so the same is done when no effects exist. */
   if (!bke::compositor::is_enabled(*scene, bke::compositor::ExecutionMode::Preview)) {
-    clear_viewer_image(*bmain, *window_manager, *scene);
+    clear_viewer_image(*window_manager, *scene);
     return;
   }
 
@@ -289,7 +289,7 @@ void ED_node_compositor_job(Main *bmain,
   /* Create the viewer image on the main thread, the compositor job fills it. */
   Image *viewer_image = nullptr;
   if (flag_is_set(needed_side_effect_outputs, compositor::SideEffectOutputTypes::ViewerNode)) {
-    viewer_image = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    viewer_image = BKE_image_scene_viewer_ensure(scene);
   }
 
   wmWindow *window = window_manager->runtime->winactive ? window_manager->runtime->winactive :

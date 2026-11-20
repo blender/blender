@@ -103,8 +103,9 @@ class SceneRuntime : NonCopyable, NonMovable {
   SequencerRuntime sequencer;
   SceneAudioRuntime audio;
 
-  /* Render result image shown in Render Viewer editor, runtime only and not in Main. */
+  /* Images shown in Render Viewer editor, runtime only and not in Main. */
   Image *render_image = nullptr;
+  Image *viewer_image = nullptr;
 
   ~SceneRuntime();
 };

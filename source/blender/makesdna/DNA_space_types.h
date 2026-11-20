@@ -658,7 +658,7 @@ struct SpaceImage {
   /* Image shown in the image editor. */
   struct Image *image = nullptr;
   struct ImageUser iuser;
-  /* Scene for which the render result image is shown. */
+  /* Scene for which the render result or viewer image is shown. */
   struct Scene *iuser_scene = nullptr;
 
   /** Histogram waveform and vector-scope. */
@@ -697,7 +697,9 @@ struct SpaceImage {
   eSpaceImage_Gizmo_Flag gizmo_flag = {};
 
   eSpaceImage_GridShapeSource grid_shape_source = SI_GRID_SHAPE_DYNAMIC;
-  char _pad1[6] = {};
+  eSpaceImage_RenderDisplayCompositor render_display_compositor =
+      SI_RENDER_DISPLAY_COMPOSITOR_OUTPUT;
+  char _pad1[5] = {};
 
   eSpaceImage_Flag flag = {};
 

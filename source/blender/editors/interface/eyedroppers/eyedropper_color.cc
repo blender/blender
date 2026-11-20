@@ -379,9 +379,9 @@ static bool eyedropper_cryptomatte_sample_fl(bContext *C,
       break;
     }
     case SPACE_NODE: {
-      Main *bmain = CTX_data_main(C);
+      Scene *scene = WM_window_get_active_scene(win);
       SpaceNode *snode = area->spacedata.first_as<SpaceNode>();
-      ED_space_node_get_position(bmain, snode, region, mval, fpos);
+      ED_space_node_get_position(scene, snode, region, mval, fpos);
       break;
     }
     case SPACE_CLIP: {
@@ -468,8 +468,8 @@ bool eyedropper_color_sample_fl(bContext *C,
       }
       else if (area->spacetype == SPACE_NODE) {
         SpaceNode *snode = area->spacedata.first_as<SpaceNode>();
-        Main *bmain = CTX_data_main(C);
-        if (ED_space_node_color_sample(bmain, snode, region, mval, r_col)) {
+        Scene *scene = WM_window_get_active_scene(win);
+        if (ED_space_node_color_sample(scene, snode, region, mval, r_col)) {
           return true;
         }
       }

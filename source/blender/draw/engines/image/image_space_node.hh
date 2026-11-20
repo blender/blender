@@ -11,6 +11,8 @@
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
+#include "BKE_image.hh"
+
 #include "image_private.hh"
 
 namespace blender::image_engine {
@@ -21,9 +23,9 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
  public:
   SpaceNodeAccessor(SpaceNode *snode) : snode(snode) {}
 
-  blender::Image *get_image(Main *bmain) override
+  blender::Image *get_image(Scene *scene) override
   {
-    return BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    return BKE_image_scene_viewer_find(scene);
   }
 
   ImageUser *get_image_user() override

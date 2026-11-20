@@ -1154,20 +1154,6 @@ void render_result_rect_get_pixels(RenderResult *rr,
 /** \name Multi-View Functions
  * \{ */
 
-bool RE_HasCombinedLayer(const RenderResult *result)
-{
-  if (result == nullptr) {
-    return false;
-  }
-
-  const RenderView *rv = result->views.first();
-  if (rv == nullptr) {
-    return false;
-  }
-
-  return (rv->ibuf);
-}
-
 bool RE_HasFloatPixels(const RenderResult *result)
 {
   for (const RenderView &rview : result->views) {

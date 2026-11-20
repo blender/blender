@@ -78,6 +78,7 @@
 
 #include "BKE_bpath.hh"
 #include "BKE_colortools.hh"
+#include "BKE_compositor.hh"
 #include "BKE_global.hh"
 #include "BKE_icons.hh"
 #include "BKE_idtype.hh"
@@ -2839,34 +2840,65 @@ MovieReader *openanim(const char *filepath,
  *   -> comes from packedfile or filename or generated
  */
 
-Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name)
+static eImageRenderStage image_render_stage_resolve(Scene *scene, const eImageRenderStage stage)
 {
-  Image *ima;
-
-  for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    if (ima->source == IMA_SRC_VIEWER) {
-      if (ima->type == type) {
-        break;
-      }
-    }
+  if (stage == IMA_RENDER_STAGE_SEQUENCER || scene == nullptr) {
+    return stage;
   }
 
-  if (ima == nullptr) {
-    ima = image_alloc(bmain, std::nullopt, name, IMA_SRC_VIEWER, eImageType(type));
+  /* Rendering a scene that uses the sequencer renders only its strips, not view layers. */
+  if (RE_seq_render_active(scene, &scene->r)) {
+    return IMA_RENDER_STAGE_SEQUENCER;
+  }
+  if (stage != IMA_RENDER_STAGE_COMPOSITOR) {
+    return stage;
   }
 
-  /* Happens on reload, image-window cannot be image user when hidden. */
-  if (ima->id.us == 0) {
-    id_us_ensure_real(&ima->id);
+  const bool has_composite = bke::compositor::is_enabled(*scene,
+                                                         bke::compositor::ExecutionMode::Render) ||
+                             bke::compositor::is_enabled(*scene,
+                                                         bke::compositor::ExecutionMode::Preview);
+  return has_composite ? IMA_RENDER_STAGE_COMPOSITOR : IMA_RENDER_STAGE_LAYERS;
+}
+
+eImageRenderStage BKE_image_user_render_stage(const Image *ima, const ImageUser *iuser)
+{
+  return image_render_stage_resolve(BKE_image_owner_scene(ima),
+                                    iuser ? iuser->render_stage : IMA_RENDER_STAGE_COMPOSITOR);
+}
+
+eImageRenderStage BKE_image_space_render_stage(const SpaceImage *sima)
+{
+  return image_render_stage_resolve(sima->iuser_scene, sima->iuser.render_stage);
+}
+
+bool BKE_image_space_shows_viewer(const SpaceImage *sima)
+{
+  if (!(sima->flag & SI_RENDER_VIEWER) || sima->iuser_scene == nullptr ||
+      BKE_image_space_render_stage(sima) != IMA_RENDER_STAGE_COMPOSITOR)
+  {
+    return false;
   }
 
-  return ima;
+  switch (sima->render_display_compositor) {
+    case SI_RENDER_DISPLAY_COMPOSITOR_ACTIVE_VIEWER:
+      /* Without an active viewer node, the compositor writes its output as viewer. Show the
+       * render result while rendering always, to see its progress. */
+      return !G.is_rendering;
+    case SI_RENDER_DISPLAY_COMPOSITOR_OUTPUT:
+      return false;
+  }
+  return false;
 }
 
 Image *BKE_image_space_image_get(const SpaceImage *sima)
 {
   if (sima->flag & SI_RENDER_VIEWER) {
-    return (sima->iuser_scene) ? BKE_image_scene_render_find(sima->iuser_scene) : nullptr;
+    if (sima->iuser_scene == nullptr) {
+      return nullptr;
+    }
+    return BKE_image_space_shows_viewer(sima) ? BKE_image_scene_viewer_find(sima->iuser_scene) :
+                                                BKE_image_scene_render_find(sima->iuser_scene);
   }
   return sima->image;
 }
@@ -2899,7 +2931,24 @@ Image *BKE_image_scene_render_find(const Scene *scene)
   return scene->runtime->render_image;
 }
 
-Image *BKE_image_render_result_find(Main *bmain)
+Image *BKE_image_scene_viewer_ensure(Scene *scene)
+{
+  if (scene->runtime->viewer_image == nullptr) {
+    scene->runtime->viewer_image = image_scene_runtime_create(
+        scene, "Viewer Node", IMA_TYPE_COMPOSITE);
+  }
+
+  BLI_assert(scene->runtime->viewer_image->source == IMA_SRC_VIEWER &&
+             scene->runtime->viewer_image->type == IMA_TYPE_COMPOSITE);
+  return scene->runtime->viewer_image;
+}
+
+Image *BKE_image_scene_viewer_find(const Scene *scene)
+{
+  return scene->runtime->viewer_image;
+}
+
+Image *BKE_image_scene_image_find_by_name(Main *bmain, const StringRef name)
 {
   /* Scene of the active window, which matches the context scene in most cases.
    * This function only exist for Python API approximate backwards compatibility. */
@@ -2914,7 +2963,17 @@ Image *BKE_image_render_result_find(Main *bmain)
   if (scene == nullptr) {
     scene = bmain->scenes.first();
   }
-  return (scene) ? BKE_image_scene_render_find(scene) : nullptr;
+  if (scene == nullptr) {
+    return nullptr;
+  }
+
+  if (name == "Render Result") {
+    return BKE_image_scene_render_find(scene);
+  }
+  if (name == "Viewer Node") {
+    return BKE_image_scene_viewer_find(scene);
+  }
+  return nullptr;
 }
 
 Scene *BKE_image_owner_scene(const Image *ima)
@@ -2938,6 +2997,9 @@ void BKE_image_foreach(Main &bmain, const FunctionRef<void(Image &ima)> fn)
 
   for (Scene &scene : bmain.scenes) {
     if (Image *ima = BKE_image_scene_render_find(&scene)) {
+      fn(*ima);
+    }
+    if (Image *ima = BKE_image_scene_viewer_find(&scene)) {
       fn(*ima);
     }
   }
@@ -3902,9 +3964,6 @@ RenderPass *BKE_image_multilayer_index(RenderResult *rr, ImageUser *iuser)
     bool is_stereo = (iuser->flag & IMA_SHOW_STEREO) && RE_RenderResult_is_stereo(rr);
 
     rv_index = is_stereo ? iuser->multiview_eye : iuser->view;
-    if (RE_HasCombinedLayer(rr)) {
-      rl_index += 1;
-    }
 
     for (rl = rr->layers.first(); rl; rl = rl->next, rl_index++) {
       if (iuser->layer == rl_index) {
@@ -4732,23 +4791,29 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
 
   dither = scene->r.dither_intensity;
 
-  /* combined layer gets added as first layer */
-  if (rres.have_combined && layer == 0) {
-    /* pass */
+  const bool show_output = BKE_image_user_render_stage(ima, iuser) != IMA_RENDER_STAGE_LAYERS;
+  if (show_output && rres.have_combined) {
+    /* Compositor or sequencer output. */
   }
-  else if (pass_ibuf && pass_ibuf->byte_data() && layer == 0) {
-    /* pass */
+  else if (show_output) {
+    /* Without output, fall back to the first layer like final renders. While rendering, show
+     * the progress of the layer being rendered instead. */
+    RenderLayer *rl = (from_render && G.is_rendering) ?
+                          static_cast<RenderLayer *>(BLI_findlink(&rres.layers, layer)) :
+                          nullptr;
+    if (rl == nullptr) {
+      rl = rres.layers.first();
+    }
+    RenderPass *rpass = (rl) ? image_render_pass_get(rl, 0, actview, nullptr) : nullptr;
+    pass_ibuf = (rpass) ? rpass->ibuf : nullptr;
   }
-  else if (rres.layers.first()) {
-    RenderLayer *rl = static_cast<RenderLayer *>(
-        BLI_findlink(&rres.layers, layer - (rres.have_combined ? 1 : 0)));
-    if (rl) {
-      RenderPass *rpass = image_render_pass_get(rl, pass, actview, nullptr);
-      if (rpass) {
-        pass_ibuf = rpass->ibuf;
-        if (pass != 0) {
-          dither = 0.0f; /* don't dither passes */
-        }
+  else if (RenderLayer *rl = static_cast<RenderLayer *>(BLI_findlink(&rres.layers, layer))) {
+    /* Render layer and pass. */
+    RenderPass *rpass = image_render_pass_get(rl, pass, actview, nullptr);
+    if (rpass) {
+      pass_ibuf = rpass->ibuf;
+      if (pass != 0) {
+        dither = 0.0f; /* don't dither passes */
       }
     }
   }
