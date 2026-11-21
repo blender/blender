@@ -203,6 +203,22 @@ TEST_F(IDPropertyTest, ReprGroup)
   IDP_AddToGroup(group, idprop::create("g", Span<float>({-0.5f, 0.0f, 0.5f})).release());
   IDP_AddToGroup(group, idprop::create_group("h").release());
 
+  IDPropertyTemplate bool_array = {};
+  bool_array.array.type = IDP_BOOLEAN;
+  bool_array.array.len = 3;
+  IDProperty *bools = IDP_New(IDP_ARRAY, &bool_array, "bools");
+  IDP_array_bool_get(bools)[0] = true;
+  IDP_array_bool_get(bools)[2] = true;
+  IDP_AddToGroup(group, bools);
+
+  /* Printable ASCII is ' '..'~', quote & backslash are escaped. */
+  const char bytes[] = "A ~'\\\x7f\x00\xff";
+  IDPropertyTemplate byte_string = {};
+  byte_string.string.str = bytes;
+  byte_string.string.len = sizeof(bytes) - 1;
+  byte_string.string.subtype = IDP_STRING_SUB_BYTE;
+  IDP_AddToGroup(group, IDP_New(IDP_STRING, &byte_string, "bytes"));
+
   EXPECT_EQ(repr_fn(group),
             "{"
             "\"a\": 1, "
@@ -212,7 +228,9 @@ TEST_F(IDPropertyTest, ReprGroup)
             "\"e\": \"ABC (escape \\\" \\\\)\", "
             "\"f\": [-1, 0, 1], "
             "\"g\": [-0.5, 0, 0.5], "
-            "\"h\": {}"
+            "\"h\": {}, "
+            "\"bools\": [True, False, True], "
+            "\"bytes\": b'A ~\\'\\\\\\x7f\\x00\\xff'"
             "}");
 
   IDP_FreeProperty(group);
