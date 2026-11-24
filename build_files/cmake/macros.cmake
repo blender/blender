@@ -663,6 +663,9 @@ function(get_compiler_simd_flags
       if(UNIX AND NOT APPLE)
         # Target ARMv8.2-A with dot product and half float.
         set(${_simd_flags} "-march=armv8.2-a+dotprod+fp16+lse" PARENT_SCOPE)
+      elseif(WIN32)
+        # Same baseline as Linux, checked at startup by `blender_cpu_check`.
+        set(${_simd_flags} "/clang:-march=armv8.2-a+dotprod+fp16+lse" PARENT_SCOPE)
       else()
         set(${_simd_flags} PARENT_SCOPE)
       endif()
