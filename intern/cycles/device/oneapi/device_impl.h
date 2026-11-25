@@ -28,7 +28,7 @@ class OneapiDevice : public GPUDevice {
 #    else
   RTCScene embree_traversable = nullptr;
 #    endif
-#    if RTC_VERSION >= 40302
+#    if RTC_VERSION >= 40302 && RTC_VERSION < 40400
   thread_mutex scene_data_mutex;
   vector<RTCScene> all_embree_scenes;
 #    endif

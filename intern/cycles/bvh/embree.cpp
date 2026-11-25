@@ -213,7 +213,7 @@ const char *BVHEmbree::get_error_string(RTCError error_code)
 #  endif
 }
 
-#  if defined(WITH_EMBREE_GPU) && RTC_VERSION >= 40302
+#  if defined(WITH_EMBREE_GPU) && RTC_VERSION >= 40302 && RTC_VERSION < 40400
 /* offload_scenes_to_gpu() uses rtcGetDeviceError() which also resets Embree error status,
  * we propagate its value so it doesn't get lost. */
 RTCError BVHEmbree::offload_scenes_to_gpu(const vector<RTCScene> &scenes)
