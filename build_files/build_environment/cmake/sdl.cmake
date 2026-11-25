@@ -13,7 +13,7 @@ set(SDL_EXTRA_ARGS
 if(ANDROID)
   set(SDL_EXTRA_ARGS
     ${SDL_EXTRA_ARGS}
-    # We have our own copy of the SDL Java activity sources
+    # Do not create a JAR bundle of the Android SDL Activity. We have our own copy we compile ourselves.
     -DSDL_ANDROID_JAR=OFF
   )
 elseif(UNIX AND NOT APPLE)
