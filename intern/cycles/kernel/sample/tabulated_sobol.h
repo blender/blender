@@ -17,6 +17,7 @@ ccl_device uint tabulated_sobol_shuffled_sample_index(KernelGlobals kg,
                                                       const uint seed)
 {
   const uint sample_count = kernel_data.integrator.tabulated_sobol_sequence_size;
+  kernel_assert(is_power_of_two(sample_count));
 
   /* Shuffle the pattern order and sample index to decorrelate
    * dimensions and make the most of the finite patterns we have.
@@ -24,13 +25,13 @@ ccl_device uint tabulated_sobol_shuffled_sample_index(KernelGlobals kg,
    * *within* the current sample pattern, which is necessary to avoid
    * early repeat pattern use. */
   const uint pattern_i = hash_shuffle_uint(dimension, NUM_TAB_SOBOL_PATTERNS, seed);
-  /* sample_count should always be a power of two, so this results in a mask. */
+  /* sample_count and NUM_TAB_SOBOL_PATTERNS are powers of two, so use bitmasks. */
   const uint sample_mask = sample_count - 1;
   const uint sample_shuffled = nested_uniform_scramble(sample,
                                                        hash_wang_seeded_uint(dimension, seed));
   sample = (sample & ~sample_mask) | (sample_shuffled & sample_mask);
 
-  return ((pattern_i * sample_count) + sample) % (sample_count * NUM_TAB_SOBOL_PATTERNS);
+  return ((pattern_i * sample_count) + sample) & (sample_count * NUM_TAB_SOBOL_PATTERNS - 1);
 }
 
 ccl_device float tabulated_sobol_sample_1D(KernelGlobals kg,

@@ -1785,8 +1785,7 @@ enum ShaderEvalResult {
 };
 /* Pre-computed sample table sizes for the tabulated Sobol sampler.
  *
- * NOTE: min and max samples *must* be a power of two, and patterns
- * ideally should be as well.
+ * NOTE: min/max samples and patterns *must* be powers of two.
  */
 // NOLINTBEGIN
 #define MIN_TAB_SOBOL_SAMPLES 256
@@ -1794,6 +1793,15 @@ enum ShaderEvalResult {
 #define NUM_TAB_SOBOL_DIMENSIONS 4
 #define NUM_TAB_SOBOL_PATTERNS 256
 // NOLINTEND
+static_assert((MIN_TAB_SOBOL_SAMPLES > 0) &&
+                  ((MIN_TAB_SOBOL_SAMPLES & (MIN_TAB_SOBOL_SAMPLES - 1)) == 0),
+              "MIN_TAB_SOBOL_SAMPLES must be a power of two");
+static_assert((MAX_TAB_SOBOL_SAMPLES > 0) &&
+                  ((MAX_TAB_SOBOL_SAMPLES & (MAX_TAB_SOBOL_SAMPLES - 1)) == 0),
+              "MAX_TAB_SOBOL_SAMPLES must be a power of two");
+static_assert((NUM_TAB_SOBOL_PATTERNS > 0) &&
+                  ((NUM_TAB_SOBOL_PATTERNS & (NUM_TAB_SOBOL_PATTERNS - 1)) == 0),
+              "NUM_TAB_SOBOL_PATTERNS must be a power of two");
 
 /* Device kernels.
  *
