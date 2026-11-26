@@ -218,19 +218,15 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
 }
 
 template<uint64_t node_feature_mask, ShaderType shader_type>
-#ifndef __KERNEL_ONEAPI__
-ccl_device_noinline
-#else
-ccl_device
-#endif
-    int svm_node_closure_bsdf(KernelGlobals kg,
-                              ccl_private ShaderData *sd,
-                              ccl_private float *ccl_restrict stack,
-                              Spectrum closure_weight,
-                              const ccl_global SVMNodeClosureBsdf &ccl_restrict node,
-                              const PathRayVisibility ray_visibility,
-                              const uint32_t path_flag,
-                              int offset)
+ccl_device_noinline int svm_node_closure_bsdf(KernelGlobals kg,
+                                              ccl_private ShaderData *sd,
+                                              ccl_private float *ccl_restrict stack,
+                                              Spectrum closure_weight,
+                                              const ccl_global SVMNodeClosureBsdf &ccl_restrict
+                                                  node,
+                                              const PathRayVisibility ray_visibility,
+                                              const uint32_t path_flag,
+                                              int offset)
 {
   ClosureType type = node.closure_type;
 
