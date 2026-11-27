@@ -15,10 +15,6 @@ if(NOT WIN32)
     URL_HASH ${THEORA_HASH_TYPE}=${THEORA_HASH}
     PREFIX ${BUILD_DIR}/theora
 
-    PATCH_COMMAND ${PATCH_CMD} -p 0 -d
-      ${BUILD_DIR}/theora/src/external_theora <
-      ${PATCH_DIR}/theora.diff
-
     CONFIGURE_COMMAND ${THEORA_CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/theora/src/external_theora/ &&
       ${CONFIGURE_COMMAND}
@@ -65,6 +61,7 @@ else()
     CMAKE_ARGS
       -DCMAKE_INSTALL_PREFIX=${LIBDIR}/theora
       -DOGG_ROOT=${LIBDIR}/ogg
+      -DTHEORA_VERSION=${THEORA_VERSION}
       ${DEFAULT_CMAKE_FLAGS}
       -DLIBDIR=${LIBDIR}
 
