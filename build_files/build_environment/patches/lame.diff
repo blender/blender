@@ -1,5 +1,5 @@
 diff --git a/Makefile.MSVC b/Makefile.MSVC
-index 6538911..530c9f9 100644
+index 9bc6316c6d2..847785d8f92 100644
 --- a/Makefile.MSVC
 +++ b/Makefile.MSVC
 @@ -61,6 +61,10 @@ ASM = NO # or it could be ML64 if we want to use it...
@@ -36,12 +36,63 @@ index 6538911..530c9f9 100644
  !	  ELSE
  !	   MESSAGE using MS COMPILER
  !	   IF "$(CPU)" == "P1"
-@@ -209,6 +221,8 @@ CC_OPTS = /nologo /DWin64 /O2b2ity /GAy /Gs1024 /Zp8 /GL /GS- /Zi
+@@ -207,6 +219,8 @@ LIB_OPTS = /nologo $(MACHINE)
+ CC_OPTS = /nologo /DWin64 /O2b2ity /GAy /Gs1024 /Zp8 /GL /GS- /Zi
+ !	ELSEIF "$(MSVCVER)" == "8.0"
  CC_OPTS = /nologo /O2 /Wp64 /Oi /GL /arch:SSE /fp:precise
- !	ELSEif "$(CPU)"=="P6"
- CC_OPTS = /nologo /O2 /Ob2 /GAy /Gs1024 /Zp8 /Zi
 +!   ELSEIF "$(MSVCVER)" == "ARM64"
 +CC_OPTS = /nologo /O2 /Ob3 /GAy /Zi
+ !	ELSEif "$(CPU)"=="P6"
+ CC_OPTS = /nologo /O2 /Ob2 /GAy /Gs1024 /Zp8 /Zi
  !else
- CC_OPTS = /nologo /O2 /Ob2 /GAy /Gs1024 /QIfdiv /QI0f /YX
- !	ENDIF
+@@ -233,5 +247,3 @@ CC_OPTS = $(CC_OPTS) /DFLOAT8=float /DREAL_IS_FLOAT=1
+
+-# temporary remove NDEBUG, see configure.in
+-#CC_OPTS = $(CC_OPTS) /DNDEBUG /MT
+-CC_OPTS = $(CC_OPTS) /MT
++CC_OPTS = $(CC_OPTS) /MD
+
+@@ -403,12 +415,2 @@ PGM = $(T_MP3X) $(PGM)
+
+-#__ HIP DECODING ______________________________________________________________
+-#
+-#	uncomment the following if you want decoding support
+-#	It's always a good idea to compile it in!
+-#
+-CPP_OPTS = $(CPP_OPTS) /DHAVE_MPGLIB
+-#___________________________________________________________ HIP DECODING _____
+-
+-
+-
+ #__ Takehiro's IEEE hack ______________________________________________________
+@@ -486,13 +488,2 @@ lamelib_sources = \
+
+-mpglib_sources = \
+-	mpglib/common.c \
+-	mpglib/dct64_i386.c \
+-	mpglib/decode_i386.c \
+-	mpglib/layer1.c \
+-	mpglib/layer2.c \
+-	mpglib/layer3.c \
+-	mpglib/tabinit.c \
+-	mpglib/interface.c
+-
+-
+ !IF "$(MSVCVER)" == "Win64"
+@@ -502,3 +493,4 @@ ADDL_OBJ = bufferoverflowU.lib
+ LIB_OBJ = $(lamelib_sources:.c=.obj)
+-HIP_OBJ = $(mpglib_sources:.c=.obj)
++# LAME 4.0 removed the bundled decoder.
++HIP_OBJ =
+ CMMN_OBJ = $(common_sources:.c=.obj)
+@@ -598,9 +590,4 @@ libA:	$(LIB_OBJ)
+
+-libB:	$(HIP_OBJ)
+-	@echo.
+-	@echo --- HIP DECODING LIBRARY UPTODATE ---
+-	@echo.
+-
+-lib: $(ASM_OBJ) libA libB
++lib: config.h $(ASM_OBJ) libA
+
+ lame.res: ./libmp3lame/lame.rc

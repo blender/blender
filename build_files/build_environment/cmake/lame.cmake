@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-set(LAME_EXTRA_ARGS "")
 if(MSVC)
   if(BLENDER_PLATFORM_ARM)
     set(LAME_ARCH ARM64)
@@ -12,7 +11,7 @@ if(MSVC)
   set(LAME_CONFIGURE echo .)
   set(LAME_BUILD
     cd ${BUILD_DIR}/lame/src/external_lame/ &&
-    nmake /F MakeFile.msvc MSVCVER=${LAME_ARCH} all
+    nmake /F MakeFile.msvc MSVCVER=${LAME_ARCH} libmp3lame-static.lib
   )
   set(LAME_INSTALL
     cd ${BUILD_DIR}/lame/src/external_lame/ &&
@@ -31,11 +30,8 @@ else()
       --prefix=${LIBDIR}/lame
       --disable-shared
       --enable-static
-      ${LAME_EXTRA_ARGS}
-      --enable-export=full
-      --with-fileio=sndfile
-      --without-vorbis
       --with-pic
+      --disable-decoder
       --disable-mp3x
       --disable-mp3rtp
       --disable-gtktest
