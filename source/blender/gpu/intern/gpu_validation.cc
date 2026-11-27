@@ -18,41 +18,43 @@ namespace blender::gpu {
 
 static CLG_LogRef LOG = {"gpu.buffer"};
 
-bool gpu_vertbuf_validate_non_overlapping_copy_ranges(VertBuf &dst_buf,
-                                                       VertBuf &src_buf,
-                                                       Span<VertBufCopyRange> ranges)
+namespace {
+
+/** Byte interval of a copy, half-open: `[lo, hi)`. Zero-length copies are empty intervals and
+ * never overlap anything. */
+struct Interval {
+  uint64_t lo;
+  uint64_t hi;
+};
+
+/**
+ * Shared pairwise overlap check for the vertbuf and indexbuf validators. The intervals are
+ * computed in bytes by the callers.
+ *
+ * Only the destination ranges decide whether the copy has a defined result between two
+ * different buffers: two copies writing the same bytes race, while reading the same source
+ * bytes twice is well defined.
+ *
+ * \param same_buffer: when source and destination are the same buffer, the source ranges matter
+ * as well: the copy is only well defined when the union of all source regions and the union of
+ * all destination regions do not overlap (see vkCmdCopyBuffer and glCopyBufferSubData).
+ */
+bool validate_intervals(Span<Interval> src_intervals,
+                        Span<Interval> dst_intervals,
+                        bool same_buffer,
+                        const char *function_name)
 {
-  /* Byte intervals of every copy, in the source and in the destination buffer. Zero-length
-   * ranges are empty intervals and never overlap anything. */
-  struct Interval {
-    uint64_t lo;
-    uint64_t hi;
-  };
-  const size_t stride_src = src_buf.format.stride;
-  const size_t stride_dst = dst_buf.format.stride;
-  const int range_len = ranges.size();
-  Vector<Interval> src_intervals;
-  Vector<Interval> dst_intervals;
-  src_intervals.reserve(range_len);
-  dst_intervals.reserve(range_len);
-  for (const VertBufCopyRange &range : ranges) {
-    const uint64_t src_lo = uint64_t(range.source_first_vertex) * stride_src;
-    const uint64_t dst_lo = uint64_t(range.dest_first_vertex) * stride_dst;
-    const uint64_t size = uint64_t(range.vertex_len) * stride_src;
-    src_intervals.append({src_lo, src_lo + size});
-    dst_intervals.append({dst_lo, dst_lo + size});
-  }
   const auto intervals_overlap = [](const Interval &a, const Interval &b) {
     return std::max(a.lo, b.lo) < std::min(a.hi, b.hi);
   };
-  /* Only the destination ranges decide whether the copy has a defined result: two copies
-   * writing the same bytes race, while reading the same source bytes twice is well defined. */
+  const int range_len = src_intervals.size();
   for (const int i : IndexRange(range_len)) {
     for (const int j : IndexRange::from_begin_end(i + 1, range_len)) {
       if (intervals_overlap(dst_intervals[i], dst_intervals[j])) {
         CLOG_ERROR(&LOG,
-                   "gpu_vertbuf_validate_non_overlapping_copy_ranges: ranges %d and %d overlap in "
-                   "the %s buffer (caller must split the copy_sub batches)",
+                   "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
+                   "copy_sub batches)",
+                   function_name,
                    i,
                    j,
                    "destination");
@@ -60,16 +62,14 @@ bool gpu_vertbuf_validate_non_overlapping_copy_ranges(VertBuf &dst_buf,
       }
     }
   }
-  if (&src_buf == &dst_buf) {
-    /* A copy within a single buffer is only well defined when the union of all source regions
-     * and the union of all destination regions do not overlap (see vkCmdCopyBuffer and
-     * glCopyBufferSubData), so the source ranges matter there as well. */
+  if (same_buffer) {
     for (const int i : IndexRange(range_len)) {
       for (const int j : IndexRange::from_begin_end(i + 1, range_len)) {
         if (intervals_overlap(src_intervals[i], src_intervals[j])) {
           CLOG_ERROR(&LOG,
-                     "gpu_vertbuf_validate_non_overlapping_copy_ranges: ranges %d and %d overlap in "
-                     "the %s buffer (caller must split the copy_sub batches)",
+                     "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
+                     "copy_sub batches)",
+                     function_name,
                      i,
                      j,
                      "source");
@@ -81,8 +81,9 @@ bool gpu_vertbuf_validate_non_overlapping_copy_ranges(VertBuf &dst_buf,
       for (const int j : IndexRange::from_begin_end(i, range_len)) {
         if (intervals_overlap(src_intervals[i], dst_intervals[j])) {
           CLOG_ERROR(&LOG,
-                     "gpu_vertbuf_validate_non_overlapping_copy_ranges: ranges %d and %d overlap "
-                     "in the %s buffer (caller must split the copy_sub batches)",
+                     "%s: ranges %d and %d overlap in the %s buffer (caller must split the "
+                     "copy_sub batches)",
+                     function_name,
                      i,
                      j,
                      "source/destination");
@@ -92,6 +93,54 @@ bool gpu_vertbuf_validate_non_overlapping_copy_ranges(VertBuf &dst_buf,
     }
   }
   return true;
+}
+
+}  // namespace
+
+bool gpu_vertbuf_validate_non_overlapping_copy_ranges(VertBuf &dst_buf,
+                                                      VertBuf &src_buf,
+                                                      Span<VertBufCopyRange> ranges)
+{
+  const size_t stride_src = src_buf.format.stride;
+  const size_t stride_dst = dst_buf.format.stride;
+  Vector<Interval> src_intervals;
+  Vector<Interval> dst_intervals;
+  src_intervals.reserve(ranges.size());
+  dst_intervals.reserve(ranges.size());
+  for (const VertBufCopyRange &range : ranges) {
+    const uint64_t src_lo = uint64_t(range.source_first_vertex) * stride_src;
+    const uint64_t dst_lo = uint64_t(range.dest_first_vertex) * stride_dst;
+    const uint64_t size = uint64_t(range.vertex_len) * stride_src;
+    src_intervals.append({src_lo, src_lo + size});
+    dst_intervals.append({dst_lo, dst_lo + size});
+  }
+  return validate_intervals(src_intervals,
+                            dst_intervals,
+                            &src_buf == &dst_buf,
+                            "gpu_vertbuf_validate_non_overlapping_copy_ranges");
+}
+
+bool gpu_indexbuf_validate_non_overlapping_copy_ranges(IndexBuf &dst_buf,
+                                                       IndexBuf &src_buf,
+                                                       Span<IndexBufCopyRange> ranges)
+{
+  const size_t stride_src = to_bytesize(src_buf.index_type());
+  const size_t stride_dst = to_bytesize(dst_buf.index_type());
+  Vector<Interval> src_intervals;
+  Vector<Interval> dst_intervals;
+  src_intervals.reserve(ranges.size());
+  dst_intervals.reserve(ranges.size());
+  for (const IndexBufCopyRange &range : ranges) {
+    const uint64_t src_lo = uint64_t(range.source_first_index) * stride_src;
+    const uint64_t dst_lo = uint64_t(range.dest_first_index) * stride_dst;
+    const uint64_t size = uint64_t(range.index_len) * stride_src;
+    src_intervals.append({src_lo, src_lo + size});
+    dst_intervals.append({dst_lo, dst_lo + size});
+  }
+  return validate_intervals(src_intervals,
+                            dst_intervals,
+                            &src_buf == &dst_buf,
+                            "gpu_indexbuf_validate_non_overlapping_copy_ranges");
 }
 
 }  // namespace blender::gpu

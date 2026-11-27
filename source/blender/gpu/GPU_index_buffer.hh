@@ -33,6 +33,16 @@ inline size_t to_bytesize(GPUIndexBufType type)
   return (type == GPU_INDEX_U32) ? sizeof(uint32_t) : sizeof(uint16_t);
 }
 
+/** A source/destination index range for #gpu::IndexBuf::copy_sub. */
+struct IndexBufCopyRange {
+  /** Index of the first index to read from the source buffer. */
+  uint source_first_index;
+  /** Index of the first index to overwrite in the destination buffer. */
+  uint dest_first_index;
+  /** Number of indices to copy. */
+  uint index_len;
+};
+
 /**
  * Base class which is then specialized for each implementation (GL, VK, ...).
  *
@@ -126,14 +136,25 @@ class IndexBuf {
    * \note: both index buffers must be uploaded with #GPU_indexbuf_use before calling.
    *
    * \param source_buf: source index buffer to copy data from.
-   * \param source_first_index: starting index to start copying the data from.
-   * \param dest_first_index: starting index to copy the data to.
-   * \param index_len: the number of indices to copy.
+   * \param ranges: the non-empty list of ranges to copy; all ranges must be mutually
+   *        non-overlapping in both source and destination.
    */
-  virtual void copy_sub(IndexBuf &source_buf,
-                        uint source_first_index,
-                        uint dest_first_index,
-                        uint index_len) = 0;
+  virtual void copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges) = 0;
+  /**
+   * Convenience overload copying a single source/destination range.
+   *
+   * \note The ranged #copy_sub overload above is preferred: passing all copies of a group as one
+   * range array lets the backends record them as a single command with a single set of barriers.
+   * This forwards to it with a one-element range list.
+   */
+  void copy_sub(IndexBuf &source_buf,
+                uint source_first_index,
+                uint dest_first_index,
+                uint index_len)
+  {
+    const IndexBufCopyRange range = {source_first_index, dest_first_index, index_len};
+    copy_sub(source_buf, Span<IndexBufCopyRange>(&range, 1));
+  }
 
  private:
   inline void squeeze_indices_short(uint min_idx,

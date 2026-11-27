@@ -6,7 +6,10 @@
  * \ingroup gpu
  */
 
+#include "BKE_global.hh"
+
 #include "gpu_capabilities_private.hh"
+#include "gpu_validation.hh"
 
 #include "vk_index_buffer.hh"
 #include "vk_shader.hh"
@@ -125,22 +128,41 @@ void VKIndexBuffer::update_sub(uint start, uint len, const void *data)
   }
 }
 
-void VKIndexBuffer::copy_sub(IndexBuf &source_buf,
-                             uint source_first_index,
-                             uint dest_first_index,
-                             uint index_len)
+void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)
 {
   VKIndexBuffer &src = static_cast<VKIndexBuffer &>(source_buf);
-  BLI_assert(!is_subrange_);
-  BLI_assert(!src.is_subrange_);
-  BLI_assert_msg(src.index_type_ == index_type_,
-                 "Index type mismatch between source and destination");
-  BLI_assert_msg(size_t(source_first_index) + index_len <= src.index_len_,
-                 "Copy source range exceeds the source index buffer bounds");
-  BLI_assert_msg(size_t(dest_first_index) + index_len <= index_len_,
-                 "Copy destination range exceeds the destination index buffer bounds");
+  for (const IndexBufCopyRange &range : ranges) {
+    BLI_assert(!is_subrange_);
+    BLI_assert(!src.is_subrange_);
+    BLI_assert_msg(src.index_type_ == index_type_,
+                   "Index type mismatch between source and destination");
+    BLI_assert_msg(size_t(range.source_first_index) + range.index_len <= src.index_len_,
+                   "Copy source range exceeds the source index buffer bounds");
+    BLI_assert_msg(size_t(range.dest_first_index) + range.index_len <= index_len_,
+                   "Copy destination range exceeds the destination index buffer bounds");
+  }
   BLI_assert_msg(buffer_.is_allocated(), "GPU_indexbuf_use() not called on this buffer");
   BLI_assert_msg(src.buffer_.is_allocated(), "GPU_indexbuf_use() not called on the source buffer");
+
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_indexbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);
+  }
+
+  Vector<VkBufferCopy> regions;
+  regions.reserve(ranges.size());
+  for (const IndexBufCopyRange &range : ranges) {
+    const VkDeviceSize copy_size = VkDeviceSize(range.index_len) * to_bytesize(index_type_);
+    if (copy_size == 0) {
+      continue;
+    }
+    regions.append(VkBufferCopy{
+        .srcOffset = VkDeviceSize(range.source_first_index) * to_bytesize(src.index_type_),
+        .dstOffset = VkDeviceSize(range.dest_first_index) * to_bytesize(index_type_),
+        .size = copy_size});
+  }
+  if (regions.is_empty()) {
+    return;
+  }
 
   VKContext &context = *VKContext::get();
   render_graph::VKRenderGraph &render_graph = context.render_graph();
@@ -148,10 +170,7 @@ void VKIndexBuffer::copy_sub(IndexBuf &source_buf,
       render_graph.alloc_node<render_graph::VKCopyBufferNode>();
   node.data.src_buffer = src.buffer_.resource();
   node.data.dst_buffer = buffer_.resource();
-  node.data.regions.append(
-      VkBufferCopy{/*srcOffset*/ source_first_index * to_bytesize(src.index_type_),
-                   /*dstOffset*/ dest_first_index * to_bytesize(index_type_),
-                   /*size*/ index_len * to_bytesize(index_type_)});
+  node.data.regions = std::move(regions);
   node.finalize(render_graph, node.data);
 }
 

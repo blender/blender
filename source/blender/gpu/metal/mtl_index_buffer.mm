@@ -6,9 +6,13 @@
  * \ingroup gpu
  */
 
-#include "mtl_index_buffer.hh"
+#include "BKE_global.hh"
+
+#include "gpu_validation.hh"
+
 #include "mtl_context.hh"
 #include "mtl_debug.hh"
+#include "mtl_index_buffer.hh"
 #include "mtl_storage_buffer.hh"
 
 #include "BLI_span.hh"
@@ -211,34 +215,26 @@ void MTLIndexBuf::update_sub(uint32_t start, uint32_t len, const void *data)
   this->flag_can_optimize(false);
 }
 
-void MTLIndexBuf::copy_sub(IndexBuf &source_buf,
-                           uint source_first_index,
-                           uint dest_first_index,
-                           uint index_len)
+void MTLIndexBuf::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)
 {
   MTLIndexBuf &src = static_cast<MTLIndexBuf &>(source_buf);
-  BLI_assert(!is_subrange_);
-  BLI_assert(!src.is_subrange_);
-  BLI_assert_msg(src.index_type_ == index_type_,
-                 "Index type mismatch between source and destination");
-  BLI_assert_msg(size_t(source_first_index) + index_len <= src.index_len_,
-                 "Copy source range exceeds the source index buffer bounds");
-  BLI_assert_msg(size_t(dest_first_index) + index_len <= index_len_,
-                 "Copy destination range exceeds the destination index buffer bounds");
+  for (const IndexBufCopyRange &range : ranges) {
+    BLI_assert(!is_subrange_);
+    BLI_assert(!src.is_subrange_);
+    BLI_assert_msg(src.index_type_ == index_type_,
+                   "Index type mismatch between source and destination");
+    BLI_assert_msg(size_t(range.source_first_index) + range.index_len <= src.index_len_,
+                   "Copy source range exceeds the source index buffer bounds");
+    BLI_assert_msg(size_t(range.dest_first_index) + range.index_len <= index_len_,
+                   "Copy destination range exceeds the destination index buffer bounds");
+  }
 
-  if (index_len == 0) {
-    return;
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_indexbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);
   }
 
   BLI_assert(src.ibo_ != nullptr);
   BLI_assert(ibo_ != nullptr);
-
-  const size_t src_offset = size_t(source_first_index) * to_bytesize(src.index_type_);
-  const size_t dst_offset = size_t(dest_first_index) * to_bytesize(index_type_);
-  const size_t copy_size = size_t(index_len) * to_bytesize(index_type_);
-
-  BLI_assert(src_offset + copy_size <= src.ibo_->get_size());
-  BLI_assert(dst_offset + copy_size <= ibo_->get_size());
 
   MTLContext *ctx = MTLContext::get();
   BLI_assert(ctx);
@@ -248,12 +244,33 @@ void MTLIndexBuf::copy_sub(IndexBuf &source_buf,
   BLI_assert(src_buf != nil);
   BLI_assert(dst_buf != nil);
 
-  id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
-  [enc copyFromBuffer:src_buf
-           sourceOffset:src_offset
-               toBuffer:dst_buf
-      destinationOffset:dst_offset
-                   size:copy_size];
+  id<MTLBlitCommandEncoder> enc = nil;
+  for (const IndexBufCopyRange &range : ranges) {
+    const size_t src_offset = size_t(range.source_first_index) * to_bytesize(src.index_type_);
+    const size_t dst_offset = size_t(range.dest_first_index) * to_bytesize(index_type_);
+    const size_t copy_size = size_t(range.index_len) * to_bytesize(index_type_);
+
+    if (copy_size == 0) {
+      continue;
+    }
+
+    BLI_assert(src_offset + copy_size <= src.ibo_->get_size());
+    BLI_assert(dst_offset + copy_size <= ibo_->get_size());
+
+    if (enc == nil) {
+      enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
+    }
+    [enc copyFromBuffer:src_buf
+             sourceOffset:src_offset
+                 toBuffer:dst_buf
+        destinationOffset:dst_offset
+                     size:copy_size];
+  }
+
+  if (enc == nil) {
+    /* No non-empty range to copy. */
+    return;
+  }
 
   if (dst_buf.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buf];
