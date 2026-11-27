@@ -1328,6 +1328,17 @@ set(DAV1D_HOMEPAGE https://code.videolan.org/videolan/dav1d)
 set(DAV1D_LICENSE SPDX:BSD-2-Clause)
 set(DAV1D_COPYRIGHT "Copyright (c) 2018-2025, VideoLAN and dav1d authors")
 
+set(SVTAV1_VERSION 4.3.1)
+set(SVTAV1_URI https://github.com/AOMediaCodec/SVT-AV1/archive/refs/tags/v${SVTAV1_VERSION}.tar.gz)
+set(SVTAV1_HASH ad94f481cb74821af183f37f4533fc52324b76ffbd98ec7723e282bab0cf9fc4)
+set(SVTAV1_HASH_TYPE SHA256)
+set(SVTAV1_FILE SVT-AV1-v${SVTAV1_VERSION}.tar.gz)
+set(SVTAV1_NAME SVT-AV1)
+set(SVTAV1_HOMEPAGE https://github.com/AOMediaCodec/SVT-AV1)
+# See PATENTS.md in the source archive for the Alliance for Open Media Patent License 1.0.
+set(SVTAV1_LICENSE SPDX:BSD-3-Clause-Clear AND BSD-2-Clause)
+set(SVTAV1_COPYRIGHT "Copyright (c) 2018 Intel Corporation; Copyright (c) 2019, 2021 Alliance for Open Media; and contributors")
+
 set(FRIBIDI_VERSION v1.0.12)
 set(FRIBIDI_URI https://github.com/fribidi/fribidi/archive/refs/tags/${FRIBIDI_VERSION}.tar.gz)
 set(FRIBIDI_HASH 2e9e859876571f03567ac91e5ed3b5308791f31cda083408c2b60fa1fe00a39d)

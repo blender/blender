@@ -1,0 +1,11 @@
+Default the bundled encoder to warnings and preserve SVT_LOG overrides.
+
+diff --git a/Source/Lib/Codec/svt_log.c b/Source/Lib/Codec/svt_log.c
+--- a/Source/Lib/Codec/svt_log.c
++++ b/Source/Lib/Codec/svt_log.c
+@@ -108,4 +108,4 @@ static ONCE_ROUTINE(logger_create) {
+     const char* log = getenv("SVT_LOG");
+-    ctx->level      = SVT_AV1_LOG_INFO;
++    ctx->level      = SVT_AV1_LOG_WARN;
+     if (log) {
+         const int new_level = atoi(log);

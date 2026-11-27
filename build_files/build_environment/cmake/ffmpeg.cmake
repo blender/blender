@@ -22,6 +22,7 @@ set(FFMPEG_CFLAGS "\
 -I${temp_LIBDIR}/zlib/include \
 -I${temp_LIBDIR}/aom/include \
 -I${temp_LIBDIR}/dav1d/include \
+-I${temp_LIBDIR}/svtav1/include/svt-av1 \
 -I${temp_LIBDIR}/x265/include \
 -I${temp_LIBDIR}/vulkan_headers/include \
 -I${temp_LIBDIR}/ffnvcodec/include"
@@ -38,7 +39,8 @@ ${LIBDIR_FLAG}${temp_LIBDIR}/x264/lib \
 ${LIBDIR_FLAG}${temp_LIBDIR}/x265/lib \
 ${LIBDIR_FLAG}${temp_LIBDIR}/zlib/lib \
 ${LIBDIR_FLAG}${temp_LIBDIR}/aom/lib \
-${LIBDIR_FLAG}${temp_LIBDIR}/dav1d/lib"
+${LIBDIR_FLAG}${temp_LIBDIR}/dav1d/lib \
+${LIBDIR_FLAG}${temp_LIBDIR}/svtav1/lib"
 )
 
 set(FFMPEG_PATCH_FILE "")
@@ -90,6 +92,7 @@ ${temp_LIBDIR}/openjpeg/lib/pkgconfig:\
 ${temp_LIBDIR}/opus/lib/pkgconfig:\
 ${temp_LIBDIR}/aom/lib/pkgconfig:\
 ${temp_LIBDIR}/dav1d/lib/pkgconfig:\
+${temp_LIBDIR}/svtav1/lib/pkgconfig:\
 ${temp_LIBDIR}/x265/lib/pkgconfig:\
 ${temp_LIBDIR}/ffnvcodec/lib/pkgconfig:"
   )
@@ -230,6 +233,7 @@ ExternalProject_Add(external_ffmpeg
       --enable-libx265
       --enable-libaom
       --enable-libdav1d
+      --enable-libsvtav1
       --disable-libopencore-amrnb
       --disable-libopencore-amrwb
       --disable-libdc1394
@@ -285,6 +289,7 @@ add_dependencies(
   external_lame
   external_aom
   external_dav1d
+  external_svtav1
   external_sndfile
   external_flac
   external_vulkan_headers
