@@ -9,6 +9,9 @@ else()
 endif()
 
 set(AOM_EXTRA_ARGS
+  # dav1d handles AV1 decoding for ffmpeg and libheif
+  -DCONFIG_AV1_DECODER=0
+  -DCONFIG_AV1_ENCODER=1
   -DENABLE_TESTDATA=OFF
   -DENABLE_TESTS=OFF
   -DENABLE_TOOLS=OFF

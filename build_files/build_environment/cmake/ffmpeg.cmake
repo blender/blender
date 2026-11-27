@@ -232,6 +232,7 @@ ExternalProject_Add(external_ffmpeg
       --enable-libx264
       --enable-libx265
       --enable-libaom
+      --disable-decoder=libaom_av1
       --enable-libdav1d
       --enable-libsvtav1
       --disable-libopencore-amrnb

@@ -37,7 +37,11 @@ set(DAV1D_EXTRA_OPTIONS
   -Denable_docs=false
 )
 if(WIN32)
-  list(APPEND DAV1D_EXTRA_OPTIONS -Db_vscrt=md)
+  if(BUILD_MODE STREQUAL Debug)
+    list(APPEND DAV1D_EXTRA_OPTIONS -Db_vscrt=mdd)
+  else()
+    list(APPEND DAV1D_EXTRA_OPTIONS -Db_vscrt=md)
+  endif()
 endif()
 
 ExternalProject_Add(external_dav1d
