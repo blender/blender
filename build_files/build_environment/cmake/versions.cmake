@@ -523,9 +523,9 @@ Copyrights (c) 1998 by Michael Cheng.
 Copyrights (c) 1995,1996,1997 by Michael Hipp: mpglib.
 ]=])
 
-set(OGG_VERSION 1.3.5)
-set(OGG_URI http://downloads.xiph.org/releases/ogg/libogg-${OGG_VERSION}.tar.gz)
-set(OGG_HASH 0eb4b4b9420a0f51db142ba3f9c64b333f826532dc0f48c6410ae51f4799b664)
+set(OGG_VERSION 1.3.6)
+set(OGG_URI https://downloads.xiph.org/releases/ogg/libogg-${OGG_VERSION}.tar.gz)
+set(OGG_HASH 83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638)
 set(OGG_HASH_TYPE SHA256)
 set(OGG_FILE libogg-${OGG_VERSION}.tar.gz)
 set(OGG_HOMEPAGE https://xiph.org/ogg/)
