@@ -95,7 +95,7 @@ void grid_points_vert([[resource_table]] const Resources &srt,
   float z_depth = texture(srt.depth_buffer, screen_P.xy).r;
   float z_delta = screen_P.z - z_depth;
   if (z_delta > 0.0f) {
-    float fac = 1.0f - z_delta * 5000.0f;
+    float fac = 1.0f - z_delta * 20000.0f;
     /* Smooth blend to avoid flickering. */
     v_out.final_color = mix(theme.colors.background, v_out.final_color, clamp(fac, 0.2f, 1.0f));
   }
