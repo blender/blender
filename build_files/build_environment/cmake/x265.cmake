@@ -71,9 +71,12 @@ if(UNIX)
 endif()
 
 if(WIN32)
-  list(APPEND X265_EXTRA_ARGS -DNASM_EXECUTABLE=${NASM_PATH})
-  list(APPEND X265_10_EXTRA_ARGS -DNASM_EXECUTABLE=${NASM_PATH})
-  list(APPEND X265_12_EXTRA_ARGS -DNASM_EXECUTABLE=${NASM_PATH})
+  list(APPEND X265_COMMON_ARGS -DNASM_EXECUTABLE=${NASM_PATH})
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+  list(APPEND X265_COMMON_ARGS
+    -DNASM_EXECUTABLE=${LIBDIR}/nasm/bin/nasm
+    -DENABLE_ASSEMBLY=ON
+  )
 endif()
 
 ExternalProject_Add(external_x265_12
@@ -118,6 +121,16 @@ add_dependencies(
   external_x265_12
   external_x265_10
 )
+
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(external_x265 external_llvm)
+  add_dependencies(external_x265_10 external_llvm)
+  add_dependencies(external_x265_12 external_llvm)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+  add_dependencies(external_x265 external_nasm)
+  add_dependencies(external_x265_10 external_nasm)
+  add_dependencies(external_x265_12 external_nasm)
+endif()
 
 if(BUILD_MODE STREQUAL Release AND WIN32)
   ExternalProject_Add_Step(external_x265 after_install
