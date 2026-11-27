@@ -169,12 +169,25 @@ FFMPEG_TEST_VCODEC_NAME(libtheora, AV_PIX_FMT_YUV420P)
 FFMPEG_TEST_VCODEC_NAME(libx264, AV_PIX_FMT_YUV420P)
 FFMPEG_TEST_VCODEC_NAME(libvpx, AV_PIX_FMT_YUV420P)
 FFMPEG_TEST_VCODEC_NAME(libopenjpeg, AV_PIX_FMT_YUV420P)
+FFMPEG_TEST_VCODEC_NAME(libsvtav1, AV_PIX_FMT_YUV420P)
 /* AOM's AV1 encoder is `libaom-av1`. `FFMPEG_TEST_VCODEC_NAME(libaom-av1, ...)`
  * will not work because the dash will not work with the test macro. */
 TEST_F(FFmpegTest, libaom_av1_AV_PIX_FMT_YUV420P)
 {
   EXPECT_TRUE(test_codec_video_by_name("libaom-av1", AV_PIX_FMT_YUV420P));
 }
+
+TEST_F(FFmpegTest, libdav1d_decoder)
+{
+  const AVCodec *codec = avcodec_find_decoder_by_name("libdav1d");
+  ASSERT_NE(codec, nullptr);
+  AVCodecContext *ctx = avcodec_alloc_context3(codec);
+  ASSERT_NE(ctx, nullptr);
+  const int result = avcodec_open2(ctx, codec, nullptr);
+  avcodec_free_context(&ctx);
+  EXPECT_GE(result, 0);
+}
+
 FFMPEG_TEST_ACODEC_NAME(libvorbis, AV_SAMPLE_FMT_FLTP)
 FFMPEG_TEST_ACODEC_NAME(libopus, AV_SAMPLE_FMT_FLT)
 FFMPEG_TEST_ACODEC_NAME(libmp3lame, AV_SAMPLE_FMT_FLTP)
