@@ -1597,16 +1597,20 @@ elseif(WIN32)
 
   endif()
 
-  # Filenames change slightly between FFMPEG versions check both 6.0 and fallback to 5.0
-  # to ease the transition between versions.
-  if(EXISTS "${LIBDIR}/ffmpeg/lib/avfilter-10.dll")
+  # Keep the FFmpeg 8 DLL names during the transition to FFmpeg 9.
+  if(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-63.dll")
     windows_install_shared_manifest(
       FILES
-        ${LIBDIR}/ffmpeg/lib/avfilter-10.dll
+        ${LIBDIR}/ffmpeg/lib/avcodec-63.dll
+        ${LIBDIR}/ffmpeg/lib/avformat-63.dll
+        ${LIBDIR}/ffmpeg/lib/avdevice-63.dll
+        ${LIBDIR}/ffmpeg/lib/avutil-61.dll
+        ${LIBDIR}/ffmpeg/lib/swscale-10.dll
+        ${LIBDIR}/ffmpeg/lib/swresample-7.dll
+        ${LIBDIR}/ffmpeg/lib/avfilter-12.dll
       ALL
     )
-  endif()
-  if(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-62.dll")
+  elseif(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-62.dll")
     windows_install_shared_manifest(
       FILES
         ${LIBDIR}/ffmpeg/lib/avcodec-62.dll
@@ -1616,39 +1620,6 @@ elseif(WIN32)
         ${LIBDIR}/ffmpeg/lib/swscale-9.dll
         ${LIBDIR}/ffmpeg/lib/swresample-6.dll
         ${LIBDIR}/ffmpeg/lib/avfilter-11.dll
-      ALL
-    )
-  elseif(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-61.dll")
-    windows_install_shared_manifest(
-      FILES
-        ${LIBDIR}/ffmpeg/lib/avcodec-61.dll
-        ${LIBDIR}/ffmpeg/lib/avformat-61.dll
-        ${LIBDIR}/ffmpeg/lib/avdevice-61.dll
-        ${LIBDIR}/ffmpeg/lib/avutil-59.dll
-        ${LIBDIR}/ffmpeg/lib/swscale-8.dll
-        ${LIBDIR}/ffmpeg/lib/swresample-5.dll
-      ALL
-    )
-  elseif(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-60.dll")
-    windows_install_shared_manifest(
-      FILES
-        ${LIBDIR}/ffmpeg/lib/avcodec-60.dll
-        ${LIBDIR}/ffmpeg/lib/avformat-60.dll
-        ${LIBDIR}/ffmpeg/lib/avdevice-60.dll
-        ${LIBDIR}/ffmpeg/lib/avutil-58.dll
-        ${LIBDIR}/ffmpeg/lib/swscale-7.dll
-        ${LIBDIR}/ffmpeg/lib/swresample-4.dll
-      ALL
-    )
-  else()
-    windows_install_shared_manifest(
-      FILES
-        ${LIBDIR}/ffmpeg/lib/avcodec-59.dll
-        ${LIBDIR}/ffmpeg/lib/avformat-59.dll
-        ${LIBDIR}/ffmpeg/lib/avdevice-59.dll
-        ${LIBDIR}/ffmpeg/lib/avutil-57.dll
-        ${LIBDIR}/ffmpeg/lib/swscale-6.dll
-        ${LIBDIR}/ffmpeg/lib/swresample-4.dll
       ALL
     )
   endif()

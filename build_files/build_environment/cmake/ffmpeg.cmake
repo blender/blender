@@ -169,19 +169,17 @@ elseif(WIN32)
     --enable-d3d11va
     --disable-videotoolbox
     --enable-vulkan
+    --enable-nvenc
+    --enable-nvdec
   )
   if(BLENDER_PLATFORM_WINDOWS_ARM)
     set(FFMPEG_EXTRA_FLAGS
       ${FFMPEG_EXTRA_FLAGS}
-      --disable-nvenc
-      --disable-nvdec
       --disable-amf
     )
   else()
     set(FFMPEG_EXTRA_FLAGS
       ${FFMPEG_EXTRA_FLAGS}
-      --enable-nvenc
-      --enable-nvdec
       --enable-amf
     )
   endif()
@@ -316,7 +314,7 @@ if(UNIX)
     external_openjpeg
   )
 endif()
-if(NOT APPLE AND NOT BLENDER_PLATFORM_WINDOWS_ARM)
+if(NOT APPLE)
   add_dependencies(
     external_ffmpeg
     external_ffnvcodec
