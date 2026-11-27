@@ -75,6 +75,16 @@ static inline gpu::VertBuf *GPU_vertbuf_create_with_format(const GPUVertFormat &
 
 namespace gpu {
 
+/** A source/destination vertex range for #gpu::VertBuf::copy_sub. */
+struct VertBufCopyRange {
+  /** Index of the first vertex to read from the source buffer. */
+  uint source_first_vertex;
+  /** Index of the first vertex to overwrite in the destination buffer. */
+  uint dest_first_vertex;
+  /** Number of vertices to copy. */
+  uint vertex_len;
+};
+
 class VertBufDeleter {
  public:
   void operator()(VertBuf *vbo)
@@ -233,14 +243,25 @@ class VertBuf {
    * \note: both vertex buffers must be uploaded to the GPU with GPU_vertbuf_use before calling.
    *
    * \param source_buf: source vertex buffer to copy data from.
-   * \param source_first_vertex: starting vertex index to start copying the data from.
-   * \param dest_first_vertex: starting vertex index to copy the data to.
-   * \param vertex_len: the number of vertices to copy.
+   * \param ranges: the non-empty list of ranges to copy; all ranges must be mutually
+   *        non-overlapping in both source and destination.
    */
-  virtual void copy_sub(VertBuf &source_buf,
-                        uint source_first_vertex,
-                        uint dest_first_vertex,
-                        uint vertex_len) = 0;
+  virtual void copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges) = 0;
+  /**
+   * Convenience overload copying a single source/destination range.
+   *
+   * \note The ranged #copy_sub overload above is preferred: passing all copies of a group as one
+   * range array lets the backends record them as a single command with a single set of barriers.
+   * This forwards to it with a one-element range list.
+   */
+  void copy_sub(VertBuf &source_buf,
+                uint source_first_vertex,
+                uint dest_first_vertex,
+                uint vertex_len)
+  {
+    const VertBufCopyRange range = {source_first_vertex, dest_first_vertex, vertex_len};
+    copy_sub(source_buf, Span<VertBufCopyRange>(&range, 1));
+  }
   virtual void read(void *data) const = 0;
 
  protected:

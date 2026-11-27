@@ -107,6 +107,7 @@ struct VKRenderGraphStorage {
   VKNodeStorage<VKDrawIndexedNode::Data> draw_indexed;
   VKNodeStorage<VKDrawIndexedIndirectNode::Data> draw_indexed_indirect;
   VKNodeStorage<VKDrawIndirectNode::Data> draw_indirect;
+  VKNodeStorage<VKCopyBufferNode::Data> copy_buffer;
   Vector<uint8_t> push_constants;
   Vector<VKBuildAccelerationStructureNode::Data, 1024> build_acceleration_structure;
 
@@ -122,6 +123,7 @@ struct VKRenderGraphStorage {
     draw_indexed.reset();
     draw_indexed_indirect.reset();
     draw_indirect.reset();
+    copy_buffer.reset();
     push_constants.clear();
     build_acceleration_structure.clear_and_shrink();
   }
@@ -140,7 +142,6 @@ struct VKRenderGraphNode {
     VKBeginQueryNode::Data begin_query;
     VKClearColorImageNode::Data clear_color_image;
     VKClearDepthStencilImageNode::Data clear_depth_stencil_image;
-    VKCopyBufferNode::Data copy_buffer;
     VKDispatchNode::Data dispatch;
     VKDispatchIndirectNode::Data dispatch_indirect;
     VKEndQueryNode::Data end_query;
@@ -351,7 +352,7 @@ struct VKRenderGraphNode {
         BUILD_COMMANDS(VKNodeType::END_RENDERING, VKEndRenderingNode, end_rendering)
         BUILD_COMMANDS(VKNodeType::FILL_BUFFER, VKFillBufferNode, fill_buffer)
         BUILD_COMMANDS(VKNodeType::UPDATE_BUFFER, VKUpdateBufferNode, update_buffer)
-        BUILD_COMMANDS(VKNodeType::COPY_BUFFER, VKCopyBufferNode, copy_buffer)
+        BUILD_COMMANDS_STORAGE(VKNodeType::COPY_BUFFER, VKCopyBufferNode, copy_buffer)
         BUILD_COMMANDS_STORAGE(
             VKNodeType::COPY_BUFFER_TO_IMAGE, VKCopyBufferToImageNode, copy_buffer_to_image)
         BUILD_COMMANDS_STORAGE(VKNodeType::COPY_IMAGE, VKCopyImageNode, copy_image)

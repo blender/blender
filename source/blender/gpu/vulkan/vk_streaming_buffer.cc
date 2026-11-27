@@ -54,9 +54,13 @@ VkDeviceSize VKStreamingBuffer::update(VKContext &context, const void *data, siz
     }
     offset_ = 0;
 
-    render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {
-        host_buffer.resource(), vk_buffer_dst(), {0, 0, 0}};
-    copy_buffer_handle_ = render_graph.add_node(copy_buffer);
+    render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+        render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+    node.data.src_buffer = host_buffer.resource();
+    node.data.dst_buffer = vk_buffer_dst();
+    node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 0});
+    node.finalize(render_graph, node.data);
+    copy_buffer_handle_ = node.node_handle;
   }
   VKBuffer &host_buffer = *host_buffer_.value();
 
@@ -77,7 +81,7 @@ VkDeviceSize VKStreamingBuffer::update(VKContext &context, const void *data, siz
    * buffer. */
   render_graph::VKCopyBufferNode::Data &copy_buffer_data = render_graph.get_node_data(
       copy_buffer_handle_);
-  copy_buffer_data.region.size = start_offset + data_size;
+  copy_buffer_data.regions[0].size = start_offset + data_size;
   return start_offset;
 }
 

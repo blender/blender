@@ -53,13 +53,11 @@ TEST_F(VKRenderGraphTestTransfer, fill_transfer_and_read_back)
   render_graph->add_node(fill_buffer);
   staging_buffer.set_resource_handle(resources.add_buffer(staging_buffer));
 
-  VKCopyBufferNode::CreateInfo copy_buffer = {};
-  copy_buffer.src_buffer = buffer;
-  copy_buffer.dst_buffer = staging_buffer;
-  copy_buffer.region.srcOffset = 0;
-  copy_buffer.region.dstOffset = 0;
-  copy_buffer.region.size = 1024;
-  render_graph->add_node(copy_buffer);
+  VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+  node.data.src_buffer = buffer;
+  node.data.dst_buffer = staging_buffer;
+  node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 1024});
+  node.finalize(*render_graph, node.data);
 
   render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{staging_buffer});
   submit(render_graph, command_buffer);
@@ -79,6 +77,61 @@ TEST_F(VKRenderGraphTestTransfer, fill_transfer_and_read_back)
                 " - region(src_offset=0, dst_offset=0, size=1024)" + endl() + ")",
             log[2]);
   EXPECT_EQ(host_read_barrier("0x2"), log[3]);
+}
+
+/**
+ * Fill a single buffer and copy two non-overlapping regions to a staging buffer with a single
+ * copy command.
+ */
+TEST_F(VKRenderGraphTestTransfer, copy_buffer_multiple_regions)
+{
+  VKTrackedHandle<VkBuffer> buffer(1u);
+  VKTrackedHandle<VkBuffer> staging_buffer(2u);
+
+  buffer.set_resource_handle(resources.add_buffer(buffer));
+  VKFillBufferNode::CreateInfo fill_buffer_1 = {buffer, 1024, 42};
+  render_graph->add_node(fill_buffer_1);
+  VKFillBufferNode::CreateInfo fill_buffer_2 = {buffer, 1024, 43};
+  render_graph->add_node(fill_buffer_2);
+  staging_buffer.set_resource_handle(resources.add_buffer(staging_buffer));
+
+  VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+  node.data.src_buffer = buffer;
+  node.data.dst_buffer = staging_buffer;
+  node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 128, .size = 64});
+  node.data.regions.append(VkBufferCopy{.srcOffset = 64, .dstOffset = 192, .size = 64});
+  node.finalize(*render_graph, node.data);
+
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{staging_buffer});
+  submit(render_graph, command_buffer);
+
+  ASSERT_EQ(6, log.size());
+  EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[0]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[1]);
+  EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=43)", log[2]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_TRANSFER_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[3]);
+  /* One copy command carries both regions, with a single barrier set around it. */
+  EXPECT_EQ("copy_buffer(src_buffer=0x1, dst_buffer=0x2" + endl() +
+                " - region(src_offset=0, dst_offset=128, size=64)" + endl() +
+                " - region(src_offset=64, dst_offset=192, size=64)" + endl() + ")",
+            log[4]);
+  EXPECT_EQ(host_read_barrier("0x2"), log[5]);
 }
 
 /**
@@ -370,10 +423,14 @@ TEST_F(VKRenderGraphTestTransfer, copy_buffer_modify_data)
 
   buffer_src.set_resource_handle(resources.add_buffer(buffer_src));
   buffer_dst.set_resource_handle(resources.add_buffer(buffer_dst));
-  VKCopyBufferNode::CreateInfo copy_buffer = {buffer_src, buffer_dst, {0, 0, 32}};
-  NodeHandle copy_buffer_handle = render_graph->add_node(copy_buffer);
+  VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+  node.data.src_buffer = buffer_src;
+  node.data.dst_buffer = buffer_dst;
+  node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 32});
+  NodeHandle copy_buffer_handle = node.node_handle;
+  node.finalize(*render_graph, node.data);
   VKCopyBufferNode::Data &copy_buffer_data = render_graph->get_node_data(copy_buffer_handle);
-  copy_buffer_data.region.size = 64;
+  copy_buffer_data.regions[0].size = 64;
   submit(render_graph, command_buffer);
 
   EXPECT_EQ(1, log.size());

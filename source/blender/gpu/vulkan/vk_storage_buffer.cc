@@ -121,15 +121,15 @@ void VKStorageBuffer::copy_sub(VertBuf *src, uint dst_offset, uint src_offset, u
   VKVertexBuffer &src_vertex_buffer = *unwrap(src);
   src_vertex_buffer.upload();
 
-  render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {};
-  copy_buffer.src_buffer = src_vertex_buffer.resource();
-  copy_buffer.dst_buffer = resource();
-  copy_buffer.region.srcOffset = src_offset;
-  copy_buffer.region.dstOffset = dst_offset;
-  copy_buffer.region.size = copy_size;
-
   VKContext &context = *VKContext::get();
-  context.render_graph().add_node(copy_buffer);
+  render_graph::VKRenderGraph &render_graph = context.render_graph();
+  render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+      render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+  node.data.src_buffer = src_vertex_buffer.resource();
+  node.data.dst_buffer = resource();
+  node.data.regions.append(
+      VkBufferCopy{.srcOffset = src_offset, .dstOffset = dst_offset, .size = copy_size});
+  node.finalize(render_graph, node.data);
 }
 
 void VKStorageBuffer::async_flush_to_host()

@@ -6,7 +6,11 @@
  * \ingroup gpu
  */
 
+#include "BKE_global.hh"
+
 #include "GPU_vertex_format.hh"
+
+#include "gpu_validation.hh"
 
 #include "mtl_debug.hh"
 #include "mtl_storage_buffer.hh"
@@ -240,30 +244,22 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
   }
 }
 
-void MTLVertBuf::copy_sub(VertBuf &source_buf,
-                          uint source_first_vertex,
-                          uint dest_first_vertex,
-                          uint vertex_len)
+void MTLVertBuf::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)
 {
-  BLI_assert(format.stride == source_buf.format.stride);
-  BLI_assert_msg(size_t(source_first_vertex) + vertex_len <= source_buf.vertex_len,
-                 "Copy source range exceeds the source vertex buffer bounds");
-  BLI_assert_msg(size_t(dest_first_vertex) + vertex_len <= this->vertex_len,
-                 "Copy destination range exceeds the vertex buffer bounds");
   MTLVertBuf &src = static_cast<MTLVertBuf &>(source_buf);
+  for (const VertBufCopyRange &range : ranges) {
+    BLI_assert(format.stride == source_buf.format.stride);
+    BLI_assert_msg(size_t(range.source_first_vertex) + range.vertex_len <= source_buf.vertex_len,
+                   "Copy source range exceeds the source vertex buffer bounds");
+    BLI_assert_msg(size_t(range.dest_first_vertex) + range.vertex_len <= this->vertex_len,
+                   "Copy destination range exceeds the vertex buffer bounds");
+  }
   BLI_assert_msg(vbo_, "GPU_vertbuf_use() not called on this buffer");
   BLI_assert_msg(src.vbo_, "GPU_vertbuf_use() not called on the source buffer");
 
-  const size_t src_offset = size_t(source_first_vertex) * src.format.stride;
-  const size_t dst_offset = size_t(dest_first_vertex) * format.stride;
-  const size_t copy_size = size_t(vertex_len) * format.stride;
-
-  if (copy_size == 0) {
-    return;
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_vertbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);
   }
-
-  BLI_assert(src_offset + copy_size <= src.vbo_->get_size());
-  BLI_assert(dst_offset + copy_size <= vbo_->get_size());
 
   /* Fetch active context. */
   MTLContext *ctx = MTLContext::get();
@@ -276,12 +272,33 @@ void MTLVertBuf::copy_sub(VertBuf &source_buf,
   BLI_assert(dst_buf != nil);
 
   /* Ensure a blit command encoder is active for the buffer copy operation. */
-  id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
-  [enc copyFromBuffer:src_buf
-           sourceOffset:src_offset
-               toBuffer:dst_buf
-      destinationOffset:dst_offset
-                   size:copy_size];
+  id<MTLBlitCommandEncoder> enc = nullptr;
+  for (const VertBufCopyRange &range : ranges) {
+    const size_t src_offset = size_t(range.source_first_vertex) * src.format.stride;
+    const size_t dst_offset = size_t(range.dest_first_vertex) * format.stride;
+    const size_t copy_size = size_t(range.vertex_len) * format.stride;
+
+    if (copy_size == 0) {
+      continue;
+    }
+
+    BLI_assert(src_offset + copy_size <= src.vbo_->get_size());
+    BLI_assert(dst_offset + copy_size <= vbo_->get_size());
+
+    if (enc == nil) {
+      enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
+    }
+    [enc copyFromBuffer:src_buf
+             sourceOffset:src_offset
+                 toBuffer:dst_buf
+        destinationOffset:dst_offset
+                     size:copy_size];
+  }
+
+  if (enc == nil) {
+    /* No non-empty range to copy. */
+    return;
+  }
 
   /* Flush copied data back to the host-side buffer, if one exists.
    * Ensures data and cache coherency for managed MTLBuffers. */

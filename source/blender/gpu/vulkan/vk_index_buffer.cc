@@ -143,13 +143,16 @@ void VKIndexBuffer::copy_sub(IndexBuf &source_buf,
   BLI_assert_msg(src.buffer_.is_allocated(), "GPU_indexbuf_use() not called on the source buffer");
 
   VKContext &context = *VKContext::get();
-  render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {};
-  copy_buffer.src_buffer = src.buffer_.resource();
-  copy_buffer.dst_buffer = buffer_.resource();
-  copy_buffer.region.srcOffset = source_first_index * to_bytesize(src.index_type_);
-  copy_buffer.region.dstOffset = dest_first_index * to_bytesize(index_type_);
-  copy_buffer.region.size = index_len * to_bytesize(index_type_);
-  context.render_graph().add_node(copy_buffer);
+  render_graph::VKRenderGraph &render_graph = context.render_graph();
+  render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+      render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+  node.data.src_buffer = src.buffer_.resource();
+  node.data.dst_buffer = buffer_.resource();
+  node.data.regions.append(
+      VkBufferCopy{/*srcOffset*/ source_first_index * to_bytesize(src.index_type_),
+                   /*dstOffset*/ dest_first_index * to_bytesize(index_type_),
+                   /*size*/ index_len * to_bytesize(index_type_)});
+  node.finalize(render_graph, node.data);
 }
 
 void VKIndexBuffer::strip_restart_indices()

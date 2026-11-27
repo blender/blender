@@ -17,38 +17,49 @@ namespace blender::gpu::render_graph {
 struct VKCopyBufferData {
   VKResourceWithHandle<VkBuffer> src_buffer;
   VKResourceWithHandle<VkBuffer> dst_buffer;
-  VkBufferCopy region;
+  /** The regions to copy. All regions must be mutually non-overlapping, in both buffers. */
+  Vector<VkBufferCopy> regions;
 };
 
-class VKCopyBufferNode : public VKNodeInfo<VKNodeType::COPY_BUFFER,
-                                           VKCopyBufferData,
-                                           VKCopyBufferData,
-                                           VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                           VKResourceType::BUFFER> {
+class VKCopyBufferNode : public VKDrawNodeInfo<VKNodeType::COPY_BUFFER,
+                                               VKCopyBufferData,
+                                               VKCopyBufferData,
+                                               VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                               VKResourceType::BUFFER> {
  public:
-  /**
-   * Update the node data with the data inside create_info.
-   *
-   * Has been implemented as a template to ensure all node specific data
-   * (`VK*Data`/`VK*CreateInfo`) types can be included in the same header file as the logic. The
-   * actual node data (`VKRenderGraphNode` includes all header files.)
-   */
-  template<typename Node, typename Storage>
-  static void set_node_data(Node &node, Storage & /* storage */, const CreateInfo &create_info)
+  static void reset_data(Data &data)
   {
-    node.copy_buffer = create_info;
+    data.src_buffer = {};
+    data.dst_buffer = {};
+    data.regions.clear();
+  }
+
+  template<typename Storage>
+  static Data &alloc_node_data(Storage &storage, int64_t &r_storage_index)
+  {
+    Data &data = storage.copy_buffer.alloc(r_storage_index);
+    reset_data(data);
+    return data;
+  }
+
+  template<typename Storage> static Data &storage_data(Storage &storage, int64_t storage_index)
+  {
+    return storage.copy_buffer[storage_index];
   }
 
   /**
-   * Extract read/write resource dependencies from `create_info` and add them to `node_links`.
+   * Extract read/write resource dependencies from the node data and add them to `node_links`.
    */
   void build_links(VKResourceStateTracker &resources,
                    VKRenderGraphLinks &links,
-                   const CreateInfo &create_info) override
+                   const CreateInfo & /*create_info*/,
+                   Data &data) override
   {
-    ResourceWithStamp src_resource = resources.get_buffer(create_info.src_buffer);
-    ResourceWithStamp dst_resource = resources.get_buffer_and_increase_stamp(
-        create_info.dst_buffer);
+    /* No separate create-info type: CreateInfo is Data and finalize is always called with the
+     * same storage slot the caller filled, so links are read from `data`. */
+    BLI_assert(!data.regions.is_empty());
+    ResourceWithStamp src_resource = resources.get_buffer(data.src_buffer);
+    ResourceWithStamp dst_resource = resources.get_buffer_and_increase_stamp(data.dst_buffer);
     links.buffers.append({src_resource, VK_ACCESS_TRANSFER_READ_BIT});
     links.buffers.append({dst_resource, VK_ACCESS_TRANSFER_WRITE_BIT});
   }
@@ -61,8 +72,12 @@ class VKCopyBufferNode : public VKNodeInfo<VKNodeType::COPY_BUFFER,
                       Span<uint8_t> /*storage_push_constants*/,
                       VKBoundPipelines & /*r_bound_pipelines*/) override
   {
-    command_buffer.copy_buffer(
-        data.src_buffer.vk_handle, data.dst_buffer.vk_handle, 1, &data.region);
+    /* No empty-regions guard here: finalize_node (build_links above) asserts the region list is
+     * non-empty, so a node can never reach command building without regions. */
+    command_buffer.copy_buffer(data.src_buffer.vk_handle,
+                               data.dst_buffer.vk_handle,
+                               uint32_t(data.regions.size()),
+                               data.regions.data());
   }
 };
 }  // namespace blender::gpu::render_graph

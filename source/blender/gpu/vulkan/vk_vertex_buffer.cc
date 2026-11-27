@@ -8,7 +8,10 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BKE_global.hh"
+
 #include "gpu_capabilities_private.hh"
+#include "gpu_validation.hh"
 
 #include "render_graph/nodes/vk_copy_buffer_node.hh"
 #include "vk_data_conversion.hh"
@@ -103,17 +106,16 @@ void VKVertexBuffer::update_sub(uint start_offset, uint data_size_in_bytes, cons
   }
 }
 
-void VKVertexBuffer::copy_sub(VertBuf &source_buf,
-                              uint source_first_vertex,
-                              uint dest_first_vertex,
-                              uint vertex_len)
+void VKVertexBuffer::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)
 {
-  BLI_assert(format.stride == source_buf.format.stride);
-  BLI_assert_msg(size_t(source_first_vertex) + vertex_len <= source_buf.vertex_len,
-                 "Copy source range exceeds the source vertex buffer bounds");
-  BLI_assert_msg(size_t(dest_first_vertex) + vertex_len <= this->vertex_len,
-                 "Copy destination range exceeds the vertex buffer bounds");
   VKVertexBuffer &source_vertex_buffer = unwrap(source_buf);
+  for (const VertBufCopyRange &range : ranges) {
+    BLI_assert(format.stride == source_buf.format.stride);
+    BLI_assert_msg(size_t(range.source_first_vertex) + range.vertex_len <= source_buf.vertex_len,
+                   "Copy source range exceeds the source vertex buffer bounds");
+    BLI_assert_msg(size_t(range.dest_first_vertex) + range.vertex_len <= this->vertex_len,
+                   "Copy destination range exceeds the vertex buffer bounds");
+  }
   BLI_assert_msg(buffer_.is_allocated(), "GPU_vertbuf_use() not called on this buffer");
   BLI_assert_msg(source_vertex_buffer.buffer_.is_allocated(),
                  "GPU_vertbuf_use() not called on the source buffer");
@@ -121,20 +123,34 @@ void VKVertexBuffer::copy_sub(VertBuf &source_buf,
   if (!buffer_.is_allocated() || !source_vertex_buffer.buffer_.is_allocated()) {
     return;
   }
-  const VkDeviceSize copy_size = VkDeviceSize(vertex_len) * format.stride;
-  if (copy_size == 0) {
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_vertbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);
+  }
+
+  Vector<VkBufferCopy> regions;
+  regions.reserve(ranges.size());
+  for (const VertBufCopyRange &range : ranges) {
+    const VkDeviceSize copy_size = VkDeviceSize(range.vertex_len) * format.stride;
+    if (copy_size == 0) {
+      continue;
+    }
+    regions.append(VkBufferCopy{.srcOffset = VkDeviceSize(range.source_first_vertex) *
+                                             source_vertex_buffer.format.stride,
+                                .dstOffset = VkDeviceSize(range.dest_first_vertex) * format.stride,
+                                .size = copy_size});
+  }
+  if (regions.is_empty()) {
     return;
   }
 
   VKContext &context = *VKContext::get();
-  render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {};
-  copy_buffer.src_buffer = source_vertex_buffer.buffer_.resource();
-  copy_buffer.dst_buffer = buffer_.resource();
-  copy_buffer.region.srcOffset = VkDeviceSize(source_first_vertex) *
-                                 source_vertex_buffer.format.stride;
-  copy_buffer.region.dstOffset = VkDeviceSize(dest_first_vertex) * format.stride;
-  copy_buffer.region.size = copy_size;
-  context.render_graph().add_node(copy_buffer);
+  render_graph::VKRenderGraph &render_graph = context.render_graph();
+  render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+      render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+  node.data.src_buffer = source_vertex_buffer.buffer_.resource();
+  node.data.dst_buffer = buffer_.resource();
+  node.data.regions = std::move(regions);
+  node.finalize(render_graph, node.data);
 }
 
 void VKVertexBuffer::read(void *data) const

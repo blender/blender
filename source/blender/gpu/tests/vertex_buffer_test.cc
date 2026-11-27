@@ -16,6 +16,7 @@
 #include "BLI_math_vector_types.hh"
 
 #include "gpu_testing.hh"
+#include "gpu_validation.hh"
 
 namespace blender::gpu::tests {
 
@@ -191,5 +192,116 @@ static void test_vertex_buffer_copy_sub()
 }
 
 GPU_TEST(vertex_buffer_copy_sub);
+
+static void test_vertex_buffer_copy_sub_multi()
+{
+  GPUVertFormat format = {0};
+  GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32);
+  GPU_vertformat_attr_add(&format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32);
+
+  struct Vert {
+    float2 pos;
+    float4 color;
+  };
+
+  /* Create source vertex buffer with known data. */
+  const int src_len = 5;
+  VertBuf *src_vbo = GPU_vertbuf_create_with_format(format);
+  GPU_vertbuf_data_alloc(*src_vbo, src_len);
+
+  Vert src_data[src_len] = {
+      {float2(-1.0, -1.0), float4(0.0, 0.0, 0.0, 1.0)},
+      {float2(1.0, -1.0), float4(1.0, 0.0, 0.0, 1.0)},
+      {float2(1.0, 1.0), float4(1.0, 1.0, 0.0, 1.0)},
+      {float2(-1.0, 1.0), float4(0.0, 1.0, 0.0, 1.0)},
+      {float2(-1.0, 0.0), float4(0.0, 0.0, 1.0, 1.0)},
+  };
+  for (const int i : IndexRange(src_len)) {
+    GPU_vertbuf_vert_set(src_vbo, i, &src_data[i]);
+  }
+  GPU_vertbuf_use(src_vbo);
+
+  /* Create destination vertex buffer, pre-filled with sentinel data. */
+  const int dst_len = 6;
+  VertBuf *dst_vbo = GPU_vertbuf_create_with_format(format);
+  GPU_vertbuf_data_alloc(*dst_vbo, dst_len);
+
+  Vert dest_data[dst_len];
+  for (const int i : IndexRange(dst_len)) {
+    dest_data[i] = Vert{float2(float(i) - 3.0, -2.0), float4(0.0, 0.0, 0.0, 0.0)};
+    GPU_vertbuf_vert_set(dst_vbo, i, &dest_data[i]);
+  }
+  GPU_vertbuf_use(dst_vbo);
+
+  /* Copy source vertices [1, 3) to [0, 2) and [3, 5) to [4, 6) of the destination buffer in one
+   * call. Vertices [2, 4) of the destination must keep their sentinel data. */
+  const gpu::VertBufCopyRange ranges[2] = {{1, 0, 2}, {3, 4, 2}};
+  dst_vbo->copy_sub(*src_vbo, Span(ranges, 2));
+
+  /* Read back and validate content. */
+  Vert read_data[dst_len];
+  GPU_vertbuf_read(dst_vbo, read_data);
+  for (const int i : IndexRange(2)) {
+    EXPECT_EQ(read_data[i].pos, src_data[i + 1].pos);
+    EXPECT_EQ(read_data[i].color, src_data[i + 1].color);
+  }
+  for (const int i : IndexRange::from_begin_end(2, 4)) {
+    EXPECT_EQ(read_data[i].pos, dest_data[i].pos);
+    EXPECT_EQ(read_data[i].color, dest_data[i].color);
+  }
+  for (const int i : IndexRange::from_begin_end(4, 6)) {
+    EXPECT_EQ(read_data[i].pos, src_data[i - 1].pos);
+    EXPECT_EQ(read_data[i].color, src_data[i - 1].color);
+  }
+
+  GPU_vertbuf_discard(dst_vbo);
+  GPU_vertbuf_discard(src_vbo);
+}
+
+GPU_TEST(vertex_buffer_copy_sub_multi);
+
+static void test_vertex_buffer_copy_range_validation()
+{
+  GPUVertFormat format = {0};
+  GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32);
+
+  VertBuf *vbo_a = GPU_vertbuf_create_with_format(format);
+  VertBuf *vbo_b = GPU_vertbuf_create_with_format(format);
+
+  /* Disjoint destination ranges always define the copy. */
+  gpu::VertBufCopyRange disjoint[2] = {{0, 0, 2}, {2, 4, 2}};
+  EXPECT_TRUE(gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_b, Span(disjoint, 2)));
+
+  /* Overlapping source ranges are harmless between two buffers: reading the same bytes twice
+   * is well defined ... */
+  gpu::VertBufCopyRange source_overlap[2] = {{0, 0, 2}, {1, 2, 2}};
+  EXPECT_TRUE(
+      gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_b, Span(source_overlap, 2)));
+  /* ... but within a single buffer the source regions are read while the destination is
+   * written, so they matter there. */
+  EXPECT_FALSE(
+      gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_a, Span(source_overlap, 2)));
+
+  /* Overlapping destination ranges race on every buffer pair. */
+  gpu::VertBufCopyRange dest_overlap[2] = {{0, 0, 2}, {4, 1, 2}};
+  EXPECT_FALSE(
+      gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_b, Span(dest_overlap, 2)));
+
+  /* A single self-copy range writing bytes it reads is undefined as well. */
+  gpu::VertBufCopyRange self_overlap[1] = {{0, 1, 4}};
+  EXPECT_FALSE(
+      gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_a, Span(self_overlap, 1)));
+
+  /* A self-copy that shifts data while keeping the source and destination unions apart is
+   * defined. */
+  gpu::VertBufCopyRange disjoint_inplace[2] = {{0, 4, 2}, {2, 8, 2}};
+  EXPECT_TRUE(
+      gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_a, Span(disjoint_inplace, 2)));
+
+  GPU_vertbuf_discard(vbo_b);
+  GPU_vertbuf_discard(vbo_a);
+}
+
+GPU_TEST(vertex_buffer_copy_range_validation);
 
 }  // namespace blender::gpu::tests

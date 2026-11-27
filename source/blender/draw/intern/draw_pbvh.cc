@@ -596,7 +596,10 @@ static void update_vbo_subrange(gpu::VertBuf &dst,
   if (dst_range.is_empty()) {
     return;
   }
-  dst.copy_sub(scratch, uint(src_vertex), uint(dst_range.start()), uint(dst_range.size()));
+  dst.copy_sub(scratch,
+               uint(src_vertex),
+               uint(dst_range.start()),
+               uint(dst_range.size()));
 }
 
 /**

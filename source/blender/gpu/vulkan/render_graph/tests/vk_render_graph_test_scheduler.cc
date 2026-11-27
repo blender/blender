@@ -43,10 +43,11 @@ TEST_P(VKRenderGraphTestScheduler, begin_rendering_copy_buffer_end_rendering)
   }
 
   {
-    VKCopyBufferNode::CreateInfo copy_buffer = {};
-    copy_buffer.src_buffer = buffer_src;
-    copy_buffer.dst_buffer = buffer_dst;
-    render_graph->add_node(copy_buffer);
+    VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+    node.data.src_buffer = buffer_src;
+    node.data.dst_buffer = buffer_dst;
+    node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 0});
+    node.finalize(*render_graph, node.data);
   }
 
   {
@@ -158,10 +159,11 @@ TEST_P(VKRenderGraphTestScheduler, begin_clear_attachments_copy_buffer_end)
   }
 
   {
-    VKCopyBufferNode::CreateInfo copy_buffer = {};
-    copy_buffer.src_buffer = buffer_src;
-    copy_buffer.dst_buffer = buffer_dst;
-    render_graph->add_node(copy_buffer);
+    VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+    node.data.src_buffer = buffer_src;
+    node.data.dst_buffer = buffer_dst;
+    node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 0});
+    node.finalize(*render_graph, node.data);
   }
 
   {
@@ -263,10 +265,11 @@ TEST_P(VKRenderGraphTestScheduler, begin_copy_buffer_clear_attachments_end)
   }
 
   {
-    VKCopyBufferNode::CreateInfo copy_buffer = {};
-    copy_buffer.src_buffer = buffer_src;
-    copy_buffer.dst_buffer = buffer_dst;
-    render_graph->add_node(copy_buffer);
+    VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+    node.data.src_buffer = buffer_src;
+    node.data.dst_buffer = buffer_dst;
+    node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 0});
+    node.finalize(*render_graph, node.data);
   }
 
   {
@@ -400,10 +403,11 @@ TEST_P(VKRenderGraphTestScheduler, begin_clear_attachments_copy_buffer_clear_att
   }
 
   {
-    VKCopyBufferNode::CreateInfo copy_buffer = {};
-    copy_buffer.src_buffer = buffer_src;
-    copy_buffer.dst_buffer = buffer_dst;
-    render_graph->add_node(copy_buffer);
+    VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+    node.data.src_buffer = buffer_src;
+    node.data.dst_buffer = buffer_dst;
+    node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 0});
+    node.finalize(*render_graph, node.data);
   }
 
   {
@@ -1577,10 +1581,11 @@ TEST_P(VKRenderGraphTestScheduler, begin_draw_storage_dispatch_begin_draw_end_su
 
   /* Non-rendering node splits the group, triggering after-group-loop suspend. */
   {
-    VKCopyBufferNode::CreateInfo copy_buffer = {};
-    copy_buffer.src_buffer = buffer_src;
-    copy_buffer.dst_buffer = buffer_dst;
-    render_graph->add_node(copy_buffer);
+    VKNodeData<VKCopyBufferNode> node = render_graph->alloc_node<VKCopyBufferNode>();
+    node.data.src_buffer = buffer_src;
+    node.data.dst_buffer = buffer_dst;
+    node.data.regions.append(VkBufferCopy{.srcOffset = 0, .dstOffset = 0, .size = 0});
+    node.finalize(*render_graph, node.data);
   }
 
   /* Second scope: BEGIN_RENDERING + DRAW + END_RENDERING in one group. */
