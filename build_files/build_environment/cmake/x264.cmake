@@ -2,10 +2,6 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-if(WIN32)
-  set(X264_EXTRA_ARGS --enable-win32thread)
-endif()
-
 if(UNIX AND NOT BLENDER_PLATFORM_ARM)
   set(X264_CONFIGURE_ENV ${CONFIGURE_ENV} &&
     export AS=${LIBDIR}/nasm/bin/nasm
@@ -38,7 +34,6 @@ ExternalProject_Add(external_x264
       --enable-static
       --enable-pic
       --disable-lavf
-      ${X264_EXTRA_ARGS}
 
   BUILD_COMMAND ${X264_CONFIGURE_ENV} &&
     cd ${BUILD_DIR}/x264/src/external_x264/ &&

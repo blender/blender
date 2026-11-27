@@ -590,9 +590,9 @@ CSIRO, Gregory Maxwell, Mark Borgerding,
 Erik de Castro Lopo, Mozilla, Amazon
 ]=])
 
-set(X264_VERSION 35fe20d1ba49918ec739a5b068c208ca82f977f7)
+set(X264_VERSION b35605ace3ddf7c1a5d67a2eb553f034aef41d55)
 set(X264_URI https://code.videolan.org/videolan/x264/-/archive/${X264_VERSION}/x264-${X264_VERSION}.tar.gz)
-set(X264_HASH bb4f7da03936b5a030ed5827133b58eb3f701d7e5dce32cca4ba6df93797d42e)
+set(X264_HASH cd71a7515b0e9a012e1ac9b1f8415bebcaf6fc97d4db32286642ac4c0fbe24f9)
 set(X264_HASH_TYPE SHA256)
 set(X264_FILE x264-${X264_VERSION}.tar.gz)
 set(X264_HOMEPAGE https://www.videolan.org/developers/x264.html)

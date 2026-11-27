@@ -1,8 +1,7 @@
 diff --git a/configure b/configure
-index 6f95e2314..e677e36f4 100644
 --- a/configure
 +++ b/configure
-@@ -606,9 +606,9 @@ if [[ $host_os = mingw* || $host_os = msys* || $host_os = cygwin* ]]; then
+@@ -621,9 +621,9 @@ if [[ $host_os = mingw* || $host_os = msys* || $host_os = cygwin* ]]; then
          if cc_check '' -Qdiag-error:10006,10157 ; then
              CHECK_CFLAGS="$CHECK_CFLAGS -Qdiag-error:10006,10157"
          fi
