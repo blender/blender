@@ -105,6 +105,9 @@ static int rna_Drawing_user_count_get(PointerRNA *ptr)
 static int rna_GreasePencilDrawing_curve_offset_data_length(PointerRNA *ptr)
 {
   const GreasePencilDrawing *drawing = static_cast<GreasePencilDrawing *>(ptr->data);
+  if (drawing->geometry.curve_num == 0){
+    return 0;
+  }
   return drawing->geometry.curve_num + 1;
 }
 
@@ -126,7 +129,7 @@ static bool rna_GreasePencilDrawing_curve_offset_data_lookup_int(PointerRNA *ptr
                                                                  PointerRNA *r_ptr)
 {
   GreasePencilDrawing *drawing = static_cast<GreasePencilDrawing *>(ptr->data);
-  if (index < 0 || index >= drawing->geometry.curve_num + 1) {
+  if (drawing->geometry.curve_num == 0 || index < 0 || index >= drawing->geometry.curve_num + 1) {
     return false;
   }
   rna_pointer_create_with_ancestors(
