@@ -1642,10 +1642,31 @@ static void outliner_show_active(SpaceOutliner *space_outliner,
   }
 }
 
-void outliner_scroll_to_active(SpaceOutliner *space_outliner, ARegion *region, short idcode)
+void outliner_scroll_to_element(SpaceOutliner *space_outliner, ARegion *region, TreeElement *te)
 {
   outliner_set_coordinates(region, space_outliner);
   const View2D *v2d = &region->v2d;
+  if ((space_outliner->flag & SO_EXPAND_ON_FOCUS) == 0) {
+    TreeElement *iter = te->parent;
+    while (iter) {
+      if (!TSELEM_OPEN(iter->store_elem, space_outliner)) {
+        te = iter;
+      }
+      iter = iter->parent;
+    }
+  }
+
+  if (!(te->ys && BLI_rctf_isect_y(&v2d->cur, te->ys))) {
+    outliner_show_active(space_outliner, region, te, TREESTORE(te)->id);
+    const int size_y = BLI_rcti_size_y(&v2d->mask) + 1;
+    const int ytop = (te->ys + (size_y / 2));
+    const int delta_y = ytop - v2d->cur.ymax;
+    outliner_scroll_view(space_outliner, region, delta_y);
+  }
+}
+
+void outliner_scroll_to_active(SpaceOutliner *space_outliner, ARegion *region, short idcode)
+{
   TreeElement *active_te = nullptr;
 
   tree_iterator::all(space_outliner->runtime->tree, [&](TreeElement *te) {
@@ -1665,27 +1686,8 @@ void outliner_scroll_to_active(SpaceOutliner *space_outliner, ARegion *region, s
     }
   });
 
-  if (!active_te) {
-    return;
-  }
-
-  TreeElement *scroll_to_te = active_te;
-  if ((space_outliner->flag & SO_EXPAND_ON_FOCUS) == 0) {
-    TreeElement *iter = active_te->parent;
-    while (iter) {
-      if (!TSELEM_OPEN(iter->store_elem, space_outliner)) {
-        scroll_to_te = iter;
-      }
-      iter = iter->parent;
-    }
-  }
-
-  if (!(scroll_to_te->ys && BLI_rctf_isect_y(&v2d->cur, scroll_to_te->ys))) {
-    outliner_show_active(space_outliner, region, scroll_to_te, TREESTORE(scroll_to_te)->id);
-    const int size_y = BLI_rcti_size_y(&v2d->mask) + 1;
-    const int ytop = (scroll_to_te->ys + (size_y / 2));
-    const int delta_y = ytop - v2d->cur.ymax;
-    outliner_scroll_view(space_outliner, region, delta_y);
+  if (active_te) {
+    outliner_scroll_to_element(space_outliner, region, active_te);
   }
 }
 

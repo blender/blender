@@ -240,9 +240,22 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
                                                                  TSE_ACTIVE))
     {
       collection = outliner_collection_from_tree_element(active_te);
-      if (active_te->idcode == ID_OB) {
-        collection = BKE_collection_object_find(
-            bmain, scene, nullptr, reinterpret_cast<Object *>(active_te->store_elem->id));
+      if (!collection && active_te->idcode == ID_OB) {
+        /* Try to place the new collection in the same collection as the active object. */
+        for (const TreeElement *parent = active_te->parent; parent; parent = parent->parent) {
+          /* Walk the parents until we find a collection, allowing to find the selected tree
+           * element collection even if the actual object is linked into multiple collections. */
+          collection = outliner_collection_from_tree_element(parent);
+          if (collection) {
+            break;
+          }
+        }
+        if (!collection) {
+          /* Default back to looking up the collection from the object, used in rare case, such as
+           * when collection visibility is hidden in the outliner. */
+          collection = BKE_collection_object_find(
+              bmain, scene, nullptr, reinterpret_cast<Object *>(active_te->store_elem->id));
+        }
       }
     }
     if (!collection && view_layer->active_collection) {
@@ -261,26 +274,41 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
 
   Collection *new_collection = BKE_collection_add(bmain, collection, nullptr);
   new_collection->color_tag = collection->color_tag;
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  if (LayerCollection *layer_collection = BKE_layer_collection_first_from_scene_collection(
-          view_layer, new_collection))
-  {
-    BKE_layer_collection_activate(view_layer, layer_collection);
-    ED_outliner_select_sync_from_collection_tag(C);
-    ED_outliner_select_sync_flag_outliners(C);
-  }
 
+  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  /* Tag region for redraw to ensure tree rebuilding isn't skipped in #outliner_build_tree(). */
+  ED_region_tag_redraw(region);
   outliner_build_tree(bmain, workspace, scene, view_layer, space_outliner, region);
-  bool is_textbut_set = false;
+
+  TreeElement *new_collection_te = nullptr;
   tree_iterator::all(space_outliner->runtime->tree, [&](TreeElement *te) {
-    TreeStoreElem *tselem = TREESTORE(te);
-    if (Collection *collection = outliner_collection_from_tree_element(te)) {
-      if ((new_collection == collection) && !is_textbut_set) {
-        tselem->flag |= TSE_TEXTBUT;
-        is_textbut_set = true;
-      }
+    if (!new_collection_te && outliner_collection_from_tree_element(te) == new_collection) {
+      new_collection_te = te;
     }
   });
+
+  if (new_collection_te) {
+    if (RNA_boolean_get(op->ptr, "rename")) {
+      TREESTORE(new_collection_te)->flag |= TSE_TEXTBUT;
+    }
+
+    /* Deselect other collections, allowing to select and highlight the new collection
+     * while preserving the selection state of other outliner elements. */
+    tree_iterator::all(space_outliner->runtime->tree, [](TreeElement *te) {
+      if (outliner_is_collection_tree_element(te)) {
+        TREESTORE(te)->flag &= ~TSE_SELECTED;
+      }
+    });
+    /* Only *select* the new collection, do not make it active. This allows keeping the
+     * current active collection as the parent for subsequent nested collection creation. */
+    outliner_item_select(C, space_outliner, new_collection_te, OL_ITEM_SELECT | OL_ITEM_EXTEND);
+
+    /* Manually scroll to the newly created collection. Not using the more common
+     * ED_outliner_select_sync_* tagging logic, which relies on the element being active. */
+    if (space_outliner->flag & SO_SCROLL_TO_ACTIVE) {
+      outliner_scroll_to_element(space_outliner, region, new_collection_te);
+    }
+  }
 
   DEG_id_tag_update(&collection->id, ID_RECALC_SYNC_TO_EVAL);
   DEG_relations_tag_update(bmain);
@@ -290,23 +318,42 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+static std::string collection_new_get_description(bContext * /*C*/,
+                                                  wmOperatorType * /*ot */,
+                                                  PointerRNA *properties)
+{
+  const bool nested = RNA_boolean_get(properties, "nested");
+  if (!nested) {
+    return TIP_("Add a new collection as a child of the scene collection");
+  }
+
+  /* Use default description. */
+  return "";
+}
+
 void OUTLINER_OT_collection_new(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "New Collection";
   ot->idname = "OUTLINER_OT_collection_new";
-  ot->description = "Add a new collection";
+  ot->description = "Add a new collection as a child of the active collection";
 
   /* API callbacks. */
   ot->exec = collection_new_exec;
   ot->poll = collection_new_poll;
+  ot->get_description = collection_new_get_description;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "nested", false, "Nested", "Add as child of selected collection");
+  PropertyRNA *prop;
+
+  prop = RNA_def_boolean(
+      ot->srna, "nested", true, "Nested", "Add as child of the active collection");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+
+  prop = RNA_def_boolean(ot->srna, "rename", true, "Rename", "Rename collection on creation");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
