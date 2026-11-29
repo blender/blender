@@ -518,7 +518,7 @@ pxr::UsdStageRefPtr export_to_stage(const USDExportParams &params,
   /* If we want to set the subdiv scheme, then we need to the export the mesh
    * without the subdiv modifier applied. */
   if (ELEM(params.export_subdiv, SubdivExportMode::Match, SubdivExportMode::Ignore)) {
-    mod_disabler.disable_modifiers();
+    mod_disabler.disable_modifiers(true);
     BKE_scene_graph_update_tagged(depsgraph, bmain);
   }
 

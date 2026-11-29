@@ -8,8 +8,6 @@
 
 #pragma once
 
-#include "DNA_modifier_types.h"
-
 #include "BLI_vector.hh"
 
 namespace blender {
@@ -28,7 +26,6 @@ namespace io {
  *
  * The destructor restores all disabled modifiers.
  *
- * Currently, this class is used to disable Catmull-Clark subdivision modifiers.
  * It is done in a separate step before the exporter starts iterating over all
  * the frames, so that it only has to happen once per export.
  */
@@ -46,15 +43,9 @@ class SubdivModifierDisabler final {
 
   /**
    * Disable subdiv modifiers on all mesh objects.
+   * \param include_simple: Also disable Simple subdiv modifiers.
    */
-  void disable_modifiers();
-
-  /**
-   * Return the Catmull-Clark subdiv modifier on the mesh, if it's the last modifier
-   * in the list or if it's the last modifier preceding any particle system modifiers.
-   * This function ignores Simple subdiv modifiers.
-   */
-  static ModifierData *get_subdiv_modifier(Scene *scene, const Object *ob, ModifierMode mode);
+  void disable_modifiers(bool include_simple = false);
 
   /* Disallow copying. */
   SubdivModifierDisabler(const SubdivModifierDisabler &) = delete;

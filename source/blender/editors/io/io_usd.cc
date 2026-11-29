@@ -130,8 +130,7 @@ const EnumPropertyItem rna_enum_usd_export_subdiv_mode_items[] = {
      "BEST_MATCH",
      0,
      "Best Match",
-     "Scheme = Catmull-Clark, when possible. "
-     "Reverts to exporting the subdivided mesh for the Simple subdivision type"},
+     "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
