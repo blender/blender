@@ -4,10 +4,7 @@
 
 import bpy
 from bpy.types import Operator
-from bpy_extras.node_utils import connect_sockets
 from bpy.app.translations import pgettext_rpt as rpt_
-
-from itertools import chain
 
 from ..utils.nodes import (
     NWBase,
@@ -15,6 +12,7 @@ from ..utils.nodes import (
     nw_check_active,
     nw_check_node_type,
     nw_check_selected,
+    transfer_links,
 )
 
 
@@ -88,19 +86,14 @@ class NODE_OT_copy_settings(Operator, NWBase):
             node_tree = node.id_data
             props_to_copy = 'bl_idname name location height width'.split(' ')
 
-            # Input and outputs
-            reconnections = []
-            mappings = chain.from_iterable([node.inputs, node.outputs])
-            for i in (i for i in mappings if i.is_linked):
-                for L in i.links:
-                    reconnections.append([L.from_socket.path_from_id(), L.to_socket.path_from_id()])
-
             # Properties
             props = {j: getattr(node, j) for j in props_to_copy}
             props_to_copy.pop(0)
 
             for prop in props_to_copy:
                 setattr(new_node, prop, props[prop])
+
+            transfer_links(node_tree, node, new_node)
 
             # Get the node tree to remove the old node
             nodes = node_tree.nodes
@@ -110,9 +103,6 @@ class NODE_OT_copy_settings(Operator, NWBase):
             if parent:
                 new_node.parent = parent
                 new_node.location = node_loc
-
-            for str_from, str_to in reconnections:
-                connect_sockets(eval(str_from), eval(str_to))
 
             success_names.append(new_node.name)
 
