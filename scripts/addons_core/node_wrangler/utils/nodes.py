@@ -333,7 +333,7 @@ def transfer_links(tree, old_node, new_node):
             is_muted = link.is_muted
 
             try:
-                new_socket = new_node.inputs[inp.identifier]
+                new_socket = new_node.inputs[inp.name]
             except KeyError:
                 continue
 
@@ -346,7 +346,7 @@ def transfer_links(tree, old_node, new_node):
             is_muted = link.is_muted
 
             try:
-                new_socket = new_node.outputs[outp.identifier]
+                new_socket = new_node.outputs[outp.name]
             except KeyError:
                 continue
 
