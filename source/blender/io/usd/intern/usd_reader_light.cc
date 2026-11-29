@@ -5,6 +5,7 @@
 #include "usd_reader_light.hh"
 #include "usd_colorspace_utils.hh"
 
+#include "BLI_math_base.hh"
 #include "BLI_math_rotation_c.hh"
 
 #include "BKE_light.h"
@@ -46,11 +47,19 @@ static UsdShapingData get_shaping_data(const pxr::UsdPrim &prim, const pxr::UsdT
 
   if (pxr::UsdAttribute cone_softness_attr = shaping_api.GetShapingConeSoftnessAttr()) {
     float cone_softness = 0.0f;
-    if (cone_softness_attr.IsAuthored() && cone_softness_attr.Get(&cone_softness, time)) {
+    /* Unlike the cone angle, allow USD to use its fallback softness value when not authored
+     * because the Blender and USD defaults differ. */
+    if (cone_softness_attr.Get(&cone_softness, time)) {
       shaping_data.cone_softness = cone_softness;
     }
   }
   return shaping_data;
+}
+
+/* Convert from USD to Blender's value and range (taken from RNA). */
+static float convert_cone_angle(const float cone_angle, const float min, const float max)
+{
+  return math::clamp(DEG2RADF(cone_angle) * 2.0f, DEG2RADF(min), DEG2RADF(max));
 }
 
 void USDLightReader::create_object(Main *bmain)
@@ -92,7 +101,7 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
     }
 
     if (shaping_data.cone_angle.has_value()) {
-      blight->area_spread = DEG2RADF(*shaping_data.cone_angle) * 2.0f;
+      blight->area_spread = convert_cone_angle(*shaping_data.cone_angle, 0.0f, 180.0f);
     }
   }
   else if (prim_.IsA<pxr::UsdLuxRectLight>()) {
@@ -118,7 +127,7 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
     }
 
     if (shaping_data.cone_angle.has_value()) {
-      blight->area_spread = DEG2RADF(*shaping_data.cone_angle) * 2.0f;
+      blight->area_spread = convert_cone_angle(*shaping_data.cone_angle, 0.0f, 180.0f);
     }
   }
   else if (prim_.IsA<pxr::UsdLuxSphereLight>()) {
@@ -142,7 +151,7 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
 
     if (shaping_data.cone_angle.has_value()) {
       blight->type = LA_SPOT;
-      blight->spotsize = DEG2RADF(*shaping_data.cone_angle) * 2.0f;
+      blight->spotsize = convert_cone_angle(*shaping_data.cone_angle, 1.0f, 180.0f);
 
       if (shaping_data.cone_softness.has_value()) {
         blight->spotblend = *shaping_data.cone_softness;
