@@ -737,7 +737,7 @@ static void rna_FCurve_range(FCurve *fcu, float range[2])
 
 static bool has_shown_is_valid_warning = false;
 
-static bool rna_FCurve_is_valid_get(PointerRNA * /* ptr */)
+static void rna_FCurve_is_valid_warn()
 {
   if (!has_shown_is_valid_warning) {
     /* This function comes from a time where the FCurve stored a flag that determined if it's path
@@ -747,7 +747,18 @@ static bool rna_FCurve_is_valid_get(PointerRNA * /* ptr */)
     printf("WARNING: `is_valid` is deprecated and will always return true\n");
     has_shown_is_valid_warning = true;
   }
+}
+
+static bool rna_FCurve_is_valid_get(PointerRNA * /* ptr */)
+{
+  rna_FCurve_is_valid_warn();
   return true;
+}
+
+/* No-op, so scripts setting it to re-enable an F-Curve keep working. */
+static void rna_FCurve_is_valid_set(PointerRNA * /* ptr */, bool /* value */)
+{
+  rna_FCurve_is_valid_warn();
 }
 
 static bool rna_FCurve_is_empty_get(PointerRNA *ptr)
@@ -2730,13 +2741,9 @@ static void rna_def_fcurve(BlenderRNA *brna)
 
   /* State Info (for Debugging) */
   prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_FCurve_is_valid_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_boolean_funcs(prop, "rna_FCurve_is_valid_get", "rna_FCurve_is_valid_set");
   RNA_def_property_ui_text(
-      prop,
-      "Valid",
-      "False when F-Curve could not be evaluated in past, so should be skipped "
-      "when evaluating");
+      prop, "Valid", "Deprecated, always true (resolve the data path to check if it is valid)");
 
   prop = RNA_def_property(srna, "is_empty", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_funcs(prop, "rna_FCurve_is_empty_get", nullptr);

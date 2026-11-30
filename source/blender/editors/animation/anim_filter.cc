@@ -60,6 +60,7 @@
 #include "DNA_world_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_prototypes.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -1199,9 +1200,12 @@ static bool ale_name_matches_dopesheet_filter(const bDopeSheet &ads, bAnimListEl
 /**
  * Check if F-Curve has errors and/or is disabled
  *
+ * \param path_root_ptr: Pointer to resolve the F-Curve path on. Can be a nullptr in which case the
+ * path resolve check will be skipped.
+ *
  * \return true if F-Curve has errors/is disabled
  */
-static bool fcurve_has_errors(bAnimContext *ac, ID *animated_id, const FCurve *fcu)
+static bool fcurve_has_errors(bAnimContext *ac, const PointerRNA *path_root_ptr, const FCurve *fcu)
 {
   /* driver? */
   if (fcu->driver) {
@@ -1233,12 +1237,12 @@ static bool fcurve_has_errors(bAnimContext *ac, ID *animated_id, const FCurve *f
     }
   }
 
-  PointerRNA id_ptr = RNA_id_pointer_create(animated_id);
-
-  PointerRNA ptr;
-  PropertyRNA *prop;
-  if (!RNA_path_resolve_property(&id_ptr, fcu->rna_path_parsed(), &ptr, &prop)) {
-    return true;
+  if (path_root_ptr) {
+    PointerRNA ptr;
+    PropertyRNA *prop;
+    if (!RNA_path_resolve_property(path_root_ptr, fcu->rna_path_parsed(), &ptr, &prop)) {
+      return true;
+    }
   }
 
   /* no errors found */
@@ -1303,8 +1307,14 @@ static FCurve *animfilter_fcurve_next(bAnimContext *ac,
 
             /* error-based filtering... */
             if ((ac->ads) && (ac->filters.flag & ADS_FILTER_ONLY_ERRORS)) {
+              /* NLA control curve paths are relative to the strip. */
+              const PointerRNA path_owner = (channel_type == ANIMTYPE_NLACURVE) ?
+                                                RNA_pointer_create_discrete(
+                                                    animated_id, RNA_NlaStrip, owner) :
+                                                RNA_id_pointer_create(animated_id);
+
               /* skip if no errors... */
-              if (!fcurve_has_errors(ac, animated_id, fcu)) {
+              if (!fcurve_has_errors(ac, &path_owner, fcu)) {
                 continue;
               }
             }
@@ -1416,6 +1426,8 @@ static size_t animfilter_fcurves_span(bAnimContext *ac,
   size_t num_items = 0;
   BLI_assert(animated_id);
 
+  const PointerRNA animated_id_ptr = RNA_id_pointer_create(animated_id);
+
   const bool active_matters = filter_mode & ANIMFILTER_ACTIVE;
   const bool selection_matters = fcurve_span_selection_matters(filter_mode);
   const bool must_be_selected = fcurve_span_must_be_selected(filter_mode);
@@ -1442,7 +1454,7 @@ static size_t animfilter_fcurves_span(bAnimContext *ac,
     if (visibility_matters && !(fcu->flag & FCURVE_VISIBLE)) {
       continue;
     }
-    if (show_only_errors && !fcurve_has_errors(ac, animated_id, fcu)) {
+    if (show_only_errors && !fcurve_has_errors(ac, &animated_id_ptr, fcu)) {
       continue;
     }
     if (skip_fcurve_selected_data(ac, fcu, animated_id, filter_mode)) {
