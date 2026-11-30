@@ -285,8 +285,13 @@ class Empties : Overlay {
     const bool use_alpha_blend = (ob_ref.object->empty_image_flag &
                                   OB_EMPTY_IMAGE_USE_ALPHA_BLEND) != 0;
     const bool use_alpha_premult = ima && (ima->alpha_mode == IMA_ALPHA_PREMUL);
+    const bool hide_surface_pick = ob_ref.object->visibility_flag & OB_HIDE_SURFACE_PICK;
 
     if (!show_frame) {
+      return;
+    }
+
+    if (hide_surface_pick && (state.is_depth_only_drawing || res.is_selection())) {
       return;
     }
 
