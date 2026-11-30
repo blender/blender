@@ -51,8 +51,7 @@ class AbcMeshReader final : public AbcObjectReader {
                           const Alembic::AbcGeom::ISampleSelector &sample_sel);
 
   void assign_facesets_to_material_indices(const Alembic::Abc::ISampleSelector &sample_sel,
-                                           MutableSpan<int> material_indices,
-                                           std::map<std::string, int> &r_mat_map);
+                                           MutableSpan<int> material_indices);
 };
 
 class AbcSubDReader final : public AbcObjectReader {
