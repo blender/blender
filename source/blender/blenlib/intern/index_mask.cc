@@ -829,10 +829,9 @@ template<typename T> void IndexMask::to_indices(MutableSpan<T> r_indices) const
       exec_mode::grain_size(4096));
 }
 
-void IndexMask::set_bits(MutableBitSpan r_bits, const int64_t offset) const
+static void set_bits_serial(const IndexMask &mask, MutableBitSpan r_bits, const int64_t offset)
 {
-  BLI_assert(r_bits.size() >= this->min_array_size() + offset);
-  this->foreach_segment_optimized([&](const auto segment) {
+  mask.foreach_segment_optimized([&](const auto segment) {
     if constexpr (std::is_same_v<std::decay_t<decltype(segment)>, IndexRange>) {
       const IndexRange range = segment;
       const IndexRange shifted_range = range.shift(offset);
@@ -859,11 +858,48 @@ void IndexMask::set_bits(MutableBitSpan r_bits, const int64_t offset) const
   });
 }
 
+static void set_bits_aligned(const IndexMask &mask,
+                             MutableBitSpan r_bits,
+                             const int64_t offset,
+                             const bool reset_first)
+{
+  BLI_assert(r_bits.size() >= mask.min_array_size() + offset);
+  constexpr int64_t grain_size = 16384;
+  if (r_bits.size() < grain_size) {
+    if (reset_first) {
+      r_bits.reset_all();
+    }
+    set_bits_serial(mask, r_bits, offset);
+    return;
+  }
+  const int64_t total_offset = r_bits.bit_range().start() + offset;
+  threading::parallel_for_aligned(
+      r_bits.bit_range(), grain_size, bits::BitsPerInt, [&](const IndexRange bit_range) {
+        MutableBitSpan dst_bits(r_bits.data(), bit_range);
+        if (reset_first) {
+          dst_bits.reset_all();
+        }
+        const int64_t src_start = std::max<int64_t>(0, bit_range.start() - total_offset);
+        const int64_t src_end = bit_range.one_after_last() - total_offset;
+        if (src_end <= src_start) {
+          return;
+        }
+        const IndexMask sub_mask = mask.slice_content(
+            IndexRange::from_begin_end(src_start, src_end));
+        set_bits_serial(sub_mask, dst_bits, total_offset - bit_range.start());
+      });
+}
+
+void IndexMask::set_bits(MutableBitSpan r_bits, const int64_t offset) const
+{
+  if (!this->is_empty()) {
+    set_bits_aligned(*this, r_bits, offset, false);
+  }
+}
+
 void IndexMask::to_bits(MutableBitSpan r_bits, const int64_t offset) const
 {
-  BLI_assert(r_bits.size() >= this->min_array_size() + offset);
-  r_bits.reset_all();
-  this->set_bits(r_bits, offset);
+  set_bits_aligned(*this, r_bits, offset, true);
 }
 
 void IndexMask::to_bools(MutableSpan<bool> r_bools) const

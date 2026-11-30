@@ -539,6 +539,55 @@ TEST(index_mask, ToBitsUnaligned)
   }
 }
 
+TEST(index_mask, ToBitsParallel)
+{
+  IndexMaskMemory memory;
+  /* Larger than `grain_size` (16384) in `set_bits_aligned` so multiple parallel chunks run. */
+  const int64_t size = 40'000;
+  BitVector<> expected(size, false);
+  for (const int64_t i : IndexRange(size)) {
+    if ((i % 7 == 0) || (i >= 15'000 && i < 20'000)) {
+      expected[i].set();
+    }
+  }
+  const IndexMask mask = IndexMask::from_bits(expected, memory);
+
+  /* Zero offset. */
+  {
+    BitVector<> bits(size, true);
+    mask.to_bits(bits);
+    EXPECT_TRUE(bits::spans_equal(bits, expected));
+  }
+  /* Positive offset larger than grain size so an entire chunk falls before the mask. */
+  {
+    const int64_t offset = 17'003;
+    BitVector<> bits(size + offset, true);
+    mask.to_bits(bits, offset);
+    EXPECT_FALSE(bits::any_bit_set(BitSpan(bits).take_front(offset)));
+    EXPECT_TRUE(bits::spans_equal(BitSpan(bits).drop_front(offset), expected));
+  }
+  /* Negative offset on shifted mask. */
+  {
+    const int64_t min_idx = 5'000;
+    const IndexMask shifted = mask.slice_content(IndexRange::from_begin_end(min_idx, size));
+    BitVector<> bits(size - min_idx, true);
+    shifted.to_bits(bits, -min_idx);
+    EXPECT_TRUE(bits::spans_equal(bits, BitSpan(expected).drop_front(min_idx)));
+  }
+  /* Unaligned destination slice with positive offset. */
+  {
+    const int64_t offset = 13;
+    const IndexRange slice(7, size + offset);
+    BitVector<> bits(slice.one_after_last() + 19, true);
+    mask.to_bits(MutableBitSpan(bits).slice(slice), offset);
+    EXPECT_FALSE(bits::any_bit_unset(BitSpan(bits).take_front(slice.start())));
+    EXPECT_FALSE(bits::any_bit_set(BitSpan(bits).slice(IndexRange(slice.start(), offset))));
+    EXPECT_TRUE(bits::spans_equal(BitSpan(bits).slice(IndexRange(slice.start() + offset, size)),
+                                  expected));
+    EXPECT_FALSE(bits::any_bit_unset(BitSpan(bits).drop_front(slice.one_after_last())));
+  }
+}
+
 TEST(index_mask, FromRange)
 {
   const auto test_range = [](const IndexRange range) {
