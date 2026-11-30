@@ -1230,6 +1230,17 @@ FModifier *add_fmodifier(ListBaseT<FModifier> *modifiers, int type, FCurve *owne
   return fcm;
 }
 
+static void *fmodifier_data_copy(const FModifierTypeInfo *fmi, const void *data)
+{
+  if (!fmi || !data) {
+    BLI_assert(data == nullptr);
+    return nullptr;
+  }
+  void *dst = MEM_new_uninitialized(fmi->size, fmi->struct_name);
+  memcpy(dst, data, fmi->size);
+  return dst;
+}
+
 FModifier *copy_fmodifier(const FModifier *src)
 {
   const FModifierTypeInfo *fmi = fmodifier_get_typeinfo(src);
@@ -1246,7 +1257,7 @@ FModifier *copy_fmodifier(const FModifier *src)
   dst->curve = nullptr;
 
   /* make a new copy of the F-Modifier's data */
-  dst->data = MEM_dupalloc_void(src->data);
+  dst->data = fmodifier_data_copy(fmi, src->data);
 
   /* only do specific constraints if required */
   if (fmi && fmi->copy_data) {
@@ -1274,7 +1285,7 @@ void copy_fmodifiers(ListBaseT<FModifier> *dst, const ListBaseT<FModifier> *src)
     const FModifierTypeInfo *fmi = fmodifier_get_typeinfo(fcm);
 
     /* make a new copy of the F-Modifier's data */
-    fcm->data = MEM_dupalloc_void(fcm->data);
+    fcm->data = fmodifier_data_copy(fmi, srcfcm->data);
     fcm->curve = nullptr;
 
     /* only do specific constraints if required */
