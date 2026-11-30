@@ -549,30 +549,32 @@ static float bm_edge_info_average_length(BMVert *v, SplitEdgeInfo *edge_info)
  * - "use_relative_offset" is enabled.
  * - There are interior vertices which aren't used by an edge being inset.
  */
+struct VertLengths {
+  /**
+   * Use to fill in length accumulated values based on the topological distance
+   * to vertices at the inset boundaries.
+   *
+   * Unlike edge-lengths of vertices immediately around the vertex,
+   * this ensures the values are more evenly distributed.
+   */
+  float length_accum;
+  /**
+   * The number of connected vertices we have added to `length_accum`.
+   * The sign of the value is used to avoid mixing current and previous passes.
+   *
+   * - Zero:      Uninitialized, can be added to `vert_stack`.
+   * - Positive:  Part of the current pass, `length_accum` has not yet been divided.
+   * - Minus One: Part of previous passes, `length_accum` value has been divided.
+   */
+  int count;
+};
+
 static float bm_edge_info_average_length_fallback(BMVert *v_lookup,
                                                   SplitEdgeInfo *edge_info,
                                                   BMesh *bm,
-                                                  void **vert_lengths_p)
+                                                  VertLengths **vert_lengths_p)
 {
-  struct VertLengths {
-    /**
-     * Use to fill in length accumulated values based on the topological distance
-     * to vertices at the inset boundaries.
-     *
-     * Unlike edge-lengths of vertices immediately around the vertex,
-     * this ensures the values are more evenly distributed.
-     */
-    float length_accum;
-    /**
-     * The number of connected vertices we have added to `length_accum`.
-     * The sign of the value is used to avoid mixing current and previous passes.
-     *
-     * - Zero:      Uninitialized, can be added to `vert_stack`.
-     * - Positive:  Part of the current pass, `length_accum` has not yet been divided.
-     * - Minus One: Part of previous passes, `length_accum` value has been divided.
-     */
-    int count;
-  } *vert_lengths = static_cast<VertLengths *>(*vert_lengths_p);
+  VertLengths *vert_lengths = *vert_lengths_p;
 
   /* Only run this once, if needed. */
   if (vert_lengths == nullptr) [[unlikely]] {
@@ -656,7 +658,7 @@ static float bm_edge_info_average_length_with_fallback(
 
     /* Needed for 'bm_edge_info_average_length_fallback' */
     BMesh *bm,
-    void **vert_lengths_p)
+    VertLengths **vert_lengths_p)
 {
 
   const float length = bm_edge_info_average_length(v, edge_info);
@@ -1338,7 +1340,7 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
 
     /* over allocate */
     varr_co = MEM_new_array_zeroed<float[3]>(bm->totvert, __func__);
-    void *vert_lengths_p = nullptr;
+    VertLengths *vert_lengths = nullptr;
 
     BM_ITER_MESH_INDEX (v, &iter, bm, BM_VERTS_OF_MESH, i) {
       if (BM_elem_flag_test(v, BM_ELEM_TAG)) {
@@ -1350,16 +1352,14 @@ void bmo_inset_region_exec(BMesh *bm, BMOperator *op)
                      edge_info,
                      /* Variables needed for filling interior values for vertex lengths. */
                      bm,
-                     &vert_lengths_p) :
+                     &vert_lengths) :
                  1.0f) *
             (use_even_boundary ? BM_vert_calc_shell_factor(v) : 1.0f);
         madd_v3_v3v3fl(varr_co[i], v->co, v->no, fac);
       }
     }
 
-    if (vert_lengths_p != nullptr) {
-      MEM_delete_void(vert_lengths_p);
-    }
+    MEM_delete(vert_lengths);
 
     BM_ITER_MESH_INDEX (v, &iter, bm, BM_VERTS_OF_MESH, i) {
       if (BM_elem_flag_test(v, BM_ELEM_TAG)) {
