@@ -270,3 +270,8 @@ A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also 
 -------------------------------------------
 
 A scene with an unresolvable tool settings pointer (crash).
+
+`invalid_id_property_array_type.blend`
+--------------------------------------
+
+A scene custom property array with an unknown subtype, keeping its unresolved data pointer (crash).
