@@ -6860,10 +6860,14 @@ BlendFileReadReport *BLO_read_data_reports(BlendDataReader *reader)
 void BLO_read_data_invalidate(BlendDataReader *reader, const char *message)
 {
   FileData *fd = reader->fd;
-  if (fd->bmain) {
-    blo_readfile_invalidate(
-        fd, (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1], message);
+  if (fd->bmain == nullptr) {
+    return;
   }
+  /* Main cannot be always assumed split, not the case e.g. when only reading preferences. */
+  Main *bmain = fd->bmain->split_mains ?
+                    (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1] :
+                    fd->bmain;
+  blo_readfile_invalidate(fd, bmain, message);
 }
 
 bool BLO_read_lib_is_undo(BlendLibReader *reader)
