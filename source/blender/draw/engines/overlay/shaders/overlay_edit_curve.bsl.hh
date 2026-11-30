@@ -529,8 +529,8 @@ void normal_vert([[resource_table]] const Normals &srt,
 }  // namespace normal
 
 /* clang-format off */
-PipelineGraphic normals(        normal::normal_vert, wire_frag_smooth, ClippingConstant{.use_clipping = false});
-PipelineGraphic normals_clipped(normal::normal_vert, wire_frag_smooth, ClippingConstant{.use_clipping = true});
+PipelineGraphic normals(        normal::normal_vert, wire_frag, ClippingConstant{.use_clipping = false});
+PipelineGraphic normals_clipped(normal::normal_vert, wire_frag, ClippingConstant{.use_clipping = true});
 /* clang-format on */
 
 }  // namespace overlay::edit_curve
