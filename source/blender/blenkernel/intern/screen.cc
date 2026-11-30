@@ -501,11 +501,10 @@ ARegion *BKE_area_region_copy(const SpaceType *st, const ARegion *region)
     if (art && art->duplicate) {
       dst->regiondata = art->duplicate(region->regiondata);
     }
-    else if (region->flag & RGN_FLAG_TEMP_REGIONDATA) {
-      dst->regiondata = nullptr;
-    }
     else {
-      dst->regiondata = MEM_dupalloc_void(region->regiondata);
+      /* Region types storing persistent data must have a duplicate callback. */
+      BLI_assert(region->flag & RGN_FLAG_TEMP_REGIONDATA);
+      dst->regiondata = nullptr;
     }
   }
 
