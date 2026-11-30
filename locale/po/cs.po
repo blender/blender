@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2025-12-01 09:17+0000\n"
 "Last-Translator: Matt Mitacek <mattmitacek@gmail.com>\n"
 "Language-Team: Czech <https://translate.blender.org/projects/blender-ui/ui/cs/>\n"
@@ -13783,48 +13783,8 @@ msgid "Material slot name"
 msgstr "Název okénka materiálu"
 
 
-msgid "Merge"
-msgstr "Sloučit"
-
-
 msgid "Import"
 msgstr "Importovat"
-
-
-msgid "Show/Hide"
-msgstr "Zobrazit/skrýt"
-
-
-msgid "Clean Up"
-msgstr "Vyčistit"
-
-
-msgid "Utilities"
-msgstr "Nástroje"
-
-
-msgid "Special Characters"
-msgstr "Speciální Znaky"
-
-
-msgid "Metaball"
-msgstr "Meta objekt"
-
-
-msgid "Math"
-msgstr "Matematika"
-
-
-msgid "Names"
-msgstr "Názvy"
-
-
-msgid "Bone Roll"
-msgstr "Kost"
-
-
-msgid "Stroke"
-msgstr "Tah"
 
 
 msgid "Pivot Point"
@@ -13839,12 +13799,12 @@ msgid "Proportional Editing Falloff"
 msgstr "Způsob útlumu"
 
 
-msgid "Linked"
-msgstr "Propojené"
+msgid "Utilities"
+msgstr "Nástroje"
 
 
-msgid "Layout"
-msgstr "Rozložení"
+msgid "Math"
+msgstr "Matematika"
 
 
 msgid "Mirror"
@@ -13867,20 +13827,28 @@ msgid "Align View"
 msgstr "Zarovnat pohled"
 
 
-msgid "Keying"
-msgstr "Klíčovací sestava"
-
-
 msgid "Select Linked"
 msgstr "Vybrat Propojené"
 
 
-msgid "Tracking"
-msgstr "Sledování"
+msgid "Stroke"
+msgstr "Tah"
 
 
 msgid "Assign Material"
 msgstr "Přiřadit Materiál"
+
+
+msgid "Linked"
+msgstr "Propojené"
+
+
+msgid "Layout"
+msgstr "Rozložení"
+
+
+msgid "Metaball"
+msgstr "Meta objekt"
 
 
 msgid "Light"
@@ -13889,6 +13857,14 @@ msgstr "Světlo"
 
 msgid "Relations"
 msgstr "Vztahy"
+
+
+msgid "Keying"
+msgstr "Klíčovací sestava"
+
+
+msgid "Tracking"
+msgstr "Sledování"
 
 
 msgid "Rigid Body"
@@ -13907,6 +13883,14 @@ msgid "Quick Effects"
 msgstr "Rychlé Efekty"
 
 
+msgid "Show/Hide"
+msgstr "Zobrazit/skrýt"
+
+
+msgid "Clean Up"
+msgstr "Vyčistit"
+
+
 msgid "Make Single User"
 msgstr "Přivlastnit"
 
@@ -13923,12 +13907,28 @@ msgid "Propagate"
 msgstr "Vložit"
 
 
+msgid "Names"
+msgstr "Názvy"
+
+
 msgid "Mesh Select Mode"
 msgstr "Síťový mód výběru"
 
 
 msgid "Face Data"
 msgstr "Data Ploch"
+
+
+msgid "Merge"
+msgstr "Sloučit"
+
+
+msgid "Special Characters"
+msgstr "Speciální Znaky"
+
+
+msgid "Bone Roll"
+msgstr "Kost"
 
 
 msgid "Instances"
@@ -25873,6 +25873,10 @@ msgid "New Collection"
 msgstr "Nová Kolekce"
 
 
+msgid "Rename"
+msgstr "Zobrazit jméno"
+
+
 msgctxt "Operator"
 msgid "Deselect Objects"
 msgstr "Odznačit Objekty"
@@ -25952,10 +25956,6 @@ msgstr "Prohlížeč obrázků"
 
 msgid "Clear Fake User"
 msgstr "Prohlížeč obrázků"
-
-
-msgid "Rename"
-msgstr "Zobrazit jméno"
 
 
 msgid "New ID"
@@ -38146,11 +38146,6 @@ msgid "Folders"
 msgstr "Složky"
 
 
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Vyčistit"
-
-
 msgid "Source List"
 msgstr "Seznam Zdrojů"
 
@@ -38410,11 +38405,6 @@ msgstr "Zvuk"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Přejmenovat..."
-
-
-msgctxt "Operator"
 msgid "Stop Tweaking Strip Actions"
 msgstr "Zrušit Akci"
 
@@ -38556,13 +38546,13 @@ msgstr "Interaktivní zrcadlení"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Změna cesty/souborů"
+msgid "Swap Data"
+msgstr "Zaměnit data"
 
 
 msgctxt "Operator"
-msgid "Swap Data"
-msgstr "Zaměnit data"
+msgid "Rename..."
+msgstr "Přejmenovat..."
 
 
 msgid "Storage"
@@ -39742,16 +39732,6 @@ msgstr "Přepočítat vnitřní"
 msgctxt "Operator"
 msgid "Smooth Edges"
 msgstr "Vyhladit hrany"
-
-
-msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Odstranit segmenth"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Odstranit bod"
 
 
 msgctxt "Operator"

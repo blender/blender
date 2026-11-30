@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
-"PO-Revision-Date: 2026-11-16 19:27+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"PO-Revision-Date: 2026-11-24 00:21+0000\n"
 "Last-Translator: Paweł Mazur <pawelmazur.zam@gmail.com>\n"
 "Language-Team: Polish <https://translate.blender.org/projects/blender-ui/ui/pl/>\n"
 "Language: pl\n"
@@ -30070,6 +30070,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Częstotliwość próbkowania dźwięku w Hz"
 
 
+msgid "Track Index"
+msgstr "Indeks ścieżki"
+
+
 msgid "Caching"
 msgstr "Buforowanie"
 
@@ -36691,12 +36695,12 @@ msgid "Editor menu containing buttons"
 msgstr "Menu edytora zawierające przyciski"
 
 
+msgid "Sample"
+msgstr "Próbka"
+
+
 msgid "Write"
 msgstr "Napisz"
-
-
-msgid "Merge"
-msgstr "Scal"
 
 
 msgid "Primitives"
@@ -36705,66 +36709,6 @@ msgstr "Prymitywy"
 
 msgid "Import"
 msgstr "Importuj"
-
-
-msgid "Show/Hide"
-msgstr "Pokaż / ukryj"
-
-
-msgid "Clean Up"
-msgstr "Oczyść"
-
-
-msgid "Utilities"
-msgstr "Narzędzia"
-
-
-msgid "Deprecated"
-msgstr "Przestarzałe"
-
-
-msgid "Special Characters"
-msgstr "Znaki specjalne"
-
-
-msgid "Kerning"
-msgstr "Odstęp między literami"
-
-
-msgid "Metaball"
-msgstr "Metakula"
-
-
-msgid "Math"
-msgstr "Matematyka"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Odczyt"
-
-
-msgid "Names"
-msgstr "Nazwy"
-
-
-msgid "Render Preview"
-msgstr "Podgląd renderowania"
-
-
-msgid "Sample"
-msgstr "Próbka"
-
-
-msgid "Bone Roll"
-msgstr "Rolka kości"
-
-
-msgid "Stroke"
-msgstr "Obrys"
 
 
 msgid "Pivot Point"
@@ -36791,16 +36735,32 @@ msgid "Face Sets Edit"
 msgstr "Edytuj zestawy lica"
 
 
+msgid "Utilities"
+msgstr "Narzędzia"
+
+
 msgid "Vertex Group Locks"
 msgstr "Blokady grup wierzchołków"
 
 
-msgid "Linked"
-msgstr "Połączony"
+msgid "Deprecated"
+msgstr "Przestarzałe"
 
 
-msgid "Layout"
-msgstr "Układ"
+msgid "Math"
+msgstr "Matematyka"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Odczyt"
+
+
+msgid "Render Preview"
+msgstr "Podgląd renderowania"
 
 
 msgid "Mirror"
@@ -36839,10 +36799,6 @@ msgid "Select More/Less"
 msgstr "Wybierz więcej / mniej"
 
 
-msgid "Adjust"
-msgstr "Dostosuj"
-
-
 msgid "Select Similar"
 msgstr "Wybierz podobne"
 
@@ -36851,28 +36807,32 @@ msgid "Select All by Trait"
 msgstr "Wybierz wszystko według cechy"
 
 
-msgid "Keying"
-msgstr "Kluczowanie"
-
-
 msgid "Select Linked"
 msgstr "Wybierz połączone"
-
-
-msgid "Tracking"
-msgstr "Śledzenie"
 
 
 msgid "Select Loops"
 msgstr "Wybierz pętle"
 
 
-msgid "Creative"
-msgstr "Twórczy"
+msgid "Stroke"
+msgstr "Obrys"
 
 
 msgid "Assign Material"
 msgstr "Przypisz materiał"
+
+
+msgid "Linked"
+msgstr "Połączony"
+
+
+msgid "Layout"
+msgstr "Układ"
+
+
+msgid "Metaball"
+msgstr "Metakula"
 
 
 msgid "Light"
@@ -36883,12 +36843,24 @@ msgid "Light Probe"
 msgstr "Sonda świetlna"
 
 
+msgid "Adjust"
+msgstr "Dostosuj"
+
+
 msgid "Add Image"
 msgstr "Dodaj obraz"
 
 
 msgid "Relations"
 msgstr "Relacje"
+
+
+msgid "Keying"
+msgstr "Kluczowanie"
+
+
+msgid "Tracking"
+msgstr "Śledzenie"
 
 
 msgid "Rigid Body"
@@ -36905,6 +36877,18 @@ msgstr "Ścieżka"
 
 msgid "Quick Effects"
 msgstr "Szybkie efekty"
+
+
+msgid "Show/Hide"
+msgstr "Pokaż / ukryj"
+
+
+msgid "Clean Up"
+msgstr "Oczyść"
+
+
+msgid "Creative"
+msgstr "Twórczy"
 
 
 msgid "Asset"
@@ -36959,6 +36943,10 @@ msgid "Bone Collections"
 msgstr "Kolekcje kości"
 
 
+msgid "Names"
+msgstr "Nazwy"
+
+
 msgid "Toggle Bone Options"
 msgstr "Przełącz opcje kości"
 
@@ -36983,12 +36971,28 @@ msgid "Select by Face Strength"
 msgstr "Wybierz według siły lica"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
 msgid "Set Face Strength"
 msgstr "Ustaw siłę lica"
+
+
+msgid "Merge"
+msgstr "Scal"
+
+
+msgid "Special Characters"
+msgstr "Znaki specjalne"
+
+
+msgid "Kerning"
+msgstr "Odstęp między literami"
+
+
+msgid "Bone Roll"
+msgstr "Rolka kości"
+
+
+msgid "Gizmo"
+msgstr "Gizmo"
 
 
 msgid "Instances"
@@ -55413,6 +55417,14 @@ msgstr "Maksymalna wartość"
 
 msgid "Minimum value"
 msgstr "Wartość minimalna"
+
+
+msgid "Number of decimal places to display"
+msgstr "Liczba miejsc dziesiętnych do wyświetlenia"
+
+
+msgid "Step size for incrementing/decrementing the value"
+msgstr "Wielkość kroku przy zwiększaniu / zmniejszaniu wartości"
 
 
 msgctxt "Unit"
@@ -75309,10 +75321,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Przesuń akcję na górę stosu NLA jako nowy pasek"
 
 
-msgid "Track Index"
-msgstr "Indeks ścieżki"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "Indeks ścieżki akcji NLA, na której można wykonać operację wypychania"
 
@@ -81142,16 +81150,12 @@ msgid "New Collection"
 msgstr "Nowa kolekcja"
 
 
-msgid "Add a new collection"
-msgstr "Dodaj nową kolekcję"
-
-
 msgid "Nested"
 msgstr "Zagnieżdżony"
 
 
-msgid "Add as child of selected collection"
-msgstr "Dodaj jako potomka wybranej kolekcji"
+msgid "Rename"
+msgstr "Zmień nazwę"
 
 
 msgctxt "Operator"
@@ -81348,10 +81352,6 @@ msgstr "Upewnij się, że blok danych zostanie zapisany nawet wtedy, gdy nie jes
 
 msgid "Clear Fake User"
 msgstr "Wyczyść fałszywego użytkownika"
-
-
-msgid "Rename"
-msgstr "Zmień nazwę"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -95081,10 +95081,6 @@ msgid "Best Match"
 msgstr "Najlepsze dopasowanie"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "Schemat = Catmull-Clark, jeśli to możliwe. Powrót do eksportowania siatki podzielonej dla typu prostego podpodziału"
-
-
 msgid "Export Textures"
 msgstr "Eksportuj tekstury"
 
@@ -96720,20 +96716,20 @@ msgid "Viewport Debug"
 msgstr "Debugowanie rzutni"
 
 
-msgid "glTF Variants"
-msgstr "Warianty glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Warianty materiałów glTF"
-
-
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "Informacje o VR"
+
+
+msgid "glTF Variants"
+msgstr "Warianty glTF"
+
+
+msgid "glTF Material Variants"
+msgstr "Warianty materiałów glTF"
 
 
 msgid "glTF"
@@ -102258,10 +102254,6 @@ msgid "English (UK)"
 msgstr "Angielski (Wielka Brytania)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "Kod regionalny: en_GB. Postęp tłumaczenia: 92%"
-
-
 msgid "English (US)"
 msgstr "Angielski (USA)"
 
@@ -102282,10 +102274,6 @@ msgid "Finnish - Suomi"
 msgstr "Fiński - Suomi"
 
 
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "Kod regionalny: fi_FI. Postęp tłumaczenia: 10%"
-
-
 msgid "French - Français"
 msgstr "Francuski - Français"
 
@@ -102298,8 +102286,16 @@ msgid "Georgian - ქართული"
 msgstr "Gruziński - ქართული"
 
 
+msgid "Locale code: ka. Translation progress: 98%"
+msgstr "Kod regionalny: ka. Postęp tłumaczenia: 98%"
+
+
 msgid "German - Deutsch"
 msgstr "Niemiecki - Deutsch"
+
+
+msgid "Locale code: de_DE. Translation progress: 34%"
+msgstr "Kod regionalny: de_DE. Postęp tłumaczenia: 34%"
 
 
 msgid "Greek - Ελληνικά"
@@ -102362,6 +102358,10 @@ msgid "Korean - 한국어"
 msgstr "Koreański - 한국어"
 
 
+msgid "Locale code: ko_KR. Translation progress: 90%"
+msgstr "Kod regionalny: ko_KR. Postęp tłumaczenia: 90%"
+
+
 msgid "Kyrgyz - Кыргыз тили"
 msgstr "Kirgiski - Кыргыз тили"
 
@@ -102396,10 +102396,6 @@ msgstr "Kod regionalny: nb. Postęp tłumaczenia: 4%"
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Perski - ﯽﺳﺭﺎﻓ"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "Kod regionalny: fa_IR. Postęp tłumaczenia: 3%"
 
 
 msgid "Polish - Polski"
@@ -102512,6 +102508,10 @@ msgstr "Kod regionalny: th_TH. Postęp tłumaczenia: 5%"
 
 msgid "Turkish - Türkçe"
 msgstr "Turecki - Türkçe"
+
+
+msgid "Locale code: tr_TR. Translation progress: 72%"
+msgstr "Kod regionalny: tr_TR. Postęp tłumaczenia: 72%"
 
 
 msgid "Ukrainian - Українська"
@@ -114116,10 +114116,6 @@ msgstr "Inne paski obecnie podłączone do tego paska"
 
 msgid "Content Duration"
 msgstr "Czas trwania zawartości"
-
-
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "Długość podstawowego źródła paska w klatkach, z wyłączeniem uchwytów"
 
 
 msgid "Content End"
@@ -128301,6 +128297,10 @@ msgid "Built without VR/OpenXR features"
 msgstr "Zbudowany bez funkcji VR / OpenXR"
 
 
+msgid "Disconnected"
+msgstr "Niepołączony"
+
+
 msgctxt "Operator"
 msgid "Review VR Captures"
 msgstr "Przeglądaj nagrania VR"
@@ -128317,6 +128317,10 @@ msgstr "Rozpocznij sesję VR"
 
 msgid "Stop VR Session"
 msgstr "Zatrzymaj sesję VR"
+
+
+msgid "Connected:"
+msgstr "Połączony:"
 
 
 msgid "* Missing Paths *"
@@ -132249,8 +132253,8 @@ msgstr "Tryb interpolacji"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Tryb łagodzenia"
+msgid "Easing Type"
+msgstr "Rodzaj łagodzenia"
 
 
 msgctxt "Operator"
@@ -132387,11 +132391,6 @@ msgstr "Sortuj według"
 
 msgid "Folders"
 msgstr "Katalogi"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Oczyść"
 
 
 msgctxt "Operator"
@@ -132594,11 +132593,6 @@ msgstr "Gładka (gaussowska)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Gładka (starsza)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Rodzaj łagodzenia"
 
 
 msgctxt "Operator"
@@ -133026,8 +133020,8 @@ msgstr "Przenieś w dół"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Zmień nazwę..."
+msgid "Rename Active Strip..."
+msgstr "Zmień nazwę aktywnego paska..."
 
 
 msgctxt "Operator"
@@ -133038,11 +133032,6 @@ msgstr "Kolejność ścieżek"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Dodaj powyżej zaznaczone"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Połączony duplikat"
 
 
 msgctxt "Operator"
@@ -133111,6 +133100,11 @@ msgstr "Połącz grupy wejściowe"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Zmień nazwę aktywnego węzła..."
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "Wycisz"
 
@@ -133123,11 +133117,6 @@ msgstr "Opcje węzła"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "Niepodłączone gniazda"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "Zmień nazwę aktywnego węzła..."
 
 
 msgid "Custom Label"
@@ -133608,11 +133597,6 @@ msgstr "Interaktywne lustro"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Zmień ścieżkę / pliki"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Zamień dane"
 
@@ -133630,6 +133614,11 @@ msgstr "Pokaż klucze ponownego czasu"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "Usuwanie fal"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Zmień nazwę..."
 
 
 msgid "Raw"
@@ -133847,11 +133836,6 @@ msgid "Stretch To Fill"
 msgstr "Rozciągnij, aby wypełnić"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "Zmień nazwę aktywnego paska..."
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "Podziel"
@@ -133922,17 +133906,17 @@ msgstr "Twardy podział"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "Przełącz meta"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "Usuń pasek i dane"
 
 
 msgid "Add Transition"
 msgstr "Dodaj przejście"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "Przełącz meta"
 
 
 msgid "Custom Proxy"
@@ -135971,6 +135955,11 @@ msgstr "Aktualizuj wszystkie ścieżki ruchu"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Ustaw atrybut..."
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "Sortuj elementy"
 
@@ -136148,11 +136137,6 @@ msgstr "Konwertuj rodzaj"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "Ustaw rozdzielczość"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Ustaw atrybut..."
 
 
 msgctxt "Operator"
@@ -136675,16 +136659,6 @@ msgstr "Tylko wypełnienia"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Usuń segment"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Usuń punkt"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Prawa autorskie ©"
 
@@ -137052,11 +137026,6 @@ msgstr "Usuń krawędzie"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Lica mostu"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Usuń lica"
 
@@ -137166,11 +137135,6 @@ msgstr "Ogniskowa kamery: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Ogniskowa kamery: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Odległość DOF (wybór)"
 
 
 msgctxt "Operator"
@@ -137436,13 +137400,13 @@ msgstr "Duplikuj zasób..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "Usuń zasób"
+msgid "Save As Asset..."
+msgstr "Zapisz jako zasób..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "Zapisz jako zasób..."
+msgid "Delete Asset"
+msgstr "Usuń zasób"
 
 
 msgid "UV Map Needed"
@@ -139130,14 +139094,6 @@ msgstr "Nie można odczytać"
 
 msgid "Unable to open"
 msgstr "Nie można otworzyć"
-
-
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "Blok danych „%s” zawierał nieprawidłową osadzoną grupę węzłów, która nie została odczytana"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "Scena „%s” miała nieprawidłową kolekcję główną, która nie została odczytana"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -144450,6 +144406,10 @@ msgid "File handler '%s' not found"
 msgstr "Nie znaleziono programu obsługi plików „%s”"
 
 
+msgid "File handler '%s' does not support collection import"
+msgstr "Procedura obsługi plików „%s” nie obsługuje importu kolekcji"
+
+
 msgid "File handler operator '%s' not found"
 msgstr "Nie znaleziono operatora obsługi plików „%s”"
 
@@ -147465,6 +147425,10 @@ msgstr "Nie można utworzyć nowej nazwy katalogu"
 
 msgid "Unable to open or write bookmark file \"%s\""
 msgstr "Nie można otworzyć ani zapisać pliku zakładek „%s”"
+
+
+msgid "Already bookmarked: \"%s\""
+msgstr "Już dodano do zakładek: „%s”"
 
 
 msgid "Failure to perform external file operation on \"%s\""
@@ -152404,10 +152368,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "Siatka „%s”, atrybut „%s” (domena %d, typ %d) nie może zostać przekonwertowana na USD"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Eksport USD: prosty podział nie jest obsługiwany, eksportowanie podzielonej siatki"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "Liczba instancji „%d” nie pasuje do rozmiaru transformacji „%d”"
 
@@ -152562,6 +152522,10 @@ msgstr "„%s\" nie ma przyrostka alfanumerycznego"
 
 msgid "%s: expected %s type, not %s"
 msgstr "%s: oczekiwano typu %s, nie %s"
+
+
+msgid "%s: cannot assign to struct '%s'"
+msgstr "%s: nie można przypisać wartości do struktury „%s”"
 
 
 msgid "%s: expected ID type, not %s"
@@ -156228,10 +156192,6 @@ msgstr "Dostosowuje jasność odblasku"
 
 msgid "Adjusts the saturation of the glare"
 msgstr "Dostosowuje nasycenie blasku"
-
-
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "Przyciemnia odblaski. Rozważ zmniejszenie nasycenia odblasków, aby uzyskać bardziej precyzyjne przyciemnienie"
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -161683,12 +161643,20 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "Ilość anizotropii odbicia. Wyższe wartości dają wydłużone refleksy wzdłuż kierunku stycznego"
 
 
-msgid "Thin Wall"
-msgstr "Cienka ściana"
+msgid "Transmission Weight"
+msgstr "Waga transmisji"
 
 
-msgid "Diffuse Roughness"
-msgstr "Rozproszona szorstkość"
+msgid "Transmission Depth"
+msgstr "Głębokość transmisji"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "Skala dyspersji transmisji"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "Liczba Abbego dyspersji transmisyjnej"
 
 
 msgid "Subsurface Weight"
@@ -161697,6 +161665,42 @@ msgstr "Waga podpowierzchni"
 
 msgid "Subsurface Radius"
 msgstr "Promień podpowierzchni"
+
+
+msgid "Coat Weight"
+msgstr "Waga powłoki"
+
+
+msgid "Coat Roughness"
+msgstr "Szorsktość powłoki"
+
+
+msgid "Coat IOR"
+msgstr "IOR powłoki"
+
+
+msgid "Emission Color"
+msgstr "Kolor emisji"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "Liczba Abbego podstawowego ośrodka dielektrycznego. Niższa liczba zapewnia silniejszą dyspersję"
+
+
+msgid "Color of light emission from the surface"
+msgstr "Kolor emisji światła z powierzchni"
+
+
+msgid "Subsurface"
+msgstr "Podpowierzchnia"
+
+
+msgid "Thin Wall"
+msgstr "Cienka ściana"
+
+
+msgid "Diffuse Roughness"
+msgstr "Rozproszona szorstkość"
 
 
 msgid "Subsurface Scale"
@@ -161715,30 +161719,6 @@ msgid "Anisotropic Rotation"
 msgstr "Rotacja anizotropowa"
 
 
-msgid "Transmission Weight"
-msgstr "Waga transmisji"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "Skala dyspersji transmisji"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "Liczba Abbego dyspersji transmisyjnej"
-
-
-msgid "Coat Weight"
-msgstr "Waga powłoki"
-
-
-msgid "Coat Roughness"
-msgstr "Szorsktość powłoki"
-
-
-msgid "Coat IOR"
-msgstr "IOR powłoki"
-
-
 msgid "Coat Normal"
 msgstr "Normalny powłoki"
 
@@ -161749,10 +161729,6 @@ msgstr "Waga połysku"
 
 msgid "Sheen Roughness"
 msgstr "Szorstkość połysku"
-
-
-msgid "Emission Color"
-msgstr "Kolor emisji"
 
 
 msgctxt "NodeTree"
@@ -161847,10 +161823,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "Liniowo skaluje ilość dyspersji"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "Liczba Abbego podstawowego ośrodka dielektrycznego. Niższa liczba zapewnia silniejszą dyspersję"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "Kontroluje intensywność warstwy powłoki, zarówno odbicia, jak i zabarwienia. Zazwyczaj powinna wynosić zero lub jeden w przypadku materiałów fizycznych"
 
@@ -161879,20 +161851,12 @@ msgid "Color of the sheen reflection"
 msgstr "Kolor odbicia połysku"
 
 
-msgid "Color of light emission from the surface"
-msgstr "Kolor emisji światła z powierzchni"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "Siła emitowanego światła. Wartość 1,0 gwarantuje, że obiekt na obrazie ma dokładnie taki sam kolor, jak kolor emisji"
 
 
 msgid "IOR Level"
 msgstr "Poziom IOR"
-
-
-msgid "Subsurface"
-msgstr "Podpowierzchnia"
 
 
 msgid "Sheen"
@@ -162172,10 +162136,6 @@ msgstr "Głębia połysku"
 
 msgid "Transparent Depth"
 msgstr "Przezroczysta głębia"
-
-
-msgid "Transmission Depth"
-msgstr "Głębokość transmisji"
 
 
 msgid "Portal Depth"
@@ -165079,6 +165039,10 @@ msgstr "Współrzędne 2D w zakresie [0, 1] w przestrzeni ekranu"
 
 msgid "Input 3D coordinates in world space"
 msgstr "Wprowadź współrzędne 3D w przestrzeni świata"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "Przyciemnia odblaski. Rozważ zmniejszenie nasycenia odblasków, aby uzyskać bardziej precyzyjne przyciemnienie"
 
 
 msgid "Chromatic Aberration"

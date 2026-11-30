@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
-"PO-Revision-Date: 2026-11-22 14:30+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"PO-Revision-Date: 2026-11-29 12:42+0000\n"
 "Last-Translator: Ye Gui <ziweidao@foxmail.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.blender.org/projects/blender-ui/ui/zh_Hans/>\n"
 "Language: zh_HANS\n"
@@ -663,7 +663,7 @@ msgstr "内核优化"
 
 
 msgid "Kernels can be optimized based on scene content. Optimized kernels are requested at the start of a render. If optimized kernels are not available, rendering will proceed using generic kernels until the optimized set is available in the cache. This can result in additional CPU usage for a brief time (tens of seconds)"
-msgstr "可以基于场景内容优化内核。在渲染开始时需要优化过的内核。如果优化过的内核不可用，则使用通用内核继续渲染，直到优化过的工具集在缓存中可用。这可能会导致在短时间内 (数十秒) 占用额外的 CPU 性能"
+msgstr "可以基于场景内容优化内核。在渲染开始时需要优化过的内核。如果优化过的内核不可用，则使用通用内核继续渲染，直到优化过的内核集在缓存中可用。这可能会导致在短时间内 (数十秒) 额外占用 CPU"
 
 
 msgid "Off"
@@ -4550,7 +4550,7 @@ msgstr "畏惧系数"
 
 
 msgid "Avoid object if danger from it is above this threshold"
-msgstr "如果超过当前阈值则躲避物体"
+msgstr "如果超过当前阈值则避开物体"
 
 
 msgid "Object to avoid"
@@ -11713,7 +11713,7 @@ msgstr "约束目标"
 
 
 msgid "Target object for multi-target constraints"
-msgstr "多目标约束的物体"
+msgstr "多目标约束的目标物体"
 
 
 msgid "Constraint Target Bone"
@@ -11797,7 +11797,7 @@ msgstr "黑阶"
 
 
 msgid "For RGB curves, the color that black is mapped to"
-msgstr "RGB 曲线, 色彩的黑色映射"
+msgstr "RGB曲线中被映射为黑色的输入颜色"
 
 
 msgid "Clip Max X"
@@ -11872,7 +11872,7 @@ msgstr "白阶"
 
 
 msgid "For RGB curves, the color that white is mapped to"
-msgstr "RGB 曲线的白色映射"
+msgstr "RGB曲线中被映射为白色的输入颜色"
 
 
 msgid "Curve Paint Settings"
@@ -12914,7 +12914,7 @@ msgstr "数据路径"
 
 
 msgid "RNA Path (from ID-block) to property used"
-msgstr "属性使用的 RNA 路径 (来自ID块)"
+msgstr "属性使用的 RNA 路径 (从 ID 块出发)"
 
 
 msgid "Fallback"
@@ -15524,11 +15524,11 @@ msgstr "外力被碰撞物体吸收"
 
 
 msgid "Use Global Coordinates"
-msgstr "使用全局坐标系"
+msgstr "使用全局坐标"
 
 
 msgid "Use effector/global coordinates for turbulence"
-msgstr "为紊流使用效果器/全局坐标系"
+msgstr "为紊流使用效果器/全局坐标"
 
 
 msgid "Gravity Falloff"
@@ -15576,7 +15576,7 @@ msgstr "每一个点均受多重弹力的作用"
 
 
 msgid "Use Coordinates"
-msgstr "使用坐标系"
+msgstr "使用坐标"
 
 
 msgid "Use object/global coordinates for texture"
@@ -15592,7 +15592,7 @@ msgstr "为场的衰减使用最小径向距离"
 
 
 msgid "Root Texture Coordinates"
-msgstr "纹理根坐标系"
+msgstr "根部纹理坐标"
 
 
 msgid "Texture coordinates from root particle locations"
@@ -21073,7 +21073,7 @@ msgstr "克隆"
 
 
 msgid "Paste copies of the strokes stored on the internal clipboard"
-msgstr "粘贴存储在剪贴板上的笔画副本"
+msgstr "粘贴存储在内部剪贴板上的笔画副本"
 
 
 msgid "Gpencil Settings"
@@ -25838,7 +25838,7 @@ msgstr "捕获世界环境"
 
 
 msgid "Bake incoming light from the world instead of just the visibility for more accurate lighting, but lose correct blending to surrounding irradiance volumes"
-msgstr "烘焙来自世界的入射光，而不仅仅是更精确的照明的可见性，但会失去与周围辐射体积的正确混合"
+msgstr "烘焙来自世界的入射光，而不仅仅是更精确的照明的可见性，但会失去与周围辐照度体积的正确混合"
 
 
 msgid "Clamp Direct"
@@ -25886,7 +25886,7 @@ msgstr "朝向偏移"
 
 
 msgid "Smoother irradiance interpolation but introduce light bleeding"
-msgstr "更平滑的辐射插值, 但引入光会渗出"
+msgstr "更平滑的辐照度插值, 但引入光会渗出"
 
 
 msgid "Intensity"
@@ -25902,7 +25902,7 @@ msgstr "法向偏移"
 
 
 msgid "Offset sampling of the irradiance grid in the surface normal direction to reduce light bleeding"
-msgstr "在表面法线方向上对辐射栅格进行偏移采样，以减少漏光"
+msgstr "在表面法线方向上对辐照度栅格进行偏移采样，以减少漏光"
 
 
 msgid "Resolution X"
@@ -25958,7 +25958,7 @@ msgstr "视图偏移"
 
 
 msgid "Offset sampling of the irradiance grid in the viewing direction to reduce light bleeding"
-msgstr "将辐射栅格在视线方向进行偏移采样，以减少漏光"
+msgstr "在视线方向上对辐照度栅格进行偏移采样，以减少漏光"
 
 
 msgid "Mask data-block defining mask for compositing"
@@ -30072,6 +30072,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "音频采样率 (单位Hz)"
 
 
+msgid "Track Index"
+msgstr "轨道编号"
+
+
 msgid "Caching"
 msgstr "缓存"
 
@@ -30528,7 +30532,7 @@ msgstr "Blender 原生"
 
 
 msgid "Noise algorithm - Blender original: Smooth interpolated noise"
-msgstr "噪波算法 - Blender原始型: 平滑差值噪波"
+msgstr "噪波算法 - Blender原始型: 平滑插值噪波"
 
 
 msgid "Original Perlin"
@@ -30536,7 +30540,7 @@ msgstr "原始型 Perlin"
 
 
 msgid "Noise algorithm - Original Perlin: Smooth interpolated noise"
-msgstr "噪波算法 - 原始型 Perlin: 平滑差值噪波"
+msgstr "噪波算法 - 原始型 Perlin: 平滑插值噪波"
 
 
 msgid "Improved Perlin"
@@ -30544,7 +30548,7 @@ msgstr "增强型 Perlin"
 
 
 msgid "Noise algorithm - Improved Perlin: Smooth interpolated noise"
-msgstr "噪波算法 - 增强型 Perlin: 平滑差值噪波"
+msgstr "噪波算法 - 增强型 Perlin: 平滑插值噪波"
 
 
 msgid "Voronoi F1"
@@ -31073,11 +31077,11 @@ msgstr "将位置附加到基于 F2-F1 的轮廓"
 
 
 msgid "Position, Outline, and Intensity"
-msgstr "位置, 轮廓和亮度"
+msgstr "位置, 轮廓和强度"
 
 
 msgid "Multiply position and outline by intensity"
-msgstr "将位置和轮廓与亮度相乘"
+msgstr "将位置和轮廓与强度相乘"
 
 
 msgid "Distance Metric"
@@ -31874,7 +31878,7 @@ msgstr "RNA 路径"
 
 
 msgid "RNA path leading to that property, from owning ID"
-msgstr "通往该属性的 RNA 路径，来自自身 ID"
+msgstr "从所属 ID 出发、指向该属性的 RNA 路径"
 
 
 msgid "ID Library Override Property Operation"
@@ -31922,7 +31926,7 @@ msgstr "UI 标签"
 
 
 msgid "UI label to display in dedicated view of the Outliner, in place of the actual UI widget to edit the value"
-msgstr "在大纲的专用视图中显示的 UI 标签，用于替代用于编辑值的实际 UI 控件"
+msgstr "在大纲的专用视图中显示的 UI 标签，用于替代用于编辑值的实际 UI 部件"
 
 
 msgid "Operation"
@@ -36693,12 +36697,12 @@ msgid "Editor menu containing buttons"
 msgstr "包含按钮的编辑器菜单"
 
 
+msgid "Sample"
+msgstr "采样"
+
+
 msgid "Write"
 msgstr "写入"
-
-
-msgid "Merge"
-msgstr "合并"
 
 
 msgid "Primitives"
@@ -36707,66 +36711,6 @@ msgstr "基本体"
 
 msgid "Import"
 msgstr "导入"
-
-
-msgid "Show/Hide"
-msgstr "显示 / 隐藏"
-
-
-msgid "Clean Up"
-msgstr "清理"
-
-
-msgid "Utilities"
-msgstr "实用工具"
-
-
-msgid "Deprecated"
-msgstr "已弃用"
-
-
-msgid "Special Characters"
-msgstr "特殊字符"
-
-
-msgid "Kerning"
-msgstr "字距"
-
-
-msgid "Metaball"
-msgstr "融球"
-
-
-msgid "Math"
-msgstr "运算"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "读取"
-
-
-msgid "Names"
-msgstr "名称"
-
-
-msgid "Render Preview"
-msgstr "渲染预览"
-
-
-msgid "Sample"
-msgstr "采样"
-
-
-msgid "Bone Roll"
-msgstr "骨骼扭转"
-
-
-msgid "Stroke"
-msgstr "笔画"
 
 
 msgid "Pivot Point"
@@ -36793,16 +36737,32 @@ msgid "Face Sets Edit"
 msgstr "面组编辑"
 
 
+msgid "Utilities"
+msgstr "实用工具"
+
+
 msgid "Vertex Group Locks"
 msgstr "顶点组锁"
 
 
-msgid "Linked"
-msgstr "关联"
+msgid "Deprecated"
+msgstr "已弃用"
 
 
-msgid "Layout"
-msgstr "布局"
+msgid "Math"
+msgstr "运算"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "读取"
+
+
+msgid "Render Preview"
+msgstr "渲染预览"
 
 
 msgid "Mirror"
@@ -36841,10 +36801,6 @@ msgid "Select More/Less"
 msgstr "扩展/缩减选择"
 
 
-msgid "Adjust"
-msgstr "校正"
-
-
 msgid "Select Similar"
 msgstr "选择相似"
 
@@ -36853,28 +36809,32 @@ msgid "Select All by Trait"
 msgstr "按特征全选"
 
 
-msgid "Keying"
-msgstr "抠像"
-
-
 msgid "Select Linked"
 msgstr "选择相连元素"
-
-
-msgid "Tracking"
-msgstr "追踪"
 
 
 msgid "Select Loops"
 msgstr "选择循环"
 
 
-msgid "Creative"
-msgstr "创意"
+msgid "Stroke"
+msgstr "笔画"
 
 
 msgid "Assign Material"
 msgstr "指定材质"
+
+
+msgid "Linked"
+msgstr "关联"
+
+
+msgid "Layout"
+msgstr "布局"
+
+
+msgid "Metaball"
+msgstr "融球"
 
 
 msgid "Light"
@@ -36885,12 +36845,24 @@ msgid "Light Probe"
 msgstr "光照探头"
 
 
+msgid "Adjust"
+msgstr "校正"
+
+
 msgid "Add Image"
 msgstr "添加图像"
 
 
 msgid "Relations"
 msgstr "关系"
+
+
+msgid "Keying"
+msgstr "抠像"
+
+
+msgid "Tracking"
+msgstr "追踪"
 
 
 msgid "Rigid Body"
@@ -36907,6 +36879,18 @@ msgstr "追踪"
 
 msgid "Quick Effects"
 msgstr "快速效果"
+
+
+msgid "Show/Hide"
+msgstr "显示 / 隐藏"
+
+
+msgid "Clean Up"
+msgstr "清理"
+
+
+msgid "Creative"
+msgstr "创意"
 
 
 msgid "Asset"
@@ -36961,6 +36945,10 @@ msgid "Bone Collections"
 msgstr "骨骼集合"
 
 
+msgid "Names"
+msgstr "名称"
+
+
 msgid "Toggle Bone Options"
 msgstr "切换骨骼设置"
 
@@ -36985,12 +36973,28 @@ msgid "Select by Face Strength"
 msgstr "按面强度选择"
 
 
-msgid "Gizmo"
-msgstr "操控器"
-
-
 msgid "Set Face Strength"
 msgstr "设置面强度"
+
+
+msgid "Merge"
+msgstr "合并"
+
+
+msgid "Special Characters"
+msgstr "特殊字符"
+
+
+msgid "Kerning"
+msgstr "字距"
+
+
+msgid "Bone Roll"
+msgstr "骨骼扭转"
+
+
+msgid "Gizmo"
+msgstr "操控器"
 
 
 msgid "Instances"
@@ -40393,15 +40397,15 @@ msgstr "纹理坐标骨骼"
 
 
 msgid "Bone to set the texture coordinates"
-msgstr "用于设置纹理坐标系的骨骼"
+msgstr "用于设置纹理坐标的骨骼"
 
 
 msgid "Texture Coordinate Object"
-msgstr "纹理坐标系物体"
+msgstr "纹理坐标物体"
 
 
 msgid "Object to set the texture coordinates"
-msgstr "用于设置纹理坐标系的物体"
+msgstr "用于设置纹理坐标的物体"
 
 
 msgid "Dynamic Paint Modifier"
@@ -44255,7 +44259,7 @@ msgstr "整理新生成的三角面 (慢)"
 
 
 msgid "Split the polygons with an ear clipping algorithm"
-msgstr "使用耳切法拆分多边形"
+msgstr "使用耳切算法拆分多边形"
 
 
 msgid "Quad Method"
@@ -49712,7 +49716,7 @@ msgstr "获取属性名称"
 
 
 msgid "Retrieves attribute names as a list of strings"
-msgstr "将属性名称以字符串列表形式返回"
+msgstr "以字符串列表的形式检索属性名称"
 
 
 msgid "Get Geometry Bundle"
@@ -53859,11 +53863,11 @@ msgstr "计算到沃罗诺伊单元边缘的距离"
 
 
 msgid "N-Sphere Radius"
-msgstr "N 球体半径"
+msgstr "N 维球面半径"
 
 
 msgid "Computes the radius of the n-sphere inscribed in the voronoi cell"
-msgstr "计算在沃罗诺伊单元中刻入的 n 球体的半径"
+msgstr "计算内接于沃罗诺伊单元的 n 维球体的半径"
 
 
 msgid "Normalize output Distance to 0.0 to 1.0 range"
@@ -55417,6 +55421,14 @@ msgid "Minimum value"
 msgstr "最小值"
 
 
+msgid "Number of decimal places to display"
+msgstr "显示的小数位数"
+
+
+msgid "Step size for incrementing/decrementing the value"
+msgstr "数值增减的步长"
+
+
 msgctxt "Unit"
 msgid "Subtype"
 msgstr "子类型"
@@ -56075,7 +56087,7 @@ msgstr "使用已重建轨迹的坐标创建顶点云"
 
 msgctxt "Operator"
 msgid "3D Markers to Mesh"
-msgstr "网格 3D 标记"
+msgstr "3D标记转为网格"
 
 
 msgid "Add or remove a Tracking Camera Intrinsics Preset"
@@ -57476,7 +57488,7 @@ msgstr "镜像 Rigify 参数"
 
 
 msgid "Upgrade the legacy super_face rig type to new modular face"
-msgstr "将旧版的 super_face 绑定类型升级为新的模块化 face (脸)"
+msgstr "将旧版的 super_face 绑定类型升级为新的模块化面部"
 
 
 msgctxt "Operator"
@@ -60135,7 +60147,7 @@ msgstr "粘贴驱动器"
 
 
 msgid "Paste the driver in the internal clipboard to the highlighted button"
-msgstr "将内置剪贴板中的驱动器粘贴到高亮显示的按钮上"
+msgstr "将内部剪贴板中的驱动器粘贴到高亮显示的按钮上"
 
 
 msgctxt "Operator"
@@ -61977,7 +61989,7 @@ msgstr "复制轨迹"
 
 
 msgid "Copy the selected tracks to the internal clipboard"
-msgstr "将所选轨迹复制到内置剪贴板"
+msgstr "将所选轨迹复制到内部剪贴板"
 
 
 msgctxt "Operator"
@@ -62345,7 +62357,7 @@ msgstr "粘贴轨迹"
 
 
 msgid "Paste tracks from the internal clipboard"
-msgstr "从内置剪贴板中粘贴轨迹"
+msgstr "从内部剪贴板中粘贴轨迹"
 
 
 msgctxt "Operator"
@@ -74288,7 +74300,7 @@ msgstr "根据网格面和顶点的空间位置对其进行重新排序，以提
 
 
 msgid "Reveal all hidden vertices, edges and faces"
-msgstr "恢复显示所有顶点、边或面"
+msgstr "恢复显示所有隐藏的顶点、边或面"
 
 
 msgctxt "Operator"
@@ -75309,10 +75321,6 @@ msgstr "移除原始面"
 
 msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "将动作块作为新片段下推到 NLA 堆栈顶部"
-
-
-msgid "Track Index"
-msgstr "轨道编号"
 
 
 msgid "Index of NLA action track to perform pushdown operation on"
@@ -78461,7 +78469,7 @@ msgstr "烘焙光照缓存"
 
 
 msgid "Bake irradiance volume light cache"
-msgstr "烘焙辐射体积光缓存"
+msgstr "烘焙辐照度体积光缓存"
 
 
 msgid "Subset"
@@ -80057,7 +80065,7 @@ msgstr "更改活动物体全部形态键的锁定状态"
 
 
 msgid "Lock action to execute on vertex groups"
-msgstr "锁定要处理顶点组的动作"
+msgstr "锁定要在顶点组上执行的动作"
 
 
 msgid "Lock all shape keys"
@@ -81144,16 +81152,12 @@ msgid "New Collection"
 msgstr "新建集合"
 
 
-msgid "Add a new collection"
-msgstr "添加一个新集合"
-
-
 msgid "Nested"
 msgstr "嵌套"
 
 
-msgid "Add as child of selected collection"
-msgstr "添加为所选集合的子级"
+msgid "Rename"
+msgstr "重命名"
 
 
 msgctxt "Operator"
@@ -81350,10 +81354,6 @@ msgstr "确保数据块被保存, 即使未被使用 (例如, 对于运动库及
 
 msgid "Clear Fake User"
 msgstr "清除伪用户"
-
-
-msgid "Rename"
-msgstr "重命名"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -95083,10 +95083,6 @@ msgid "Best Match"
 msgstr "最佳匹配"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "方案 = Catmull-Clark，若可能。如果为简单细分类型则恢复为导出细分后的网格"
-
-
 msgid "Export Textures"
 msgstr "导出纹理"
 
@@ -96722,20 +96718,20 @@ msgid "Viewport Debug"
 msgstr "视口调试"
 
 
-msgid "glTF Variants"
-msgstr "glTF 变体"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF 材质变体"
-
-
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "VR 信息"
+
+
+msgid "glTF Variants"
+msgstr "glTF 变体"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF 材质变体"
 
 
 msgid "glTF"
@@ -98822,7 +98818,7 @@ msgstr "粒子毛发关键体"
 
 
 msgid "Particle key for hair particle system"
-msgstr "毛发粒子的粒子关键体"
+msgstr "毛发粒子系统的粒子关键体"
 
 
 msgid "Location (Object Space)"
@@ -99270,7 +99266,7 @@ msgstr "使用通配符"
 
 
 msgid "Enable wildcard globbing"
-msgstr "启用全局通配符"
+msgstr "启用通配符匹配"
 
 
 msgid "Paths Compare"
@@ -101153,7 +101149,7 @@ msgstr "自动透视模式"
 
 
 msgid "Automatically switch between orthographic and perspective when changing from top/front/side views"
-msgstr "在顶 / 前 / 侧视图视角切换之间, 自动转换视图模式和透视模式"
+msgstr "在切换顶/前/侧视图时, 自动转换正交模式和透视模式"
 
 
 msgid "Release Confirms"
@@ -102260,10 +102256,6 @@ msgid "English (UK)"
 msgstr "英语 (英国) - English (UK)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "区域代码: en_GB. 翻译进度: 92%"
-
-
 msgid "English (US)"
 msgstr "英语 (美国) - English (US)"
 
@@ -102284,10 +102276,6 @@ msgid "Finnish - Suomi"
 msgstr "芬兰语 - Suomi"
 
 
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "区域代码: fi_FI. 翻译进度: 10%"
-
-
 msgid "French - Français"
 msgstr "法语 - Français"
 
@@ -102300,8 +102288,16 @@ msgid "Georgian - ქართული"
 msgstr "格鲁吉亚语 - ქართული"
 
 
+msgid "Locale code: ka. Translation progress: 98%"
+msgstr "区域代码: ka. 翻译进度: 98%"
+
+
 msgid "German - Deutsch"
 msgstr "德语 - Deutsch"
+
+
+msgid "Locale code: de_DE. Translation progress: 34%"
+msgstr "区域代码: de_DE. 翻译进度: 34%"
 
 
 msgid "Greek - Ελληνικά"
@@ -102364,6 +102360,10 @@ msgid "Korean - 한국어"
 msgstr "韩语 - 한국어"
 
 
+msgid "Locale code: ko_KR. Translation progress: 90%"
+msgstr "区域代码: ko_KR. 翻译进度: 90%"
+
+
 msgid "Kyrgyz - Кыргыз тили"
 msgstr "吉尔吉斯语 - Кыргыз тили"
 
@@ -102398,10 +102398,6 @@ msgstr "区域代码: nb. 翻译进度: 4%"
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "波斯语 - ﯽﺳﺭﺎﻓ"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "区域代码: fa_IR. 翻译进度: 3%"
 
 
 msgid "Polish - Polski"
@@ -102514,6 +102510,10 @@ msgstr "区域代码: th_TH. 翻译进度: 5%"
 
 msgid "Turkish - Türkçe"
 msgstr "土耳其语 - Türkçe"
+
+
+msgid "Locale code: tr_TR. Translation progress: 72%"
+msgstr "区域代码: tr_TR. 翻译进度: 72%"
 
 
 msgid "Ukrainian - Українська"
@@ -102893,7 +102893,7 @@ msgstr "最小信息"
 
 
 msgid "Most compact representation, uses '+' as separator for sub-second frame numbers, with left and right truncation of the timecode as necessary"
-msgstr "最紧凑的表示方法, 使用 '+' 符号, 在时间码的左右方来间隔表示临近帧数"
+msgstr "最紧凑的表示方法, 将 '+' 用作秒以下帧号的分隔符, 并在必要时对时间码进行左右截断"
 
 
 msgid "SMPTE (Full)"
@@ -103045,7 +103045,7 @@ msgstr "使用权重绘制色彩区间"
 
 
 msgid "Enable color range used for weight visualization in weight painting mode"
-msgstr "开启用于权重绘制的色彩区间"
+msgstr "在权重绘制模式下开启用于权重可视化的颜色范围"
 
 
 msgid "2D View Minimum Grid Spacing"
@@ -103093,7 +103093,7 @@ msgstr "权重绘制色彩范围"
 
 
 msgid "Color range used for weight visualization in weight painting mode"
-msgstr "设置用于权重绘制的色彩区间"
+msgstr "权重绘制模式中用于权重可视化的颜色范围"
 
 
 msgid "Primitive Boolean"
@@ -107821,7 +107821,7 @@ msgstr "重写场景设置"
 
 
 msgid "Use Workbench render and world settings from the sequencer scene, instead of each strip's scene"
-msgstr "使用序列场景中的工作台渲染和全局设置，而非每个片段的场景设置"
+msgstr "使用序列场景中的工作台渲染和世界环境设置，而非每个片段的场景设置"
 
 
 msgid "Use Simplify"
@@ -109109,11 +109109,11 @@ msgstr "钳制像素强度以减少反射立方体贴图中光泽反射内的噪
 
 
 msgid "Irradiance Pool Size"
-msgstr "辐射池尺寸"
+msgstr "辐照度池尺寸"
 
 
 msgid "Size of the irradiance pool, a bigger pool size allows for more irradiance grid in the scene but might not fit into GPU memory and decrease performance"
-msgstr "辐射池的大小，池越大场景中的辐照度栅格就越多，但可能不适合GPU显存并会降低性能"
+msgstr "辐照度池的大小，池越大场景中的辐照度栅格就越多，但可能不适合GPU显存并会降低性能"
 
 
 msgid "16 MB"
@@ -109145,11 +109145,11 @@ msgstr "1 GB"
 
 
 msgid "Irradiance Visibility Size"
-msgstr "辐射可见性尺寸"
+msgstr "辐照度可见性尺寸"
 
 
 msgid "Size of the shadow map applied to each irradiance sample"
-msgstr "用于每个辐射采样的阴影贴图的尺寸"
+msgstr "用于每个辐照度采样的阴影贴图的尺寸"
 
 
 msgid "8 px"
@@ -111902,7 +111902,7 @@ msgstr "在线条样式中编辑着色节点"
 
 
 msgid "Use active Viewer Node output as backdrop for compositing nodes"
-msgstr "在背景上显示激活的预览器节点输出"
+msgstr "将活动预览器节点的输出用作合成节点的背景"
 
 
 msgid "Supports Previews"
@@ -114120,10 +114120,6 @@ msgid "Content Duration"
 msgstr "内容持续时间"
 
 
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "底层片段源素材的帧长度，不包括控制柄"
-
-
 msgid "Content End"
 msgstr "内容结束"
 
@@ -115845,7 +115841,7 @@ msgstr "纹理坐标"
 
 
 msgid "Texture coordinates used to map the texture onto the background"
-msgstr "用于向背景中映射纹理的纹理坐标系"
+msgstr "用于向背景中映射纹理的纹理坐标"
 
 
 msgctxt "Texture"
@@ -115863,7 +115859,7 @@ msgstr "全局"
 
 
 msgid "Use global coordinates for the texture coordinates"
-msgstr "将全局坐标系用作纹理的坐标系"
+msgstr "将全局坐标用作纹理的坐标"
 
 
 msgctxt "Texture"
@@ -115993,11 +115989,11 @@ msgstr "物体"
 
 
 msgid "Use linked object's coordinates for texture coordinates"
-msgstr "将物体坐标系用作纹理的坐标系"
+msgstr "将关联物体的坐标用作纹理的坐标"
 
 
 msgid "Use UV coordinates for texture coordinates"
-msgstr "将 UV 坐标系用作纹理的坐标系"
+msgstr "将 UV 坐标用作纹理的坐标"
 
 
 msgctxt "Texture"
@@ -116170,7 +116166,7 @@ msgstr "色彩化约束"
 
 
 msgid "Allow the use of colors indicating constraints/keyed status"
-msgstr "使用色彩来显示约束 / 关键帧"
+msgstr "使用色彩来标示约束/关键帧状态"
 
 
 msgid "Theme Clip Editor"
@@ -119539,7 +119535,7 @@ msgstr "栅格缩放单位"
 
 
 msgid "Grid cell size scaled by scene unit system settings"
-msgstr "按场景单位设置来缩放栅格单元尺寸"
+msgstr "按场景系统单位设置来缩放栅格单元尺寸"
 
 
 msgid "Grid Subdivisions"
@@ -128307,6 +128303,10 @@ msgid "Built without VR/OpenXR features"
 msgstr "不使用 VR/OpenXR 特性进行构建"
 
 
+msgid "Disconnected"
+msgstr "未连接"
+
+
 msgctxt "Operator"
 msgid "Review VR Captures"
 msgstr "查看 VR 拍摄"
@@ -128323,6 +128323,10 @@ msgstr "开始VR会话"
 
 msgid "Stop VR Session"
 msgstr "结束VR会话"
+
+
+msgid "Connected:"
+msgstr "已连接:"
 
 
 msgid "* Missing Paths *"
@@ -130871,7 +130875,7 @@ msgstr "父级粒子"
 
 
 msgid "Global Coordinates"
-msgstr "全局坐标系"
+msgstr "全局坐标"
 
 
 msgid "Object Rotation"
@@ -132255,8 +132259,8 @@ msgstr "插值模式"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "缓动模式"
+msgid "Easing Type"
+msgstr "缓动类型"
 
 
 msgctxt "Operator"
@@ -132393,11 +132397,6 @@ msgstr "排序依据"
 
 msgid "Folders"
 msgstr "文件夹"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "清理"
 
 
 msgctxt "Operator"
@@ -132600,11 +132599,6 @@ msgstr "平滑 (高斯)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "平滑 (旧版)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "缓动类型"
 
 
 msgctxt "Operator"
@@ -133032,8 +133026,8 @@ msgstr "下移"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "重命名..."
+msgid "Rename Active Strip..."
+msgstr "重命名活动片段..."
 
 
 msgctxt "Operator"
@@ -133044,11 +133038,6 @@ msgstr "轨道排序"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "在所选之上添加"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "关联复制"
 
 
 msgctxt "Operator"
@@ -133117,6 +133106,11 @@ msgstr "合并组输入"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "重命名活动节点..."
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "屏蔽"
 
@@ -133129,11 +133123,6 @@ msgstr "节点选项"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "未连接的接口"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "重命名活动节点..."
 
 
 msgid "Custom Label"
@@ -133614,11 +133603,6 @@ msgstr "交互镜像"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "改变路径 / 文件"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "交换数据"
 
@@ -133636,6 +133620,11 @@ msgstr "显示重定时关键帧"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "波纹删除"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "重命名..."
 
 
 msgid "Raw"
@@ -133853,11 +133842,6 @@ msgid "Stretch To Fill"
 msgstr "拉伸至填充"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "重命名活动片段..."
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "分割"
@@ -133928,17 +133912,17 @@ msgstr "硬分割"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "切换复合片段"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "删除片段和数据"
 
 
 msgid "Add Transition"
 msgstr "添加过渡"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "切换复合片段"
 
 
 msgid "Custom Proxy"
@@ -135977,6 +135961,11 @@ msgstr "更新所有运动路径"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "设置属性..."
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "排序元素"
 
@@ -136154,11 +136143,6 @@ msgstr "转换类型"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "设置精度"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "设置属性..."
 
 
 msgctxt "Operator"
@@ -136681,16 +136665,6 @@ msgstr "仅填充"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "删除分段"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "删除点"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "版权符号 ©"
 
@@ -137058,11 +137032,6 @@ msgstr "删除边"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "桥接面"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "删除面"
 
@@ -137172,11 +137141,6 @@ msgstr "摄像机焦距: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "摄像机焦距: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "景深距离 (拾取)"
 
 
 msgctxt "Operator"
@@ -137442,13 +137406,13 @@ msgstr "复制资产..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "删除资产"
+msgid "Save As Asset..."
+msgstr "另存为资产..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "另存为资产..."
+msgid "Delete Asset"
+msgstr "删除资产"
 
 
 msgid "UV Map Needed"
@@ -139138,14 +139102,6 @@ msgid "Unable to open"
 msgstr "无法打开"
 
 
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "数据块 '%s' 包含无效的嵌入式节点组，该节点组未被读取"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "场景 '%s' 包含无效的根集合，该集合未被读取"
-
-
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
 msgstr "'%s', '%s' 库拥有多个实例, 保存并重新加载!"
 
@@ -139545,15 +139501,15 @@ msgstr "警告：无法分配 {} MB 的光照探头体积池，使用 {} MB 代�
 
 
 msgid "Irradiance Atlas texture could not be created"
-msgstr "无法创建辐射图集纹理"
+msgstr "无法创建辐照度图集纹理"
 
 
 msgid "Error: Malformed irradiance grid data"
-msgstr "错误：畸形的辐射栅格数据"
+msgstr "错误：畸形的辐照度栅格数据"
 
 
 msgid "Error: Too many irradiance grids in the scene"
-msgstr "错误：场景中辐射栅格过多"
+msgstr "错误：场景中辐照度栅格过多"
 
 
 msgid "Error: Too many grid visible"
@@ -139561,11 +139517,11 @@ msgstr "错误：可见栅格过多"
 
 
 msgid "Error: Irradiance grid allocation failed"
-msgstr "错误：辐射栅格分配失败"
+msgstr "错误：辐照度栅格分配失败"
 
 
 msgid "Error: Could not allocate irradiance staging texture"
-msgstr "错误：无法分配辐射分段纹理"
+msgstr "错误：无法分配辐照度暂存纹理"
 
 
 msgid "Error: Not enough memory to bake {}."
@@ -144456,6 +144412,10 @@ msgid "File handler '%s' not found"
 msgstr "未找到文件句柄 '%s'"
 
 
+msgid "File handler '%s' does not support collection import"
+msgstr "文件句柄 '%s' 不支持集合导入"
+
+
 msgid "File handler operator '%s' not found"
 msgstr "未找到文件句柄操作符 '%s'"
 
@@ -146987,7 +146947,7 @@ msgstr "简化函数曲线并移除空的或冗余通道。"
 
 
 msgid "No keyframes copied to the internal clipboard"
-msgstr "没有关键帧被拷贝至剪贴板"
+msgstr "没有关键帧被复制到内部剪贴板"
 
 
 msgid "Keyframe pasting is not available for mask mode"
@@ -147471,6 +147431,10 @@ msgstr "无法新建文件夹名称"
 
 msgid "Unable to open or write bookmark file \"%s\""
 msgstr "无法打开或写入书签文件 \"%s\""
+
+
+msgid "Already bookmarked: \"%s\""
+msgstr "已在书签中: \"%s\""
 
 
 msgid "Failure to perform external file operation on \"%s\""
@@ -152267,7 +152231,7 @@ msgstr "图元固定网格: %s"
 
 
 msgid "%s: Couldn't compute geom bind transform for %s"
-msgstr "%s: 无法计算 %s 的几何变换"
+msgstr "%s: 无法计算 %s 的几何绑定变换"
 
 
 msgid "Unhandled Gprim type: %s (%s)"
@@ -152408,10 +152372,6 @@ msgstr "USD 导出: 纹理无法从 %s 复制到 %s"
 
 msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD"
 msgstr "网格 '%s', 属性 '%s' (域 %d, 类型 %d) 无法转换到 USD"
-
-
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "USD 导出: 不支持简单型细分，导出细分后的网格"
 
 
 msgid "Instances number '%d' does not match transforms size '%d'"
@@ -152568,6 +152528,10 @@ msgstr "'%s' 没有字母数字后缀"
 
 msgid "%s: expected %s type, not %s"
 msgstr "%s: 预期 %s 类型, 而非 %s"
+
+
+msgid "%s: cannot assign to struct '%s'"
+msgstr "%s: 无法分配到结构体 '%s'"
 
 
 msgid "%s: expected ID type, not %s"
@@ -156236,10 +156200,6 @@ msgid "Adjusts the saturation of the glare"
 msgstr "调整眩光的饱和度"
 
 
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "为眩光着色。考虑降低眩光的饱和度，以获得更准确的着色"
-
-
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
 msgstr "眩光相对于图像的大小. 1 表示眩光覆盖整幅图像, 0.5 表示覆盖半幅, 以此类推"
 
@@ -156363,7 +156323,7 @@ msgstr "蒙版将重新映射，例如低于黑色级别的蒙版值将变为黑
 
 
 msgid "The matte gets remapped such matte values higher than the white level become white. Pixels at the identified edges are excluded from the remapping to preserve details"
-msgstr "蒙版将重新映射，例如高于白色级别的蒙版值将变为白色。从重新映射中排除已识别边缘处的像素以保留细节"
+msgstr "蒙版将重新映射，使高于白阶的蒙版值变为白色。为保留细节，已识别边缘处的像素不参与重新映射"
 
 
 msgid "Size of the search window used to identify edges. Higher search size corresponds to less noisy and higher quality edges, not necessarily bigger edges. Edge tolerance can be used to expend the size of the edges"
@@ -159102,7 +159062,7 @@ msgstr "带符号角度"
 
 
 msgid "The shortest angle in radians between two faces where they meet at an edge. Flat edges and Non-manifold edges have an angle of zero. Computing this value is faster than the signed angle"
-msgstr "两个面在边上相交处的弧度中最小角度，平边和非流形边的角度为零，计算此值比有角度的速度快"
+msgstr "两个面在边上相交处的弧度中最小角度，平边和非流形边的角度为零，计算此值比计算带符号夹角更快"
 
 
 msgid "The signed angle in radians between two faces where they meet at an edge. Flat edges and Non-manifold edges have an angle of zero. Concave angles are positive and convex angles are negative. Computing this value is slower than the unsigned angle"
@@ -161689,12 +161649,20 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "反射的各向异性量，较高的值会沿切线方向产生细长的高光"
 
 
-msgid "Thin Wall"
-msgstr "薄壁"
+msgid "Transmission Weight"
+msgstr "透射权重"
 
 
-msgid "Diffuse Roughness"
-msgstr "漫射粗糙度"
+msgid "Transmission Depth"
+msgstr "透射深度"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "透射色散缩放"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "透射色散阿贝数"
 
 
 msgid "Subsurface Weight"
@@ -161703,6 +161671,42 @@ msgstr "次表面权重"
 
 msgid "Subsurface Radius"
 msgstr "次表面半径"
+
+
+msgid "Coat Weight"
+msgstr "涂层权重"
+
+
+msgid "Coat Roughness"
+msgstr "涂层糙度"
+
+
+msgid "Coat IOR"
+msgstr "涂层折射率(IOR)"
+
+
+msgid "Emission Color"
+msgstr "自发光颜色"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "基底介电介质的阿贝数。数值越小，色散越强"
+
+
+msgid "Color of light emission from the surface"
+msgstr "表面发射光的颜色"
+
+
+msgid "Subsurface"
+msgstr "次表面"
+
+
+msgid "Thin Wall"
+msgstr "薄壁"
+
+
+msgid "Diffuse Roughness"
+msgstr "漫射粗糙度"
 
 
 msgid "Subsurface Scale"
@@ -161721,30 +161725,6 @@ msgid "Anisotropic Rotation"
 msgstr "各向异性旋转"
 
 
-msgid "Transmission Weight"
-msgstr "透射权重"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "透射色散缩放"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "透射色散阿贝数"
-
-
-msgid "Coat Weight"
-msgstr "涂层权重"
-
-
-msgid "Coat Roughness"
-msgstr "涂层糙度"
-
-
-msgid "Coat IOR"
-msgstr "涂层折射率(IOR)"
-
-
 msgid "Coat Normal"
 msgstr "涂层法向"
 
@@ -161755,10 +161735,6 @@ msgstr "边缘光泽权重"
 
 msgid "Sheen Roughness"
 msgstr "边缘光泽糙度"
-
-
-msgid "Emission Color"
-msgstr "自发光颜色"
 
 
 msgctxt "NodeTree"
@@ -161853,10 +161829,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "线性缩放色散程度"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "基底介电介质的阿贝数。数值越小，色散越强"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "控制涂层的强度，包括反射和染色。对于基于物理的材质，通常应为0或1"
 
@@ -161885,20 +161857,12 @@ msgid "Color of the sheen reflection"
 msgstr "边缘反射的颜色"
 
 
-msgid "Color of light emission from the surface"
-msgstr "表面发射光的颜色"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "发射光的强度，值为1.0可确保图像中的物体具有与 “自发光颜色” 完全相同的颜色"
 
 
 msgid "IOR Level"
 msgstr "折射率(IOR)等级"
-
-
-msgid "Subsurface"
-msgstr "次表面"
 
 
 msgid "Sheen"
@@ -162125,7 +162089,7 @@ msgstr ""
 
 
 msgid "Radiant intensity divided by PI"
-msgstr "辐射通量除以 π"
+msgstr "辐射强度除以 π"
 
 
 msgid "Light position"
@@ -162178,10 +162142,6 @@ msgstr "光泽深度"
 
 msgid "Transparent Depth"
 msgstr "透明深度"
-
-
-msgid "Transmission Depth"
-msgstr "透射深度"
 
 
 msgid "Portal Depth"
@@ -165085,6 +165045,10 @@ msgstr "屏幕空间中位于 [0, 1] 范围内的二维坐标"
 
 msgid "Input 3D coordinates in world space"
 msgstr "输入世界坐标系中的三维坐标"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "为眩光着色。考虑降低眩光的饱和度，以获得更准确的着色"
 
 
 msgid "Chromatic Aberration"

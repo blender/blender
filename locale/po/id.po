@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-10-15 14:12+0000\n"
 "Last-Translator: Fadhul Rahim <fadhulrahim@gmail.com>\n"
 "Language-Team: Indonesian <https://translate.blender.org/projects/blender-ui/ui/id/>\n"
@@ -17688,20 +17688,20 @@ msgid "Use Material Mask"
 msgstr "Gunakan Masker Bahan"
 
 
-msgid "Merge"
-msgstr "Menggabungkan"
+msgid "Sample"
+msgstr "Sampel"
 
 
 msgid "Import"
 msgstr "Impor"
 
 
+msgid "Snap"
+msgstr "Jepret"
+
+
 msgid "Utilities"
 msgstr "Utilitas"
-
-
-msgid "Metaball"
-msgstr "Metabola"
 
 
 msgid "Math"
@@ -17710,30 +17710,6 @@ msgstr "Matematika"
 
 msgid "UV"
 msgstr "UV"
-
-
-msgid "Names"
-msgstr "Nama"
-
-
-msgid "Sample"
-msgstr "Sampel"
-
-
-msgid "Stroke"
-msgstr "Sapuan"
-
-
-msgid "Snap"
-msgstr "Jepret"
-
-
-msgid "Linked"
-msgstr "Terkoleksi"
-
-
-msgid "Layout"
-msgstr "Tata Letak"
 
 
 msgid "Mirror"
@@ -17748,12 +17724,24 @@ msgid "Select Linked"
 msgstr "Seleksi yang Terhubung"
 
 
-msgid "Tracking"
-msgstr "Pelacakan"
+msgid "Stroke"
+msgstr "Sapuan"
 
 
 msgid "Assign Material"
 msgstr "Tugaskan Bahan"
+
+
+msgid "Linked"
+msgstr "Terkoleksi"
+
+
+msgid "Layout"
+msgstr "Tata Letak"
+
+
+msgid "Metaball"
+msgstr "Metabola"
 
 
 msgid "Light"
@@ -17766,6 +17754,10 @@ msgstr "Probe Cahaya"
 
 msgid "Add Image"
 msgstr "Tambah Gambar"
+
+
+msgid "Tracking"
+msgstr "Pelacakan"
 
 
 msgid "Apply"
@@ -17782,6 +17774,14 @@ msgstr "Aset"
 
 msgid "Hooks"
 msgstr "Kait"
+
+
+msgid "Names"
+msgstr "Nama"
+
+
+msgid "Merge"
+msgstr "Menggabungkan"
 
 
 msgid "Gizmo"
@@ -24820,6 +24820,10 @@ msgid "New Collection"
 msgstr "Koleksi Baru"
 
 
+msgid "Rename"
+msgstr "Ganti Nama"
+
+
 msgctxt "Operator"
 msgid "Select Objects"
 msgstr "Pilih Objek"
@@ -24862,10 +24866,6 @@ msgstr "Buat Lokal"
 
 msgid "Paste"
 msgstr "Tempel"
-
-
-msgid "Rename"
-msgstr "Ganti Nama"
 
 
 msgid "New ID"
@@ -31931,11 +31931,6 @@ msgid "Interpolation Mode"
 msgstr "Mode Interpolasi"
 
 
-msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Mode Pelonggaran"
-
-
 msgid "Grease Pencil Objects"
 msgstr "Objek Pensil Grease"
 
@@ -32025,11 +32020,6 @@ msgstr "Urut dari"
 
 msgid "Folders"
 msgstr "Folder"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Bersihkan"
 
 
 msgid "Source List"
@@ -32312,11 +32302,6 @@ msgstr "Suara"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Ganti nama..."
-
-
-msgctxt "Operator"
 msgid "Find Node..."
 msgstr "Cari Node..."
 
@@ -32498,6 +32483,11 @@ msgstr "Cermin interaktif"
 msgctxt "Operator"
 msgid "Copy to Selected Strips..."
 msgstr "Salin ke Strip yang Dipilih..."
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Ganti nama..."
 
 
 msgid "Raw"
@@ -32989,6 +32979,11 @@ msgstr "Kurangi Kontras"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Tetapkan Atribut..."
+
+
+msgctxt "Operator"
 msgid "Extrude Vertices"
 msgstr "Memperpanjang Simpul"
 
@@ -33051,11 +33046,6 @@ msgstr "Bidang-bidang Datar"
 msgctxt "Operator"
 msgid "Arrange"
 msgstr "Mengatur"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Tetapkan Atribut..."
 
 
 msgctxt "Operator"
@@ -35767,6 +35757,14 @@ msgid "Subsurface Radius"
 msgstr "Radius Subpermukaan"
 
 
+msgid "Emission Color"
+msgstr "Warna Emisi"
+
+
+msgid "Subsurface"
+msgstr "Bawah Permukaan"
+
+
 msgid "Subsurface Scale"
 msgstr "Skala Subpermukaan"
 
@@ -35777,10 +35775,6 @@ msgstr "IOR Subpermukaan"
 
 msgid "Subsurface Anisotropy"
 msgstr "Anisotropi Subpermukaan"
-
-
-msgid "Emission Color"
-msgstr "Warna Emisi"
 
 
 msgctxt "NodeTree"
@@ -35796,10 +35790,6 @@ msgstr "Halus Mantel"
 msgctxt "NodeTree"
 msgid "Sheen Tint"
 msgstr "Halus Kemilau"
-
-
-msgid "Subsurface"
-msgstr "Bawah Permukaan"
 
 
 msgid "View Vector"

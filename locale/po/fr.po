@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-11-04 01:08+0000\n"
 "Last-Translator: Damien Picard <dam.pic@free.fr>\n"
 "Language-Team: French <https://translate.blender.org/projects/blender-ui/ui/fr/>\n"
@@ -30024,6 +30024,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Taux d’échantillonnage de l’audio en Hz"
 
 
+msgid "Track Index"
+msgstr "Indice de la piste"
+
+
 msgid "Caching"
 msgstr "Mise en cache"
 
@@ -36617,12 +36621,12 @@ msgid "Editor menu containing buttons"
 msgstr "Menu d’éditeur contenant des boutons"
 
 
+msgid "Sample"
+msgstr "Échantillonner"
+
+
 msgid "Write"
 msgstr "Écriture"
-
-
-msgid "Merge"
-msgstr "Fusionner"
 
 
 msgid "Primitives"
@@ -36631,66 +36635,6 @@ msgstr "Primitives"
 
 msgid "Import"
 msgstr "Importer"
-
-
-msgid "Show/Hide"
-msgstr "Afficher/cacher"
-
-
-msgid "Clean Up"
-msgstr "Nettoyer"
-
-
-msgid "Utilities"
-msgstr "Utilitaires"
-
-
-msgid "Deprecated"
-msgstr "Obsolète"
-
-
-msgid "Special Characters"
-msgstr "Caractères spéciaux"
-
-
-msgid "Kerning"
-msgstr "Approche"
-
-
-msgid "Metaball"
-msgstr "Métaballe"
-
-
-msgid "Math"
-msgstr "Maths"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lecture"
-
-
-msgid "Names"
-msgstr "Noms"
-
-
-msgid "Render Preview"
-msgstr "Rendu de prévisualisation"
-
-
-msgid "Sample"
-msgstr "Échantillonner"
-
-
-msgid "Bone Roll"
-msgstr "Roulis de l’os"
-
-
-msgid "Stroke"
-msgstr "Trait"
 
 
 msgid "Pivot Point"
@@ -36717,16 +36661,32 @@ msgid "Face Sets Edit"
 msgstr "Édition des ensembles de faces"
 
 
+msgid "Utilities"
+msgstr "Utilitaires"
+
+
 msgid "Vertex Group Locks"
 msgstr "Verrouillages des groupes de sommets"
 
 
-msgid "Linked"
-msgstr "Liés"
+msgid "Deprecated"
+msgstr "Obsolète"
 
 
-msgid "Layout"
-msgstr "Disposition"
+msgid "Math"
+msgstr "Maths"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Lecture"
+
+
+msgid "Render Preview"
+msgstr "Rendu de prévisualisation"
 
 
 msgid "Mirror"
@@ -36765,10 +36725,6 @@ msgid "Select More/Less"
 msgstr "Sélectionner plus ou moins"
 
 
-msgid "Adjust"
-msgstr "Ajuster"
-
-
 msgid "Select Similar"
 msgstr "Sélectionner similaires"
 
@@ -36777,28 +36733,32 @@ msgid "Select All by Trait"
 msgstr "Tout sélectionner par caractéristiques"
 
 
-msgid "Keying"
-msgstr "Incrustation"
-
-
 msgid "Select Linked"
 msgstr "Sélectionner liés"
-
-
-msgid "Tracking"
-msgstr "Suivi"
 
 
 msgid "Select Loops"
 msgstr "Sélectionner les boucles"
 
 
-msgid "Creative"
-msgstr "Créatif"
+msgid "Stroke"
+msgstr "Trait"
 
 
 msgid "Assign Material"
 msgstr "Assigner un matériau"
+
+
+msgid "Linked"
+msgstr "Liés"
+
+
+msgid "Layout"
+msgstr "Disposition"
+
+
+msgid "Metaball"
+msgstr "Métaballe"
 
 
 msgid "Light"
@@ -36809,12 +36769,24 @@ msgid "Light Probe"
 msgstr "Sonde d’éclairage"
 
 
+msgid "Adjust"
+msgstr "Ajuster"
+
+
 msgid "Add Image"
 msgstr "Ajouter une image"
 
 
 msgid "Relations"
 msgstr "Relations"
+
+
+msgid "Keying"
+msgstr "Incrustation"
+
+
+msgid "Tracking"
+msgstr "Suivi"
 
 
 msgid "Rigid Body"
@@ -36831,6 +36803,18 @@ msgstr "Suivi"
 
 msgid "Quick Effects"
 msgstr "Effets rapides"
+
+
+msgid "Show/Hide"
+msgstr "Afficher/cacher"
+
+
+msgid "Clean Up"
+msgstr "Nettoyer"
+
+
+msgid "Creative"
+msgstr "Créatif"
 
 
 msgid "Asset"
@@ -36885,6 +36869,10 @@ msgid "Bone Collections"
 msgstr "Collections d’os"
 
 
+msgid "Names"
+msgstr "Noms"
+
+
 msgid "Toggle Bone Options"
 msgstr "(Dés)activer des options d’os"
 
@@ -36909,12 +36897,28 @@ msgid "Select by Face Strength"
 msgstr "Sélectionner par force de face"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
 msgid "Set Face Strength"
 msgstr "Définir la force de face"
+
+
+msgid "Merge"
+msgstr "Fusionner"
+
+
+msgid "Special Characters"
+msgstr "Caractères spéciaux"
+
+
+msgid "Kerning"
+msgstr "Approche"
+
+
+msgid "Bone Roll"
+msgstr "Roulis de l’os"
+
+
+msgid "Gizmo"
+msgstr "Gizmo"
 
 
 msgid "Instances"
@@ -75125,10 +75129,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Ajouter l’action au sommet de la pile NLA, comme une nouvelle bande"
 
 
-msgid "Track Index"
-msgstr "Indice de la piste"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "Indice de la piste d’action NLA dans laquelle effectuer l’opération d’ajout"
 
@@ -80962,8 +80962,8 @@ msgid "Nested"
 msgstr "Imbriquée"
 
 
-msgid "Add as child of selected collection"
-msgstr "Ajouter en tant qu’enfant de la collection sélectionnée"
+msgid "Rename"
+msgstr "Renommer"
 
 
 msgctxt "Operator"
@@ -81160,10 +81160,6 @@ msgstr "S’assurer que le bloc de données est enregistré même s’il n’est
 
 msgid "Clear Fake User"
 msgstr "Effacer l’utilisateur factice"
-
-
-msgid "Rename"
-msgstr "Renommer"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -94843,10 +94839,6 @@ msgid "Best Match"
 msgstr "Meilleure correspondance"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "Scheme = Catmull-Clark, si possible. Se rabat sur un export du maillage subdivisé pour le type de subdivision Simple"
-
-
 msgid "Export Textures"
 msgstr "Exporter les textures"
 
@@ -96469,20 +96461,20 @@ msgid "Viewport Debug"
 msgstr "Débugage vue 3D"
 
 
-msgid "glTF Variants"
-msgstr "Variantes glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variantes de matériaux glTF"
-
-
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "Infos VR"
+
+
+msgid "glTF Variants"
+msgstr "Variantes glTF"
+
+
+msgid "glTF Material Variants"
+msgstr "Variantes de matériaux glTF"
 
 
 msgid "glTF"
@@ -101995,10 +101987,6 @@ msgid "English (UK)"
 msgstr "Anglais (UK) – English (UK)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "Identificateur de culture : en_GB. Progrès de la traduction : 92%"
-
-
 msgid "English (US)"
 msgstr "Anglais (USA) – English (US)"
 
@@ -102017,10 +102005,6 @@ msgstr "Identificateur de culture : eo. Progrès de la traduction : 0%"
 
 msgid "Finnish - Suomi"
 msgstr "Finnois – Suomi"
-
-
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "Identificateur de culture : fi_FI. Progrès de la traduction : 10%"
 
 
 msgid "French - Français"
@@ -102121,10 +102105,6 @@ msgstr "Identificateur de culture : nb. Progrès de la traduction : 4%"
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Persan – ﯽﺳﺭﺎﻓ"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "Identificateur de culture : fa_IR. Progrès de la traduction : 3%"
 
 
 msgid "Polish - Polski"
@@ -113813,10 +113793,6 @@ msgstr "Autres bandes actuellement connectées à cette bande"
 
 msgid "Content Duration"
 msgstr "Durée du contenu"
-
-
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "Longueur de la source de la bande en frames, en excluant les poignées"
 
 
 msgid "Content End"
@@ -131892,8 +131868,8 @@ msgstr "Mode d’interpolation"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Mode d’amorti"
+msgid "Easing Type"
+msgstr "Type d’amorti"
 
 
 msgctxt "Operator"
@@ -132030,11 +132006,6 @@ msgstr "Trier par"
 
 msgid "Folders"
 msgstr "Dossiers"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Nettoyer"
 
 
 msgctxt "Operator"
@@ -132237,11 +132208,6 @@ msgstr "Adoucir (gaussien)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Adoucir (héritage)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Type d’amorti"
 
 
 msgctxt "Operator"
@@ -132669,8 +132635,8 @@ msgstr "Vers le bas"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Renommer…"
+msgid "Rename Active Strip..."
+msgstr "Renommer la bande active…"
 
 
 msgctxt "Operator"
@@ -132681,11 +132647,6 @@ msgstr "Ordre des pistes"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Ajouter au-dessus de la sélection"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Dupliquer liées"
 
 
 msgctxt "Operator"
@@ -132754,6 +132715,11 @@ msgstr "Fusionner les entrées du groupe"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Renommer le nœud actif…"
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "Suspendre"
 
@@ -132766,11 +132732,6 @@ msgstr "Options de nœud"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "Prises non-connectées"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "Renommer le nœud actif…"
 
 
 msgid "Custom Label"
@@ -133243,11 +133204,6 @@ msgstr "Miroir interactif"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Changer les chemin / fichiers"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Intervertir les données"
 
@@ -133265,6 +133221,11 @@ msgstr "Afficher les clés de reminutage"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "Suppression propagée"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Renommer…"
 
 
 msgid "Raw"
@@ -133482,11 +133443,6 @@ msgid "Stretch To Fill"
 msgstr "Étirer pour remplir"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "Renommer la bande active…"
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "Diviser"
@@ -133557,17 +133513,17 @@ msgstr "Division dure"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "(Dés)activer méta"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "Supprimer bande et données"
 
 
 msgid "Add Transition"
 msgstr "Ajouter une transition"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "(Dés)activer méta"
 
 
 msgid "Custom Proxy"
@@ -135556,6 +135512,11 @@ msgstr "Mettre à jour tous les chemins de mouvement"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Définir l’attribut…"
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "Trier les éléments"
 
@@ -135733,11 +135694,6 @@ msgstr "Convertir le type"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "Définir la résolution"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Définir l’attribut…"
 
 
 msgctxt "Operator"
@@ -136260,16 +136216,6 @@ msgstr "Seulement les remplissages"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Supprimer le segment"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Supprimer le point"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Copyright ©"
 
@@ -136637,11 +136583,6 @@ msgstr "Supprimer les arêtes"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Relier les faces"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Supprimer les faces"
 
@@ -136751,11 +136692,6 @@ msgstr "Focale de la caméra : %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Focale de la caméra : %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Choisir la profondeur de champ"
 
 
 msgctxt "Operator"
@@ -137021,13 +136957,13 @@ msgstr "Dupliquer l’asset…"
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "Supprimer l’asset"
+msgid "Save As Asset..."
+msgstr "Enregistrer comme asset…"
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "Enregistrer comme asset…"
+msgid "Delete Asset"
+msgstr "Supprimer l’asset"
 
 
 msgid "UV Map Needed"
@@ -138711,14 +138647,6 @@ msgstr "Impossible de lire"
 
 msgid "Unable to open"
 msgstr "Impossible d’ouvrir"
-
-
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "Le bloc de données « %s » a un groupe de nœuds intégré invalide. Il n’a pas été lu"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "La scène « %s » a une collection racine invalide. Elle n’a pas été lue"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -151837,10 +151765,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "Le maillage « %s », attribut « %s » (domaine %d, type %d) ne peut pas être converti en USD"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Export USD : subdivision Simple non prise en charge, export du maillage subdivisé"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "Le nombre d’instances « %d » ne correspond pas à la taille des transformations « %d »"
 
@@ -155641,10 +155565,6 @@ msgstr "Ajuster la luminosité de l’éblouissement"
 
 msgid "Adjusts the saturation of the glare"
 msgstr "Ajuster la saturation des couleurs de l’éblouissement"
-
-
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "Teinter l’éblouissement. Essayer de désaturer l’éblouissement pour obtenir une teinte plus juste"
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -160996,12 +160916,20 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "Quantité d’anisotropie pour la réflexion. Des valeurs plus élevées donnent des hautes lumières allongées dans la direction tangente"
 
 
-msgid "Thin Wall"
-msgstr "Paroi fine"
+msgid "Transmission Weight"
+msgstr "Poids de transmission"
 
 
-msgid "Diffuse Roughness"
-msgstr "Rugosité de diffuse"
+msgid "Transmission Depth"
+msgstr "Profondeur de transmission"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "Échelle de dispersion de transmission"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "Nombre d’Abbe de la dispersion de transmission"
 
 
 msgid "Subsurface Weight"
@@ -161010,6 +160938,42 @@ msgstr "Poids de subsurface"
 
 msgid "Subsurface Radius"
 msgstr "Rayon de subsurface"
+
+
+msgid "Coat Weight"
+msgstr "Poids de vernis"
+
+
+msgid "Coat Roughness"
+msgstr "Rugosité de vernis"
+
+
+msgid "Coat IOR"
+msgstr "IDR de vernis"
+
+
+msgid "Emission Color"
+msgstr "Couleur d’émission"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "Nombre d’Abbe du médium diélectrique de base. Une valeur plus petite donne une dispersion plus forte"
+
+
+msgid "Color of light emission from the surface"
+msgstr "Couleur de l’émission lumineuse depuis la surface"
+
+
+msgid "Subsurface"
+msgstr "Subsurface"
+
+
+msgid "Thin Wall"
+msgstr "Paroi fine"
+
+
+msgid "Diffuse Roughness"
+msgstr "Rugosité de diffuse"
 
 
 msgid "Subsurface Scale"
@@ -161028,30 +160992,6 @@ msgid "Anisotropic Rotation"
 msgstr "Rotation anisotrope"
 
 
-msgid "Transmission Weight"
-msgstr "Poids de transmission"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "Échelle de dispersion de transmission"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "Nombre d’Abbe de la dispersion de transmission"
-
-
-msgid "Coat Weight"
-msgstr "Poids de vernis"
-
-
-msgid "Coat Roughness"
-msgstr "Rugosité de vernis"
-
-
-msgid "Coat IOR"
-msgstr "IDR de vernis"
-
-
 msgid "Coat Normal"
 msgstr "Normale de vernis"
 
@@ -161062,10 +161002,6 @@ msgstr "Poids de lustre"
 
 msgid "Sheen Roughness"
 msgstr "Rugosité de lustre"
-
-
-msgid "Emission Color"
-msgstr "Couleur d’émission"
 
 
 msgctxt "NodeTree"
@@ -161160,10 +161096,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "Multiplier linéairement la quantité de dispersion"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "Nombre d’Abbe du médium diélectrique de base. Une valeur plus petite donne une dispersion plus forte"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "Contrôle l’intensité de la couche de vernis, à la fois la réflexion et la teinte. Une valeur typique devrait être de zéro ou un pour les matériaux à base physique"
 
@@ -161192,20 +161124,12 @@ msgid "Color of the sheen reflection"
 msgstr "Couleur de réflexion du lustre"
 
 
-msgid "Color of light emission from the surface"
-msgstr "Couleur de l’émission lumineuse depuis la surface"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "Intensité de la lumière émise. Une valeur de 1.0 garantit que l’objet dans l’image ait la même couleur que la couleur d’émission"
 
 
 msgid "IOR Level"
 msgstr "Niveau IDR"
-
-
-msgid "Subsurface"
-msgstr "Subsurface"
 
 
 msgid "Sheen"
@@ -161485,10 +161409,6 @@ msgstr "Profondeur de brillance"
 
 msgid "Transparent Depth"
 msgstr "Profondeur de transparence"
-
-
-msgid "Transmission Depth"
-msgstr "Profondeur de transmission"
 
 
 msgid "Portal Depth"
@@ -164388,6 +164308,10 @@ msgstr "Coordonnées 2D dans l’intervalle [0, 1], en espace écran"
 
 msgid "Input 3D coordinates in world space"
 msgstr "Coordonnées 3D en entrée, en espace monde"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "Teinter l’éblouissement. Essayer de désaturer l’éblouissement pour obtenir une teinte plus juste"
 
 
 msgid "Chromatic Aberration"

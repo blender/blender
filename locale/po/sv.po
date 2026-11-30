@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-11-14 18:34+0000\n"
 "Last-Translator: Daniel Nylander <blender@danielnylander.se>\n"
 "Language-Team: Swedish <https://translate.blender.org/projects/blender-ui/ui/sv/>\n"
@@ -30024,6 +30024,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Samplingsfrekvens för ljudet i Hz"
 
 
+msgid "Track Index"
+msgstr "Spårindex"
+
+
 msgid "Caching"
 msgstr "Cachelagring"
 
@@ -36617,12 +36621,12 @@ msgid "Editor menu containing buttons"
 msgstr "Redigerarmeny som innehåller knappar"
 
 
+msgid "Sample"
+msgstr "Prov"
+
+
 msgid "Write"
 msgstr "Skriv"
-
-
-msgid "Merge"
-msgstr "Sammanfoga"
 
 
 msgid "Primitives"
@@ -36631,66 +36635,6 @@ msgstr "Primitiv"
 
 msgid "Import"
 msgstr "Importera"
-
-
-msgid "Show/Hide"
-msgstr "Visa/Dölj"
-
-
-msgid "Clean Up"
-msgstr "Rensa"
-
-
-msgid "Utilities"
-msgstr "Verktyg"
-
-
-msgid "Deprecated"
-msgstr "Föråldrad"
-
-
-msgid "Special Characters"
-msgstr "Specialtecken"
-
-
-msgid "Kerning"
-msgstr "Kerning"
-
-
-msgid "Metaball"
-msgstr "Metaklot"
-
-
-msgid "Math"
-msgstr "Matematik"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Läs"
-
-
-msgid "Names"
-msgstr "Namn"
-
-
-msgid "Render Preview"
-msgstr "Renderingsförhandsgranskning"
-
-
-msgid "Sample"
-msgstr "Prov"
-
-
-msgid "Bone Roll"
-msgstr "Benrullning"
-
-
-msgid "Stroke"
-msgstr "Streck"
 
 
 msgid "Pivot Point"
@@ -36717,16 +36661,32 @@ msgid "Face Sets Edit"
 msgstr "Redigera ytuppsättningar"
 
 
+msgid "Utilities"
+msgstr "Verktyg"
+
+
 msgid "Vertex Group Locks"
 msgstr "Lås för hörnpunktsgrupper"
 
 
-msgid "Linked"
-msgstr "Länkad"
+msgid "Deprecated"
+msgstr "Föråldrad"
 
 
-msgid "Layout"
-msgstr "Layout"
+msgid "Math"
+msgstr "Matematik"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Läs"
+
+
+msgid "Render Preview"
+msgstr "Renderingsförhandsgranskning"
 
 
 msgid "Mirror"
@@ -36765,10 +36725,6 @@ msgid "Select More/Less"
 msgstr "Välj fler/färre"
 
 
-msgid "Adjust"
-msgstr "Justera"
-
-
 msgid "Select Similar"
 msgstr "Välj liknande"
 
@@ -36777,28 +36733,32 @@ msgid "Select All by Trait"
 msgstr "Välj alla efter egenskap"
 
 
-msgid "Keying"
-msgstr "Nyckling"
-
-
 msgid "Select Linked"
 msgstr "Välj länkade"
-
-
-msgid "Tracking"
-msgstr "Spårning"
 
 
 msgid "Select Loops"
 msgstr "Välj slingor"
 
 
-msgid "Creative"
-msgstr "Kreativ"
+msgid "Stroke"
+msgstr "Streck"
 
 
 msgid "Assign Material"
 msgstr "Tilldela material"
+
+
+msgid "Linked"
+msgstr "Länkad"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
+msgid "Metaball"
+msgstr "Metaklot"
 
 
 msgid "Light"
@@ -36809,12 +36769,24 @@ msgid "Light Probe"
 msgstr "Ljussond"
 
 
+msgid "Adjust"
+msgstr "Justera"
+
+
 msgid "Add Image"
 msgstr "Lägg till bild"
 
 
 msgid "Relations"
 msgstr "Relationer"
+
+
+msgid "Keying"
+msgstr "Nyckling"
+
+
+msgid "Tracking"
+msgstr "Spårning"
 
 
 msgid "Rigid Body"
@@ -36831,6 +36803,18 @@ msgstr "Spår"
 
 msgid "Quick Effects"
 msgstr "Snabba effekter"
+
+
+msgid "Show/Hide"
+msgstr "Visa/Dölj"
+
+
+msgid "Clean Up"
+msgstr "Rensa"
+
+
+msgid "Creative"
+msgstr "Kreativ"
 
 
 msgid "Asset"
@@ -36885,6 +36869,10 @@ msgid "Bone Collections"
 msgstr "Bensamlingar"
 
 
+msgid "Names"
+msgstr "Namn"
+
+
 msgid "Toggle Bone Options"
 msgstr "Växla mellan benalternativ"
 
@@ -36909,12 +36897,28 @@ msgid "Select by Face Strength"
 msgstr "Välj efter ytstyrka"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
 msgid "Set Face Strength"
 msgstr "Ställ in ytstyrka"
+
+
+msgid "Merge"
+msgstr "Sammanfoga"
+
+
+msgid "Special Characters"
+msgstr "Specialtecken"
+
+
+msgid "Kerning"
+msgstr "Kerning"
+
+
+msgid "Bone Roll"
+msgstr "Benrullning"
+
+
+msgid "Gizmo"
+msgstr "Gizmo"
 
 
 msgid "Instances"
@@ -75126,10 +75130,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Skjut ned Actionen överst i NLA-stacken som en ny remsa"
 
 
-msgid "Track Index"
-msgstr "Spårindex"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "Index för NLA-Action-spåret som Actionen ska skjutas ned i"
 
@@ -80959,16 +80959,12 @@ msgid "New Collection"
 msgstr "Ny samling"
 
 
-msgid "Add a new collection"
-msgstr "Lägg till en ny samling"
-
-
 msgid "Nested"
 msgstr "Kapslad"
 
 
-msgid "Add as child of selected collection"
-msgstr "Lägg till som underordnad samling till vald samling"
+msgid "Rename"
+msgstr "Byt namn"
 
 
 msgctxt "Operator"
@@ -81165,10 +81161,6 @@ msgstr "Se till att datablocket sparas även om det inte används (t.ex. för r�
 
 msgid "Clear Fake User"
 msgstr "Rensa falsk användare"
-
-
-msgid "Rename"
-msgstr "Byt namn"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -94848,10 +94840,6 @@ msgid "Best Match"
 msgstr "Bästa match"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "Schema = Catmull-Clark när det är möjligt. Återgår till att exportera den underindelade meshen för underindelningstypen Simple"
-
-
 msgid "Export Textures"
 msgstr "Exportera texturer"
 
@@ -96474,20 +96462,20 @@ msgid "Viewport Debug"
 msgstr "Felsökning av vyport"
 
 
-msgid "glTF Variants"
-msgstr "glTF-varianter"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF-materialvarianter"
-
-
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "VR-information"
+
+
+msgid "glTF Variants"
+msgstr "glTF-varianter"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF-materialvarianter"
 
 
 msgid "glTF"
@@ -102004,10 +101992,6 @@ msgid "English (UK)"
 msgstr "Engelska (Storbritannien)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "Lokalkod: en_GB. Översättningsförlopp: 92 %"
-
-
 msgid "English (US)"
 msgstr "Engelska (USA)"
 
@@ -102026,10 +102010,6 @@ msgstr "Lokalkod: eo. Översättningsförlopp: 0 %"
 
 msgid "Finnish - Suomi"
 msgstr "Finska - Suomi"
-
-
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "Lokalkod: fi_FI. Översättningsförlopp: 10 %"
 
 
 msgid "French - Français"
@@ -102142,10 +102122,6 @@ msgstr "Lokalkod: nb. Översättningsförlopp: 4 %"
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Persiska - ﯽسراف"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "Lokalkod: fa_IR. Översättningsförlopp: 3 %"
 
 
 msgid "Polish - Polski"
@@ -113838,10 +113814,6 @@ msgstr "Andra remsor som för närvarande är anslutna till den här remsan"
 
 msgid "Content Duration"
 msgstr "Innehållets längd"
-
-
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "Längden på den underliggande remskällan i bildrutor, exklusive handtag"
 
 
 msgid "Content End"
@@ -131917,8 +131889,8 @@ msgstr "Interpoleringsläge"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Mjukningsläge"
+msgid "Easing Type"
+msgstr "Mjukhetstyp"
 
 
 msgctxt "Operator"
@@ -132055,11 +132027,6 @@ msgstr "Sortera efter"
 
 msgid "Folders"
 msgstr "Mappar"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Rengöring"
 
 
 msgctxt "Operator"
@@ -132262,11 +132229,6 @@ msgstr "Utjämna (Gaussisk)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Utjämna (äldre)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Mjukhetstyp"
 
 
 msgctxt "Operator"
@@ -132694,8 +132656,8 @@ msgstr "Flytta nedåt"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Byt namn..."
+msgid "Rename Active Strip..."
+msgstr "Byt namn på aktiv remsa…"
 
 
 msgctxt "Operator"
@@ -132706,11 +132668,6 @@ msgstr "Spårordning"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Lägg till ovanför markerade"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Länkade dubbletter"
 
 
 msgctxt "Operator"
@@ -132779,6 +132736,11 @@ msgstr "Sammanfoga gruppindata"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Byt namn på aktiv nod…"
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "Stäng av"
 
@@ -132791,11 +132753,6 @@ msgstr "Nodalternativ"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "Oanslutna uttag"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "Byt namn på aktiv nod…"
 
 
 msgid "Custom Label"
@@ -133268,11 +133225,6 @@ msgstr "Interaktiv spegel"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Ändra sökväg/filer"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Byt data"
 
@@ -133290,6 +133242,11 @@ msgstr "Visa tidsanpassningsnycklar"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "Radera med förskjutning"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Byt namn..."
 
 
 msgid "Raw"
@@ -133507,11 +133464,6 @@ msgid "Stretch To Fill"
 msgstr "Sträck för att fylla"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "Byt namn på aktiv remsa…"
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "Dela"
@@ -133582,17 +133534,17 @@ msgstr "Hård delning"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "Växla meta"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "Ta bort remsa och data"
 
 
 msgid "Add Transition"
 msgstr "Lägg till övergång"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "Växla meta"
 
 
 msgid "Custom Proxy"
@@ -135581,6 +135533,11 @@ msgstr "Uppdatera alla rörelsebanor"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Ange attribut…"
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "Sortera element"
 
@@ -135758,11 +135715,6 @@ msgstr "Konvertera typ"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "Ställ in upplösning"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Ange attribut…"
 
 
 msgctxt "Operator"
@@ -136285,16 +136237,6 @@ msgstr "Endast fyllningar"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Ta bort segment"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Radera punkt"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Upphovsrätt ©"
 
@@ -136662,11 +136604,6 @@ msgstr "Ta bort kanter"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Brygga ytor"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Ta bort ytor"
 
@@ -136776,11 +136713,6 @@ msgstr "Kamerans brännvidd: %.1f mm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Kamerans brännvidd: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "DOF-avstånd (välj)"
 
 
 msgctxt "Operator"
@@ -137046,13 +136978,13 @@ msgstr "Duplicera resurs…"
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "Ta bort resurs"
+msgid "Save As Asset..."
+msgstr "Spara som resurs…"
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "Spara som resurs…"
+msgid "Delete Asset"
+msgstr "Ta bort resurs"
 
 
 msgid "UV Map Needed"
@@ -138740,14 +138672,6 @@ msgstr "Kan inte läsa"
 
 msgid "Unable to open"
 msgstr "Kan inte öppnas"
-
-
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "Datablocket ”%s” hade en ogiltig inbäddad nodgrupp som inte lästes in"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "Scenen ”%s” hade en ogiltig rotsamling som inte lästes in"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -151926,10 +151850,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "Meshen ”%s”, attributet ”%s” (domän %d, typ %d) kan inte konverteras till USD"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "USD-export: Enkel underindelning stöds inte; exporterar underindelad mesh"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "Antalet instanser (%d) stämmer inte överens med antalet transformeringar (%d)"
 
@@ -155730,10 +155650,6 @@ msgstr "Justerar bländningens ljusstyrka"
 
 msgid "Adjusts the saturation of the glare"
 msgstr "Justerar bländningens mättnad"
-
-
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "Tona bländningen. Överväg att minska bländningens mättnad för mer exakt toning"
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -161085,12 +161001,20 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "Mängden anisotropi för reflektion. Högre värden ger långsträckta högdagrar längs tangentriktningen"
 
 
-msgid "Thin Wall"
-msgstr "Tunn vägg"
+msgid "Transmission Weight"
+msgstr "Transmissionsvikt"
 
 
-msgid "Diffuse Roughness"
-msgstr "Diffus grovhet"
+msgid "Transmission Depth"
+msgstr "Transmissionsstråldjup"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "Skala för transmissionsspridning"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "Abbe-tal för transmissionsspridning"
 
 
 msgid "Subsurface Weight"
@@ -161099,6 +161023,42 @@ msgstr "Underytsspridningens vikt"
 
 msgid "Subsurface Radius"
 msgstr "Underytsspridningens radie"
+
+
+msgid "Coat Weight"
+msgstr "Beläggningens vikt"
+
+
+msgid "Coat Roughness"
+msgstr "Beläggningsskiktets råhet"
+
+
+msgid "Coat IOR"
+msgstr "Beläggningsskiktets IOR"
+
+
+msgid "Emission Color"
+msgstr "Emissionsfärg"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "Abbe-tal för det dielektriska grundmediet. Ett lägre tal ger starkare spridning"
+
+
+msgid "Color of light emission from the surface"
+msgstr "Emissionsfärg från ytan"
+
+
+msgid "Subsurface"
+msgstr "Underyta"
+
+
+msgid "Thin Wall"
+msgstr "Tunn vägg"
+
+
+msgid "Diffuse Roughness"
+msgstr "Diffus grovhet"
 
 
 msgid "Subsurface Scale"
@@ -161117,30 +161077,6 @@ msgid "Anisotropic Rotation"
 msgstr "Anisotropisk rotation"
 
 
-msgid "Transmission Weight"
-msgstr "Transmissionsvikt"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "Skala för transmissionsspridning"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "Abbe-tal för transmissionsspridning"
-
-
-msgid "Coat Weight"
-msgstr "Beläggningens vikt"
-
-
-msgid "Coat Roughness"
-msgstr "Beläggningsskiktets råhet"
-
-
-msgid "Coat IOR"
-msgstr "Beläggningsskiktets IOR"
-
-
 msgid "Coat Normal"
 msgstr "Beläggningsskiktets normal"
 
@@ -161151,10 +161087,6 @@ msgstr "Fiberlysterstyrka"
 
 msgid "Sheen Roughness"
 msgstr "Fiberlysterns råhet"
-
-
-msgid "Emission Color"
-msgstr "Emissionsfärg"
 
 
 msgctxt "NodeTree"
@@ -161249,10 +161181,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "Skalar mängden spridning linjärt"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "Abbe-tal för det dielektriska grundmediet. Ett lägre tal ger starkare spridning"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "Styr beläggningsskiktets intensitet, både reflektion och färgning. Bör normalt vara noll eller ett för fysikaliskt baserade material"
 
@@ -161281,20 +161209,12 @@ msgid "Color of the sheen reflection"
 msgstr "Fiberlysterreflektionens färg"
 
 
-msgid "Color of light emission from the surface"
-msgstr "Emissionsfärg från ytan"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "Styrkan hos det utsända ljuset. Ett värde på 1,0 säkerställer att objektet i bilden har exakt samma färg som emissionsfärgen"
 
 
 msgid "IOR Level"
 msgstr "IOR-nivå"
-
-
-msgid "Subsurface"
-msgstr "Underyta"
 
 
 msgid "Sheen"
@@ -161574,10 +161494,6 @@ msgstr "Glansstråldjup"
 
 msgid "Transparent Depth"
 msgstr "Transparent stråldjup"
-
-
-msgid "Transmission Depth"
-msgstr "Transmissionsstråldjup"
 
 
 msgid "Portal Depth"
@@ -164477,6 +164393,10 @@ msgstr "2D-koordinater i intervallet [0, 1] i skärmrymden"
 
 msgid "Input 3D coordinates in world space"
 msgstr "3D-indatakoordinater i världsrymden"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "Tona bländningen. Överväg att minska bländningens mättnad för mer exakt toning"
 
 
 msgid "Chromatic Aberration"

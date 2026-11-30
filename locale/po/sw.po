@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-09-15 16:12+0000\n"
 "Last-Translator: Isaac Gicheha <shwaky3@gmail.com>\n"
 "Language-Team: Swahili <https://translate.blender.org/projects/blender-ui/ui/sw/>\n"
@@ -23470,6 +23470,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Kiwango cha sampuli ya sauti katika Hz"
 
 
+msgid "Track Index"
+msgstr "Kielezo cha Wimbo"
+
+
 msgid "Caching"
 msgstr "Kuweka akiba"
 
@@ -28194,12 +28198,12 @@ msgid "Editor menu containing buttons"
 msgstr "Menyu ya mhariri iliyo na vitufe"
 
 
+msgid "Sample"
+msgstr "Mfano"
+
+
 msgid "Write"
 msgstr "Andika"
-
-
-msgid "Merge"
-msgstr "Unganisha"
 
 
 msgid "Primitives"
@@ -28210,12 +28214,12 @@ msgid "Import"
 msgstr "Ingiza"
 
 
-msgid "Show/Hide"
-msgstr "Onyesha/Ficha"
+msgid "Pivot Point"
+msgstr "Egemeo"
 
 
-msgid "Clean Up"
-msgstr "Safisha"
+msgid "Snap"
+msgstr "Picha"
 
 
 msgid "Utilities"
@@ -28226,40 +28230,12 @@ msgid "Deprecated"
 msgstr "Imeacha kutumika"
 
 
-msgid "Metaball"
-msgstr "Mpira wa miguu"
-
-
 msgid "Math"
 msgstr "Hisabati"
 
 
 msgid "Read"
 msgstr "Soma"
-
-
-msgid "Sample"
-msgstr "Mfano"
-
-
-msgid "Stroke"
-msgstr "Kiharusi"
-
-
-msgid "Pivot Point"
-msgstr "Egemeo"
-
-
-msgid "Snap"
-msgstr "Picha"
-
-
-msgid "Linked"
-msgstr "Imeunganishwa"
-
-
-msgid "Layout"
-msgstr "Mpangilio"
 
 
 msgid "Mirror"
@@ -28270,20 +28246,24 @@ msgid "Navigation"
 msgstr "Urambazaji"
 
 
-msgid "Adjust"
-msgstr "Rekebisha"
-
-
-msgid "Keying"
-msgstr "Kuweka"
-
-
 msgid "Select Linked"
 msgstr "Chagua Imeunganishwa"
 
 
-msgid "Tracking"
-msgstr "Kufuatilia"
+msgid "Stroke"
+msgstr "Kiharusi"
+
+
+msgid "Linked"
+msgstr "Imeunganishwa"
+
+
+msgid "Layout"
+msgstr "Mpangilio"
+
+
+msgid "Metaball"
+msgstr "Mpira wa miguu"
 
 
 msgid "Light"
@@ -28294,8 +28274,28 @@ msgid "Light Probe"
 msgstr "Uchunguzi wa Mwanga"
 
 
+msgid "Adjust"
+msgstr "Rekebisha"
+
+
+msgid "Keying"
+msgstr "Kuweka"
+
+
+msgid "Tracking"
+msgstr "Kufuatilia"
+
+
 msgid "Apply"
 msgstr "Tumia"
+
+
+msgid "Show/Hide"
+msgstr "Onyesha/Ficha"
+
+
+msgid "Clean Up"
+msgstr "Safisha"
 
 
 msgid "Asset"
@@ -28304,6 +28304,10 @@ msgstr "Mali"
 
 msgid "Bone Collections"
 msgstr "Mikusanyo ya Mifupa"
+
+
+msgid "Merge"
+msgstr "Unganisha"
 
 
 msgid "Instances"
@@ -57024,10 +57028,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Shinikiza kitendo chini juu ya safu ya NLA kama ukanda mpya"
 
 
-msgid "Track Index"
-msgstr "Kielezo cha Wimbo"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "Faharasa ya wimbo wa hatua wa NLA wa kutekeleza operesheni ya kusukuma chini"
 
@@ -61416,8 +61416,8 @@ msgid "Nested"
 msgstr "Kiota"
 
 
-msgid "Add as child of selected collection"
-msgstr "Ongeza kama mtoto wa mkusanyiko uliochaguliwa"
+msgid "Rename"
+msgstr "Badilisha jina"
 
 
 msgctxt "Operator"
@@ -61601,10 +61601,6 @@ msgstr "Hakikisha kizuizi cha data kinahifadhiwa hata kama hakitumiki (k.m. kwa 
 
 msgid "Clear Fake User"
 msgstr "Futa Mtumiaji Bandia"
-
-
-msgid "Rename"
-msgstr "Badilisha jina"
 
 
 msgctxt "Operator"
@@ -94882,8 +94878,8 @@ msgstr "Njia ya Ukalimani"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Njia ya Urahisishaji"
+msgid "Easing Type"
+msgstr "Aina ya Kurahisisha"
 
 
 msgctxt "Operator"
@@ -95010,11 +95006,6 @@ msgstr "Panga Kwa"
 
 msgid "Folders"
 msgstr "Folda"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Kusafisha"
 
 
 msgctxt "Operator"
@@ -95190,11 +95181,6 @@ msgstr "Laini (Gaussian)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Laini (Urithi)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Aina ya Kurahisisha"
 
 
 msgctxt "Operator"
@@ -95525,18 +95511,8 @@ msgstr "Sogea Chini"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Badilisha jina..."
-
-
-msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Ongeza Juu Iliyochaguliwa"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Nakala Iliyounganishwa"
 
 
 msgctxt "Operator"
@@ -95944,13 +95920,13 @@ msgstr "Kioo Kiingiliano"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Badilisha Njia/Faili"
+msgid "Swap Data"
+msgstr "Badilisha Data"
 
 
 msgctxt "Operator"
-msgid "Swap Data"
-msgstr "Badilisha Data"
+msgid "Rename..."
+msgstr "Badilisha jina..."
 
 
 msgid "Raw"
@@ -97740,16 +97716,6 @@ msgstr "Vipeo Vikali"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Futa Sehemu"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Futa Pointi"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Hakimiliki ©"
 
@@ -98055,11 +98021,6 @@ msgstr "Futa Kingo"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Nyuso za Daraja"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Futa Nyuso"
 
@@ -98165,11 +98126,6 @@ msgstr "Urefu wa Kuzingatia Kamera: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Urefu wa Kuzingatia Kamera: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Umbali wa DOF (Chagua)"
 
 
 msgctxt "Operator"
@@ -106203,10 +106159,6 @@ msgid "USD export: could not copy texture from %s to %s"
 msgstr "Uhamishaji wa USD: haikuweza kunakili maandishi kutoka %s hadi %s"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Usafirishaji wa USD: Mgawanyiko rahisi hautumiki, unasafirisha matundu yaliyogawanywa"
-
-
 msgid "USD Export: failed to resolve .vdb file for object: %s"
 msgstr "Usafirishaji wa USD: imeshindwa kutatua faili ya .vdb ya kitu: %s"
 
@@ -110042,12 +109994,40 @@ msgid "Optional factor for modulating the component which is transmitted into th
 msgstr "Kipengele cha hiari cha kurekebisha kijenzi ambacho hupitishwa kwenye nywele, huakisiwa upande wa nyuma wa nywele na kisha kupitishwa nje ya nywele."
 
 
+msgid "Transmission Weight"
+msgstr "Uzito wa Usambazaji"
+
+
+msgid "Transmission Depth"
+msgstr "Kina cha Usambazaji"
+
+
 msgid "Subsurface Weight"
 msgstr "Uzito wa uso wa chini"
 
 
 msgid "Subsurface Radius"
 msgstr "Upeo wa Sehemu ndogo"
+
+
+msgid "Coat Weight"
+msgstr "Uzito wa Kanzu"
+
+
+msgid "Coat Roughness"
+msgstr "Ukali wa Kanzu"
+
+
+msgid "Coat IOR"
+msgstr "Kanzu IOR"
+
+
+msgid "Emission Color"
+msgstr "Rangi ya Utoaji hewa"
+
+
+msgid "Subsurface"
+msgstr "Uso"
 
 
 msgid "Subsurface Scale"
@@ -110066,22 +110046,6 @@ msgid "Anisotropic Rotation"
 msgstr "Mzunguko wa Anisotropiki"
 
 
-msgid "Transmission Weight"
-msgstr "Uzito wa Usambazaji"
-
-
-msgid "Coat Weight"
-msgstr "Uzito wa Kanzu"
-
-
-msgid "Coat Roughness"
-msgstr "Ukali wa Kanzu"
-
-
-msgid "Coat IOR"
-msgstr "Kanzu IOR"
-
-
 msgid "Coat Normal"
 msgstr "Kanzu ya Kawaida"
 
@@ -110092,10 +110056,6 @@ msgstr "Uzito wa Sheen"
 
 msgid "Sheen Roughness"
 msgstr "Ukali wa Sheen"
-
-
-msgid "Emission Color"
-msgstr "Rangi ya Utoaji hewa"
 
 
 msgctxt "NodeTree"
@@ -110134,10 +110094,6 @@ msgstr "Huongeza tint ya rangi kwenye safu ya koti kwa kuiga unyonyaji kwenye sa
 
 msgid "IOR Level"
 msgstr "Kiwango cha IOR"
-
-
-msgid "Subsurface"
-msgstr "Uso"
 
 
 msgid "View Vector"
@@ -110246,10 +110202,6 @@ msgstr "Kina Kinang'aa"
 
 msgid "Transparent Depth"
 msgstr "Kina Kina Uwazi"
-
-
-msgid "Transmission Depth"
-msgstr "Kina cha Usambazaji"
 
 
 msgid "From Min"

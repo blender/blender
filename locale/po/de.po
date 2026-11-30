@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-08-25 20:13+0000\n"
 "Last-Translator: \"Mattis V.\" <mattis@users.noreply.translate.blender.org>\n"
 "Language-Team: German <https://translate.blender.org/projects/blender-ui/ui/de/>\n"
@@ -19276,12 +19276,12 @@ msgid "Material slot name"
 msgstr "Materialsteckplatzname"
 
 
+msgid "Sample"
+msgstr "Beispiel"
+
+
 msgid "Write"
 msgstr "Schreiben"
-
-
-msgid "Merge"
-msgstr "Zusammenführen"
 
 
 msgid "Primitives"
@@ -19290,50 +19290,6 @@ msgstr "Grundkörper"
 
 msgid "Import"
 msgstr "Importieren"
-
-
-msgid "Show/Hide"
-msgstr "Zeigen/Verbergen"
-
-
-msgid "Clean Up"
-msgstr "Aufräumen"
-
-
-msgid "Special Characters"
-msgstr "Sonderzeichen"
-
-
-msgid "Kerning"
-msgstr "Kerning"
-
-
-msgid "Metaball"
-msgstr "Metaball"
-
-
-msgid "Math"
-msgstr "Mathe"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lesen"
-
-
-msgid "Names"
-msgstr "Namen"
-
-
-msgid "Sample"
-msgstr "Beispiel"
-
-
-msgid "Stroke"
-msgstr "Pinselstrich"
 
 
 msgid "Pivot Point"
@@ -19356,12 +19312,16 @@ msgid "Vertex Group Locks"
 msgstr "Punktgruppen sperren"
 
 
-msgid "Linked"
-msgstr "Verknüpft"
+msgid "Math"
+msgstr "Mathe"
 
 
-msgid "Layout"
-msgstr "Layout"
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Lesen"
 
 
 msgid "Mirror"
@@ -19404,24 +19364,32 @@ msgid "Select All by Trait"
 msgstr "Alles nach Merkmal auswählen"
 
 
-msgid "Keying"
-msgstr "Schlüsselbilder"
-
-
 msgid "Select Linked"
 msgstr "Verknüpfte auswählen"
-
-
-msgid "Tracking"
-msgstr "Verfolgen"
 
 
 msgid "Select Loops"
 msgstr "Schleifen auswählen"
 
 
+msgid "Stroke"
+msgstr "Pinselstrich"
+
+
 msgid "Assign Material"
 msgstr "Material zuweisen"
+
+
+msgid "Linked"
+msgstr "Verknüpft"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
+msgid "Metaball"
+msgstr "Metaball"
 
 
 msgid "Light"
@@ -19440,6 +19408,14 @@ msgid "Relations"
 msgstr "Beziehungen"
 
 
+msgid "Keying"
+msgstr "Schlüsselbilder"
+
+
+msgid "Tracking"
+msgstr "Verfolgen"
+
+
 msgid "Rigid Body"
 msgstr "Rigid Body"
 
@@ -19454,6 +19430,14 @@ msgstr "Spur"
 
 msgid "Quick Effects"
 msgstr "Schnelle Effekte"
+
+
+msgid "Show/Hide"
+msgstr "Zeigen/Verbergen"
+
+
+msgid "Clean Up"
+msgstr "Aufräumen"
 
 
 msgid "Asset"
@@ -19484,6 +19468,10 @@ msgid "In-Betweens"
 msgstr "Dazwischen"
 
 
+msgid "Names"
+msgstr "Namen"
+
+
 msgid "Toggle Bone Options"
 msgstr "Knochen-Optionen umschalten"
 
@@ -19502,6 +19490,18 @@ msgstr "Maschenauswahlmodus"
 
 msgid "Face Data"
 msgstr "Flächendaten"
+
+
+msgid "Merge"
+msgstr "Zusammenführen"
+
+
+msgid "Special Characters"
+msgstr "Sonderzeichen"
+
+
+msgid "Kerning"
+msgstr "Kerning"
 
 
 msgid "Instances"
@@ -34351,6 +34351,10 @@ msgid "New Collection"
 msgstr "Neue Sammlung"
 
 
+msgid "Rename"
+msgstr "Umbenennen"
+
+
 msgctxt "Operator"
 msgid "Deselect Objects"
 msgstr "Objekte abwählen"
@@ -34490,10 +34494,6 @@ msgstr "Unechten Benutzer hinzufügen"
 
 msgid "Clear Fake User"
 msgstr "Unechten Benutzer löschen"
-
-
-msgid "Rename"
-msgstr "Umbenennen"
 
 
 msgctxt "Operator"
@@ -50963,8 +50963,8 @@ msgstr "Interpolationsmodus"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Lockerungsmodus"
+msgid "Easing Type"
+msgstr "Lockerungstyp"
 
 
 msgid "Grease Pencil Objects"
@@ -51088,11 +51088,6 @@ msgid "Folders"
 msgstr "Ordner"
 
 
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Aufräumen"
-
-
 msgid "Source List"
 msgstr "Quellliste"
 
@@ -51192,11 +51187,6 @@ msgstr "Asset Katalog:"
 
 msgid "Simple Name"
 msgstr "Einfacher Name"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Lockerungstyp"
 
 
 msgctxt "Operator"
@@ -51429,11 +51419,6 @@ msgstr "Vertikal Aufteilung"
 msgctxt "Operator"
 msgid "Sound"
 msgstr "Klang"
-
-
-msgctxt "Operator"
-msgid "Rename..."
-msgstr "Umbenennen..."
 
 
 msgctxt "Operator"
@@ -51691,6 +51676,11 @@ msgstr "Interaktiver Spiegel"
 msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Tauschdaten"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Umbenennen..."
 
 
 msgid "Raw"
@@ -53332,16 +53322,6 @@ msgstr "Scharfe Ecke"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Segment löschen"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Punkt löschen"
-
-
-msgctxt "Operator"
 msgid "Previous Character"
 msgstr "Vorheriger Buchstabe"
 
@@ -53485,11 +53465,6 @@ msgstr "Kanten löschen"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Oberflächen überbrücken"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Oberfläche löschen"
 
@@ -53546,11 +53521,6 @@ msgstr "Objektlage"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "Radius skalieren"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Flieh-Distanz (auswählen)"
 
 
 msgctxt "Operator"
@@ -57801,16 +57771,20 @@ msgid "Random Roughness"
 msgstr "Zufällige Rauheit"
 
 
+msgid "Transmission Depth"
+msgstr "Transmissionstiefe"
+
+
+msgid "Emission Color"
+msgstr "Emissionsfarbe"
+
+
 msgid "Subsurface IOR"
 msgstr "Oberfläche IOR"
 
 
 msgid "Anisotropic Rotation"
 msgstr "Anisotropische Rotation"
-
-
-msgid "Emission Color"
-msgstr "Emissionsfarbe"
 
 
 msgid "View Vector"
@@ -57915,10 +57889,6 @@ msgstr "Glanztiefe"
 
 msgid "Transparent Depth"
 msgstr "Transparenztiefe"
-
-
-msgid "Transmission Depth"
-msgstr "Transmissionstiefe"
 
 
 msgid "From Min"

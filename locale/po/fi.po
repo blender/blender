@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
-"PO-Revision-Date: 2026-11-19 05:20+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"PO-Revision-Date: 2026-11-28 12:21+0000\n"
 "Last-Translator: sentrygunlv3 <sentrygunlvthree@gmail.com>\n"
 "Language-Team: Finnish <https://translate.blender.org/projects/blender-ui/ui/fi/>\n"
 "Language: fi\n"
@@ -932,16 +932,36 @@ msgid "Combine"
 msgstr "Yhdistä"
 
 
+msgid "The strip values are combined with accumulated results by appropriately using addition, multiplication, or quaternion math, based on channel type"
+msgstr "Kaista arvot yhdistetään kertyneiden tulojen kansa käyttäen lisäystä, kertomista tai kvaternion matikkaa kanavan tyypin mukaan"
+
+
 msgid "Add"
 msgstr "Lisää"
+
+
+msgid "Weighted result of strip is added to the accumulated results"
+msgstr "Kaistan painotettu tulos lisätään kertyneihin tuloihin"
 
 
 msgid "Subtract"
 msgstr "Vähennä"
 
 
+msgid "Weighted result of strip is removed from the accumulated results"
+msgstr "Kaistan painotettu tulos poistetaan kertyneistä tuloista"
+
+
 msgid "Multiply"
 msgstr "Kerro"
+
+
+msgid "Weighted result of strip is multiplied with the accumulated results"
+msgstr "Kaistan painotettu tulos kerrotaan kertyneiden tulojen kanssa"
+
+
+msgid "Action Extrapolation"
+msgstr "Toiminta ekstrapolointi"
 
 
 msgid "Nothing"
@@ -8990,16 +9010,8 @@ msgid "Import"
 msgstr "Tuo"
 
 
-msgid "Show/Hide"
-msgstr "Näytä/Piilota"
-
-
 msgid "Utilities"
 msgstr "Työkalut"
-
-
-msgid "Metaball"
-msgstr "Metapallo"
 
 
 msgid "Math"
@@ -9014,20 +9026,8 @@ msgid "Read"
 msgstr "Lue"
 
 
-msgid "Names"
-msgstr "Nimet"
-
-
 msgid "Render Preview"
 msgstr "Renderöinti esikatselu"
-
-
-msgid "Stroke"
-msgstr "Piirto"
-
-
-msgid "Linked"
-msgstr "Linkitetyt"
 
 
 msgid "UV Mapping"
@@ -9050,8 +9050,16 @@ msgid "Select Loops"
 msgstr "Valitse silmukat"
 
 
-msgid "Creative"
-msgstr "Luova"
+msgid "Stroke"
+msgstr "Piirto"
+
+
+msgid "Linked"
+msgstr "Linkitetyt"
+
+
+msgid "Metaball"
+msgstr "Metapallo"
 
 
 msgid "Light"
@@ -9070,6 +9078,14 @@ msgid "Track"
 msgstr "Raide"
 
 
+msgid "Show/Hide"
+msgstr "Näytä/Piilota"
+
+
+msgid "Creative"
+msgstr "Luova"
+
+
 msgid "Hooks"
 msgstr "Koukut"
 
@@ -9080,6 +9096,10 @@ msgstr "Satunnainen maski"
 
 msgid "Bone Collections"
 msgstr "luukokoelma"
+
+
+msgid "Names"
+msgstr "Nimet"
 
 
 msgid "Mesh Select Mode"
@@ -12070,8 +12090,25 @@ msgid "The current frame in the scene"
 msgstr "Lavan nykyinen ruutu"
 
 
+msgid "Uniform Image Coordinates"
+msgstr "Yhtenäiset kuvakoordinaatit"
+
+
+msgid "Socket description"
+msgstr "Pistoke kuvaus"
+
+
 msgid "Layer Selection"
 msgstr "Tasovalinta"
+
+
+msgid "Menu Expanded"
+msgstr "Valikko laajennettu"
+
+
+msgctxt "Unit"
+msgid "Default"
+msgstr "Oletus"
 
 
 msgid "Scene Node Socket Interface"
@@ -12082,12 +12119,44 @@ msgid "Active Node"
 msgstr "Aktiivinen noodi"
 
 
+msgid "Bake ID"
+msgstr "Paisto ID"
+
+
+msgid "Bake Mode"
+msgstr "Paistotila"
+
+
+msgid "Data-Blocks"
+msgstr "Data-lohkot"
+
+
+msgid "Data-Block"
+msgstr "Data-lohko"
+
+
+msgid "Data-Block Name"
+msgstr "Data-lohkon nimi"
+
+
 msgid "Object Constraints"
 msgstr "Objektin rajoitukset"
 
 
 msgid "Active Constraint"
 msgstr "Aktiivinen rajoitus"
+
+
+msgid "Blocker Collection"
+msgstr "Estäjäkokoelma"
+
+
+msgid "Receiver Collection"
+msgstr "Vastaanottajakokoelma"
+
+
+msgid "Object Line Art settings"
+msgstr "Objekti Line Art asetukset"
 
 
 msgid "Object Modifiers"
@@ -12099,13 +12168,91 @@ msgstr "Aktiivinen muunnin"
 
 
 msgctxt "Operator"
+msgid "Remove Unused Bone Collections"
+msgstr "Poista käyttämättömät luukokoelmat"
+
+
+msgctxt "Operator"
+msgid "Copy Colors to Selected"
+msgstr "Kopioi värit valittuihin"
+
+
+msgctxt "Operator"
+msgid "Add Color Set"
+msgstr "Lisää värisarja"
+
+
+msgctxt "Operator"
+msgid "Show Settings"
+msgstr "Näytä asetukset"
+
+
+msgctxt "Operator"
 msgid "Uninstall"
 msgstr "Poista"
 
 
 msgctxt "Operator"
+msgid "Open Images"
+msgstr "Avaa kuvat"
+
+
+msgctxt "Operator"
+msgid "Import SVG as Curves"
+msgstr "Tuo SVG:t käyrinä"
+
+
+msgctxt "Operator"
 msgid "Add Simulation Zone"
 msgstr "Lisää simulaatioalue"
+
+
+msgctxt "Operator"
+msgid "Add Zone"
+msgstr "Lisää alue"
+
+
+msgctxt "Operator"
+msgid "Duplicate Item"
+msgstr "Monista esine"
+
+
+msgctxt "Operator"
+msgid "Remove Selected Items"
+msgstr "Poista valitut esineet"
+
+
+msgid "Add an Image Sequence"
+msgstr "Lisää kuvasekvenssi"
+
+
+msgctxt "Operator"
+msgid "Import Image Sequence"
+msgstr "Tuo kuvasekvenssi"
+
+
+msgctxt "Operator"
+msgid "Center Nodes"
+msgstr "Keskitä noodit"
+
+
+msgctxt "Operator"
+msgid "Copy Settings"
+msgstr "Kopioi asetukset"
+
+
+msgctxt "Operator"
+msgid "Mix Nodes"
+msgstr "Sekoita noodit"
+
+
+msgctxt "Operator"
+msgid "Reload Images"
+msgstr "Uudelleenlataa kuvat"
+
+
+msgid "Create a new action"
+msgstr "Luo uusi toiminta"
 
 
 msgctxt "Operator"
@@ -15340,6 +15487,10 @@ msgid "Stop VR Session"
 msgstr "Lopeta VR-Istunto"
 
 
+msgid "Connected:"
+msgstr "Yhdistetty:"
+
+
 msgctxt "Operator"
 msgid "Import..."
 msgstr "Tuo..."
@@ -16690,6 +16841,11 @@ msgstr "Laske"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Aseta attribuutti…"
+
+
+msgctxt "Operator"
 msgid "Weak"
 msgstr "Heikko"
 
@@ -16707,11 +16863,6 @@ msgstr "Luut"
 msgctxt "Operator"
 msgid "Arrange"
 msgstr "Järjestä"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Aseta attribuutti…"
 
 
 msgid "Local Camera"
@@ -16784,16 +16935,6 @@ msgstr "Laske sisäpuoli uudelleen"
 msgctxt "Operator"
 msgid "Reset Vectors"
 msgstr "Nollaa vektorit"
-
-
-msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Poista segmentti"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Poista piste"
 
 
 msgctxt "Operator"
@@ -19750,6 +19891,14 @@ msgid "Color of the material"
 msgstr "Materiaalin väri"
 
 
+msgid "Emission Color"
+msgstr "Säteilyväri"
+
+
+msgid "Subsurface"
+msgstr "Pinnanalainen"
+
+
 msgid "Subsurface IOR"
 msgstr "Pinnanalainen IOR"
 
@@ -19758,16 +19907,8 @@ msgid "Sheen Weight"
 msgstr "Kiiltopaino"
 
 
-msgid "Emission Color"
-msgstr "Säteilyväri"
-
-
 msgid "IOR Level"
 msgstr "IOR-Taso"
-
-
-msgid "Subsurface"
-msgstr "Pinnanalainen"
 
 
 msgid "Sheen"

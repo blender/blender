@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-05-04 00:12+0000\n"
 "Last-Translator: Alessandro Vecchio <alessandrovecchio1907@gmail.com>\n"
 "Language-Team: Italian <https://translate.blender.org/projects/blender-ui/ui/it/>\n"
@@ -24454,12 +24454,12 @@ msgid "Material slot name"
 msgstr "Nome dello slot materiale"
 
 
+msgid "Sample"
+msgstr "Campione"
+
+
 msgid "Write"
 msgstr "Scrittura"
-
-
-msgid "Merge"
-msgstr "Unisci"
 
 
 msgid "Primitives"
@@ -24468,58 +24468,6 @@ msgstr "Primitive"
 
 msgid "Import"
 msgstr "Importa"
-
-
-msgid "Show/Hide"
-msgstr "Mostra/Nascondi"
-
-
-msgid "Clean Up"
-msgstr "Ripulisci"
-
-
-msgid "Utilities"
-msgstr "Utilità"
-
-
-msgid "Special Characters"
-msgstr "Caratteri Speciali"
-
-
-msgid "Kerning"
-msgstr "Crenatura"
-
-
-msgid "Metaball"
-msgstr "Metaball"
-
-
-msgid "Math"
-msgstr "Matematica"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lettura"
-
-
-msgid "Names"
-msgstr "Nomi"
-
-
-msgid "Sample"
-msgstr "Campione"
-
-
-msgid "Bone Roll"
-msgstr "Rollio Osso"
-
-
-msgid "Stroke"
-msgstr "Tratto"
 
 
 msgid "Pivot Point"
@@ -24546,16 +24494,24 @@ msgid "Face Sets Edit"
 msgstr "Modifica Sets di Facce"
 
 
+msgid "Utilities"
+msgstr "Utilità"
+
+
 msgid "Vertex Group Locks"
 msgstr "Blocchi del Gruppo di Vertici"
 
 
-msgid "Linked"
-msgstr "Collegato"
+msgid "Math"
+msgstr "Matematica"
 
 
-msgid "Layout"
-msgstr "Layout"
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Lettura"
 
 
 msgid "Mirror"
@@ -24594,10 +24550,6 @@ msgid "Select More/Less"
 msgstr "Seleziona Più/Meno"
 
 
-msgid "Adjust"
-msgstr "Regola"
-
-
 msgid "Select Similar"
 msgstr "Seleziona Simili"
 
@@ -24606,24 +24558,32 @@ msgid "Select All by Trait"
 msgstr "Seleziona Tutto per Caratteristica"
 
 
-msgid "Keying"
-msgstr "Keying"
-
-
 msgid "Select Linked"
 msgstr "Seleziona Collegati"
-
-
-msgid "Tracking"
-msgstr "Tracciamento"
 
 
 msgid "Select Loops"
 msgstr "Seleziona Anelli"
 
 
+msgid "Stroke"
+msgstr "Tratto"
+
+
 msgid "Assign Material"
 msgstr "Assegna Materiale"
+
+
+msgid "Linked"
+msgstr "Collegato"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
+msgid "Metaball"
+msgstr "Metaball"
 
 
 msgid "Light"
@@ -24634,12 +24594,24 @@ msgid "Light Probe"
 msgstr "Sensore di Luce"
 
 
+msgid "Adjust"
+msgstr "Regola"
+
+
 msgid "Add Image"
 msgstr "Aggiungi Immagine"
 
 
 msgid "Relations"
 msgstr "Relazioni"
+
+
+msgid "Keying"
+msgstr "Keying"
+
+
+msgid "Tracking"
+msgstr "Tracciamento"
 
 
 msgid "Rigid Body"
@@ -24656,6 +24628,14 @@ msgstr "Traccia"
 
 msgid "Quick Effects"
 msgstr "Effetti Veloci"
+
+
+msgid "Show/Hide"
+msgstr "Mostra/Nascondi"
+
+
+msgid "Clean Up"
+msgstr "Ripulisci"
 
 
 msgid "Asset"
@@ -24702,6 +24682,10 @@ msgid "Bone Collections"
 msgstr "Raccolte di Ossa"
 
 
+msgid "Names"
+msgstr "Nomi"
+
+
 msgid "Toggle Bone Options"
 msgstr "Attiva/disattiva Opzioni Osso"
 
@@ -24728,6 +24712,22 @@ msgstr "Seleziona per Intensità delle Facce"
 
 msgid "Set Face Strength"
 msgstr "Imposta Intensità Faccia"
+
+
+msgid "Merge"
+msgstr "Unisci"
+
+
+msgid "Special Characters"
+msgstr "Caratteri Speciali"
+
+
+msgid "Kerning"
+msgstr "Crenatura"
+
+
+msgid "Bone Roll"
+msgstr "Rollio Osso"
 
 
 msgid "Instances"
@@ -43959,6 +43959,10 @@ msgid "Nested"
 msgstr "Nidificato"
 
 
+msgid "Rename"
+msgstr "Rinomina"
+
+
 msgctxt "Operator"
 msgid "Deselect Objects"
 msgstr "Deseleziona Oggetti"
@@ -44076,10 +44080,6 @@ msgstr "Garantisce che il blocco-dati viene salvato anche se non è in uso (es. 
 
 msgid "Clear Fake User"
 msgstr "Pulisci Utilizzatore Fittizio"
-
-
-msgid "Rename"
-msgstr "Rinomina"
 
 
 msgid "New ID"
@@ -61576,6 +61576,11 @@ msgstr "Modo Interpolazione"
 
 
 msgctxt "Operator"
+msgid "Easing Type"
+msgstr "Tipo Curva di Raccordo"
+
+
+msgctxt "Operator"
 msgid "Discontinuity (Euler) Filter"
 msgstr "Filtro di Discontinuità (Eulero)"
 
@@ -61645,11 +61650,6 @@ msgstr "Ordina Per"
 
 msgid "Folders"
 msgstr "Cartelle"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Ripulisci"
 
 
 msgctxt "Operator"
@@ -61741,11 +61741,6 @@ msgstr "Spingere Tirare"
 msgctxt "Operator"
 msgid "Time Offset"
 msgstr "Offset Tempo"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Tipo Curva di Raccordo"
 
 
 msgctxt "Operator"
@@ -61988,11 +61983,6 @@ msgstr "Divisione Verticale"
 msgctxt "Operator"
 msgid "Sound"
 msgstr "Suono"
-
-
-msgctxt "Operator"
-msgid "Rename..."
-msgstr "Rinomina..."
 
 
 msgctxt "Operator"
@@ -62240,11 +62230,6 @@ msgstr "Specchio Interattivo"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Cambia Percorso/Files"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Scambia Dati"
 
@@ -62252,6 +62237,11 @@ msgstr "Scambia Dati"
 msgctxt "Operator"
 msgid "Copy to Selected Strips..."
 msgstr "Copia agli Spezzoni Selezionati..."
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Rinomina..."
 
 
 msgid "Storage"
@@ -63654,16 +63644,6 @@ msgstr "Vertici Netti"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Cancella Segmento"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Cancella Punto"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Copyright ©"
 
@@ -63990,11 +63970,6 @@ msgstr "Scala Distanza Inviluppo"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "Scala Raggio"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Distanza PdC (Prendi)"
 
 
 msgctxt "Operator"
@@ -68557,8 +68532,16 @@ msgid "Random Roughness"
 msgstr "Rugosità Casuale"
 
 
+msgid "Transmission Depth"
+msgstr "Profondità Trasmissione"
+
+
 msgid "Subsurface Radius"
 msgstr "Raggio Subsuperficie"
+
+
+msgid "Emission Color"
+msgstr "Colore Emissione"
 
 
 msgid "Anisotropic Rotation"
@@ -68571,10 +68554,6 @@ msgstr "Peso Lucentezza"
 
 msgid "Sheen Roughness"
 msgstr "Rugosità della lucentezza"
-
-
-msgid "Emission Color"
-msgstr "Colore Emissione"
 
 
 msgctxt "NodeTree"
@@ -68680,10 +68659,6 @@ msgstr "Profondità Lucido"
 
 msgid "Transparent Depth"
 msgstr "Profondità Trasparenza"
-
-
-msgid "Transmission Depth"
-msgstr "Profondità Trasmissione"
 
 
 msgid "From Min"

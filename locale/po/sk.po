@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
-"PO-Revision-Date: 2026-11-21 08:06+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"PO-Revision-Date: 2026-11-24 12:20+0000\n"
 "Last-Translator: Jozef Matta <jozef.m923@gmail.com>\n"
 "Language-Team: Slovak <https://translate.blender.org/projects/blender-ui/ui/sk/>\n"
 "Language: sk\n"
@@ -30070,6 +30070,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Snímková frekvencia zvuku v Hz"
 
 
+msgid "Track Index"
+msgstr "Index stopy"
+
+
 msgid "Caching"
 msgstr "Ukladať do zásobníka"
 
@@ -36691,12 +36695,12 @@ msgid "Editor menu containing buttons"
 msgstr "Ponuka editora obsahujúca tlačidlá"
 
 
+msgid "Sample"
+msgstr "Snímka"
+
+
 msgid "Write"
 msgstr "Zápis"
-
-
-msgid "Merge"
-msgstr "Zlúčiť"
 
 
 msgid "Primitives"
@@ -36705,66 +36709,6 @@ msgstr "Prvotné tvary"
 
 msgid "Import"
 msgstr "Import"
-
-
-msgid "Show/Hide"
-msgstr "Ukázať/skryť"
-
-
-msgid "Clean Up"
-msgstr "Prečistiť"
-
-
-msgid "Utilities"
-msgstr "Obslužné programy"
-
-
-msgid "Deprecated"
-msgstr "Zastarané"
-
-
-msgid "Special Characters"
-msgstr "Špeciálne znaky"
-
-
-msgid "Kerning"
-msgstr "Zhustenie znakov"
-
-
-msgid "Metaball"
-msgstr "Meta guľa"
-
-
-msgid "Math"
-msgstr "Matematika"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Čítanie"
-
-
-msgid "Names"
-msgstr "Názvy"
-
-
-msgid "Render Preview"
-msgstr "Náhľad prekreslenia"
-
-
-msgid "Sample"
-msgstr "Snímka"
-
-
-msgid "Bone Roll"
-msgstr "Kývanie kosti"
-
-
-msgid "Stroke"
-msgstr "Ťah"
 
 
 msgid "Pivot Point"
@@ -36791,16 +36735,32 @@ msgid "Face Sets Edit"
 msgstr "Úprava nastavenia plôšok"
 
 
+msgid "Utilities"
+msgstr "Obslužné programy"
+
+
 msgid "Vertex Group Locks"
 msgstr "Zámky skupiny vrcholov"
 
 
-msgid "Linked"
-msgstr "Prepojené"
+msgid "Deprecated"
+msgstr "Zastarané"
 
 
-msgid "Layout"
-msgstr "Rozloženie"
+msgid "Math"
+msgstr "Matematika"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Čítanie"
+
+
+msgid "Render Preview"
+msgstr "Náhľad prekreslenia"
 
 
 msgid "Mirror"
@@ -36839,10 +36799,6 @@ msgid "Select More/Less"
 msgstr "Vybrať viac/menej"
 
 
-msgid "Adjust"
-msgstr "Prispôsobenie"
-
-
 msgid "Select Similar"
 msgstr "Vybrať podobné"
 
@@ -36851,28 +36807,32 @@ msgid "Select All by Trait"
 msgstr "Vybrať všetko podľa črty"
 
 
-msgid "Keying"
-msgstr "Kľúčovanie"
-
-
 msgid "Select Linked"
 msgstr "Vybrať prepojené"
-
-
-msgid "Tracking"
-msgstr "Snímanie"
 
 
 msgid "Select Loops"
 msgstr "Vybrať slučky"
 
 
-msgid "Creative"
-msgstr "Kreatívne"
+msgid "Stroke"
+msgstr "Ťah"
 
 
 msgid "Assign Material"
 msgstr "Priradiť materiál"
+
+
+msgid "Linked"
+msgstr "Prepojené"
+
+
+msgid "Layout"
+msgstr "Rozloženie"
+
+
+msgid "Metaball"
+msgstr "Meta guľa"
 
 
 msgid "Light"
@@ -36883,12 +36843,24 @@ msgid "Light Probe"
 msgstr "Snímač svetla"
 
 
+msgid "Adjust"
+msgstr "Prispôsobenie"
+
+
 msgid "Add Image"
 msgstr "Pridať obrázok"
 
 
 msgid "Relations"
 msgstr "Vzťahy"
+
+
+msgid "Keying"
+msgstr "Kľúčovanie"
+
+
+msgid "Tracking"
+msgstr "Snímanie"
 
 
 msgid "Rigid Body"
@@ -36905,6 +36877,18 @@ msgstr "Stopa"
 
 msgid "Quick Effects"
 msgstr "Rýchle efekty"
+
+
+msgid "Show/Hide"
+msgstr "Ukázať/skryť"
+
+
+msgid "Clean Up"
+msgstr "Prečistiť"
+
+
+msgid "Creative"
+msgstr "Kreatívne"
 
 
 msgid "Asset"
@@ -36959,6 +36943,10 @@ msgid "Bone Collections"
 msgstr "Kolekcie kostí"
 
 
+msgid "Names"
+msgstr "Názvy"
+
+
 msgid "Toggle Bone Options"
 msgstr "Prepínač možnosti kostí"
 
@@ -36983,12 +36971,28 @@ msgid "Select by Face Strength"
 msgstr "Vybrať podľa vplyvu plôšky"
 
 
-msgid "Gizmo"
-msgstr "Manipulačný prvok"
-
-
 msgid "Set Face Strength"
 msgstr "Nastaviť vplyv plôšky"
+
+
+msgid "Merge"
+msgstr "Zlúčiť"
+
+
+msgid "Special Characters"
+msgstr "Špeciálne znaky"
+
+
+msgid "Kerning"
+msgstr "Zhustenie znakov"
+
+
+msgid "Bone Roll"
+msgstr "Kývanie kosti"
+
+
+msgid "Gizmo"
+msgstr "Manipulačný prvok"
 
 
 msgid "Instances"
@@ -55413,6 +55417,14 @@ msgstr "Maximálna hodnota"
 
 msgid "Minimum value"
 msgstr "Minimálna hodnota"
+
+
+msgid "Number of decimal places to display"
+msgstr "Počet desatinných miest, ktoré sa majú zobraziť"
+
+
+msgid "Step size for incrementing/decrementing the value"
+msgstr "Veľkosť kroku pri zvyšovaní/znižovaní hodnoty"
 
 
 msgctxt "Unit"
@@ -75309,10 +75321,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Akcia vytláčania na vrchol zásobníka NLA ako nového pásu"
 
 
-msgid "Track Index"
-msgstr "Index stopy"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "Index stopy akcie NLA pre vykonanie operácie vytlačenia"
 
@@ -81142,16 +81150,12 @@ msgid "New Collection"
 msgstr "Nová kolekcia"
 
 
-msgid "Add a new collection"
-msgstr "Pridá novú kolekciu"
-
-
 msgid "Nested"
 msgstr "Vnorené"
 
 
-msgid "Add as child of selected collection"
-msgstr "Pridá ako potomka vybranej kolekcie"
+msgid "Rename"
+msgstr "Premenovať"
 
 
 msgctxt "Operator"
@@ -81348,10 +81352,6 @@ msgstr "Zabezpečí, aby bol blok údajov uložený aj v prípade, že sa nepou�
 
 msgid "Clear Fake User"
 msgstr "Zmazať falošného užívateľa"
-
-
-msgid "Rename"
-msgstr "Premenovať"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -95081,10 +95081,6 @@ msgid "Best Match"
 msgstr "Najlepšia zhoda"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "Schéma = Catmull-Clark, ak je to možné. Vráti sa k exportu rozdelenej povrchovej siete pre typ jednoduchého delenia"
-
-
 msgid "Export Textures"
 msgstr "Export textúr"
 
@@ -96720,20 +96716,20 @@ msgid "Viewport Debug"
 msgstr "Ladenie záberu"
 
 
-msgid "glTF Variants"
-msgstr "glTF varianty"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF varianty materiálu"
-
-
 msgid "VR"
 msgstr "Virtuálna realita VR"
 
 
 msgid "VR Info"
 msgstr "VR Info"
+
+
+msgid "glTF Variants"
+msgstr "glTF varianty"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF varianty materiálu"
 
 
 msgid "glTF"
@@ -102258,10 +102254,6 @@ msgid "English (UK)"
 msgstr "Anglicky (UK)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "Kód lokalizácie: en_GB. Pokrok prekladu: 92%"
-
-
 msgid "English (US)"
 msgstr "Anglicky (US)"
 
@@ -102282,10 +102274,6 @@ msgid "Finnish - Suomi"
 msgstr "Fínsky - Suomi"
 
 
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "Kód lokalizácie: fi_FI. Pokrok prekladu: 10%"
-
-
 msgid "French - Français"
 msgstr "Francúzky - Français"
 
@@ -102298,8 +102286,16 @@ msgid "Georgian - ქართული"
 msgstr "Gruzínsky - ქართული"
 
 
+msgid "Locale code: ka. Translation progress: 98%"
+msgstr "Kód lokalizácie: ka. Pokrok prekladu: 98%"
+
+
 msgid "German - Deutsch"
 msgstr "Nemecky - Deutsch"
+
+
+msgid "Locale code: de_DE. Translation progress: 34%"
+msgstr "Kód lokalizácie: de_DE. Pokrok prekladu: 34%"
 
 
 msgid "Greek - Ελληνικά"
@@ -102362,6 +102358,10 @@ msgid "Korean - 한국어"
 msgstr "Kórejský - 한국어"
 
 
+msgid "Locale code: ko_KR. Translation progress: 90%"
+msgstr "Kód lokalizácie: ko_KR. Pokrok prekladu: 90%"
+
+
 msgid "Kyrgyz - Кыргыз тили"
 msgstr "Kirkízsky - Кыргыз тили"
 
@@ -102396,10 +102396,6 @@ msgstr "Kód lokalizácie: nb. Pokrok prekladu: 4%"
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Perzsky - ﯽﺳﺭﺎﻓ"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "Kód lokalizácie: fa_IR. Pokrok prekladu: 3 %"
 
 
 msgid "Polish - Polski"
@@ -102512,6 +102508,10 @@ msgstr "Kód lokalizácie: th_TH. Pokrok prekladu: 5%"
 
 msgid "Turkish - Türkçe"
 msgstr "Turecky - Türkçe"
+
+
+msgid "Locale code: tr_TR. Translation progress: 72%"
+msgstr "Kód lokalizácie: tr_TR. Pokrok prekladu: 72%"
 
 
 msgid "Ukrainian - Українська"
@@ -114116,10 +114116,6 @@ msgstr "Ďalšie pásy, ktoré sú momentálne pripojené k tomuto pásu"
 
 msgid "Content Duration"
 msgstr "Dĺžka obsahu"
-
-
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "Dĺžka základného zdrojového pásu v snímkach, bez manipulátorov"
 
 
 msgid "Content End"
@@ -128305,6 +128301,10 @@ msgid "Built without VR/OpenXR features"
 msgstr "Zostavené bez funkcií VR/OpenXR"
 
 
+msgid "Disconnected"
+msgstr "Odpojené"
+
+
 msgctxt "Operator"
 msgid "Review VR Captures"
 msgstr "Prehľad zachytenia VR"
@@ -128321,6 +128321,10 @@ msgstr "Štart relácie VR"
 
 msgid "Stop VR Session"
 msgstr "Zastavenie relácie VR"
+
+
+msgid "Connected:"
+msgstr "Pripojené:"
 
 
 msgid "* Missing Paths *"
@@ -132253,8 +132257,8 @@ msgstr "Režim interpolácie"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Režim zjednodušenia"
+msgid "Easing Type"
+msgstr "Typ zmiernenia"
 
 
 msgctxt "Operator"
@@ -132391,11 +132395,6 @@ msgstr "Zoradiť podľa"
 
 msgid "Folders"
 msgstr "Priečinky"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Vymazať"
 
 
 msgctxt "Operator"
@@ -132598,11 +132597,6 @@ msgstr "Vyhladiť (Gauss)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Vyhladiť (staršie)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Typ zmiernenia"
 
 
 msgctxt "Operator"
@@ -133030,8 +133024,8 @@ msgstr "Presunúť dole"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Premenovať..."
+msgid "Rename Active Strip..."
+msgstr "Premenovať aktívny pás..."
 
 
 msgctxt "Operator"
@@ -133042,11 +133036,6 @@ msgstr "Poradie stôp"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Pridať nad vybrané"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Prepojená kópia"
 
 
 msgctxt "Operator"
@@ -133115,6 +133104,11 @@ msgstr "Pripojiť sa k skupine Vstupy"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Premenovať aktívny uzol..."
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "Umlčať"
 
@@ -133127,11 +133121,6 @@ msgstr "Možnosti uzla"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "Nepripojené zásuvky"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "Premenovať aktívny uzol..."
 
 
 msgid "Custom Label"
@@ -133612,11 +133601,6 @@ msgstr "Interaktívne zrkadlo"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Zmeniť cestu/súbory"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Vymeniť údaje"
 
@@ -133634,6 +133618,11 @@ msgstr "Zobraziť časovacie kľúče"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "Odstrániť zvlnenie"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Premenovať..."
 
 
 msgid "Raw"
@@ -133851,11 +133840,6 @@ msgid "Stretch To Fill"
 msgstr "Roztiahnuť na vyplnenie"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "Premenovať aktívny pás..."
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "Oddeliť"
@@ -133926,17 +133910,17 @@ msgstr "Tvrdé rozdelenie"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "Prepnúť Meta pás"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "Odstrániť pásy a údaje"
 
 
 msgid "Add Transition"
 msgstr "Pridať prechod"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "Prepnúť Meta pás"
 
 
 msgid "Custom Proxy"
@@ -135975,6 +135959,11 @@ msgstr "Aktualizovať všetky dráhy pohybu"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Nastaviť atribút..."
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "Zoradiť prvky"
 
@@ -136152,11 +136141,6 @@ msgstr "Typ konverzie"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "Nastaviť rozlíšenie"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Nastaviť atribút..."
 
 
 msgctxt "Operator"
@@ -136679,16 +136663,6 @@ msgstr "Iba výplne"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Odstrániť segment"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Odstrániť bod"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Autorské práva ©"
 
@@ -137056,11 +137030,6 @@ msgstr "Odstrániť hrany"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Premostiť plôšky"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Odstrániť plôšky"
 
@@ -137170,11 +137139,6 @@ msgstr "Ohnisková vzdialenosť kamery: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Ohnisková vzdialenosť kamery: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Vzdialenosť hĺbky ostrosti (nabrať)"
 
 
 msgctxt "Operator"
@@ -137440,13 +137404,13 @@ msgstr "Vytvoriť kópiu aktíva..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "Odstrániť aktívum"
+msgid "Save As Asset..."
+msgstr "Uložiť ako aktívum..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "Uložiť ako aktívum..."
+msgid "Delete Asset"
+msgstr "Odstrániť aktívum"
 
 
 msgid "UV Map Needed"
@@ -139134,14 +139098,6 @@ msgstr "Nemožno načítať"
 
 msgid "Unable to open"
 msgstr "Nemožno otvoriť"
-
-
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "Blok údajov '%s' obsahoval neplatnú vloženú skupinu uzlov, ktorá nebola prečítaná"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "Scéna '%s' mala neplatnú koreňovú kolekciu, ktorá nebola prečítaná"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -144454,6 +144410,10 @@ msgid "File handler '%s' not found"
 msgstr "Obsluha súboru '%s' nebola nájdená"
 
 
+msgid "File handler '%s' does not support collection import"
+msgstr "Spracovateľ súborov '%s' nepodporuje import kolekcií"
+
+
 msgid "File handler operator '%s' not found"
 msgstr "Operátor obsluhy súborov '%s' nebol nájdený"
 
@@ -147469,6 +147429,10 @@ msgstr "Nepodarilo sa vytvoriť nový názov priečinka"
 
 msgid "Unable to open or write bookmark file \"%s\""
 msgstr "Nemožno otvoriť alebo napísať súbor so záložkou \"%s\""
+
+
+msgid "Already bookmarked: \"%s\""
+msgstr "Už pridané do záložiek: „%s“"
 
 
 msgid "Failure to perform external file operation on \"%s\""
@@ -152408,10 +152372,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "Povrchovú sieť '%s', Atribút '%s' (doména %d, typ %d) nemožno konvertovať na USD"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Export USD: Jednoduché delenie nie je podporované, exportovanie rozdelenej povrchovej siete"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "Počet inštancií '%d' nezodpovedá veľkosti transformácií '%d'"
 
@@ -152566,6 +152526,10 @@ msgstr "'%s' nemá alfanumerickú príponu"
 
 msgid "%s: expected %s type, not %s"
 msgstr "%s: je očakávaný typ %s, nie %s"
+
+
+msgid "%s: cannot assign to struct '%s'"
+msgstr "%s: nemožno priradiť hodnotu do štruktúry '%s'"
 
 
 msgid "%s: expected ID type, not %s"
@@ -156232,10 +156196,6 @@ msgstr "Upravuje jas žiary"
 
 msgid "Adjusts the saturation of the glare"
 msgstr "Upravuje sýtosť žiary"
-
-
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "Odtiene žiary. Posúdi možnosť zníženia sýtosti žiary na dosiahnutie presnejšieho tónovania"
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -161687,12 +161647,20 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "Veľkosť anizotropie pre odraz. Vyššie hodnoty dávajú predĺžené odlesky pozdĺž dotyčnice"
 
 
-msgid "Thin Wall"
-msgstr "Tenká stena"
+msgid "Transmission Weight"
+msgstr "Prenosová váha"
 
 
-msgid "Diffuse Roughness"
-msgstr "Rozptýlená drsnosť"
+msgid "Transmission Depth"
+msgstr "Hĺbka prestupu"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "Mierka rozptýlenia prenosu"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "Abbeho číslo rozptýlenia prenosu"
 
 
 msgid "Subsurface Weight"
@@ -161701,6 +161669,42 @@ msgstr "Podpovrchová váha"
 
 msgid "Subsurface Radius"
 msgstr "Podpovrchový polomer"
+
+
+msgid "Coat Weight"
+msgstr "Vplyv povlaku"
+
+
+msgid "Coat Roughness"
+msgstr "Drsnosť povlaku"
+
+
+msgid "Coat IOR"
+msgstr "Index lomu povlaku"
+
+
+msgid "Emission Color"
+msgstr "Farba emisie"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "Abbeho číslo základného dielektrického média. Čím je číslo menšie, tým je rozptyl silnejší"
+
+
+msgid "Color of light emission from the surface"
+msgstr "Farba vyžarovania svetla z povrchu"
+
+
+msgid "Subsurface"
+msgstr "Podpovrch"
+
+
+msgid "Thin Wall"
+msgstr "Tenká stena"
+
+
+msgid "Diffuse Roughness"
+msgstr "Rozptýlená drsnosť"
 
 
 msgid "Subsurface Scale"
@@ -161719,30 +161723,6 @@ msgid "Anisotropic Rotation"
 msgstr "Anizotropná rotácia"
 
 
-msgid "Transmission Weight"
-msgstr "Prenosová váha"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "Mierka rozptýlenia prenosu"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "Abbeho číslo rozptýlenia prenosu"
-
-
-msgid "Coat Weight"
-msgstr "Vplyv povlaku"
-
-
-msgid "Coat Roughness"
-msgstr "Drsnosť povlaku"
-
-
-msgid "Coat IOR"
-msgstr "Index lomu povlaku"
-
-
 msgid "Coat Normal"
 msgstr "Normála povlaku"
 
@@ -161753,10 +161733,6 @@ msgstr "Váha lesku"
 
 msgid "Sheen Roughness"
 msgstr "Zdrsnenie lesku"
-
-
-msgid "Emission Color"
-msgstr "Farba emisie"
 
 
 msgctxt "NodeTree"
@@ -161851,10 +161827,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "Lineárne mení mieru rozptylu"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "Abbeho číslo základného dielektrického média. Čím je číslo menšie, tým je rozptyl silnejší"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "Ovláda intenzitu vrstvy povlaku, odraz aj odtieň. Zvyčajne by mala byť nula alebo jedna pre materiály na fyzikálnej báze"
 
@@ -161883,20 +161855,12 @@ msgid "Color of the sheen reflection"
 msgstr "Farba odrazu lesku"
 
 
-msgid "Color of light emission from the surface"
-msgstr "Farba vyžarovania svetla z povrchu"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "Intenzita vyžarovaného svetla. Hodnota 1,0 zaručuje, že objekt na obrázku má presne takú istú farbu ako farba emisie"
 
 
 msgid "IOR Level"
 msgstr "Úroveň IOR"
-
-
-msgid "Subsurface"
-msgstr "Podpovrch"
 
 
 msgid "Sheen"
@@ -162176,10 +162140,6 @@ msgstr "Hĺbka odlesku"
 
 msgid "Transparent Depth"
 msgstr "Hĺbka priehľadnosti"
-
-
-msgid "Transmission Depth"
-msgstr "Hĺbka prestupu"
 
 
 msgid "Portal Depth"
@@ -165083,6 +165043,10 @@ msgstr "2D súradnice v intervale [0, 1] v priestore obrazovky"
 
 msgid "Input 3D coordinates in world space"
 msgstr "Zadajte 3D súradnice v globálnom priestore"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "Odtiene žiary. Posúdi možnosť zníženia sýtosti žiary na dosiahnutie presnejšieho tónovania"
 
 
 msgid "Chromatic Aberration"

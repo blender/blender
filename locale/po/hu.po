@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-03-19 19:12+0000\n"
 "Last-Translator: Tamás Máté <royalpython132@gmail.com>\n"
 "Language-Team: Hungarian <https://translate.blender.org/projects/blender-ui/ui/hu/>\n"
@@ -6582,24 +6582,8 @@ msgid "Use Material Mask"
 msgstr "Anyagmaszk használata"
 
 
-msgid "Merge"
-msgstr "Összefésülés"
-
-
 msgid "Import"
 msgstr "Importálás"
-
-
-msgid "Show/Hide"
-msgstr "Mutat/Rejt"
-
-
-msgid "Clean Up"
-msgstr "Tisztítás"
-
-
-msgid "Metaball"
-msgstr "Meta test"
 
 
 msgid "UV"
@@ -6622,12 +6606,8 @@ msgid "Align View"
 msgstr "Nézet igazítása"
 
 
-msgid "Keying"
-msgstr "Kulcsozás"
-
-
-msgid "Tracking"
-msgstr "Követés"
+msgid "Metaball"
+msgstr "Meta test"
 
 
 msgid "Light"
@@ -6636,6 +6616,14 @@ msgstr "Fényforrás"
 
 msgid "Relations"
 msgstr "Kapcsolatok"
+
+
+msgid "Keying"
+msgstr "Kulcsozás"
+
+
+msgid "Tracking"
+msgstr "Követés"
 
 
 msgid "Rigid Body"
@@ -6648,6 +6636,18 @@ msgstr "Elfogadás"
 
 msgid "Track"
 msgstr "Nyom"
+
+
+msgid "Show/Hide"
+msgstr "Mutat/Rejt"
+
+
+msgid "Clean Up"
+msgstr "Tisztítás"
+
+
+msgid "Merge"
+msgstr "Összefésülés"
 
 
 msgctxt "MovieClip"
@@ -15421,11 +15421,6 @@ msgstr "Interpolációs mód"
 msgctxt "Operator"
 msgid "Slide"
 msgstr "Csúszás"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Tisztítás"
 
 
 msgid "Source List"

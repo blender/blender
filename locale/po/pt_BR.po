@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: Leandro Paganelli <leandrobp@fastmail.com>\n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-10-20 16:12+0000\n"
 "Last-Translator: Gilberto Rodrigues <gilbertorodrigues@outlook.com>\n"
 "Language-Team: Portuguese (Brazil) <https://translate.blender.org/projects/blender-ui/ui/pt_BR/>\n"
@@ -21124,48 +21124,8 @@ msgid "Material slot name"
 msgstr "Nome do compartimento do material."
 
 
-msgid "Merge"
-msgstr "Fundir"
-
-
 msgid "Import"
 msgstr "Importar"
-
-
-msgid "Show/Hide"
-msgstr "Mostrar ou ocultar"
-
-
-msgid "Clean Up"
-msgstr "Limpeza"
-
-
-msgid "Special Characters"
-msgstr "Caracteres especiais"
-
-
-msgid "Metaball"
-msgstr "Meta-esfera"
-
-
-msgid "Math"
-msgstr "Matemática"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Names"
-msgstr "Nomes"
-
-
-msgid "Bone Roll"
-msgstr "Rolagem dos ossos"
-
-
-msgid "Stroke"
-msgstr "Traços"
 
 
 msgid "Pivot Point"
@@ -21180,12 +21140,12 @@ msgid "Proportional Editing Falloff"
 msgstr "Tipo de decaimento para edição proporcional"
 
 
-msgid "Linked"
-msgstr "Vinculando"
+msgid "Math"
+msgstr "Matemática"
 
 
-msgid "Layout"
-msgstr "Organizar"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Mirror"
@@ -21232,20 +21192,28 @@ msgid "Select All by Trait"
 msgstr "Selecionar todos por características..."
 
 
-msgid "Keying"
-msgstr "Inserção de chaves"
-
-
 msgid "Select Linked"
 msgstr "Selecionar vinculados(as)"
 
 
-msgid "Tracking"
-msgstr "Rastreamento"
-
-
 msgid "Select Loops"
 msgstr "Selecionar anéis"
+
+
+msgid "Stroke"
+msgstr "Traços"
+
+
+msgid "Linked"
+msgstr "Vinculando"
+
+
+msgid "Layout"
+msgstr "Organizar"
+
+
+msgid "Metaball"
+msgstr "Meta-esfera"
 
 
 msgid "Light"
@@ -21264,6 +21232,14 @@ msgid "Relations"
 msgstr "Relações"
 
 
+msgid "Keying"
+msgstr "Inserção de chaves"
+
+
+msgid "Tracking"
+msgstr "Rastreamento"
+
+
 msgid "Rigid Body"
 msgstr "Corpo rígido"
 
@@ -21278,6 +21254,14 @@ msgstr "Rastrear"
 
 msgid "Quick Effects"
 msgstr "Efeitos instantâneos"
+
+
+msgid "Show/Hide"
+msgstr "Mostrar ou ocultar"
+
+
+msgid "Clean Up"
+msgstr "Limpeza"
 
 
 msgid "Make Single User"
@@ -21308,6 +21292,10 @@ msgid "Propagate"
 msgstr "Propagar"
 
 
+msgid "Names"
+msgstr "Nomes"
+
+
 msgid "Toggle Bone Options"
 msgstr "Alternar opções de ossos"
 
@@ -21326,6 +21314,18 @@ msgstr "Modo de seleção de malhas"
 
 msgid "Face Data"
 msgstr "Dados das faces"
+
+
+msgid "Merge"
+msgstr "Fundir"
+
+
+msgid "Special Characters"
+msgstr "Caracteres especiais"
+
+
+msgid "Bone Roll"
+msgstr "Rolagem dos ossos"
 
 
 msgid "Instances"
@@ -40917,8 +40917,8 @@ msgid "Nested"
 msgstr "Aninhada"
 
 
-msgid "Add as child of selected collection"
-msgstr "Adicionar como filha da coleção selecionada"
+msgid "Rename"
+msgstr "Renomear"
 
 
 msgctxt "Operator"
@@ -41044,10 +41044,6 @@ msgstr "Assegura que o bloco de dados seja salvo mesmo que não esteja em uso (p
 
 msgid "Clear Fake User"
 msgstr "Limpar usuário virtual"
-
-
-msgid "Rename"
-msgstr "Renomear"
 
 
 msgid "New ID"
@@ -59820,6 +59816,11 @@ msgstr "Modo de interpolação"
 
 
 msgctxt "Operator"
+msgid "Easing Type"
+msgstr "Tipos de facilitação"
+
+
+msgctxt "Operator"
 msgid "Discontinuity (Euler) Filter"
 msgstr "Filtro de descontinuidade (Euler)"
 
@@ -59879,11 +59880,6 @@ msgid "Hide Unselected Curves"
 msgstr "Ocultar curvas não selecionadas"
 
 
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Limpeza"
-
-
 msgid "Source List"
 msgstr "Fonte das listas"
 
@@ -59929,11 +59925,6 @@ msgstr "Aumentar Número"
 msgctxt "Operator"
 msgid "Decrease Number"
 msgstr "Diminuir Número"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Tipos de facilitação"
 
 
 msgctxt "Operator"
@@ -60117,11 +60108,6 @@ msgstr "Dividir na Vertical"
 msgctxt "Operator"
 msgid "Sound"
 msgstr "Som"
-
-
-msgctxt "Operator"
-msgid "Rename..."
-msgstr "Renomear..."
 
 
 msgctxt "Operator"
@@ -60347,13 +60333,13 @@ msgstr "Espelhamento interativo"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Alterar caminhos e / ou arquivos"
+msgid "Swap Data"
+msgstr "Trocar dados"
 
 
 msgctxt "Operator"
-msgid "Swap Data"
-msgstr "Trocar dados"
+msgid "Rename..."
+msgstr "Renomear..."
 
 
 msgid "Raw"
@@ -61599,16 +61585,6 @@ msgstr "Suavizar Arestas"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Apagar segmento"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Apagar ponto"
-
-
-msgctxt "Operator"
 msgid "Previous Character"
 msgstr "Caractere anterior"
 
@@ -61720,11 +61696,6 @@ msgstr "Remover Arestas"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Interligar Faces"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Remover Faces"
 
@@ -61781,11 +61752,6 @@ msgstr "Escalonar distância do envelope"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "Escalonar raio"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Obter distância DOF"
 
 
 msgctxt "Operator"
@@ -66672,8 +66638,16 @@ msgid "Coat"
 msgstr "Capa"
 
 
+msgid "Transmission Depth"
+msgstr "Profundidade de transmissão "
+
+
 msgid "Subsurface Radius"
 msgstr "Raio para subdivisão de superfície"
+
+
+msgid "Emission Color"
+msgstr "Cor de emissão"
 
 
 msgid "Subsurface IOR"
@@ -66682,10 +66656,6 @@ msgstr "Índice de Refração da Sub-superfície"
 
 msgid "Anisotropic Rotation"
 msgstr "Rotação anisotrópica"
-
-
-msgid "Emission Color"
-msgstr "Cor de emissão"
 
 
 msgid "View Vector"
@@ -66778,10 +66748,6 @@ msgstr "Profundidade de polimento"
 
 msgid "Transparent Depth"
 msgstr "Profundidade de transparência"
-
-
-msgid "Transmission Depth"
-msgstr "Profundidade de transmissão "
 
 
 msgid "Color1"

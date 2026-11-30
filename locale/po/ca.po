@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
-"PO-Revision-Date: 2026-11-22 16:02+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"PO-Revision-Date: 2026-11-29 16:20+0000\n"
 "Last-Translator: Joan Pujolar <joan.pujolar@gmail.com>\n"
 "Language-Team: Catalan <https://translate.blender.org/projects/blender-ui/ui/ca/>\n"
 "Language: ca\n"
@@ -7779,7 +7779,7 @@ msgstr "[Light Linking]: Paràmetres d'endoil·luminació de l'objecte de la col
 
 
 msgid "Sort Index"
-msgstr "Ordenar índex"
+msgstr "Índex d'ordenació"
 
 
 msgid "Custom sort index of the collection in the parent collection"
@@ -29064,7 +29064,7 @@ msgstr "[Trail Count]: Nombre de partícules del rastre"
 
 
 msgid "Twist"
-msgstr "Roscar"
+msgstr "Rosca"
 
 
 msgid "Number of turns around parent along the strand"
@@ -30068,6 +30068,10 @@ msgstr "Document de mostra de so utilitzat per aquest bloc de dades de so"
 
 msgid "Sample rate of the audio in Hz"
 msgstr "Taxa de mostreig d'àudio en Hz"
+
+
+msgid "Track Index"
+msgstr "Índex de pista"
 
 
 msgid "Caching"
@@ -36691,12 +36695,12 @@ msgid "Editor menu containing buttons"
 msgstr "El menú d'edició que conté els botons"
 
 
+msgid "Sample"
+msgstr "Mostreig"
+
+
 msgid "Write"
 msgstr "Escriptura"
-
-
-msgid "Merge"
-msgstr "Fusionar"
 
 
 msgid "Primitives"
@@ -36705,66 +36709,6 @@ msgstr "Primitius"
 
 msgid "Import"
 msgstr "Importar"
-
-
-msgid "Show/Hide"
-msgstr "Mostrar/ocultar"
-
-
-msgid "Clean Up"
-msgstr "Netejar"
-
-
-msgid "Utilities"
-msgstr "Utensilis"
-
-
-msgid "Deprecated"
-msgstr "Obsolet"
-
-
-msgid "Special Characters"
-msgstr "Caràcters especials"
-
-
-msgid "Kerning"
-msgstr "Interlletratge"
-
-
-msgid "Metaball"
-msgstr "Metabola"
-
-
-msgid "Math"
-msgstr "Matemàtica"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lectura"
-
-
-msgid "Names"
-msgstr "Noms"
-
-
-msgid "Render Preview"
-msgstr "Previsionat de revelat"
-
-
-msgid "Sample"
-msgstr "Mostreig"
-
-
-msgid "Bone Roll"
-msgstr "Girar os"
-
-
-msgid "Stroke"
-msgstr "Traç"
 
 
 msgid "Pivot Point"
@@ -36791,16 +36735,32 @@ msgid "Face Sets Edit"
 msgstr "Edició de jocs de cares"
 
 
+msgid "Utilities"
+msgstr "Utensilis"
+
+
 msgid "Vertex Group Locks"
 msgstr "Blocatges de grup de vèrtexs"
 
 
-msgid "Linked"
-msgstr "Vinculat"
+msgid "Deprecated"
+msgstr "Obsolet"
 
 
-msgid "Layout"
-msgstr "Disposició"
+msgid "Math"
+msgstr "Matemàtica"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Lectura"
+
+
+msgid "Render Preview"
+msgstr "Previsionat de revelat"
 
 
 msgid "Mirror"
@@ -36839,10 +36799,6 @@ msgid "Select More/Less"
 msgstr "Seleccionar més/menys"
 
 
-msgid "Adjust"
-msgstr "Ajustament"
-
-
 msgid "Select Similar"
 msgstr "Seleccionar similar"
 
@@ -36851,28 +36807,32 @@ msgid "Select All by Trait"
 msgstr "Seleccionar tot per trets"
 
 
-msgid "Keying"
-msgstr "Croma"
-
-
 msgid "Select Linked"
 msgstr "Seleccionar connectats"
-
-
-msgid "Tracking"
-msgstr "Trajectòria"
 
 
 msgid "Select Loops"
 msgstr "Seleccionar bucles"
 
 
-msgid "Creative"
-msgstr "Creatiu"
+msgid "Stroke"
+msgstr "Traç"
 
 
 msgid "Assign Material"
 msgstr "Assignar material"
+
+
+msgid "Linked"
+msgstr "Vinculat"
+
+
+msgid "Layout"
+msgstr "Disposició"
+
+
+msgid "Metaball"
+msgstr "Metabola"
 
 
 msgid "Light"
@@ -36883,12 +36843,24 @@ msgid "Light Probe"
 msgstr "Sonda de llum"
 
 
+msgid "Adjust"
+msgstr "Ajustament"
+
+
 msgid "Add Image"
 msgstr "Afegir imatge"
 
 
 msgid "Relations"
 msgstr "Relacions"
+
+
+msgid "Keying"
+msgstr "Croma"
+
+
+msgid "Tracking"
+msgstr "Trajectòria"
 
 
 msgid "Rigid Body"
@@ -36905,6 +36877,18 @@ msgstr "Rastrejar"
 
 msgid "Quick Effects"
 msgstr "Efectes ràpids"
+
+
+msgid "Show/Hide"
+msgstr "Mostrar/ocultar"
+
+
+msgid "Clean Up"
+msgstr "Netejar"
+
+
+msgid "Creative"
+msgstr "Creatiu"
 
 
 msgid "Asset"
@@ -36959,6 +36943,10 @@ msgid "Bone Collections"
 msgstr "Col·leccions d'ossos"
 
 
+msgid "Names"
+msgstr "Noms"
+
+
 msgid "Toggle Bone Options"
 msgstr "Permutar opcions d'os"
 
@@ -36983,12 +36971,28 @@ msgid "Select by Face Strength"
 msgstr "Seleccionar segons força de cara"
 
 
-msgid "Gizmo"
-msgstr "Flòstic"
-
-
 msgid "Set Face Strength"
 msgstr "Definir força de cara"
+
+
+msgid "Merge"
+msgstr "Fusionar"
+
+
+msgid "Special Characters"
+msgstr "Caràcters especials"
+
+
+msgid "Kerning"
+msgstr "Interlletratge"
+
+
+msgid "Bone Roll"
+msgstr "Girar os"
+
+
+msgid "Gizmo"
+msgstr "Flòstic"
 
 
 msgid "Instances"
@@ -42719,11 +42723,11 @@ msgstr "Densitat del nou volum"
 
 
 msgid "Interior Band Width"
-msgstr "Amplada de la banda interior"
+msgstr "Ample de banda interior"
 
 
 msgid "Width of the gradient inside of the mesh"
-msgstr "[Interior Band Width]: Amplada del degradat dins de la malla"
+msgstr "[Interior Band / Gradient Width]: Amplada del degradat dins de la malla"
 
 
 msgid "Resolution Mode"
@@ -49114,11 +49118,11 @@ msgstr "Mètode utilitzat per determinar el radi i la ubicació"
 
 
 msgid "Define arc by 3 points on circle. Arc is calculated between start and end points"
-msgstr "Defineix l'arc per 3 punts en cercle. L'arc es calcula entre els punts inicial i final"
+msgstr "[Points]: Defineix l'arc per 3 punts en cercle. L'arc es calcula entre els punts inicial i final"
 
 
 msgid "Define radius with a float"
-msgstr "Definir radi amb un flotant"
+msgstr "[Radius]: Defineix el radi amb un nombre de coma flotant"
 
 
 msgid "Endpoint Selection"
@@ -49190,11 +49194,11 @@ msgstr "Mètode usat per determinar les nanses de control"
 
 
 msgid "The start and end handles are fixed positions"
-msgstr "Les nanses inicial i final són posicions fixes"
+msgstr "[Position]: Les nanses inicial i final són posicions fixes"
 
 
 msgid "The start and end handles are offsets from the spline's control points"
-msgstr "Les nanses inicial i final estan desplaçades dels punts de control del spline"
+msgstr "[Offset]: Les nanses inicial i final estan desplaçades dels punts de control del spline"
 
 
 msgid "Curve Circle"
@@ -49206,11 +49210,11 @@ msgstr "[Curve Circle]: Genera un cercle poli-spline"
 
 
 msgid "Define the radius and location with three points"
-msgstr "Defineix el radi i la ubicació amb tres punts"
+msgstr "[Points]: Defineix el radi i la ubicació amb tres punts"
 
 
 msgid "Define the radius with a float"
-msgstr "Defineix el radi amb un nombre de coma flotant"
+msgstr "[Radius]: Defineix el radi amb un nombre de coma flotant"
 
 
 msgid "Curve Line"
@@ -49222,11 +49226,11 @@ msgstr "[Curve Line]: Genera una línia poli-spline amb dos punts"
 
 
 msgid "Define the start and end points of the line"
-msgstr "Defineix els punts d'inici i final de la línia"
+msgstr "[Points]: Defineix els punts d'inici i final de la línia"
 
 
 msgid "Define a line with a start point, direction and length"
-msgstr "Defineix una línia amb un punt d'inici, direcció i longitud"
+msgstr "[Direction]: Defineix una línia amb un punt d'inici, direcció i longitud"
 
 
 msgid "Quadrilateral"
@@ -49238,11 +49242,11 @@ msgstr "[Quadrilateral]: Genera un polígon amb quatre punts"
 
 
 msgid "Create a rectangle"
-msgstr "Crear un rectangle"
+msgstr "Crea un rectangle"
 
 
 msgid "Parallelogram"
-msgstr "Parallelograma"
+msgstr "Paral·lelogram"
 
 
 msgid "Create a parallelogram"
@@ -49254,19 +49258,19 @@ msgstr "Trapezoide"
 
 
 msgid "Create a trapezoid"
-msgstr "Crea un trapezoide"
+msgstr "[Trapezoid]: Crea un trapezoide"
 
 
 msgid "Kite"
-msgstr "Estel"
+msgstr "Deltoide"
 
 
 msgid "Create a Kite / Dart"
-msgstr "[Kite]: Crea un estel / dard"
+msgstr "[Kite]: Crea un deltoide o estel"
 
 
 msgid "Create a quadrilateral from four points"
-msgstr "Crea un quadrilàter a partir de quatre punts"
+msgstr "[Points]: Crea un quadrilàter a partir de quatre punts"
 
 
 msgid "Quadratic Bézier"
@@ -49530,7 +49534,7 @@ msgstr "[Edges of Vertex]: Extreu les arestes connectades a cada vèrtex"
 
 
 msgid "Edges to Face Groups"
-msgstr "D'arestes a grups de cara"
+msgstr "D'arestes a grups de cares"
 
 
 msgid "Group faces into regions surrounded by the selected boundary edges"
@@ -49838,7 +49842,7 @@ msgstr "Usar traslació Z"
 
 
 msgid "Retrieve the color of Grease Pencil points and fills"
-msgstr "Extreu el color dels punts i emplenats de Llapis de greix"
+msgstr "[Grease Pencil Color]: Extreu el color dels punts i emplenats de Llapis de greix"
 
 
 msgid "Grease Pencil Draw Time"
@@ -49870,7 +49874,7 @@ msgstr "Llapis de greix - opacitat"
 
 
 msgid "Retrieve the opacity of Grease Pencil points and fills"
-msgstr "[Opacity]: Extreu la informació d'opacitat dels punts i emplenats de Llapis de greix"
+msgstr "[Grease Pencil Opacity]: Extreu la informació d'opacitat dels punts i emplenats de Llapis de greix"
 
 
 msgid "Grease Pencil Stroke Softness"
@@ -50623,7 +50627,7 @@ msgstr "Especifica la distància entre vèrtexs"
 
 
 msgid "Specify the offset from one vertex to the next"
-msgstr "Especifica la distància d'un vèrtex a un altre"
+msgstr "[Offset]: Especifica la distància d'un vèrtex a un altre"
 
 
 msgid "End Points"
@@ -51099,7 +51103,7 @@ msgstr "Tipus d'element a transformar"
 
 
 msgid "Scale individual faces or neighboring face islands"
-msgstr "[Element type to transform]: Escala cares individuals o illes de cares veïnes"
+msgstr "[Element type to transform][Face]: Escala cares individuals o illes de cares veïnes"
 
 
 msgid "Scale individual edges or neighboring edge islands"
@@ -51303,11 +51307,11 @@ msgstr "Mode d'emmagatzematge de les dades de normals personalitzades"
 
 
 msgid "Store the sharpness of each face or edge. Similar to the \"Shade Smooth\" and \"Shade Flat\" operators."
-msgstr "Es guarda l'angulositat de cada cara o aresta. Similar als operadors \"Aspecció suavitzada\" i \"Aspecció aplanada\"."
+msgstr "[Sharpness]: Es guarda l'angulositat de cada cara o aresta. Similar als operadors \"Aspecció suavitzada\" i \"Aspecció aplanada\"."
 
 
 msgid "Store custom normals as simple vectors in the local space of the mesh. Values are not necessarily updated automatically later on as the mesh is deformed."
-msgstr "Es guarda normals personalitzades com a simples vectors de l'espai local de la malla. Els valors no s'actualitzen pas automàticament més tard o mentre la malla es deforma."
+msgstr "[Free]: Es guarda normals personalitzades com a simples vectors de l'espai local de la malla. Els valors no s'actualitzen pas automàticament més tard o mentre la malla es deforma."
 
 
 msgid "Tangent Space"
@@ -51315,7 +51319,7 @@ msgstr "Espai tangent"
 
 
 msgid "Store normals in a deformation dependent custom transformation space. This method is slower, but can be better when subsequent operations change the mesh without handling normals specifically."
-msgstr "Es guarda les normals en un espai de transformació personalitzat que és dependent de transformacions. És un mètode més lent, però pot funcionar millor quan operacions subsegüents canviïn la malla sense gestionar específicament les normals."
+msgstr "[Tangent Space]: Es guarda les normals en un espai de transformació personalitzat que és dependent de transformacions. És un mètode més lent, però pot funcionar millor quan operacions subsegüents canviïn la malla sense gestionar específicament les normals."
 
 
 msgid "Set NURBS Order"
@@ -55413,6 +55417,14 @@ msgstr "Valor màxim"
 
 msgid "Minimum value"
 msgstr "Valor mínim"
+
+
+msgid "Number of decimal places to display"
+msgstr "[Precision]: Nombre de posicions decimals que s'ha de mostrar"
+
+
+msgid "Step size for incrementing/decrementing the value"
+msgstr "[Step]: Mida del pas en què s'ha incrementar/disminuir el valor"
 
 
 msgctxt "Unit"
@@ -75309,10 +75321,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Acció de fer davallar sobre el capdamunt de l'estiba d'ANL com a nou segment"
 
 
-msgid "Track Index"
-msgstr "Índex de pista"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "[Channel Index]: Índex de la pista d'acció ANL on realitzar l'operació de davallar"
 
@@ -81142,16 +81150,12 @@ msgid "New Collection"
 msgstr "Nova col·lecció"
 
 
-msgid "Add a new collection"
-msgstr "[New Collection]: Afegeix una nova col·lecció"
-
-
 msgid "Nested"
 msgstr "Aniuat"
 
 
-msgid "Add as child of selected collection"
-msgstr "Afegir com a fill de la col·lecció seleccionada"
+msgid "Rename"
+msgstr "Reanomenar"
 
 
 msgctxt "Operator"
@@ -81348,10 +81352,6 @@ msgstr "[Add Fake User]: Assegura que el bloc de dades es desa fins i tot si no 
 
 msgid "Clear Fake User"
 msgstr "Retirar usador fals"
-
-
-msgid "Rename"
-msgstr "Reanomenar"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -95081,10 +95081,6 @@ msgid "Best Match"
 msgstr "Millor correspondència"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "Esquema = Catmull-Clark, si és possible. Reverteix a l'exportació de malla subdividida per al tipus de Subdivisió simple"
-
-
 msgid "Export Textures"
 msgstr "Exportar textures"
 
@@ -96720,20 +96716,20 @@ msgid "Viewport Debug"
 msgstr "Depuració de mirador"
 
 
-msgid "glTF Variants"
-msgstr "Variants glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variants de material gITF"
-
-
 msgid "VR"
 msgstr "RV"
 
 
 msgid "VR Info"
 msgstr "Info RV"
+
+
+msgid "glTF Variants"
+msgstr "Variants glTF"
+
+
+msgid "glTF Material Variants"
+msgstr "Variants de material gITF"
 
 
 msgid "glTF"
@@ -102258,10 +102254,6 @@ msgid "English (UK)"
 msgstr "Anglès (RU)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "Codi de localització: en_GB. Progrés de la traducció: 92%"
-
-
 msgid "English (US)"
 msgstr "Anglès (EUA)"
 
@@ -102282,10 +102274,6 @@ msgid "Finnish - Suomi"
 msgstr "Finès - Suomi"
 
 
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "Codi de localització: fi_FI. Progrés de la traducció: 10%"
-
-
 msgid "French - Français"
 msgstr "Francès - Français"
 
@@ -102298,8 +102286,16 @@ msgid "Georgian - ქართული"
 msgstr "Georgià - ქართული"
 
 
+msgid "Locale code: ka. Translation progress: 98%"
+msgstr "Codi de localització: ka. Progrés de la traducció: 98%"
+
+
 msgid "German - Deutsch"
 msgstr "Alemany - Deutsch"
+
+
+msgid "Locale code: de_DE. Translation progress: 34%"
+msgstr "Codi de localització: de_DE. Progrés de la traducció: 34%"
 
 
 msgid "Greek - Ελληνικά"
@@ -102362,6 +102358,10 @@ msgid "Korean - 한국어"
 msgstr "Coreà - 한국어"
 
 
+msgid "Locale code: ko_KR. Translation progress: 90%"
+msgstr "Codi de localització: ko_KR. Progrés de la traducció: 90%"
+
+
 msgid "Kyrgyz - Кыргыз тили"
 msgstr "Kirguís - Кыргыз тили"
 
@@ -102396,10 +102396,6 @@ msgstr "Codi de localització: nb. Progrés de la traducció: 4%"
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Persa - ﯽﺳﺭﺎﻓ"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "Locale code: fa_IR. Progrés de la traducció: 3%"
 
 
 msgid "Polish - Polski"
@@ -102512,6 +102508,10 @@ msgstr "Codi de localització: th_TH. Progrés de la traducció: 5%"
 
 msgid "Turkish - Türkçe"
 msgstr "Turc - Türkçe"
+
+
+msgid "Locale code: tr_TR. Translation progress: 72%"
+msgstr "Codi de localització: tr_TR. Progrés de la traducció: 72%"
 
 
 msgid "Ukrainian - Українська"
@@ -114116,10 +114116,6 @@ msgstr "[Connected Strips]: Ara mateix, hi ha altres segments connectats a aques
 
 msgid "Content Duration"
 msgstr "Duració del contingut"
-
-
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "[Content Duration]: Llargada en fotogrames de la font subjacent del segment, excloent-ne nanses"
 
 
 msgid "Content End"
@@ -128305,6 +128301,10 @@ msgid "Built without VR/OpenXR features"
 msgstr "Comilat sense funcionalitats de RV/OpenXR"
 
 
+msgid "Disconnected"
+msgstr "Desconnectat"
+
+
 msgctxt "Operator"
 msgid "Review VR Captures"
 msgstr "Revisió de captures de RV"
@@ -128321,6 +128321,10 @@ msgstr "Iniciar sessió d'RV"
 
 msgid "Stop VR Session"
 msgstr "Aturar sessió d'RV"
+
+
+msgid "Connected:"
+msgstr "Connectat:"
 
 
 msgid "* Missing Paths *"
@@ -132253,8 +132257,8 @@ msgstr "Mode d'interpolació"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Mode de gradualitat"
+msgid "Easing Type"
+msgstr "Tipus de gradualitat"
 
 
 msgctxt "Operator"
@@ -132391,11 +132395,6 @@ msgstr "Ordenar per"
 
 msgid "Folders"
 msgstr "Carpetes"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Netejar"
 
 
 msgctxt "Operator"
@@ -132598,11 +132597,6 @@ msgstr "Suavitzar (gaussià)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Suavitzar (antic)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Tipus de gradualitat"
 
 
 msgctxt "Operator"
@@ -133030,8 +133024,8 @@ msgstr "Abaixar"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Reanomenar..."
+msgid "Rename Active Strip..."
+msgstr "Reanomenar el segment actiu..."
 
 
 msgctxt "Operator"
@@ -133042,11 +133036,6 @@ msgstr "Ordenació dels rastres"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Afegir damunt dels seleccionats"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Duplicat vinculat"
 
 
 msgctxt "Operator"
@@ -133115,6 +133104,11 @@ msgstr "Unir entrades de grup"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Reanomenar el node actiu..."
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "Silenciar"
 
@@ -133127,11 +133121,6 @@ msgstr "Opcions de node"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "Borns no connectats"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "Reanomenar el node actiu..."
 
 
 msgid "Custom Label"
@@ -133612,11 +133601,6 @@ msgstr "Emmirallat interactiu"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Canviar ruta/documents"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Intercanviar dades"
 
@@ -133634,6 +133618,11 @@ msgstr "Mostrar fites de retemporització"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "Eliminació encadenada"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Reanomenar..."
 
 
 msgid "Raw"
@@ -133851,11 +133840,6 @@ msgid "Stretch To Fill"
 msgstr "Estirar per Emplenar"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "Reanomenar el segment actiu..."
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "Dividir"
@@ -133926,17 +133910,17 @@ msgstr "Partició dura"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "Permutar meta"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "Eliminar dades i segment"
 
 
 msgid "Add Transition"
 msgstr "Afegir transició"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "Permutar meta"
 
 
 msgid "Custom Proxy"
@@ -135975,6 +135959,11 @@ msgstr "Actualitzar tots els trajectes de moviment"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Consignar atribut..."
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "Ordenar elements"
 
@@ -136152,11 +136141,6 @@ msgstr "Convertir tipus"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "Definir resolució"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Consignar atribut..."
 
 
 msgctxt "Operator"
@@ -136679,16 +136663,6 @@ msgstr "Només emplenats"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Eliminar segment"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Eliminar punt"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Copyright ©"
 
@@ -137056,11 +137030,6 @@ msgstr "Eliminar arestes"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Pontar cares"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Eliminar cares"
 
@@ -137170,11 +137139,6 @@ msgstr "Longitud focal de càmera: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Longitud focal de càmera: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Distància de PdC (triar)"
 
 
 msgctxt "Operator"
@@ -137440,13 +137404,13 @@ msgstr "Duplicar Recurs..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "Eliminar recurs"
+msgid "Save As Asset..."
+msgstr "Desar com a recurs..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "Desar com a recurs..."
+msgid "Delete Asset"
+msgstr "Eliminar recurs"
 
 
 msgid "UV Map Needed"
@@ -139134,14 +139098,6 @@ msgstr "No es pot llegir"
 
 msgid "Unable to open"
 msgstr "No es pot obrir"
-
-
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "El bloc de dades '%s' té un grup de nodes incrustat no vàlid, que no s'ha llegit"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "L'escena '%s' té una col·lecció arrel no vàlida, que no s'ha llegit"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -144454,6 +144410,10 @@ msgid "File handler '%s' not found"
 msgstr "No s'ha trobat el gestor de documents '%s'"
 
 
+msgid "File handler '%s' does not support collection import"
+msgstr "El gestor de documents '%s' no admet la importació de col·leccions"
+
+
 msgid "File handler operator '%s' not found"
 msgstr "No s'ha trobat l'operador de gestió de documents '%s'"
 
@@ -147469,6 +147429,10 @@ msgstr "No s'ha pogut crear el nom de la carpeta nova"
 
 msgid "Unable to open or write bookmark file \"%s\""
 msgstr "No s'ha pogut obrir o escriure el document de dreceres \"%s\""
+
+
+msgid "Already bookmarked: \"%s\""
+msgstr "Ja ha estat preferit: \"%s\""
 
 
 msgid "Failure to perform external file operation on \"%s\""
@@ -152408,10 +152372,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "La malla '%s', atribut '%s' (domini %d, tipus %d) no es pot convertir a USD"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Exportació USD: No s'admeten les subdivisions simples, s'està exportant la malla subdividida"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "El nombre '%d' d'instàncies no quadra amb la mida '%d' de les transformacions"
 
@@ -152566,6 +152526,10 @@ msgstr "'%s' no té un sufix alfanumèric"
 
 msgid "%s: expected %s type, not %s"
 msgstr "%s: s'esperava el tipus %s, no el %s"
+
+
+msgid "%s: cannot assign to struct '%s'"
+msgstr "%s: no es pot assignar l'estructe '%s'"
 
 
 msgid "%s: expected ID type, not %s"
@@ -156234,10 +156198,6 @@ msgid "Adjusts the saturation of the glare"
 msgstr "Ajustar la saturació de la resplendor"
 
 
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "Tenyeix la resplendor. Plantegeu-vos de dessaturar la resplendor per aconseguir a un tenyit més fi"
-
-
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
 msgstr "La mida de la resplendor relativa a la imatge. 1 significa que la resplendor cobreix tota la imatge, 0,5 significa que la resplendor cobreix la meitat de la imatge, i així anar fent"
 
@@ -157391,7 +157351,7 @@ msgstr "Malla base d'on sostreure la geometria"
 
 
 msgid "Meshes to union or intersect"
-msgstr "Malles per unir o intersecar"
+msgstr "[Mesh]: Malles per unir o intersecar"
 
 
 msgid "Mesh that is subtracted from the first mesh"
@@ -157516,7 +157476,7 @@ msgstr "[Positions]: Una llista de les posicions dels punts de totes les corbes"
 
 
 msgid "A list with a size one larger than the number of curves storing the first point index of each curve and a final value for the total number of points. This is a prefix sum of the curve sizes"
-msgstr "Una llista amb d'una mida un més gran que el nombre de corbes que emmagatzemen el primer índex de punts de cada corba i un valor final per al nombre total de punts. És la suma dels prefixs de les mides de les corbes"
+msgstr "[Curve Offsets]: Una llista amb una mida una unitat més gran que el nombre de corbes que emmagatzemen el primer índex de punts de cada corba i un valor final per al nombre total de punts. És la suma prefixada de les mides de les corbes"
 
 
 msgid "Disabled, Blender was compiled without Bullet"
@@ -157680,31 +157640,31 @@ msgstr "Invertir arc"
 
 
 msgid "The number of points on the arc"
-msgstr "El nombre de punts de l'arc"
+msgstr "[Resolution]: El nombre de punts de l'arc"
 
 
 msgid "Position of the first control point"
-msgstr "Posició del primer punt de control"
+msgstr "[Start]: Posició del primer punt de control"
 
 
 msgid "Position of the middle control point"
-msgstr "Posició del punt de control mitjà"
+msgstr "[Middle]: Posició del punt de control mitjà"
 
 
 msgid "Position of the last control point"
-msgstr "Posició de l'últim punt de control"
+msgstr "[End]: Posició de l'últim punt de control"
 
 
 msgid "Distance of the points from the origin"
-msgstr "Distància dels punts des de l'origen"
+msgstr "[Radius]: Distància dels punts des de l'origen"
 
 
 msgid "Starting angle of the arc"
-msgstr "Angle inicial de l'arc"
+msgstr "[Start Angle]: Angle inicial de l'arc"
 
 
 msgid "Length of the arc"
-msgstr "Longitud de l'arc"
+msgstr "[Sweep Angle]: Longitud de l'arc"
 
 
 msgid "Offset angle of the arc"
@@ -157716,7 +157676,7 @@ msgstr "[Connect Center]: Connecta l'arc al centre"
 
 
 msgid "Invert and draw opposite arc"
-msgstr "Inverteix i dibuixa l'arc oposat"
+msgstr "[Invert Arc]: Inverteix i dibuixa l'arc oposat"
 
 
 msgid "The center of the circle described by the three points"
@@ -157732,23 +157692,23 @@ msgstr "El radi del cercle descrit pels tres punts"
 
 
 msgid "The number of evaluated points on the curve"
-msgstr "El nombre de punts avaluats a la corba"
+msgstr "[Resolution]: El nombre de punts avaluats a la corba"
 
 
 msgid "Position of the start control point of the curve"
-msgstr "Posició del punt de control inicial de la corba"
+msgstr "[Start]: Posició del punt de control inicial de la corba"
 
 
 msgid "Position of the start handle used to define the shape of the curve. In Offset mode, relative to Start point"
-msgstr "Posició de la nansa inicial usada per a definir la forma de la corba. En mode de desplaçament, relatiu al punt d'inici"
+msgstr "[Start Handle]: Posició de la nansa inicial usada per a definir la forma de la corba. En mode de desplaçament, relatiu al punt d'inici"
 
 
 msgid "Position of the end handle used to define the shape of the curve. In Offset mode, relative to End point"
-msgstr "Posició de la nansa final usada per definir la forma de la corba. En mode de desplaçament, relatiu al punt final"
+msgstr "[End Handle]: Posició de la nansa final usada per definir la forma de la corba. En mode de desplaçament, relatiu al punt final"
 
 
 msgid "Position of the end control point of the curve"
-msgstr "Posició del punt de control final de la corba"
+msgstr "[End]: Posició del punt de control final de la corba"
 
 
 msgid "Point 3"
@@ -157776,7 +157736,7 @@ msgstr "Distància entre els dos punts"
 
 
 msgid "The number of edges on the curve"
-msgstr "El nombre d'arestes de la corba"
+msgstr "[Resolution]: El nombre d'arestes de la corba"
 
 
 msgid "Bottom Width"
@@ -157800,27 +157760,27 @@ msgstr "Punt 4"
 
 
 msgid "The X axis size of the shape"
-msgstr "La mida de l'eix X de la forma"
+msgstr "[(Top/Bottom) Width]: La mida de l'eix X de la forma"
 
 
 msgid "The Y axis size of the shape"
-msgstr "La mida de l'eix Y de la forma"
+msgstr "[Height]: La mida de l'eix Y de la forma"
 
 
 msgid "For Parallelogram, the relative X difference between the top and bottom edges. For Trapezoid, the amount to move the top edge in the positive X axis"
-msgstr "Per al paral·lelogram, la diferència relativa X entre les arestes superior i inferior. Per al Trapezoid, la quantitat per a moure l'aresta superior seguint l'eix X positiu"
+msgstr "[Offset]: Per al paral·lelogram, la diferència relativa d'X entre les arestes superior i inferior. Per al Trapezoide, la mesura en què es mou l'aresta superior seguint l'eix X positiu"
 
 
 msgid "The distance between the bottom point and the X axis"
-msgstr "La distància entre el punt inferior i l'eix X"
+msgstr "[Bottom Height]: La distància entre el punt inferior i l'eix X"
 
 
 msgid "The distance between the top point and the X axis"
-msgstr "La distància entre el punt superior i l'eix X"
+msgstr "[Top Height]: La distància entre el punt superior i l'eix X"
 
 
 msgid "The exact location of the point to use"
-msgstr "La ubicació exacta del punt a usar"
+msgstr "[Point 1/2/3/4]: La ubicació exacta del punt a usar"
 
 
 msgid "Start Radius"
@@ -157837,11 +157797,11 @@ msgstr "Rotacions"
 
 
 msgid "Number of points in one rotation of the spiral"
-msgstr "Nombre de punts en una rotació de l'espiral"
+msgstr "[Resolution]: Nombre de punts en una rotació de l'espiral"
 
 
 msgid "Number of times the spiral makes a full rotation"
-msgstr "Nombre de vegades que l'espiral fa una rotació completa"
+msgstr "[Rotations]: Nombre de vegades que l'espiral fa una rotació completa"
 
 
 msgid "Horizontal Distance from the Z axis at the start of the spiral"
@@ -157849,15 +157809,15 @@ msgstr "[Start Radius]: Distància horitzontal des de l'eix Z a l'inici de l'esp
 
 
 msgid "Horizontal Distance from the Z axis at the end of the spiral"
-msgstr "Distància horitzontal des de l'eix Z al final de l'espiral"
+msgstr "[End Radius]: Distància horitzontal des de l'eix Z al final de l'espiral"
 
 
 msgid "The height perpendicular to the base of the spiral"
-msgstr "L'alçada perpendicular a la base de l'espiral"
+msgstr "[Height]: L'alçada perpendicular a la base de l'espiral"
 
 
 msgid "Switch the direction from clockwise to counterclockwise"
-msgstr "Inverteix la direcció des del sentit horari al sentit antihorari"
+msgstr "[Invert]: Inverteix la direcció des del sentit horari al sentit antihorari"
 
 
 msgid "Inner Radius"
@@ -157873,23 +157833,23 @@ msgstr "Punts externs"
 
 
 msgid "Number of points on each of the circles"
-msgstr "Nombre de punts a cada cercle"
+msgstr "[Points]: Nombre de punts a cada cercle"
 
 
 msgid "Radius of the inner circle; can be larger than outer radius"
-msgstr "El radi del cercle interior; pot ser més gran que el radi exterior"
+msgstr "[Inner Radius]: El radi del cercle interior; pot ser més gran que el radi exterior"
 
 
 msgid "Radius of the outer circle; can be smaller than inner radius"
-msgstr "El radi del cercle exterior; pot ser més petit que el radi interior"
+msgstr "[Outer Radius]: El radi del cercle exterior; pot ser més petit que el radi interior"
 
 
 msgid "The counterclockwise rotation of the inner set of points"
-msgstr "La rotació en sentit antihorari del joc de punts interior"
+msgstr "[Twist]: La rotació en sentit antihorari del joc de punts interior"
 
 
 msgid "An attribute field with a selection of the outer points"
-msgstr "Un camp d'atribut amb una selecció dels punts exteriors"
+msgstr "[Outer Points]: Un camp d'atribut amb una selecció dels punts exteriors"
 
 
 msgid "Output the input spline's evaluated points, based on the resolution attribute for NURBS and Bézier splines. Poly splines are unchanged"
@@ -158013,7 +157973,7 @@ msgstr "[Curve]: Corbes per convertir en punts"
 
 
 msgid "Point Index"
-msgstr "Índex de punts"
+msgstr "Índex del punt"
 
 
 msgid "Index in Curve"
@@ -158021,7 +157981,7 @@ msgstr "Índex a la corba"
 
 
 msgid "The control point to retrieve data from"
-msgstr "El punt de control des del qual s'extrauran les dades"
+msgstr "[Point Index]: El punt de control des del qual s'extrauran les dades"
 
 
 msgid "The curve the control point is part of"
@@ -158029,7 +157989,7 @@ msgstr "La corba de la qual forma part el punt de control"
 
 
 msgid "How far along the control point is along its curve"
-msgstr "Com de lluny està el punt de control al llarg de la seva corba"
+msgstr "[Index in Curve]: Com de lluny queda el punt de control seguint la seva corba"
 
 
 msgid "Point Curve Index"
@@ -158041,19 +158001,19 @@ msgstr "Índex de punt a la corba"
 
 
 msgid "The curve to retrieve data from. Defaults to the curve from the context"
-msgstr "La corba de la qual s'han d'extraure les dades. Per defecte a la corba des del context"
+msgstr "[Curve Index]: La corba de la qual s'han d'extraure les dades. Per defecte va a la corba provinent del context"
 
 
 msgid "Values used to sort the curve's points. Uses indices by default"
-msgstr "Valors utilitzats per a ordenar els punts de la corba. Utilitza índexs per defecte"
+msgstr "[Weights]: Valors utilitzats per a ordenar els punts de la corba. Utilitza índexs per defecte"
 
 
 msgid "Which of the sorted points to output. Negative indexing is supported"
-msgstr "Quins dels punts ordenats cal egressar. És compatible amb una indexació negativa"
+msgstr "[Point Index]: Quins dels punts ordenats cal egressar. És compatible amb una indexació negativa"
 
 
 msgid "A point of the curve, chosen by the sort index"
-msgstr "Un punt de la corba, escollit per l'índex d'ordenació"
+msgstr "[Point Index]: Un punt de la corba, escollit per l'índex d'ordenació"
 
 
 msgid "The number of points in the curve"
@@ -158225,15 +158185,15 @@ msgstr "Densitat màxima"
 
 
 msgid "Mesh on whose faces to distribute points on"
-msgstr "Malla amb les cares on cal distribuir els punts"
+msgstr "[Mesh]: Malla amb les cares on cal distribuir els punts"
 
 
 msgid "Mesh to compute the dual of"
-msgstr "Malla per calcular-ne el dual"
+msgstr "[Mesh]: Malla per a calcular-ne el dual"
 
 
 msgid "Keep non-manifold boundaries of the input mesh in place by avoiding the dual transformation there"
-msgstr "Manté a lloc els contorns no-polivalents de la malla ingressada a base d'evitar-hi la transformació dual"
+msgstr "[Keep Boundaries]: Manté a lloc els contorns no-polivalents de la malla ingressada a base d'evitar-hi la transformació dual"
 
 
 msgid "Duplicate Index"
@@ -158265,11 +158225,11 @@ msgstr "Índex del vèrtex següent"
 
 
 msgid "Edges to convert to curves"
-msgstr "[Edge]: Arestes per convertir en corbes"
+msgstr "[Edge/Mesh]: Arestes per convertir en corbes"
 
 
 msgid "Mesh whose edges to split"
-msgstr "Malles amb les arestes a escindir"
+msgstr "[Mesh]: Malles amb les arestes a escindir"
 
 
 msgid "Boundary Edges"
@@ -158281,11 +158241,11 @@ msgstr "ID de grup de cares"
 
 
 msgid "Edges used to split faces into separate groups"
-msgstr "Arestes utilitzades per a dividir les cares en grups separats"
+msgstr "[Boundary edges]: Arestes utilitzades per a dividir les cares en grups separats"
 
 
 msgid "Index of the face group inside each boundary edge region"
-msgstr "Índex del grup de cares dins de cada regió d'arestes limítrofes"
+msgstr "[Face Group ID]: Índex del grup de cares dins de cada regió d'arestes limítrofes"
 
 
 msgid "This node should be linked to the group output node, optionally through switch nodes."
@@ -158322,11 +158282,11 @@ msgstr "Escala de desplaçament"
 
 msgctxt "NodeTree"
 msgid "Top"
-msgstr "Superior"
+msgstr "Capdamunt"
 
 
 msgid "Mesh to extrude elements of"
-msgstr "Malla on s'han d'extrudir elements"
+msgstr "[Mesh]: Malla de la qual s'han d'extrudir elements"
 
 
 msgid "The values the mean and median will be calculated from"
@@ -158386,7 +158346,7 @@ msgstr "Un camp o llista que representa els valors que no se suprimiran"
 
 
 msgid "Mesh to flip faces of"
-msgstr "Malla amb les cares per capgirar"
+msgstr "[Mesh]: Malla amb les cares per capgirar"
 
 
 msgid "Input Fields"
@@ -158591,15 +158551,15 @@ msgstr "Capes com a instàncies"
 
 
 msgid "Grease Pencil data to convert to curves"
-msgstr "Dades de Llapis de greix per convertir en corbes"
+msgstr "[Grease Pencil]: Dades de Llapis de greix que es vol convertir en corbes"
 
 
 msgid "Select the layers to convert"
-msgstr "Seleccionar les capes a convertir"
+msgstr "[Selection]: Selecciona les capes que es vol convertir"
 
 
 msgid "Create a separate curve instance for every layer"
-msgstr "Crear una instància de corba diferent per cada capa"
+msgstr "[Instances as Layers]: Crea una instància de corba diferent per cada capa"
 
 
 msgid "The input grid must have a uniform voxel scale to be advected."
@@ -159100,11 +159060,11 @@ msgstr "Angle amb signe"
 
 
 msgid "The shortest angle in radians between two faces where they meet at an edge. Flat edges and Non-manifold edges have an angle of zero. Computing this value is faster than the signed angle"
-msgstr "[Signed Angle]: Angle més curt en radians entre dues cares on es troben en una aresta. Les arestes planes i les arestes no-polivalents tenen un angle de zero. Calcular aquest valor és més ràpid que l'angle amb signe"
+msgstr "[Unsigned Angle]: Angle més curt en radians entre dues cares on es troben en una aresta. Les arestes planes i les arestes no-polivalents tenen un angle de zero. Calcular aquest valor és més ràpid que l'angle amb signe"
 
 
 msgid "The signed angle in radians between two faces where they meet at an edge. Flat edges and Non-manifold edges have an angle of zero. Concave angles are positive and convex angles are negative. Computing this value is slower than the unsigned angle"
-msgstr "Angle amb signe en radians entre dues cares on es troben en una aresta. Les arestes planes i les vores no polivalents tenen un angle de zero. Els angles còncaus són positius i els convexos són negatius. El càlcul d'aquest valor és més lent que l'angle sense signe"
+msgstr "[Signed Angle]: Angle amb signe en radians entre dues cares on es troben en una aresta. Les arestes planes i les vores no polivalents tenen un angle de zero. Els angles còncaus són positius i els convexos són negatius. El càlcul d'aquest valor és més lent que l'angle sense signe"
 
 
 msgid "Unsigned Angle Field"
@@ -159116,7 +159076,7 @@ msgstr "Camp d'angle amb signe"
 
 
 msgid "The number of faces that use each edge as one of their sides"
-msgstr "El nombre de cares que utilitza cada aresta com un dels seus costats"
+msgstr "[Face Count]: El nombre de cares que utilitza cada aresta com un dels seus costats"
 
 
 msgid "Edge Neighbor Count Field"
@@ -159140,19 +159100,19 @@ msgstr "Posició 2"
 
 
 msgid "The index of the first vertex in the edge"
-msgstr "L'índex del primer vèrtex de l'aresta"
+msgstr "[Vertex Index 1]: L'índex del primer vèrtex de l'aresta"
 
 
 msgid "The index of the second vertex in the edge"
-msgstr "L'índex del segon vèrtex de l'aresta"
+msgstr "[Vertex Index 2]: L'índex del segon vèrtex de l'aresta"
 
 
 msgid "The position of the first vertex in the edge"
-msgstr "La posició del primer vèrtex de l'aresta"
+msgstr "[Position 1]: La posició del primer vèrtex de l'aresta"
 
 
 msgid "The position of the second vertex in the edge"
-msgstr "La posició del segon vèrtex de l'aresta"
+msgstr "[Position 2]: La posició del segon vèrtex de l'aresta"
 
 
 msgid "Edge Vertices Field"
@@ -159186,7 +159146,7 @@ msgstr "Planar"
 
 
 msgid "The distance a point can be from the surface before the face is no longer considered planar"
-msgstr "La distància a què un punt pot estar des de la superfície abans que la cara ja no es consideri planar"
+msgstr "[Threshold]: La distància a què pot estar un punt des de la superfície abans que la cara ja no es consideri planar"
 
 
 msgid "Vertex Count"
@@ -159194,11 +159154,11 @@ msgstr "Recompte de vèrtexs"
 
 
 msgid "Number of edges or points in the face"
-msgstr "Nombre d'arestes o punts de la cara"
+msgstr "[Edge/Vertex Count]: Nombre d'arestes o punts de la cara"
 
 
 msgid "Number of faces which share an edge with the face"
-msgstr "Nombre de cares que comparteixen una aresta amb la cara"
+msgstr "[Face Count]: Nombre de cares que comparteixen una aresta amb la cara"
 
 
 msgid "Face Neighbor Count Field"
@@ -159210,7 +159170,7 @@ msgstr "Camp de recompte de vèrtexs"
 
 
 msgid "Island Index"
-msgstr "Índex d'illes"
+msgstr "Índex d'illa"
 
 
 msgid "Island Count"
@@ -159218,19 +159178,19 @@ msgstr "Recompte d'illes"
 
 
 msgid "The index of the each vertex's island. Indices are based on the lowest vertex index contained in each island"
-msgstr "L'índex de l'illa de cada vèrtex. Els índexs es basen en l'índex de vèrtex més baix contingut en cada illa"
+msgstr "[Island Index]: L'índex de l'illa de cada vèrtex. Els índexs es basen en l'índex de vèrtex més baix contingut en cada illa"
 
 
 msgid "The total number of mesh islands"
-msgstr "El nombre total d'illes de malla"
+msgstr "[Island Count]: El nombre total d'illes de malla"
 
 
 msgid "The number of vertices connected to this vertex with an edge, equal to the number of connected edges"
-msgstr "El nombre de vèrtexs connectats a aquest vèrtex amb una aresta, igual al nombre d'arestes connectades"
+msgstr "[Vertex Count]: El nombre de vèrtexs connectats a aquest vèrtex per una aresta, igual al nombre d'arestes connectades"
 
 
 msgid "Number of faces that contain the vertex"
-msgstr "Nombre de cares que contenen el vèrtex"
+msgstr "[Face Count]: Nombre de cares que contenen el vèrtex"
 
 
 msgid "Vertex Face Count Field"
@@ -159315,35 +159275,35 @@ msgstr "Escollir instància"
 
 
 msgid "Instance Index"
-msgstr "Índex d'instàncies"
+msgstr "Índex d'instància"
 
 
 msgid "Points to instance on"
-msgstr "[Geometry]: Punts a instanciar"
+msgstr "[Geometry/Points]: Punts a instanciar"
 
 
 msgid "Geometry that is instanced on the points"
-msgstr "[Geometry]: Geometria instanciada en els punts"
+msgstr "[Geometry/Instance]: Geometria instanciada en els punts"
 
 
 msgid "Choose instances from the \"Instance\" input at each point instead of instancing the entire geometry"
-msgstr "Tria instàncies de la ingressió «Instància» a cada punt en lloc d'instanciar tota la geometria"
+msgstr "[Pick Instance]: Tria instàncies de la ingressió «Instància» a cada punt en lloc d'instanciar tota la geometria"
 
 
 msgid "Index of the instance used for each point. This is only used when Pick Instances is on. By default the point index is used"
-msgstr "Índex de la instància utilitzada per a cada punt. Això només s'utilitza quan s'activa Escollir instàncies. Per defecte s'utilitza l'índex de punts"
+msgstr "[Instance Index]: Índex de la instància utilitzada per a cada punt. Això només s'utilitza quan s'activa Escollir instàncies. Per defecte s'utilitza l'índex de punts"
 
 
 msgid "Rotation of the instances"
-msgstr "Rotació de les instàncies"
+msgstr "[Rotation]: Rotació de les instàncies"
 
 
 msgid "Scale of the instances"
-msgstr "Escala de les instàncies"
+msgstr "[Scale]: Escalat de les instàncies"
 
 
 msgid "Instances to convert to points"
-msgstr "[Instance]: Instàncies per convertir en punts"
+msgstr "[Instance(s)]: Instàncies per convertir en punts"
 
 
 msgid "Guide Curves"
@@ -159459,7 +159419,7 @@ msgstr "[Geometry]: Núvol de punts o malla on es volen fusionar punts"
 
 
 msgid "Grease Pencil data to merge layers of"
-msgstr "Dades de Llapis de greix on fusionar capes"
+msgstr "[Grease Pencil]: Dades de Llapis de greix les capes de les quals es vol fusionar"
 
 
 msgid "Merge ID"
@@ -159471,11 +159431,11 @@ msgstr "[Merge ID]: ID del grup de punts a fusionar"
 
 
 msgid "Bevel affects vertices"
-msgstr "El bisell afecta els vèrtexs"
+msgstr "[Affect Kind]: El bisell afecta els vèrtexs"
 
 
 msgid "Bevel affects edges"
-msgstr "El bisell afecta les vèrtexs"
+msgstr "[Affect Kind][Edges]: El bisell afecta les arestes"
 
 
 msgid "Affect Kind"
@@ -159483,19 +159443,19 @@ msgstr "Mena d'afectació"
 
 
 msgid "Start Left Offset"
-msgstr "Inici de desviació a l'esquerra"
+msgstr "Inici de desviació esquerra"
 
 
 msgid "Start Right Offset"
-msgstr "Inici de desviació a la dreta"
+msgstr "Inici de desviació dreta"
 
 
 msgid "End Left Offset"
-msgstr "Final de desviació a l'esquerra"
+msgstr "Final de desviació esquerra"
 
 
 msgid "End Right Offset"
-msgstr "Final de desviació a la dreta"
+msgstr "Final de desviació dreta"
 
 
 msgid "Miter"
@@ -159519,35 +159479,35 @@ msgstr "Aresta central"
 
 
 msgid "Selects elements of 'Affect Kind' for beveling"
-msgstr "Selecciona els elements de la 'Mena d'afectació' per bisellar-los"
+msgstr "[Selection]: Selecciona els elements de la 'Mena d'afectació' per bisellar-los"
 
 
 msgid "Offset for left side of source of edge, viewed from source"
-msgstr "Desviació per la banda esquerra de la font de l'aresta, vista des de la font"
+msgstr "[Start Left Offset]: Desviació per la banda esquerra de la font de l'aresta, vista des de la font"
 
 
 msgid "Offset for right side of source of edge, viewed from source"
-msgstr "Desviació per la banda dreta de la font de l'aresta, vista des de la font"
+msgstr "[Start Right Offset]: Desviació per la banda dreta de la font de l'aresta, vista des de la font"
 
 
 msgid "Offset for left side of destination of edge, viewed from source"
-msgstr "Desviació per la banda esquerra de la destinació de l'aresta, vista des de la font"
+msgstr "[End Left Offset]: Desviació per la banda esquerra de la destinació de l'aresta, vista des de la font"
 
 
 msgid "Offset for right side of destination of edge, viewed from source"
-msgstr "Desviació per la banda dreta de la destinació de l'aresta, vista des de la font"
+msgstr "[End Right Offset]: Desviació per la banda dreta de la destinació de l'aresta, vista des de la font"
 
 
 msgid "Offset per vertex for vertex bevel (all edges)"
-msgstr "Desviació per vèrtex del bisellat de vèrtexs (totes les arestes)"
+msgstr "[Offset]: Desviació per vèrtex del bisellat de vèrtexs (totes les arestes)"
 
 
 msgid "Use a miter for corner"
-msgstr "Empra com a cantonada una motllura"
+msgstr "[Miter]: Empra com a cantonada una motllura"
 
 
 msgid "Per corner specification of 'spread' for arc miters"
-msgstr "Especificació per cantonada de la 'propagació' de motllures en arc"
+msgstr "[Spread]: Especificació per cantonada de la 'propagació' de motllures en arc"
 
 
 msgid "How many pieces is an edge beveled into, or, for vertex bevels, how many segments on the arcs between the edges."
@@ -159555,27 +159515,27 @@ msgstr "En quantes peces es bisella una aresta o, per a bisellats de vèrtexs, l
 
 
 msgid "Superellipse shape parameter, used when there is no Profile, and also used for Arc and Patch miters"
-msgstr "Paràmetre en forma de superel·lipse que s'empra quan no hi ha un Perfil i també s'usa en les motllures d'Arc i Clapa"
+msgstr "[Shape]: Paràmetre en forma de superel·lipse que s'empra quan no hi ha un Perfil i també s'usa en les motllures d'Arc i Clapa"
 
 
 msgid "If present, the first curve will be sampled to give a custom profile on edges. The curve should be in the XY plane, going from (0,1,0) to (1,0,0)"
-msgstr "Si hi és present, es mostrejarà la primera corba per donar a les arestes un perfil personalitzat. La corba hauria d'estar en el pla XY, anant de (0,1,0) a (1,0,0)"
+msgstr "[Profile]: Si hi és present, es mostrejarà la primera corba per donar a les arestes un perfil personalitzat. La corba hauria d'estar en el pla XY, anant de (0,1,0) a (1,0,0)"
 
 
 msgid "Identifies output faces that are in the new mesh parts for vertices"
-msgstr "Identifica cares d'egressió que són en les parts noves de la malla en lloc de vèrtexs"
+msgstr "[Vertex Face]: Identifica les cares egressades que són en les parts noves de la malla en els llocs de vèrtexs"
 
 
 msgid "Identifies output faces that are in the new mesh parts for edges"
-msgstr "Identifica cares d'egressió que són en les parts noves de la malla en lloc d'arestes"
+msgstr "[Edge Face]: Identifica les cares egressades que són en les parts noves de la malla en lloc d'arestes"
 
 
 msgid "Identifies output edges that are on the outsides of new mesh parts for edges"
-msgstr "Identifica arestes d'egressió que són en els exteriors de les parts noves de malla en lloc d'arestes"
+msgstr "[Outer Edge]: Identifica les arestes egressades que són en els exteriors de les parts noves de malla en lloc d'arestes"
 
 
 msgid "Identifies output edges that are in the middle of new mesh parts of edges and continued through vertices (round down if odd number of segments)"
-msgstr "Identifica arestes d'egressió que són al centre de vores de parts de noves malles i que continuen a través de vèrtexs (arrodonir per baix si els segments són senars)"
+msgstr "[Mid Edge]: Identifica les arestes egressades que són al centre de noves parts de malla d'arestes i que continuen a través de vèrtexs (arrodonir per baix si els segments són senars)"
 
 
 msgid "Selections"
@@ -159583,11 +159543,11 @@ msgstr "Seleccions"
 
 
 msgid "An identifier for the group of each face. All contiguous faces with the same value are in the same region"
-msgstr "Un identificador per al grup de cada cara. Totes les cares contigües amb el mateix valor es troben a la mateixa regió"
+msgstr "[Face Group ID]: Un identificador per al grup de cada cara. Totes les cares contigües amb el mateix valor es troben a la mateixa regió"
 
 
 msgid "The edges that lie on the boundaries between the different face groups"
-msgstr "Les arestes que es troben als límits entre els diferents jocs de cares"
+msgstr "[Boundary Edges]: Les arestes que es troben als límits entre els diferents jocs de cares"
 
 
 msgid "Vertices must be at least 3"
@@ -159595,11 +159555,11 @@ msgstr "Els vèrtexs han de ser com a mínim 3"
 
 
 msgid "Number of vertices on the circle"
-msgstr "Nombre de vèrtexs en el cercle"
+msgstr "[Count]: Nombre de vèrtexs en el cercle"
 
 
 msgid "Distance of the vertices from the origin"
-msgstr "Distància dels vèrtexs des de l'origen"
+msgstr "[Radius]: Distància dels vèrtexs des de l'origen"
 
 
 msgid "Side Segments must be at least 1"
@@ -159623,12 +159583,12 @@ msgstr "Radi del capdamunt"
 
 
 msgid "Radius Bottom"
-msgstr "Radi de capdavall"
+msgstr "Radi del capdavall"
 
 
 msgctxt "NodeTree"
 msgid "Bottom"
-msgstr "A baix de tot"
+msgstr "Capdavall"
 
 
 msgid "Number of points on the circle at the top and bottom"
@@ -159636,23 +159596,23 @@ msgstr "Nombre de punts del cercle a la part superior i inferior"
 
 
 msgid "The number of edges running vertically along the side of the cone"
-msgstr "El nombre d'arestes que s'executen verticalment al llarg del costat del con"
+msgstr "[Side Segments]: El nombre d'arestes que s'executen verticalment al llarg del costat del con"
 
 
 msgid "Number of concentric rings used to fill the round face"
-msgstr "Nombre d'anells concèntrics utilitzats per omplir la cara rodona"
+msgstr "[Fill Segments]: Nombre d'anells concèntrics utilitzats per omplir la cara rodona"
 
 
 msgid "Radius of the top circle of the cone"
-msgstr "Radi del cercle superior del con"
+msgstr "[Radius Top]: Radi del cercle superior del con"
 
 
 msgid "Radius of the bottom circle of the cone"
-msgstr "Radi del cercle inferior del con"
+msgstr "[Radius Bottom]: Radi del cercle inferior del con"
 
 
 msgid "Height of the generated cone"
-msgstr "Alçada del con generat"
+msgstr "[Depth]: Alçada del con generat"
 
 
 msgid "Vertices must be at least 1"
@@ -159672,7 +159632,7 @@ msgstr "Vèrtexs Z"
 
 
 msgid "Side length along each axis"
-msgstr "Longitud lateral al llarg de cada eix"
+msgstr "[Size]: Longitud lateral al llarg de cada eix"
 
 
 msgid "Number of vertices for the X side of the shape"
@@ -159692,39 +159652,39 @@ msgstr "El nombre de vèrtexs dels cercles superior i inferior"
 
 
 msgid "The number of rectangular segments along each side"
-msgstr "El nombre de segments rectangulars a cada costat"
+msgstr "[Side Segments]: El nombre de segments rectangulars a cada costat"
 
 
 msgid "The number of concentric rings used to fill the round faces"
-msgstr "El nombre d'anells concèntrics utilitzats per omplir les cares rodones"
+msgstr "[Fill Segments]: El nombre d'anells concèntrics utilitzats per omplir les cares rodones"
 
 
 msgid "The radius of the cylinder"
-msgstr "El radi del cilindre"
+msgstr "[Radius]: El radi del cilindre"
 
 
 msgid "The height of the cylinder"
-msgstr "L'alçada del cilindre"
+msgstr "[Depth]: L'alçada del cilindre"
 
 
 msgid "Side length of the plane in the X direction"
-msgstr "Longitud lateral del pla en la direcció X"
+msgstr "[Size X]: Longitud lateral del pla en la direcció X"
 
 
 msgid "Side length of the plane in the Y direction"
-msgstr "Longitud lateral del pla en la direcció Y"
+msgstr "[Size Y]: Longitud lateral del pla en la direcció Y"
 
 
 msgid "Number of vertices in the X direction"
-msgstr "Nombre de vèrtexs en la direcció X"
+msgstr "[Count]: Nombre de vèrtexs en la direcció X"
 
 
 msgid "Number of vertices in the Y direction"
-msgstr "Nombre de vèrtexs en la direcció Y"
+msgstr "[Count]: Nombre de vèrtexs en la direcció Y"
 
 
 msgid "Distance from the generated points to the origin"
-msgstr "Distància dels punts generats a l'origen"
+msgstr "[Radius]: Distància dels punts generats amb l'origen"
 
 
 msgid "Number of subdivisions on top of the basic icosahedron"
@@ -159740,7 +159700,7 @@ msgstr "Ubicació inicial"
 
 
 msgid "Number of vertices on the line"
-msgstr "Nombre de vèrtexs en la línia"
+msgstr "[Count]: Nombre de vèrtexs en la línia"
 
 
 msgid "Length of each individual edge"
@@ -159748,11 +159708,11 @@ msgstr "Longitud de cada aresta individual"
 
 
 msgid "Position of the first vertex"
-msgstr "Posició del primer vèrtex"
+msgstr "[Start Location]: Posició del primer vèrtex"
 
 
 msgid "In offset mode, the distance between each socket on each axis. In end points mode, the position of the final vertex"
-msgstr "En mode desplaçament, la distància entre cada born de cada eix. En el mode de punts extrems, la posició del vèrtex final"
+msgstr "[Offset]: En mode desplaçament, la distància entre cada born de cada eix. En el mode de punts extrems, la posició del vèrtex final"
 
 
 msgid "Segments must be at least 3"
@@ -159768,7 +159728,7 @@ msgstr "Resolució horitzontal de l'esfera"
 
 
 msgid "The number of horizontal rings"
-msgstr "El nombre d'anells horitzontals"
+msgstr "[Count]: El nombre d'anells horitzontals"
 
 
 msgid "The subdivision level is too large"
@@ -159780,7 +159740,7 @@ msgstr "Deshabilitat, el Blender s'ha compilat sense OpenSubdiv"
 
 
 msgid "Mesh to subdivide"
-msgstr "Malla per subdividir"
+msgstr "[Mesh]: Malla per subdividir"
 
 
 msgid "Mesh to convert to curves"
@@ -159792,11 +159752,11 @@ msgstr "Amplitud del degradat"
 
 
 msgid "Mesh whose inner volume is converted to a density grid"
-msgstr "Malla el volum intern de la qual es converteix en una graella de densitat"
+msgstr "[Mesh]: Malla el volum intern de la qual es converteix en una graella de densitat"
 
 
 msgid "Mesh whose elements are converted to points"
-msgstr "Malla amb els elements que es converteixen en punts"
+msgstr "[Mesh]: Malla amb els elements que es converteixen en punts"
 
 
 msgid "Band Width"
@@ -159808,11 +159768,11 @@ msgstr "Quadrícula CDS"
 
 
 msgid "Mesh whose inner volume is converted to a signed distance field grid"
-msgstr "Malla que té el volum intern per convertir a una graella de camp de distància signada"
+msgstr "[Mesh]: Malla que té el volum intern per convertir a una graella de camp de distància signada (CDS)"
 
 
 msgid "Width of the active voxel surface, in voxels"
-msgstr "Amplada de la superfície de vòxels activa, en vòxels"
+msgstr "[Band Width]: Amplada de la superfície de vòxels activa, en vòxels"
 
 
 msgctxt "Countable"
@@ -159826,7 +159786,7 @@ msgstr "Mode de resolució"
 
 
 msgid "Mesh to convert the inner volume to a fog volume geometry"
-msgstr "Malla per convertir el volum intern en una geometria de volum de boira"
+msgstr "[Mesh]: Malla per convertir el volum intern en una geometria de volum de boira"
 
 
 msgid "How the voxel size is specified"
@@ -160050,19 +160010,19 @@ msgstr "ÉS Desplaçament vàlid"
 
 
 msgid "The index of the control point to evaluate. Defaults to the current index"
-msgstr "L'índex del punt de control a avaluar. Per defecte a l'índex actual"
+msgstr "[Point Index]: L'índex del punt de control a avaluar. Per defecte a l'índex actual"
 
 
 msgid "The number of control points along the curve to traverse"
-msgstr "El nombre de punts de control al llarg de la corba a recórrer"
+msgstr "[Offset]: El nombre de punts de control al llarg de la corba a recórrer"
 
 
 msgid "Whether the input control point plus the offset is a valid index of the original curve"
-msgstr "Si el punt de control d'ingressió més el desplaçament és un índex vàlid de la corba original"
+msgstr "[Is Valid Offset]: Si el punt de control d'ingressió més el desplaçament és un índex vàlid de la corba original"
 
 
 msgid "The index of the control point plus the offset within the entire curves data-block"
-msgstr "L'índex del punt de control més el desplaçament dins del bloc de dades sencer de corbes"
+msgstr "[Point Index]: L'índex del punt de control més el desplaçament dins del bloc de dades sencer de corbes"
 
 
 msgid "Offset Valid"
@@ -160234,7 +160194,7 @@ msgstr "Mapejat de la geometria de referència en els punts d'impacte"
 
 
 msgid "Realize All"
-msgstr "Fer-ho tot real"
+msgstr "Fer tot real"
 
 
 msgid "Preserve Normals"
@@ -160246,19 +160206,19 @@ msgstr "[Geometry]: Geometria que té les instàncies (parcialment) realitzades"
 
 
 msgid "Which top-level instances to realize"
-msgstr "Quines instàncies de nivell superior cal fer reals"
+msgstr "[Selection]: Quines instàncies de nivell superior cal fer reals"
 
 
 msgid "Realize all levels of nested instances for a top-level instances. Overrides the value of the Depth input"
-msgstr "Fa reals totes les instàncies aniuades d'entre les de nivell superior. Sobreseu el valor de la Ingressió de profunditat"
+msgstr "[Realize All]: Fa reals totes les instàncies aniuades d'entre les de nivell superior. Sobreseu el valor de la Ingressió de profunditat"
 
 
 msgid "Number of levels of nested instances to realize for each top-level instance"
-msgstr "Nombre de nivells d'instàncies aniuades que es faran reals per cada instància de nivell superior"
+msgstr "[Depth]: Nombre de nivells d'instàncies aniuades que es faran reals per cada instància de nivell superior"
 
 
 msgid "Preserve the apparent face orientation of mirrored mesh instances"
-msgstr "Conserva l'orientació de cara aparent de les instàncies de malla emmirallades"
+msgstr "[Preserve Normals]: Conserva l'orientació de cara aparent de les instàncies de malla emmirallades"
 
 
 msgid "Cannot remove built-in attributes: {}"
@@ -160307,7 +160267,7 @@ msgstr "Índex de la present iteracció. Comença el recompte a zero"
 
 
 msgid "Instances to rotate individually"
-msgstr "Instàncies per rotar individualment"
+msgstr "[Instances]: Instàncies que es vol rotar individualment"
 
 
 msgid "Nearest Neighbor"
@@ -160351,11 +160311,11 @@ msgstr "La malla d'origen ha de tenir cares"
 
 
 msgid "Mesh to find the closest surface point on"
-msgstr "Malla on trobar-hi el punt de superfícies més pròxim"
+msgstr "[Mesh]: Malla on trobar-hi el punt de superfícies més pròxim"
 
 
 msgid "Splits the faces of the input mesh into groups which can be sampled individually"
-msgstr "Separa les cares de la malla d'entrada en grups que es poden mostrejar individualment"
+msgstr "[Group ID]: Separa les cares de la malla d'entrada en grups que es poden mostrejar individualment"
 
 
 msgid "Rectangular"
@@ -160423,27 +160383,27 @@ msgstr "Mostrejar UV"
 
 
 msgid "Mesh whose UV map is used"
-msgstr "Malla que té el mapa UV en ús"
+msgstr "[Mesh]: Malla que té el mapa UV en ús"
 
 
 msgid "The mesh UV map to sample. Should not have overlapping faces"
-msgstr "El mapa UV de malla a mostrejar. No hauria de tenir cares solapades"
+msgstr "[UV Map]: El mapa UV de malla a mostrejar. No hauria de tenir cares solapades"
 
 
 msgid "The coordinates to sample within the UV map"
-msgstr "Les coordenades a mostrejar dins del mapa UV"
+msgstr "[Sample UV]: Les coordenades a mostrejar dins del mapa UV"
 
 
 msgid "Whether the node could find a single face to sample at the UV coordinate"
-msgstr "Si el node pot trobar una sola cara per mostrejar en la coordenada UV"
+msgstr "[Is Valid]: Si el node pot trobar una sola cara per mostrejar en la coordenada UV"
 
 
 msgid "Scale elements by the same factor in every direction"
-msgstr "Escala els elements pel mateix factor en totes direccions"
+msgstr "[Uniform]: Escala els elements pel mateix factor en totes direccions"
 
 
 msgid "Scale elements in a single direction"
-msgstr "Escala elements en una única direcció"
+msgstr "[Single Axis]: Escala elements en una única direcció"
 
 
 msgid "Scale Mode"
@@ -160459,11 +160419,11 @@ msgstr "Origen de l'escalat per a cada element. Si hi ha diversos elements conne
 
 
 msgid "Direction in which to scale the element"
-msgstr "Direcció en la qual s'escalarà l'element"
+msgstr "[Axis]: Direcció en la qual s'escalarà l'element"
 
 
 msgid "Instances to scale individually"
-msgstr "Instàncies per escalar individualment"
+msgstr "[Instances]: Instàncies que es vol escalar individualment"
 
 
 msgid "OpenVDB error"
@@ -160535,15 +160495,15 @@ msgstr "[Geometry]: Geometria el nom de la qual cal sobreseure"
 
 
 msgid "Grease Pencil to change the color of"
-msgstr "Llapis de greix a qui cal canviar el color"
+msgstr "[Grease Pencil]: Llapis de greix al qual cal canviar el color"
 
 
 msgid "Grease Pencil to set the depth order of"
-msgstr "Llapis de greix a qui s'ha de definir l'ordre de profunditat"
+msgstr "[Grease Pencil]: Llapis de greix al qual s'ha de definir l'ordre de profunditat"
 
 
 msgid "Grease Pencil to set the softness of"
-msgstr "Llapis de greix a qui s'ha de definir el suavitzat"
+msgstr "[Grease Pencil]: Llapis de greix al qual s'ha de definir el suavitzat"
 
 
 msgid "Update Inactive"
@@ -160571,7 +160531,7 @@ msgstr "[Geometry]: Geometria a qui actualitzar l'atribut d'ID"
 
 
 msgid "Instances to transform individually"
-msgstr "Instàncies per transformar individualment"
+msgstr "[Instances]: Instàncies que es vol transformar individualment"
 
 
 msgid "Mesh has no faces for material assignment"
@@ -160607,7 +160567,7 @@ msgstr "Agudesa de cara"
 
 
 msgid "Mesh to set the custom normals on"
-msgstr "Malla a qui s'han de configurar les normals personalitzades"
+msgstr "[Mesh]: Malla a qui s'han de configurar les normals personalitzades"
 
 
 msgid "Input curves do not have NURBS type"
@@ -160639,7 +160599,7 @@ msgstr "Aspecció suavitzada"
 
 
 msgid "Geometry to set the smoothness of"
-msgstr "[Geometry]: Geometria a la qual cal definir el suavitzat"
+msgstr "[Geometry/Mesh]: Geometria a la qual cal definir el suavitzat"
 
 
 msgid "Curves to change the cyclic state of"
@@ -160857,7 +160817,7 @@ msgstr "Superfície límit"
 
 
 msgid "Accuracy of vertex positions, lower value is faster but less precise."
-msgstr "Precisió de les posicions dels vèrtexs. Un valor inferior és més ràpid però menys precís."
+msgstr "[Quality]: Precisió de les posicions dels vèrtexs. Un valor inferior és més ràpid però menys precís."
 
 
 msgid "Type cannot be switched by a field"
@@ -161005,11 +160965,11 @@ msgstr "Com s'especifica la transformació"
 
 
 msgid "Instances to translate individually"
-msgstr "Instàncies que es vol traslladar individualment"
+msgstr "[Instances]: Instàncies que es vol traslladar individualment"
 
 
 msgid "Mesh to triangulate"
-msgstr "Malla per triangular"
+msgstr "[Mesh]: Malla per triangular"
 
 
 msgid "Use axis-aligned bounding boxes for packing (fastest, least space efficient)"
@@ -161687,12 +161647,20 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "[Anisotropy]: Quantitat d'anisotropia per al reflex. Els valors més alts donen ressaltats allargats seguint la direcció de tangent"
 
 
-msgid "Thin Wall"
-msgstr "Paret fina"
+msgid "Transmission Weight"
+msgstr "Pes de transmissió"
 
 
-msgid "Diffuse Roughness"
-msgstr "Rugositat difusiva"
+msgid "Transmission Depth"
+msgstr "Profunditat de transmissió"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "Escala de dispersió de transmissió"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "Nombre d'Abbe de la dispersió de transmissió"
 
 
 msgid "Subsurface Weight"
@@ -161701,6 +161669,42 @@ msgstr "Pes de sotsuperfície"
 
 msgid "Subsurface Radius"
 msgstr "Radi subsuperfície"
+
+
+msgid "Coat Weight"
+msgstr "Pes de vernís"
+
+
+msgid "Coat Roughness"
+msgstr "Rugositat de vernís"
+
+
+msgid "Coat IOR"
+msgstr "IDR de vernís"
+
+
+msgid "Emission Color"
+msgstr "Color d'emissió"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "El nombre d'Abbe del medi dielèctric base. un nombre petit provoca una dispersió més forta"
+
+
+msgid "Color of light emission from the surface"
+msgstr "[(Emission) Color]: Color de l'emissió de llum des de la superfície"
+
+
+msgid "Subsurface"
+msgstr "Subsuperfície"
+
+
+msgid "Thin Wall"
+msgstr "Paret fina"
+
+
+msgid "Diffuse Roughness"
+msgstr "Rugositat difusiva"
 
 
 msgid "Subsurface Scale"
@@ -161719,30 +161723,6 @@ msgid "Anisotropic Rotation"
 msgstr "Rotació anisotròpica"
 
 
-msgid "Transmission Weight"
-msgstr "Pes de transmissió"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "Escala de dispersió de transmissió"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "Nombre d'Abbe de la dispersió de transmissió"
-
-
-msgid "Coat Weight"
-msgstr "Pes de vernís"
-
-
-msgid "Coat Roughness"
-msgstr "Rugositat de vernís"
-
-
-msgid "Coat IOR"
-msgstr "IDR de vernís"
-
-
 msgid "Coat Normal"
 msgstr "Normal de vernís"
 
@@ -161753,10 +161733,6 @@ msgstr "Pes de llustre"
 
 msgid "Sheen Roughness"
 msgstr "Rugositat de llustre"
-
-
-msgid "Emission Color"
-msgstr "Color d'emissió"
 
 
 msgctxt "NodeTree"
@@ -161851,10 +161827,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "Escala linealment la quantitat de dispersió"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "El nombre d'Abbe del medi dielèctric base. un nombre petit provoca una dispersió més forta"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "[(Coat) Weight]: Controls d'intensitat de la capa de vernís, tant el reflex com el tint. Típicament hauria de ser zero o un per a materials de base física"
 
@@ -161883,20 +161855,12 @@ msgid "Color of the sheen reflection"
 msgstr "[Tint]: Color del reflex de llustre"
 
 
-msgid "Color of light emission from the surface"
-msgstr "[(Emission) Color]: Color de l'emissió de llum des de la superfície"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "[Strength]: Força de la llum emesa. Un valor d'1,0 garanteix que l'objecte de la imatge tingui exactament el mateix color que el Color d'emissió"
 
 
 msgid "IOR Level"
 msgstr "Nivell IDR"
-
-
-msgid "Subsurface"
-msgstr "Subsuperfície"
 
 
 msgid "Sheen"
@@ -162176,10 +162140,6 @@ msgstr "Profunditat de setinat"
 
 msgid "Transparent Depth"
 msgstr "Profunditat de transparència"
-
-
-msgid "Transmission Depth"
-msgstr "Profunditat de transmissió"
 
 
 msgid "Portal Depth"
@@ -165085,6 +165045,10 @@ msgid "Input 3D coordinates in world space"
 msgstr "Coordenades 3D d'ingressió en l'espai món"
 
 
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "Tenyeix la resplendor. Plantegeu-vos de dessaturar la resplendor per aconseguir a un tenyit més fi"
+
+
 msgid "Chromatic Aberration"
 msgstr "Aberració cromàtica"
 
@@ -166838,7 +166802,7 @@ msgstr "Vector direccional que apunta al centre d'entre l'aresta següent i l'an
 
 
 msgid "Angle between the next and previous edge of a face corner within the face"
-msgstr "Angle entre l'aresta següent i l'anterior d'un cantell de cara intern a la cara"
+msgstr "[Corner Angle]: Angle entre l'aresta següent i l'anterior d'un cantell de cara intern a la cara"
 
 
 msgid "Geometry Input"
@@ -166882,7 +166846,7 @@ msgstr "[Instance on Elements]: Crea còpies de la geometria referenciada sobre 
 
 
 msgid "Rotate instances based on the shape of the input geometry"
-msgstr "Fa rotar les instàncies basant-se en la forma de la geometria entrant"
+msgstr "[Align Rotation]: Fa rotar les instàncies basant-se en la forma de la geometria ingressada"
 
 
 msgid "Instance geometry collection"
@@ -166930,7 +166894,7 @@ msgstr "Ajusta la distància de desplaçament per mantenir una distància amb le
 
 
 msgid "How the instance geometry input should be exposed"
-msgstr "Com ha de quedar exposada la ingressió de geometria instanciada"
+msgstr "[Input Type]: Com ha de quedar exposada la ingressió de geometria instanciada [Data-block/Geometry]"
 
 
 msgid "Instance geometry input"
@@ -166946,11 +166910,11 @@ msgstr "Quina instància escollir per element amb l'índex"
 
 
 msgid "Instance On"
-msgstr "Instància a sobre"
+msgstr "Instanciar per"
 
 
 msgid "Geometry element type to instance on"
-msgstr "Tipus d'element de geometria sobre el qual instanciar"
+msgstr "[Instance On]: Tipus d'element de geometria que es vol instanciar [Points/Edges/Faces/Corners]"
 
 
 msgid "How the instance geometry data-block should be exposed"
@@ -166962,15 +166926,15 @@ msgstr "Mantenir superfície"
 
 
 msgid "Keep the original input geometry and join it with the instance geometry"
-msgstr "Manté la geometria entrant original i la uneix amb la geometria d'instància"
+msgstr "[Keep Surface]: Manté la geometria ingressiva original i la uneix amb la geometria d'instància"
 
 
 msgid "Specify which elements to use for instancing. (Floating point values result in a random selection.)"
-msgstr "Especifica quins elements s'han d'utilitzar en la instanciació. (Els valors de coma flotant donen com a resultat una selecció aleatòria.)"
+msgstr "[Mask]: Especifica quins elements s'han d'utilitzar en la instanciació. (Els valors de coma flotant donen com a resultat una selecció aleatòria.)"
 
 
 msgid "Instance geometry object"
-msgstr "Objecte de geometria instanciada"
+msgstr "[Object]: L'objecte de geometria instanciat"
 
 
 msgid "Choose child instances for each element instead of instancing the entire geometry"
@@ -167006,7 +166970,7 @@ msgstr "Multiplica l'escala d'instància per un factor per a calibrar l'àrea de
 
 
 msgid "Distance to offset each instance along the normal of the input geometry"
-msgstr "Distància a què desplaçar cada instància seguint la normal de la geometria entrant"
+msgstr "[Surface Offset]: Distància a què desplaçar cada instància seguint la normal de la geometria ingressada"
 
 
 msgid "Configuration regarding the transformation of each instance"
@@ -167030,7 +166994,7 @@ msgstr "[Is Edge Boundary]: Retorna una selecció d'arestes limítrofes"
 
 
 msgid "Selection of edges that are part of the boundary of a mesh surface"
-msgstr "[Selection]: Selecció d'arestes que formen part del límit d'una superfície de malla"
+msgstr "[Selection][Is Edge Boundary]: Selecció d'arestes que formen part del límit d'una superfície de malla"
 
 
 msgid "Is Edge Loose"
@@ -167042,7 +167006,7 @@ msgstr "[Is Edge Loose]: Retorna una selecció d'arestes soltes"
 
 
 msgid "Selection of edges that are not connected to a face"
-msgstr "[Selection]: Selecció d'arestes que no estan connectades a una cara"
+msgstr "[Selection][Is Edge Loose]: Selecció d'arestes que no estan connectades a una cara"
 
 
 msgid "Is Edge Manifold"
@@ -167054,7 +167018,7 @@ msgstr "[Is Edge Manifold]: Retorna una selecció d'arestes polivalents"
 
 
 msgid "Selection of edges that connect two faces of a mesh surface"
-msgstr "[Selection]: Selecció d'arestes que connecten dues cares d'una superfície de malla"
+msgstr "[Selection][Is Edge Manifold]: Selecció d'arestes que connecten dues cares d'una superfície de malla"
 
 
 msgid "Is UV Split"
@@ -167066,11 +167030,11 @@ msgstr "[Is UV Split] Retorna una selecció d'arestes que conformen una costura 
 
 
 msgid "Selection of edges that signify a discontinuity of the input vectors"
-msgstr "[Selection]: Selecció d'arestes que signifiquen una discontinuïtat en els vectors d'entrada"
+msgstr "[Selection][Is UV Split]: Selecció d'arestes que signifiquen una discontinuïtat en els vectors d'entrada"
 
 
 msgid "Vectors to compare between connected face corners of an edge for differences. (Supports 3D vectors.)"
-msgstr "Vectors a comparar en cerca de diferències entre els cantells de cara connectats d'una aresta. (Admet vectors 3D.)"
+msgstr "[UV Map]: Vectors a comparar en cerca de diferències entre els cantells de cara connectats d'una aresta. (Admet vectors 3D.)"
 
 
 msgid "Normal Selection"
@@ -167138,7 +167102,7 @@ msgstr "[Randomize Flipping]: Capgira una fracció de les instàncies seguint el
 
 
 msgid "Randomize instance transforms in their individual local space"
-msgstr "Aleatoritza les transformacions d'instàncies en el seu espai local individual"
+msgstr "[Local Space]: Aleatoritza les transformacions d'instàncies en el seu espai local individual"
 
 
 msgid "Offset the instances randomly"
@@ -167242,7 +167206,7 @@ msgstr "Emmascarament addicional aplicat després de la dispersió d'instàncies
 
 
 msgid "Mesh on whose faces to scatter on"
-msgstr "Malla amb les cares on realitzar la dispersió"
+msgstr "[Mesh]: Malla amb les cares on realitzar la dispersió"
 
 
 msgid "Minimum allowed distance between the centers of two scattered instances. Increase value for a more locally even distribution."

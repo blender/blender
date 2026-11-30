@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2026-07-22 11:12+0000\n"
 "Last-Translator: Gamfid <gamfid@users.noreply.translate.blender.org>\n"
 "Language-Team: Ukrainian <https://translate.blender.org/projects/blender-ui/ui/uk/>\n"
@@ -26336,8 +26336,8 @@ msgid "Material slot name"
 msgstr "Назва гнізда матеріалу"
 
 
-msgid "Merge"
-msgstr "Об'єднання"
+msgid "Sample"
+msgstr "Вибірка"
 
 
 msgid "Primitives"
@@ -26346,54 +26346,6 @@ msgstr "Примітиви"
 
 msgid "Import"
 msgstr "Імпортувати"
-
-
-msgid "Show/Hide"
-msgstr "Показати/приховати"
-
-
-msgid "Clean Up"
-msgstr "Вичищення"
-
-
-msgid "Utilities"
-msgstr "Утиліти"
-
-
-msgid "Special Characters"
-msgstr "Спеціальні символи"
-
-
-msgid "Kerning"
-msgstr "Кернінг"
-
-
-msgid "Metaball"
-msgstr "Метакуля"
-
-
-msgid "Math"
-msgstr "Математика"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Names"
-msgstr "Назви"
-
-
-msgid "Sample"
-msgstr "Вибірка"
-
-
-msgid "Bone Roll"
-msgstr "Прокручення Кістки"
-
-
-msgid "Stroke"
-msgstr "Штрих"
 
 
 msgid "Pivot Point"
@@ -26420,16 +26372,20 @@ msgid "Face Sets Edit"
 msgstr "Редагування Наборів Граней"
 
 
+msgid "Utilities"
+msgstr "Утиліти"
+
+
 msgid "Vertex Group Locks"
 msgstr "Блокування Груп Вершин"
 
 
-msgid "Linked"
-msgstr "Пов'язане"
+msgid "Math"
+msgstr "Математика"
 
 
-msgid "Layout"
-msgstr "Розстановка"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Mirror"
@@ -26476,24 +26432,32 @@ msgid "Select All by Trait"
 msgstr "Вибрати все за рисою"
 
 
-msgid "Keying"
-msgstr "Ключування"
-
-
 msgid "Select Linked"
 msgstr "Виділити пов'язане"
-
-
-msgid "Tracking"
-msgstr "Стеження"
 
 
 msgid "Select Loops"
 msgstr "Виділити петлі"
 
 
+msgid "Stroke"
+msgstr "Штрих"
+
+
 msgid "Assign Material"
 msgstr "Призначити Матеріал"
+
+
+msgid "Linked"
+msgstr "Пов'язане"
+
+
+msgid "Layout"
+msgstr "Розстановка"
+
+
+msgid "Metaball"
+msgstr "Метакуля"
 
 
 msgid "Light"
@@ -26512,6 +26476,14 @@ msgid "Relations"
 msgstr "Зв'язки"
 
 
+msgid "Keying"
+msgstr "Ключування"
+
+
+msgid "Tracking"
+msgstr "Стеження"
+
+
 msgid "Rigid Body"
 msgstr "Тверде тіло"
 
@@ -26526,6 +26498,14 @@ msgstr "Стеження"
 
 msgid "Quick Effects"
 msgstr "Швидкі ефекти"
+
+
+msgid "Show/Hide"
+msgstr "Показати/приховати"
+
+
+msgid "Clean Up"
+msgstr "Вичищення"
 
 
 msgid "Asset"
@@ -26568,6 +26548,10 @@ msgid "Propagate"
 msgstr "Поширити"
 
 
+msgid "Names"
+msgstr "Назви"
+
+
 msgid "Toggle Bone Options"
 msgstr "Перемкнути параметри кісток"
 
@@ -26594,6 +26578,22 @@ msgstr "Вибрати за Силою Грані"
 
 msgid "Set Face Strength"
 msgstr "Задати Силу Грані"
+
+
+msgid "Merge"
+msgstr "Об'єднання"
+
+
+msgid "Special Characters"
+msgstr "Спеціальні символи"
+
+
+msgid "Kerning"
+msgstr "Кернінг"
+
+
+msgid "Bone Roll"
+msgstr "Прокручення Кістки"
 
 
 msgid "Basic"
@@ -51577,8 +51577,8 @@ msgid "Nested"
 msgstr "Вкладене"
 
 
-msgid "Add as child of selected collection"
-msgstr "Додати як нащадок вибраної колекції"
+msgid "Rename"
+msgstr "Перейменування"
 
 
 msgctxt "Operator"
@@ -51754,10 +51754,6 @@ msgstr "Забезпечити збереження цього блока дан
 
 msgid "Clear Fake User"
 msgstr "Зчистити фіктивного користувача «Псевдо»"
-
-
-msgid "Rename"
-msgstr "Перейменування"
 
 
 msgctxt "Operator"
@@ -78320,8 +78316,8 @@ msgstr "Режим Інтерполяції"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Режим Полегшування"
+msgid "Easing Type"
+msgstr "Тип Полегшування"
 
 
 msgctxt "Operator"
@@ -78450,11 +78446,6 @@ msgid "Folders"
 msgstr "Теки"
 
 
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Вичищення"
-
-
 msgid "Source List"
 msgstr "Список джерел"
 
@@ -78547,11 +78538,6 @@ msgstr "Перемкнути Аркуш експозицій"
 msgctxt "Operator"
 msgid "Box Select (Include Handles)"
 msgstr "Вибір Коробкою (Включно Держаки)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Тип Полегшування"
 
 
 msgctxt "Operator"
@@ -78803,11 +78789,6 @@ msgstr "Вертикальне Розділення"
 msgctxt "Operator"
 msgid "Sound"
 msgstr "Звук"
-
-
-msgctxt "Operator"
-msgid "Rename..."
-msgstr "Перейменування..."
 
 
 msgctxt "Operator"
@@ -79099,13 +79080,13 @@ msgstr "Інтерактивне Дзеркалення"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Змінити Шлях/Файли"
+msgid "Swap Data"
+msgstr "Обміняти Дані"
 
 
 msgctxt "Operator"
-msgid "Swap Data"
-msgstr "Обміняти Дані"
+msgid "Rename..."
+msgstr "Перейменування..."
 
 
 msgid "Raw"
@@ -79258,13 +79239,13 @@ msgid "Move/Extend from Current Frame"
 msgstr "Перемістити/Розширити з Поточного Кадру"
 
 
-msgid "Add Transition"
-msgstr "Додати Перехід"
-
-
 msgctxt "Operator"
 msgid "Toggle Meta"
 msgstr "Перемкнути Мета"
+
+
+msgid "Add Transition"
+msgstr "Додати Перехід"
 
 
 msgid "Custom Proxy"
@@ -80920,16 +80901,6 @@ msgstr "Гострі Вершини"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Видалити Сегмент"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Видалити Точку"
-
-
-msgctxt "Operator"
 msgid "Decrease Kerning"
 msgstr "Зменшити Кернинг"
 
@@ -81139,11 +81110,6 @@ msgstr "Видалити Ребра"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Міст між Гранями"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Видалити Грані"
 
@@ -81217,11 +81183,6 @@ msgstr "Масштаб Відстані Оболонки"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "Масштаб Радіусу"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Відстань ГР (Підбір)"
 
 
 msgctxt "Operator"
@@ -87667,16 +87628,20 @@ msgid "Random Roughness"
 msgstr "Випадкова Шорсткість"
 
 
+msgid "Transmission Depth"
+msgstr "Глибина пропускання"
+
+
 msgid "Subsurface Radius"
 msgstr "Радіус Підповерхні"
 
 
-msgid "Anisotropic Rotation"
-msgstr "Анізотропне обертання"
-
-
 msgid "Emission Color"
 msgstr "Колір випромінювання"
+
+
+msgid "Anisotropic Rotation"
+msgstr "Анізотропне обертання"
 
 
 msgid "View Vector"
@@ -87789,10 +87754,6 @@ msgstr "Глибина глянцю"
 
 msgid "Transparent Depth"
 msgstr "Глибина прозорості"
-
-
-msgid "Transmission Depth"
-msgstr "Глибина пропускання"
 
 
 msgid "Color1"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
 "PO-Revision-Date: 2025-07-23 15:12+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Urdu <https://translate.blender.org/projects/blender-ui/ui/ur/>\n"
@@ -26178,6 +26178,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "ﺡﺮﺷ ﮧﻧﻮﻤﻧ ﯽﮐ ﻮﯾﮈﺁ ﮟﯿﻣ ﺰﭨﺮﮨ"
 
 
+msgid "Track Index"
+msgstr "ﺲﮑﯾﮉﻧﺍ ﮏﯾﺮﭨ"
+
+
 msgid "Caching"
 msgstr "ﮓﻨﺸﯿﮐ"
 
@@ -32251,12 +32255,12 @@ msgid "Editor menu containing buttons"
 msgstr "ﻮﻨﯿﻣ ﺮﭩﯾﮉﯾﺍ ﻞﻤﺘﺸﻣ ﺮﭘ ﮞﻮﻨﭩﺑ"
 
 
+msgid "Sample"
+msgstr "ﮧﻧﻮﻤﻧ"
+
+
 msgid "Write"
 msgstr "ﮟﯿﮭﮑﻟ"
-
-
-msgid "Merge"
-msgstr "ﺎﻧﺮﮐ ﻢﺿ"
 
 
 msgid "Primitives"
@@ -32265,62 +32269,6 @@ msgstr "ﻢﯾﺪﻗ"
 
 msgid "Import"
 msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺭﺩ"
-
-
-msgid "Show/Hide"
-msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
-
-
-msgid "Clean Up"
-msgstr "ﯽﺋﺎﻔﺻ"
-
-
-msgid "Utilities"
-msgstr "ﺖﯾﺩﺎﻓﺍ"
-
-
-msgid "Deprecated"
-msgstr "ﮦﺩﻮﺳﺮﻓ"
-
-
-msgid "Special Characters"
-msgstr "ﺭﺍﺩﺮﮐ ﯽﺻﻮﺼﺧ"
-
-
-msgid "Kerning"
-msgstr "ﮓﻨﻧﺮﮐ"
-
-
-msgid "Metaball"
-msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
-
-
-msgid "Math"
-msgstr "ﯽﺿﺎﯾﺭ"
-
-
-msgid "UV"
-msgstr "ﯼﻭﻮﯾ"
-
-
-msgid "Read"
-msgstr "ﮟﯿﮬﮍﭘ"
-
-
-msgid "Names"
-msgstr "ﻡﺎﻧ"
-
-
-msgid "Sample"
-msgstr "ﮧﻧﻮﻤﻧ"
-
-
-msgid "Bone Roll"
-msgstr "ﻝﻭﺭ ﻥﻮﺑ"
-
-
-msgid "Stroke"
-msgstr "ﮎﻭﺮﭩﺳﺍ"
 
 
 msgid "Pivot Point"
@@ -32347,16 +32295,28 @@ msgid "Face Sets Edit"
 msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﭧﯿﺳ ﮯﮐ ﮮﺮﮩﭼ"
 
 
+msgid "Utilities"
+msgstr "ﺖﯾﺩﺎﻓﺍ"
+
+
 msgid "Vertex Group Locks"
 msgstr "ﮎﻻ﻿ ﮦﻭﺮﮔ ﺲﮑﯿﭨﺭﻭ"
 
 
-msgid "Linked"
-msgstr "ﮏﻠﺴﻨﻣ"
+msgid "Deprecated"
+msgstr "ﮦﺩﻮﺳﺮﻓ"
 
 
-msgid "Layout"
-msgstr "ﭦﺅﺁ ﮯﻟ"
+msgid "Math"
+msgstr "ﯽﺿﺎﯾﺭ"
+
+
+msgid "UV"
+msgstr "ﯼﻭﻮﯾ"
+
+
+msgid "Read"
+msgstr "ﮟﯿﮬﮍﭘ"
 
 
 msgid "Mirror"
@@ -32395,10 +32355,6 @@ msgid "Select More/Less"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻢﮐ/ﮦﺩﺎﯾﺯ"
 
 
-msgid "Adjust"
-msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
-
-
 msgid "Select Similar"
 msgstr "ﮟﯾﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﺡﺮﻃ ﯽﺳﺍ"
 
@@ -32407,24 +32363,32 @@ msgid "Select All by Trait"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﯽﮭﺒﺳ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺖﯿﺻﻮﺼﺧ"
 
 
-msgid "Keying"
-msgstr "ﮓﻨﯿﻠﮐ"
-
-
 msgid "Select Linked"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﮉﮑﻨﻟ"
-
-
-msgid "Tracking"
-msgstr "ﮓﻨﮑﯾﺮﭨ"
 
 
 msgid "Select Loops"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﺲﭘﻮﻟ"
 
 
+msgid "Stroke"
+msgstr "ﮎﻭﺮﭩﺳﺍ"
+
+
 msgid "Assign Material"
 msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺩﺍﻮﻣ"
+
+
+msgid "Linked"
+msgstr "ﮏﻠﺴﻨﻣ"
+
+
+msgid "Layout"
+msgstr "ﭦﺅﺁ ﮯﻟ"
+
+
+msgid "Metaball"
+msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
 
 
 msgid "Light"
@@ -32435,12 +32399,24 @@ msgid "Light Probe"
 msgstr "ﺏﻭﺮﭘ ﭧﺋﻻ﻿"
 
 
+msgid "Adjust"
+msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
+
+
 msgid "Add Image"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺮﯾﻮﺼﺗ"
 
 
 msgid "Relations"
 msgstr "ﮯﺘﺷﺭ"
+
+
+msgid "Keying"
+msgstr "ﮓﻨﯿﻠﮐ"
+
+
+msgid "Tracking"
+msgstr "ﮓﻨﮑﯾﺮﭨ"
 
 
 msgid "Rigid Body"
@@ -32457,6 +32433,14 @@ msgstr "ﮏﯾﺮﭨ"
 
 msgid "Quick Effects"
 msgstr "ﺕﺍﺮﺛﺍ ﯼﺭﻮﻓ"
+
+
+msgid "Show/Hide"
+msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
+
+
+msgid "Clean Up"
+msgstr "ﯽﺋﺎﻔﺻ"
 
 
 msgid "Asset"
@@ -32511,6 +32495,10 @@ msgid "Bone Collections"
 msgstr "ﮧﻋﻮﻤﺠﻣ ﺎﮐ ﮞﻮﯾﮉﮨ"
 
 
+msgid "Names"
+msgstr "ﻡﺎﻧ"
+
+
 msgid "Toggle Bone Options"
 msgstr "ﮟﯾﺮﮐ ﻞﮔﻮﭨ ﻮﮐ ﺕﺍﺭﺎﯿﺘﺧﺍ ﮯﮐ ﯼﮉﮨ"
 
@@ -32535,12 +32523,28 @@ msgid "Select by Face Strength"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺖﻗﺎﻃ ﯽﮐ ﮮﺮﮩﭼ"
 
 
-msgid "Gizmo"
-msgstr "ﻮﻣﺰﯿﮔ"
-
-
 msgid "Set Face Strength"
 msgstr "ﮟﯾﺮﮐ ﻦﯿﻌﺗ ﺎﮐ ﺖﻗﺎﻃ ﯽﮐ ﮮﺮﮩﭼ"
+
+
+msgid "Merge"
+msgstr "ﺎﻧﺮﮐ ﻢﺿ"
+
+
+msgid "Special Characters"
+msgstr "ﺭﺍﺩﺮﮐ ﯽﺻﻮﺼﺧ"
+
+
+msgid "Kerning"
+msgstr "ﮓﻨﻧﺮﮐ"
+
+
+msgid "Bone Roll"
+msgstr "ﻝﻭﺭ ﻥﻮﺑ"
+
+
+msgid "Gizmo"
+msgstr "ﻮﻣﺰﯿﮔ"
 
 
 msgid "Instances"
@@ -65319,10 +65323,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "ﮟﯿﻠﯿﮑﮬﺩ ﮯﭽﯿﻧ ﻮﮐ ﯽﺋﺍﻭﺭﺭﺎﮐ ﺮﭘ ﮯﺼﺣ ﯼﺮﭘﻭﺍ ﮯﮐ ﮏﯿﭩﺳﺍ NLA ﺮﭘ ﺭﻮﻃ ﮯﮐ ﯽﭩﭘ ﯽﺌﻧ ﮏﯾﺍ"
 
 
-msgid "Track Index"
-msgstr "ﺲﮑﯾﮉﻧﺍ ﮏﯾﺮﭨ"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "on ﻦﺸﯾﺮﭘﺁ perform pushdown ﻮﭨ ﮏﯾﺮﭨ ﻡﺍﺪﻗﺍ of NLA ﺲﮑﯾﮉﻧﺍ"
 
@@ -70326,8 +70326,8 @@ msgid "Nested"
 msgstr "ﮉﭩﺴﯿﻧ"
 
 
-msgid "Add as child of selected collection"
-msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﮯﭽﺑ ﮯﮐ ﮧﻋﻮﻤﺠﻣ ﺐﺨﺘﻨﻣ"
+msgid "Rename"
+msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ"
 
 
 msgctxt "Operator"
@@ -70511,10 +70511,6 @@ msgstr "(ﮯﯿﻟ ﮯﮐ ﮞﻮﯾﺮﯾﺮﺒﺋﻻ﻿ ﯽﮐ ﺩﺍﻮﻣ ﺭ
 
 msgid "Clear Fake User"
 msgstr "ﮟﯾﺮﮐ ﻑﺎﺻ ﻮﮐ ﻑﺭﺎﺻ ﯽﻠﻌﺟ"
-
-
-msgid "Rename"
-msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ"
 
 
 msgctxt "Operator"
@@ -81777,10 +81773,6 @@ msgid "Best Match"
 msgstr "ﭻﯿﻣ ﻦﯾﺮﺘﮩﺑ"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "ﮯﮨ ﺎﺘﭨﻮﻟ ﻑﺮﻃ ﯽﮐ ﮯﻧﺮﮐ ﺪﻣﺁﺮﺑ ﻮﮐ ﺶﯿﻣ ﮦﺪﺷ ﻢﯿﺴﻘﺗ ﯽﻠﯾﺫ ﮯﯿﻟ ﮯﮐ ﻢﺴﻗ ﯽﮐ ﻢﯿﺴﻘﺗ ﯽﻠﯾﺫ ﮦﺩﺎﺳ ﻮﮨ ﻦﮑﻤﻣ ﺐﺟ ،Catmull-Clark = ﻢﯿﮑﺳﺍ"
-
-
 msgid "Export Textures"
 msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ ﺮﭽﺴﮑﯿﭨ"
 
@@ -83071,16 +83063,16 @@ msgid "Viewport Debug"
 msgstr "ﮓﺒﯾﮈ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 
-msgid "glTF Material Variants"
-msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
-
-
 msgid "VR"
 msgstr "ﺭﺁ ﯼﻭ"
 
 
 msgid "VR Info"
 msgstr "VR ﺕﺎﻣﻮﻠﻌﻣ"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
 
 
 msgid "glTF Animations"
@@ -111669,8 +111661,8 @@ msgstr "ﮈﻮﻣ ﻦﺸﯿﻟﻮﭘﺮﭩﻧﺍ"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "ﮈﻮﻣ ﺎﮐ ﯽﻣﺮﻧ"
+msgid "Easing Type"
+msgstr "ﻢﺴﻗ ﯽﮐ ﯽﻣﺮﻧ"
 
 
 msgctxt "Operator"
@@ -111807,11 +111799,6 @@ msgstr "ﮟﯾﺩ ﺐﯿﺗﺮﺗ"
 
 msgid "Folders"
 msgstr "ﺯﺭﮉﻟﻮﻓ"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "ﯽﺋﺎﻔﺻ"
 
 
 msgctxt "Operator"
@@ -111987,11 +111974,6 @@ msgstr "(ﯽﺳﻭﺎﮔ) ﺭﺍﻮﻤﮨ"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "(ﺖﺛﺍﺭﻭ) ﺭﺍﻮﻤﮨ"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "ﻢﺴﻗ ﯽﮐ ﯽﻣﺮﻧ"
 
 
 msgctxt "Operator"
@@ -112333,18 +112315,8 @@ msgstr "ﮯﭽﯿﻧ ﮟﯾﺮﮐ ﻞﻘﺘﻨﻣ"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "...ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ"
-
-
-msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺮﭘﻭﺍ ﮦﺩﺮﮐ ﺐﺨﺘﻨﻣ"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "ﻞﻘﻧ ﮏﻠﺴﻨﻣ"
 
 
 msgctxt "Operator"
@@ -112791,13 +112763,13 @@ msgstr "ﮧﻨﯿﺋﺁ ﻝﺎﻌﻓ ﺮﭩﻧﺍ"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﮟﯿﻠﺋﺎﻓ / ﮧﺘﺳﺍﺭ"
+msgid "Swap Data"
+msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﺎﭩﯾﮈ"
 
 
 msgctxt "Operator"
-msgid "Swap Data"
-msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﺎﭩﯾﮈ"
+msgid "Rename..."
+msgstr "...ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ"
 
 
 msgid "Raw"
@@ -112973,17 +112945,17 @@ msgstr "ﮟﯾﺮﮐ ﻊﯿﺳﻮﺗ/ﻞﻘﺘﻨﻣ ﮯﺳ ﻢﯾﺮﻓ ﮦﺩ�
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "ﮟﯾﺮﮐ ﻞﮔﻮﭨ ﻮﮐ ﺎﭩﯿﻣ"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﻮﮐ ﺎﭩﯾﮈ ﺭﻭﺍ ﯽﭩﭘ"
 
 
 msgid "Add Transition"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﯽﻠﻘﺘﻨﻣ"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "ﮟﯾﺮﮐ ﻞﮔﻮﭨ ﻮﮐ ﺎﭩﯿﻣ"
 
 
 msgid "Custom Proxy"
@@ -115266,16 +115238,6 @@ msgstr "ﯼﺩﻮﻤﻋ ﺰﯿﺗ"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﻮﮐ ﭧﻨﻤﮕﯿﺳ"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "ﭧﻨﺋﺍﻮﭘ ﭧﯿﻠﯾﮈ"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "© ﭧﺋﺍﺭ ﯽﭘﺎﮐ"
 
@@ -115628,11 +115590,6 @@ msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﻮﮐ ﮞﻭﺭﺎﻨﮐ"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "ﮮﺮﮩﭼ ﮯﮐ ﻞﭘ"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﮮﺮﮩﭼ"
 
@@ -115742,11 +115699,6 @@ msgstr "%.1f‬mm‪ :ﯽﺋﺎﺒﻤﻟ ﻞﮐﻮﻓ ﯽﮐ ﮮﺮﻤﯿﮐ"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "°%.1f‬‪ :ﯽﺋﺎﺒﻤﻟ ﯽﮐ ﻞﮐﻮﻓ ﮦﺮﻤﯿﮐ"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "DOF ﺅﺎﻨﭼ) ﮧﻠﺻﺎﻓ)"
 
 
 msgctxt "Operator"
@@ -115970,13 +115922,13 @@ msgstr "...ﮧﺛﺎﺛﺍ ﻞﻘﻧ"
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "ﮧﺛﺎﺛﺍ ﮟﯾﺮﮐ ﻑﺬﺣ"
+msgid "Save As Asset..."
+msgstr "...ﮧﺛﺎﺛﺍ ﮟﯾﺮﮐ ﻅﻮﻔﺤﻣ ﺭﻮﻄﺑ"
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "...ﮧﺛﺎﺛﺍ ﮟﯾﺮﮐ ﻅﻮﻔﺤﻣ ﺭﻮﻄﺑ"
+msgid "Delete Asset"
+msgstr "ﮧﺛﺎﺛﺍ ﮟﯾﺮﮐ ﻑﺬﺣ"
 
 
 msgid "UV Map Needed"
@@ -125498,10 +125450,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﮟﯿﮩﻧ ﻞﯾﺪﺒﺗ ﮟﯿﻣ USD ﻮﮐ (%d‬‪ ﻢﺴﻗ ،%d‬‪ ﻦﯿﻣﻭﮈ) '%s'‬‪ ﺏﺎﺴﺘﻧﺍ ،'%s'‬‪ ﺶﯿﻣ"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "USD ﻢﯿﺴﻘﺗ ﯽﻠﯾﺫ ﮦﺩﺎﺳ :ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ not ﮦﺪﺷ ﺪﯿﺋﺎﺗ, exporting subdivided ﺶﯿﻣ"
-
-
 msgid "USD Export: failed to resolve .vdb file for object: %s"
 msgstr "USD ﮯﯿﻟ ﮯﮐ ﺽﺍﺮﺘﻋﺍ :ﭦﺭﻮﭙﺴﮑﯾﺍ .vdb ﻡﺎﮐﺎﻧ ﮟﯿﻣ ﮯﻧﺮﮐ ﻞﺣ ﻮﮐ ﻞﺋﺎﻓ: ‪%s‬"
 
@@ -130365,8 +130313,12 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "۔ﮟﯿﮨ ﯽﺘﯾﺩ ﮞﺎﯿﮑﻠﮭﺟ ﯽﺒﻤﻟ ﮫﺗﺎﺳ ﮯﮐ ﺖﻤﺳ ﺱﺎﻤﻣ ﮟﯾﺭﺪﻗ ﯽٰﻠﻋﺍ ۔ﺭﺍﺪﻘﻣ ﯽﮐ ﯽﭘﻭﺮﭨﻮﺴﯿﻧﺍ ﮯﯿﻟ ﮯﮐ ﯽﺳﺎﮑﻋ"
 
 
-msgid "Diffuse Roughness"
-msgstr "ﻦﭘ ﺍﺭﺩﺮﮭﮐ ﺎﻧﻼ﻿ﯿﮭﭘ"
+msgid "Transmission Weight"
+msgstr "ﻥﺯﻭ ﻦﺸﯿﻤﺴﻧﺍﺮﭨ"
+
+
+msgid "Transmission Depth"
+msgstr "ﯽﺋﺍﺮﮩﮔ ﯽﮐ ﻞﯿﺳﺮﺗ"
 
 
 msgid "Subsurface Weight"
@@ -130375,6 +130327,30 @@ msgstr "ﻥﺯﻭ ﺎﮐ ﺢﻄﺳ ﯽﻠﯾﺫ"
 
 msgid "Subsurface Radius"
 msgstr "ﺱﺍﺩﺭ ﺎﮐ ﺢﻄﺳ ﯽﻠﯾﺫ"
+
+
+msgid "Coat Weight"
+msgstr "ﻥﺯﻭ ﺎﮐ ﭦﻮﮐ"
+
+
+msgid "Coat Roughness"
+msgstr "ﻦﭘ ﺍﺭﺩﺮﮭﮐ ﭦﻮﮐ"
+
+
+msgid "Coat IOR"
+msgstr "IOR ﭦﻮﮐ"
+
+
+msgid "Emission Color"
+msgstr "ﮓﻧﺭ ﺎﮐ ﺝﺍﺮﺧﺍ"
+
+
+msgid "Subsurface"
+msgstr "ﺢﻄﺳ ﯽﻠﯾﺫ"
+
+
+msgid "Diffuse Roughness"
+msgstr "ﻦﭘ ﺍﺭﺩﺮﮭﮐ ﺎﻧﻼ﻿ﯿﮭﭘ"
 
 
 msgid "Subsurface Scale"
@@ -130393,22 +130369,6 @@ msgid "Anisotropic Rotation"
 msgstr "ﺵﺩﺮﮔ ﮏﭘﻭﺮﭨﻮﺴﯿﻧﺍ"
 
 
-msgid "Transmission Weight"
-msgstr "ﻥﺯﻭ ﻦﺸﯿﻤﺴﻧﺍﺮﭨ"
-
-
-msgid "Coat Weight"
-msgstr "ﻥﺯﻭ ﺎﮐ ﭦﻮﮐ"
-
-
-msgid "Coat Roughness"
-msgstr "ﻦﭘ ﺍﺭﺩﺮﮭﮐ ﭦﻮﮐ"
-
-
-msgid "Coat IOR"
-msgstr "IOR ﭦﻮﮐ"
-
-
 msgid "Coat Normal"
 msgstr "ﻞﻣﺭﺎﻧ ﭦﻮﮐ"
 
@@ -130419,10 +130379,6 @@ msgstr "ﻥﺯﻭ ﻦﯿﺷ"
 
 msgid "Sheen Roughness"
 msgstr "ﻦﭘ ﺍﺭﺩﺮﮭﮐ ﻦﯿﺷ"
-
-
-msgid "Emission Color"
-msgstr "ﮓﻧﺭ ﺎﮐ ﺝﺍﺮﺧﺍ"
 
 
 msgctxt "NodeTree"
@@ -130514,10 +130470,6 @@ msgstr "ﮯﮨ ﮓﻧﺭ ﺎﮐ ﺝﺍﺮﺧﺍ ﻮﺟ ﮯﮨ ﮓﻧﺭ ﯽﮨ�
 
 msgid "IOR Level"
 msgstr "IOR ﻝﻮﯿﻟ"
-
-
-msgid "Subsurface"
-msgstr "ﺢﻄﺳ ﯽﻠﯾﺫ"
 
 
 msgid "Sheen"
@@ -130703,10 +130655,6 @@ msgstr "ﯽﺋﺍﺮﮩﮔ ﯽﻠﯿﮑﻤﭼ"
 
 msgid "Transparent Depth"
 msgstr "ﯽﺋﺍﺮﮩﮔ ﻑﺎﻔﺷ"
-
-
-msgid "Transmission Depth"
-msgstr "ﯽﺋﺍﺮﮩﮔ ﯽﮐ ﻞﯿﺳﺮﺗ"
 
 
 msgid "From Min"

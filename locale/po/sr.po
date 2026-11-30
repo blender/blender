@@ -1,18 +1,18 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 08:41+0000\n"
-"PO-Revision-Date: 2025-07-23 15:10+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"PO-Revision-Date: 2026-11-26 23:21+0000\n"
+"Last-Translator: Domspodar <domjotebit@gmail.com>\n"
 "Language-Team: Serbian <https://translate.blender.org/projects/blender-ui/ui/sr/>\n"
 "Language: sr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 5.12.1"
+"X-Generator: Weblate 2026.6.1"
 
 
 msgid "Valid"
@@ -8470,24 +8470,12 @@ msgid "Material slot name"
 msgstr "Назив слота материјала"
 
 
-msgid "Merge"
-msgstr "Сједини"
-
-
 msgid "Import"
 msgstr "Увоз"
 
 
-msgid "Show/Hide"
-msgstr "Прикажи/сакриј"
-
-
-msgid "Special Characters"
-msgstr "Специјални знаци"
-
-
-msgid "Metaball"
-msgstr "Мета лопта"
+msgid "Snap"
+msgstr "Лепљење"
 
 
 msgid "Math"
@@ -8496,26 +8484,6 @@ msgstr "Математика"
 
 msgid "UV"
 msgstr "UV"
-
-
-msgid "Names"
-msgstr "Имена"
-
-
-msgid "Bone Roll"
-msgstr "Ролна костију"
-
-
-msgid "Stroke"
-msgstr "Потез"
-
-
-msgid "Snap"
-msgstr "Лепљење"
-
-
-msgid "Linked"
-msgstr "Повезано"
 
 
 msgid "Mirror"
@@ -8538,16 +8506,20 @@ msgid "Align View"
 msgstr "Поравнај поглед"
 
 
-msgid "Keying"
-msgstr "Збирка тастера"
-
-
 msgid "Select Linked"
 msgstr "Изабери повезано"
 
 
-msgid "Tracking"
-msgstr "Праћење"
+msgid "Stroke"
+msgstr "Потез"
+
+
+msgid "Linked"
+msgstr "Повезано"
+
+
+msgid "Metaball"
+msgstr "Мета лопта"
 
 
 msgid "Light"
@@ -8556,6 +8528,14 @@ msgstr "Светлост"
 
 msgid "Relations"
 msgstr "Односи"
+
+
+msgid "Keying"
+msgstr "Збирка тастера"
+
+
+msgid "Tracking"
+msgstr "Праћење"
 
 
 msgid "Rigid Body"
@@ -8574,6 +8554,10 @@ msgid "Quick Effects"
 msgstr "Брзи ефекти"
 
 
+msgid "Show/Hide"
+msgstr "Прикажи/сакриј"
+
+
 msgid "Hooks"
 msgstr "Удице"
 
@@ -8590,6 +8574,10 @@ msgid "Propagate"
 msgstr "Пренеси"
 
 
+msgid "Names"
+msgstr "Имена"
+
+
 msgid "Toggle Bone Options"
 msgstr "Мање/више информација"
 
@@ -8604,6 +8592,18 @@ msgstr "Онемогући опције костију"
 
 msgid "Mesh Select Mode"
 msgstr "Мод избора мреже"
+
+
+msgid "Merge"
+msgstr "Сједини"
+
+
+msgid "Special Characters"
+msgstr "Специјални знаци"
+
+
+msgid "Bone Roll"
+msgstr "Ролна костију"
 
 
 msgid "Basic"
@@ -16392,6 +16392,10 @@ msgid "Set Action"
 msgstr "Нова акција"
 
 
+msgid "Rename"
+msgstr "Преименуј"
+
+
 msgctxt "Operator"
 msgid "Expand/Collapse All"
 msgstr "Прошири/скупи све"
@@ -16420,10 +16424,6 @@ msgstr "Додај лажног корисника"
 
 msgid "Clear Fake User"
 msgstr "Обриши лажног корисника"
-
-
-msgid "Rename"
-msgstr "Преименуј"
 
 
 msgid "Reload"
@@ -25241,4 +25241,8 @@ msgstr "Збирка поза"
 
 msgid "Import-Export"
 msgstr "Увоз-извоз"
+
+
+msgid "Replace Length"
+msgstr "Замени дужину"
 
