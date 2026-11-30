@@ -177,7 +177,7 @@ static void GREASE_PENCIL_OT_layer_add(wmOperatorType *ot)
   ot->exec = grease_pencil_layer_add_exec;
   ot->poll = grease_pencil_context_poll;
 
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+  ot->flag = OPTYPE_UNDO;
 
   PropertyRNA *prop = RNA_def_string(
       ot->srna, "new_layer_name", "Layer", INT16_MAX, "Name", "Name of the new layer");
