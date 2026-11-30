@@ -206,11 +206,22 @@ intern/opensubdiv/internal/evaluator/gpu.*              @Jeroen-Bakker
 intern/opensubdiv/internal/evaluator/shaders/.*         @Jeroen-Bakker
 source/blender/gpu/vulkan/.*                            @Jeroen-Bakker
 source/blender/python/gpu/.*                            @Jeroen-Bakker
-source/blender/draw/engines/eevee/.*                    @fclem @not_mark
+source/blender/draw/engines/eevee/.*                    @fclem @not_mark @pragma37
 source/blender/draw/engines/overlay/.*                  @not_mark
+source/blender/draw/engines/workbench/.*                @pragma37
+source/blender/draw/intern/draw_context.*               @pragma37
+source/blender/draw/intern/draw_handle.*                @pragma37
+source/blender/draw/intern/draw_manager.*               @pragma37
+source/blender/draw/intern/draw_resource.*              @pragma37
 source/blender/gpu/opengl/.*                            @fclem
 source/blender/gpu/shader_tool/.*                       @fclem
 source/blender/gpu/shaders/.*                           @fclem
+source/blender/gpu/intern/gpu_codegen.*                 @pragma37
+source/blender/gpu/intern/gpu_material.*                @pragma37
+source/blender/gpu/intern/gpu_node_graph.*              @pragma37
+source/blender/gpu/intern/gpu_pass.*                    @pragma37
+source/blender/gpu/intern/gpu_shader.cc                 @pragma37
+source/blender/nodes/shader/node_shader_tree.cc         @pragma37
 
 # --------------------------------------------------
 # Editors
