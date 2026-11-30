@@ -10,6 +10,7 @@
 
 #include "BKE_context.hh"
 #include "BKE_key.hh"
+#include "BKE_library.hh"
 #include "BKE_object.hh"
 
 #include "BLI_listbase.hh"
@@ -33,6 +34,16 @@
 #include "ED_undo.hh"
 
 namespace blender::ed::object::shapekey {
+
+static bool is_shapekey_editable(Object *ob)
+{
+  if (!ob || !ob->data || ob->mode == OB_MODE_EDIT) {
+    return false;
+  }
+
+  return (ID_IS_EDITABLE(ob) && !ID_IS_OVERRIDE_LIBRARY(ob) && ID_IS_EDITABLE(ob->data) &&
+          !ID_IS_OVERRIDE_LIBRARY(ob->data));
+}
 
 class ShapeKeyTreeView : public ui::AbstractTreeView {
  protected:
@@ -212,6 +223,7 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   void build_row(ui::Layout &row) override
   {
+    row.active_set(is_shapekey_editable(shape_key_.object));
     uiItemL_ex(&row, this->label_, ICON_SHAPEKEY_DATA, false, false);
     ui::Layout &sub = row.row(true);
     sub.alignment_set(ui::LayoutAlign::Right);
@@ -304,6 +316,9 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   std::unique_ptr<ui::AbstractViewItemDragController> create_drag_controller() const override
   {
+    if (!is_shapekey_editable(shape_key_.object)) {
+      return nullptr;
+    }
     return std::make_unique<ShapeKeyDragController>(
         static_cast<ShapeKeyTreeView &>(get_tree_view()), shape_key_);
   }
