@@ -48,7 +48,10 @@ static int node_shader_gpu_ambient_occlusion(GPUMaterial *mat,
   GPU_material_flag_set(mat, GPU_MATFLAG_AO);
 
   float inverted = (node->custom2 & SHD_AO_INSIDE) ? 1.0f : 0.0f;
-  float f_samples = divide_ceil_u(node->custom1, 4);
+  /* 4 is a rough mapping between a stochastic method and the horizon based method (need around 4x
+   * less samples). 2 is because EEVEE does 2 horizon scan which multiplies the amount of samples
+   * by 2. */
+  float f_samples = divide_ceil_u(node->custom1, 4 * 2);
 
   return GPU_stack_link(mat,
                         node,
