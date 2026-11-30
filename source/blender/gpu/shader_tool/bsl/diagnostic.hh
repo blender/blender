@@ -193,8 +193,8 @@ enum class Diag {
 
   InitializerListAnonymous,
   InitializerListArray,
+  InitializerListBaseClass,
   InitializerListBitfield,
-  InitializerListEmptyBaseClass,
   InitializerListNoSelfReference,
   InitializerListRequiresExplicitType,
   InitializerListUnion,
@@ -484,15 +484,14 @@ static inline std::string_view diagnostic_message_get(Diag diag)
              "use designated initializer list instead";
     case Diag::InitializerListArray:
       return "Initializer list is not supported on '{}' because it contains the array member "
-             "'{}', use designated initializer list instead";
+             "'{}'";
     case Diag::InitializerListBitfield:
-      return "Initializer list is not supported on '{}' because it contains bitfield '{}', "
-             "use designated initializer list instead";
+      return "Initializer list is not supported on '{}' because it contains bitfield '{}'";
     case Diag::InitializerListUnion:
       return "Initializer list is not supported on union '{}'";
-    case Diag::InitializerListEmptyBaseClass:
-      return "Initializer list is not supported on '{}' because it inherit empty base class '{}', "
-             "use designated initializer list instead";
+    case Diag::InitializerListBaseClass:
+      return "Initializer list is not supported on '{}' because it inherits non-empty base class "
+             "'{}'";
     case Diag::InitializerListNoSelfReference:
       return "Initializer list cannot call methods or access members";
     case Diag::InliningNoDefinition:
