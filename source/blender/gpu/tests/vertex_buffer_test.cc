@@ -292,6 +292,11 @@ static void test_vertex_buffer_copy_range_validation()
   EXPECT_FALSE(
       gpu_vertbuf_validate_non_overlapping_copy_ranges(*vbo_a, *vbo_a, Span(self_overlap, 1)));
 
+  /* A later range reading what an earlier range writes is undefined. */
+  gpu::VertBufCopyRange later_reads_earlier[2] = {{0, 4, 2}, {4, 8, 2}};
+  EXPECT_FALSE(gpu_vertbuf_validate_non_overlapping_copy_ranges(
+      *vbo_a, *vbo_a, Span(later_reads_earlier, 2)));
+
   /* A self-copy that shifts data while keeping the source and destination unions apart is
    * defined. */
   gpu::VertBufCopyRange disjoint_inplace[2] = {{0, 4, 2}, {2, 8, 2}};

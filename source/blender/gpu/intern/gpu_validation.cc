@@ -77,8 +77,9 @@ bool validate_intervals(Span<Interval> src_intervals,
         }
       }
     }
+    /* Not symmetric: compare every source against every destination. */
     for (const int i : IndexRange(range_len)) {
-      for (const int j : IndexRange::from_begin_end(i, range_len)) {
+      for (const int j : IndexRange(range_len)) {
         if (intervals_overlap(src_intervals[i], dst_intervals[j])) {
           CLOG_ERROR(&LOG,
                      "%s: ranges %d and %d overlap in the %s buffer (caller must split the "

@@ -121,6 +121,11 @@ static void test_index_buffer_copy_range_validation()
   EXPECT_FALSE(
       gpu_indexbuf_validate_non_overlapping_copy_ranges(*ibo_a, *ibo_a, Span(self_overlap, 1)));
 
+  /* A later range reading what an earlier range writes is undefined. */
+  gpu::IndexBufCopyRange later_reads_earlier[2] = {{0, 4, 2}, {4, 8, 2}};
+  EXPECT_FALSE(gpu_indexbuf_validate_non_overlapping_copy_ranges(
+      *ibo_a, *ibo_a, Span(later_reads_earlier, 2)));
+
   /* A self-copy that shifts data while keeping the source and destination unions apart is
    * defined. */
   gpu::IndexBufCopyRange disjoint_inplace[2] = {{0, 4, 2}, {2, 8, 2}};
