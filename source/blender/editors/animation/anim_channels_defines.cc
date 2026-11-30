@@ -1048,7 +1048,9 @@ static void acf_fcurve_name(bAnimListElem *ale, char *name)
 }
 
 /* "name" property for fcurve entries */
-static bool acf_fcurve_name_prop(bAnimListElem *ale, PointerRNA *r_ptr, PropertyRNA **r_prop)
+static bool acf_fcurve_name_prop(bAnimListElem * /* ale */,
+                                 PointerRNA * /* r_ptr */,
+                                 PropertyRNA ** /* r_prop */)
 {
   return false;
 }
