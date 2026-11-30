@@ -193,7 +193,7 @@ void OneapiDevice::build_bvh(BVH *bvh, Progress &progress, bool refit)
     }
 
     const RTCError error_code = rtcGetDeviceError(embree_device);
-    if (error_code != RTC_ERROR_NONE) {
+    if (error_code != RTC_ERROR_NONE && error_code != RTC_ERROR_CANCELLED) {
       set_error(string_printf("Failed to build BVH for the GPU due to Embree library error (%s)",
                               bvh_embree->get_error_string(error_code)));
     }
@@ -211,7 +211,7 @@ void OneapiDevice::build_bvh(BVH *bvh, Progress &progress, bool refit)
 #    endif
 #    if RTC_VERSION >= 40302 && RTC_VERSION < 40400
       RTCError error_code = bvh_embree->offload_scenes_to_gpu(all_embree_scenes);
-      if (error_code != RTC_ERROR_NONE) {
+      if (error_code != RTC_ERROR_NONE && error_code != RTC_ERROR_CANCELLED) {
         set_error(
             string_printf("BVH failed to migrate to the GPU due to Embree library error (%s)",
                           bvh_embree->get_error_string(error_code)));
