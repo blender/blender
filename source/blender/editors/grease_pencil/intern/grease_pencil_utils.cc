@@ -1873,6 +1873,10 @@ void add_single_curve(bke::greasepencil::Drawing &drawing, const bool at_end)
     offsets[i + 1] = offsets[i] + 1;
   }
 
+  if (curves.curves_num() == 1) {
+    return;
+  }
+
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
 
   attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
