@@ -2696,11 +2696,6 @@ void BKE_fcurve_blend_read_data(BlendDataReader *reader, FCurve *fcu)
   /* group */
   BLO_read_struct(reader, bActionGroup, &fcu->grp);
 
-  /* clear disabled flag - allows disabled drivers to be tried again (#32155),
-   * but also means that another method for "reviving disabled F-Curves" exists
-   */
-  fcu->flag &= ~FCURVE_DISABLED;
-
   /* driver */
   BLO_read_struct(reader, ChannelDriver, &fcu->driver);
   if (fcu->driver) {

@@ -332,7 +332,6 @@ static void rna_DriverTarget_update_data(Main *bmain, Scene *scene, PointerRNA *
   }
   /* Find function ensures it's never nullptr. */
   ChannelDriver *driver = fcu->driver;
-  fcu->flag &= ~FCURVE_DISABLED;
   rna_ChannelDriver_update_data_impl(bmain, scene, ptr->owner_id, driver);
 }
 
@@ -346,7 +345,6 @@ static void rna_DriverVariable_update_name(Main *bmain, Scene *scene, PointerRNA
   }
   /* Find function ensures it's never nullptr. */
   ChannelDriver *driver = fcu->driver;
-  fcu->flag &= ~FCURVE_DISABLED;
   rna_ChannelDriver_update_data_impl(bmain, scene, ptr->owner_id, driver);
   BKE_driver_invalidate_expression(driver, false, true);
 }
@@ -361,7 +359,6 @@ static void rna_DriverVariable_update_data(Main *bmain, Scene *scene, PointerRNA
   }
   /* Find function ensures it's never nullptr. */
   ChannelDriver *driver = fcu->driver;
-  fcu->flag &= ~FCURVE_DISABLED;
   rna_ChannelDriver_update_data_impl(bmain, scene, ptr->owner_id, driver);
 }
 
@@ -664,7 +661,6 @@ static void rna_FCurve_RnaPath_set(PointerRNA *ptr, const char *value)
 
   if (value[0]) {
     fcu->rna_path_set(value);
-    fcu->flag &= ~FCURVE_DISABLED;
   }
   else {
     fcu->rna_path_set("");
@@ -737,6 +733,21 @@ static void rna_FCurve_group_set(PointerRNA *ptr, PointerRNA value, ReportList *
 static void rna_FCurve_range(FCurve *fcu, float range[2])
 {
   BKE_fcurve_calc_range(fcu, range, range + 1, false);
+}
+
+static bool has_shown_is_valid_warning = false;
+
+static bool rna_FCurve_is_valid_get(PointerRNA * /* ptr */)
+{
+  if (!has_shown_is_valid_warning) {
+    /* This function comes from a time where the FCurve stored a flag that determined if it's path
+     * can be resolved. Conceptually that is not the correct approach since an FCurve can be used
+     * by 2 different objects and it may resolve only on one of them. The flag has since been
+     * removed, but the property is kept around for compatibility reasons. */
+    printf("WARNING: `is_valid` is deprecated and will always return true\n");
+    has_shown_is_valid_warning = true;
+  }
+  return true;
 }
 
 static bool rna_FCurve_is_empty_get(PointerRNA *ptr)
@@ -2719,13 +2730,13 @@ static void rna_def_fcurve(BlenderRNA *brna)
 
   /* State Info (for Debugging) */
   prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FCURVE_DISABLED);
+  RNA_def_property_boolean_funcs(prop, "rna_FCurve_is_valid_get", nullptr);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_ui_text(
       prop,
       "Valid",
       "False when F-Curve could not be evaluated in past, so should be skipped "
       "when evaluating");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, nullptr);
 
   prop = RNA_def_property(srna, "is_empty", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_funcs(prop, "rna_FCurve_is_empty_get", nullptr);

@@ -342,7 +342,7 @@ void BKE_keyingsets_blend_read_data(BlendDataReader *reader, ListBaseT<KeyingSet
 
 static bool is_fcurve_evaluatable(const FCurve *fcu)
 {
-  if (fcu->flag & (FCURVE_MUTED | FCURVE_DISABLED)) {
+  if (fcu->flag & FCURVE_MUTED) {
     return false;
   }
   if (fcu->grp != nullptr && (fcu->grp->flag & AGRP_MUTED)) {
@@ -627,7 +627,7 @@ static void animsys_evaluate_drivers(PointerRNA *ptr,
     bool ok = false;
 
     /* check if this driver's curve should be skipped */
-    if ((fcu.flag & (FCURVE_MUTED | FCURVE_DISABLED)) == 0) {
+    if ((fcu.flag & FCURVE_MUTED) == 0) {
       /* check if driver itself is tagged for recalculation */
       /* XXX driver recalc flag is not set yet by depsgraph! */
       if ((driver) && !(driver->flag & DRIVER_FLAG_INVALID)) {
@@ -3896,7 +3896,7 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   PointerRNA id_ptr = RNA_id_pointer_create(id);
 
   /* check if this driver's curve should be skipped */
-  if ((fcu->flag & (FCURVE_MUTED | FCURVE_DISABLED)) == 0) {
+  if ((fcu->flag & FCURVE_MUTED) == 0) {
     /* check if driver itself is tagged for recalculation */
     /* XXX driver recalc flag is not set yet by depsgraph! */
     ChannelDriver *driver_orig = fcu_orig->driver;

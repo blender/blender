@@ -79,9 +79,6 @@ std::optional<int> getname_anim_fcurve(char *name, ID *id, FCurve *fcu)
   if (!RNA_path_resolve_property(&id_ptr, parsed_rna_path, &ptr, &prop)) {
     /* Could not resolve the path, so just use the path itself as 'name'. */
     BLI_snprintf_utf8(name, name_maxncpy, "\"%s[%d]\"", rna_path.c_str(), fcu->array_index);
-
-    /* Tag F-Curve as disabled - as not usable path. */
-    fcu->flag |= FCURVE_DISABLED;
     return {};
   }
 
@@ -249,14 +246,12 @@ std::string getname_anim_fcurve_for_slot(Main &bmain, const animrig::Slot &slot,
   if (!slot.users(bmain).is_empty()) {
     /* This slot is assigned to at least one ID, and still the property it animates could not be
      * found. There is no use in continuing. */
-    fcurve.flag |= FCURVE_DISABLED;
     return fmt::format("\"{}[{}]\"", fcurve.rna_path().c_str(), fcurve.array_index);
   }
 
   /* If this part of the code is hit, the slot is not assigned to anything. The remainder of
-   * this function is all a best-effort attempt. Because of that, it will not set the
-   * FCURVE_DISABLED flag on the F-Curve, as having unassigned animation data is not an error (and
-   * that flag indicates an error). */
+   * this function is all a best-effort attempt. Having unassigned animation data is not an
+   * error. */
 
   /* Fall back to the ID type of the slot for simple properties. */
   if (!slot.has_idtype()) {

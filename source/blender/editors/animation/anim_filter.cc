@@ -59,6 +59,8 @@
 #include "DNA_volume_types.h"
 #include "DNA_world_types.h"
 
+#include "RNA_access.hh"
+
 #include "MEM_guardedalloc.h"
 
 #include "BLI_alloca.hh"
@@ -1199,13 +1201,8 @@ static bool ale_name_matches_dopesheet_filter(const bDopeSheet &ads, bAnimListEl
  *
  * \return true if F-Curve has errors/is disabled
  */
-static bool fcurve_has_errors(bAnimContext *ac, const FCurve *fcu)
+static bool fcurve_has_errors(bAnimContext *ac, ID *animated_id, const FCurve *fcu)
 {
-  /* F-Curve disabled (path evaluation error). */
-  if (fcu->flag & FCURVE_DISABLED) {
-    return true;
-  }
-
   /* driver? */
   if (fcu->driver) {
     const ChannelDriver *driver = fcu->driver;
@@ -1236,12 +1233,21 @@ static bool fcurve_has_errors(bAnimContext *ac, const FCurve *fcu)
     }
   }
 
+  PointerRNA id_ptr = RNA_id_pointer_create(animated_id);
+
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  if (!RNA_path_resolve_property(&id_ptr, fcu->rna_path_parsed(), &ptr, &prop)) {
+    return true;
+  }
+
   /* no errors found */
   return false;
 }
 
 /* find the next F-Curve that is usable for inclusion */
 static FCurve *animfilter_fcurve_next(bAnimContext *ac,
+                                      ID *animated_id,
                                       FCurve *first,
                                       eAnim_ChannelType channel_type,
                                       const eAnimFilter_Flags filter_mode,
@@ -1298,7 +1304,7 @@ static FCurve *animfilter_fcurve_next(bAnimContext *ac,
             /* error-based filtering... */
             if ((ac->ads) && (ac->filters.flag & ADS_FILTER_ONLY_ERRORS)) {
               /* skip if no errors... */
-              if (!fcurve_has_errors(ac, fcu)) {
+              if (!fcurve_has_errors(ac, animated_id, fcu)) {
                 continue;
               }
             }
@@ -1339,8 +1345,8 @@ static size_t animfilter_fcurves(bAnimContext *ac,
    *    so that we can keep going through the rest of the F-Curve list without an eternal loop.
    *    Back to step 2 :)
    */
-  for (fcu = first;
-       (fcu = animfilter_fcurve_next(ac, fcu, fcurve_type, filter_mode, owner, owner_id));
+  for (fcu = first; (fcu = animfilter_fcurve_next(
+                         ac, owner_id, fcu, fcurve_type, filter_mode, owner, owner_id));
        fcu = fcu->next)
   {
     if (fcurve_type == ANIMTYPE_NLACURVE) [[unlikely]] {
@@ -1436,7 +1442,7 @@ static size_t animfilter_fcurves_span(bAnimContext *ac,
     if (visibility_matters && !(fcu->flag & FCURVE_VISIBLE)) {
       continue;
     }
-    if (show_only_errors && !fcurve_has_errors(ac, fcu)) {
+    if (show_only_errors && !fcurve_has_errors(ac, animated_id, fcu)) {
       continue;
     }
     if (skip_fcurve_selected_data(ac, fcu, animated_id, filter_mode)) {

@@ -1832,8 +1832,6 @@ static void refreshdrivers_animdata_fn(int /*event*/,
   /* Loop over drivers, performing refresh
    * (i.e. check `graph_buttons.cc` and `rna_fcurve.cc` for details). */
   for (FCurve &fcu : iat->adt->drivers) {
-    fcu.flag &= ~FCURVE_DISABLED;
-
     if (fcu.driver) {
       fcu.driver->flag &= ~DRIVER_FLAG_INVALID;
     }

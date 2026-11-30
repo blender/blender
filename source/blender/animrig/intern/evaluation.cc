@@ -105,9 +105,6 @@ static bool is_fcurve_evaluatable(const FCurve *fcu)
     return false;
   }
 
-  /* Not checking for FCURVE_DISABLED here, because those FCurves may still be evaluatable for
-   * other users of the same slot. See #135666. This is safe to do since this function isn't called
-   * for drivers. */
   if (fcu->flag & FCURVE_MUTED) {
     return false;
   }

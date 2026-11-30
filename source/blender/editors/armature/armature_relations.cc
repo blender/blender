@@ -172,7 +172,6 @@ static void joined_armature_fix_animdata_cb(
 
     /* Ensure that invalid drivers gets re-evaluated in case they become valid once the join
      * operation is finished. */
-    fcu->flag &= ~FCURVE_DISABLED;
     driver->flag &= ~DRIVER_FLAG_INVALID;
 
     /* Fix driver references to invalid ID's */

@@ -3432,9 +3432,6 @@ static wmOperatorStatus animchannels_enable_exec(bContext *C, wmOperator * /*op*
   for (bAnimListElem &ale : anim_data) {
     FCurve *fcu = static_cast<FCurve *>(ale.data);
 
-    /* remove disabled flags from F-Curves */
-    fcu->flag &= ~FCURVE_DISABLED;
-
     /* for drivers, let's do the same too */
     if (fcu->driver) {
       fcu->driver->flag &= ~DRIVER_FLAG_INVALID;
