@@ -51,7 +51,6 @@ static bool vert_is_boundary(BMVert *v);
 static LaplacianSystem *init_laplacian_system(int a_numEdges, int a_numLoops, int a_numVerts);
 static void init_laplacian_matrix(LaplacianSystem *sys);
 static void delete_laplacian_system(LaplacianSystem *sys);
-static void delete_void_pointer(void *data);
 static void fill_laplacian_matrix(LaplacianSystem *sys);
 static void memset_laplacian_system(LaplacianSystem *sys, int val);
 static void validate_solution(
@@ -59,21 +58,14 @@ static void validate_solution(
 static void volume_preservation(
     BMOperator *op, float vini, float vend, int usex, int usey, int usez);
 
-static void delete_void_pointer(void *data)
-{
-  if (data) {
-    MEM_delete_void(data);
-  }
-}
-
 static void delete_laplacian_system(LaplacianSystem *sys)
 {
-  delete_void_pointer(sys->eweights);
-  delete_void_pointer(sys->fweights);
-  delete_void_pointer(sys->ring_areas);
-  delete_void_pointer(sys->vlengths);
-  delete_void_pointer(sys->vweights);
-  delete_void_pointer(sys->zerola);
+  MEM_delete(sys->eweights);
+  MEM_delete(sys->fweights);
+  MEM_delete(sys->ring_areas);
+  MEM_delete(sys->vlengths);
+  MEM_delete(sys->vweights);
+  MEM_delete(sys->zerola);
   if (sys->context) {
     EIG_linear_solver_delete(sys->context);
   }
