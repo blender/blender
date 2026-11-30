@@ -619,10 +619,8 @@ static void um_arraystore_compact(UndoMesh *um, const UndoMesh *um_ref)
             um->store.keyblocks[i] = BLI_array_store_state_add(
                 bs, keyblock->data, size_t(keyblock->totelem) * stride, state_reference);
 
-            if (keyblock->data) {
-              MEM_delete_void(keyblock->data);
-              keyblock->data = nullptr;
-            }
+            MEM_delete(static_cast<float3 *>(keyblock->data));
+            keyblock->data = nullptr;
           }
         }
       },
@@ -669,10 +667,8 @@ static void um_arraystore_expand_clear(UndoMesh *um)
   if (mesh->key && mesh->key->totkey) {
     KeyBlock *keyblock = mesh->key->block.first();
     for (int i = 0; i < mesh->key->totkey; i++, keyblock = keyblock->next) {
-      if (keyblock->data) {
-        MEM_delete_void(keyblock->data);
-        keyblock->data = nullptr;
-      }
+      MEM_delete(static_cast<float3 *>(keyblock->data));
+      keyblock->data = nullptr;
     }
   }
   if (mesh->mselect && mesh->totselect) {

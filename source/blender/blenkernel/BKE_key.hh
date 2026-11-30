@@ -91,6 +91,9 @@ KeyBlock *BKE_keyblock_add(Key *key, const char *name);
 /** Add a copy of the source key-block with a copy of its data array. */
 KeyBlock *BKE_keyblock_duplicate(Key *key, KeyBlock *kb_src);
 
+/** Allocate a copy of the key-block's data array, or return null if it has no data. */
+float3 *BKE_keyblock_data_copy(const KeyBlock &kb);
+
 /**
  * \note sorting is a problematic side effect in some cases,
  * better only do this explicitly by having its own function,

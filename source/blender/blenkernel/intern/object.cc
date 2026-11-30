@@ -4704,7 +4704,7 @@ static KeyBlock *insert_lattkey(Main *bmain, Object *ob, const char *name, const
     kb = BKE_keyblock_add_ctime(key, name, false);
     if (!newkey) {
       KeyBlock *basekb = key->block.first();
-      kb->data = MEM_dupalloc_void(basekb->data);
+      kb->data = BKE_keyblock_data_copy(*basekb);
       kb->totelem = basekb->totelem;
     }
     else {
@@ -4744,7 +4744,7 @@ static KeyBlock *insert_curvekey(Main *bmain, Object *ob, const char *name, cons
     kb = BKE_keyblock_add_ctime(key, name, false);
     if (!newkey) {
       KeyBlock *basekb = key->block.first();
-      kb->data = MEM_dupalloc_void(basekb->data);
+      kb->data = BKE_keyblock_data_copy(*basekb);
       kb->totelem = basekb->totelem;
     }
     else {
@@ -4874,9 +4874,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
     }
   }
 
-  if (kb->data) {
-    MEM_delete_void(kb->data);
-  }
+  MEM_delete(static_cast<float3 *>(kb->data));
   MEM_delete(kb);
 
   /* Unset active when all are freed. */

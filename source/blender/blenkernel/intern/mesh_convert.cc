@@ -1094,7 +1094,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
     const CustomDataLayer &layer = custom_data.layers[layer_index];
 
     KeyBlock *kb = keyblock_ensure_from_uid(key_dst, layer.uid, layer.name);
-    MEM_SAFE_DELETE_VOID(kb->data);
+    MEM_delete(static_cast<float3 *>(kb->data));
 
     kb->totelem = mesh.verts_num;
     kb->data = MEM_new_array_uninitialized<float3>(size_t(kb->totelem), __func__);
@@ -1109,7 +1109,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
 
   for (KeyBlock &kb : key_dst.block) {
     if (kb.totelem != mesh.verts_num) {
-      MEM_SAFE_DELETE_VOID(kb.data);
+      MEM_delete(static_cast<float3 *>(kb.data));
       kb.totelem = mesh.verts_num;
       kb.data = MEM_new_array_zeroed<float3>(kb.totelem, __func__);
       CLOG_ERROR(&LOG, "Data for shape key '%s' on mesh missing from evaluated mesh ", kb.name);

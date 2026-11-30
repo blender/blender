@@ -903,9 +903,7 @@ static void calc_shapeKeys(Object *obedit, ListBaseT<Nurb> *newnurbs)
     }
 
     currkey.totelem = totvert;
-    if (currkey.data) {
-      MEM_delete_void(currkey.data);
-    }
+    MEM_delete(static_cast<float3 *>(currkey.data));
     currkey.data = newkey;
   }
 

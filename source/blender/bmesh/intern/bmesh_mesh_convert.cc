@@ -1080,9 +1080,7 @@ static void bm_to_mesh_shape(BMesh *bm,
       }
 
       currkey.totelem = bm->totvert;
-      if (currkey.data) {
-        MEM_delete_void(currkey.data);
-      }
+      MEM_delete(static_cast<float3 *>(currkey.data));
       currkey.data = currkey_data;
     }
   }
