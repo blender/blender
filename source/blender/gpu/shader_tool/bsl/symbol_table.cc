@@ -1082,6 +1082,7 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
   functions.push_back({void_cls, "gpu_discard_fragment", {}});
   functions.push_back({void_cls, "barrier", {}});
   functions.push_back({void_cls, "assert", {bool_cls}});
+  functions.push_back({void_cls, "memoryBarrier", {}});
 
   const vector<pair<SymbolClass *, string>> image_types = {
       {uint4_cls, "u"},

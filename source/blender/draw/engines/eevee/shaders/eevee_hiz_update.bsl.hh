@@ -42,7 +42,7 @@ struct Update {
   [[image(2, write, SFLOAT_32)]] image2D out_mip_2;
   [[image(3, write, SFLOAT_32)]] image2D out_mip_3;
   [[image(4, write, SFLOAT_32)]] image2D out_mip_4;
-  [[image(5, read_write, SFLOAT_32)]] image2D out_mip_5;
+  [[image(5, read_write_coherent, SFLOAT_32)]] image2D out_mip_5;
   [[image(6, write, SFLOAT_32)]] image2D out_mip_6;
 
   [[shared]] float local_depths[HIZ_GROUP_SIZE][HIZ_GROUP_SIZE];
@@ -184,6 +184,10 @@ void update_main([[resource_table]] Update &srt,
   }
   /* Reset for next dispatch. */
   srt.finished_tile_counter = 0u;
+
+  /* Wait on the completion of all memory accesses to out_mip_5. */
+  memoryBarrier();
+  barrier();
 
   int2 iter = divide_ceil(imageSize(srt.out_mip_5), int2(HIZ_GROUP_SIZE * 2u));
   int2 image_border = imageSize(srt.out_mip_5) - 1;
