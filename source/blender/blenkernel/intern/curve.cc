@@ -352,7 +352,6 @@ void BKE_curve_editfont_free(Curve *cu)
 
 static void curve_editNurb_keyIndex_cv_free_cb(CVKeyIndex *index)
 {
-  MEM_delete_void(index->orig_cv);
   MEM_delete(index);
 }
 

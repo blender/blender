@@ -9,6 +9,7 @@
  */
 
 #include <optional>
+#include <variant>
 
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
@@ -55,9 +56,12 @@ struct CurveCache {
 
 /* Definitions needed for shape keys */
 struct CVKeyIndex {
-  void *orig_cv;
-  int key_index, nu_index, pt_index, vertex_index;
-  bool switched;
+  std::variant<BezTriple, BPoint> orig_cv;
+  int key_index = 0;
+  int nu_index = 0;
+  int pt_index = 0;
+  int vertex_index = 0;
+  bool switched = false;
 };
 
 enum eNurbHandleTest_Mode {
