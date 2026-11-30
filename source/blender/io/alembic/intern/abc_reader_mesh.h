@@ -46,9 +46,7 @@ class AbcMeshReader final : public AbcObjectReader {
                         const Alembic::Abc::ISampleSelector &sample_sel) override;
 
  private:
-  void readFaceSetsSample(Main *bmain,
-                          Mesh *mesh,
-                          const Alembic::AbcGeom::ISampleSelector &sample_sel);
+  void readFaceSetsSample(Mesh *mesh, const Alembic::AbcGeom::ISampleSelector &sample_sel);
 
   void assign_facesets_to_material_indices(const Alembic::Abc::ISampleSelector &sample_sel,
                                            MutableSpan<int> material_indices);

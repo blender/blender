@@ -825,6 +825,8 @@ void AbcMeshReader::readObjectData(Main *bmain, const Alembic::Abc::ISampleSelec
   m_object = BKE_object_add_only_object(bmain, OB_MESH, m_object_name.c_str());
   m_object->data = id_cast<ID *>(mesh);
 
+  utils::assign_materials(bmain, m_object, m_schema);
+
   AbcReadGeometryParams read_params{};
   read_params.read_flag = MOD_MESHSEQ_READ_ALL;
 
@@ -836,8 +838,6 @@ void AbcMeshReader::readObjectData(Main *bmain, const Alembic::Abc::ISampleSelec
   if (m_settings->validate_meshes) {
     bke::mesh_validate(*mesh, false);
   }
-
-  readFaceSetsSample(bmain, mesh, sample_sel);
 
   if (m_settings->always_add_cache_reader || has_animations(m_schema, m_settings)) {
     addCacheModifier();
@@ -933,17 +933,7 @@ Mesh *AbcMeshReader::read_mesh(Mesh *existing_mesh,
                                     r_err_str,
                                     m_is_reading_a_file_sequence);
 
-  /* Here we assume that the number of materials doesn't change, i.e. that
-   * the material slots that were created when the object was loaded from
-   * Alembic are still valid now. */
-  size_t num_faces = new_mesh->faces_num;
-  if (num_faces > 0) {
-    bke::MutableAttributeAccessor attributes = new_mesh->attributes_for_write();
-    bke::SpanAttributeWriter<int> material_indices = attributes.ensure_for_write_span<int>(
-        "material_index", bke::AttrDomain::Face);
-    assign_facesets_to_material_indices(sample_sel, material_indices.span);
-    material_indices.finish();
-  }
+  readFaceSetsSample(new_mesh, sample_sel);
 
   if (new_mesh != existing_mesh) {
     return new_mesh;
@@ -994,14 +984,21 @@ void AbcMeshReader::assign_facesets_to_material_indices(const ISampleSelector &s
   }
 }
 
-void AbcMeshReader::readFaceSetsSample(Main *bmain, Mesh *mesh, const ISampleSelector &sample_sel)
+void AbcMeshReader::readFaceSetsSample(Mesh *mesh, const ISampleSelector &sample_sel)
 {
+  const size_t num_faces = mesh->faces_num;
+  if (num_faces == 0) {
+    return;
+  }
+
+  /* Here we assume that the number of materials doesn't change, i.e. that
+   * the material slots that were created when the object was loaded from
+   * Alembic are still valid now. */
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
   bke::SpanAttributeWriter<int> material_indices = attributes.ensure_for_write_span<int>(
       "material_index", bke::AttrDomain::Face);
   assign_facesets_to_material_indices(sample_sel, material_indices.span);
   material_indices.finish();
-  utils::assign_materials(bmain, m_object, m_schema);
 }
 
 /* ************************************************************************** */
