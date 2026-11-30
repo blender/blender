@@ -6102,7 +6102,7 @@ bool MixNode::is_linear_operation()
     default:
       return false;
   }
-  return use_clamp == false && input("Factor")->link == nullptr;
+  return use_clamp == false && input("Fac")->link == nullptr;
 }
 
 /* Mix Color */
