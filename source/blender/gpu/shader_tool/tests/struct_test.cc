@@ -2014,6 +2014,59 @@ void f(A a, B b) {
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
   }
+  {
+    /* Nested class template hiding an inherited nested class. */
+    string input = R"(
+struct A {
+  int a;
+  struct U {
+    int b;
+  };
+};
+
+struct B : A {
+  template<typename T> struct U {
+    T c;
+  };
+};
+template struct B::U<float>;
+
+void f()
+{
+  A::U au;
+  B::U<float> bu;
+  au.b;
+  bu.c;
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+
+  {
+    /* Nested class template redefining a class of the same scope. */
+    string input = R"(
+struct A {
+  int a;
+  struct U {};
+  template<typename T> struct U {};
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Redefinition of 'U'");
+  }
+
+  {
+    string input = R"(
+struct A {
+  int a;
+  template<typename T> struct U {};
+  template<typename T> struct U {};
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Redefinition of 'U'");
+  }
 
   {
     /* CRTP. */

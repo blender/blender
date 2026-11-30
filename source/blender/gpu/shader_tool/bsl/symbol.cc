@@ -1101,9 +1101,15 @@ struct SymbolParser : NodeErrorHandler {
     else {
       SymbolClass &cls = table.cls_arena.alloc(scope, decl.decl());
       cls.template_data = &table.tmp_cls_arena.alloc(decl);
-      if (!scope.classes.emplace(&cls).second) {
-        ClassDecl cls_decl(decl.decl());
-        error(cls_decl.identifier(), Diag::Redefinition, cls_decl.identifier().str());
+      if (auto [cls_ptr, inserted] = scope.classes.emplace(&cls); !inserted) {
+        if (cls_ptr->parent == &scope) {
+          ClassDecl cls_decl(decl.decl());
+          error(cls_decl.identifier(), Diag::Redefinition, cls_decl.identifier().str());
+        }
+        else {
+          /* Inherited class subclass hiding. */
+          scope.classes.insert_override(&cls);
+        }
       }
     }
   }
