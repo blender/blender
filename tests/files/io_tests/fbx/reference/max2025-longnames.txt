@@ -166,7 +166,7 @@
   - anim act:Take 001 slot:OBPoint_Light_Object_Color_Blue_Light_Color_Animated_With_A_Long_Name_Here_Point_Light_Object_Color_Blue_Light_Color_Animated_With_A_Long_Name_Here_Point_Light_Object_Color_Blue_Light_Color_Animated_With_A_Long_Name_Here_Point_Light_Object_Color_Blue_Light_ blend:REPLACE drivers:0
   - props: int:MaxHandle=15
 - Obj 'Sphere_Parented_To_Bone' MESH data:'Mesh.001' par:'Armature' par_type:BONE par_bone:'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.002'
-  - pos 6.099, -21.143, 2.790
+  - pos 6.099, -20.588, 2.790
   - rot -0.390, 0.143, 0.733 (XYZ)
   - scl 1.000, 1.000, 1.000
   - anim act:Take 001 slot:OBSphere_Parented_To_Bone blend:REPLACE drivers:0
@@ -230,8 +230,8 @@
     - (1.000, 6.099) lh:(-0.667, 6.099 AUTO_CLAMPED) rh:(2.667, 6.099 AUTO_CLAMPED)
     - (6.000, 5.975) lh:(4.333, 5.975 AUTO_CLAMPED) rh:(7.667, 5.975 AUTO_CLAMPED)
   - fcu 'location[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Sphere_Parented_To_Bone'
-    - (1.000, -21.143) lh:(-0.667, -21.143 AUTO_CLAMPED) rh:(2.667, -21.143 AUTO_CLAMPED)
-    - (6.000, -11.155) lh:(4.333, -11.155 AUTO_CLAMPED) rh:(7.667, -11.155 AUTO_CLAMPED)
+    - (1.000, -20.588) lh:(-0.667, -20.588 AUTO_CLAMPED) rh:(2.667, -20.588 AUTO_CLAMPED)
+    - (6.000, -10.600) lh:(4.333, -10.600 AUTO_CLAMPED) rh:(7.667, -10.600 AUTO_CLAMPED)
   - fcu 'location[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Sphere_Parented_To_Bone'
     - (1.000, 2.790) lh:(-0.667, 2.790 AUTO_CLAMPED) rh:(2.667, 2.790 AUTO_CLAMPED)
     - (6.000, 2.800) lh:(4.333, 2.800 AUTO_CLAMPED) rh:(7.667, 2.800 AUTO_CLAMPED)
@@ -316,7 +316,7 @@
       1.000 0.012 0.000 0.097
       0.000 0.000 1.000 0.000
       0.012 -1.000 0.000 -1.241
-  - bone 'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.002' parent:'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.001' h:(15.289, -15.289, 0.000) t:(15.289, 0.000, 0.000) radius h:0.100 t:0.050
+  - bone 'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.002' parent:'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.001' h:(15.289, -15.289, 0.000) t:(15.289, -0.554, 0.000) radius h:0.100 t:0.050
       1.000 0.012 0.000 15.385
       0.000 0.000 1.000 0.000
       0.012 -1.000 0.000 -1.057
@@ -328,7 +328,7 @@
       1.000 0.012 0.000 0.097
       0.000 0.000 1.000 0.000
       0.012 -1.000 0.000 16.086
-  - bone 'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.005' parent:'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.004' h:(15.289, -15.289, 0.000) t:(15.289, 0.000, 0.000) radius h:0.100 t:0.050
+  - bone 'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.005' parent:'Likewise_Here_Is_A_Bone_With_A_Long_Name_To_See_What_Happen.004' h:(15.289, -15.289, 0.000) t:(15.289, -0.554, 0.000) radius h:0.100 t:0.050
       1.000 0.012 0.000 15.385
       0.000 0.000 1.000 0.000
       0.012 -1.000 0.000 16.271

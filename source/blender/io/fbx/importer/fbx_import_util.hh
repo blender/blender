@@ -71,7 +71,7 @@ struct FbxElementMapping {
    * precedence if it exists). */
   Map<const ufbx_node *, ufbx_matrix> bone_to_bind_matrix;
   Map<const ufbx_node *, ufbx_real> bone_to_length;
-  /* Bone orientation correction (only rotations, only multiples of 90 degrees).
+  /* Bone orientation correction (only rotations).
    * `blender_matrix = fbx_matrix * correction_matrix` */
   Map<const ufbx_node *, ufbx_matrix> bone_to_correction;
   Set<const ufbx_node *> bone_is_skinned;

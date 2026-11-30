@@ -225,9 +225,9 @@ void WM_OT_fbx_import(wmOperatorType *ot)
                   "previous bone)");
   RNA_def_boolean(ot->srna,
                   "auto_bone_orientation",
-                  false,
+                  true,
                   "Auto Bone Orientation",
-                  "Align major bone axis with the bone children");
+                  "Rotate bones to point along the skeleton");
   RNA_def_boolean(
       ot->srna,
       "validate_meshes",

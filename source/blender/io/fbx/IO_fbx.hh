@@ -46,7 +46,7 @@ struct FBXImportParams {
   bool use_custom_props = true;
   bool props_enum_as_string = true;
   bool ignore_leaf_bones = false;
-  bool auto_bone_orientation = false;
+  bool auto_bone_orientation = true;
 
   bool use_anim = true;
   float anim_offset = 1.0f;

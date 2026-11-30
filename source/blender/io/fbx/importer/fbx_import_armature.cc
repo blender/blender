@@ -6,13 +6,19 @@
  * \ingroup fbx
  */
 
+#include <algorithm>
+#include <cmath>
+#include <tuple>
+
 #include "BKE_action.hh"
 #include "BKE_armature.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_object.hh"
 
+#include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_stack.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_object_types.h"
 
@@ -34,6 +40,9 @@ struct ArmatureImportContext {
 
   /* Bone lengths calculated by automatic bone orientation. */
   Map<const ufbx_node *, float> auto_bone_length;
+  /* Typical bone length of the current armature (zero if unknown). */
+  float typical_bone_length = 0.0f;
+
   /* Animated transform properties (translation, rotation, scale) of each node, in anim layer
    * order. Used to check whether a bone has translation animation. */
   struct NodeTransformAnim {
@@ -57,6 +66,7 @@ struct ArmatureImportContext {
                               const ufbx_matrix &world_to_arm);
   void gather_node_transform_anims();
   bool is_translation_animated(const ufbx_node *node) const;
+  bool has_uniform_scale(const ufbx_node *node, const ufbx_matrix &world_to_arm) const;
   Object *create_armature_for_node(const ufbx_node *node);
   void create_armature_bones(const ufbx_node *node,
                              Object *arm_obj,
@@ -135,18 +145,21 @@ static ufbx_matrix make_bone_correction_matrix(int axis, float sign)
  *
  * - For each bone, figure out local direction it "should" point to: towards the child joint
  *   (with multiple children, the one that best continues the parent->bone direction), or for
- *   leaf bones, continuing the parent->bone direction.
+ *   leaf bones, continuing the parent->bone direction (or away from the skeleton center for
+ *   standalone bones).
  * - Pick one axis (X/Y/Z, ignoring the sign) for the whole armature, by majority vote among
  *   bones that have a single child.
  * - Pick the sign per bone, since with mirrored skeletons some bones might point along
  *   the +axis, and others point along the -axis. If the bone direction is not clearly along the
- *   axis, use the sign of the parent bone.
+ *   axis, use the sign of the parent bone, or for leaf bones, keep their own Y axis if it is
+ *   within 60 degrees of their direction.
  * - Bones with a child far away from the armature axis (most often happens with root bones or
- *   various helper bones) use the axis closest to the child direction instead.
- * - If the skeleton already follows the Blender convention (+Y axis), do not change anything.
- *
- * The correction is always rotation by multiples of 90 degrees, so that non-uniform bone scaling
- * stays representable. */
+ *   various helper bones) use the axis closest to the child direction instead. Same for leaf
+ *   bones, if their direction is within 30 degrees of some axis (e.g. head top end bones).
+ * - Rotate each bone from the picked axis to point exactly along its direction, using the smallest
+ *   rotation so that bone roll stays close to the original joint orientation. Bones with
+ *   non-uniform scale keep the axis aligned orientation (rotation by multiples of 90 degrees),
+ *   to avoid introducing shear. */
 void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
                                                    const Set<const ufbx_node *> &bone_nodes,
                                                    const ufbx_matrix &world_to_arm)
@@ -154,44 +167,134 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
   struct BoneDir {
     float3 dir = float3(0.0f); /* Normalized, or zero if unknown. */
     int child_count = 0;
+    /* Whether to rotate the bone to point exactly along the direction. */
+    bool aim = false;
   };
   Map<const ufbx_node *, BoneDir> bone_dirs;
 
   /* Bone lengths to use, if any correction ends up being done. */
   Map<const ufbx_node *, float> bone_lengths;
 
+  /* Children closer than this fraction of the farthest child distance are treated as at the head
+   * (often various twist bones). The farthest child distance is limited by typical bone length,
+   * so a single faraway helper does not make real joints be treated as coincident. */
+  constexpr float coincident_rel_length = 1.0e-3f;
+  /* Children with directions within ~5 degrees of the best aligned child are considered to be
+   * along the same direction (e.g. twist bone halfway to the next joint). */
+  constexpr float same_dir_cos = 0.996f;
+  /* Scores within this tolerance of the best score are considered equal. */
+  constexpr float score_tolerance = 1.0e-3f;
+
+  struct ChildCandidate {
+    float3 pos;
+    float len;
+    float score;
+    bool in_chain; /* Has child bones itself. */
+  };
+
+  /* Center of all joints, for guessing direction of standalone leaf bones. */
+  float3 center(0.0f);
+  for (const ufbx_node *node : bone_nodes) {
+    const ufbx_matrix bind = this->mapping.get_node_bind_matrix(node);
+    const ufbx_matrix mtx = ufbx_matrix_mul(&world_to_arm, &bind);
+    center += float3(mtx.cols[3].x, mtx.cols[3].y, mtx.cols[3].z) / float(bone_nodes.size());
+  }
+
   for (const ufbx_node *node : bone_nodes) {
     BoneDir info;
     const float3 incoming = this->calc_bone_incoming_dir(node, world_to_arm);
-    float best_score = 0.0f;
-    float3 best_pos(0.0f);
-    bool has_coincident_children = false;
-    for (const ufbx_node *fchild : node->children) {
-      if (!bone_nodes.contains(fchild)) {
-        continue;
-      }
-      const float3 pos = this->calc_child_bone_local_pos(fchild, world_to_arm);
-      const float len = math::length(pos);
-      if (len < auto_orient_min_length) {
-        has_coincident_children = true;
-        continue;
-      }
-      info.child_count++;
 
-      /* Prefer the child that best continues the parent->bone direction. If that is not known,
-       * then use the farthest child. */
-      const float score = math::is_zero(incoming) ? len : math::dot(pos / len, incoming);
-      if (info.child_count == 1 || score > best_score) {
-        best_score = score;
-        best_pos = pos;
+    /* Gather child bones, and drop the ones that are at bone head. */
+    Vector<ChildCandidate> candidates;
+    float max_child_len = 0.0f;
+    for (const ufbx_node *fchild : node->children) {
+      if (bone_nodes.contains(fchild)) {
+        const float3 pos = this->calc_child_bone_local_pos(fchild, world_to_arm);
+        const bool in_chain = std::ranges::any_of(
+            fchild->children, [&](const ufbx_node *n) { return bone_nodes.contains(n); });
+        candidates.append({pos, math::length(pos), 0.0f, in_chain});
+        max_child_len = math::max(max_child_len, candidates.last().len);
       }
     }
-    if (info.child_count > 0) {
-      info.dir = math::normalize(best_pos);
-      bone_lengths.add(node, math::length(best_pos));
+    const float ref_len = this->typical_bone_length > 0.0f ?
+                              math::min(max_child_len, this->typical_bone_length) :
+                              max_child_len;
+    const float coincident_len = math::max(auto_orient_min_length,
+                                           ref_len * coincident_rel_length);
+    const bool has_coincident_children = candidates.remove_if([&](const ChildCandidate &cand) {
+      return cand.len < coincident_len;
+    }) > 0;
+    info.child_count = int(candidates.size());
+
+    /* Score reflects how well the child continues parent->bone direction (or child distance
+     * if direction is not known). */
+    for (ChildCandidate &cand : candidates) {
+      cand.score = math::is_zero(incoming) ? cand.len : math::dot(cand.pos / cand.len, incoming);
+    }
+
+    if (!candidates.is_empty()) {
+      /* Find the child that best continues the parent->bone direction. Exact ties are resolved
+       * by length and then position. */
+      const ChildCandidate *aligned = &candidates[0];
+      for (const ChildCandidate &cand : candidates) {
+        if (std::tie(cand.score, cand.len, cand.pos.x, cand.pos.y, cand.pos.z) >
+            std::tie(aligned->score, aligned->len, aligned->pos.x, aligned->pos.y, aligned->pos.z))
+        {
+          aligned = &cand;
+        }
+      }
+
+      /* Out of equally good children, pick one that continues the joint chain (and not e.g. a
+       * helper leaf bone), and then the farthest one (to avoid picking e.g. a twist bone). Resolve
+       * exact ties by alignment and then position. */
+      const float3 aligned_dir = aligned->pos / aligned->len;
+      const ChildCandidate *best = aligned;
+      /* Scores are child distances if parent->bone direction is not known; compare them
+       * relative to the distance. */
+      const float score_scale = math::is_zero(incoming) ? aligned->len : 1.0f;
+      bool ambiguous = false;
+      float3 tied_sum(0.0f);
+      for (const ChildCandidate &cand : candidates) {
+        const bool same_dir = math::dot(cand.pos / cand.len, aligned_dir) > same_dir_cos;
+        const float score_diff = (aligned->score - cand.score) / score_scale;
+        const bool same_score = score_diff < score_tolerance;
+        const bool tie = same_dir || same_score;
+        ambiguous |= same_score && !same_dir;
+        tied_sum += same_score ? cand.pos : float3(0.0f);
+        if (tie &&
+            std::tie(cand.in_chain, cand.len, cand.score, cand.pos.x, cand.pos.y, cand.pos.z) >
+                std::tie(
+                    best->in_chain, best->len, best->score, best->pos.x, best->pos.y, best->pos.z))
+        {
+          best = &cand;
+        }
+      }
+      bone_lengths.add(node, best->len);
+
+      /* If equally good children point in different directions (e.g. symmetric ears of a head),
+       * point towards their midpoint (but do not aim at it, since there is no joint there). Only
+       * aim at children that continue the joint chain (or the only child, e.g. foot -> toe), and
+       * are not going back towards the parent. */
+      const float tied_len = math::length(tied_sum);
+      info.dir = ambiguous && tied_len > best->len * 1.0e-3f ? tied_sum / tied_len :
+                                                               best->pos / best->len;
+      info.aim = !ambiguous && (best->in_chain || info.child_count == 1) &&
+                 math::dot(info.dir, incoming) > 0.0f;
     }
     else {
       info.dir = incoming;
+      if (!bone_nodes.contains(node->parent)) {
+        /* Standalone bone, point away from the skeleton center. */
+        const ufbx_matrix bind = this->mapping.get_node_bind_matrix(node);
+        const ufbx_matrix local_to_arm = ufbx_matrix_mul(&world_to_arm, &bind);
+        const ufbx_matrix arm_to_local = ufbx_matrix_invert(&local_to_arm);
+        const ufbx_vec3 c = ufbx_transform_position(&arm_to_local,
+                                                    {.x = center.x, .y = center.y, .z = center.z});
+        const float3 away = -float3(c.x, c.y, c.z);
+        if (math::length(away) > auto_orient_min_length) {
+          info.dir = math::normalize(away);
+        }
+      }
       if (has_coincident_children) {
         /* All children are at the bone head, minimum bone length clamp will handle this. */
         bone_lengths.add(node, 0.0f);
@@ -242,6 +345,8 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
   }
   /* Only switch sign from parent when bone direction is within 60 degrees of the axis. */
   const float min_axis_cos = 0.5f;
+  /* Leaf bone directions are only a guess; only snap them to an axis within 30 degrees. */
+  const float leaf_axis_cos = 0.866f;
   bool any_correction = false;
   Vector<const ufbx_node *> outlier_bones;
   while (!stack.is_empty()) {
@@ -249,15 +354,25 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
     const BoneDir &info = bone_dirs.lookup(node);
     const float dir_along_axis = info.dir[axis];
     float sign = parent_sign;
+    int bone_axis = axis;
     if (math::abs(dir_along_axis) >= min_axis_cos) {
       sign = dir_along_axis > 0.0f ? 1.0f : -1.0f;
     }
-    else if (info.child_count > 0) {
+    else if (info.child_count == 0 && math::abs(info.dir.y) >= min_axis_cos) {
+      /* Leaf bone direction is only a guess; keep its own Y axis if that is roughly along it
+       * (e.g. eye bones oriented differently than the rest of the skeleton). */
+      bone_axis = 1;
+    }
+    else if (info.child_count > 0 ||
+             math::abs(info.dir[math::dominant_axis(info.dir)]) >= leaf_axis_cos)
+    {
       /* Outlier, will probably get its own axis below. */
       outlier_bones.append(node);
     }
-    if (axis != 1 || sign != 1.0f) {
-      this->mapping.bone_to_correction.add(node, make_bone_correction_matrix(axis, sign));
+    const float bone_sign = bone_axis == axis ? sign : (info.dir.y > 0.0f ? 1.0f : -1.0f);
+    if (bone_axis != 1 || bone_sign != 1.0f) {
+      this->mapping.bone_to_correction.add(node,
+                                           make_bone_correction_matrix(bone_axis, bone_sign));
       any_correction = true;
     }
     for (const ufbx_node *fchild : node->children) {
@@ -267,12 +382,11 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
     }
   }
 
-  /* Leave the skeleton as-is if there is no correction needed. */
+  /* Outlier bones that have children use the axis closest to their child direction, unless the
+   * skeleton already follows Blender convention of +Y axis. */
   if (!any_correction) {
-    return;
+    outlier_bones.clear();
   }
-
-  /* Outlier bones that have children use the axis closest to their child direction. */
   for (const ufbx_node *node : outlier_bones) {
     const float3 dir = bone_dirs.lookup(node).dir;
     const int bone_axis = math::dominant_axis(dir);
@@ -284,6 +398,29 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
       this->mapping.bone_to_correction.add_overwrite(
           node, make_bone_correction_matrix(bone_axis, bone_sign));
     }
+  }
+
+  /* Rotate bones to point exactly along their direction. Skip tiny (under 0.5 degrees) rotations
+   * so that already well oriented bones stay exactly as they are, and large (over 60 degrees) ones
+   * of bones that are not along any axis. */
+  for (const auto item : bone_dirs.items()) {
+    const float3 dir = item.value.dir;
+    ufbx_matrix mtx = this->mapping.bone_to_correction.lookup_default(item.key,
+                                                                      ufbx_identity_matrix);
+    const float3 cur_dir(mtx.cols[1].x, mtx.cols[1].y, mtx.cols[1].z);
+    const float cos = math::dot(cur_dir, dir);
+    if (!item.value.aim || cos > 0.99996f || cos < 0.5f ||
+        !this->has_uniform_scale(item.key, world_to_arm))
+    {
+      continue;
+    }
+    float rot[3][3];
+    rotation_between_vecs_to_mat3(rot, cur_dir, dir);
+    ufbx_matrix rot_mtx = ufbx_identity_matrix;
+    for (int i = 0; i < 9; i++) {
+      rot_mtx.cols[i / 3].v[i % 3] = rot[i / 3][i % 3];
+    }
+    this->mapping.bone_to_correction.add_overwrite(item.key, ufbx_matrix_mul(&rot_mtx, &mtx));
   }
 
   for (const auto item : bone_lengths.items()) {
@@ -347,6 +484,55 @@ bool ArmatureImportContext::is_translation_animated(const ufbx_node *node) const
     }
   }
   return false;
+}
+
+static bool is_uniform_scale(const float3 &scale)
+{
+  return math::reduce_max(scale) - math::reduce_min(scale) <= 1.0e-3f * math::reduce_max(scale);
+}
+
+/* Whether bind matrices of the bone and its parent, and the bone transform (current and
+ * animated) all have uniform scale. Only then bone axes can be arbitrarily rotated without
+ * changing how the bone deforms. */
+bool ArmatureImportContext::has_uniform_scale(const ufbx_node *node,
+                                              const ufbx_matrix &world_to_arm) const
+{
+  for (const ufbx_node *bind_node : {node, static_cast<const ufbx_node *>(node->parent)}) {
+    if (bind_node == nullptr || bind_node->is_root) {
+      continue;
+    }
+    const ufbx_matrix bind = this->mapping.get_node_bind_matrix(bind_node);
+    const ufbx_matrix m = ufbx_matrix_mul(&world_to_arm, &bind);
+    float3 scale;
+    for (int i = 0; i < 3; i++) {
+      scale[i] = math::length(float3(m.cols[i].x, m.cols[i].y, m.cols[i].z));
+    }
+    if (!is_uniform_scale(scale)) {
+      return false;
+    }
+  }
+  const ufbx_vec3 &scale = node->local_transform.scale;
+  if (!is_uniform_scale(float3(scale.x, scale.y, scale.z))) {
+    return false;
+  }
+
+  /* Check scale at all the animation keys. */
+  const Vector<NodeTransformAnim> *anims = this->node_transform_anims.lookup_ptr(node);
+  for (const NodeTransformAnim &anim : anims ? anims->as_span() : Span<NodeTransformAnim>()) {
+    if (!STREQ(anim.prop->prop_name.data, UFBX_Lcl_Scaling)) {
+      continue;
+    }
+    for (const ufbx_anim_curve *curve : anim.prop->anim_value->curves) {
+      for (const ufbx_keyframe &key : curve ? curve->keyframes : ufbx_keyframe_list{}) {
+        const ufbx_vec3 s = ufbx_evaluate_anim_value_vec3(anim.prop->anim_value, key.time);
+        if (!is_uniform_scale(float3(s.x, s.y, s.z))) {
+          return false;
+        }
+      }
+    }
+  }
+
+  return true;
 }
 
 Object *ArmatureImportContext::create_armature_for_node(const ufbx_node *node)
@@ -462,8 +648,11 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
     bone_size /= child_bone_count;
   }
   else {
-    /* This is leaf bone, set length to parent bone length. */
+    /* This is leaf bone, set length to min of (parent bone length, typical bone length). */
     bone_size = parent_bone_size;
+    if (this->typical_bone_length > 0.0f) {
+      bone_size = math::min(bone_size, this->typical_bone_length);
+    }
     /* If we do not have actual pose/skin matrix for this bone, apply local transform onto parent
      * matrix. */
     if (!this->mapping.bone_to_bind_matrix.contains(node)) {
@@ -522,7 +711,8 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
     float dist_sq_rest = math::distance_squared(self_head_rest, par_tail_rest);
     if (dist_sq_rest < connect_dist_sq) {
       /* Bones seem connected in rest pose, now check their current transforms. */
-      ufbx_vec3 self_head_cur_u = node->node_to_world.cols[3];
+      ufbx_vec3 self_head_cur_u = ufbx_transform_position(&world_to_arm,
+                                                          node->node_to_world.cols[3]);
       ufbx_vec3 par_tail;
       par_tail.x = 0;
       par_tail.y = parent_bone_size;
@@ -530,7 +720,8 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
       if (const ufbx_matrix *par_correction = this->mapping.find_bone_correction(node->parent)) {
         par_tail = ufbx_transform_position(par_correction, par_tail);
       }
-      ufbx_vec3 par_tail_cur_u = ufbx_transform_position(&node->parent->node_to_world, par_tail);
+      const ufbx_matrix par_to_arm = ufbx_matrix_mul(&world_to_arm, &node->parent->node_to_world);
+      ufbx_vec3 par_tail_cur_u = ufbx_transform_position(&par_to_arm, par_tail);
       float3 self_head_cur(self_head_cur_u.x, self_head_cur_u.y, self_head_cur_u.z);
       float3 par_tail_cur(par_tail_cur_u.x, par_tail_cur_u.y, par_tail_cur_u.z);
       float dist_sq_cur = math::distance_squared(self_head_cur, par_tail_cur);
@@ -565,27 +756,34 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
   }
 }
 
-/* Need to create armature if we are root bone, or any child is a non-root bone. */
-static bool need_create_armature_for_node(const ufbx_node *node)
+/* Need to create armature if we are root bone, or any child is a non-root bone. Nodes that
+ * skin clusters are bound to are bones too, even when they are not skeleton nodes (e.g. Softimage
+ * files skin meshes to regular null nodes). */
+static bool need_create_armature_for_node(const ufbx_node *node,
+                                          const Set<const ufbx_node *> &skinned)
 {
   if (node->bone && node->bone->is_root) {
     return true;
   }
   for (const ufbx_node *fchild : node->children) {
-    if (fchild->bone && !fchild->bone->is_root) {
+    if ((fchild->bone && !fchild->bone->is_root) ||
+        (!fchild->bone && skinned.contains(fchild) && !skinned.contains(node)))
+    {
       return true;
     }
   }
   return false;
 }
 
-static void find_bones(const ufbx_node *node, Set<const ufbx_node *> &r_bones)
+static void find_bones(const ufbx_node *node,
+                       const Set<const ufbx_node *> &skinned,
+                       Set<const ufbx_node *> &r_bones)
 {
-  if (node->bone != nullptr) {
+  if (node->bone != nullptr || skinned.contains(node)) {
     r_bones.add(node);
   }
   for (const ufbx_node *child : node->children) {
-    find_bones(child, r_bones);
+    find_bones(child, skinned, r_bones);
   }
 }
 
@@ -596,7 +794,7 @@ static void find_fake_bones(const ufbx_node *root_node,
   for (const ufbx_node *bone_node : bones) {
     const ufbx_node *node = bone_node->parent;
     while (!ELEM(node, nullptr, root_node)) {
-      if (node->bone == nullptr) {
+      if (!bones.contains(node)) {
         r_fake_bones.add(node);
       }
       node = node->parent;
@@ -604,11 +802,12 @@ static void find_fake_bones(const ufbx_node *root_node,
   }
 }
 
-static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node)
+static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node,
+                                             const Set<const ufbx_node *> &skinned)
 {
   /* Find regular FBX bones nodes anywhere under our root armature node. */
   Set<const ufbx_node *> bones;
-  find_bones(root_node, bones);
+  find_bones(root_node, skinned, bones);
 
   /* There might be non-bone nodes in between, e.g. FBX structure being like:
    * BoneA -> MeshB -> BoneC -> MeshD. Blender Armature can only contain
@@ -623,16 +822,62 @@ static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node)
   return bones;
 }
 
+/* "Typical" bone length: median (over parent bones) of the distance to the
+ * farthest child joint. */
+static float estimate_typical_bone_length(const ufbx_node *armature_node,
+                                          const Set<const ufbx_node *> &bone_nodes,
+                                          const FbxElementMapping &mapping,
+                                          const ufbx_matrix &world_to_arm)
+{
+  /* Use one value per parent, so that several helper bones placed at or very near
+   * a joint (e.g. twist, sockets) do not  outvote the main joint chain. */
+  Vector<float> distances;
+  for (const ufbx_node *parent : bone_nodes) {
+    if (parent == armature_node) {
+      continue;
+    }
+    const ufbx_vec3 parent_head = mapping.get_node_bind_matrix(parent).cols[3];
+    float max_distance = 0.0f;
+    for (const ufbx_node *child : parent->children) {
+      /* Geometry transform helpers are not real joints, ignore them. */
+      if (!bone_nodes.contains(child) || child->is_geometry_transform_helper) {
+        continue;
+      }
+      const ufbx_vec3 head = mapping.get_node_bind_matrix(child).cols[3];
+      const ufbx_vec3 dir = {
+          .x = head.x - parent_head.x, .y = head.y - parent_head.y, .z = head.z - parent_head.z};
+      const ufbx_vec3 offset = ufbx_transform_direction(&world_to_arm, dir);
+      const float distance = math::length(float3(offset.x, offset.y, offset.z));
+      if (distance > auto_orient_min_length && std::isfinite(distance)) {
+        max_distance = math::max(max_distance, distance);
+      }
+    }
+    if (max_distance > 0.0f) {
+      distances.append(max_distance);
+    }
+  }
+  if (distances.is_empty()) {
+    return 0.0f;
+  }
+  std::ranges::sort(distances);
+  return (distances[(distances.size() - 1) / 2] + distances[distances.size() / 2]) * 0.5f;
+}
+
 void ArmatureImportContext::find_armatures(const ufbx_node *node)
 {
-  const bool needs_arm = need_create_armature_for_node(node);
+  const bool needs_arm = need_create_armature_for_node(node, this->mapping.bone_is_skinned);
   if (needs_arm) {
     /* Create armature. */
     Object *arm_obj = this->create_armature_for_node(node);
     ufbx_matrix world_to_arm = this->mapping.armature_world_to_arm_pose_matrix.lookup_default(
         arm_obj, ufbx_identity_matrix);
 
-    Set<const ufbx_node *> bone_nodes = find_all_bones(node);
+    Set<const ufbx_node *> bone_nodes = find_all_bones(node, this->mapping.bone_is_skinned);
+    this->typical_bone_length = estimate_typical_bone_length(
+        node, bone_nodes, this->mapping, world_to_arm);
+    const float standalone_bone_length = this->typical_bone_length > 0.0f ?
+                                             this->typical_bone_length :
+                                             1.0f;
 
     if (this->params.auto_bone_orientation) {
       this->calc_bone_orientations(node, bone_nodes, world_to_arm);
@@ -644,8 +889,13 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
     this->mapping.node_to_name.add(node, BKE_id_name(arm_obj->id));
     for (const ufbx_node *fchild : node->children) {
       if (bone_nodes.contains(fchild)) {
-        create_armature_bones(
-            fchild, arm_obj, bone_nodes, nullptr, ufbx_identity_matrix, world_to_arm, 1.0f);
+        create_armature_bones(fchild,
+                              arm_obj,
+                              bone_nodes,
+                              nullptr,
+                              ufbx_identity_matrix,
+                              world_to_arm,
+                              standalone_bone_length);
       }
     }
 
