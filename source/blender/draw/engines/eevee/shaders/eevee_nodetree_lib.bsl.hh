@@ -365,7 +365,7 @@ Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureReflection refle
       }
       else {
         /* Clearcoat should always have at least 2 bins. */
-        assert(0);
+        assert(false);
       }
       sd.closure_reflection_bin = !sd.closure_reflection_bin;
     }

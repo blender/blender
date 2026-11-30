@@ -661,7 +661,11 @@ void gpu_shader_dependency_init()
      * See gpu_shader_dependency_force_gpu_print_injection(). */
     for (auto *value : g_sources->values()) {
       if (flag_is_set(value->builtins, shader::BuiltinBits::USE_PRINTF)) {
-        if (value->filename.startswith("gpu_shader_material_")) {
+        if (value->filename.startswith("gpu_shader_material_") ||
+            value->filename.startswith("eevee_surf_") ||
+            value->filename.startswith("eevee_geom_") ||
+            value->filename.startswith("eevee_gbuffer_"))
+        {
           force_printf_injection = true;
           break;
         }
