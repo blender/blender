@@ -6,6 +6,7 @@
 
 #include "BKE_image.hh"
 
+#include "BLI_math_color_c.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_threads.hh"
 
@@ -60,6 +61,9 @@ class ImageFieldsFunction : public mf::MultiFunction {
   ImageUser image_user_;
   void *image_lock_;
   ImBuf *image_buffer_;
+  ColormanageProcessor byte_to_scene_linear_;
+  enum class ByteColorSpace { Data, sRGB, Processor } byte_colorspace_;
+  bool byte_premultiply_ = false;
 
  public:
   ImageFieldsFunction(const int8_t interpolation,
@@ -84,6 +88,21 @@ class ImageFieldsFunction : public mf::MultiFunction {
     image_buffer_ = BKE_image_acquire_ibuf(&image_, &image_user_, &image_lock_);
     if (image_buffer_ == nullptr) {
       throw std::runtime_error("cannot acquire image buffer");
+    }
+
+    /* Float images are already scene linear, byte needs conversion. */
+    if (image_buffer_->byte_data()) {
+      const ColorSpace &colorspace = image_buffer_->byte_colorspace();
+      byte_colorspace_ = IMB_colormanagement_space_is_srgb(&colorspace) ?
+                             ByteColorSpace::sRGB :
+                         IMB_colormanagement_space_is_data(&colorspace) ?
+                             ByteColorSpace::Data :
+                             ByteColorSpace::Processor;
+      if (byte_colorspace_ == ByteColorSpace::Processor) {
+        byte_to_scene_linear_ = ColormanageProcessor::colorspace_processor_to_scene_linear_new(
+            colorspace);
+      }
+      byte_premultiply_ = IMB_alpha_affects_rgb(image_buffer_);
     }
   }
 
@@ -124,15 +143,30 @@ class ImageFieldsFunction : public mf::MultiFunction {
     return ((const float4 *)buffer)[size_t(px) + size_t(py) * size_t(width)];
   }
 
-  static float4 image_pixel_lookup(
-      const uint8_t *buffer, const int width, const int height, const int px, const int py)
+  float4 image_pixel_lookup(
+      const uint8_t *buffer, const int width, const int height, const int px, const int py) const
   {
     if (px < 0 || py < 0 || px >= width || py >= height) {
       return float4(0.0f, 0.0f, 0.0f, 0.0f);
     }
     float4 float_array;
     const uint8_t *pixel_start = &buffer[(size_t(px) + size_t(py) * size_t(width)) * 4];
-    rgba_uchar_to_float(float_array, pixel_start);
+
+    if (byte_colorspace_ == ByteColorSpace::sRGB) {
+      /* Common sRGB fast path. */
+      srgb_to_linearrgb_uchar4(float_array, pixel_start);
+      IMB_colormanagement_rec709_to_scene_linear(float_array, float_array);
+    }
+    else {
+      rgba_uchar_to_float(float_array, pixel_start);
+      if (byte_colorspace_ == ByteColorSpace::Processor) {
+        byte_to_scene_linear_.apply_v4(float_array);
+      }
+    }
+
+    if (byte_premultiply_) {
+      straight_to_premul_v4(float_array);
+    }
     return float_array;
   }
 
@@ -144,11 +178,11 @@ class ImageFieldsFunction : public mf::MultiFunction {
   }
 
   template<typename BufferT>
-  static float4 image_cubic_texture_lookup(const BufferT *buffer,
-                                           const int width,
-                                           const int height,
-                                           const float2 coord,
-                                           const int extension)
+  float4 image_cubic_texture_lookup(const BufferT *buffer,
+                                    const int width,
+                                    const int height,
+                                    const float2 coord,
+                                    const int extension) const
   {
     int pix, piy, nix, niy;
     const float tx = frac(coord.x * float(width) - 0.5f, &pix);
@@ -235,11 +269,11 @@ class ImageFieldsFunction : public mf::MultiFunction {
   }
 
   template<typename BufferT>
-  static float4 image_linear_texture_lookup(const BufferT *buffer,
-                                            const int width,
-                                            const int height,
-                                            const float2 coord,
-                                            const int8_t extension)
+  float4 image_linear_texture_lookup(const BufferT *buffer,
+                                     const int width,
+                                     const int height,
+                                     const float2 coord,
+                                     const int8_t extension) const
   {
     int pix, piy, nix, niy;
     const float nfx = frac(coord.x * float(width) - 0.5f, &pix);
@@ -283,11 +317,11 @@ class ImageFieldsFunction : public mf::MultiFunction {
   }
 
   template<typename BufferT>
-  static float4 image_closest_texture_lookup(const BufferT *buffer,
-                                             const int width,
-                                             const int height,
-                                             const float2 coord,
-                                             const int extension)
+  float4 image_closest_texture_lookup(const BufferT *buffer,
+                                      const int width,
+                                      const int height,
+                                      const float2 coord,
+                                      const int extension) const
   {
     int ix, iy;
     const float tx = frac(coord.x * float(width), &ix);
@@ -375,32 +409,6 @@ class ImageFieldsFunction : public mf::MultiFunction {
     }
     else {
       BLI_assert_unreachable();
-    }
-
-    int alpha_mode = image_.alpha_mode;
-    if (IMB_colormanagement_space_name_is_data(image_.colorspace_settings.name)) {
-      alpha_mode = IMA_ALPHA_CHANNEL_PACKED;
-    }
-
-    switch (alpha_mode) {
-      case IMA_ALPHA_STRAIGHT: {
-        /* #ColorGeometry expects premultiplied alpha, so convert from straight to that. */
-        mask.foreach_index([&](const int64_t i) { straight_to_premul_v4(color_data[i]); });
-        break;
-      }
-      case IMA_ALPHA_PREMUL: {
-        /* Alpha is premultiplied already, nothing to do. */
-        break;
-      }
-      case IMA_ALPHA_CHANNEL_PACKED: {
-        /* Color and alpha channels shouldn't interact with each other, nothing to do. */
-        break;
-      }
-      case IMA_ALPHA_IGNORE: {
-        /* The image should be treated as being opaque. */
-        mask.foreach_index_optimized<int64_t>([&](const int64_t i) { color_data[i].w = 1.0f; });
-        break;
-      }
     }
 
     if (!r_alpha.is_empty()) {
