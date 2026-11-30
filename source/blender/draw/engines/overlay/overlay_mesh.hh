@@ -675,11 +675,16 @@ class MeshUVs : Overlay {
       pass.init();
       pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_WRITE_DEPTH | DRW_STATE_DEPTH_LESS_EQUAL |
                      DRW_STATE_BLEND_ALPHA);
-      pass.shader_set(res.shaders->uv_wireframe.get());
+      gpu::Shader *sh = res.shaders->uv_wireframe.get();
+      pass.specialize_constant(sh, "use_edge_select", false);
+      pass.shader_set(sh);
       pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
       pass.bind_ubo(DRW_CLIPPING_UBO_SLOT, &res.clip_planes_buf);
       pass.push_constant("alpha", space_image->uv_edge_opacity);
       pass.push_constant("do_smooth_wire", do_smooth_wire);
+      pass.push_constant("line_style", int(OVERLAY_UV_LINE_STYLE_SHADOW));
+      pass.push_constant("dash_length", 1.0f); /* Not use by this style. */
+      pass.push_constant("use_edge_select", false);
     }
 
     if (show_uv_edit_) {

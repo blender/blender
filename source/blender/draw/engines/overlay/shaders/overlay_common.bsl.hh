@@ -360,8 +360,7 @@ void point_with_outline_frag([[resource_table, condition(selectable)]] draw::Sel
 
   frag_out.color = mix(
       v_out.inner_color, v_out.outline_color, smoothstep(v_out.radii[3], v_out.radii[2], dist));
-  frag_out.color.a = mix(
-      v_out.outline_color.a, 0.0f, smoothstep(v_out.radii[1], v_out.radii[0], dist));
+  frag_out.color.a *= smoothstep(v_out.radii[0], v_out.radii[1], dist);
 
   frag_out.line_output = float4(0.0f);
 
