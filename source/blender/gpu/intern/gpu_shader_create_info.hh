@@ -643,12 +643,13 @@ enum class Qualifier {
   no_restrict = (1 << 0),
   read = (1 << 1),
   write = (1 << 2),
+  coherent = (1 << 3),
   /** Coherent is paired with read_write for simplification.  */
-  read_write_coherent = (1 << 3) | read | write,
+  read_write_coherent = coherent | read | write,
   /** Shorthand version of combined flags. */
   read_write = read | write,
   read_no_restrict = read | no_restrict,
-  QUALIFIER_MAX = (write << 1) - 1,
+  QUALIFIER_MAX = (coherent << 1) - 1,
 };
 ENUM_OPERATORS(Qualifier);
 
