@@ -575,6 +575,38 @@ void f()
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
   }
+  {
+    string input = R"(
+void f(int a, int b = 2);
+void f(int a = 2, int b) {}
+void g()
+{
+  f();
+  f(1);
+  f(1, 1);
+}
+)";
+    string expect = R"(
+
+#ifndef GPU_METAL
+#line 3
+void f(int a    , int b);
+#endif
+#line 3
+void f(int a    , int b) {
+#line 3
+                          }
+void g()
+{
+  f(2, 2);
+  f(1, 2);
+  f(1, 1);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
 }
 
 TEST(shader_tool, FunctionOverloads)

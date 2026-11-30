@@ -882,6 +882,9 @@ struct SymbolParser : NodeErrorHandler {
 
     const bool is_template = !suffix.empty();
 
+    /* Default arguments of the forward declaration, which the definition doesn't repeat. */
+    vector<Expr> fwd_arg_defaults;
+
     bool is_overload = false;
     SymbolScope &scope = ns ? *ns : def_scope;
     if (auto [fdecl, fn_ptr] = scope.lookup_function_forward_decl(func);
@@ -890,6 +893,10 @@ struct SymbolParser : NodeErrorHandler {
         !is_template && fdecl.is_valid())
     {
       fn = fn_ptr;
+      /* Save arg defaults from the forward declaration since they are not repeated in the
+       * definition. */
+      fwd_arg_defaults = std::move(fn->arg_defaults);
+
       /* Modify symbol location if it is forward declared. */
       fn->loc = fdecl.front();
       fn->is_defined = true;
@@ -959,6 +966,13 @@ struct SymbolParser : NodeErrorHandler {
     std::string fn_prefix = ns ? scope_prefix(*ns) : prefix;
 
     parse_scope(*fn, func.body(), fn_prefix + fn->identifier + ns_sep, temp_params);
+
+    /* Merge forward declaration default arguments with the one on the definition.  */
+    for (size_t i = 0; i < fn->arg_defaults.size() && i < fwd_arg_defaults.size(); ++i) {
+      if (!fn->arg_defaults[i].is_valid() && fwd_arg_defaults[i].is_valid()) {
+        fn->arg_defaults[i] = fwd_arg_defaults[i];
+      }
+    }
 
     if (is_overload) {
       check_overload_validity(func.identifier(), *fn, scope);
