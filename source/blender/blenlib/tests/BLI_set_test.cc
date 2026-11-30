@@ -753,6 +753,26 @@ TEST(set, set_intersect_inplace_alternative)
   EXPECT_EQ(expect_intersection, set_a);
 }
 
+TEST(set, set_union_new)
+{
+  const Set<int> set_a = {1, 2, 3, 4, 5, 6};
+  const Set<int> set_b = {2, 3, 5, 7, 11, 13};
+
+  const Set<int> actual_union = set::union_new(set_a, set_b);
+  const Set<int> expect_union = {1, 2, 3, 4, 5, 6, 7, 11, 13};
+  EXPECT_EQ(expect_union, actual_union);
+}
+
+TEST(set, set_union_inplace)
+{
+  Set<int> set_a = {1, 2, 3, 4, 5, 6};
+  const Set<int> set_b = {2, 3, 5, 7, 11, 13};
+
+  set::union_inplace(set_a, set_b);
+  const Set<int> expect_union = {1, 2, 3, 4, 5, 6, 7, 11, 13};
+  EXPECT_EQ(expect_union, set_a);
+}
+
 /**
  * Set this to 1 to activate the benchmark. It is disabled by default, because it prints a lot.
  */
