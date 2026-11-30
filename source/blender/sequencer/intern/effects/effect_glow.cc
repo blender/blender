@@ -233,6 +233,7 @@ void glow_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_glow_effect;
   rval.free = free_glow_effect;
+  rval.copy = copy_effect_data<GlowVars>;
   rval.execute = do_glow_effect;
 }
 

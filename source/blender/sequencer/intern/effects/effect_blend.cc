@@ -394,6 +394,7 @@ void color_mix_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_colormix_effect;
   rval.free = free_colormix_effect;
+  rval.copy = copy_effect_data<ColorMixVars>;
   rval.execute = do_colormix_effect;
   rval.early_out = early_out_mul_input2;
 }

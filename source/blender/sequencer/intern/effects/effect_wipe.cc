@@ -246,6 +246,7 @@ void wipe_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_wipe_effect;
   rval.free = free_wipe_effect;
+  rval.copy = copy_effect_data<WipeVars>;
   rval.early_out = early_out_fade;
   rval.execute = do_wipe_effect;
 }

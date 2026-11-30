@@ -75,6 +75,7 @@ void solid_color_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_solid_color;
   rval.free = free_solid_color;
+  rval.copy = copy_effect_data<SolidColorVars>;
   rval.early_out = early_out_color;
   rval.execute = do_solid_color;
 }

@@ -225,6 +225,7 @@ void gaussian_blur_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_gaussian_blur_effect;
   rval.free = free_gaussian_blur_effect;
+  rval.copy = copy_effect_data<GaussianBlurVars>;
   rval.early_out = early_out_gaussian_blur;
   rval.execute = do_gaussian_blur_effect;
 }

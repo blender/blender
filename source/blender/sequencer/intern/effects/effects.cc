@@ -101,7 +101,10 @@ static void init_noop(Strip * /*strip*/) {}
 
 static void copy_effect_default(Strip *dst, const Strip *src, const int /*flag*/)
 {
-  dst->effectdata = MEM_dupalloc_void(src->effectdata);
+  /* Effects with data must have their own copy callback. */
+  BLI_assert(src->effectdata == nullptr);
+  UNUSED_VARS_NDEBUG(src);
+  dst->effectdata = nullptr;
 }
 
 static StripEarlyOut early_out_noop(const Strip * /*strip*/, float /*fac*/)
