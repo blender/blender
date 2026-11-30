@@ -49,6 +49,7 @@
 
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_function_ref.hh"
+#include "BLI_lazy_threading.hh"
 #include "BLI_mutex.hh"
 #include "BLI_stack.hh"
 #include "BLI_task.hh"

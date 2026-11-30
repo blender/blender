@@ -17,6 +17,7 @@
 #include "BLT_translation.hh"
 
 #include "BLI_array_utils.hh"
+#include "BLI_lazy_threading.hh"
 
 #include "DEG_depsgraph_query.hh"
 
