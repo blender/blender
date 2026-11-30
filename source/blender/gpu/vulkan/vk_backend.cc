@@ -593,11 +593,13 @@ void VKBackend::detect_workarounds(VKDevice &device)
   /* During testing graphics pipeline library feature it was detected that it would crash on
    * official AMD drivers.
    */
-  if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_ANY, GPU_DRIVER_OFFICIAL) &&
-      bool(G.debug & G_DEBUG_GPU))
-  {
+  if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_ANY, GPU_DRIVER_OFFICIAL)) {
     extensions.graphics_pipeline_library = false;
-    extensions.vertex_input_dynamic_state = false;
+    /* Keep vertex input dynamic state outside GPU debugging, it is needed for EEVEE pipeline
+     * precompilation. */
+    if (G.debug & G_DEBUG_GPU) {
+      extensions.vertex_input_dynamic_state = false;
+    }
   }
 
   /* Disable vertex input dynamic state for Qualcomm devices (#153414).
