@@ -143,6 +143,10 @@ void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> range
   }
   BLI_assert_msg(buffer_.is_allocated(), "GPU_indexbuf_use() not called on this buffer");
   BLI_assert_msg(src.buffer_.is_allocated(), "GPU_indexbuf_use() not called on the source buffer");
+  /* Allocating huge buffers can fail, in that case we skip copying data. */
+  if (!buffer_.is_allocated() || !src.buffer_.is_allocated()) {
+    return;
+  }
 
   if (G.debug & G_DEBUG_GPU) {
     gpu_indexbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);
