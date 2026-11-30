@@ -196,7 +196,7 @@ template<int64_t N = 4> class ParsedRNAPath {
   /** Remove the last 'count' items. */
   void remove_last(const int64_t count = 1)
   {
-    for (const int _ : IndexRange(count)) {
+    for ([[maybe_unused]] const int _ : IndexRange(count)) {
       this->items.remove_last();
     }
   }
