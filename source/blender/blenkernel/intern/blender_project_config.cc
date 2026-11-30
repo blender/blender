@@ -282,7 +282,7 @@ static void project_asset_library_add(TomlAssetLibrary project_asset_library)
     try {
       uuid = UUID(project_asset_library.uuid);
     }
-    catch (const std::runtime_error &e) {
+    catch (const std::runtime_error &) {
       invalid_uuid = true;
     }
   }

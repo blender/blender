@@ -692,7 +692,7 @@ static bUserAssetLibrary *rna_BlenderProject_asset_library_new(const bContext *C
       try {
         uuid = UUID(uuid_str);
       }
-      catch (const std::runtime_error &e) {
+      catch (const std::runtime_error &) {
         invalid_uuid = true;
       }
     }
