@@ -1934,8 +1934,20 @@ static void IDP_DirectLinkArray(IDProperty *prop,
     case IDP_ID:
     case IDP_IDPARRAY:
     IDP_ANY_STRUCT_TYPE_CASE:
-      BLI_assert_unreachable();
-      break;
+      /* Never written as array type. */
+      BLO_read_data_invalidate(reader, "Corrupt .blend file, invalid IDProperty array type");
+      ATTR_FALLTHROUGH;
+    default:
+      /* Unknown array type, reset like unknown property types in #IDP_DirectLinkProperty. */
+      CLOG_WARN(&LOG,
+                "Found unknown IDProperty array type %d, reset to Integer one with null value",
+                prop->subtype);
+      prop->type = IDP_INT;
+      prop->subtype = 0;
+      IDP_int_set(prop, 0);
+      prop->ui_data = nullptr;
+      prop->data.pointer = nullptr;
+      return;
   }
 
   if (prop->data.pointer == nullptr) {

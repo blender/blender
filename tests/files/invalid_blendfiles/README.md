@@ -254,4 +254,7 @@ An image's preview pointer set to all ones, the hash map's empty key (crash).
 `invalid_list_last_pointer.blend`
 ---------------------------------
 
-An image's empty packed files list with an arbitrary last pointer (crash).
+`invalid_id_property_array_type.blend`
+--------------------------------------
+
+A scene custom property array with an unknown subtype, keeping its unresolved data pointer (crash).
