@@ -189,7 +189,7 @@ void *MEM_lockfree_dupallocN(const void *vmemh)
 
     if (MEMHEAD_HAS_NONTRIVIAL_DESTRUCTOR(memh)) {
       report_error_on_address(vmemh,
-                              "Attempt to use C-style MEM_dupalloc_void on a pointer created with "
+                              "Attempt to use MEM_dupalloc on a pointer created with "
                               "CPP-style MEM_new or new\n");
     }
 

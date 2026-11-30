@@ -91,14 +91,6 @@ extern short (*MEM_testN)(void *vmemh);
 #endif
 
 /**
- * Duplicates a block of memory, and returns a pointer to the
- * newly allocated block.
- * NULL-safe; will return NULL when receiving a NULL pointer.
- *
- * Use this version only for void pointers. */
-void *MEM_dupalloc_void(const void *vmemh) /* ATTR_MALLOC */ ATTR_WARN_UNUSED_RESULT;
-
-/**
  * Allocate a block of memory of size len, with tag name str. The
  * memory is cleared. The name must be static, because only a
  * pointer to it is stored!
@@ -621,7 +613,7 @@ template<typename T> inline T *MEM_dupalloc(const T *other)
 
   static_assert(!std::is_void_v<T>);
 
-  return static_cast<T *>(MEM_dupalloc_void(other));
+  return static_cast<T *>(mem_guarded::internal::mem_dupallocN(other));
 }
 
 template<typename T> inline void MEM_delete_void(T *ptr)

@@ -130,11 +130,6 @@ void *MEM_new_uninitialized_aligned(size_t len, size_t alignment, const char *st
   return mem_mallocN_aligned_ex(len, alignment, str, DestructorType::Trivial);
 }
 
-void *MEM_dupalloc_void(const void *vmemh)
-{
-  return mem_dupallocN(vmemh);
-}
-
 /**
  * Perform assert checks on allocator type change.
  *
