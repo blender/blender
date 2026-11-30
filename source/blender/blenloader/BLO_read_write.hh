@@ -693,6 +693,12 @@ bool BLO_read_data_is_undo(BlendDataReader *reader);
 void BLO_read_data_globmap_add(BlendDataReader *reader, void *oldaddr, void *newaddr);
 void BLO_read_glob_list(BlendDataReader *reader, ListBase *list);
 BlendFileReadReport *BLO_read_data_reports(BlendDataReader *reader);
+/**
+ * Fully aborts loading the blendfile (and any of its dependencies), discard (free as best as
+ * possible) already read data in the new Main, and keep the old `Main` active.
+ *
+ * Relies mainly on the `Main::is_read_invalid` flag currently.
+ */
 void BLO_read_data_invalidate(BlendDataReader *reader, const char *message);
 struct Library *BLO_read_data_current_library(BlendDataReader *reader);
 void BLO_read_data_set_need_preview_render_restart(BlendDataReader *reader);
