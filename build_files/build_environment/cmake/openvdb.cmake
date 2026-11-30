@@ -47,11 +47,7 @@ set(OPENVDB_EXTRA_ARGS
 set(OPENVDB_PATCH
   ${PATCH_CMD} -p 1 -d
     ${BUILD_DIR}/openvdb/src/external_openvdb <
-    ${PATCH_DIR}/openvdb.diff &&
-  # Temporary patch until we update to OpenVDB > 13.0.0
-  ${PATCH_CMD} -p 1 -d
-    ${BUILD_DIR}/openvdb/src/external_openvdb <
-    ${PATCH_DIR}/openvdb_thread.diff
+    ${PATCH_DIR}/openvdb.diff 
 )
 
 ExternalProject_Add(external_openvdb
@@ -60,7 +56,7 @@ ExternalProject_Add(external_openvdb
   URL_HASH ${OPENVDB_HASH_TYPE}=${OPENVDB_HASH}
   CMAKE_GENERATOR ${PLATFORM_ALT_GENERATOR}
   PREFIX ${BUILD_DIR}/openvdb
-  #PATCH_COMMAND ${OPENVDB_PATCH}
+  PATCH_COMMAND ${OPENVDB_PATCH}
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/openvdb
