@@ -264,8 +264,8 @@ static void node_register()
   ntype.default_width = bke::NodeWidth::_160;
   bke::node_type_storage(ntype,
                          "NodeGeometrySubdivisionSurface",
-                         node_free_standard_storage,
-                         node_copy_standard_storage);
+                         node_free_standard_storage<NodeGeometrySubdivisionSurface>,
+                         node_copy_standard_storage<NodeGeometrySubdivisionSurface>);
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)

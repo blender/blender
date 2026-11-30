@@ -473,8 +473,10 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeGeometryImageTexture", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGeometryImageTexture",
+                         node_free_standard_storage<NodeGeometryImageTexture>,
+                         node_copy_standard_storage<NodeGeometryImageTexture>);
   ntype.default_width = bke::NodeWidth::_240;
   ntype.geometry_node_execute = node_geo_exec;
 

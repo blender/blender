@@ -381,8 +381,10 @@ static void node_register()
   ntype.draw_buttons = node_draw_buttons;
   ntype.initfunc = node_init;
   ntype.initfunc_api = node_init_api;
-  bke::node_type_storage(
-      ntype, "NodeTrackPosData", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeTrackPosData",
+                         node_free_standard_storage<NodeTrackPosData>,
+                         node_copy_standard_storage<NodeTrackPosData>);
   ntype.get_compositor_operation = get_compositor_operation;
 
   bke::node_register_type(ntype);

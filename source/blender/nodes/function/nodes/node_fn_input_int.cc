@@ -71,8 +71,10 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
   ntype.gpu_fn = gpu_shader_int;
-  bke::node_type_storage(
-      ntype, "NodeInputInt", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeInputInt",
+                         node_free_standard_storage<NodeInputInt>,
+                         node_copy_standard_storage<NodeInputInt>);
   ntype.build_multi_function = node_build_multi_function;
   ntype.materialx_fn = node_shader_materialx;
 

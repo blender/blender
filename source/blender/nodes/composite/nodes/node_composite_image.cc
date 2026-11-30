@@ -386,8 +386,10 @@ static void node_register()
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "ImageUser", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "ImageUser",
+                         node_free_standard_storage<ImageUser>,
+                         node_copy_standard_storage<ImageUser>);
   ntype.get_compositor_operation = get_compositor_operation;
   ntype.labelfunc = node_image_label;
   ntype.flag |= NODE_PREVIEW;

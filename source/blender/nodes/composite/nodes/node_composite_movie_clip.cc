@@ -279,8 +279,10 @@ static void node_register()
   ntype.initfunc = node_init;
   ntype.initfunc_api = node_init_api;
   ntype.flag |= NODE_PREVIEW;
-  bke::node_type_storage(
-      ntype, "MovieClipUser", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "MovieClipUser",
+                         node_free_standard_storage<MovieClipUser>,
+                         node_copy_standard_storage<MovieClipUser>);
 
   bke::node_register_type(ntype);
 }

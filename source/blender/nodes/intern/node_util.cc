@@ -42,23 +42,9 @@ void node_free_curves(bNode *node)
   BKE_curvemapping_free(static_cast<CurveMapping *>(node->storage));
 }
 
-void node_free_standard_storage(bNode *node)
-{
-  if (node->storage) {
-    MEM_delete_void(node->storage);
-  }
-}
-
 void node_copy_curves(bNodeTree * /*dest_ntree*/, bNode *dest_node, const bNode *src_node)
 {
   dest_node->storage = BKE_curvemapping_copy(static_cast<CurveMapping *>(src_node->storage));
-}
-
-void node_copy_standard_storage(bNodeTree * /*dest_ntree*/,
-                                bNode *dest_node,
-                                const bNode *src_node)
-{
-  dest_node->storage = MEM_dupalloc_void(src_node->storage);
 }
 
 void *node_initexec_curves(bNodeExecContext * /*context*/, bNode *node, bNodeInstanceKey /*key*/)

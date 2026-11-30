@@ -162,8 +162,10 @@ static void node_register()
   ntype.enum_name_legacy = "MESH_PRIMITIVE_CONE";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeGeometryMeshCone", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGeometryMeshCone",
+                         node_free_standard_storage<NodeGeometryMeshCone>,
+                         node_copy_standard_storage<NodeGeometryMeshCone>);
   ntype.geometry_node_execute = node_geo_exec;
   ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;

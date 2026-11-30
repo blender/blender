@@ -1084,8 +1084,10 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.labelfunc = node_label;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeFunctionCompare", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeFunctionCompare",
+                         node_free_standard_storage<NodeFunctionCompare>,
+                         node_copy_standard_storage<NodeFunctionCompare>);
   ntype.gpu_fn = node_gpu_material;
   ntype.build_multi_function = node_build_multi_function;
   ntype.draw_buttons = node_layout;

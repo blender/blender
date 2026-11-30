@@ -209,8 +209,10 @@ static void node_register()
   ntype.draw_buttons = node_draw_buttons;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeConvertColorSpace", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeConvertColorSpace",
+                         node_free_standard_storage<NodeConvertColorSpace>,
+                         node_copy_standard_storage<NodeConvertColorSpace>);
   ntype.get_compositor_operation = get_compositor_operation;
   ntype.default_width = bke::NodeWidth::_160;
 

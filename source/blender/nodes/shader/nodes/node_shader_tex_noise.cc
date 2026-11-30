@@ -422,8 +422,10 @@ void register_node_type_sh_tex_noise()
   ntype.declare = file_ns::sh_node_tex_noise_declare;
   ntype.draw_buttons = file_ns::node_shader_buts_tex_noise;
   ntype.initfunc = file_ns::node_shader_init_tex_noise;
-  bke::node_type_storage(
-      ntype, "NodeTexNoise", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeTexNoise",
+                         node_free_standard_storage<NodeTexNoise>,
+                         node_copy_standard_storage<NodeTexNoise>);
   ntype.gpu_fn = file_ns::node_shader_gpu_tex_noise;
   ntype.build_multi_function = file_ns::sh_node_noise_build_multi_function;
   ntype.materialx_fn = file_ns::node_shader_materialx;

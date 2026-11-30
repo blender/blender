@@ -278,8 +278,10 @@ static void node_register()
   ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.get_compositor_operation = get_compositor_operation;
-  bke::node_type_storage(
-      ntype, "NodeGetBundleItem", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGetBundleItem",
+                         node_free_standard_storage<NodeGetBundleItem>,
+                         node_copy_standard_storage<NodeGetBundleItem>);
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

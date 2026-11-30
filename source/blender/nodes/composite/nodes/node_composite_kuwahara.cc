@@ -865,8 +865,10 @@ static void node_register()
   ntype.nclass = NODE_CLASS_OP_FILTER;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeKuwaharaData", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeKuwaharaData",
+                         node_free_standard_storage<NodeKuwaharaData>,
+                         node_copy_standard_storage<NodeKuwaharaData>);
   ntype.get_compositor_operation = get_compositor_operation;
   ntype.default_width = bke::NodeWidth::_160;
 

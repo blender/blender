@@ -255,8 +255,10 @@ static void node_register()
   ntype.enum_name_legacy = "UV_UNWRAP";
   ntype.nclass = NODE_CLASS_CONVERTER;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeGeometryUVUnwrap", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGeometryUVUnwrap",
+                         node_free_standard_storage<NodeGeometryUVUnwrap>,
+                         node_copy_standard_storage<NodeGeometryUVUnwrap>);
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);
