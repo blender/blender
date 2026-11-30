@@ -1241,9 +1241,8 @@ static bNodeSocket *version_make_socket_stub(const char *idname,
   socket->flag |= SOCK_COLLAPSED;
 
   /* NOTE: technically socket values can store ref-counted ID pointers, but at this stage the
-   * refcount can be ignored. It gets recomputed after lib-linking for all ID pointers. Socket
-   * values don't have allocated data, so a simple duplication works here. */
-  socket->default_value = default_value ? MEM_dupalloc_void(default_value) : nullptr;
+   * refcount can be ignored. It gets recomputed after lib-linking for all ID pointers. */
+  socket->default_value = bke::socket_value_copy(type, default_value, false);
   socket->prop = prop ? IDP_CopyProperty(prop) : nullptr;
 
   return socket;

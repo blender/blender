@@ -1511,7 +1511,8 @@ void blo_do_versions_400(FileData *fd, Library * /*lib*/, Main *bmain)
     FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
       for (bNodeSocket &legacy_socket : ntree->inputs_legacy.items_mutable()) {
         MEM_SAFE_DELETE(legacy_socket.default_attribute_name);
-        MEM_SAFE_DELETE_VOID(legacy_socket.default_value);
+        bke::socket_value_free(
+            eNodeSocketDatatype(legacy_socket.type), legacy_socket.default_value, false);
         if (legacy_socket.prop) {
           IDP_FreeProperty(legacy_socket.prop);
         }
@@ -1520,7 +1521,8 @@ void blo_do_versions_400(FileData *fd, Library * /*lib*/, Main *bmain)
       }
       for (bNodeSocket &legacy_socket : ntree->outputs_legacy.items_mutable()) {
         MEM_SAFE_DELETE(legacy_socket.default_attribute_name);
-        MEM_SAFE_DELETE_VOID(legacy_socket.default_value);
+        bke::socket_value_free(
+            eNodeSocketDatatype(legacy_socket.type), legacy_socket.default_value, false);
         if (legacy_socket.prop) {
           IDP_FreeProperty(legacy_socket.prop);
         }

@@ -421,10 +421,10 @@ static void version_node_socket_duplicate(bNodeTree *ntree,
       bNodeSocket *source_socket = bke::node_find_socket(node, SOCK_IN, UString(old_name));
       bNodeSocket *dest_socket = bke::node_find_socket(node, SOCK_IN, UString(new_name));
       BLI_assert(source_socket && dest_socket);
-      if (dest_socket->default_value) {
-        MEM_delete_void(dest_socket->default_value);
-      }
-      dest_socket->default_value = MEM_dupalloc_void(source_socket->default_value);
+      bke::socket_value_free(
+          eNodeSocketDatatype(dest_socket->type), dest_socket->default_value, false);
+      dest_socket->default_value = bke::socket_value_copy(
+          eNodeSocketDatatype(source_socket->type), source_socket->default_value, false);
     }
   }
 }
