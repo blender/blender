@@ -69,9 +69,7 @@ static void undoptcache_from_editcache(PTCacheUndo *undo, PTCacheEdit *edit)
     pm = undo->mem_cache.first();
 
     for (; pm; pm = pm->next) {
-      for (int i = 0; i < BPHYS_TOT_DATA; i++) {
-        pm->data[i] = MEM_dupalloc_void(pm->data[i]);
-      }
+      BKE_ptcache_mem_data_duplicate(pm);
     }
   }
 
@@ -141,7 +139,6 @@ static void undoptcache_to_editcache(PTCacheUndo *undo, PTCacheEdit *edit)
   }
   else {
     PTCacheMem *pm;
-    int i;
 
     BKE_ptcache_free_mem(&edit->pid.cache->mem_cache);
 
@@ -150,9 +147,7 @@ static void undoptcache_to_editcache(PTCacheUndo *undo, PTCacheEdit *edit)
     pm = edit->pid.cache->mem_cache.first();
 
     for (; pm; pm = pm->next) {
-      for (i = 0; i < BPHYS_TOT_DATA; i++) {
-        pm->data[i] = MEM_dupalloc_void(pm->data[i]);
-      }
+      BKE_ptcache_mem_data_duplicate(pm);
       void *cur[BPHYS_TOT_DATA];
       BKE_ptcache_mem_pointers_init(pm, cur);
 

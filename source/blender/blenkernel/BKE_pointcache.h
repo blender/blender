@@ -355,6 +355,11 @@ int BKE_ptcache_mem_pointers_seek(int point_index,
                                   void *cur[BPHYS_TOT_DATA]);
 
 /**
+ * Replace the data arrays of a shallow copy of a #PTCacheMem with copies of the arrays.
+ */
+void BKE_ptcache_mem_data_duplicate(PTCacheMem *pm);
+
+/**
  * Main cache reading call which reads cache from disk or memory.
  * Possible to get old or interpolated result.
  */

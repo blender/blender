@@ -1779,6 +1779,37 @@ int BKE_ptcache_mem_pointers_seek(int point_index, PTCacheMem *pm, void *cur[BPH
 
   return 1;
 }
+
+/** The types match the reading code in #direct_link_pointcache_mem. */
+template<typename Fn> static void to_static_ptcache_data_type(const int data_type, const Fn &fn)
+{
+  if (data_type == BPHYS_DATA_BOIDS) {
+    fn.template operator()<BoidData>();
+  }
+  else if (data_type == BPHYS_DATA_INDEX) {
+    fn.template operator()<uint32_t>();
+  }
+  else {
+    /* All other types of caches use (vectors of) floats. */
+    fn.template operator()<float>();
+  }
+}
+
+void BKE_ptcache_mem_data_duplicate(PTCacheMem *pm)
+{
+  for (int i = 0; i < BPHYS_TOT_DATA; i++) {
+    if (!pm->data[i]) {
+      continue;
+    }
+    to_static_ptcache_data_type(i, [&]<typename T>() {
+      const int64_t size = int64_t(pm->totpoint) * ptcache_data_size[i] / int64_t(sizeof(T));
+      T *data = MEM_new_array<T>(size_t(size), "PTCache Data");
+      std::copy_n(static_cast<const T *>(pm->data[i]), size, data);
+      pm->data[i] = data;
+    });
+  }
+}
+
 static bool ptcache_data_alloc(PTCacheMem *pm, const bool zero_init)
 {
   const uint data_types = pm->data_types;
@@ -1799,13 +1830,9 @@ static bool ptcache_data_alloc(PTCacheMem *pm, const bool zero_init)
 }
 static void ptcache_data_free(PTCacheMem *pm)
 {
-  void **data = pm->data;
-  int i;
-
-  for (i = 0; i < BPHYS_TOT_DATA; i++) {
-    if (data[i]) {
-      MEM_delete_void(data[i]);
-    }
+  for (int i = 0; i < BPHYS_TOT_DATA; i++) {
+    to_static_ptcache_data_type(i,
+                                [&]<typename T>() { MEM_delete(static_cast<T *>(pm->data[i])); });
   }
 }
 
@@ -1815,8 +1842,15 @@ static void ptcache_extra_free(PTCacheMem *pm)
 
   if (extra) {
     for (; extra; extra = extra->next) {
-      if (extra->data) {
-        MEM_delete_void(extra->data);
+      /* Types match the reading code in #direct_link_pointcache_mem. */
+      if (extra->type == BPHYS_EXTRA_FLUID_SPRINGS) {
+        MEM_delete(static_cast<ParticleSpring *>(extra->data));
+      }
+      else if (extra->type == BPHYS_EXTRA_CLOTH_ACCELERATION) {
+        MEM_delete(static_cast<vec3f *>(extra->data));
+      }
+      else {
+        BLI_assert(extra->data == nullptr);
       }
     }
 
@@ -3061,14 +3095,7 @@ static PointCache *ptcache_copy(PointCache *cache, const bool copy_data)
   else {
     for (PTCacheMem &pm : cache->mem_cache) {
       PTCacheMem *pmn = MEM_dupalloc(&pm);
-      int i;
-
-      for (i = 0; i < BPHYS_TOT_DATA; i++) {
-        if (pmn->data[i]) {
-          pmn->data[i] = MEM_dupalloc_void(pm.data[i]);
-        }
-      }
-
+      BKE_ptcache_mem_data_duplicate(pmn);
       BLI_addtail(&ncache->mem_cache, pmn);
     }
 
