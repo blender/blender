@@ -1069,7 +1069,7 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
   if (idptr.has_data()) {
     ID *idfrom = ptr.owner_id;
     ID *id = static_cast<ID *>(idptr.data);
-    const bool prop_flag = RNA_property_flag(pprop.prop);
+    const int prop_flag = RNA_property_flag(pprop.prop);
     const int real_users = ID_REAL_USERS(id);
     const bool is_object_mode = (idfrom && GS(idfrom->name) == ID_OB &&
                                  ((id_cast<Object *>(idfrom))->mode & OB_MODE_EDIT));
