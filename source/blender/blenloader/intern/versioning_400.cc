@@ -48,6 +48,7 @@
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_node_tree_interface.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_texture.h"
@@ -907,9 +908,13 @@ static void version_copy_socket(bNodeTreeInterfaceSocket &dst,
   if (src.properties) {
     dst.properties = IDP_CopyProperty_ex(src.properties, 0);
   }
+  dst.socket_data = nullptr;
   if (src.socket_data != nullptr) {
-    dst.socket_data = MEM_dupalloc_void(src.socket_data);
-    /* No user count increment needed, gets reset after versioning. */
+    bke::node_interface::socket_types::socket_data_to_static_type(
+        src.socket_type, [&]<typename T>() {
+          /* No user count increment needed, gets reset after versioning. */
+          dst.socket_data = MEM_new<T>(__func__, *static_cast<const T *>(src.socket_data));
+        });
   }
 }
 
