@@ -926,11 +926,7 @@ GHOST_ContextVK::GHOST_ContextVK(const GHOST_ContextParams &context_params,
       render_frame_(0),
       use_hdr_swapchain_(false)
 {
-<<<<<<< HEAD
-  frame_data_.reserve(5);
-=======
   frame_data_.reserve(7);
->>>>>>> 62e45a516c6 (Vulkan: Fix swapchain compatibility)
 }
 
 GHOST_ContextVK::~GHOST_ContextVK()
