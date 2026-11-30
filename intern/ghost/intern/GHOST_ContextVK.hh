@@ -37,6 +37,7 @@ struct SDL_Window; /* Avoid pulling in the full SDL3 headers. */
 #  endif
 #endif
 
+#include <deque>
 #include <map>
 #include <optional>
 #include <vector>
@@ -277,7 +278,8 @@ class GHOST_ContextVK : public GHOST_Context {
   VkSurfaceKHR surface_;
   VkSwapchainKHR swapchain_;
   std::vector<GHOST_SwapchainImage> swapchain_images_;
-  std::vector<GHOST_Frame> frame_data_;
+  /** Deque so growing it keeps references to existing frames valid. */
+  std::deque<GHOST_Frame> frame_data_;
   uint64_t render_frame_;
   uint64_t image_count_;
 
