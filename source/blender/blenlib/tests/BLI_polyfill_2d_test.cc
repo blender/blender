@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include <algorithm>
+
 #include "testing/testing.h"
 
 /* Use to write out OBJ files, handy for checking output */
@@ -13,7 +15,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_map.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_ordered_edge.hh"
@@ -274,7 +275,7 @@ static void test_polyfill_template_main(const char *id,
     uint poly_cycle;
 
     if (poly_reverse) {
-      BLI_array_reverse(poly_copy, poly_num);
+      std::reverse(poly_copy, poly_copy + poly_num);
     }
 
     for (poly_cycle = 0; poly_cycle < poly_num; poly_cycle++) {
