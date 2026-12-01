@@ -1388,8 +1388,11 @@ int Strip::effect_num_inputs_get() const
 
 bool StripModifierData::is_type_sound() const
 {
-  return ELEM(
-      this->type, eSeqModifierType_SoundEqualizer, eSeqModifierType_Echo, eSeqModifierType_Pitch);
+  return ELEM(this->type,
+              eSeqModifierType_SoundEqualizer,
+              eSeqModifierType_Echo,
+              eSeqModifierType_Pitch,
+              eSeqModifierType_Compressor);
 }
 
 }  // namespace blender

@@ -83,6 +83,9 @@ AUD_Sound echomodifier_recreator(Strip * /*strip*/,
                                  StripModifierData *smd,
                                  AUD_Sound sound,
                                  bool &needs_update);
-
+AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
+                                       StripModifierData *smd,
+                                       AUD_Sound sound,
+                                       bool &needs_update);
 }  // namespace seq
 }  // namespace blender
