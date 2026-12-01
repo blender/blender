@@ -2342,7 +2342,6 @@ static void pe_select_cache_init_with_generic_userdata(bContext *C, wmGenericUse
   PEData *data = MEM_new_zeroed<PEData>(__func__);
   wm_userdata->data = data;
   wm_userdata->free_fn = pe_select_cache_free_generic_userdata;
-  wm_userdata->use_free = true;
   PE_set_view3d_data(C, data);
 }
 

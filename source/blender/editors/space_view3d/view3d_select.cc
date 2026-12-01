@@ -236,7 +236,6 @@ static void editselect_buf_cache_init_with_generic_userdata(wmGenericUserData *w
   EditSelectBuf_Cache *esel = MEM_new_zeroed<EditSelectBuf_Cache>(__func__);
   wm_userdata->data = esel;
   wm_userdata->free_fn = editselect_buf_cache_free_voidp;
-  wm_userdata->use_free = true;
   editselect_buf_cache_init(vc, select_mode);
 }
 
@@ -1411,7 +1410,7 @@ static bool view3d_lasso_select(bContext *C,
   Object *ob = CTX_data_active_object(C);
   bool changed_multi = false;
 
-  wmGenericUserData wm_userdata_buf = {nullptr, nullptr, false};
+  wmGenericUserData wm_userdata_buf;
   wmGenericUserData *wm_userdata = &wm_userdata_buf;
 
   if (vc->obedit == nullptr) { /* Object Mode */
@@ -4585,7 +4584,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
   rcti rect;
   bool changed_multi = false;
 
-  wmGenericUserData wm_userdata_buf = {nullptr, nullptr, false};
+  wmGenericUserData wm_userdata_buf;
   wmGenericUserData *wm_userdata = &wm_userdata_buf;
 
   view3d_operator_needs_gpu(C);
@@ -5615,7 +5614,7 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
 
   /* Allow each selection type to allocate their own data that's used between executions. */
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata); /* nullptr when non-modal. */
-  wmGenericUserData wm_userdata_buf = {nullptr, nullptr, false};
+  wmGenericUserData wm_userdata_buf;
   wmGenericUserData *wm_userdata = gesture ? &gesture->user_data : &wm_userdata_buf;
 
   const eSelectOp sel_op = ED_select_op_modal(RNA_enum_get<eSelectOp>(op->ptr, "mode"),

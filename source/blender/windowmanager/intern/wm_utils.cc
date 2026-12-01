@@ -46,13 +46,8 @@ wmGenericCallback *WM_generic_callback_steal(wmGenericCallback *callback)
 
 void WM_generic_user_data_free(wmGenericUserData *wm_userdata)
 {
-  if (wm_userdata->data && wm_userdata->use_free) {
-    if (wm_userdata->free_fn) {
-      wm_userdata->free_fn(wm_userdata->data);
-    }
-    else {
-      MEM_delete_void(wm_userdata->data);
-    }
+  if (wm_userdata->data && wm_userdata->free_fn) {
+    wm_userdata->free_fn(wm_userdata->data);
   }
 }
 

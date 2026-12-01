@@ -5256,7 +5256,6 @@ static wmOperatorStatus uv_circle_select_exec(bContext *C, wmOperator *op)
     state = MEM_new<UVCircleSelectState>(__func__, scene, std::move(objects), use_select_linked);
     gesture->user_data.data = state;
     gesture->user_data.free_fn = uv_circle_select_state_free;
-    gesture->user_data.use_free = true;
   }
 
   const Span<Object *> objects = state->objects.as_span();

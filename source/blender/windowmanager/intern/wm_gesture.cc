@@ -48,7 +48,6 @@ wmGesture *WM_gesture_new(wmWindow *window, const ARegion *region, const wmEvent
   gesture->event_modifier = event->modifier;
   gesture->event_keymodifier = event->keymodifier;
   gesture->winrct = region->winrct;
-  gesture->user_data.use_free = true; /* Free if user-data is set. */
   gesture->modal_state = GESTURE_MODAL_NOP;
   gesture->move = false;
 

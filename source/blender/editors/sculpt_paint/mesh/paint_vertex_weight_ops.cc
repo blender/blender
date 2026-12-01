@@ -781,7 +781,6 @@ static wmOperatorStatus paint_weight_gradient_exec(bContext *C, wmOperator *op)
       gesture->user_data.data = MEM_new_uninitialized(
           sizeof(WPGradient_vertStoreBase) + (sizeof(WPGradient_vertStore) * mesh->verts_num),
           __func__);
-      gesture->user_data.use_free = false;
       data.is_init = true;
 
       wpaint_prev_create(&(static_cast<WPGradient_vertStoreBase *>(gesture->user_data.data))->wpp,
