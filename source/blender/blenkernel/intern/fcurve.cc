@@ -549,7 +549,8 @@ int BKE_fcurve_bezt_binarysearch_index(const BezTriple array[],
  *
  * \param selected_keys_only: Only accept indices of bezt that are selected.
  * Is a subset of frame_range.
- * \param frame_range: Only consider keyframes in that frame interval. Can be nullptr.
+ * \param frame_range: Only consider keyframes in that frame interval. Can be nullptr. Treated as
+ * inclusive on both ends.
  */
 static bool get_bounding_bezt_indices(const FCurve *fcu,
                                       const bool selected_keys_only,
@@ -568,11 +569,12 @@ static bool get_bounding_bezt_indices(const FCurve *fcu,
   bool found = false;
   if (frame_range != nullptr) {
     /* If a range is passed in find the first and last keyframe within that range. */
-    bool replace = false;
+    bool is_on_first_frame = false;
     *r_first = BKE_fcurve_bezt_binarysearch_index(
-        fcu->bezt, frame_range[0], fcu->totvert, &replace);
+        fcu->bezt, frame_range[0], fcu->totvert, &is_on_first_frame);
+    bool is_on_last_frame = false;
     *r_last = BKE_fcurve_bezt_binarysearch_index(
-        fcu->bezt, frame_range[1], fcu->totvert, &replace);
+        fcu->bezt, frame_range[1], fcu->totvert, &is_on_last_frame);
 
     /* If first and last index are the same, no keyframes were found in the range. */
     if (*r_first == *r_last) {
@@ -582,7 +584,7 @@ static bool get_bounding_bezt_indices(const FCurve *fcu,
     /* The binary search returns an index where a keyframe would be inserted,
      * so it needs to be clamped to ensure it is in range of the array. */
     *r_first = clamp_i(*r_first, 0, fcu->totvert - 1);
-    *r_last = clamp_i(*r_last - 1, 0, fcu->totvert - 1);
+    *r_last = clamp_i(is_on_last_frame ? *r_last : *r_last - 1, 0, fcu->totvert - 1);
   }
 
   /* Only include selected items? */
