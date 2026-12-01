@@ -428,8 +428,13 @@ enum eBLOLibLinkFlags {
    * \warning Use with caution! Should always only be used in 'append' mode typically (currently
    * asserts on this condition).
    *
+   * \note Currently, when set, append code will ensure that no linked data remain using local
+   * data, once all appending process has been done. So indirectly linked references to local data
+   * will be reset to NULL. When using `BLO_LIBLINK_APPEND_RECURSIVE`, all linked data is made
+   * local during append, so no reference to local data is lost.
+   *
    * \note Currently used to allow pasted data to also (directly) use data from the local
-   * blendfile.
+   * blendfile. Also exposed to the python API (`bpy.data.libraries.load()`).
    */
   BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES = 1 << 28,
 };
