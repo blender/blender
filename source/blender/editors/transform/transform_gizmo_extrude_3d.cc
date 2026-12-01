@@ -6,10 +6,10 @@
  * \ingroup edmesh
  */
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
@@ -434,8 +434,7 @@ static void gizmo_mesh_extrude_invoke_prepare(const bContext * /*C*/,
   }
   else {
     /* Workaround for extrude action modifying normals. */
-    const int i = BLI_array_findindex(ggd->invoke_xyz_no, ARRAY_SIZE(ggd->invoke_xyz_no), &gz);
-    BLI_assert(i != -1);
+    const int i = Span(ggd->invoke_xyz_no, ARRAY_SIZE(ggd->invoke_xyz_no)).first_index(gz);
     bool use_normal_matrix = false;
     if (i == 3) {
       use_normal_matrix = true;
