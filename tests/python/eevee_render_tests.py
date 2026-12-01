@@ -88,6 +88,8 @@ BLOCKLIST = [
     "image_mipmap_working_space.blend",
     "image_mipmap_world.blend",
     "image_mipmap_world_sun.blend",
+    # Redundant test. Renders differently on different backends due to significant noise..
+    "mesh_light_textured_transparent.blend",
 
     ### Cycles only tests go here ###
     "gsplat.*.blend",
