@@ -30,6 +30,10 @@ class GList {
      */
     const void *data = nullptr;
     ImplicitSharingPtr<> sharing_info;
+
+    ArrayData() {} /* NOLINT: modernize-use-equals-default, needed for Clang. */
+    ArrayData(const void *data, ImplicitSharingPtr<> sharing_info);
+
     static ArrayData ForValue(const GPointer &value, int64_t size);
     static ArrayData ForDefaultValue(const CPPType &type, int64_t size);
     static ArrayData ForConstructed(const CPPType &type, int64_t size);
@@ -208,6 +212,11 @@ template<typename T> class ListPtr {
   List<T> &get_for_write();
   bool is_mutable() const;
 };
+
+inline GList::ArrayData::ArrayData(const void *data, ImplicitSharingPtr<> sharing_info)
+    : data(data), sharing_info(std::move(sharing_info))
+{
+}
 
 template<typename ContainerT> inline GListPtr GList::from_container(ContainerT &&container)
 {
