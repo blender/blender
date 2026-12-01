@@ -62,6 +62,8 @@ all_test_cases = [
     ('test_ungroup_multiple', {'NODE_GROUP'}),
     ('test_ungroup_proxy_nodes', {'NODE_GROUP'}),
     ('test_viewer_node', {}),
+    ('test_ungroup_inactive_output_node', {'NODE_GROUP'}),
+    ('test_ungroup_internal_link_proxy', {'NODE_GROUP'}),
 ]
 
 
