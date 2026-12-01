@@ -45,6 +45,7 @@
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_paint.hh"
 #include "BKE_report.hh"
 
 #include "SEQ_effects.hh"
@@ -692,6 +693,9 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     for (Brush &brush : bmain->brushes) {
       if (brush.ob_mode != OB_MODE_SCULPT) {
         continue;
+      }
+      if (brush.automasking_cavity_curve == nullptr) {
+        brush.automasking_cavity_curve = BKE_sculpt_default_cavity_curve();
       }
 
       brush.mesh_automasking_settings = MEM_new<MeshAutomaskingSettings>(__func__);

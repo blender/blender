@@ -3645,6 +3645,15 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 40)) {
     for (Brush &brush : bmain->brushes) {
+      if (brush.curve_rand_hue == nullptr) {
+        brush.curve_rand_hue = BKE_paint_default_curve();
+      }
+      if (brush.curve_rand_saturation == nullptr) {
+        brush.curve_rand_saturation = BKE_paint_default_curve();
+      }
+      if (brush.curve_rand_value == nullptr) {
+        brush.curve_rand_value = BKE_paint_default_curve();
+      }
       if (brush.gpencil_settings) {
         do_version_convert_gp_jitter_values(&brush);
       }
