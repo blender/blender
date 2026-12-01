@@ -1189,6 +1189,19 @@ bool IDP_EqualsProperties_ex(const IDProperty *prop1,
     }
     case IDP_ARRAY:
       if (prop1->len == prop2->len && prop1->subtype == prop2->subtype) {
+        if (prop1->subtype == IDP_GROUP) {
+          /* Arrays of group pointers, compare the items. */
+          const IDProperty *const *array1 = static_cast<const IDProperty *const *>(
+              IDP_array_voidp_get(prop1));
+          const IDProperty *const *array2 = static_cast<const IDProperty *const *>(
+              IDP_array_voidp_get(prop2));
+          for (int i = 0; i < prop1->len; i++) {
+            if (!IDP_EqualsProperties_ex(array1[i], array2[i], is_strict)) {
+              return false;
+            }
+          }
+          return true;
+        }
         return (memcmp(IDP_array_voidp_get(prop1),
                        IDP_array_voidp_get(prop2),
                        idp_size_table[int(prop1->subtype)] * size_t(prop1->len)) == 0);
@@ -2456,6 +2469,10 @@ void hash(const IDProperty &base_prop, XXH3_state_t *hash_state)
       case IDP_ARRAY: {
         if (prop->data.pointer) {
           XXH3_64bits_update(hash_state, &prop->subtype, sizeof(prop->subtype));
+          if (prop->subtype == IDP_GROUP) {
+            /* Group items are handled by the recursion in #IDP_foreach_property. */
+            break;
+          }
           const size_t elem_size = idp_size_table[int(prop->subtype)];
           XXH3_64bits_update(hash_state, prop->data.pointer, elem_size * size_t(prop->len));
         }
