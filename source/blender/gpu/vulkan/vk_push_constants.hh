@@ -33,103 +33,125 @@ class VKContext;
 class VKDevice;
 
 /**
- * Container to store push constants in a buffer.
+ * Container holding the per-shader push constant data.
  *
- * Can handle buffers with different memory layouts (std140/std430)
- * Which memory layout is used is based on the storage type.
+ * Members that fit the device limits are stored as regular vulkan push constants (std430),
+ * the remaining members are stored in a uniform buffer (std140). Which storage a member
+ * uses is decided once, by #VKPushConstants::Layout::init.
  *
- * VKPushConstantsLayout only describes the buffer, an instance of this
+ * VKPushConstants::Layout only describes the storage, an instance of this
  * class can handle setting/modifying/duplicating push constants.
  *
  * It should also keep track of the submissions in order to reuse the allocated
  * data.
  */
 class VKPushConstants {
-  friend class VKContext;
-
  public:
-  /** Different methods to store push constants. */
+  /** Where a single push constant is stored. */
   enum class StorageType {
-    /** Push constants aren't in use. */
-    NONE,
-
-    /** Store push constants as regular vulkan push constants. */
+    /** Store push constant as regular vulkan push constants (std430). */
     PUSH_CONSTANTS,
 
     /**
-     * Fallback when push constants doesn't meet the device requirements.
+     * Store push constant in a uniform buffer (std140), as it doesn't fit the device
+     * push constant budget.
      */
     BUFFER,
   };
 
   /**
-   * Describe the layout of the push constants and the storage type that should be used.
+   * Describes where each push constant of a shader is stored: regular vulkan push
+   * constants (std430) and/or a uniform buffer (std140). A shader can use both at the
+   * same time; each member is placed by #Layout::init.
    */
   struct Layout {
-    static constexpr StorageType STORAGE_TYPE_DEFAULT = StorageType::PUSH_CONSTANTS;
-    static constexpr StorageType STORAGE_TYPE_FALLBACK = StorageType::BUFFER;
-
     struct PushConstant {
-      /* Used as lookup based on ShaderInput. */
+      /** Index used as lookup based on ShaderInput (Layout::PUSH_CONSTANT_LOCATION_START + i). */
       int32_t location;
-
-      /** Offset in the push constant data (in bytes). */
+      /** Offset in the push constant data of its storage section (bytes). */
       uint32_t offset;
+      shader::ResourceString name;
       shader::Type type;
       int array_size;
       uint inner_row_padding;
+      StorageType storage_type;
     };
 
    private:
     Vector<PushConstant> push_constants;
-    uint32_t size_in_bytes_ = 0;
-    StorageType storage_type_ = StorageType::NONE;
+    /** Size of the std430 section (uploaded through vkCmdPushConstants). */
+    uint32_t size_in_bytes_push_constants_ = 0;
+    /** Size of the std140 section (stored in a uniform buffer). */
+    uint32_t size_in_bytes_buffer_ = 0;
     /**
      * Binding index in the descriptor set when the push constants use an uniform buffer.
      */
     VKDescriptorSet::Location descriptor_set_location_;
 
+    /** First uniform location used for push constants. */
+    static constexpr int32_t PUSH_CONSTANT_LOCATION_START = 1024;
+
    public:
     /**
-     * Return the desired storage type that can fit the push constants of the given shader create
-     * info, matching the limits of the given device.
-     *
-     * Returns:
-     * - StorageType::NONE: No push constants are needed.
-     * - StorageType::PUSH_CONSTANTS: Regular vulkan push constants can be used.
-     * - StorageType::BUFFER: The push constants don't fit in the limits of the given
-     *   device. A buffer should be used as a fallback method.
+     * Decide where each push constant of the given shader create info is stored. Members
+     * that fit (in std430) within the device's push constant budget stay regular push
+     * constants, the remaining members are stored in a uniform buffer (std140).
      */
-    static StorageType determine_storage_type(const shader::ShaderCreateInfo &info,
-                                              const VKDevice &device);
+    void init(const shader::ShaderCreateInfo &info, uint32_t max_push_constants_size);
 
     /**
-     * Initialize the push constants of the given shader create info with the
-     * binding location.
-     *
-     * interface: Uniform locations of the interface are used as lookup key.
-     * storage_type: The type of storage for push constants to use.
-     * location: When storage_type=StorageType::BUFFER this contains
-     *    the location in the descriptor set where the buffer can be
-     *    bound.
+     * The authoritative per-member decisions, in ShaderCreateInfo::push_constants_ order.
      */
-    void init(const shader::ShaderCreateInfo &info,
-              const VKShaderInterface &interface,
-              StorageType storage_type,
-              VKDescriptorSet::Location location);
-
-    /**
-     * Return the storage type that is used.
-     */
-    StorageType storage_type_get() const
+    const Span<PushConstant> push_constants_get() const
     {
-      return storage_type_;
+      return push_constants;
+    }
+
+    /**
+     * Whether any member is stored as regular vulkan push constants.
+     */
+    bool has_regular_push_constants() const
+    {
+      return size_in_bytes_push_constants_ > 0;
+    }
+
+    /**
+     * Whether any member is stored in the uniform buffer.
+     */
+    bool has_buffer() const
+    {
+      return size_in_bytes_buffer_ > 0;
+    }
+
+    /**
+     * Get the size needed to store the regular push constants section.
+     */
+    uint32_t size_in_bytes_push_constants() const
+    {
+      return size_in_bytes_push_constants_;
+    }
+
+    /**
+     * Get the size needed to store the uniform buffer section.
+     */
+    uint32_t size_in_bytes_buffer() const
+    {
+      return size_in_bytes_buffer_;
+    }
+
+    /**
+     * Set the binding location in the descriptor set for the uniform buffer holding the
+     * buffer-stored members.
+     */
+    void descriptor_set_location_set(uint32_t binding)
+    {
+      descriptor_set_location_ = VKDescriptorSet::Location(binding);
     }
 
     /**
      * Get the binding location for the buffer.
      *
-     * Only valid when storage_type=StorageType::BUFFER.
+     * Only valid when has_buffer().
      */
     VKDescriptorSet::Location descriptor_set_location_get() const
     {
@@ -137,25 +159,23 @@ class VKPushConstants {
     }
 
     /**
-     * Get the size needed to store the push constants.
+     * GLSL declaration of both storage sections. Empty string when nothing is stored.
      */
-    uint32_t size_in_bytes() const
-    {
-      return size_in_bytes_;
-    }
+    std::string glsl_declare() const;
 
     /**
      * Find the push constant layout for the given location.
      * Location = ShaderInput.location.
      */
     const PushConstant *find(int32_t location) const;
-
-    void debug_print() const;
   };
 
  private:
   const Layout *layout_ = nullptr;
-  void *data_ = nullptr;
+  /** Data of the std430 section (regular push constants), null when unused. */
+  void *data_push_constants_ = nullptr;
+  /** Data of the std140 section (uniform buffer), null when unused. */
+  void *data_buffer_ = nullptr;
 
  public:
   VKPushConstants();
@@ -165,26 +185,29 @@ class VKPushConstants {
 
   VKPushConstants &operator=(VKPushConstants &&other);
 
-  size_t offset() const
-  {
-    return 0;
-  }
-
   const Layout &layout_get() const
   {
     return *layout_;
   }
 
   /**
-   * Get the reference to the active data.
+   * Get the reference to the active data of the regular push constants section.
    *
    * Data can get inactive when push constants are modified, after being added to the command
    * queue. We still keep track of the old data for reuse and make sure we don't overwrite data
    * that is still not on the GPU.
    */
-  const void *data() const
+  const void *data_push_constants() const
   {
-    return data_;
+    return data_push_constants_;
+  }
+
+  /**
+   * Get the reference to the active data of the uniform buffer section.
+   */
+  const void *data_buffer() const
+  {
+    return data_buffer_;
   }
 
   /**
@@ -209,19 +232,23 @@ class VKPushConstants {
       return;
     }
 
-    uint8_t *bytes = static_cast<uint8_t *>(data_);
+    const bool in_push_constants = push_constant_layout->storage_type ==
+                                   StorageType::PUSH_CONSTANTS;
+    void *section_data = in_push_constants ? data_push_constants_ : data_buffer_;
+    const uint32_t section_size = in_push_constants ? layout_->size_in_bytes_push_constants() :
+                                                      layout_->size_in_bytes_buffer();
+    uint8_t *bytes = static_cast<uint8_t *>(section_data);
     T *dst = static_cast<T *>(static_cast<void *>(&bytes[push_constant_layout->offset]));
     const int inner_row_padding = push_constant_layout->inner_row_padding;
     const bool is_tightly_std140_packed = (comp_len % 4) == 0;
     /* Vec3[] are not tightly packed in std430. */
     const bool is_tightly_std430_packed = comp_len != 3 || array_size == 0;
     if (inner_row_padding == 0 &&
-        ((layout_->storage_type_get() == StorageType::PUSH_CONSTANTS &&
-          is_tightly_std430_packed) ||
-         array_size == 0 || push_constant_layout->array_size == 0 || is_tightly_std140_packed))
+        ((in_push_constants && is_tightly_std430_packed) || array_size == 0 ||
+         push_constant_layout->array_size == 0 || is_tightly_std140_packed))
     {
       const size_t copy_size_in_bytes = comp_len * max_ii(array_size, 1) * sizeof(T);
-      BLI_assert_msg(push_constant_layout->offset + copy_size_in_bytes <= layout_->size_in_bytes(),
+      BLI_assert_msg(push_constant_layout->offset + copy_size_in_bytes <= section_size,
                      "Tried to write outside the push constant allocated memory.");
       memcpy(dst, input_data, copy_size_in_bytes);
       return;
@@ -253,7 +280,7 @@ class VKPushConstants {
   }
 
   /**
-   * When storage type = StorageType::BUFFER use this method to update the buffer.
+   * Copy the uniform buffer section (std140) into the context's push constants pool.
    *
    * It must be called just before adding a draw/compute command to the command queue.
    */

@@ -15,6 +15,7 @@
 #include "vk_shader_interface.hh"
 #include "vk_shader_log.hh"
 #include "vk_state_manager.hh"
+#include "vk_to_string.hh"
 #include "vk_vertex_attribute_object.hh"
 
 #include "BLI_vector.hh"
@@ -47,44 +48,6 @@ static const char *to_string(const Interpolation &interp)
       return "flat";
     case Interpolation::NO_PERSPECTIVE:
       return "noperspective";
-    default:
-      return "unknown";
-  }
-}
-
-static const char *to_string(const Type &type)
-{
-  switch (type) {
-    case Type::float_t:
-      return "float";
-    case Type::float2_t:
-      return "vec2";
-    case Type::float3_t:
-      return "vec3";
-    case Type::float4_t:
-      return "vec4";
-    case Type::float3x3_t:
-      return "mat3";
-    case Type::float4x4_t:
-      return "mat4";
-    case Type::uint_t:
-      return "uint";
-    case Type::uint2_t:
-      return "uvec2";
-    case Type::uint3_t:
-      return "uvec3";
-    case Type::uint4_t:
-      return "uvec4";
-    case Type::int_t:
-      return "int";
-    case Type::int2_t:
-      return "ivec2";
-    case Type::int3_t:
-      return "ivec3";
-    case Type::int4_t:
-      return "ivec4";
-    case Type::bool_t:
-      return "bool";
     default:
       return "unknown";
   }
@@ -688,9 +651,9 @@ bool VKShader::finalize_pipeline_layout(VKDevice &device,
   /* Setup push constants. */
   const VKPushConstants::Layout &push_constants_layout =
       shader_interface.push_constants_layout_get();
-  if (push_constants_layout.storage_type_get() == VKPushConstants::StorageType::PUSH_CONSTANTS) {
+  if (push_constants_layout.has_regular_push_constants()) {
     push_constant_range.offset = 0;
-    push_constant_range.size = push_constants_layout.size_in_bytes();
+    push_constant_range.size = push_constants_layout.size_in_bytes_push_constants();
     push_constant_range.stageFlags = is_compute_shader_ ? VK_SHADER_STAGE_COMPUTE_BIT :
                                                           VK_SHADER_STAGE_ALL_GRAPHICS;
     pipeline_info.pushConstantRangeCount = 1;
@@ -833,28 +796,7 @@ std::string VKShader::resources_declare(const shader::ShaderCreateInfo &info) co
     ss << "\n";
   }
   /* Push constants. */
-  const VKPushConstants::Layout &push_constants_layout = vk_interface.push_constants_layout_get();
-  const VKPushConstants::StorageType push_constants_storage =
-      push_constants_layout.storage_type_get();
-  if (push_constants_storage != VKPushConstants::StorageType::NONE) {
-    /* Push Constants. */
-    if (push_constants_storage == VKPushConstants::StorageType::PUSH_CONSTANTS) {
-      ss << "layout(push_constant, std430) uniform constants\n";
-    }
-    else if (push_constants_storage == VKPushConstants::StorageType::BUFFER) {
-      ss << "layout(binding = " << push_constants_layout.descriptor_set_location_get()
-         << ", std140) uniform constants\n";
-    }
-    ss << "{\n";
-    for (const ShaderCreateInfo::PushConst &uniform : info.push_constants_) {
-      ss << "  " << to_string(uniform.type) << " " << uniform.name;
-      if (uniform.array_size > 0) {
-        ss << "[" << uniform.array_size << "]";
-      }
-      ss << ";\n";
-    }
-    ss << "};\n";
-  }
+  ss << vk_interface.push_constants_layout_get().glsl_declare();
 
   ss << "\n";
   return ss.str();

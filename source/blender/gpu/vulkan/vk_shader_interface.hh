@@ -103,8 +103,9 @@ class VKShaderInterface : public ShaderInterface {
     const shader::ShaderCreateInfo &info;
     ShaderInput *input_ptr = nullptr;
     uint32_t name_buffer_offset = 0;
-    VKPushConstants::StorageType push_constants_storage_type;
     bool supports_local_read = false;
+    /** All resources of the shader, in pass, batch, geometry order. */
+    Vector<shader::ShaderCreateInfo::Resource> all_resources;
   };
 
   /**
@@ -130,7 +131,7 @@ class VKShaderInterface : public ShaderInterface {
   void init_descriptor_set_layout_info(const shader::ShaderCreateInfo &info,
                                        int64_t resources_len,
                                        Span<shader::ShaderCreateInfo::Resource> resources,
-                                       VKPushConstants::StorageType push_constants_storage);
+                                       bool has_push_constants_buffer);
   /**
    * Retrieve the shader input for the given resource.
    *

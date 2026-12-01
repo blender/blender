@@ -55,6 +55,7 @@ class VKDescriptorSet : NonCopyable {
     friend class VKDescriptorSetTracker;
     friend class VKShaderInterface;
     friend struct VKResourceBinding;
+    friend class VKPushConstants;
 
    private:
     /**

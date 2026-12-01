@@ -382,10 +382,10 @@ void VKContext::update_pipeline_data(VKShader &vk_shader,
   r_pipeline_data.push_constants_range = IndexRange::from_begin_size(0, 0);
   const VKPushConstants::Layout &push_constants_layout =
       vk_shader.interface_get().push_constants_layout_get();
-  if (push_constants_layout.storage_type_get() == VKPushConstants::StorageType::PUSH_CONSTANTS) {
+  if (push_constants_layout.has_regular_push_constants()) {
     r_pipeline_data.push_constants_range = render_graph().copy_push_constants(
-        Span<uint8_t>(static_cast<const uint8_t *>(vk_shader.push_constants.data()),
-                      push_constants_layout.size_in_bytes()));
+        Span<uint8_t>(static_cast<const uint8_t *>(vk_shader.push_constants.data_push_constants()),
+                      push_constants_layout.size_in_bytes_push_constants()));
   }
 
   /* Update descriptor set. */
