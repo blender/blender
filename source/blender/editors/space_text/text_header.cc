@@ -91,7 +91,7 @@ static wmOperatorStatus text_text_search_exec(bContext *C, wmOperator * /*op*/)
     if (ui::panel_region_visible_width_ensure(region)) {
       WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
     }
-    ED_region_activate_rna_prop(C, region, st, "find_text");
+    ED_region_activate_rna_prop(C, area, region, st, "find_text");
   }
   return OPERATOR_FINISHED;
 }

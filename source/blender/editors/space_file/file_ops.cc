@@ -3366,7 +3366,7 @@ void FILE_OT_delete(wmOperatorType *ot)
 
 static wmOperatorStatus file_start_filter_exec(bContext *C, wmOperator * /*op*/)
 {
-  const ScrArea *area = CTX_wm_area(C);
+  ScrArea *area = CTX_wm_area(C);
   const SpaceFile *sfile = CTX_wm_space_file(C);
   const FileSelectParams *params = ED_fileselect_get_active_params(sfile);
 
@@ -3374,7 +3374,7 @@ static wmOperatorStatus file_start_filter_exec(bContext *C, wmOperator * /*op*/)
     int regiontype = sfile->browse_mode == FILE_BROWSE_MODE_FILES ? RGN_TYPE_UI : RGN_TYPE_HEADER;
     ARegion *region = BKE_region_find_in_listbase_by_type(&area->regionbase, regiontype);
     if (region) {
-      ED_region_activate_rna_prop(C, region, params, "filter_search");
+      ED_region_activate_rna_prop(C, area, region, params, "filter_search");
     }
   }
 

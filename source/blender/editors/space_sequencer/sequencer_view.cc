@@ -320,7 +320,7 @@ static wmOperatorStatus sequencer_view_all_preview_exec(bContext *C, wmOperator 
 
   sseq->flag |= SEQ_ZOOM_TO_FIT;
 
-  ED_area_tag_redraw(CTX_wm_area(C));
+  ED_area_tag_redraw(area);
   return OPERATOR_FINISHED;
 }
 

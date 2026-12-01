@@ -3504,7 +3504,7 @@ static wmOperatorStatus animchannels_select_filter_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  ED_region_activate_rna_prop(C, region_channels, ac.ads, "filter_text");
+  ED_region_activate_rna_prop(C, area, region_channels, ac.ads, "filter_text");
 
   return OPERATOR_FINISHED;
 }
