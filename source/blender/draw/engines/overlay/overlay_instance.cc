@@ -7,6 +7,7 @@
  */
 
 #include "BKE_colorband.hh"
+#include "BKE_deform.hh"
 #include "DEG_depsgraph_query.hh"
 
 #include "ED_view3d.hh"
@@ -189,23 +190,26 @@ void Instance::ensure_weight_ramp_texture()
     return;
   }
 
+  auto evaluate_default_ramp_to_color = [](const float weight, float result[4]) {
+    /* Use gamma correction to even out the color bands:
+     * increasing widens yellow/cyan vs red/green/blue.
+     * Gamma 1.0 produces the original 2.79 color ramp. */
+    const float gamma = 1.5f;
+    const float hsv[3] = {(2.0f / 3.0f) * (1.0f - weight), 1.0f, pow(0.5f + 0.5f * weight, gamma)};
+
+    hsv_to_rgb_v(hsv, result);
+
+    for (int i = 0; i < 3; i++) {
+      result[i] = pow(result[i], 1.0f / gamma);
+    }
+  };
+
   auto evaluate_weight_to_color = [&](const float weight, float result[4]) {
     if (user_weight_ramp) {
       BKE_colorband_evaluate(&U.coba_weight, weight, result);
     }
     else {
-      /* Use gamma correction to even out the color bands:
-       * increasing widens yellow/cyan vs red/green/blue.
-       * Gamma 1.0 produces the original 2.79 color ramp. */
-      const float gamma = 1.5f;
-      const float hsv[3] = {
-          (2.0f / 3.0f) * (1.0f - weight), 1.0f, pow(0.5f + 0.5f * weight, gamma)};
-
-      hsv_to_rgb_v(hsv, result);
-
-      for (int i = 0; i < 3; i++) {
-        result[i] = pow(result[i], 1.0f / gamma);
-      }
+      evaluate_default_ramp_to_color(weight, result);
     }
   };
 
@@ -225,6 +229,22 @@ void Instance::ensure_weight_ramp_texture()
   resources.weight_ramp_tx.ensure_1d(
       gpu::TextureFormat::SRGBA_8_8_8_8, res, GPU_TEXTURE_USAGE_SHADER_READ);
   GPU_texture_update(resources.weight_ramp_tx, GPU_DATA_UBYTE, pixels_ubyte);
+
+  {
+    /* Default ramp for UV stretch and other part that are not yet controlled by user settings. */
+    float pixels[res][4] = {{0}};
+    for (int i = 0; i < res; i++) {
+      BKE_defvert_weight_to_rgb(pixels[i], i / 255.0f);
+      pixels[i][3] = 1.0f;
+    }
+    uchar4 pixels_ubyte[res];
+    for (int i = 0; i < res; i++) {
+      unit_float_to_uchar_clamp_v4(pixels_ubyte[i], pixels[i]);
+    }
+    resources.default_ramp_tx.ensure_1d(
+        gpu::TextureFormat::UNORM_8_8_8_8, res, GPU_TEXTURE_USAGE_SHADER_READ);
+    GPU_texture_update(resources.default_ramp_tx, GPU_DATA_UBYTE, pixels_ubyte);
+  }
 }
 
 void Resources::update_clip_planes(const State &state)

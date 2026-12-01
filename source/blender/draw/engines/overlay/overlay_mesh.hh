@@ -769,6 +769,7 @@ class MeshUVs : Overlay {
       pass.push_constant("aspect", state.image_uv_aspect);
       pass.push_constant("stretch_opacity", space_image->stretch_opacity);
       pass.push_constant("total_area_ratio", &total_area_ratio_);
+      pass.bind_texture("weight_tx", &res.default_ramp_tx);
     }
 
     per_mesh_area_3d_.clear();

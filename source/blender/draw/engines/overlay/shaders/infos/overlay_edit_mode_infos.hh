@@ -117,43 +117,6 @@ GPU_SHADER_CREATE_END()
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name UV Stretching
- * \{ */
-
-GPU_SHADER_CREATE_INFO(overlay_edit_uv_stretching)
-VERTEX_IN(0, float2, pos)
-PUSH_CONSTANT(float2, aspect)
-PUSH_CONSTANT(float, stretch_opacity)
-VERTEX_OUT(overlay_edit_nopersp_color_iface)
-FRAGMENT_OUT(0, float4, frag_color)
-VERTEX_SOURCE("overlay_edit_uv_stretching_vert.glsl")
-FRAGMENT_SOURCE("overlay_varying_color.glsl")
-GPU_SHADER_CREATE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_edit_uv_stretching_area)
-DO_STATIC_COMPILATION()
-VERTEX_IN(1, float, ratio)
-PUSH_CONSTANT(float, total_area_ratio)
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_modelmat)
-ADDITIONAL_INFO(draw_globals)
-ADDITIONAL_INFO(overlay_edit_uv_stretching)
-GPU_SHADER_CREATE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_edit_uv_stretching_angle)
-DO_STATIC_COMPILATION()
-DEFINE("STRETCH_ANGLE")
-VERTEX_IN(1, float2, uv_angles)
-VERTEX_IN(2, float, angle)
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_modelmat)
-ADDITIONAL_INFO(draw_globals)
-ADDITIONAL_INFO(overlay_edit_uv_stretching)
-GPU_SHADER_CREATE_END()
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Edit Curves
  * \{ */
 

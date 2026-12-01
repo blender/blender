@@ -8,6 +8,7 @@
 #include "draw_view.bsl.hh"
 #include "gpu_shader_attribute_load.bsl.hh"
 #include "gpu_shader_index_load.bsl.hh"
+#include "gpu_shader_math_constants.bsl.hh"
 #include "overlay_common.bsl.hh"
 
 namespace overlay::edit_uv {
@@ -456,3 +457,90 @@ PipelineGraphic overlay_edit_uv_verts(overlay::edit_uv::verts::vert_main,
 PipelineGraphic overlay_edit_uv_faces(overlay::edit_uv::faces::vert_main,
                                       overlay::wire_frag_no_aa,
                                       draw::SelectConstant{.selectable = false});
+
+namespace overlay::uv_stretch {
+
+float2 angle_to_v2(float angle)
+{
+  return float2(cos(angle), sin(angle));
+}
+
+struct Constants {
+  [[compilation_constant]] bool do_angle_stretch;
+};
+
+struct Resources {
+  [[push_constant]] float2 aspect;
+  [[push_constant]] float stretch_opacity;
+  [[push_constant]] float total_area_ratio;
+
+  /* Adapted from BLI_math_vector_c.hh */
+  float angle_normalized_v2v2(float2 v1, float2 v2) const
+  {
+    v1 = normalize(v1 * aspect);
+    v2 = normalize(v2 * aspect);
+    /* this is the same as acos(dot_v3v3(v1, v2)), but more accurate */
+    bool q = (dot(v1, v2) >= 0.0f);
+    float2 v = (q) ? (v1 - v2) : (v1 + v2);
+    float a = 2.0f * asin(length(v) / 2.0f);
+    return (q) ? a : M_PI - a;
+  }
+
+  float area_ratio_to_stretch(float ratio) const
+  {
+    ratio *= total_area_ratio;
+    return (ratio > 1.0f) ? (1.0f / ratio) : ratio;
+  }
+};
+
+struct VertIn {
+  [[attribute(0)]] float2 pos;
+  [[attribute(1)]] float ratio;
+  [[attribute(2)]] float2 uv_angles;
+  [[attribute(3)]] float angle;
+};
+
+[[vertex]]
+void vert_main([[resource_table]] const Resources &srt,
+               [[resource_table]] const Constants &consts,
+               [[resource_table]] const WeightMap &weight_map,
+               [[resource_table]] const draw::View &views,
+               [[instance_index]] const int inst_index,
+               [[vertex_id]] const int vert_id,
+               [[in]] const VertIn &v_in,
+               [[out]] VertOutSmooth &v_out,
+               [[position]] float4 &out_pos)
+{
+  const ViewMatrices view = views.get(0);
+
+  float3 world_pos = float3(v_in.pos, 0.0f);
+  out_pos = view.point_world_to_homogenous(world_pos);
+
+  float stretch;
+  if (consts.do_angle_stretch) [[static_branch]] {
+    float2 v1 = angle_to_v2(v_in.uv_angles.x * M_PI);
+    float2 v2 = angle_to_v2(v_in.uv_angles.y * M_PI);
+    float uv_angle = srt.angle_normalized_v2v2(v1, v2) / M_PI;
+    stretch = abs(uv_angle - v_in.angle);
+    stretch = 1.0f - square(1.0f - stretch);
+  }
+  else {
+    stretch = 1.0f - srt.area_ratio_to_stretch(v_in.ratio);
+  }
+
+  v_out.final_color = float4(weight_map.weight_to_rgb(stretch), srt.stretch_opacity);
+  v_out.edge_pos = v_out.edge_start = float2(0.0f);
+}
+
+}  // namespace overlay::uv_stretch
+
+PipelineGraphic overlay_edit_uv_stretching_area(overlay::uv_stretch::vert_main,
+                                                overlay::wire_frag_smooth_no_aa,
+                                                draw::SelectConstant{.selectable = false},
+                                                overlay::uv_stretch::Constants{
+                                                    .do_angle_stretch = false});
+PipelineGraphic overlay_edit_uv_stretching_angle(overlay::uv_stretch::vert_main,
+                                                 overlay::wire_frag_smooth_no_aa,
+                                                 draw::SelectConstant{.selectable = false},
+                                                 overlay::uv_stretch::Constants{
+                                                     .do_angle_stretch = true});

@@ -664,6 +664,7 @@ struct Resources : public select::SelectMap {
   ColorBand weight_ramp_copy = {};
   /** Baked color ramp texture from theme and user settings. Maps weight [0..1] to color. */
   Texture weight_ramp_tx = {"weight_ramp"};
+  Texture default_ramp_tx = {"default_ramp"};
 
   Vector<MovieClip *> bg_movie_clips;
 
