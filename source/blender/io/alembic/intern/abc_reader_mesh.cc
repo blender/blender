@@ -1002,10 +1002,12 @@ Mesh *AbcMeshReader::read_mesh(Mesh *existing_mesh,
                                     r_err_str,
                                     m_is_reading_a_file_sequence);
 
-  utils::read_face_set_sample(
-      new_mesh, sample_sel, m_iobject, m_object_name, [&](const std::string &face_set_name) {
-        return m_schema.getFaceSet(face_set_name);
-      });
+  if (read_params.read_flag & MOD_MESHSEQ_READ_POLY) {
+    utils::read_face_set_sample(
+        new_mesh, sample_sel, m_iobject, m_object_name, [&](const std::string &face_set_name) {
+          return m_schema.getFaceSet(face_set_name);
+        });
+  }
 
   if (new_mesh != existing_mesh) {
     return new_mesh;
@@ -1258,10 +1260,14 @@ Mesh *AbcSubDReader::read_mesh(Mesh *existing_mesh,
   read_vertex_creases(
       mesh_to_export, sample.getCornerIndices(), sample.getCornerSharpnesses(), m_settings);
 
-  utils::read_face_set_sample(
-      mesh_to_export, sample_sel, m_iobject, m_object_name, [&](const std::string &face_set_name) {
-        return m_schema.getFaceSet(face_set_name);
-      });
+  if (read_params.read_flag & MOD_MESHSEQ_READ_POLY) {
+    utils::read_face_set_sample(
+        mesh_to_export,
+        sample_sel,
+        m_iobject,
+        m_object_name,
+        [&](const std::string &face_set_name) { return m_schema.getFaceSet(face_set_name); });
+  }
 
   return mesh_to_export;
 }
