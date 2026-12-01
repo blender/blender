@@ -59,6 +59,13 @@ class UnitsTesting(unittest.TestCase):
         ('NONE', 'AUDIO_LEVEL', "", "3.5dB", 3.5),
         ('METRIC', 'AUDIO_LEVEL', "", "-12.5dB", -12.5),
         ('IMPERIAL', 'AUDIO_LEVEL', "", "6dB", 6.0),
+
+        # Units that don't depend on the scene are supported without a unit system.
+        ('NONE', 'CAMERA', "", "3.5cm", 35.0),
+        ('NONE', 'WAVELENGTH', "", "0.5um", 500.0),
+        ('NONE', 'COLOR_TEMPERATURE', "", "6500K", 6500.0),
+        ('NONE', 'FREQUENCY', "", "1kHz", 1000.0),
+        ('NONE', 'WAVELENGTH_UM', "", "2um", 2.0),
     )
 
     # From 'internal' Blender value to user-friendly printing
@@ -95,6 +102,13 @@ class UnitsTesting(unittest.TestCase):
         ('NONE', 'AUDIO_LEVEL', 3, False, False, 3.5, "3.5 dB"),
         ('METRIC', 'AUDIO_LEVEL', 3, False, False, -12.5, "-12.5 dB"),
         ('IMPERIAL', 'AUDIO_LEVEL', 3, False, False, 6.0, "6 dB"),
+
+        # Units that don't depend on the scene are supported without a unit system.
+        ('NONE', 'CAMERA', 3, False, False, 50.0, "50 mm"),
+        ('NONE', 'WAVELENGTH', 3, False, False, 500.0, "500 nm"),
+        ('NONE', 'COLOR_TEMPERATURE', 3, False, False, 6500.0, "6500 K"),
+        ('NONE', 'FREQUENCY', 3, False, False, 440.0, "440 Hz"),
+        ('NONE', 'WAVELENGTH_UM', 3, False, False, 1.5, "1.5 µm"),
     )
 
     def test_units_inputs(self):

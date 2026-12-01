@@ -1588,7 +1588,10 @@ static bUnitCollection buAudioLevelCollection = {
 
 #define UNIT_SYSTEM_TOT (((sizeof(bUnitSystems) / B_UNIT_TYPE_TOT) / sizeof(void *)) - 1)
 static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
-    /* Natural. */
+    /* Natural.
+     *
+     * Only units that don't depend on the scene's unit system or scale
+     * (see #BKE_unit_value_scale), others are displayed without units. */
     {
         /*B_UNIT_NONE*/ nullptr,
         /*B_UNIT_LENGTH*/ nullptr,
@@ -1600,13 +1603,13 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_TIME_ABSOLUTE*/ &buNaturalTimeCollection,
         /*B_UNIT_VELOCITY*/ nullptr,
         /*B_UNIT_ACCELERATION*/ nullptr,
-        /*B_UNIT_CAMERA*/ nullptr,
+        /*B_UNIT_CAMERA*/ &buCameraLenCollection,
         /*B_UNIT_POWER*/ nullptr,
         /*B_UNIT_TEMPERATURE*/ nullptr,
-        /*B_UNIT_WAVELENGTH*/ nullptr,
-        /*B_UNIT_COLOR_TEMPERATURE*/ nullptr,
-        /*B_UNIT_FREQUENCY*/ nullptr,
-        /*B_UNIT_WAVELENGTH_UM*/ nullptr,
+        /*B_UNIT_WAVELENGTH*/ &buWavelengthLenCollection,
+        /*B_UNIT_COLOR_TEMPERATURE*/ &buColorTempCollection,
+        /*B_UNIT_FREQUENCY*/ &buFrequencyCollection,
+        /*B_UNIT_WAVELENGTH_UM*/ &buWavelengthLenUmCollection,
         /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
     },
     /* Metric. */
@@ -2629,6 +2632,11 @@ double BKE_unit_base_scalar(int system, int type)
 bool BKE_unit_is_valid(int system, int type)
 {
   return !(system < 0 || system > UNIT_SYSTEM_TOT || type < 0 || type > B_UNIT_TYPE_TOT);
+}
+
+bool BKE_unit_system_has_type(int system, int type)
+{
+  return unit_get_system(system, type) != nullptr;
 }
 
 void BKE_unit_system_get(int system, int type, void const **r_usys_pt, int *r_len)
