@@ -34,6 +34,8 @@
 #include "BKE_paint_bvh.hh"
 #include "BKE_subdiv_modifier.hh"
 
+#include "DEG_depsgraph_query.hh"
+
 #include "GPU_batch.hh"
 #include "GPU_material.hh"
 
@@ -1399,7 +1401,11 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
       batch_info.append(std::move(batch));
     }
     if (batches_to_create & MBC_UV_FACES) {
-      const bool use_face_selection = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL);
+      /* Match the overlay, which reads the flag from the original mesh. */
+      const Object *ob_orig = DEG_get_original(&ob);
+      const Mesh &mesh_orig = ob_orig->type == OB_MESH ? *id_cast<const Mesh *>(ob_orig->data) :
+                                                         mesh;
+      const bool use_face_selection = (mesh_orig.editflag & ME_EDIT_PAINT_FACE_SEL);
       /* Sculpt mode does not support selection, therefore the generic `is_paint_mode` check cannot
        * be used */
       const bool is_face_selectable =
