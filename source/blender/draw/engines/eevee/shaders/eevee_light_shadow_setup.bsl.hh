@@ -12,6 +12,7 @@
 #include "gpu_shader_math_matrix.bsl.hh"
 #include "gpu_shader_math_matrix_construct.bsl.hh"
 #include "gpu_shader_math_matrix_projection.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace eevee::light {
 

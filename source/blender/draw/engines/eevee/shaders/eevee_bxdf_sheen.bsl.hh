@@ -6,6 +6,7 @@
 
 #include "eevee_bxdf_types.bsl.hh"
 #include "eevee_ltc_lib.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 /* -------------------------------------------------------------------- */
 /** \name Sheen BSDF

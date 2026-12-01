@@ -11,15 +11,14 @@
 
 #pragma once
 
-#include "eevee_bxdf_types.bsl.hh"
 #include "eevee_defines.hh"
 #include "eevee_light_lib.bsl.hh"
 #include "eevee_ltc_lut_lib.bsl.hh"
-#include "eevee_sampling_lib.bsl.hh"
 #include "gpu_shader_compat.hh"
 #include "gpu_shader_math_constants.bsl.hh"
 #include "gpu_shader_math_safe.bsl.hh"
 #include "gpu_shader_math_vector_safe.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace eevee::ltc {
 

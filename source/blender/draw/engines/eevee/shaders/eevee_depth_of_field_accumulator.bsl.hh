@@ -17,6 +17,8 @@
 #include "gpu_shader_debug_gradients.bsl.hh"
 #include "gpu_shader_math_angle.bsl.hh"
 #include "gpu_shader_math_matrix_construct.bsl.hh"
+#include "gpu_shader_math_safe.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 /* -------------------------------------------------------------------- */
 /** \name Options.

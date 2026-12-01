@@ -21,7 +21,7 @@
  */
 
 #include "eevee_gbuffer_types.bsl.hh"
-#include "eevee_sampling_lib.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace gbuffer {
 

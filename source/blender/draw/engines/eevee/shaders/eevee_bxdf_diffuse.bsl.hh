@@ -6,12 +6,11 @@
 
 #include "eevee_bxdf_types.bsl.hh"
 #include "eevee_ltc_lut_lib.bsl.hh"
-#include "eevee_sampling_lib.bsl.hh"
 #include "eevee_thickness_lib.bsl.hh"
-#include "gpu_shader_codegen_lib.glsl"
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_safe.bsl.hh"
 #include "gpu_shader_ray.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 /* -------------------------------------------------------------------- */
 /** \name Diffuse BSDF

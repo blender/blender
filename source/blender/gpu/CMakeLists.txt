@@ -608,6 +608,7 @@ set(GLSL_SRC
   shaders/common/gpu_shader_print_lib.glsl
   shaders/common/gpu_shader_ray.bsl.hh
   shaders/common/gpu_shader_ray_utils.bsl.hh
+  shaders/common/gpu_shader_sampling.bsl.hh
   shaders/common/gpu_shader_shared_exponent.bsl.hh
   shaders/common/gpu_shader_smaa_lib.glsl
   shaders/common/gpu_shader_test_lib.bsl.hh

@@ -10,6 +10,7 @@
 #include "gpu_shader_codegen_lib.glsl"
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_fast.bsl.hh"
+#include "gpu_shader_math_safe.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
 #include "gpu_shader_math_vector_safe.bsl.hh"
 #include "gpu_shader_ray.bsl.hh"

@@ -18,6 +18,7 @@
 #include "eevee_shadow_shared.hh"
 #include "eevee_shadow_tilemap_lib.bsl.hh"
 #include "eevee_surf_common.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 float4 closure_to_rgba_shadow(KernelGlobals &kg, ShadingData &sd, Closure /*cl*/)
 {

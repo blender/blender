@@ -21,6 +21,7 @@
 #include "eevee_shadow_tilemap_lib.bsl.hh"
 #include "eevee_volume_lib.bsl.hh"
 #include "gpu_shader_math_vector_compare.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace eevee::shadow::usage {
 

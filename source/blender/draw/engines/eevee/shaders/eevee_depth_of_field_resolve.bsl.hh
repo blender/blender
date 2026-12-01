@@ -15,6 +15,7 @@
 
 #include "eevee_depth_of_field_accumulator.bsl.hh"
 #include "eevee_depth_of_field_tiles.bsl.hh"
+#include "gpu_shader_math_safe.bsl.hh"
 
 namespace eevee::dof::resolve {
 

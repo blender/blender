@@ -7,12 +7,12 @@
 #include "eevee_colorspace_lib.bsl.hh"
 #include "eevee_light_shared.hh"
 #include "eevee_lightprobe_sphere.bsl.hh"
-#include "eevee_sampling_lib.bsl.hh"
 #include "eevee_uniform.bsl.hh"
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_matrix_construct.bsl.hh"
 #include "gpu_shader_math_spherical_harmonics.bsl.hh"
 #include "gpu_shader_math_vector_safe.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace eevee::lightprobe::sphere {
 
