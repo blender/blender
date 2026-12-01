@@ -136,8 +136,9 @@ struct wmOperatorTypeMacro;
 struct wmWindowManager;
 
 namespace asset_system {
+class AssetLibrary;
 class AssetRepresentation;
-}
+}  // namespace asset_system
 
 namespace ui {
 struct View2DEdgePanData;
@@ -1340,6 +1341,8 @@ struct wmDragAsset {
 
 struct wmDragAssetCatalog {
   bUUID drag_catalog_id;
+  /** The asset library the catalog belongs to. Catalogs can only be dropped into this library. */
+  const asset_system::AssetLibrary *drag_library;
 };
 
 /**
