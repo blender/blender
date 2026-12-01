@@ -10,11 +10,7 @@
 
 #include "gl_context.hh"
 
-#ifndef NDEBUG
-#  define GL_CHECK_RESOURCES(info) debug::check_gl_resources(info)
-#else
-#  define GL_CHECK_RESOURCES(info)
-#endif
+#define GL_CHECK_RESOURCES(info) debug::check_gl_resources(info)
 
 namespace blender::gpu::debug {
 

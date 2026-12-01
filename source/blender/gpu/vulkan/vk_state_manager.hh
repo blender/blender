@@ -51,6 +51,18 @@ class BindSpaceUniformBuffers {
     return bound_resources[binding];
   }
 
+  uint16_t bound_mask_get() const
+  {
+    uint16_t mask = 0;
+    for (int slot : IndexRange(bound_resources.size())) {
+      /* Skip slots that don't fit the 16-bit mask. */
+      if ((slot < 16) && bound_resources[slot] != nullptr) {
+        mask |= 1u << slot;
+      }
+    }
+    return mask;
+  }
+
   void unbind(void *resource)
   {
     for (int index : IndexRange(bound_resources.size())) {
@@ -259,6 +271,12 @@ class VKStateManager : public StateManager {
 
  public:
   bool is_dirty = false;
+
+  /** Bitmask of UBO slots with a bound UBO, bit #slot set when the slot is bound. */
+  uint16_t bound_ubo_mask_get() const
+  {
+    return uniform_buffers_.bound_mask_get();
+  }
 
   void apply_state() override;
   void force_state() override;

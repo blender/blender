@@ -8,15 +8,40 @@
 
 #include "gpu_validation.hh"
 
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "CLG_log.h"
+
+#include "gpu_shader_private.hh"
 
 #include <algorithm>
 
 namespace blender::gpu {
 
-static CLG_LogRef LOG = {"gpu.buffer"};
+static CLG_LogRef LOG = {"gpu.validation"};
+
+void gpu_shader_validate_ubo_bindings(const Shader *shader, uint16_t bound_mask, const char *info)
+{
+  const ShaderInterface *interface = shader->interface;
+  uint16_t missing = interface->enabled_ubo_mask_ & ~bound_mask;
+  if (missing == 0) {
+    return;
+  }
+  for (int slot = 0; missing != 0; slot++, missing >>= 1) {
+    if ((missing & 1) == 0) {
+      continue;
+    }
+    const ShaderInput *ubo_input = interface->ubo_get(slot);
+    CLOG_ERROR(&LOG,
+               "Missing UBO bind at slot %d : %s > %s : %s",
+               slot,
+               shader->name_get().c_str(),
+               interface->input_name_get(ubo_input),
+               info);
+  }
+  BLI_assert_msg(false, "Missing UBO bind, the slot is logged above");
+}
 
 namespace {
 

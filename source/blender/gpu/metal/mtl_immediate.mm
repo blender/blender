@@ -15,6 +15,7 @@
 #include "GPU_vertex_format.hh"
 #include "gpu_context_private.hh"
 #include "gpu_shader_private.hh"
+#include "gpu_validation.hh"
 #include "gpu_vertex_format_private.hh"
 
 #include "mtl_context.hh"
@@ -76,6 +77,10 @@ void MTLImmediate::end()
           active_mtl_shader,
           ptr.c_str());
       return;
+    }
+
+    if (G.debug & G_DEBUG_GPU) {
+      gpu_shader_validate_ubo_bindings(shader, context_->bound_ubo_mask_get(), "Immediate");
     }
 
     /* Ensure we are inside a render pass and fetch active RenderCommandEncoder. */

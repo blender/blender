@@ -6,6 +6,10 @@
  * \ingroup gpu
  */
 
+#include "BKE_global.hh"
+
+#include "gpu_validation.hh"
+
 #include "vk_batch.hh"
 
 #include "vk_context.hh"
@@ -34,9 +38,13 @@ void VKBatch::ensure_data_uploaded() const
 
 void VKBatch::draw(int vertex_first, int vertex_count, int instance_first, int instance_count)
 {
+  VKContext &context = *VKContext::get();
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_shader_validate_ubo_bindings(
+        context.shader, context.state_manager_get().bound_ubo_mask_get(), "Batch");
+  }
   ensure_data_uploaded();
 
-  VKContext &context = *VKContext::get();
   render_graph::VKRenderGraph &graph = context.render_graph();
   render_graph::VKResourceAccessInfo &resource_access_info = context.reset_and_get_access_info();
 
@@ -100,9 +108,13 @@ void VKBatch::multi_draw_indirect(const VKStorageBuffer &indirect_buffer,
                                   const intptr_t offset,
                                   const intptr_t stride)
 {
+  VKContext &context = *VKContext::get();
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_shader_validate_ubo_bindings(
+        context.shader, context.state_manager_get().bound_ubo_mask_get(), "Batch");
+  }
   ensure_data_uploaded();
 
-  VKContext &context = *VKContext::get();
   render_graph::VKRenderGraph &graph = context.render_graph();
   render_graph::VKResourceAccessInfo &resource_access_info = context.reset_and_get_access_info();
 

@@ -119,10 +119,11 @@ void GLUniformBuf::bind(int slot)
   slot_ = slot;
   glBindBufferBase(GL_UNIFORM_BUFFER, slot_, ubo_id_);
 
-#ifndef NDEBUG
+  /* Track the bound slots in all builds, the shared UBO validation reads this mask. */
   BLI_assert(slot < 16);
-  GLContext::get()->bound_ubo_slots |= 1 << slot;
-#endif
+  if (slot < 16) {
+    GLContext::get()->bound_ubo_slots |= 1 << slot;
+  }
 }
 
 void GLUniformBuf::bind_as_ssbo(int slot)
@@ -147,9 +148,11 @@ void GLUniformBuf::unbind()
 #ifndef NDEBUG
   /* NOTE: This only unbinds the last bound slot. */
   glBindBufferBase(GL_UNIFORM_BUFFER, slot_, 0);
-  /* Hope that the context did not change. */
-  GLContext::get()->bound_ubo_slots &= ~(1 << slot_);
 #endif
+  /* Hope that the context did not change. */
+  if (slot_ < 16) {
+    GLContext::get()->bound_ubo_slots &= ~(1 << slot_);
+  }
   slot_ = 0;
 }
 

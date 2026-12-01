@@ -108,6 +108,10 @@ void VKShaderInterface::populate_shader_inputs(InitContext &ctx)
     if (res.bind_type == ShaderCreateInfo::Resource::BindType::UNIFORM_BUFFER) {
       copy_input_name(ctx.input_ptr, res.uniformbuf.name, name_buffer_, ctx.name_buffer_offset);
       ctx.input_ptr->location = ctx.input_ptr->binding = res.slot;
+      /* Skip slots that don't fit the 16-bit mask. */
+      if (res.slot >= 0 && res.slot < 16) {
+        enabled_ubo_mask_ |= (1u << res.slot);
+      }
       ctx.input_ptr++;
     }
   }

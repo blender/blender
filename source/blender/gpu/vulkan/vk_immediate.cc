@@ -8,8 +8,11 @@
  * Mimics old style OpenGL immediate mode drawing.
  */
 
+#include "BKE_global.hh"
+
 #include "GPU_capabilities.hh"
 #include "GPU_matrix.hh"
+#include "gpu_validation.hh"
 
 #include "vk_backend.hh"
 #include "vk_context.hh"
@@ -57,6 +60,10 @@ void VKImmediate::end()
 
   VKContext &context = *VKContext::get();
   BLI_assert(context.shader == shader);
+  if (G.debug & G_DEBUG_GPU) {
+    gpu_shader_validate_ubo_bindings(
+        context.shader, context.state_manager_get().bound_ubo_mask_get(), "Immediate");
+  }
   Shader &shader = *this->shader;
   if (shader.is_polyline) {
     VKBuffer &buffer = active_buffer_.value();
