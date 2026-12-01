@@ -632,6 +632,21 @@ void blo_readfile_invalidate(FileData *fd, Main *bmain, const char *message)
                    message);
 }
 
+/**
+ * Invalidate the Main currently being read into. Main cannot be always assumed split, not the
+ * case e.g. when only reading preferences.
+ */
+static void blo_readfile_invalidate_current(FileData *fd, const char *message)
+{
+  if (fd->bmain == nullptr) {
+    return;
+  }
+  Main *bmain = fd->bmain->split_mains ?
+                    (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1] :
+                    fd->bmain;
+  blo_readfile_invalidate(fd, bmain, message);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -6512,11 +6527,7 @@ static void *blo_verify_data_address(FileData *fd,
      *
      * Note we cast to size_t so integer overflow will fail the check. */
     if (size_t(alloc_len) < expected_size) {
-      if (fd->bmain) {
-        blo_readfile_invalidate(fd,
-                                (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1],
-                                "Corrupt .blend file, unexpected data size.");
-      }
+      blo_readfile_invalidate_current(fd, "Corrupt .blend file, unexpected data size.");
       /* Return null to trigger a hard-crash rather than allowing readfile code to further access
        * this invalid block of memory.
        *
@@ -6564,9 +6575,7 @@ static void *blo_check_data_address_nonnull(FileData *fd,
                                             void *new_address)
 {
   if (old_address != nullptr && new_address == nullptr) {
-    blo_readfile_invalidate(fd,
-                            (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1],
-                            "Corrupt .blend file, missing required data block.");
+    blo_readfile_invalidate_current(fd, "Corrupt .blend file, missing required data block.");
   }
   return new_address;
 }
@@ -6601,10 +6610,8 @@ bool blo_read_array_impl(BlendDataReader *reader,
     total_elems = -1;
   }
   if (total_elems < 0) {
-    blo_readfile_invalidate(
-        reader->fd,
-        (*reader->fd->bmain->split_mains)[reader->fd->bmain->split_mains->size() - 1],
-        "Corrupt .blend file, array size integer overflow or invalid.");
+    blo_readfile_invalidate_current(
+        reader->fd, "Corrupt .blend file, array size integer overflow or invalid.");
     *ptr_p = nullptr;
     return false;
   }
@@ -6617,10 +6624,8 @@ bool blo_read_array_impl(BlendDataReader *reader,
   if (elem_size > 0) {
     const int64_t max_array_size = entry->alloc_len / int64_t(elem_size);
     if (total_elems > max_array_size) {
-      blo_readfile_invalidate(
-          reader->fd,
-          (*reader->fd->bmain->split_mains)[reader->fd->bmain->split_mains->size() - 1],
-          "Corrupt .blend file, array size exceeds allocated size.");
+      blo_readfile_invalidate_current(reader->fd,
+                                      "Corrupt .blend file, array size exceeds allocated size.");
       *ptr_p = nullptr;
       return false;
     }
@@ -6825,10 +6830,8 @@ bool blo_read_pointer_array_impl(BlendDataReader *reader, const int64_t array_si
   FileData *fd = reader->fd;
 
   if (array_size < 0) {
-    blo_readfile_invalidate(
-        fd,
-        (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1],
-        "Corrupt .blend file, pointer array size integer overflow or invalid.");
+    blo_readfile_invalidate_current(
+        fd, "Corrupt .blend file, pointer array size integer overflow or invalid.");
     *ptr_p = nullptr;
     return false;
   }
@@ -6845,9 +6848,8 @@ bool blo_read_pointer_array_impl(BlendDataReader *reader, const int64_t array_si
 
   const int64_t max_array_size = entry->alloc_len / file_pointer_size;
   if (array_size > max_array_size) {
-    blo_readfile_invalidate(fd,
-                            (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1],
-                            "Corrupt .blend file, pointer array size exceeds allocated size.");
+    blo_readfile_invalidate_current(
+        fd, "Corrupt .blend file, pointer array size exceeds allocated size.");
     *ptr_p = nullptr;
     return false;
   }
@@ -6951,15 +6953,7 @@ BlendFileReadReport *BLO_read_data_reports(BlendDataReader *reader)
 
 void BLO_read_data_invalidate(BlendDataReader *reader, const char *message)
 {
-  FileData *fd = reader->fd;
-  if (fd->bmain == nullptr) {
-    return;
-  }
-  /* Main cannot be always assumed split, not the case e.g. when only reading preferences. */
-  Main *bmain = fd->bmain->split_mains ?
-                    (*fd->bmain->split_mains)[fd->bmain->split_mains->size() - 1] :
-                    fd->bmain;
-  blo_readfile_invalidate(fd, bmain, message);
+  blo_readfile_invalidate_current(reader->fd, message);
 }
 
 bool BLO_read_lib_is_undo(BlendLibReader *reader)
