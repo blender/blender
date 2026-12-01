@@ -46,7 +46,7 @@ struct UvEdges {
   [[storage(1, read), frequency(GEOMETRY)]] [[condition(!wireframe)]] uint (&data)[];
 
   [[push_constant]] int2 gpu_attr_0;
-  [[push_constant]] int2 gpu_attr_1; /* Unused but avoid warning on Metal. */
+  [[push_constant]] int2 gpu_attr_1;
   [[push_constant]] int line_style;
   [[push_constant]] bool do_smooth_wire;
   [[push_constant]] float alpha;
@@ -65,7 +65,7 @@ struct UvEdges {
     float2 uv = gpu_attr_load_float2(au, gpu_attr_0, v_i);
     uint flag = 0;
     if (!consts.wireframe) [[static_branch]] {
-      uint4 flags = gpu_attr_load_uchar4(data, v_i);
+      uint4 flags = gpu_attr_decode_uchar4_to_uint4(data[gpu_attr_load_index(v_i, gpu_attr_1)]);
       flag = flags.x;
     }
     return {
