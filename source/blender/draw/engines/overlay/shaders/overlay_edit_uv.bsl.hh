@@ -446,7 +446,7 @@ PipelineGraphic overlay_wireframe_uv(overlay::edit_uv::edges::vert_main,
                                      overlay::edit_uv::edges::Constants{.wireframe = true});
 
 PipelineGraphic overlay_edit_uv_face_dots(overlay::edit_uv::face_dots::vert_main,
-                                          overlay::point_frag,
+                                          overlay::wire_frag_no_aa, /* Squared points. */
                                           draw::SelectConstant{.selectable = false});
 
 PipelineGraphic overlay_edit_uv_verts(overlay::edit_uv::verts::vert_main,
