@@ -324,7 +324,7 @@ template<typename T> inline IndexRange List<T>::index_range() const
 
 template<typename T> inline Span<T> List<T>::ensure_array_storage()
 {
-  return list_.ensure_array_storage().typed<T>();
+  return list_.ensure_array_storage().template typed<T>();
 }
 
 template<typename T> inline MutableSpan<T> List<T>::ensure_span_for_write()
