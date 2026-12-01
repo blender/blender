@@ -263,3 +263,8 @@ An image's preview pointer set to all ones, the hash map's empty key (crash).
 --------------------------------------
 
 A scene custom property array with an unknown subtype, keeping its unresolved data pointer (crash).
+
+`invalid_scene_tool_settings_missing.blend`
+-------------------------------------------
+
+A scene with an unresolvable tool settings pointer (crash).
