@@ -2421,6 +2421,13 @@ static int BPy_IDArray_SetItem(BPy_IDArray *self, Py_ssize_t index, PyObject *va
       IDP_array_bool_get(self->prop)[index] = i;
       break;
     }
+    default: {
+      PyErr_Format(PyExc_RuntimeError,
+                   "%s: invalid/corrupt array type '%d'!",
+                   __func__,
+                   self->prop->subtype);
+      return -1;
+    }
   }
   return 0;
 }
@@ -2483,6 +2490,12 @@ static PyObject *BPy_IDArray_slice(BPy_IDArray *self, int begin, int end)
       }
       break;
     }
+    default: {
+      PyErr_Format(
+          PyExc_RuntimeError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
+      Py_DECREF(tuple);
+      return nullptr;
+    }
   }
 
   return tuple;
@@ -2496,6 +2509,12 @@ static int BPy_IDArray_ass_slice(BPy_IDArray *self, int begin, int end, PyObject
   size_t alloc_len;
   size_t size;
   void *vec;
+
+  if (py_type == nullptr) {
+    PyErr_Format(
+        PyExc_RuntimeError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
+    return -1;
+  }
 
   CLAMP(begin, 0, prop->len);
   CLAMP(end, 0, prop->len);
@@ -2618,6 +2637,12 @@ static int BPy_IDArray_getbuffer(BPy_IDArray *self, Py_buffer *view, int flags)
 {
   IDProperty *prop = self->prop;
   const int itemsize = itemsize_by_idarray_type(prop->subtype);
+  if (itemsize == -1) {
+    PyErr_Format(
+        PyExc_BufferError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
+    view->obj = nullptr;
+    return -1;
+  }
   const int length = itemsize * prop->len;
 
   if (PyBuffer_FillInfo(view,
