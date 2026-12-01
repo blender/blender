@@ -39,6 +39,7 @@
 #include <pxr/usd/ar/packageUtils.h>
 #include <pxr/usd/usdShade/material.h>
 #include <pxr/usd/usdShade/shader.h>
+#include <pxr/usd/usdShade/udimUtils.h>
 
 #include "CLG_log.h"
 
@@ -1337,7 +1338,11 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
     if (!file_path.empty() && is_udim_path(file_path)) {
       /* Texture paths are frequently relative to the USD, so get the absolute path. */
       if (pxr::SdfLayerHandle layer_handle = get_layer_handle(file_input.GetAttr())) {
-        file_path = layer_handle->ComputeAbsolutePath(file_path);
+        /* Look for the tiles through the resolver first: a path without a leading `./` is only
+         * anchored to the layer if the file exists, which is never the case with the token. */
+        const std::string udim_path = pxr::UsdShadeUdimUtils::ResolveUdimPath(file_path,
+                                                                              layer_handle);
+        file_path = udim_path.empty() ? layer_handle->ComputeAbsolutePath(file_path) : udim_path;
       }
     }
   }

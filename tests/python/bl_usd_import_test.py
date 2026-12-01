@@ -1663,6 +1663,16 @@ class USDImportTest(AbstractUSDTest):
         check_image("color_0C0C0C.exr", 1, 1, False)
         check_materials()
 
+    def test_import_udim_search_path(self):
+        """Test importing a UDIM texture whose relative path has no leading './'."""
+
+        infile = str(self.testdir / "usd_udim_search_path.usda")
+        res = bpy.ops.wm.usd_import(filepath=infile)
+        self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {infile}")
+
+        self.assertTrue("test_grid_<UDIM>.png" in bpy.data.images)
+        self.assertEqual(len(bpy.data.images["test_grid_<UDIM>.png"].tiles), 2)
+
     def test_get_prim_map_parent_xform_not_merged(self):
         bpy.utils.register_class(GetPrimMapUsdImportHook)
         bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=False)
