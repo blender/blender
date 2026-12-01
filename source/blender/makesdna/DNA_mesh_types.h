@@ -130,12 +130,6 @@ enum eMesh_RemeshMode : char {
   REMESH_QUAD = 1,
 };
 
-/** #SubsurfModifierData.subdivType */
-enum MeshSubdivType : int {
-  ME_CC_SUBSURF = 0,
-  ME_SIMPLE_SUBSURF = 1,
-};
-
 /** #Mesh.symmetry */
 enum eMeshSymmetryType : char {
   ME_SYMMETRY_X = 1 << 0,
