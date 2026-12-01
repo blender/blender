@@ -395,7 +395,9 @@ void copy_curve_data([[resource_table]] const CurvesData &srt,
                      const IndexRange evaluated_points,
                      const int curve_index)
 {
-  assert(points.size() == evaluated_points.size());
+  /* Evaluated range is padded with the closing point when any curve is cyclic. */
+  assert(points.size() + int(srt.use_cyclic) == evaluated_points.size());
+
   const bool is_curve_cyclic = srt.curve_cyclic_get(curve_index);
 
   for (int i = 0; i < points.size(); i++) {
