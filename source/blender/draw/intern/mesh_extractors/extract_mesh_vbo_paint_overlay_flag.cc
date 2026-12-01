@@ -14,12 +14,12 @@ namespace blender::draw {
 
 static void extract_paint_overlay_flags(const MeshRenderData &mr, MutableSpan<int> flags)
 {
-  const bool use_face_select = (mr.mesh->editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
+  const bool use_face_select = (mr.orig_editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
   Span<bool> selection;
-  if (mr.mesh->editflag & ME_EDIT_PAINT_FACE_SEL) {
+  if (mr.orig_editflag & ME_EDIT_PAINT_FACE_SEL) {
     selection = mr.select_poly;
   }
-  else if (mr.mesh->editflag & ME_EDIT_PAINT_VERT_SEL) {
+  else if (mr.orig_editflag & ME_EDIT_PAINT_VERT_SEL) {
     selection = mr.select_vert;
   }
   const Span<bool> hide_poly = mr.hide_poly;

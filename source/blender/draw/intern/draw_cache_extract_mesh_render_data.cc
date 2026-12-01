@@ -420,6 +420,7 @@ MeshRenderData mesh_render_data_create(Object &object,
   mr.use_hide = use_hide;
 
   const Mesh *orig_mesh = mesh_get_original_mesh(object);
+  mr.orig_editflag = orig_mesh ? orig_mesh->editflag : mesh.editflag;
   if (EditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mesh.get() : nullptr) {
     const Mesh *eval_cage = DRW_object_get_editmesh_cage_for_drawing(object);
 

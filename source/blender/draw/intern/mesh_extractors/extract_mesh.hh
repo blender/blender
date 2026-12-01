@@ -93,6 +93,10 @@ struct MeshRenderData {
   int freestyle_face_ofs;
   /** Mesh */
   const Mesh *mesh;
+  /* Paint-mode selection flags from the *original* mesh: the evaluated mesh's copy is a CoW
+   * snapshot that can be stale when the flag toggles without a modifier re-eval (see #167215).
+   * The overlay's draw decision (overlay_paint.hh) already reads the original mesh's flag. */
+  eMesh_EditFlag orig_editflag = eMesh_EditFlag(0);
   Span<float3> vert_positions;
   Span<int2> edges;
   OffsetIndices<int> faces;
