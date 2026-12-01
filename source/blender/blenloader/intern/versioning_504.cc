@@ -181,7 +181,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 9)) {
     for (Brush &brush : bmain->brushes) {
-      if ((brush.ob_mode & OB_MODE_TEXTURE_PAINT) != 0) {
+      if (brush.ob_mode & OB_MODE_TEXTURE_PAINT) {
         BKE_brush_init_mesh_automasking_settings(&brush);
       }
     }

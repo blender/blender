@@ -3361,7 +3361,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
 
     /* Initialize brush curves sculpt settings. */
     for (Brush &brush : bmain->brushes) {
-      if (brush.ob_mode != OB_MODE_SCULPT_CURVES) {
+      if (!(brush.ob_mode & OB_MODE_SCULPT_CURVES)) {
         continue;
       }
       if (brush.curves_sculpt_settings != nullptr) {
@@ -3590,7 +3590,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 303, 1)) {
     /* Initialize brush curves sculpt settings. */
     for (Brush &brush : bmain->brushes) {
-      if (brush.ob_mode != OB_MODE_SCULPT_CURVES) {
+      if (!(brush.ob_mode & OB_MODE_SCULPT_CURVES)) {
         continue;
       }
       if (brush.curves_sculpt_settings->points_per_curve == 0) {
@@ -3747,7 +3747,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 303, 6)) {
     /* Initialize brush curves sculpt settings. */
     for (Brush &brush : bmain->brushes) {
-      if (brush.ob_mode != OB_MODE_SCULPT_CURVES) {
+      if (!(brush.ob_mode & OB_MODE_SCULPT_CURVES)) {
         continue;
       }
       brush.curves_sculpt_settings->density_add_attempts = 100;
@@ -4072,7 +4072,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
     }
 
     for (Brush &brush : bmain->brushes) {
-      if (brush.ob_mode == OB_MODE_SCULPT_CURVES) {
+      if (brush.ob_mode & OB_MODE_SCULPT_CURVES) {
         if (brush.curves_sculpt_settings->curve_parameter_falloff == nullptr) {
           brush.curves_sculpt_settings->curve_parameter_falloff = BKE_curvemapping_add(
               1, 0.0f, 0.0f, 1.0f, 1.0f);

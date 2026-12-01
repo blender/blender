@@ -668,22 +668,16 @@ Brush *BKE_brush_add(Main *bmain, const char *name, const eObjectMode ob_mode)
 
   brush->ob_mode = ob_mode;
 
-  if (ob_mode == OB_MODE_SCULPT_CURVES) {
+  if (ob_mode & OB_MODE_SCULPT_CURVES) {
     BKE_brush_init_curves_sculpt_settings(brush);
   }
-  else if (ELEM(ob_mode,
-                OB_MODE_PAINT_GREASE_PENCIL,
-                OB_MODE_SCULPT_GREASE_PENCIL,
-                OB_MODE_WEIGHT_GREASE_PENCIL,
-                OB_MODE_VERTEX_GREASE_PENCIL))
+  if (ob_mode & (OB_MODE_PAINT_GREASE_PENCIL | OB_MODE_SCULPT_GREASE_PENCIL |
+                 OB_MODE_WEIGHT_GREASE_PENCIL | OB_MODE_VERTEX_GREASE_PENCIL))
   {
     BKE_brush_init_gpencil_settings(brush);
   }
-  else if (ELEM(ob_mode,
-                OB_MODE_SCULPT,
-                OB_MODE_WEIGHT_PAINT,
-                OB_MODE_VERTEX_PAINT,
-                OB_MODE_TEXTURE_PAINT))
+  if (ob_mode &
+      (OB_MODE_SCULPT | OB_MODE_WEIGHT_PAINT | OB_MODE_VERTEX_PAINT | OB_MODE_TEXTURE_PAINT))
   {
     BKE_brush_init_mesh_automasking_settings(brush);
   }

@@ -691,7 +691,7 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 20)) {
     for (Brush &brush : bmain->brushes) {
-      if (brush.ob_mode != OB_MODE_SCULPT) {
+      if (!(brush.ob_mode & OB_MODE_SCULPT)) {
         continue;
       }
       if (brush.automasking_cavity_curve == nullptr) {
