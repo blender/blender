@@ -225,6 +225,11 @@ larger struct (crash).
 
 An area with 3D viewport space data, but its space type changed to Info.
 
+`invalid_bone_collection_root_count.blend`
+------------------------------------------
+
+An armature with a negative bone collection root count (buffer overflow).
+
 `invalid_screen_edge_vertex.blend`
 ----------------------------------
 

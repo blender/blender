@@ -54,6 +54,7 @@
 #include "BKE_main.hh"
 #include "BKE_object.hh"
 #include "BKE_pose.hh"
+#include "BKE_report.hh"
 #include "BKE_scene.hh"
 
 #include "ANIM_armature.hh"
@@ -67,6 +68,7 @@
 #include "BIK_api.h"
 
 #include "BLO_read_write.hh"
+#include "BLO_readfile.hh"
 
 #include "CLG_log.h"
 
@@ -448,6 +450,65 @@ static void direct_link_bone_collection(BlendDataReader *reader, BoneCollection 
   }
 }
 
+/**
+ * Check the bone collection hierarchy is a tree within the array bounds, where every collection
+ * is either a root or the child of exactly one parent. Otherwise traversing it could access the
+ * array out of bounds or recurse infinitely.
+ */
+static bool bone_collections_hierarchy_is_valid(const bArmature &arm)
+{
+  const int collections_num = arm.collection_array_num;
+  const int roots_num = arm.collection_root_count;
+  if (roots_num < 0 || roots_num > collections_num) {
+    return false;
+  }
+
+  /* Track which collections already have a parent, to detect multiple parents and cycles. */
+  Array<bool> has_parent(collections_num, false);
+  for (const BoneCollection *bcoll : arm.collections_span()) {
+    if (bcoll->child_count < 0) {
+      return false;
+    }
+    if (bcoll->child_count == 0) {
+      /* A zero child_index means no children, and the code in #bonecoll_insert_as_child() expects
+       * this to be zero in order to trigger the correct behavior. */
+      if (bcoll->child_index != 0) {
+        return false;
+      }
+      continue;
+    }
+    /* The child index cannot point at a root collection, or beyond the end of the collections
+     * array. */
+    if (bcoll->child_index < roots_num ||
+        bcoll->child_index + bcoll->child_count > collections_num)
+    {
+      return false;
+    }
+    for (const int child : IndexRange(bcoll->child_index, bcoll->child_count)) {
+      if (has_parent[child]) {
+        return false;
+      }
+      has_parent[child] = true;
+    }
+  }
+
+  /* With a single parent per collection, cycles are not reachable from the roots. Check all
+   * collections are reachable, so there are no cycles at all. */
+  Vector<int> stack;
+  for (const int root : IndexRange(roots_num)) {
+    stack.append(root);
+  }
+  int visited_num = 0;
+  while (!stack.is_empty()) {
+    const BoneCollection *bcoll = arm.collection_array[stack.pop_last()];
+    visited_num++;
+    for (const int child : IndexRange(bcoll->child_index, bcoll->child_count)) {
+      stack.append(child);
+    }
+  }
+  return visited_num == collections_num;
+}
+
 static void read_bone_collections(BlendDataReader *reader, bArmature *arm)
 {
   /* Read as listbase, but convert to an array on the armature. */
@@ -457,27 +518,32 @@ static void read_bone_collections(BlendDataReader *reader, bArmature *arm)
       size_t(arm->collection_array_num), __func__);
   {
 
-    int min_child_index = 0;
+    bool has_children = false;
     for (const auto [i, bcoll] : arm->collections_legacy.enumerate()) {
       arm->collection_array[i] = &bcoll;
-
-      if (bcoll.child_index > 0) {
-        min_child_index = min_ii(min_child_index, bcoll.child_index);
-      }
+      has_children |= bcoll.child_count != 0;
     }
 
-    if (arm->collection_root_count == 0 && arm->collection_array_num > 0) {
-      /* There cannot be zero roots when there are any bone collections. This means the root count
-       * likely got lost for some reason, and should be reconstructed to avoid data corruption when
-       * modifying the array. */
-      if (min_child_index == 0) {
-        /* None of the bone collections had any children, so all are roots. */
-        arm->collection_root_count = arm->collection_array_num;
-      }
-      else {
-        arm->collection_root_count = min_child_index;
-      }
+    if (arm->collection_root_count == 0 && arm->collection_array_num > 0 && !has_children) {
+      /* Files from before the hierarchy have no root count, all collections are roots. */
+      arm->collection_root_count = arm->collection_array_num;
     }
+  }
+
+  if (!bone_collections_hierarchy_is_valid(*arm)) [[unlikely]] {
+    /* Sanitize the data by making the hierarchy flat, to keep it safe to access. */
+    arm->collection_root_count = arm->collection_array_num;
+    for (BoneCollection *bcoll : arm->collections_span()) {
+      bcoll->child_index = 0;
+      bcoll->child_count = 0;
+    }
+
+    /* This does not call BLO_read_data_invalidate(), as that inhibits loading the file (even for
+     * appending data from it), making it impossible to recover anything from this corruption. */
+    BLO_reportf_wrap(BLO_read_data_reports(reader),
+                     RPT_ERROR,
+                     "Error loading .blend file, invalid bone collection hierarchy in armature %s",
+                     arm->id.name + 2);
   }
 
   /* We don't need the listbase or prev/next pointers because the
