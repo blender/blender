@@ -780,8 +780,12 @@ static int gizmo_3d_foreach_selected(const bContext *C,
         run_points(deformation.positions, ".selection");
 
         if (curves.has_curve_with_type(CURVE_TYPE_BEZIER)) {
-          run_points(*curves.handle_positions_left(), ".selection_handle_left");
-          run_points(*curves.handle_positions_right(), ".selection_handle_right");
+          if (const std::optional<Span<float3>> handles = curves.handle_positions_left()) {
+            run_points(*handles, ".selection_handle_left");
+          }
+          if (const std::optional<Span<float3>> handles = curves.handle_positions_right()) {
+            run_points(*handles, ".selection_handle_right");
+          }
         }
       }
       FOREACH_EDIT_OBJECT_END();
@@ -852,8 +856,12 @@ static int gizmo_3d_foreach_selected(const bContext *C,
               run_points(deformation.positions, ".selection");
 
               if (curves.has_curve_with_type(CURVE_TYPE_BEZIER)) {
-                run_points(*curves.handle_positions_left(), ".selection_handle_left");
-                run_points(*curves.handle_positions_right(), ".selection_handle_right");
+                if (const std::optional<Span<float3>> handles = curves.handle_positions_left()) {
+                  run_points(*handles, ".selection_handle_left");
+                }
+                if (const std::optional<Span<float3>> handles = curves.handle_positions_right()) {
+                  run_points(*handles, ".selection_handle_right");
+                }
               }
             });
       }
@@ -952,8 +960,12 @@ static int gizmo_3d_foreach_selected(const bContext *C,
       run_points(deformation.positions, ".selection");
 
       if (curves.has_curve_with_type(CURVE_TYPE_BEZIER)) {
-        run_points(*curves.handle_positions_left(), ".selection_handle_left");
-        run_points(*curves.handle_positions_right(), ".selection_handle_right");
+        if (const std::optional<Span<float3>> handles = curves.handle_positions_left()) {
+          run_points(*handles, ".selection_handle_left");
+        }
+        if (const std::optional<Span<float3>> handles = curves.handle_positions_right()) {
+          run_points(*handles, ".selection_handle_right");
+        }
       }
     });
   }
