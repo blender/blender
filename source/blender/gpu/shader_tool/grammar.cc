@@ -814,6 +814,12 @@ struct ScopeParser {
           close_scope(curr, ScopeType::Local);
           match(')');
           return;
+        case Template:
+          template_explicit_call();
+          break;
+        case TemplateOpen:
+          template_argument_list();
+          break;
         case SquareOpen:
           subscript();
           break;
