@@ -1653,9 +1653,21 @@ static void mesh_set_custom_normals(Mesh &mesh,
                                     MutableSpan<float3> r_custom_nors,
                                     const bool use_vertices)
 {
+
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
+  const std::optional<AttributeMetaData> custom = attributes.lookup_meta_data("custom_normal");
+
+  if (custom.has_value() && custom->data_type == AttrType::Float3) {
+    /* This function currently can't handle merging new
+     * custom normals with existing free normals.
+     */
+    BLI_assert_unreachable();
+    return;
+  }
+
   SpanAttributeWriter custom_normals = attributes.ensure_for_write_span<short2>(
       "custom_normal", AttrDomain::Corner);
+
   SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>("sharp_edge",
                                                                                  AttrDomain::Edge);
 
@@ -1728,7 +1740,8 @@ void mesh_custom_normals_to_free(Mesh &mesh)
 void mesh_custom_normals_to_tangent_space(Mesh &mesh)
 {
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  if (!attributes.contains("custom_normal")) {
+  std::optional<bke::AttributeMetaData> meta_data = attributes.lookup_meta_data("custom_normal");
+  if (!meta_data.has_value() || meta_data->data_type != bke::AttrType::Float3) {
     return;
   }
   Array<float3> corner_normals(mesh.corner_normals());

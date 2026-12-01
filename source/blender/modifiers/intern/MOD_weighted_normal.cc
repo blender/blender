@@ -493,6 +493,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   bke::MutableAttributeAccessor attributes = result->attributes_for_write();
   bke::SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>(
       "sharp_edge", bke::AttrDomain::Edge);
+  bke::mesh_custom_normals_to_tangent_space(*result);
   bke::SpanAttributeWriter clnors = attributes.ensure_for_write_span<short2>(
       "custom_normal", bke::AttrDomain::Corner);
 

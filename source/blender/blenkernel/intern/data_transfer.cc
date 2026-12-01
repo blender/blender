@@ -409,6 +409,7 @@ static void data_transfer_dtdata_type_postprocess(Mesh *me_dst,
         CustomData_get_layer_for_write(ldata_dst, CD_NORMAL, me_dst->corners_num));
 
     bke::MutableAttributeAccessor attributes = me_dst->attributes_for_write();
+    bke::mesh_custom_normals_to_tangent_space(*me_dst);
     bke::SpanAttributeWriter custom_nors_dst = attributes.ensure_for_write_span<short2>(
         "custom_normal", bke::AttrDomain::Corner);
     bke::SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>(

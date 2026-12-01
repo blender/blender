@@ -483,7 +483,7 @@ static Mesh *normalEditModifier_do(NormalEditModifierData *enmd,
   bke::MutableAttributeAccessor attributes = result->attributes_for_write();
   bke::SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>(
       "sharp_edge", bke::AttrDomain::Edge);
-
+  bke::mesh_custom_normals_to_tangent_space(*result);
   bke::SpanAttributeWriter custom_nors_dst = attributes.ensure_for_write_span<short2>(
       "custom_normal", bke::AttrDomain::Corner);
 
