@@ -1829,6 +1829,9 @@ if(WITH_UI_TESTS)
     test_brush_stroke.smooth_stroke
     test_tools.sculpt_mode_toolbar
     test_mesh_edit_draw.view3d_mesh_edit_draw_modifiers
+    test_edit_mesh_bisect.view3d_mesh_edit_bisect_finish
+    test_edit_mesh_bisect.view3d_mesh_edit_bisect_escape
+    test_edit_mesh_bisect.view3d_mesh_edit_bisect_reload_while_active
     test_edit_mesh_select.view3d_mesh_edit_box_select_vertex_mode
     test_edit_mesh_select.view3d_mesh_edit_box_select_occlusion
     test_edit_mesh_select.view3d_mesh_edit_box_select_extend

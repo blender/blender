@@ -20,6 +20,7 @@
 #include "BKE_report.hh"
 #include "BKE_workspace.hh"
 
+#include "BLI_array.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -57,13 +58,13 @@ static wmOperatorStatus mesh_bisect_exec(bContext *C, wmOperator *op);
 struct BisectData {
   /* modal only */
 
-  /* Aligned with objects array. */
   struct BisectDataBackup {
-    BMBackup mesh_backup;
-    bool is_valid;
-    bool is_dirty;
-  } *backup;
-  int backup_len;
+    BMBackup mesh_backup = {};
+    bool is_valid = false;
+    bool is_dirty = false;
+  };
+  /* Aligned with objects array. */
+  Array<BisectDataBackup> backup;
 };
 
 static void mesh_bisect_interactive_calc(bContext *C,
@@ -105,6 +106,19 @@ static void mesh_bisect_interactive_calc(bContext *C,
 
   /* point on plane, can use either start or endpoint */
   ED_view3d_win_to_3d(v3d, region, co_ref, co_a_ss, plane_co);
+}
+
+/** Called when the gesture that owns the data ends, including when the operator is cancelled. */
+static void bisect_data_free(void *data)
+{
+  BisectData *opdata = static_cast<BisectData *>(data);
+  G.moving = 0;
+  for (BisectData::BisectDataBackup &backup : opdata->backup) {
+    if (backup.is_valid) {
+      EDBM_redo_state_free(&backup.mesh_backup);
+    }
+  }
+  MEM_delete(opdata);
 }
 
 static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wmEvent *event)
@@ -150,13 +164,11 @@ static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wm
 
   if (ret & OPERATOR_RUNNING_MODAL) {
     wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-    BisectData *opdata;
-
-    opdata = MEM_new_uninitialized<BisectData>("inset_operator_data");
+    BisectData *opdata = MEM_new<BisectData>(__func__);
     gesture->user_data.data = opdata;
+    gesture->user_data.free_fn = bisect_data_free;
 
-    opdata->backup_len = objects.size();
-    opdata->backup = MEM_new_array_zeroed<BisectData::BisectDataBackup>(objects.size(), __func__);
+    opdata->backup.reinitialize(objects.size());
 
     /* Store the mesh backups. */
     for (const int ob_index : objects.index_range()) {
@@ -179,26 +191,10 @@ static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wm
   return ret;
 }
 
-static void edbm_bisect_exit(BisectData *opdata)
-{
-  G.moving = 0;
-
-  for (int ob_index = 0; ob_index < opdata->backup_len; ob_index++) {
-    if (opdata->backup[ob_index].is_valid) {
-      EDBM_redo_state_free(&opdata->backup[ob_index].mesh_backup);
-    }
-  }
-  MEM_delete(opdata->backup);
-}
-
 static wmOperatorStatus mesh_bisect_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
-  BisectData *opdata = static_cast<BisectData *>(gesture->user_data.data);
-  BisectData opdata_back = *opdata; /* annoyance, WM_gesture_straightline_modal, frees */
-  wmOperatorStatus ret;
-
-  ret = WM_gesture_straightline_modal(C, op, event);
+  /* Frees the gesture and its #BisectData when the operator ends. */
+  const wmOperatorStatus ret = WM_gesture_straightline_modal(C, op, event);
 
   /* update or clear modal callout */
   WorkSpace *workspace = CTX_wm_workspace(C);
@@ -208,8 +204,6 @@ static wmOperatorStatus mesh_bisect_modal(bContext *C, wmOperator *op, const wmE
   }
 
   if (ret & (OPERATOR_FINISHED | OPERATOR_CANCELLED)) {
-    edbm_bisect_exit(&opdata_back);
-
 #ifdef USE_GIZMO
     /* Setup gizmos */
     {
