@@ -7,6 +7,7 @@
 #  include <openvdb/tools/Composite.h>
 #endif
 
+#include "BKE_list.hh"
 #include "BKE_volume_grid.hh"
 
 #include "GEO_volume_grid_resample.hh"
@@ -105,12 +106,13 @@ static void node_geo_exec(GeoNodeExecParams params)
 #ifdef WITH_OPENVDB
   const Operation operation = Operation(params.node().custom1);
 
-  Vector<bke::VolumeGrid<float>> operands =
-      params.extract_input<GeoNodesMultiInput<bke::VolumeGrid<float>>>("Grid 2"_ustr).values;
-  if (operands.is_empty()) {
+  List<bke::VolumeGrid<float>> operands_list = params.extract_input<List<bke::VolumeGrid<float>>>(
+      "Grid 2"_ustr);
+  if (operands_list.is_empty()) {
     params.set_default_remaining_outputs();
     return;
   }
+  MutableSpan<bke::VolumeGrid<float>> operands = operands_list.ensure_span_for_write();
 
   std::optional<ResultData> result;
   if (operation == Operation::Difference) {

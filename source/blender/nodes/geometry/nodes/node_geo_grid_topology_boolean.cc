@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BKE_list.hh"
 #include "BKE_volume_grid.hh"
 #include "BKE_volume_openvdb.hh"
 
@@ -110,10 +111,10 @@ static void node_geo_exec(GeoNodeExecParams params)
   if (auto grid = params.extract_input<bke::GVolumeGrid>("Grid 1"_ustr)) {
     operands.append(std::move(grid));
   }
-  const auto grids = params.extract_input<GeoNodesMultiInput<bke::GVolumeGrid>>("Grid 2"_ustr);
-  for (const bke::GVolumeGrid &grid : grids.values) {
+  List<bke::GVolumeGrid> grids_list = params.extract_input<List<bke::GVolumeGrid>>("Grid 2"_ustr);
+  for (bke::GVolumeGrid &grid : grids_list.ensure_span_for_write()) {
     if (grid) {
-      operands.append(grid);
+      operands.append(std::move(grid));
     }
   }
 

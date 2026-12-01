@@ -14,6 +14,4 @@
 
 namespace blender::nodes {
 
-using bke::is_ListPtr_v;
-
 }  // namespace blender::nodes
