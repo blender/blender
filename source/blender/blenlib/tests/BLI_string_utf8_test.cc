@@ -84,8 +84,8 @@ static const char *utf8_invalid_tests[][3] = {
      "You should see the Greek word 'kosme':       \"\xce\xba\xe1\xbd\xb9\xcf\x83\xce\xbc\xce\xb5\"                    |", "\x00"},
 
 /*    2  Boundary condition test cases
- *    Note that those will pass for us, those are not erroneous unicode code points
- *    (aside from \x00, which is only valid as string terminator).
+ *    Note that those will pass for us, aside from \x00 (only valid as string terminator)
+ *    and code-points above U+10FFFF (not allowed by RFC-3629).
  *    2.1  First possible sequence of a certain length */
     {"2.1.1  1 byte  (U-00000000):        \"\x00\"                                       |",
      "2.1.1  1 byte  (U-00000000):        \"\"                                       |", "\x01"},
@@ -96,22 +96,22 @@ static const char *utf8_invalid_tests[][3] = {
     {"2.1.4  4 bytes (U-00010000):        \"\xf0\x90\x80\x80\"                                    |",
      "2.1.4  4 bytes (U-00010000):        \"\xf0\x90\x80\x80\"                                    |", "\x00"},
     {"2.1.5  5 bytes (U-00200000):        \"\xf8\x88\x80\x80\x80\"                                   |",
-     "2.1.5  5 bytes (U-00200000):        \"\xf8\x88\x80\x80\x80\"                                   |", "\x00"},
+     "2.1.5  5 bytes (U-00200000):        \"\"                                   |", "\x05"},  /* Above U+10FFFF. */
     {"2.1.6  6 bytes (U-04000000):        \"\xfc\x84\x80\x80\x80\x80\"                                  |",
-     "2.1.6  6 bytes (U-04000000):        \"\xfc\x84\x80\x80\x80\x80\"                                  |", "\x00"},
+     "2.1.6  6 bytes (U-04000000):        \"\"                                  |", "\x06"},  /* Above U+10FFFF. */
 /*    2.2  Last possible sequence of a certain length */
     {"2.2.1  1 byte  (U-0000007F):        \"\x7f\"                                       |",
      "2.2.1  1 byte  (U-0000007F):        \"\x7f\"                                       |", "\x00"},
     {"2.2.2  2 bytes (U-000007FF):        \"\xdf\xbf\"                                      |",
      "2.2.2  2 bytes (U-000007FF):        \"\xdf\xbf\"                                      |", "\x00"},
     {"2.2.3  3 bytes (U-0000FFFF):        \"\xef\xbf\xbf\"                                     |",
-     "2.2.3  3 bytes (U-0000FFFF):        \"\"                                     |", "\x03"},  /* matches one of 5.3 sequences... */
+     "2.2.3  3 bytes (U-0000FFFF):        \"\xef\xbf\xbf\"                                     |", "\x00"},
     {"2.2.4  4 bytes (U-001FFFFF):        \"\xf7\xbf\xbf\xbf\"                                    |",
-     "2.2.4  4 bytes (U-001FFFFF):        \"\xf7\xbf\xbf\xbf\"                                    |", "\x00"},
+     "2.2.4  4 bytes (U-001FFFFF):        \"\"                                    |", "\x04"},  /* Above U+10FFFF. */
     {"2.2.5  5 bytes (U-03FFFFFF):        \"\xfb\xbf\xbf\xbf\xbf\"                                   |",
-     "2.2.5  5 bytes (U-03FFFFFF):        \"\xfb\xbf\xbf\xbf\xbf\"                                   |", "\x00"},
+     "2.2.5  5 bytes (U-03FFFFFF):        \"\"                                   |", "\x05"},  /* Above U+10FFFF. */
     {"2.2.6  6 bytes (U-7FFFFFFF):        \"\xfd\xbf\xbf\xbf\xbf\xbf\"                                  |",
-     "2.2.6  6 bytes (U-7FFFFFFF):        \"\xfd\xbf\xbf\xbf\xbf\xbf\"                                  |", "\x00"},
+     "2.2.6  6 bytes (U-7FFFFFFF):        \"\"                                  |", "\x06"},  /* Above U+10FFFF. */
 /*    2.3  Other boundary conditions */
     {"2.3.1  U-0000D7FF = ed 9f bf = \"\xed\x9f\xbf\"                                          |",
      "2.3.1  U-0000D7FF = ed 9f bf = \"\xed\x9f\xbf\"                                          |", "\x00"},
@@ -122,7 +122,7 @@ static const char *utf8_invalid_tests[][3] = {
     {"2.3.4  U-0010FFFF = f4 8f bf bf = \"\xf4\x8f\xbf\xbf\"                                      |",
      "2.3.4  U-0010FFFF = f4 8f bf bf = \"\xf4\x8f\xbf\xbf\"                                      |", "\x00"},
     {"2.3.5  U-00110000 = f4 90 80 80 = \"\xf4\x90\x80\x80\"                                      |",
-     "2.3.5  U-00110000 = f4 90 80 80 = \"\xf4\x90\x80\x80\"                                      |", "\x00"},
+     "2.3.5  U-00110000 = f4 90 80 80 = \"\"                                      |", "\x04"},  /* Above U+10FFFF. */
 
 /*    3  Malformed sequences
  *    3.1  Unexpected continuation bytes
@@ -312,10 +312,10 @@ static const char *utf8_invalid_tests[][3] = {
  *
  *        Particularly problematic non-characters in 16-bit applications: */
     {"5.3.1  U+FFFE = ef bf be = \"\xef\xbf\xbe\"                                              |",
-     "5.3.1  U+FFFE = ef bf be = \"\"                                              |", "\x03"},
+     "5.3.1  U+FFFE = ef bf be = \"\xef\xbf\xbe\"                                              |", "\x00"},
     {"5.3.2  U+FFFF = ef bf bf = \"\xef\xbf\xbf\"                                              |",
-     "5.3.2  U+FFFF = ef bf bf = \"\"                                              |", "\x03"},
-    /* For now, we ignore those, they do not seem to be crucial anyway... */
+     "5.3.2  U+FFFF = ef bf bf = \"\xef\xbf\xbf\"                                              |", "\x00"},
+    /* Non-characters are valid UTF8 (as they are for Python), the following aren't tested. */
 /*    5.3.3  U+FDD0 .. U+FDEF
  *    5.3.4  U+nFFFE U+nFFFF (for n = 1..10) */
     {nullptr, nullptr, nullptr},
@@ -383,6 +383,14 @@ TEST(string, Utf8InvalidBytesSubstitutePatterns)
   TEST_SIMPLE(ARRAY_ARG({0xe0, 'A', 0x0}), 1, "?A");
   TEST_SIMPLE(ARRAY_ARG({'A', 0xef, 0x0}), 1, "A?");
   TEST_SIMPLE(ARRAY_ARG({0xe0, 'A', 0xed, 0x0}), 2, "?A?");
+
+  /* Above U+10FFFF. */
+  TEST_SIMPLE(ARRAY_ARG({0xf5, 0x80, 0x80, 0x80, 0x0}), 4, "????");
+  TEST_SIMPLE(ARRAY_ARG({0xf6, 0x80, 0x80, 0x80, 0x0}), 4, "????");
+
+  /* UTF16 surrogates (between the boundary values tested in section 5.1). */
+  TEST_SIMPLE(ARRAY_ARG({0xed, 0xa0, 0x81, 0x0}), 3, "???");
+  TEST_SIMPLE(ARRAY_ARG({0xed, 0xbf, 0xbe, 0x0}), 3, "???");
 
 #undef ARRAY_ARG
 #undef TEST_SIMPLE

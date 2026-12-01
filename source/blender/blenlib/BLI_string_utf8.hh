@@ -36,6 +36,9 @@ size_t BLI_strncpy_utf8_rlen_unterminated(MutableCStr dst, const char *__restric
 /**
  * Find first UTF8 invalid byte in given \a str, of \a str_len bytes.
  *
+ * \note Unlike RFC-3629, a null byte is invalid,
+ * for C interoperability it's interpreted as the string terminator.
+ *
  * \return the offset of the first invalid byte.
  */
 ptrdiff_t BLI_str_utf8_invalid_byte(const char *str, size_t str_len) ATTR_NONNULL(1);
