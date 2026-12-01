@@ -193,8 +193,7 @@ static bool autokeyframe_sequencer_image(bContext *C,
   PropertyRNA *prop;
   PointerRNA ptr = RNA_pointer_create_discrete(&scene->id, RNA_StripTransform, transform);
 
-  const bool around_cursor = scene->toolsettings->sequencer_tool_settings->pivot_point ==
-                             V3D_AROUND_CURSOR;
+  const bool around_cursor = seq::tool_settings_pivot_point_get(scene) == V3D_AROUND_CURSOR;
   const bool do_loc = tmode == TFM_TRANSLATION || around_cursor;
   const bool do_rot = tmode == TFM_ROTATION;
   const bool do_scale = tmode == TFM_RESIZE;

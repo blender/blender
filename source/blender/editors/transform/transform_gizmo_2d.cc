@@ -305,7 +305,7 @@ static bool gizmo2d_calc_bounds(const bContext *C, float *r_center, float *r_min
       copy_v2_v2(r_max, box.max);
     }
     if (selected_strips > 1) {
-      const int pivot_point = scene->toolsettings->sequencer_tool_settings->pivot_point;
+      const int pivot_point = seq::tool_settings_pivot_point_get(scene);
       if (pivot_point == V3D_AROUND_CURSOR) {
         SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
         const float2 cursor_pixel = seq::image_preview_unit_to_px(scene, sseq->cursor);
@@ -417,7 +417,7 @@ static bool gizmo2d_calc_transform_pivot(const bContext *C,
   else if (area->spacetype == SPACE_SEQ) {
     Scene *scene = CTX_data_sequencer_scene(C);
     SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
-    const int pivot_point = scene->toolsettings->sequencer_tool_settings->pivot_point;
+    const int pivot_point = seq::tool_settings_pivot_point_get(scene);
 
     if (pivot_point == V3D_AROUND_CURSOR) {
       const float2 cursor_pixel = seq::image_preview_unit_to_px(scene, sseq->cursor);
