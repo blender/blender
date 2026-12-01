@@ -34,7 +34,7 @@
 #include "DNA_userdef_types.h"
 #include "DNA_volume_types.h"
 
-#include "BLI_array_utils_c.hh"
+#include "BLI_array_utils.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_color_c.hh"
@@ -1314,19 +1314,32 @@ void BKE_material_attr_indices_remap(bke::MutableAttributeAccessor attributes,
   material_indices.finish();
 }
 
+/** Replace the array with a new allocation containing the elements in the new order. */
+template<typename T> static void permute_array(T *&data, const Span<uint> order)
+{
+  if (order.is_empty()) {
+    return;
+  }
+  T *new_data = MEM_new_array_uninitialized<T>(order.size(), __func__);
+  array_utils::gather(
+      Span(data, order.size()), order, MutableSpan(new_data, order.size()), exec_mode::serial);
+  MEM_delete(data);
+  data = new_data;
+}
+
 void BKE_object_material_remap(Object *ob, const uint *remap)
 {
-  Material ***matar = BKE_object_material_array_p(ob);
-  const short *totcol_p = BKE_object_material_len_p(ob);
-
-  BLI_array_permute(ob->mat, ob->totcol, remap);
+  const Span<uint> remap_span(remap, ob->totcol);
+  permute_array(ob->mat, remap_span);
 
   if (ob->matbits) {
-    BLI_array_permute(ob->matbits, ob->totcol, remap);
+    permute_array(ob->matbits, remap_span);
   }
 
+  Material ***matar = BKE_object_material_array_p(ob);
   if (matar) {
-    BLI_array_permute(*matar, *totcol_p, remap);
+    BLI_assert(*BKE_object_material_len_p(ob) == ob->totcol);
+    permute_array(*matar, remap_span);
   }
 
   if (ob->type == OB_MESH) {
