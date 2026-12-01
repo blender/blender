@@ -208,9 +208,9 @@ uint32_t Std140::array_components_len(const shader::Type type)
   return 0;
 }
 
-uint32_t Std140::inner_row_padding(const shader::Type /*type*/)
+uint32_t Std140::inner_row_padding(const shader::Type type)
 {
-  return 0;
+  return type == shader::Type::float3x3_t ? 3 : 0;
 }
 
 /** \} */

@@ -119,10 +119,10 @@ TEST(gpu_push_constants_layout, mat3_per_entry_padding)
   EXPECT_EQ(entries[0].storage_type, StorageType::PUSH_CONSTANTS);
   EXPECT_EQ(entries[0].offset, 0u);
   EXPECT_EQ(entries[0].inner_row_padding, 3u);
-  /* std140 packs mat3 rows as 4 floats per row, no per-element padding needed. */
+  /* std140 also pads mat3 rows to 4 floats. */
   EXPECT_EQ(entries[1].storage_type, StorageType::BUFFER);
   EXPECT_EQ(entries[1].offset, 0u);
-  EXPECT_EQ(entries[1].inner_row_padding, 0u);
+  EXPECT_EQ(entries[1].inner_row_padding, 3u);
   EXPECT_EQ(layout.size_in_bytes_push_constants(), 48);
   EXPECT_EQ(layout.size_in_bytes_buffer(), 48);
 }
@@ -196,6 +196,36 @@ TEST(gpu_push_constants, data_split)
     EXPECT_EQ(buffer_data[e * 4 + 0], float(e));
     EXPECT_EQ(buffer_data[e * 4 + 1], float(e + 1));
     EXPECT_EQ(buffer_data[e * 4 + 2], float(e + 2));
+  }
+}
+
+TEST(gpu_push_constants, data_mat3_buffer)
+{
+  shader::ShaderCreateInfo info("vk_push_constants_test");
+  add_push_constant(info, "mat_a", shader::Type::float3x3_t, 0);
+  add_push_constant(info, "mat_b", shader::Type::float3x3_t, 0);
+
+  Layout layout;
+  layout.init(info, 64);
+
+  VKPushConstants push_constants(&layout);
+
+  /* Tightly packed input, columns must be padded to 4 floats in both layouts. */
+  float mat[9];
+  for (const int i : IndexRange(9)) {
+    mat[i] = float(i + 1);
+  }
+  push_constants.push_constant_set<float>(1024, 9, 1, mat);
+  push_constants.push_constant_set<float>(1025, 9, 1, mat);
+
+  const float *push_constant_data = static_cast<const float *>(
+      push_constants.data_push_constants());
+  const float *buffer_data = static_cast<const float *>(push_constants.data_buffer());
+  for (const int column : IndexRange(3)) {
+    for (const int row : IndexRange(3)) {
+      EXPECT_EQ(push_constant_data[column * 4 + row], mat[column * 3 + row]);
+      EXPECT_EQ(buffer_data[column * 4 + row], mat[column * 3 + row]);
+    }
   }
 }
 

@@ -32,7 +32,7 @@ struct Std140 {
   /**
    * After how many input values do we expect row padding.
    *
-   * Mat3 in Std430 needs to be padded so every row would contain 4 floats.
+   * Mat3 in Std140 needs to be padded so every row would contain 4 floats.
    * inner_row_padding would contain `3` in this case, otherwise this is set to 0.
    */
   static uint32_t inner_row_padding(const shader::Type type);
