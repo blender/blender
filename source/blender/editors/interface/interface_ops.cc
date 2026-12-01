@@ -2880,6 +2880,33 @@ static void UI_OT_view_item_rename(wmOperatorType *ot)
  *
  * \{ */
 
+/** Prefer the next selected item after \a clicked_item, otherwise the previous one. */
+static AbstractViewItem *find_selected_neighbor_view_item(const AbstractView &view,
+                                                          const AbstractViewItem &clicked_item)
+{
+  AbstractViewItem *prev_selected = nullptr;
+  AbstractViewItem *next_selected = nullptr;
+  bool found_clicked_item = false;
+
+  view.foreach_view_item([&](AbstractViewItem &item) {
+    if (!item.is_selected() || !item.is_filtered_visible()) {
+      return;
+    }
+    if (&item == &clicked_item) {
+      found_clicked_item = true;
+      return;
+    }
+    if (!found_clicked_item) {
+      prev_selected = &item;
+    }
+    else if (next_selected == nullptr) {
+      next_selected = &item;
+    }
+  });
+
+  return next_selected ? next_selected : prev_selected;
+}
+
 static wmOperatorStatus view_item_click_select(bContext &C,
                                                AbstractViewItem *clicked_item,
                                                const AbstractView &view,
@@ -2895,6 +2922,15 @@ static wmOperatorStatus view_item_click_select(bContext &C,
 
   if (clicked_item && already_selected && wait_to_deselect_others) {
     return OPERATOR_RUNNING_MODAL;
+  }
+
+  /* Ctrl-Click on the active item to deselect it and activate another selected item. */
+  if (extend && already_selected && clicked_item->is_active()) {
+    if (AbstractViewItem *next_item = find_selected_neighbor_view_item(view, *clicked_item)) {
+      clicked_item->set_selected(C, false);
+      next_item->activate(C);
+      return OPERATOR_FINISHED;
+    }
   }
 
   if (!extend) {
