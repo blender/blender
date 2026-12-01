@@ -265,3 +265,8 @@ An image's empty packed files list with an arbitrary last pointer (crash).
 --------------------------------------
 
 A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also handling of GLOB data.
+
+`invalid_scene_tool_settings_missing.blend`
+-------------------------------------------
+
+A scene with an unresolvable tool settings pointer (crash).
