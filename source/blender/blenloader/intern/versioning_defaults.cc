@@ -500,6 +500,10 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   scene->eevee.fast_gi_thickness_near = 0.1f; /* Default from versioning is not 0.1f. */
 
   copy_v3_v3(scene->display.light_direction, float3(M_SQRT1_3));
+  /* Values of ridge and valley curvature factors were never set for the scene's shading
+   * during 2.80 versioning, so new files had 0. */
+  scene->display.shading.curvature_ridge_factor = 1.0f;
+  scene->display.shading.curvature_valley_factor = 1.0f;
   copy_v2_fl2(scene->safe_areas.title, 0.1f, 0.05f);
   copy_v2_fl2(scene->safe_areas.action, 0.035f, 0.035f);
 
