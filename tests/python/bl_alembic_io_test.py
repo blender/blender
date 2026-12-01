@@ -821,16 +821,22 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
         self._tempdir = tempfile.TemporaryDirectory()
         self.tempdir = pathlib.Path(self._tempdir.name)
 
-    def do_export_and_import(self, file_name):
+    def do_export_and_import(self, file_name, for_subdiv):
         blend_file_name = file_name + '.blend'
         abc_file_name = file_name + '.abc'
 
         bpy.ops.wm.open_mainfile(filepath=str(args.testdir / blend_file_name))
 
+        if for_subdiv:
+            ob = bpy.context.active_object
+            modifier = ob.modifiers.new("Subdivision", "SUBSURF")
+            modifier.render_levels = 1
+
         abc_path = self.tempdir / abc_file_name
         self.assertIn('FINISHED', bpy.ops.wm.alembic_export(
             filepath=str(abc_path),
             face_sets=True,
+            subdiv_schema=for_subdiv,
         ))
 
         # Re-import what we just exported into an empty file.
@@ -840,8 +846,8 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
             as_background_job=False)
         self.assertEqual({'FINISHED'}, res)
 
-    def do_import_test(self, file_name):
-        self.do_export_and_import(file_name)
+    def do_import_test(self, file_name, for_subdiv):
+        self.do_export_and_import(file_name, for_subdiv)
 
         # Verify that all materials are present
         ob = bpy.context.active_object
@@ -853,10 +859,14 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
             self.assertIn(material_name, mesh.materials)
 
         # Verify that we have a MeshSequenceCache modifier
-        self.assertEqual(len(ob.modifiers), 1)
+        self.assertEqual(len(ob.modifiers), 2 if for_subdiv else 1)
 
         modifier = ob.modifiers[0]
         self.assertEqual(modifier.type, 'MESH_SEQUENCE_CACHE')
+
+        if for_subdiv:
+            modifier = ob.modifiers[1]
+            self.assertEqual(modifier.type, 'SUBSURF')
 
         # Verify that we have the right materials on each frame
         for frame in range(1, 13):
@@ -873,6 +883,9 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
                 frame_index = (frame - 1) % 4
 
                 for polygon_index, polygon in enumerate(mesh_eval.polygons):
+                    if for_subdiv:
+                        # One level of subdivision
+                        polygon_index //= 4
                     expected_index = polygon_index if frame_index >= polygon_index else 0
                     # NOTE: in the blend file, the materials are written in the same order as in the material names array above.
                     # However, due to the export process, the names are sorted, which in this case happens to be the reverse order of the array
@@ -884,13 +897,19 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
                     self.assertEqual(ob_eval.material_slots[corrected_index].name, material_names[expected_index])
 
     def test_materials_static_mesh(self):
-        self.do_import_test("animated-materials-static-mesh")
+        self.do_import_test("animated-materials-static-mesh", False)
+        self.do_import_test("animated-materials-static-mesh", True)
 
     def test_materials_dynamic_mesh(self):
-        self.do_import_test("animated-materials-dynamic-mesh")
+        self.do_import_test("animated-materials-dynamic-mesh", False)
+        self.do_import_test("animated-materials-dynamic-mesh", True)
 
     def test_stale_material_index(self):
-        self.do_export_and_import('stale-material-index')
+        self.do_stale_material_index_test(False)
+        self.do_stale_material_index_test(True)
+
+    def do_stale_material_index_test(self, for_subdiv):
+        self.do_export_and_import('stale-material-index', for_subdiv)
 
         ob = bpy.context.active_object
         material_indices = [[0, 1], [0, 0]]
@@ -903,6 +922,9 @@ class AlembicAnimatedMaterialsImportTests(AbstractAlembicTest):
             mesh_eval = ob_eval.data
 
             for polygon_index, polygon in enumerate(mesh_eval.polygons):
+                if for_subdiv:
+                    # One level of subdivision
+                    polygon_index //= 4
                 self.assertEqual(polygon.material_index, material_indices[frame_index][polygon_index])
 
 

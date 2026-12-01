@@ -44,12 +44,6 @@ class AbcMeshReader final : public AbcObjectReader {
 
   bool topology_changed(const Mesh *existing_mesh,
                         const Alembic::Abc::ISampleSelector &sample_sel) override;
-
- private:
-  void readFaceSetsSample(Mesh *mesh, const Alembic::AbcGeom::ISampleSelector &sample_sel);
-
-  void assign_facesets_to_material_indices(const Alembic::Abc::ISampleSelector &sample_sel,
-                                           MutableSpan<int> material_indices);
 };
 
 class AbcSubDReader final : public AbcObjectReader {
