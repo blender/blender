@@ -740,11 +740,13 @@ struct PreviewImage {
  * currently. */
 /* TODO: add `_EDITABLE` versions of those macros (that would check if ID is linked or not)? */
 #define ID_IS_OVERRIDE_LIBRARY_REAL(_id) \
-  (id_cast<const ID *>(_id)->override_library != NULL && \
-   id_cast<const ID *>(_id)->override_library->reference != NULL)
+  ((id_cast<const ID *>(_id)->flag & ID_FLAG_LIB_OVERRIDE_REAL) != 0 && \
+   id_cast<const ID *>(_id)->override_library != nullptr && \
+   id_cast<const ID *>(_id)->override_library->reference != nullptr)
 
 #define ID_IS_OVERRIDE_LIBRARY_VIRTUAL(_id) \
-  ((id_cast<const ID *>(_id)->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE) != 0)
+  ((id_cast<const ID *>(_id)->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE) != 0 && \
+   id_cast<const ID *>(_id)->override_library == nullptr)
 
 #define ID_IS_OVERRIDE_LIBRARY(_id) \
   (ID_IS_OVERRIDE_LIBRARY_REAL(_id) || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(_id))
@@ -779,6 +781,12 @@ struct PreviewImage {
 
 /** id->flag (persistent). */
 enum eID_Flag : short {
+  /**
+   * The ID is a real library override.
+   *
+   * \note Mutually exclusive with #ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE.
+   */
+  ID_FLAG_LIB_OVERRIDE_REAL = 1 << 8,
   /** Don't delete the data-block even if unused. */
   ID_FLAG_FAKEUSER = 1 << 9,
   /**
@@ -795,6 +803,8 @@ enum eID_Flag : short {
   /**
    * The data-block is a sub-data of another one, which is an override.
    * Note that this also applies to shape-keys, even though they are not 100% embedded data.
+   *
+   * \note Mutually exclusive with #ID_FLAG_LIB_OVERRIDE_REAL.
    */
   ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE = 1 << 12,
   /**

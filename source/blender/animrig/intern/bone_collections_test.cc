@@ -649,6 +649,7 @@ TEST_F(ArmatureBoneCollections, bcoll_is_editable)
   bArmature fake_reference = {};
   fake_override.reference = &fake_reference.id;
   arm.id.override_library = &fake_override;
+  arm.id.flag |= ID_FLAG_LIB_OVERRIDE_REAL;
   EXPECT_FALSE(ANIM_armature_bonecoll_is_editable(&arm, bcoll1))
       << "Expecting linked armature override to not be editable";
 

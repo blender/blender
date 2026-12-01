@@ -622,10 +622,11 @@ struct BKEIDDeleteOptions {
   int extra_remapping_flags = 0;
 
   /**
-   * If `true`, do not validate and update liboverride hierarchy root pointers after deleting some
-   * IDs. Useful e.g. for ID deletion within liboverride resync process and the like.
+   * If `true`, do not validate and update liboverrides (check for valid liboverride reference,
+   * hierarchy root pointers, etc.) after deleting some IDs. Useful e.g. for ID deletion within
+   * liboverride resync process and the like.
    */
-  bool prevent_liboverride_hierarchy_root_ensure = false;
+  bool prevent_liboverride_revalidation = false;
 
   /**
    * Do not update invariants after deletion.

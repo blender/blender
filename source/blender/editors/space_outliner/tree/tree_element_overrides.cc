@@ -144,7 +144,7 @@ static void iterate_properties_to_display(ID &id,
 
 void TreeElementOverridesBase::expand(SpaceOutliner &space_outliner) const
 {
-  BLI_assert(id.override_library != nullptr);
+  BLI_assert(ID_IS_OVERRIDE_LIBRARY_REAL(&id));
 
   const bool show_system_overrides = (SUPPORT_FILTER_OUTLINER(&space_outliner) &&
                                       (space_outliner.filter & SO_FILTER_SHOW_SYSTEM_OVERRIDES) !=

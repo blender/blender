@@ -19,6 +19,7 @@
 #include "BLI_sys_types.hh"
 
 #include "BKE_brush.hh"
+#include "BKE_idtype.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"

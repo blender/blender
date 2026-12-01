@@ -2503,7 +2503,14 @@ static void direct_link_id_common(BlendDataReader *reader,
         direct_link_id_override_property(reader, &op);
       }
       id->override_library->runtime = nullptr;
+      id->flag |= ID_FLAG_LIB_OVERRIDE_REAL;
     }
+  }
+  if (!id->override_library) {
+    /* This may happen from corrupted blendfiles, but also for linked placeholders of liboverrides
+     * from other libraries, saved in Blender versions between 5.0 and 5.3 included (see
+     * `BKE_libblock_link_placeholder_clear_data` for details). */
+    id->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
   }
 
   /* Handle 'private IDs'. */
@@ -2907,6 +2914,9 @@ static ID *create_placeholder(Main *mainvar,
      *
      * This will be used by the liboverride resync process, see #lib_override_library_resync. */
     ph_id->tag |= ID_TAG_LIBOVERRIDE_NEED_RESYNC;
+    /* Preserve the information that this missing linked ID was a liboverride, so that it gets
+     * written again in its placeholder when saving the blendfile. */
+    ph_id->flag |= ID_FLAG_LIB_OVERRIDE_REAL;
   }
 
   BLI_addtail(lb, ph_id);
@@ -3710,6 +3720,12 @@ static BHead *read_libblock(FileData *fd,
       *r_id = nullptr;
     }
     return blo_bhead_next(fd, bhead);
+  }
+
+  /* Before Blender 2.77, this bitflag value was used for a runtime flag (`LIB_NEW`), which may
+   * still be set in placeholders from old files. */
+  if (fd->fileversion < 277) {
+    id->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
   }
 
   if ((bhead->code == ID_LINK_PLACEHOLDER) && !(fd->flags & FD_FLAGS_IS_MEMFILE)) {
@@ -6129,11 +6145,15 @@ static void read_library_linked_id(
 
     /* Generate a placeholder for this ID (simplified version of read_libblock actually...). */
     if (r_id) {
+      /* Note: Here only `ID_FLAG_LIB_OVERRIDE_REAL` flag is checked, even though it was only added
+       * in 5.4. For older files, setting this flag according to read data is handled in early ID
+       * reading code (see `direct_link_id_common`, `create_placeholder` and
+       * `BKE_libblock_link_placeholder_clear_data`. */
       *r_id = is_valid ? create_placeholder(mainvar,
                                             id->id_type(),
                                             id->name + 2,
                                             id->tag,
-                                            id->override_library != nullptr) :
+                                            (id->flag & ID_FLAG_LIB_OVERRIDE_REAL) != 0) :
                          nullptr;
     }
   }

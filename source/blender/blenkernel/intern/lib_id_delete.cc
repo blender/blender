@@ -33,6 +33,7 @@
 #include "BKE_main.hh"
 #include "BKE_main_invariants.hh"
 #include "BKE_main_namemap.hh"
+#include "BKE_report.hh"
 
 #include "BLO_readfile.hh"
 
@@ -395,9 +396,20 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
     BKE_library_main_rebuild_hierarchy(bmain);
   }
 
-  /* Deleting a liboverride or linked ID may have had some impact on validity of liboverrides
-   * hierarchy roots, these need to be re-validated/re-generated. */
-  if (has_deleted_linked_or_liboverride_id && !options.prevent_liboverride_hierarchy_root_ensure) {
+  /* Deleting a liboverride or linked ID may remove linked references from real liboverrides, these
+   * should then be made 'normal' IDs.
+   *
+   * It may also have had some impact on validity of liboverrides hierarchy roots, these need to be
+   * re-validated/re-generated.
+   */
+  if (has_deleted_linked_or_liboverride_id && !options.prevent_liboverride_revalidation) {
+    /* Local reports list to effectively silence reports from
+     * `BKE_lib_override_library_main_validate`, as issues _are_ expected here (removal of
+     * liboverride linked references by ID deletion code). */
+    ReportList reports;
+    BKE_reports_init(&reports, RPT_PRINT_HANDLED_BY_OWNER);
+    BKE_lib_override_library_main_validate(bmain, false, &reports);
+    BKE_reports_free(&reports);
     BKE_lib_override_library_main_hierarchy_root_ensure(bmain);
   }
 

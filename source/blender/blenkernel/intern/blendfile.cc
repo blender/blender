@@ -811,7 +811,7 @@ static int reuse_bmain_data_invalid_local_usages_fix_cb(LibraryIDLinkCallbackDat
 }
 
 /**
- * Detect and fix invalid usages of locale IDs by linked ones (or as reference of liboverrides).
+ * Detect and fix invalid usages of local IDs by linked ones (or as reference of liboverrides).
  */
 static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_data)
 {
@@ -822,19 +822,14 @@ static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_d
       continue;
     }
 
-    ID *liboverride_reference = ID_IS_OVERRIDE_LIBRARY_REAL(id_iter) ?
-                                    id_iter->override_library->reference :
-                                    nullptr;
-
     BKE_library_foreach_ID_link(
         new_bmain, id_iter, reuse_bmain_data_invalid_local_usages_fix_cb, reuse_data, IDWALK_NOP);
 
     /* Liboverrides who lost their reference should not be liboverrides anymore, but regular IDs.
      */
-    if (ID_IS_OVERRIDE_LIBRARY_REAL(id_iter) &&
-        id_iter->override_library->reference != liboverride_reference)
-    {
+    if (id_iter->override_library && id_iter->override_library->reference == nullptr) {
       BKE_lib_override_library_free(&id_iter->override_library, true);
+      id_iter->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
     }
   }
   FOREACH_MAIN_ID_END;

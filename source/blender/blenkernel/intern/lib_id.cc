@@ -1394,6 +1394,20 @@ void BKE_libblock_link_placeholder_clear_data(ID &id, const bool is_undo)
     temp_id.recalc_up_to_undo_push = id.recalc_up_to_undo_push;
     temp_id.tag = id.tag & ID_TAG_KEEP_ON_UNDO;
   }
+
+  /* Specific liboverride work-around.
+   * Before Blender 5.0, placeholders of linked liboverrides were written 'raw', without writing
+   * any of their sub-data. So `ID::override_library` pointer was non-null, but not resolving to
+   * any written data either. This allows recovering this information before effectively resetting
+   * the `ID::override_library` pointer.
+   * Between Blender 5.0 and 5.3 included, placeholders have been wiped on write, so no information
+   * about it being for a linked liboverrides is available. Starting from 5.4, the new
+   * `ID_FLAG_LIB_OVERRIDE_REAL` is used for this purpose.
+   */
+  if (id.override_library) {
+    temp_id.flag |= ID_FLAG_LIB_OVERRIDE_REAL;
+  }
+
   id = temp_id;
 }
 

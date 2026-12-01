@@ -1640,6 +1640,11 @@ BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is
   const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(&id);
   ID *temp_id = static_cast<ID *>(buffer_.buffer());
 
+  /* Note: Missing linked IDs have no liboverride data by definition, but will still have the
+   * `ID_FLAG_LIB_OVERRIDE_REAL` set to preserve this information in the written placeholder. */
+  BLI_assert(ID_IS_OVERRIDE_LIBRARY_REAL(&id) || (id.tag & ID_TAG_MISSING) != 0 ||
+             (id.override_library == nullptr && (id.flag & ID_FLAG_LIB_OVERRIDE_REAL) == 0));
+
   if (is_undo) {
     /* Record the changes that happened up to this undo push in
      * recalc_up_to_undo_push, and clear `recalc_after_undo_push` again

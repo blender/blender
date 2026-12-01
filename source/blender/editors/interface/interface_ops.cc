@@ -636,7 +636,7 @@ static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
   ID *id = ptr.owner_id;
   IDOverrideLibraryProperty *oprop = RNA_property_override_property_find(bmain, &ptr, prop, &id);
   BLI_assert(oprop != nullptr);
-  BLI_assert(id != nullptr && id->override_library != nullptr);
+  BLI_assert(id != nullptr && ID_IS_OVERRIDE_LIBRARY_REAL(id));
 
   /* The source (i.e. linked data) is required to restore values of deleted overrides. */
   PropertyRNA *src_prop;

@@ -189,6 +189,7 @@ IDOverrideLibrary *BKE_lib_override_library_init(ID *local_id, ID *reference_id)
   if (reference_id) {
     id_us_plus(local_id->override_library->reference);
   }
+  local_id->flag |= ID_FLAG_LIB_OVERRIDE_REAL;
   local_id->tag &= ~ID_TAG_LIBOVERRIDE_REFOK;
   /* By default initialized liboverrides are 'system overrides', higher-level code is responsible
    * to unset this flag for specific IDs. */
@@ -201,6 +202,11 @@ void BKE_lib_override_library_copy(ID *dst_id, const ID *src_id, const bool do_f
 {
   BLI_assert(ID_IS_OVERRIDE_LIBRARY(src_id));
 
+  SET_FLAG_FROM_TEST(
+      dst_id->flag, src_id->flag & ID_FLAG_LIB_OVERRIDE_REAL, ID_FLAG_LIB_OVERRIDE_REAL);
+  SET_FLAG_FROM_TEST(dst_id->flag,
+                     src_id->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE,
+                     ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
   if (dst_id->override_library != nullptr) {
     if (src_id->override_library == nullptr) {
       BKE_lib_override_library_free(&dst_id->override_library, true);
@@ -2884,8 +2890,7 @@ static bool lib_override_library_resync(Main *bmain,
    * #lib_override_cleanup_after_resync will ensure that this is called properly at the end of the
    * whole resync process. */
   BKE_id_multi_tagged_delete(
-      bmain,
-      {.prevent_liboverride_hierarchy_root_ensure = true, .prevent_invariants_update = true});
+      bmain, {.prevent_liboverride_revalidation = true, .prevent_invariants_update = true});
 
   /* At this point, `id_root` may have been resynced, therefore deleted. In that case we need to
    * update it to its new version.
@@ -2994,7 +2999,7 @@ static void lib_override_cleanup_after_resync(Main *bmain)
                parameters.num_local[INDEX_ID_NULL]);
   }
   /* Do ensure invariants after deletion here, as this is a final cleanup call. */
-  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_hierarchy_root_ensure = true});
+  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_revalidation = true});
 }
 
 bool BKE_lib_override_library_resync(Main *bmain,
@@ -3793,8 +3798,7 @@ static bool lib_override_library_main_resync_on_library_indirect_level(
    * #lib_override_cleanup_after_resync will ensure that this is called properly at the end of the
    * whole resync process. */
   BKE_id_multi_tagged_delete(
-      bmain,
-      {.prevent_liboverride_hierarchy_root_ensure = true, .prevent_invariants_update = true});
+      bmain, {.prevent_liboverride_revalidation = true, .prevent_invariants_update = true});
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
 
   for (LinkNodePair *pair : id_roots.values()) {
@@ -4172,7 +4176,7 @@ void BKE_lib_override_library_delete(Main *bmain, ID *id_root)
   FOREACH_MAIN_ID_END;
 
   /* Delete the override IDs. */
-  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_hierarchy_root_ensure = true});
+  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_revalidation = true});
 
   /* Should not actually be needed here. */
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
@@ -4245,6 +4249,7 @@ void BKE_lib_override_library_make_local(Main *bmain, ID *id)
   if (id->override_library) {
     BKE_lib_override_library_free(&id->override_library, true);
   }
+  id->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
 
   Key *shape_key = BKE_key_from_id(id);
   if (shape_key != nullptr) {
