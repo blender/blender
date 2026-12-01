@@ -1049,7 +1049,7 @@ static void write_legacy_properties(bNodeTree &ntree, Map<ID **, ID *> &r_ids_to
 
 /* The NodeImageLayer storage for the output sockets were removed, so they need to be allocated
  * again and their pass name set to the identifier. Those need to be freed again after writing by
- * calling free_legacy_socket_storage. */
+ * calling #node_free_legacy_socket_storage. */
 static void initialize_legacy_socket_storage(bNode &node)
 {
   if (ELEM(node.type_legacy, CMP_NODE_R_LAYERS, CMP_NODE_IMAGE)) {
@@ -1062,19 +1062,6 @@ static void initialize_legacy_socket_storage(bNode &node)
       }
       else {
         STRNCPY_UTF8(storage->pass_name, output.identifier);
-      }
-    }
-  }
-}
-
-/* See initialize_legacy_socket_storage. */
-static void free_legacy_socket_storage(bNode &node)
-{
-  if (ELEM(node.type_legacy, CMP_NODE_R_LAYERS, CMP_NODE_IMAGE)) {
-    for (bNodeSocket &output : node.outputs) {
-      if (output.storage) {
-        MEM_delete(static_cast<NodeImageLayer *>(output.storage));
-        output.storage = nullptr;
       }
     }
   }
@@ -1155,6 +1142,18 @@ static void pixel_subtype_forward_compat(BlendWriter *writer, const bNodeSocket 
 }
 
 }  // namespace forward_compat
+
+void node_free_legacy_socket_storage(bNode &node)
+{
+  if (ELEM(node.type_legacy, CMP_NODE_R_LAYERS, CMP_NODE_IMAGE)) {
+    for (bNodeSocket &output : node.outputs) {
+      if (output.storage) {
+        MEM_delete(static_cast<NodeImageLayer *>(output.storage));
+        output.storage = nullptr;
+      }
+    }
+  }
+}
 
 static void write_node_socket_default_value(BlendWriter *writer, const bNodeSocket *sock)
 {
@@ -1440,7 +1439,7 @@ void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree)
    * same ID. */
   if (!writer->is_undo()) {
     for (bNode *node : ntree->all_nodes()) {
-      forward_compat::free_legacy_socket_storage(*node);
+      node_free_legacy_socket_storage(*node);
     }
     for (const auto &item : ids_to_restore.items()) {
       *item.key = item.value;

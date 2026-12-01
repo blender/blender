@@ -587,7 +587,8 @@ static void versioning_replace_splitviewer(bNodeTree *ntree)
 
     STRNCPY_UTF8(node.idname, "CompositorNodeSplit");
     node.type_legacy = CMP_NODE_SPLIT;
-    MEM_delete_void(node.storage);
+    /* The split viewer stored an image user. */
+    MEM_delete(static_cast<ImageUser *>(node.storage));
     node.storage = nullptr;
 
     bNode *viewer_node = bke::node_add_static_node(nullptr, *ntree, CMP_NODE_VIEWER);

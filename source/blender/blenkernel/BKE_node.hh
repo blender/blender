@@ -1179,6 +1179,12 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
 void node_free_node(bNodeTree *tree, bNode &node);
 
 /**
+ * Free the #NodeImageLayer storage of the output sockets of Image and Render Layers compositor
+ * nodes. That storage is only used by older files and for forward compatibility when writing.
+ */
+void node_free_legacy_socket_storage(bNode &node);
+
+/**
  * Iterate over all ID usages of the given node.
  * Can be used with #BKE_library_foreach_subdata_ID_link.
  *

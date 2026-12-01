@@ -799,14 +799,7 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   FOREACH_NODETREE_BEGIN (bmain, node_tree, id) {
     if (node_tree->type == NTREE_COMPOSIT) {
       for (bNode &node : node_tree->nodes) {
-        if (ELEM(node.type_legacy, CMP_NODE_IMAGE, CMP_NODE_R_LAYERS)) {
-          for (bNodeSocket &socket : node.outputs) {
-            if (socket.storage) {
-              MEM_delete_void(socket.storage);
-              socket.storage = nullptr;
-            }
-          }
-        }
+        bke::node_free_legacy_socket_storage(node);
       }
     }
   }

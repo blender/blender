@@ -2459,7 +2459,7 @@ void do_versions_after_linking_280(FileData *fd, Main *bmain)
 
       for (KeyBlock &block : cu.key->block) {
         int old_count = block.totelem;
-        void *old_data = block.data;
+        float *old_data = static_cast<float *>(block.data);
 
         if (!old_data || old_count <= 0) {
           continue;
@@ -2468,7 +2468,7 @@ void do_versions_after_linking_280(FileData *fd, Main *bmain)
         block.totelem = new_count;
         block.data = MEM_new_array_zeroed<float[3]>(new_count, __func__);
 
-        float *oldptr = static_cast<float *>(old_data);
+        float *oldptr = old_data;
         float (*newptr)[3] = static_cast<float (*)[3]>(block.data);
 
         for (Nurb &nu : cu.nurb) {
@@ -2510,7 +2510,7 @@ void do_versions_after_linking_280(FileData *fd, Main *bmain)
           }
         }
 
-        MEM_delete_void(old_data);
+        MEM_delete(old_data);
       }
     }
   }
