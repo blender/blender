@@ -1336,9 +1336,6 @@ void BKE_mesh_legacy_face_set_to_generic(Mesh *mesh)
 
 static void move_face_map_data_to_attributes(Mesh *mesh)
 {
-  if (mesh->attributes().contains("face_maps")) {
-    return;
-  }
   int *data = nullptr;
   const ImplicitSharingInfo *sharing_info = nullptr;
   for (const int i : IndexRange(mesh->face_data.totlayer)) {
@@ -1356,12 +1353,6 @@ static void move_face_map_data_to_attributes(Mesh *mesh)
     return;
   }
 
-  CustomData_add_layer_named_with_data(
-      &mesh->face_data, CD_PROP_INT32, data, mesh->faces_num, "face_maps", sharing_info);
-  if (sharing_info != nullptr) {
-    sharing_info->remove_user_and_delete_if_last();
-  }
-
   MultiValueMap<int, int> groups;
   for (const int i : IndexRange(mesh->faces_num)) {
     if (data[i] == -1) {
@@ -1377,6 +1368,10 @@ static void move_face_map_data_to_attributes(Mesh *mesh)
         ".temp_face_map_" + std::to_string(item.key), bke::AttrDomain::Face);
     attribute.span.fill_indices(item.value.as_span(), true);
     attribute.finish();
+  }
+
+  if (sharing_info != nullptr) {
+    sharing_info->remove_user_and_delete_if_last();
   }
 }
 
