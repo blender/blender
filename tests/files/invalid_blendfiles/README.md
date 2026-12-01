@@ -245,3 +245,8 @@ A node group interface with its root panel changed to socket type (buffer overfl
 
 A screen with a scene custom property, failing to read due to an edge without first vertex.
 Freeing the screen decremented users of the unresolved scene pointer (crash).
+
+`invalid_scene_tool_settings_missing.blend`
+-------------------------------------------
+
+A scene with an unresolvable tool settings pointer (crash).

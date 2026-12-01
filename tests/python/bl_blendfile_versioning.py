@@ -258,6 +258,12 @@ class TestBlendFileOpenAllTestFiles(TestHelper):
                 (OSError, RuntimeError),
                 "Corrupt .blend file, failed to read a data-block"
             ),
+            # invalid_blendfiles/invalid_scene_tool_settings_missing.blend
+            # Scene tool settings pointer that does not resolve.
+            "invalid_scene_tool_settings_missing.blend": (
+                (OSError, RuntimeError),
+                "Corrupt .blend file, missing scene tool settings"
+            ),
         }
 
         assert all(p.endswith("/") for p in self.excluded_dirs)
