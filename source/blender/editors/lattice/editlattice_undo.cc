@@ -13,10 +13,10 @@
 
 #include "CLG_log.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
 
 #include "DNA_curve_types.h"
 #include "DNA_lattice_types.h"
@@ -120,7 +120,7 @@ static void *undolatt_from_editlatt(UndoLattice *ult,
                                     const ListBaseT<bDeformGroup> *vertex_group_names,
                                     int vertex_group_active_index)
 {
-  BLI_assert(BLI_array_is_zeroed(ult, 1));
+  BLI_assert(memory_is_zero(ult, sizeof(*ult)));
 
   ult->def = MEM_dupalloc(editlatt->latt->def);
   ult->pntsu = editlatt->latt->pntsu;

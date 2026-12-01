@@ -19,13 +19,13 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_implicit_sharing.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_multi_value_map.hh"
 #include "BLI_string.hh"
 #include "BLI_task.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_attribute_legacy_convert.hh"
@@ -931,7 +931,7 @@ static void *undomesh_from_editmesh(UndoMesh *um,
                                     const int vertex_group_active_index,
                                     UndoMesh *um_ref)
 {
-  BLI_assert(BLI_array_is_zeroed(um, 1));
+  BLI_assert(memory_is_zero(um, sizeof(*um)));
 #ifdef USE_ARRAY_STORE_THREAD
   /* changes this waits is low, but must have finished */
   if (um_arraystore.task_pool) {

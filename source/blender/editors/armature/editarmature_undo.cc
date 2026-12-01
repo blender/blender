@@ -15,11 +15,11 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
 
 #include "BKE_armature.hh"
 #include "BKE_context.hh"
@@ -125,7 +125,7 @@ static void undoarm_to_editarm(UndoArmature *uarm, bArmature *arm)
 
 static void *undoarm_from_editarm(UndoArmature *uarm, bArmature *arm)
 {
-  BLI_assert(BLI_array_is_zeroed(uarm, 1));
+  BLI_assert(memory_is_zero(uarm, sizeof(*uarm)));
 
   /* Copy edit bones. */
   ED_armature_ebone_listbase_copy(&uarm->ebones, arm->edbo, false);

@@ -13,7 +13,6 @@
 
 #include "CLG_log.h"
 
-#include "BLI_array_utils_c.hh" /* For #BLI_array_is_zeroed. */
 #include "BLI_utildefines.hh"
 
 #include "DNA_curve_types.h"
@@ -253,7 +252,7 @@ static void undofont_to_editfont(UndoFont *uf, Curve *cu)
 
 static void *undofont_from_editfont(UndoFont *uf, Curve *cu)
 {
-  BLI_assert(BLI_array_is_zeroed(uf, 1));
+  BLI_assert(memory_is_zero(uf, sizeof(*uf)));
 
   const EditFont *ef = cu->editfont;
 
