@@ -2,12 +2,13 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include <algorithm>
+
 #include "testing/testing.h"
 
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_store.hh"
-#include "BLI_array_utils_c.hh"
 #include "BLI_listbase.hh"
 #include "BLI_rand_c.hh"
 #include "BLI_resource_strings.h"
@@ -648,9 +649,11 @@ static void testbuffer_list_state_random_data(ListBaseT<TestBuffer> *lb,
           break;
         }
         case MUTATE_ROTATE: {
-          int items = data_len / stride;
+          const size_t items = data_len / stride;
           if (items > 1) {
-            _bli_array_wrap(data, items, stride, (BLI_rng_get_uint(rng) % 2) ? -1 : 1);
+            const size_t rotate_bytes = (BLI_rng_get_uint(rng) % 2) ? stride :
+                                                                      stride * (items - 1);
+            std::rotate(data, data + rotate_bytes, data + stride * items);
           }
           break;
         }
