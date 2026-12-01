@@ -442,15 +442,25 @@ static int node_shader_gpu_bsdf_open_pbr(GPUMaterial *mat,
     flag |= GPU_MATFLAG_TRANSLUCENT;
   }
 
+  const bool base_color_might_be_tinted = base_color.might_be_tinted();
+  const bool specular_color_might_be_tinted = specular_color.might_be_tinted();
+
   /* Coat tints lower layers. */
-  const bool coat_might_be_tinted = use_coat && in[OPENPBR_SOCK_COAT_COLOR_ID].might_be_tinted();
+  const bool coat_darkening_might_be_tinted =
+      in[OPENPBR_SOCK_COAT_DARKENING_ID].socket_not_zero() &&
+      (base_color_might_be_tinted || specular_color_might_be_tinted ||
+       (use_subsurf && in[OPENPBR_SOCK_SUBSURFACE_COLOR_ID].might_be_tinted()) ||
+       (use_refract && in[OPENPBR_SOCK_TRANSMISSION_COLOR_ID].might_be_tinted()));
+  const bool coat_might_be_tinted = use_coat &&
+                                    (in[OPENPBR_SOCK_COAT_COLOR_ID].might_be_tinted() ||
+                                     coat_darkening_might_be_tinted);
 
   const bool refraction_might_be_tinted =
       use_refract &&
       (in[OPENPBR_SOCK_TRANSMISSION_COLOR_ID].might_be_tinted() || coat_might_be_tinted);
 
-  bool specular_might_be_tinted = specular_color.might_be_tinted() ||
-                                  (metalness.socket_not_zero() && base_color.might_be_tinted());
+  bool specular_might_be_tinted = specular_color_might_be_tinted ||
+                                  (metalness.socket_not_zero() && base_color_might_be_tinted);
   specular_might_be_tinted |= coat_might_be_tinted;
   /* Multiscatter GGX can tint the reflection lobe. See `bsdf_lut`. */
   specular_might_be_tinted |= refraction_might_be_tinted;
