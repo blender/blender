@@ -990,7 +990,7 @@ static float fcm_stepped_time(const FCurve * /*fcu*/,
 
 static FModifierTypeInfo FMI_STEPPED = {
     /*type*/ FMODIFIER_TYPE_STEPPED,
-    /*size*/ sizeof(FMod_Limits),
+    /*size*/ sizeof(FMod_Stepped),
     /*acttype*/ FMI_TYPE_GENERATE_CURVE,
     /*requires_flag*/ FMI_REQUIRES_RUNTIME_CHECK, /* XXX... err... */
     /*name*/ CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Stepped"),
