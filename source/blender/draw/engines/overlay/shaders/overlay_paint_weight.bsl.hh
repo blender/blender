@@ -197,6 +197,6 @@ PipelineGraphic paint_weight(paint::weight::vert_main,
                              ClippingConstant{.use_clipping = false});
 PipelineGraphic paint_weight_clipped(paint::weight::vert_main,
                                      paint::weight::frag_main,
-                                     ClippingConstant{.use_clipping = false});
+                                     ClippingConstant{.use_clipping = true});
 
 }  // namespace overlay
