@@ -22,6 +22,66 @@ namespace blender::draw {
 /** \name Extract Edit Flag Utils
  * \{ */
 
+void mesh_render_data_face_flag_mesh(const MeshRenderData &mr, const int face, EditLoopData &eattr)
+{
+  if (face == mr.orig_act_face) {
+    eattr.v_flag |= VFLAG_FACE_ACTIVE;
+  }
+  if (!mr.orig_select_poly.is_empty() && mr.orig_select_poly[face]) {
+    eattr.v_flag |= VFLAG_FACE_SELECTED;
+  }
+}
+
+void mesh_render_data_face_flag_uv_mesh(const MeshRenderData &mr,
+                                        const ed::uv::MeshUVSelectState &uv_state,
+                                        const int face,
+                                        EditLoopData &eattr)
+{
+  if (uv_state.topology.uv_map.is_empty()) {
+    return;
+  }
+  /* #EDBM_uv_active_face_get is the active face, when there is a UV map. */
+  if (face == mr.orig_act_face) {
+    eattr.v_flag |= VFLAG_FACE_UV_ACTIVE;
+  }
+  if (!uv_state.topology.face_hidden(face) &&
+      ed::uv::face_select_test(*mr.toolsettings, uv_state, face))
+  {
+    eattr.v_flag |= VFLAG_FACE_UV_SELECT;
+  }
+}
+
+void mesh_render_data_loop_flag_mesh(const MeshRenderData &mr,
+                                     const ed::uv::MeshUVSelectState &uv_state,
+                                     const Span<bool> uv_pin,
+                                     const int corner,
+                                     EditLoopData &eattr)
+{
+  if (uv_state.topology.uv_map.is_empty()) {
+    return;
+  }
+  if (!uv_pin.is_empty() && uv_pin[corner]) {
+    eattr.v_flag |= VFLAG_VERT_UV_PINNED;
+  }
+  if (ed::uv::uv_select_test(*mr.toolsettings, uv_state, corner)) {
+    eattr.v_flag |= VFLAG_VERT_UV_SELECT;
+  }
+}
+
+void mesh_render_data_loop_edge_flag_mesh(const MeshRenderData &mr,
+                                          const ed::uv::MeshUVSelectState &uv_state,
+                                          const int corner,
+                                          EditLoopData &eattr)
+{
+  if (uv_state.topology.uv_map.is_empty()) {
+    return;
+  }
+  if (ed::uv::edge_select_test(*mr.toolsettings, uv_state, corner)) {
+    eattr.v_flag |= VFLAG_EDGE_UV_SELECT;
+    eattr.v_flag |= VFLAG_VERT_UV_SELECT;
+  }
+}
+
 void mesh_render_data_face_flag(const MeshRenderData &mr,
                                 const BMFace *efa,
                                 const BMUVOffsets &offsets,

@@ -14,14 +14,17 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
+#include "BKE_attribute.hh"
 #include "BKE_editmesh.hh"
 #include "BKE_editmesh_cache.hh"
 #include "BKE_global.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_mapping.hh"
 #include "BKE_mesh_types.hh"
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
@@ -569,6 +572,171 @@ static void edit_mesh_measure_stats_bmesh(const MeasureStatsContext &ctx,
   }
 }
 
+static float3 face_center_bounds_calc(const Span<float3> positions, const Span<int> face_verts)
+{
+  float3 min(std::numeric_limits<float>::max());
+  float3 max(std::numeric_limits<float>::lowest());
+  for (const int vert : face_verts) {
+    math::min_max(positions[vert], min, max);
+  }
+  return math::midpoint(min, max);
+}
+
+static void edit_mesh_measure_stats_mesh(const MeasureStatsContext &ctx,
+                                         const Mesh &cage,
+                                         const Mesh &mesh_orig)
+{
+  if (cage.verts_num != mesh_orig.verts_num || cage.edges_num != mesh_orig.edges_num ||
+      cage.faces_num != mesh_orig.faces_num)
+  {
+    return;
+  }
+  const eView3DOverlay_EditFlag edit_flag = ctx.v3d->overlay.edit_flag;
+  const bool do_moving = ctx.do_moving;
+  const Span<float3> positions = cage.vert_positions();
+  const Span<int2> edges = cage.edges();
+  const OffsetIndices faces = cage.faces();
+  const Span<int> corner_verts = cage.corner_verts();
+
+  const bke::AttributeAccessor orig_attributes = mesh_orig.attributes();
+  const VArraySpan<bool> select_vert = *orig_attributes.lookup_or_default<bool>(
+      ".select_vert", bke::AttrDomain::Point, false);
+  const VArraySpan<bool> select_edge = *orig_attributes.lookup_or_default<bool>(
+      ".select_edge", bke::AttrDomain::Edge, false);
+  const VArraySpan<bool> select_poly = *orig_attributes.lookup_or_default<bool>(
+      ".select_poly", bke::AttrDomain::Face, false);
+
+  if (edit_flag & V3D_OVERLAY_EDIT_EDGE_LEN) {
+    for (const int edge : edges.index_range()) {
+      const int2 edge_verts = edges[edge];
+      /* Draw selected edges, or edges next to selected verts while dragging. */
+      if (select_edge[edge] ||
+          (do_moving && (select_vert[edge_verts[0]] || select_vert[edge_verts[1]])))
+      {
+        edge_length_text_add(ctx, positions[edge_verts[0]], positions[edge_verts[1]]);
+      }
+    }
+  }
+
+  if (edit_flag & V3D_OVERLAY_EDIT_EDGE_ANG) {
+    const Span<float3> face_normals = cage.face_normals();
+    const Span<int> corner_to_face = cage.corner_to_face_map();
+    Array<int> edge_to_corner_offsets;
+    Array<int> edge_to_corner_indices;
+    const GroupedSpan<int> edge_to_corner_map = bke::mesh::build_edge_to_corner_map(
+        cage.corner_edges(), edges.size(), edge_to_corner_offsets, edge_to_corner_indices);
+
+    /* Whether the vertices of the corner's face around its edge, but not on it, are selected. */
+    const auto face_other_verts_selected = [&](const int corner) {
+      const IndexRange face = faces[corner_to_face[corner]];
+      const int corner_next = bke::mesh::face_corner_next(face, corner);
+      return select_vert[corner_verts[bke::mesh::face_corner_next(face, corner_next)]] ||
+             select_vert[corner_verts[bke::mesh::face_corner_prev(face, corner)]];
+    };
+
+    for (const int edge : edges.index_range()) {
+      /* Like #BM_edge_loop_pair, only manifold edges have an angle. */
+      const Span<int> edge_corners = edge_to_corner_map[edge];
+      if (edge_corners.size() != 2) {
+        continue;
+      }
+      const int corner_a = edge_corners[0];
+      const int corner_b = edge_corners[1];
+      const int2 edge_verts = edges[edge];
+      /* Draw selected edges, or edges next to selected verts while dragging. */
+      if (select_edge[edge] ||
+          (do_moving &&
+           (select_vert[edge_verts[0]] || select_vert[edge_verts[1]] ||
+            /* Special case, this is useful to show when verts connected
+             * to this edge via a face are being transformed. */
+            face_other_verts_selected(corner_a) || face_other_verts_selected(corner_b))))
+      {
+        edge_angle_text_add(ctx,
+                            positions[edge_verts[0]],
+                            positions[edge_verts[1]],
+                            face_normals[corner_to_face[corner_a]],
+                            face_normals[corner_to_face[corner_b]]);
+      }
+    }
+  }
+
+  if (edit_flag & V3D_OVERLAY_EDIT_FACE_AREA) {
+    const Span<int3> corner_tris = cage.corner_tris();
+    for (const int face : faces.index_range()) {
+      if (!select_poly[face]) {
+        continue;
+      }
+      const IndexRange tris = bke::mesh::face_triangles_range(faces, face);
+      float area = 0.0f;
+      float3 center(0.0f);
+      for (const int3 &tri : corner_tris.slice(tris)) {
+        const float3 v1 = positions[corner_verts[tri[0]]];
+        const float3 v2 = positions[corner_verts[tri[1]]];
+        const float3 v3 = positions[corner_verts[tri[2]]];
+        center += v1;
+        center += v2;
+        center += v3;
+        area += triangle_area(ctx, v1, v2, v3);
+      }
+      face_area_text_add(ctx, area, center * (1.0f / float(tris.size() * 3)));
+    }
+  }
+
+  if (edit_flag & V3D_OVERLAY_EDIT_FACE_ANG) {
+    for (const int face : faces.index_range()) {
+      const bool is_face_sel = select_poly[face];
+      if (!(is_face_sel || do_moving)) {
+        continue;
+      }
+      const IndexRange face_corners = faces[face];
+      std::optional<float3> center;
+      for (const int corner : face_corners) {
+        const int vert_prev = corner_verts[bke::mesh::face_corner_prev(face_corners, corner)];
+        const int vert = corner_verts[corner];
+        const int vert_next = corner_verts[bke::mesh::face_corner_next(face_corners, corner)];
+        if (!(is_face_sel || (do_moving && (select_vert[vert] || select_vert[vert_prev] ||
+                                            select_vert[vert_next]))))
+        {
+          continue;
+        }
+        /* Lazy init center calculation. */
+        if (!center) {
+          center = face_center_bounds_calc(positions, corner_verts.slice(face_corners));
+        }
+        face_corner_angle_text_add(
+            ctx, positions[vert_prev], positions[vert], positions[vert_next], *center);
+      }
+    }
+  }
+
+  /* This option is for mesh ops and addons debugging; only available in UI if Blender starts
+   * with `--debug`. */
+  if (edit_flag & V3D_OVERLAY_EDIT_INDICES) {
+    if (ctx.selectmode & SCE_SELECT_VERTEX) {
+      for (const int vert : positions.index_range()) {
+        if (select_vert[vert]) {
+          index_text_add(ctx, positions[vert], vert);
+        }
+      }
+    }
+    if (ctx.selectmode & SCE_SELECT_EDGE) {
+      for (const int edge : edges.index_range()) {
+        if (select_edge[edge]) {
+          edge_index_text_add(ctx, positions[edges[edge][0]], positions[edges[edge][1]], edge);
+        }
+      }
+    }
+    if (ctx.selectmode & SCE_SELECT_FACE) {
+      for (const int face : faces.index_range()) {
+        if (select_poly[face]) {
+          index_text_add(
+              ctx, bke::mesh::face_center_calc(positions, corner_verts.slice(faces[face])), face);
+        }
+      }
+    }
+  }
+}
+
 void DRW_text_edit_mesh_measure_stats(const ARegion *region,
                                       const View3D *v3d,
                                       const Object *ob,
@@ -653,8 +821,12 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
   ui::theme::get_color_4ubv(TH_TEXT_HI, ctx.index_col);
 
   /* The cage is drawn, but the original elements' state decides how to access it. */
-  BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh_orig));
-  edit_mesh_measure_stats_bmesh(ctx, *mesh, *em, *bm);
+  if (BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh_orig))) {
+    edit_mesh_measure_stats_bmesh(ctx, *mesh, *em, *bm);
+  }
+  else {
+    edit_mesh_measure_stats_mesh(ctx, *mesh, *BKE_object_get_original_mesh(ob));
+  }
 }
 
 }  // namespace blender

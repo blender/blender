@@ -81,7 +81,10 @@ gpu::VertBufPtr extract_uv_maps(const MeshRenderData &mr, const MeshBatchCache &
 
   int v_len = mr.corners_num;
   const VectorSet<StringRef> uv_layers = mesh_extract_uv_format_init(
-      &format, cache, *mr.mesh, mr.extract_type == MeshExtractType::BMesh);
+      &format,
+      cache,
+      *mr.mesh,
+      mr.extract_type == MeshExtractType::BMesh || (mr.is_edit_mode && !mr.bm));
   if (uv_layers.is_empty()) {
     /* VBO will not be used, only allocate minimum of memory. */
     v_len = 1;

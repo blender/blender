@@ -52,6 +52,34 @@ static void extract_face_dot_normals_mapped_bmesh(const MeshRenderData &mr,
 }
 
 template<typename GPUType>
+static void extract_face_dot_normals_mapped_mesh(const MeshRenderData &mr,
+                                                 MutableSpan<GPUType> normals)
+{
+  const Span<float3> face_normals = mr.face_normals;
+  const GPUType invalid_normal = gpu::convert_normal<GPUType>(float3(0));
+
+  threading::parallel_for(IndexRange(mr.faces_num), 4096, [&](const IndexRange range) {
+    for (const int i : range) {
+      const int face = orig_index_get(mr.orig_index_face, i);
+      const bool hidden = face == ORIGINDEX_NONE ||
+                          (!mr.orig_hide_poly.is_empty() && mr.orig_hide_poly[face]);
+      GPUType value;
+      if (hidden) {
+        value = invalid_normal;
+        value.w = NOR_AND_FLAG_HIDDEN;
+      }
+      else {
+        value = gpu::convert_normal<GPUType>(face_normals[i]);
+        if (!mr.orig_select_poly.is_empty() && mr.orig_select_poly[face]) {
+          value.w = (face == mr.orig_act_face) ? NOR_AND_FLAG_ACTIVE : NOR_AND_FLAG_SELECT;
+        }
+      }
+      normals[i] = value;
+    }
+  });
+}
+
+template<typename GPUType>
 void extract_face_dot_normals_bmesh(const MeshRenderData &mr, MutableSpan<GPUType> normals)
 {
   const GPUType invalid_normal = gpu::convert_normal<GPUType>(float3(0));
@@ -82,7 +110,12 @@ gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, const bool us
   if (use_hq) {
     MutableSpan vbo_data = vbo->data<short4>();
     if (mr.extract_type == MeshExtractType::Mesh) {
-      extract_face_dot_normals_mapped_bmesh(mr, vbo_data);
+      if (mr.bm) {
+        extract_face_dot_normals_mapped_bmesh(mr, vbo_data);
+      }
+      else {
+        extract_face_dot_normals_mapped_mesh(mr, vbo_data);
+      }
     }
     else {
       extract_face_dot_normals_bmesh(mr, vbo_data);
@@ -91,7 +124,12 @@ gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, const bool us
   else {
     MutableSpan vbo_data = vbo->data<int1010102_norm>();
     if (mr.extract_type == MeshExtractType::Mesh) {
-      extract_face_dot_normals_mapped_bmesh(mr, vbo_data);
+      if (mr.bm) {
+        extract_face_dot_normals_mapped_bmesh(mr, vbo_data);
+      }
+      else {
+        extract_face_dot_normals_mapped_mesh(mr, vbo_data);
+      }
     }
     else {
       extract_face_dot_normals_bmesh(mr, vbo_data);

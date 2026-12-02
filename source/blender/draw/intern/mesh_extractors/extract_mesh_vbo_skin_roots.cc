@@ -6,6 +6,8 @@
  * \ingroup draw
  */
 
+#include "BKE_attribute.hh"
+
 #include "extract_mesh.hh"
 
 namespace blender::draw {
@@ -36,6 +38,29 @@ static void extract_skin_roots_bmesh(const MeshRenderData &mr, Vector<SkinRootDa
   }
 }
 
+static void extract_skin_roots_mesh(const MeshRenderData &mr, Vector<SkinRootData> &skin_roots)
+{
+  const bke::AttributeAccessor attributes = mr.orig_mesh->attributes();
+  const VArraySpan<float2> radius = *attributes.lookup<float2>("skin_modifier_radius",
+                                                               bke::AttrDomain::Point);
+  const VArraySpan<bool> root = *attributes.lookup<bool>("skin_modifier_root",
+                                                         bke::AttrDomain::Point);
+  if (radius.is_empty() || root.is_empty()) {
+    return;
+  }
+
+  for (const int vert : IndexRange(mr.verts_num)) {
+    const int vert_orig = orig_index_get(mr.orig_index_vert, vert);
+    if (vert_orig == ORIGINDEX_NONE) {
+      continue;
+    }
+    if (root[vert_orig]) {
+      skin_roots.append(
+          {(radius[vert_orig][0] + radius[vert_orig][1]) * 0.5f, mr.vert_positions[vert]});
+    }
+  }
+}
+
 gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
 {
   static const GPUVertFormat format = []() {
@@ -46,7 +71,12 @@ gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
   }();
 
   Vector<SkinRootData> skin_roots;
-  extract_skin_roots_bmesh(mr, skin_roots);
+  if (mr.bm) {
+    extract_skin_roots_bmesh(mr, skin_roots);
+  }
+  else {
+    extract_skin_roots_mesh(mr, skin_roots);
+  }
 
   gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
   GPU_vertbuf_data_alloc(*vbo, skin_roots.size());

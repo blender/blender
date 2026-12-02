@@ -48,6 +48,23 @@ static void extract_face_dots_edituv_data_mapped_bmesh(const MeshRenderData &mr,
   });
 }
 
+static void extract_face_dots_edituv_data_mapped_mesh(const MeshRenderData &mr,
+                                                      MutableSpan<EditLoopData> vbo_data)
+{
+  const ed::uv::MeshUVSelectState uv_state = ed::uv::MeshUVSelectState::from_mesh(*mr.orig_mesh);
+  threading::parallel_for(IndexRange(mr.faces_num), 4096, [&](const IndexRange range) {
+    for (const int face : range) {
+      EditLoopData value = {};
+      const int orig_face = orig_index_get(mr.orig_index_face, face);
+      if (orig_face != ORIGINDEX_NONE) {
+        mesh_render_data_face_flag_mesh(mr, orig_face, value);
+        mesh_render_data_face_flag_uv_mesh(mr, uv_state, orig_face, value);
+      }
+      vbo_data[face] = value;
+    }
+  });
+}
+
 gpu::VertBufPtr extract_face_dots_edituv_data(const MeshRenderData &mr)
 {
   static const GPUVertFormat format = []() {
@@ -62,8 +79,11 @@ gpu::VertBufPtr extract_face_dots_edituv_data(const MeshRenderData &mr)
   if (mr.extract_type == MeshExtractType::BMesh) {
     extract_face_dots_edituv_data_bmesh(mr, vbo_data);
   }
-  else {
+  else if (mr.bm) {
     extract_face_dots_edituv_data_mapped_bmesh(mr, vbo_data);
+  }
+  else {
+    extract_face_dots_edituv_data_mapped_mesh(mr, vbo_data);
   }
   return vbo;
 }

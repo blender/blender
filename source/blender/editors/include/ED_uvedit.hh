@@ -15,6 +15,7 @@
 #include "BLI_vector_list.hh"
 
 #include "BKE_customdata.hh"
+#include "BKE_mesh_uvselect.hh"
 
 namespace blender {
 
@@ -26,6 +27,7 @@ struct BMFace;
 struct BMLoop;
 struct BMVert;
 struct BMesh;
+struct Mesh;
 struct Image;
 struct ImageUser;
 struct Main;
@@ -175,6 +177,38 @@ bool uvedit_uv_select_test(const Scene *scene,
                            const BMesh *bm,
                            const BMLoop *l,
                            const BMUVOffsets &offsets);
+
+namespace ed::uv {
+
+/**
+ * The #Mesh state the UV selection tests below read, which a #BMesh keeps in its element flags
+ * instead. Gathered once so that the tests can be called per element. Missing selection
+ * attributes are read as unselected.
+ */
+struct MeshUVSelectState {
+  bke::mesh::UVSelectTopology topology;
+  /** #ME_FLAG_UV_SELECT_SYNC_VALID, the counterpart of #BMesh::uv_select_sync_valid. */
+  bool uv_select_sync_valid = false;
+  VArraySpan<bool> select_vert;
+  VArraySpan<bool> select_edge;
+  VArraySpan<bool> select_poly;
+  VArraySpan<bool> uv_select_vert;
+  VArraySpan<bool> uv_select_edge;
+  VArraySpan<bool> uv_select_face;
+
+  static MeshUVSelectState from_mesh(const Mesh &mesh);
+};
+
+/** Mirror of #uvedit_face_visible_test_ex. */
+bool face_visible_test(const ToolSettings &ts, const MeshUVSelectState &state, int face);
+/** Mirror of #uvedit_face_select_test_ex. */
+bool face_select_test(const ToolSettings &ts, const MeshUVSelectState &state, int face);
+/** Mirror of #uvedit_edge_select_test_ex, for the edge starting at \a corner. */
+bool edge_select_test(const ToolSettings &ts, const MeshUVSelectState &state, int corner);
+/** Mirror of #uvedit_uv_select_test_ex. */
+bool uv_select_test(const ToolSettings &ts, const MeshUVSelectState &state, int corner);
+
+}  // namespace ed::uv
 
 /* Low level loop selection, this ignores the selection modes. */
 

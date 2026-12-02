@@ -1264,8 +1264,11 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
   if (is_editmode) {
     /* Currently we don't extract UV data from the evaluated mesh unless it's the same mesh as the
      * original edit mesh. */
-    do_uvcage = !(mesh.runtime->is_original_bmesh &&
-                  mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH);
+    const bool is_bmesh_wrapper = mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH;
+    const bool has_bmesh = orig_edit_mesh && BKE_editmesh_bmesh_get(orig_edit_mesh);
+    /* Without modifiers the evaluated mesh is the pre-modified mesh itself. */
+    const bool is_original = mesh.runtime->is_original_bmesh || &mesh == orig_edit_mesh;
+    do_uvcage = !(is_original && (is_bmesh_wrapper || !has_bmesh));
   }
 
   const DRWBatchFlag batches_to_create = batch_requested & ~cache.batch_ready;

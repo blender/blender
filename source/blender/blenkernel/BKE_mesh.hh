@@ -445,6 +445,16 @@ void mesh_select_edge_flush(Mesh &mesh);
 /** Make vertex and edge selection consistent with faces. */
 void mesh_select_face_flush(Mesh &mesh);
 
+/**
+ * The vertex positions edit mode is currently editing.
+ *
+ * When a shape key is active the edited coordinates live in that key's block and #Mesh::position
+ * holds the basis instead. For #BMesh, instead of choosing different positions during editing, the
+ * first conversion to #BMesh loads the active shape key
+ * positions into #BMVert::co.
+ */
+Span<float3> edit_mesh_positions(const Mesh &mesh);
+
 /** Set the default name when adding a color attribute if there is no default yet. */
 void mesh_ensure_default_color_attribute_on_add(Mesh &mesh,
                                                 StringRef name,

@@ -377,6 +377,35 @@ static void draw_subdiv_cache_extra_coarse_face_data_mapped_bmesh(const MeshRend
   }
 }
 
+/** Edit mode without a #BMesh: selection, visibility, and the active face from the original. */
+static void draw_subdiv_cache_extra_coarse_face_data_mapped_mesh(const MeshRenderData &mr,
+                                                                 const Mesh *mesh,
+                                                                 MutableSpan<uint32_t> flags_data)
+{
+  const OffsetIndices faces = mesh->faces();
+  for (const int i : faces.index_range()) {
+    uint32_t flag = 0;
+    const int orig_face = orig_index_get(mr.orig_index_face, i);
+    if (orig_face != ORIGINDEX_NONE) {
+      if (!mr.orig_select_poly.is_empty() && mr.orig_select_poly[orig_face]) {
+        flag |= SUBDIV_COARSE_FACE_FLAG_SELECT;
+      }
+      if (!mr.orig_hide_poly.is_empty() && mr.orig_hide_poly[orig_face]) {
+        flag |= SUBDIV_COARSE_FACE_FLAG_HIDDEN;
+      }
+      if (orig_face == mr.orig_act_face) {
+        flag |= SUBDIV_COARSE_FACE_FLAG_ACTIVE;
+      }
+    }
+    if (!(mr.normals_domain == bke::MeshNormalDomain::Face ||
+          (!mr.sharp_faces.is_empty() && mr.sharp_faces[i])))
+    {
+      flag |= SUBDIV_COARSE_FACE_FLAG_SMOOTH;
+    }
+    flags_data[i] = uint(faces[i].start()) | (flag << SUBDIV_COARSE_FACE_FLAG_OFFSET);
+  }
+}
+
 static void draw_subdiv_cache_update_extra_coarse_face_data(DRWSubdivCache &cache,
                                                             const Mesh *mesh,
                                                             MeshRenderData &mr,
@@ -402,6 +431,9 @@ static void draw_subdiv_cache_update_extra_coarse_face_data(DRWSubdivCache &cach
   }
   else if (!edit_mapping_valid) {
     draw_subdiv_cache_extra_coarse_face_data_mesh(mr, mesh, flags_data);
+  }
+  else if (mr.is_edit_mode && !mr.bm) {
+    draw_subdiv_cache_extra_coarse_face_data_mapped_mesh(mr, mesh, flags_data);
   }
   else {
     draw_subdiv_cache_extra_coarse_face_data_mapped_bmesh(mr, mesh, flags_data);

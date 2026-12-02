@@ -472,7 +472,9 @@ class Meshes : Overlay {
       }
       return true;
     }
-    return false;
+    const bke::AttributeAccessor attributes = mesh_orig->attributes();
+    return attributes.contains("skin_modifier_radius") &&
+           attributes.contains("skin_modifier_root");
   }
 };
 
@@ -835,9 +837,15 @@ class MeshUVs : Overlay {
         active_uv_map);
     const bool has_active_object_uvmap = bke::mesh::is_uv_map(meta_data);
 
-    const bool has_active_edit_uvmap = is_edit_object && CustomData_has_layer_named(&bm->ldata,
-                                                                                    CD_PROP_FLOAT2,
-                                                                                    active_uv_map);
+    const bool has_active_edit_uvmap = [&]() {
+      if (!is_edit_object) {
+        return false;
+      }
+      if (bm) {
+        return CustomData_has_layer_named(&bm->ldata, CD_PROP_FLOAT2, active_uv_map);
+      }
+      return bke::mesh::is_uv_map(mesh_orig.attributes().lookup_meta_data(active_uv_map));
+    }();
 
     ResourceHandleRange res_handle = manager.unique_handle(ob_ref);
 

@@ -270,6 +270,24 @@ static void fill_loose_edge_hide_flags_subdiv_mapped_bmesh(const MeshRenderData 
   }
 }
 
+/**
+ * Visibility from the original mesh in edit mode without a #BMesh, where edges without an original
+ * are hidden.
+ */
+static void fill_loose_edge_hide_flags_subdiv_mapped_mesh(const MeshRenderData &mr,
+                                                          const Span<int> loose_edges,
+                                                          const int edges_per_edge,
+                                                          MutableSpan<uint> flags_data)
+{
+  const Span<bool> hide_edge = mr.orig_hide_edge;
+  for (const int i : loose_edges.index_range()) {
+    const int orig_edge = mr.orig_index_edge[loose_edges[i]];
+    const bool value = orig_edge == ORIGINDEX_NONE ||
+                       (!hide_edge.is_empty() && hide_edge[orig_edge]);
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
+  }
+}
+
 static void fill_loose_edge_hide_flags_subdiv_mesh(const MeshRenderData &mr,
                                                    const Span<int> loose_edges,
                                                    const int edges_per_edge,
@@ -318,6 +336,9 @@ static void extract_lines_loose_geom_subdiv(const DRWSubdivCache &subdiv_cache,
   }
   else if (mr.bm && mr.hide_unmapped_edges && mr.orig_index_edge) {
     fill_loose_edge_hide_flags_subdiv_mapped_bmesh(mr, loose_edges, edges_per_edge, flags_data);
+  }
+  else if (mr.hide_unmapped_edges && mr.orig_index_edge) {
+    fill_loose_edge_hide_flags_subdiv_mapped_mesh(mr, loose_edges, edges_per_edge, flags_data);
   }
   else {
     fill_loose_edge_hide_flags_subdiv_mesh(mr, loose_edges, edges_per_edge, flags_data);

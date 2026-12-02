@@ -1880,6 +1880,234 @@ void uvedit_face_select_set_no_sync(const ToolSettings *ts,
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Mesh Visibility and Selection Tests
+ *
+ * The #Mesh counterparts of #uvedit_face_select_test_ex and friends.
+ * \{ */
+
+namespace ed::uv {
+
+MeshUVSelectState MeshUVSelectState::from_mesh(const Mesh &mesh)
+{
+  const bke::AttributeAccessor attributes = mesh.attributes();
+  MeshUVSelectState state;
+  state.topology = bke::mesh::UVSelectTopology::from_mesh(mesh);
+  state.uv_select_sync_valid = (mesh.flag & ME_FLAG_UV_SELECT_SYNC_VALID) != 0;
+  state.select_vert = *attributes.lookup_or_default<bool>(
+      ".select_vert", bke::AttrDomain::Point, false);
+  state.select_edge = *attributes.lookup_or_default<bool>(
+      ".select_edge", bke::AttrDomain::Edge, false);
+  state.select_poly = *attributes.lookup_or_default<bool>(
+      ".select_poly", bke::AttrDomain::Face, false);
+  state.uv_select_vert = *attributes.lookup_or_default<bool>(
+      ".uv_select_vert", bke::AttrDomain::Corner, false);
+  state.uv_select_edge = *attributes.lookup_or_default<bool>(
+      ".uv_select_edge", bke::AttrDomain::Corner, false);
+  state.uv_select_face = *attributes.lookup_or_default<bool>(
+      ".uv_select_face", bke::AttrDomain::Face, false);
+  return state;
+}
+
+bool face_visible_test(const ToolSettings &ts, const MeshUVSelectState &state, const int face)
+{
+  if (state.topology.face_hidden(face)) {
+    return false;
+  }
+  if (ts.uv_flag & UV_FLAG_SELECT_SYNC) {
+    return true;
+  }
+  return state.select_poly[face];
+}
+
+bool face_select_test(const ToolSettings &ts, const MeshUVSelectState &state, const int face)
+{
+  if (ts.uv_flag & UV_FLAG_SELECT_SYNC) {
+    if (!state.uv_select_sync_valid || ED_uvedit_sync_uvselect_ignore(&ts)) {
+      return state.select_poly[face];
+    }
+    /* Caller checks for visibility. */
+    BLI_assert(!state.topology.face_hidden(face));
+    return state.uv_select_face[face];
+  }
+
+  if (ts.uv_selectmode == UV_SELECT_FACE) {
+    return state.uv_select_face[face];
+  }
+  const Span<bool> corner_flag = (ts.uv_selectmode & UV_SELECT_VERT) ? state.uv_select_vert :
+                                                                       state.uv_select_edge;
+  const IndexRange face_corners = state.topology.faces[face];
+  return std::all_of(face_corners.begin(), face_corners.end(), [&](const int corner) {
+    return corner_flag[corner];
+  });
+}
+
+/** Mirror of #uvedit_vert_is_face_select_any_other. */
+static bool vert_is_face_select_any_other(const ToolSettings &ts,
+                                          const MeshUVSelectState &state,
+                                          const int corner)
+{
+  const bke::mesh::UVSelectTopology &topology = state.topology;
+  const int face = topology.corner_to_face[corner];
+  for (const int other : topology.vert_to_corner[topology.corner_verts[corner]]) {
+    const int other_face = topology.corner_to_face[other];
+    if (other_face == face || !face_visible_test(ts, state, other_face)) {
+      continue;
+    }
+    if (bke::mesh::uvselect_corners_share_vert(topology, corner, other) &&
+        face_select_test(ts, state, other_face))
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Mirror of #uvedit_edge_is_face_select_any_other. */
+static bool edge_is_face_select_any_other(const ToolSettings &ts,
+                                          const MeshUVSelectState &state,
+                                          const int corner)
+{
+  const bke::mesh::UVSelectTopology &topology = state.topology;
+  for (const int other : topology.edge_to_corner[topology.corner_edges[corner]]) {
+    const int other_face = topology.corner_to_face[other];
+    if (other == corner || !face_visible_test(ts, state, other_face)) {
+      continue;
+    }
+    if (bke::mesh::uvselect_corners_share_edge(topology, corner, other) &&
+        face_select_test(ts, state, other_face))
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Mirror of #uvedit_vert_is_edge_select_any_other. The edges around the vertex are found through
+ * the faces around it, so each edge may be checked more than once.
+ */
+static bool vert_is_edge_select_any_other(const ToolSettings &ts,
+                                          const MeshUVSelectState &state,
+                                          const int corner)
+{
+  const bke::mesh::UVSelectTopology &topology = state.topology;
+  const int vert = topology.corner_verts[corner];
+  for (const int vert_corner : topology.vert_to_corner[vert]) {
+    for (const int edge : {topology.corner_edges[vert_corner],
+                           topology.corner_edges[topology.corner_prev(vert_corner)]})
+    {
+      for (const int edge_corner : topology.edge_to_corner[edge]) {
+        if (!face_visible_test(ts, state, topology.corner_to_face[edge_corner])) {
+          continue;
+        }
+        /* Use #other to check if the UVs are connected (share the same UV coordinates) and
+         * #edge_corner for the actual edge selection test. */
+        const int other = topology.corner_verts[edge_corner] == vert ?
+                              edge_corner :
+                              topology.corner_next(edge_corner);
+        if (bke::mesh::uvselect_corners_share_vert(topology, corner, other) &&
+            edge_select_test(ts, state, edge_corner))
+        {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+bool edge_select_test(const ToolSettings &ts, const MeshUVSelectState &state, const int corner)
+{
+  const bke::mesh::UVSelectTopology &topology = state.topology;
+  const int face = topology.corner_to_face[corner];
+  const int corner_next = topology.corner_next(corner);
+  if (ts.uv_flag & UV_FLAG_SELECT_SYNC) {
+    if (!state.uv_select_sync_valid && ts.selectmode == SCE_SELECT_FACE) {
+      /* Face only is a special case that can respect sticky modes. */
+      switch (ts.uv_sticky) {
+        case UV_STICKY_LOCATION:
+          return state.select_poly[face] || edge_is_face_select_any_other(ts, state, corner);
+        case UV_STICKY_DISABLE:
+          return state.select_poly[face];
+        default:
+          /* #UV_STICKY_VERT */
+          return state.select_edge[topology.corner_edges[corner]];
+      }
+    }
+
+    if (!state.uv_select_sync_valid || ED_uvedit_sync_uvselect_ignore(&ts)) {
+      if (ts.selectmode & SCE_SELECT_FACE) {
+        return state.select_poly[face];
+      }
+      if ((ts.selectmode & ~SCE_SELECT_FACE) == SCE_SELECT_EDGE) {
+        return state.select_edge[topology.corner_edges[corner]];
+      }
+      return state.select_vert[topology.corner_verts[corner]] &&
+             state.select_vert[topology.corner_verts[corner_next]];
+    }
+
+    return state.uv_select_edge[corner];
+  }
+
+  if (ts.uv_selectmode & UV_SELECT_VERT) {
+    return state.uv_select_vert[corner] && state.uv_select_vert[corner_next];
+  }
+  return state.uv_select_edge[corner];
+}
+
+bool uv_select_test(const ToolSettings &ts, const MeshUVSelectState &state, const int corner)
+{
+  const bke::mesh::UVSelectTopology &topology = state.topology;
+  const int face = topology.corner_to_face[corner];
+  const int vert = topology.corner_verts[corner];
+  if (ts.uv_flag & UV_FLAG_SELECT_SYNC) {
+    if (!state.uv_select_sync_valid && ts.selectmode == SCE_SELECT_FACE) {
+      /* Face only is a special case that can respect sticky modes. */
+      switch (ts.uv_sticky) {
+        case UV_STICKY_LOCATION:
+          return state.select_poly[face] || vert_is_face_select_any_other(ts, state, corner);
+        case UV_STICKY_DISABLE:
+          return state.select_poly[face];
+        default:
+          /* #UV_STICKY_VERT */
+          return state.select_vert[vert];
+      }
+    }
+
+    if (state.uv_select_sync_valid) {
+      /* Pass. */
+    }
+    else if ((ts.selectmode & ~SCE_SELECT_FACE) == SCE_SELECT_EDGE) {
+      /* Edge/Face is a special case that can respect sticky modes. */
+      switch (ts.uv_sticky) {
+        case UV_STICKY_LOCATION:
+          return state.select_poly[face] || vert_is_edge_select_any_other(ts, state, corner);
+        case UV_STICKY_DISABLE:
+          return state.select_edge[topology.corner_edges[corner]] ||
+                 state.select_edge[topology.corner_edges[topology.corner_prev(corner)]];
+        default:
+          /* #UV_STICKY_VERT */
+          return state.select_vert[vert];
+      }
+    }
+
+    if (!state.uv_select_sync_valid || ED_uvedit_sync_uvselect_ignore(&ts)) {
+      if (ts.selectmode & SCE_SELECT_FACE) {
+        return state.select_poly[face];
+      }
+      return state.select_vert[vert];
+    }
+    return state.uv_select_vert[corner];
+  }
+
+  return state.uv_select_vert[corner];
+}
+
+}  // namespace ed::uv
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name UV Select Abstraction API
  *
  * This exists to support selecting UVs from the 3D viewport,

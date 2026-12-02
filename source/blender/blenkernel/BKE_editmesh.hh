@@ -65,6 +65,12 @@ struct EditMesh {
   int mirror_cdlayer;
 
   /**
+   * The active shape key (one-based, zero when there is none), mirroring #BMesh::shapenr.
+   * Stored here as well so it survives the #BMesh being freed and can be used to rebuild it.
+   */
+  int shapenr;
+
+  /**
    * ID data is older than edit-mode data.
    * Set #Main.is_memfile_undo_flush_needed when enabling.
    */

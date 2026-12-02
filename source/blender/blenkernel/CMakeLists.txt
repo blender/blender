@@ -209,6 +209,7 @@ set(SRC
   intern/mesh_sample.cc
   intern/mesh_tangent.cc
   intern/mesh_tessellate.cc
+  intern/mesh_uvselect.cc
   intern/mesh_topology_state.cc
   intern/mesh_validate.cc
   intern/mesh_wrapper.cc
@@ -476,6 +477,7 @@ set(SRC
   BKE_mesh_tangent.hh
   BKE_mesh_topology_state.hh
   BKE_mesh_types.hh
+  BKE_mesh_uvselect.hh
   BKE_mesh_wrapper.hh
   BKE_modifier.hh
   BKE_movieclip.hh
