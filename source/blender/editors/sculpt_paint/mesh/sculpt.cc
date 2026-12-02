@@ -1406,7 +1406,7 @@ static float sample_plane_get_position_radius(const SculptSession &ss, const Bru
     if (brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_PLANE && brush.area_radius_factor > 0.0f) {
       test_radius *= brush.area_radius_factor;
       if (ss.cache && brush.flag2 & BRUSH_AREA_RADIUS_PRESSURE) {
-        test_radius *= ss.cache->pressure;
+        test_radius *= BKE_curvemapping_evaluateF(brush.curve_area_radius, 0, ss.cache->pressure);
       }
     }
     else {
@@ -2987,8 +2987,10 @@ void calc_brush_plane(const Depsgraph &depsgraph,
 
 float brush_plane_offset_get(const Brush &brush, const SculptSession &ss)
 {
-  return brush.flag & BRUSH_OFFSET_PRESSURE ? brush.plane_offset * ss.cache->pressure :
-                                              brush.plane_offset;
+  return brush.flag & BRUSH_OFFSET_PRESSURE ?
+             brush.plane_offset *
+                 BKE_curvemapping_evaluateF(brush.curve_plane_offset, 0, ss.cache->pressure) :
+             brush.plane_offset;
 }
 
 /** \} */
@@ -4111,16 +4113,13 @@ static void cache_paint_brush_variants_update(StrokeCache &cache, const Brush &b
 {
   cache.paint_brush.flow = brush.flow;
   if (brush.paint_flags & BRUSH_PAINT_FLOW_PRESSURE) {
-    cache.paint_brush.flow *= brush.paint_flags & BRUSH_PAINT_FLOW_PRESSURE_INVERT ?
-                                  1.0f - cache.pressure :
-                                  cache.pressure;
+    cache.paint_brush.flow *= BKE_curvemapping_evaluateF(brush.curve_flow, 0, cache.pressure);
   }
 
   cache.paint_brush.wet_mix = brush.wet_mix;
   if (brush.paint_flags & BRUSH_PAINT_WET_MIX_PRESSURE) {
-    cache.paint_brush.wet_mix *= brush.paint_flags & BRUSH_PAINT_WET_MIX_PRESSURE_INVERT ?
-                                     1.0f - cache.pressure :
-                                     cache.pressure;
+    cache.paint_brush.wet_mix *= BKE_curvemapping_evaluateF(
+        brush.curve_wet_mix, 0, cache.pressure);
 
     /* This makes wet mix more sensible in higher values, which allows to create brushes that have
      * a wider pressure range were they only blend colors without applying too much of the brush
@@ -4130,17 +4129,13 @@ static void cache_paint_brush_variants_update(StrokeCache &cache, const Brush &b
 
   cache.paint_brush.wet_persistence = brush.wet_persistence;
   if (brush.paint_flags & BRUSH_PAINT_WET_PERSISTENCE_PRESSURE) {
-    cache.paint_brush.wet_persistence = brush.paint_flags &
-                                                BRUSH_PAINT_WET_PERSISTENCE_PRESSURE_INVERT ?
-                                            1.0f - cache.pressure :
-                                            cache.pressure;
+    cache.paint_brush.wet_persistence = BKE_curvemapping_evaluateF(
+        brush.curve_wet_persistence, 0, cache.pressure);
   }
 
   cache.paint_brush.density = brush.density;
   if (brush.paint_flags & BRUSH_PAINT_DENSITY_PRESSURE) {
-    cache.paint_brush.density = brush.paint_flags & BRUSH_PAINT_DENSITY_PRESSURE_INVERT ?
-                                    1.0f - cache.pressure :
-                                    cache.pressure;
+    cache.paint_brush.density = BKE_curvemapping_evaluateF(brush.curve_density, 0, cache.pressure);
   }
 }
 

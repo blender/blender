@@ -972,7 +972,7 @@ def brush_settings(layout, context, brush, popover=False):
         # plane_offset, use_offset_pressure, use_plane_trim, plane_trim
         if capabilities.has_plane_offset:
             layout.separator()
-            UnifiedPaintPanel.prop_unified(
+            unified_row = UnifiedPaintPanel.prop_unified(
                 layout,
                 context,
                 brush,
@@ -980,6 +980,17 @@ def brush_settings(layout, context, brush, popover=False):
                 pressure_name="use_offset_pressure",
                 slider=True,
             )
+
+            if not popover:
+                UnifiedPaintPanel.prop_custom_pressure(
+                    layout,
+                    context,
+                    unified_row,
+                    brush,
+                    pressure_name="use_offset_pressure",
+                    curve_visibility_name="show_plane_offset_curve",
+                    custom_curve_name="curve_plane_offset",
+                )
 
             if sculpt_brush_type != 'PLANE':
                 row = layout.row(heading="Plane Trim")
@@ -1077,6 +1088,16 @@ def brush_settings(layout, context, brush, popover=False):
             row = layout.row(align=True)
             row.prop(brush, "area_radius_factor")
             row.prop(brush, "use_pressure_area_radius", text="")
+            if not popover:
+                UnifiedPaintPanel.prop_custom_pressure(
+                    layout,
+                    context,
+                    row,
+                    brush,
+                    pressure_name="use_pressure_area_radius",
+                    curve_visibility_name="show_area_radius_curve",
+                    custom_curve_name="curve_area_radius",
+                )
             layout.separator()
             layout.prop(brush, "plane_inversion_mode")
             layout.separator()
@@ -1096,26 +1117,62 @@ def brush_settings(layout, context, brush, popover=False):
         elif sculpt_brush_type == 'PAINT':
             row = layout.row(align=True)
             row.prop(brush, "flow")
-            row.prop(brush, "invert_flow_pressure", text="")
             row.prop(brush, "use_flow_pressure", text="")
+            if not popover:
+                UnifiedPaintPanel.prop_custom_pressure(
+                    layout,
+                    context,
+                    row,
+                    brush,
+                    pressure_name="use_flow_pressure",
+                    curve_visibility_name="show_flow_curve",
+                    custom_curve_name="curve_flow",
+                )
 
             row = layout.row(align=True)
             row.prop(brush, "wet_mix")
-            row.prop(brush, "invert_wet_mix_pressure", text="")
             row.prop(brush, "use_wet_mix_pressure", text="")
+            if not popover:
+                UnifiedPaintPanel.prop_custom_pressure(
+                    layout,
+                    context,
+                    row,
+                    brush,
+                    pressure_name="use_wet_mix_pressure",
+                    curve_visibility_name="show_wet_mix_curve",
+                    custom_curve_name="curve_wet_mix",
+                )
 
             row = layout.row(align=True)
             row.prop(brush, "wet_persistence")
-            row.prop(brush, "invert_wet_persistence_pressure", text="")
             row.prop(brush, "use_wet_persistence_pressure", text="")
+            if not popover:
+                UnifiedPaintPanel.prop_custom_pressure(
+                    layout,
+                    context,
+                    row,
+                    brush,
+                    pressure_name="use_wet_persistence_pressure",
+                    curve_visibility_name="show_wet_persistence_curve",
+                    custom_curve_name="curve_wet_persistence",
+                )
 
             row = layout.row(align=True)
             row.prop(brush, "wet_paint_radius_factor")
 
             row = layout.row(align=True)
             row.prop(brush, "density")
-            row.prop(brush, "invert_density_pressure", text="")
             row.prop(brush, "use_density_pressure", text="")
+            if not popover:
+                UnifiedPaintPanel.prop_custom_pressure(
+                    layout,
+                    context,
+                    row,
+                    brush,
+                    pressure_name="use_density_pressure",
+                    curve_visibility_name="show_density_curve",
+                    custom_curve_name="curve_density",
+                )
 
         elif sculpt_brush_type == 'SMEAR':
             col = layout.column()

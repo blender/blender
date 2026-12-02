@@ -850,6 +850,20 @@ static void rna_def_paint(BlenderRNA *brna)
       srna, "show_auto_smooth_curve", "Show Auto-Smooth Curve", PAINT_CURVE_SHOW_AUTO_SMOOTH);
   rna_def_paint_curve_visibility_flag(
       srna, "show_spacing_curve", "Show Spacing Curve", PAINT_CURVE_SHOW_SPACING);
+  rna_def_paint_curve_visibility_flag(
+      srna, "show_plane_offset_curve", "Show Plane Offset Curve", PAINT_CURVE_SHOW_PLANE_OFFSET);
+  rna_def_paint_curve_visibility_flag(
+      srna, "show_area_radius_curve", "Show Area Radius Curve", PAINT_CURVE_SHOW_AREA_RADIUS);
+  rna_def_paint_curve_visibility_flag(
+      srna, "show_flow_curve", "Show Flow Curve", PAINT_CURVE_SHOW_FLOW);
+  rna_def_paint_curve_visibility_flag(
+      srna, "show_wet_mix_curve", "Show Wet Mix Curve", PAINT_CURVE_SHOW_WET_MIX);
+  rna_def_paint_curve_visibility_flag(srna,
+                                      "show_wet_persistence_curve",
+                                      "Show Wet Persistence Curve",
+                                      PAINT_CURVE_SHOW_WET_PERSISTENCE);
+  rna_def_paint_curve_visibility_flag(
+      srna, "show_density_curve", "Show Density Curve", PAINT_CURVE_SHOW_DENSITY);
 
   /* Unified Paint Settings */
   prop = RNA_def_property(srna, "unified_paint_settings", PROP_POINTER, PROP_NONE);

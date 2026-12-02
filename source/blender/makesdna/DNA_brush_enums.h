@@ -320,13 +320,17 @@ enum ePaintBrush_flag : int {
   /* DEPRECATED: replaced by pressure curves. */
   BRUSH_PAINT_UNUSED_2 = (1 << 1),
   BRUSH_PAINT_FLOW_PRESSURE = (1 << 2),
-  BRUSH_PAINT_FLOW_PRESSURE_INVERT = (1 << 3),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_3 = (1 << 3),
   BRUSH_PAINT_WET_MIX_PRESSURE = (1 << 4),
-  BRUSH_PAINT_WET_MIX_PRESSURE_INVERT = (1 << 5),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_4 = (1 << 5),
   BRUSH_PAINT_WET_PERSISTENCE_PRESSURE = (1 << 6),
-  BRUSH_PAINT_WET_PERSISTENCE_PRESSURE_INVERT = (1 << 7),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_5 = (1 << 7),
   BRUSH_PAINT_DENSITY_PRESSURE = (1 << 8),
-  BRUSH_PAINT_DENSITY_PRESSURE_INVERT = (1 << 9),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_6 = (1 << 9),
 };
 ENUM_OPERATORS(ePaintBrush_flag)
 
