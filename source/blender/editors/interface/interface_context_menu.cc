@@ -96,7 +96,7 @@ static IDProperty *shortcut_property_from_rna_for_enum(bContext *C,
 
   const char *identifier = nullptr;
   RNA_property_enum_identifier(
-      C, &but_parent->rnapoin, but_parent->rnaprop, but->retval, &identifier);
+      C, &but_parent->rnapoin, but_parent->rnaprop, but->enum_value, &identifier);
 
   if (identifier == nullptr) {
     /* Return early when valid identifier is not found for the button representing enum value. */
@@ -221,7 +221,7 @@ static wmKeyMapItem *shortcut_find(bContext *C,
   return kmi;
 }
 
-static void but_shortcut_name_func(bContext *C, void *arg1, int /*event*/)
+static void but_shortcut_name_func(bContext *C, void *arg1)
 {
   Button *but = static_cast<Button *>(arg1);
 
@@ -383,7 +383,7 @@ static void remove_shortcut_func(bContext *C, Button *but)
   U.runtime.is_dirty = true;
 
   shortcut_free_operator_property(prop);
-  but_shortcut_name_func(C, but, 0);
+  but_shortcut_name_func(C, but);
 }
 
 static bool but_is_user_menu_compatible(bContext *C, Button *but)

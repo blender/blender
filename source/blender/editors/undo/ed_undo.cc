@@ -958,7 +958,7 @@ void ED_undo_operator_repeat_cb(bContext *C, void *arg_op, void * /*arg_unused*/
   ED_undo_operator_repeat(C, static_cast<wmOperator *>(arg_op));
 }
 
-void ED_undo_operator_repeat_cb_evt(bContext *C, void *arg_op, int /*arg_unused*/)
+void ED_undo_operator_repeat_cb_evt(bContext *C, void *arg_op)
 {
   ED_undo_operator_repeat(C, static_cast<wmOperator *>(arg_op));
 }

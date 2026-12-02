@@ -602,7 +602,7 @@ static void graph_panel_key_properties(const bContext *C, Panel *panel)
 /** \name Drivers
  * \{ */
 
-static void do_graph_region_driver_buttons(bContext *C, void * /*id_p*/, int /*event*/)
+static void do_graph_region_driver_buttons(bContext *C, void * /*id_p*/)
 {
   /* default for now */
   WM_event_add_notifier(

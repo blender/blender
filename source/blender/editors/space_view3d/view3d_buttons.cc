@@ -209,6 +209,8 @@ struct TransformProperties {
 
 static TransformProperties *v3d_transform_props_ensure(View3D *v3d);
 
+static void do_view3d_region_buttons(bContext *C, int event);
+
 /* -------------------------------------------------------------------- */
 /** \name Panel Interaction
  *
@@ -227,8 +229,8 @@ static void *transform_panel_interaction_begin_fn(bContext *C,
                                                   const ui::BlockInteraction_Params *params,
                                                   void *arg1)
 {
-  const bool is_median = params->unique_retval_ids.contains(B_TRANSFORM_PANEL_MEDIAN);
-  const bool is_elem_dims = params->unique_retval_ids.contains(B_TRANSFORM_PANEL_ELEM_DIMS);
+  const bool is_median = params->unique_interaction_ids.contains(B_TRANSFORM_PANEL_MEDIAN);
+  const bool is_elem_dims = params->unique_interaction_ids.contains(B_TRANSFORM_PANEL_ELEM_DIMS);
   if (!(is_median || is_elem_dims)) {
     return nullptr;
   }
@@ -1503,7 +1505,9 @@ static void v3d_editvertex_buts(
                     -lim,
                     lim,
                     "");
-    button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+    button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+    ui::button_func_set(
+        but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
     button_number_step_size_set(but, 10);
     button_number_precision_set(but, RNA_TRANSLATION_PREC_DEFAULT);
     button_unit_type_set(but, PROP_UNIT_LENGTH);
@@ -1518,7 +1522,9 @@ static void v3d_editvertex_buts(
                     -lim,
                     lim,
                     "");
-    button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+    button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+    ui::button_func_set(
+        but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
     button_number_step_size_set(but, 10);
     button_number_precision_set(but, RNA_TRANSLATION_PREC_DEFAULT);
     button_unit_type_set(but, PROP_UNIT_LENGTH);
@@ -1533,7 +1539,9 @@ static void v3d_editvertex_buts(
                     -lim,
                     lim,
                     "");
-    button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+    button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+    ui::button_func_set(
+        but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
     button_number_step_size_set(but, 10);
     button_number_precision_set(but, RNA_TRANSLATION_PREC_DEFAULT);
     button_unit_type_set(but, PROP_UNIT_LENGTH);
@@ -1553,7 +1561,9 @@ static void v3d_editvertex_buts(
                       0.01,
                       100.0,
                       "");
-      button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+      button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+      ui::button_func_set(
+          but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
       button_number_step_size_set(but, 1);
       button_number_precision_set(but, 3);
     }
@@ -1589,7 +1599,9 @@ static void v3d_editvertex_buts(
                         0.0f,
                         lim,
                         dims_tip);
-        button_retval_set(but, B_TRANSFORM_PANEL_ELEM_DIMS);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_ELEM_DIMS);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_ELEM_DIMS); });
         button_number_step_size_set(but, 10);
         button_number_precision_set(but, 3);
         button_unit_type_set(but, PROP_UNIT_LENGTH);
@@ -1653,7 +1665,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         1.0,
                         TIP_("Vertex weight used by Bevel modifier"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 2);
         /* customdata layer added on demand */
@@ -1668,7 +1682,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         1.0,
                         TIP_("Weight used by the Subdivision Surface modifier"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 2);
       }
@@ -1685,7 +1701,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         100.0,
                         TIP_("X radius used by Skin modifier"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 3);
         but = uiDefButV(block,
@@ -1699,7 +1717,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         100.0,
                         TIP_("Y radius used by Skin modifier"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 3);
         block_align_end(block);
@@ -1728,7 +1748,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         1.0,
                         TIP_("Edge weight used by Bevel modifier"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 2);
         /* customdata layer added on demand */
@@ -1743,7 +1765,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         1.0,
                         TIP_("Weight used by the Subdivision Surface modifier"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 2);
       }
@@ -1766,7 +1790,9 @@ static void v3d_editvertex_buts(
                       is_single ?
                           std::nullopt :
                           std::optional<StringRef>{TIP_("Radius of curve control points")});
-      button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+      button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+      ui::button_func_set(
+          but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
       button_number_step_size_set(but, 1);
       button_number_precision_set(but, 3);
       but = uiDefButV(block,
@@ -1781,7 +1807,9 @@ static void v3d_editvertex_buts(
                       tilt_limit,
                       is_single ? std::nullopt :
                                   std::optional<StringRef>{TIP_("Tilt of curve control points")});
-      button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+      button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+      ui::button_func_set(
+          but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
       button_number_step_size_set(but, 1);
       button_number_precision_set(but, 3);
       button_unit_type_set(but, PROP_UNIT_ROTATION);
@@ -1848,7 +1876,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         1.0,
                         TIP_("Weight used for Soft Body Goal"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 3);
         but = uiDefButV(block,
@@ -1862,7 +1892,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         100.0,
                         TIP_("Radius of curve control points"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 3);
         but = uiDefButV(block,
@@ -1876,7 +1908,9 @@ static void v3d_editvertex_buts(
                         -tilt_limit,
                         tilt_limit,
                         TIP_("Tilt of curve control points"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 3);
         button_unit_type_set(but, PROP_UNIT_ROTATION);
@@ -1914,7 +1948,9 @@ static void v3d_editvertex_buts(
                         0.0,
                         1.0,
                         TIP_("Weight used for Soft Body Goal"));
-        button_retval_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        button_interaction_id_set(but, B_TRANSFORM_PANEL_MEDIAN);
+        ui::button_func_set(
+            but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_MEDIAN); });
         button_number_step_size_set(but, 1);
         button_number_precision_set(but, 3);
       }
@@ -2252,7 +2288,9 @@ static void v3d_object_dimension_buts(bContext *C, ui::Layout *layout, View3D *v
                       0.0f,
                       lim,
                       "");
-      button_retval_set(but, B_TRANSFORM_PANEL_OBJECT_DIMS);
+      button_interaction_id_set(but, B_TRANSFORM_PANEL_OBJECT_DIMS);
+      ui::button_func_set(
+          but, [](bContext &C) { do_view3d_region_buttons(&C, B_TRANSFORM_PANEL_OBJECT_DIMS); });
       button_number_step_size_set(but, 10);
       button_number_precision_set(but, 3);
       button_unit_type_set(but, PROP_UNIT_LENGTH);
@@ -2286,19 +2324,15 @@ static void v3d_object_dimension_buts(bContext *C, ui::Layout *layout, View3D *v
 
 #define B_VGRP_PNL_EDIT_SINGLE 8 /* or greater */
 
-static void do_view3d_vgroup_buttons(bContext *C, void * /*arg*/, int event)
+static void do_view3d_vgroup_buttons(bContext *C, int nr)
 {
-  if (event < B_VGRP_PNL_EDIT_SINGLE) {
-    /* not for me */
-    return;
-  }
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   Object *ob = BKE_view_layer_active_object_get(view_layer);
-  ed::object::vgroup_vert_active_mirror(ob, event - B_VGRP_PNL_EDIT_SINGLE);
+  ed::object::vgroup_vert_active_mirror(ob, nr);
   DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, ob->data);
 }
@@ -2365,8 +2399,6 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
     int yco = 0;
     int lock_count = 0;
 
-    block_func_handle_set(block, do_view3d_vgroup_buttons, nullptr);
-
     bcol = &panel->layout->column(true);
     row = &bcol->row(true); /* The filter button row */
 
@@ -2430,7 +2462,7 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
                           0.0,
                           1.0,
                           "");
-          button_retval_set(but, B_VGRP_PNL_EDIT_SINGLE + i);
+          ui::button_func_set(but, [i = i](bContext &C) { do_view3d_vgroup_buttons(&C, i); });
           button_number_step_size_set(but, 1);
           button_number_precision_set(but, 3);
           button_drawflag_enable(but, ui::BUT_TEXT_LEFT);
@@ -2703,7 +2735,7 @@ static void v3d_editmetaball_buts(ui::Layout &layout, Object *ob)
 /** \name Transform Panel
  * \{ */
 
-static void do_view3d_region_buttons(bContext *C, void * /*index*/, int event)
+static void do_view3d_region_buttons(bContext *C, int event)
 {
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
@@ -2741,16 +2773,12 @@ static bool view3d_panel_transform_poll(const bContext *C, PanelType * /*pt*/)
 
 static void view3d_panel_transform(const bContext *C, Panel *panel)
 {
-  ui::Block *block;
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   Object *ob = BKE_view_layer_active_object_get(view_layer);
   Object *obedit = OBEDIT_FROM_OBACT(ob);
-
-  block = panel->layout->block();
-  block_func_handle_set(block, do_view3d_region_buttons, nullptr);
 
   ui::Layout &col = panel->layout->column(false);
 

@@ -672,7 +672,7 @@ wmOperatorStatus popup_menu_invoke(bContext *C, const char *idname, ReportList *
  * \{ */
 
 void popup_block_invoke_ex(bContext *C,
-                           BlockCreateFunc func,
+                           PopupBlockCreateFunc func,
                            void *arg,
                            FreeArgFunc arg_free,
                            const bool can_refresh,
@@ -695,15 +695,15 @@ void popup_block_invoke_ex(bContext *C,
 }
 
 void popup_block_invoke(
-    bContext *C, BlockCreateFunc func, void *arg, FreeArgFunc arg_free, StructRNA *srna_owner)
+    bContext *C, PopupBlockCreateFunc func, void *arg, FreeArgFunc arg_free, StructRNA *srna_owner)
 {
   popup_block_invoke_ex(C, func, arg, arg_free, true, srna_owner);
 }
 
 void popup_block_ex(bContext *C,
-                    BlockCreateFunc func,
-                    BlockHandleFunc popup_func,
-                    BlockCancelFunc cancel_func,
+                    PopupBlockCreateFunc func,
+                    PopupBlockHandleFunc popup_func,
+                    PopupBlockCancelFunc cancel_func,
                     void *arg,
                     wmOperator *op)
 {

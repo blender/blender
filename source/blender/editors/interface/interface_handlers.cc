@@ -255,8 +255,8 @@ enum MenuScrollType {
 
 struct BlockInteraction_Handle {
   BlockInteraction_Params params;
-  /** Owns the data referenced by #BlockInteraction_Params::unique_retval_ids. */
-  Vector<int> unique_retval_ids;
+  /** Owns the data referenced by #BlockInteraction_Params::unique_interaction_ids. */
+  Vector<int> unique_interaction_ids;
   void *user_data = nullptr;
   /**
    * This is shared between #HandleButtonData and #uiAfterFunc,
@@ -420,7 +420,6 @@ struct HandleButtonData {
 
   /* overall state */
   HandleButtonState state = {};
-  int retval = 0;
   /* booleans (could be made into flags) */
   bool cancel = false;
   bool escapecancel = false;
@@ -541,7 +540,6 @@ struct AfterFunc {
 
   BlockHandleFunc handle_func;
   void *handle_func_arg;
-  int retval;
 
   wmOperator *popup_op;
   wmOperatorType *optype;
@@ -987,7 +985,6 @@ static void apply_but_func(bContext *C, Button *but)
 
   after->handle_func = block->handle_func;
   after->handle_func_arg = block->handle_func_arg;
-  after->retval = but->retval;
 
   if (block->handle) {
     after->popup_op = block->handle->popup_op;
@@ -1237,7 +1234,7 @@ static void apply_but_funcs_after(bContext *C)
     }
 
     if (after.handle_func) {
-      after.handle_func(C, after.handle_func_arg, after.retval);
+      after.handle_func(C, after.handle_func_arg);
     }
 
     if (after.rename_func) {
@@ -1279,16 +1276,14 @@ static void apply_but_BUT(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_BUTM(bContext *C, Button *but, HandleButtonData *data)
 {
-  button_value_set(but, double(but->retval));
+  button_value_set(but, double(but->enum_value));
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1300,7 +1295,6 @@ static void apply_but_BLOCK(bContext *C, Button *but, HandleButtonData *data)
 
   button_update_edited(but);
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1322,7 +1316,6 @@ static void apply_but_TOG(bContext *C, Button *but, HandleButtonData *data)
 
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1340,7 +1333,6 @@ static void apply_but_ROW(bContext *C, Block *block, Button *but, HandleButtonDa
     }
   }
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1396,7 +1388,6 @@ static void apply_but_TEX(bContext *C, Button *but, HandleButtonData *data)
 
   but->func_arg2 = orig_arg2;
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1411,7 +1402,6 @@ static void apply_but_TAB(bContext *C, Button *but, HandleButtonData *data)
     apply_but_func(C, but);
   }
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1450,7 +1440,6 @@ static void apply_but_NUM(bContext *C, Button *but, HandleButtonData *data)
   button_update_edited(but);
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1460,28 +1449,24 @@ static void apply_but_VEC(bContext *C, Button *but, HandleButtonData *data)
   button_update_edited(but);
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_COLORBAND(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_CURVE(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_CURVEPROFILE(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -2335,28 +2320,24 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
 static void apply_but_IMAGE(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_HISTOGRAM(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_WAVEFORM(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_TRACKPREVIEW(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -2364,8 +2345,6 @@ static void apply_but(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const bool interactive)
 {
   const ButtonType but_type = but->type; /* Store as const to quiet maybe uninitialized warning. */
-
-  data->retval = 0;
 
   /* if we cancel and have not applied yet, there is nothing to do,
    * otherwise we have to restore the original value again */
@@ -4854,7 +4833,7 @@ static void but_extra_operator_icon_apply(bContext *C, Button *but, ButtonExtraO
 
 static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
 {
-  BlockCreateFunc func = nullptr;
+  PopupBlockCreateFunc func = nullptr;
   BlockHandleCreateFunc handlefunc = nullptr;
   MenuCreateFunc menufunc = nullptr;
   MenuCreateFunc popoverfunc = nullptr;
@@ -10182,7 +10161,7 @@ void context_active_but_prop_handle(bContext *C, const bool handle_undo)
       activebut->func(C, activebut->func_arg1, activebut->func_arg2);
     }
     if (block->handle_func) {
-      block->handle_func(C, block->handle_func_arg, activebut->retval);
+      block->handle_func(C, block->handle_func_arg);
     }
     if (handle_undo) {
       /* Update the button so the undo text uses the correct value. */
@@ -13765,18 +13744,19 @@ static BlockInteraction_Handle *block_interaction_begin(bContext *C,
   BLI_assert(block->custom_interaction_callbacks.begin_fn != nullptr);
   BlockInteraction_Handle *interaction = MEM_new<BlockInteraction_Handle>(__func__);
 
-  Vector<int> &unique_retval_ids = interaction->unique_retval_ids;
+  Vector<int> &unique_interaction_ids = interaction->unique_interaction_ids;
   for (const Button &but : block->buttons()) {
     if (but.active || (but.flag & BUT_DRAG_MULTI)) {
-      unique_retval_ids.append(but.retval);
+      unique_interaction_ids.append(but.enum_value);
     }
   }
-  std::sort(unique_retval_ids.begin(), unique_retval_ids.end());
-  unique_retval_ids.resize(std::unique(unique_retval_ids.begin(), unique_retval_ids.end()) -
-                           unique_retval_ids.begin());
+  std::sort(unique_interaction_ids.begin(), unique_interaction_ids.end());
+  unique_interaction_ids.resize(
+      std::unique(unique_interaction_ids.begin(), unique_interaction_ids.end()) -
+      unique_interaction_ids.begin());
 
   interaction->params.is_click = is_click;
-  interaction->params.unique_retval_ids = unique_retval_ids;
+  interaction->params.unique_interaction_ids = unique_interaction_ids;
 
   interaction->user_data = block->custom_interaction_callbacks.begin_fn(
       C, &interaction->params, block->custom_interaction_callbacks.arg1);
@@ -13806,7 +13786,7 @@ static void block_interaction_update(bContext *C,
  *
  * - Other buttons may still be activated using #BUT_DRAG_MULTI
  *   which is necessary before gathering all the #Button.retval values to initialize
- *   #uiBlockInteraction_Params.unique_retval_ids.
+ *   #uiBlockInteraction_Params.unique_interaction_ids.
  * - When clicking on a number button it's not known if the event is a click or a drag.
  *
  * Instead, it must be called immediately before the drag action begins.
