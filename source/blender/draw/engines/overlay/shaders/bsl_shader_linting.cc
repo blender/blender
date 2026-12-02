@@ -8,6 +8,7 @@
 
 #include "overlay_antialiasing.bsl.hh"        /* IWYU pragma: export */
 #include "overlay_armature.bsl.hh"            /* IWYU pragma: export */
+#include "overlay_background.bsl.hh"          /* IWYU pragma: export */
 #include "overlay_common.bsl.hh"              /* IWYU pragma: export */
 #include "overlay_depth_only.bsl.hh"          /* IWYU pragma: export */
 #include "overlay_edit_curve.bsl.hh"          /* IWYU pragma: export */
