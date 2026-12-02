@@ -923,6 +923,7 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
         case SCULPT_BRUSH_TYPE_LAYER:
         case SCULPT_BRUSH_TYPE_CLAY:
         case SCULPT_BRUSH_TYPE_CLAY_STRIPS:
+        case SCULPT_BRUSH_TYPE_CLAY_THUMB:
         case SCULPT_BRUSH_TYPE_PLANE:
         case SCULPT_BRUSH_TYPE_SCENE_PROJECT:
           return prop_direction_items;
