@@ -37,6 +37,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Matrix>("Rest Pose"_ustr)
       .description("Original transform of the bone in armature space, defined in edit mode");
   b.add_output<decl::Float>("Rest Length"_ustr).description("Original length of the bone");
+  b.add_output<decl::String>("Parent Name"_ustr).description("Name of the parent bone");
   b.add_output<decl::Bool>("Exists"_ustr).description("Whether the bone exists in the armature");
 
   {
@@ -106,6 +107,12 @@ static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
         params.update_and_connect_available_socket(node, "Radius Tail"_ustr);
       });
     }
+    if (params.node_tree().typeinfo->validate_link(other_type, SOCK_STRING)) {
+      params.add_item(IFACE_("Parent Name"), [](LinkSearchOpParams &params) {
+        bNode &node = params.add_node("GeometryNodeBoneInfo"_ustr);
+        params.update_and_connect_available_socket(node, "Parent Name"_ustr);
+      });
+    }
   }
   else {
     if (other_type == SOCK_STRING) {
@@ -137,6 +144,7 @@ struct BoneInfo {
   float envelope;
   float radius_head;
   float radius_tail;
+  std::string parent_name;
 };
 
 /* Computes the bone info of the bone with the given pose channel in the given armature object.
@@ -159,6 +167,8 @@ static BoneInfo compute_bone_info(const Object &object,
   float4x4 transform_pose;
   BKE_pchan_to_mat4({&pchan, bone}, transform_pose.ptr());
 
+  const StringRef parent_name = bone->parent ? bone->parent->name : "";
+
   return {
       pose,
       local_pose,
@@ -168,6 +178,7 @@ static BoneInfo compute_bone_info(const Object &object,
       bone->dist,
       bone->rad_head,
       bone->rad_tail,
+      parent_name,
   };
 }
 
@@ -233,6 +244,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Envelope Distance"_ustr, values.envelope);
   params.set_output("Radius Head"_ustr, values.radius_head);
   params.set_output("Radius Tail"_ustr, values.radius_tail);
+  params.set_output("Parent Name"_ustr, values.parent_name);
 }
 
 class BoneInfoOperation : public compositor::NodeOperation {
@@ -305,6 +317,12 @@ class BoneInfoOperation : public compositor::NodeOperation {
     if (rest_length_result.should_compute()) {
       rest_length_result.allocate_single_value();
       rest_length_result.set_single_value(values.rest_length);
+    }
+
+    compositor::Result &parent_name_result = this->get_result("Parent Name");
+    if (parent_name_result.should_compute()) {
+      parent_name_result.allocate_single_value();
+      parent_name_result.set_single_value(values.parent_name);
     }
 
     compositor::Result &exists_result = this->get_result("Exists");
