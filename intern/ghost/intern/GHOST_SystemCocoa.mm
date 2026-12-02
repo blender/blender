@@ -1906,8 +1906,10 @@ GHOST_TSuccess GHOST_SystemCocoa::handleKeyEvent(void *eventPtr)
         if ([characters length] > 0) {
           NSData *convertedCharacters = [characters dataUsingEncoding:NSUTF8StringEncoding];
 
-          for (int x = 0; x < convertedCharacters.length; x++) {
-            utf8_buf[x] = ((char *)convertedCharacters.bytes)[x];
+          /* Text with multiple characters is truncated, the first character always fits. */
+          const size_t utf8_buf_len = MIN(convertedCharacters.length, sizeof(utf8_buf));
+          if (utf8_buf_len) {
+            memcpy(utf8_buf, convertedCharacters.bytes, utf8_buf_len);
           }
         }
       }
