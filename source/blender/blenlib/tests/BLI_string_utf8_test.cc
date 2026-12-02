@@ -881,6 +881,24 @@ TEST(string, StrUTF32AsUTF8_Truncate)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Test #BLI_str_utf32_char_is_valid
+ * \{ */
+
+TEST(string, StrUTF32CharIsValid)
+{
+  EXPECT_TRUE(BLI_str_utf32_char_is_valid(0x0));
+  EXPECT_TRUE(BLI_str_utf32_char_is_valid(0xd7ff));
+  EXPECT_FALSE(BLI_str_utf32_char_is_valid(0xd800));
+  EXPECT_FALSE(BLI_str_utf32_char_is_valid(0xdfff));
+  EXPECT_TRUE(BLI_str_utf32_char_is_valid(0xe000));
+  EXPECT_TRUE(BLI_str_utf32_char_is_valid(0x10ffff));
+  EXPECT_FALSE(BLI_str_utf32_char_is_valid(0x110000));
+  EXPECT_FALSE(BLI_str_utf32_char_is_valid(0xffffffff));
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Test #BLI_strncpy_wchar_as_utf8
  * \{ */
 

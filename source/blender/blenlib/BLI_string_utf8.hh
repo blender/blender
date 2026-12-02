@@ -291,6 +291,14 @@ bool BLI_str_utf32_char_is_breaking_space(char32_t codepoint);
 bool BLI_str_utf32_char_is_optional_break_after(char32_t codepoint, char32_t codepoint_prev);
 bool BLI_str_utf32_char_is_optional_break_before(char32_t codepoint, char32_t codepoint_prev);
 bool BLI_str_utf32_char_is_terminal_punctuation(char32_t codepoint);
+/**
+ * \return true when \a codepoint is valid UTF32 (can be encoded into valid UTF8 & UTF16).
+ */
+inline bool BLI_str_utf32_char_is_valid(const char32_t codepoint)
+{
+  /* Exclude UTF16 surrogates & values above `U+10FFFF`. */
+  return (codepoint < 0xd800) || (codepoint > 0xdfff && codepoint <= 0x10ffff);
+}
 
 /**
  * \warning can return -1 on bad chars.

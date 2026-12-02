@@ -685,7 +685,7 @@ static void text_insert_unicode_confirm(bContext *C, void *arg_block, void *arg_
   }
 
   uint val = strtoul(edit_string, nullptr, 16);
-  if (val > 31 && val < 0x10FFFF) {
+  if (val > 31 && BLI_str_utf32_char_is_valid(val)) {
     Object *obedit = CTX_data_edit_object(C);
     if (obedit) {
       const char32_t utf32[2] = {val, 0};
