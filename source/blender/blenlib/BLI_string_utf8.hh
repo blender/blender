@@ -6,6 +6,8 @@
 
 /** \file
  * \ingroup bli
+ *
+ * Functions for UTF8 strings, as defined by RFC-3629.
  */
 
 #include <stdarg.h>
@@ -85,12 +87,8 @@ int BLI_str_utf8_size_safe(const char *p) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1
  * \param p: a pointer to Unicode character encoded as UTF8
  *
  * Converts a sequence of bytes encoded as UTF8 to a Unicode character.
- * If \a p does not point to a valid UTF8 encoded character, results are
- * undefined. If you are not sure that the bytes are complete
- * valid Unicode characters, you should use g_utf8_get_char_validated()
- * instead.
  *
- * Return value: the resulting character
+ * \return the code-point or #BLI_UTF8_ERR when \a p isn't valid UTF8.
  */
 unsigned int BLI_str_utf8_as_unicode_or_error(const char *p) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL(1);
@@ -135,6 +133,7 @@ size_t BLI_str_utf8_from_unicode_len(unsigned int c) ATTR_WARN_UNUSED_RESULT;
  * the available bytes are zeroed and `dst.size()` is returned.
  *
  * Converts a single character to UTF8.
+ * Code-points outside the valid range are written as #BLI_UTF8_REPLACEMENT_CHARACTER.
  *
  * \return number of bytes written.
  */
@@ -364,9 +363,16 @@ int BLI_str_utf8_column_count(const char *str, size_t str_len) ATTR_WARN_UNUSED_
     ATTR_NONNULL(1);
 
 /** Size in bytes. */
-#define BLI_UTF8_MAX 6
+#define BLI_UTF8_MAX 4
 #define BLI_UTF8_WIDTH_MAX 2 /* columns */
 #define BLI_UTF8_ERR ((unsigned int)-1)
+/**
+ * Written in place of code-points that can't be encoded (`U+FFFD`).
+ *
+ * \note Python uses this when decoding with `errors="replace"`,
+ * when encoding it writes `?` instead, as not all encodings can represent `U+FFFD`.
+ */
+#define BLI_UTF8_REPLACEMENT_CHARACTER 0xfffd
 
 /* -------------------------------------------------------------------- */
 /** \name String Copy/Format Wrappers

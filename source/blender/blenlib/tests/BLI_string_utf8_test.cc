@@ -58,13 +58,6 @@ namespace blender {
 #define STR_MB_ALPHA_3 "\xe0\xa0\x80"
 #define STR_MB_ALPHA_4 "\xf0\x90\x80\x80"
 
-/* These don't decode into valid code-points and wont work in all UTF8 functions.
- * Use them for functions which support up to #BLI_UTF8_MAX, where failure to test
- * 5 & 6 byte sequences would cause test coverage to be incomplete.
- * See https://stackoverflow.com/a/35027139 for details. */
-#define STR_MB_ALPHA_5 "\xf8\x80\x80\x80\x80"
-#define STR_MB_ALPHA_6 "\xfc\x80\x80\x80\x80\x80"
-
 /* -------------------------------------------------------------------- */
 /** \name Test #BLI_str_utf8_invalid_strip
  * \{ */
@@ -402,15 +395,15 @@ TEST(string, Utf8InvalidBytesSubstitutePatterns)
 /** \name Test #BLI_strnlen_utf8
  * \{ */
 
-/** Characters encoded with 1 to 6 bytes (21 bytes in total). */
-static const char str_mb_alpha_1_to_6[] =
-    STR_MB_ALPHA_1 STR_MB_ALPHA_2 STR_MB_ALPHA_3 STR_MB_ALPHA_4 STR_MB_ALPHA_5 STR_MB_ALPHA_6;
+/** Characters encoded with 1 to 4 bytes (10 bytes in total). */
+static const char str_mb_alpha_1_to_4[] =
+    STR_MB_ALPHA_1 STR_MB_ALPHA_2 STR_MB_ALPHA_3 STR_MB_ALPHA_4;
 
 TEST(string, StringNLenUTF8)
 {
   EXPECT_EQ(BLI_strnlen_utf8("", 0), 0);
   EXPECT_EQ(BLI_strnlen_utf8("", 1), 0);
-  EXPECT_EQ(BLI_strnlen_utf8(STR_MB_ALPHA_6, 6), 1);
+  EXPECT_EQ(BLI_strnlen_utf8(STR_MB_ALPHA_4, 4), 1);
 
   /* Breaking strings is confusing here, keep each on one line. */
   /* clang-format off */
@@ -456,7 +449,7 @@ TEST(string, StringNLenUTF8_TruncateMaxLen)
 #define EXPECT_MAXLEN(maxlen, expect_nchars, expect_len_bytes) \
   { \
     size_t len_bytes = 0; \
-    EXPECT_EQ(BLI_strnlen_utf8_ex(str_mb_alpha_1_to_6, maxlen, &len_bytes), expect_nchars); \
+    EXPECT_EQ(BLI_strnlen_utf8_ex(str_mb_alpha_1_to_4, maxlen, &len_bytes), expect_nchars); \
     EXPECT_EQ(len_bytes, expect_len_bytes); \
   } \
   ((void)0)
@@ -476,21 +469,8 @@ TEST(string, StringNLenUTF8_TruncateMaxLen)
   EXPECT_MAXLEN(9, 3, 6);
   EXPECT_MAXLEN(10, 4, 10);
 
-  EXPECT_MAXLEN(11, 4, 10);
-  EXPECT_MAXLEN(12, 4, 10);
-  EXPECT_MAXLEN(13, 4, 10);
-  EXPECT_MAXLEN(14, 4, 10);
-  EXPECT_MAXLEN(15, 5, 15);
-
-  EXPECT_MAXLEN(16, 5, 15);
-  EXPECT_MAXLEN(17, 5, 15);
-  EXPECT_MAXLEN(18, 5, 15);
-  EXPECT_MAXLEN(19, 5, 15);
-  EXPECT_MAXLEN(20, 5, 15);
-  EXPECT_MAXLEN(21, 6, 21);
-
   /* Includes the nil terminator. */
-  EXPECT_MAXLEN(22, 6, 21);
+  EXPECT_MAXLEN(11, 4, 10);
 
 #undef EXPECT_MAXLEN
 }
@@ -506,8 +486,8 @@ TEST(string, StringNLenUTF8_NoNil)
 
 TEST(string, StringNLenUTF8_Incomplete)
 {
-  char buf[sizeof(str_mb_alpha_1_to_6)];
-  const size_t ref_str_len = sizeof(str_mb_alpha_1_to_6) - 1;
+  char buf[sizeof(str_mb_alpha_1_to_4)];
+  const size_t ref_str_len = sizeof(str_mb_alpha_1_to_4) - 1;
 
   /* Sized to `buf` as each byte may be a character. */
   char32_t buf_utf32[ARRAY_SIZE(buf)];
@@ -515,7 +495,7 @@ TEST(string, StringNLenUTF8_Incomplete)
 #define EXPECT_BYTE_OFFSET(truncate_ofs, expect_nchars) \
   { \
     size_t buf_ofs = 0; \
-    STRNCPY(buf, str_mb_alpha_1_to_6); \
+    STRNCPY(buf, str_mb_alpha_1_to_4); \
     buf[truncate_ofs] = '\0'; \
     EXPECT_EQ(BLI_strnlen_utf8_ex(buf, ref_str_len, &buf_ofs), expect_nchars); \
     EXPECT_EQ(buf_ofs, truncate_ofs); \
@@ -543,20 +523,34 @@ TEST(string, StringNLenUTF8_Incomplete)
   EXPECT_BYTE_OFFSET(9, 6);
   EXPECT_BYTE_OFFSET(10, 4);
 
-  EXPECT_BYTE_OFFSET(11, 5);
-  EXPECT_BYTE_OFFSET(12, 6);
-  EXPECT_BYTE_OFFSET(13, 7);
-  EXPECT_BYTE_OFFSET(14, 8);
-  EXPECT_BYTE_OFFSET(15, 5);
-
-  EXPECT_BYTE_OFFSET(16, 6);
-  EXPECT_BYTE_OFFSET(17, 7);
-  EXPECT_BYTE_OFFSET(18, 8);
-  EXPECT_BYTE_OFFSET(19, 9);
-  EXPECT_BYTE_OFFSET(20, 10);
-  EXPECT_BYTE_OFFSET(21, 6);
-
 #undef EXPECT_BYTE_OFFSET
+}
+
+TEST(string, StringNLenUTF8_Bounded)
+{
+  /* A sequence cut off by the length isn't counted,
+   * unless the bytes before the cut are invalid. */
+  size_t len_bytes;
+  /* The start of `U+20AC`, which may be valid. */
+  EXPECT_EQ(BLI_strnlen_utf8_ex("\xe2\x82\xac", 2, &len_bytes), 0);
+  EXPECT_EQ(len_bytes, 0);
+  EXPECT_EQ(BLI_strnlen_utf8_ex("\xe2\x82\xac", 3, &len_bytes), 1);
+  EXPECT_EQ(len_bytes, 3);
+  /* The second byte isn't a continuation byte. */
+  EXPECT_EQ(BLI_strnlen_utf8_ex("\xe2\x41", 2, &len_bytes), 2);
+  EXPECT_EQ(len_bytes, 2);
+  /* Above U+10FFFF. */
+  EXPECT_EQ(BLI_strnlen_utf8_ex("\xf4\x90\x80\x80", 2, &len_bytes), 2);
+  EXPECT_EQ(len_bytes, 2);
+
+  /* Copying stops at the same place. */
+  for (const char *str : {"\xe2\x82\xac", "\xe2\x41", "\xf4\x90\x80\x80"}) {
+    for (size_t limit = 0; limit <= strlen(str); limit++) {
+      char dst[8];
+      BLI_strnlen_utf8_ex(str, limit, &len_bytes);
+      EXPECT_EQ(BLI_strncpy_utf8_rlen(dst, str, limit + 1), len_bytes);
+    }
+  }
 }
 
 /** \} */
@@ -619,11 +613,9 @@ TEST(string, StrCopyUTF8_TruncateEncoding)
     EXPECT_STREQ(dst, ""); \
   }
 
-  STRNCPY_UTF8_TRUNCATE(6, 252, 1, 1, 1, 1, 1);
-  STRNCPY_UTF8_TRUNCATE(5, 248, 1, 1, 1, 1);
-  STRNCPY_UTF8_TRUNCATE(4, 240, 1, 1, 1);
-  STRNCPY_UTF8_TRUNCATE(3, 224, 1, 1);
-  STRNCPY_UTF8_TRUNCATE(2, 192, 1);
+  STRNCPY_UTF8_TRUNCATE(4, 0xf0, 0x90, 0x80, 0x80);
+  STRNCPY_UTF8_TRUNCATE(3, 0xe0, 0xa0, 0x80);
+  STRNCPY_UTF8_TRUNCATE(2, 0xc2, 0x80);
   STRNCPY_UTF8_TRUNCATE(1, 96);
 
 #undef STRNCPY_UTF8_TRUNCATE
@@ -660,21 +652,6 @@ TEST(string, StrCopyUTF8_TruncateEncodingMulti)
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4, "", 2);
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4, "", 1);
 
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, STR_MB_ALPHA_5, 6);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 5);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 4);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 3);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 2);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 1);
-
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, STR_MB_ALPHA_6, 7);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 6);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 5);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 4);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 3);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 2);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 1);
-
   /* Multiple characters. */
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_2 STR_MB_ALPHA_2, STR_MB_ALPHA_2 STR_MB_ALPHA_2, 5);
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_2 STR_MB_ALPHA_2, STR_MB_ALPHA_2, 4);
@@ -699,32 +676,6 @@ TEST(string, StrCopyUTF8_TruncateEncodingMulti)
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4 STR_MB_ALPHA_4, "", 3);
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4 STR_MB_ALPHA_4, "", 2);
   STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4 STR_MB_ALPHA_4, "", 1);
-
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, STR_MB_ALPHA_5 STR_MB_ALPHA_5, 11);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, STR_MB_ALPHA_5, 10);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, STR_MB_ALPHA_5, 9);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, STR_MB_ALPHA_5, 8);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, STR_MB_ALPHA_5, 7);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, STR_MB_ALPHA_5, 6);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, "", 5);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, "", 4);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, "", 3);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, "", 2);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5 STR_MB_ALPHA_5, "", 1);
-
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6 STR_MB_ALPHA_6, 13);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6, 12);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6, 11);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6, 10);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6, 9);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6, 8);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, STR_MB_ALPHA_6, 7);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, "", 6);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, "", 5);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, "", 4);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, "", 3);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, "", 2);
-  STRNCPY_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6 STR_MB_ALPHA_6, "", 1);
 
 #undef STRNCPY_UTF8_TRUNC_EXPECT
 }
@@ -752,11 +703,9 @@ TEST(string, StrCopyUTF8_TerminateEncodingEarly)
     } \
   }
 
-  STRNCPY_UTF8_TERMINATE_EARLY(6, 252, 1, 1, 1, 1, 1);
-  STRNCPY_UTF8_TERMINATE_EARLY(5, 248, 1, 1, 1, 1);
-  STRNCPY_UTF8_TERMINATE_EARLY(4, 240, 1, 1, 1);
-  STRNCPY_UTF8_TERMINATE_EARLY(3, 224, 1, 1);
-  STRNCPY_UTF8_TERMINATE_EARLY(2, 192, 1);
+  STRNCPY_UTF8_TERMINATE_EARLY(4, 0xf0, 0x90, 0x80, 0x80);
+  STRNCPY_UTF8_TERMINATE_EARLY(3, 0xe0, 0xa0, 0x80);
+  STRNCPY_UTF8_TERMINATE_EARLY(2, 0xc2, 0x80);
   STRNCPY_UTF8_TERMINATE_EARLY(1, 96);
 
 #undef STRNCPY_UTF8_TERMINATE_EARLY
@@ -886,6 +835,26 @@ TEST(string, StrUTF32AsUTF8_Truncate)
 #undef STR_UTF32_AS_UTF8_TRUNC_EXPECT
 }
 
+TEST(string, StrUTF32AsUTF8_AboveMax)
+{
+  /* Code-points above `U+10FFFF` are written as `U+FFFD`. */
+  const char32_t src[] = {0x10ffff, 0x110000, 0x7fffffff, 0};
+  char dst[16];
+  EXPECT_EQ(BLI_str_utf32_as_utf8(dst, src), 10);
+  EXPECT_STREQ(dst, "\xf4\x8f\xbf\xbf\xef\xbf\xbd\xef\xbf\xbd");
+  EXPECT_EQ(BLI_str_utf32_as_utf8_len(src), 10);
+}
+
+TEST(string, StrUTF32AsUTF8_Surrogates)
+{
+  /* UTF16 surrogates are written as `U+FFFD`. */
+  const char32_t src[] = {0xd7ff, 0xd800, 0xdfff, 0xe000, 0};
+  char dst[16];
+  EXPECT_EQ(BLI_str_utf32_as_utf8(dst, src), 12);
+  EXPECT_STREQ(dst, "\xed\x9f\xbf\xef\xbf\xbd\xef\xbf\xbd\xee\x80\x80");
+  EXPECT_EQ(BLI_str_utf32_as_utf8_len(src), 12);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -940,6 +909,16 @@ TEST(string, StrCopyWCharAsUTF8_Truncate)
 #undef STRNCPY_WCHAR_AS_UTF8_TRUNC_EXPECT
 }
 
+TEST(string, StrCopyWCharAsUTF8_UnpairedSurrogates)
+{
+  /* Unpaired surrogates are written as `U+FFFD`. */
+  const wchar_t src[] = {0xd83d, L'A', 0xde00, 0};
+  char dst[8];
+  EXPECT_EQ(BLI_strncpy_wchar_as_utf8(dst, src), 7);
+  EXPECT_STREQ(dst, "\xef\xbf\xbd\x41\xef\xbf\xbd");
+  EXPECT_EQ(BLI_wstrlen_utf8(src), 7);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -987,11 +966,9 @@ TEST(string, StrPrintfUTF8_TerminateEncodingEarly)
     } \
   }
 
-  SNPRINTF_UTF8_TERMINATE_EARLY(6, 252, 1, 1, 1, 1, 1);
-  SNPRINTF_UTF8_TERMINATE_EARLY(5, 248, 1, 1, 1, 1);
-  SNPRINTF_UTF8_TERMINATE_EARLY(4, 240, 1, 1, 1);
-  SNPRINTF_UTF8_TERMINATE_EARLY(3, 224, 1, 1);
-  SNPRINTF_UTF8_TERMINATE_EARLY(2, 192, 1);
+  SNPRINTF_UTF8_TERMINATE_EARLY(4, 0xf0, 0x90, 0x80, 0x80);
+  SNPRINTF_UTF8_TERMINATE_EARLY(3, 0xe0, 0xa0, 0x80);
+  SNPRINTF_UTF8_TERMINATE_EARLY(2, 0xc2, 0x80);
   SNPRINTF_UTF8_TERMINATE_EARLY(1, 96);
 
 #undef STRNCPY_UTF8_TERMINATE_EARLY
@@ -1027,21 +1004,6 @@ TEST(string, StrPrintfUTF8_TruncateEncodingMulti)
   SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4, "", 3);
   SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4, "", 2);
   SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_4, "", 1);
-
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, STR_MB_ALPHA_5, 6);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 5);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 4);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 3);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 2);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_5, "", 1);
-
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, STR_MB_ALPHA_6, 7);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 6);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 5);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 4);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 3);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 2);
-  SNPRINTF_UTF8_TRUNC_EXPECT(STR_MB_ALPHA_6, "", 1);
 
 #undef STRNCPY_UTF8_TRUNC_EXPECT
 }
@@ -1145,11 +1107,11 @@ void utf8_as_char32_test_compare_with_pad_bytes(const char utf8_src[Size])
 
 template<size_t Size> void utf8_as_char32_test_compare(const char utf8_src[Size])
 {
-  /* Note that 7 is a little arbitrary,
+  /* Note that 5 is a little arbitrary,
    * chosen since it's the maximum length of multi-byte character + 1
    * to account for any errors that read past null bytes. */
   utf8_as_char32_test_compare_with_pad_bytes<Size, Size + 1>(utf8_src);
-  utf8_as_char32_test_compare_with_pad_bytes<Size, Size + 7>(utf8_src);
+  utf8_as_char32_test_compare_with_pad_bytes<Size, Size + 5>(utf8_src);
 }
 
 template<size_t Size> void utf8_as_char32_test_at_buffer_size()
@@ -1184,6 +1146,95 @@ template<size_t Size> void utf8_as_char32_test_at_buffer_size()
     utf8_as_char32_test_compare<Size>(utf8_src);
   }
   BLI_rng_free(rng);
+}
+
+TEST(string, Utf8AsUnicode_5And6Bytes)
+{
+  /* RFC-3629 limits sequences to 4 bytes. */
+  const char *str_5 = "\xf8\x88\x80\x80\x80";
+  const char *str_6 = "\xfc\x84\x80\x80\x80\x80";
+  EXPECT_EQ(BLI_str_utf8_size_or_error(str_5), -1);
+  EXPECT_EQ(BLI_str_utf8_size_or_error(str_6), -1);
+  EXPECT_EQ(BLI_str_utf8_size_safe(str_5), 1);
+  EXPECT_EQ(BLI_str_utf8_size_safe(str_6), 1);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error(str_5), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error(str_6), BLI_UTF8_ERR);
+}
+
+TEST(string, Utf8AsUnicode_RFC3629)
+{
+  /* Boundaries of each valid range. */
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xc2\x80"), 0x80);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xe0\xa0\x80"), 0x800);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xed\x9f\xbf"), 0xd7ff);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xee\x80\x80"), 0xe000);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xf0\x90\x80\x80"), 0x10000);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xf4\x8f\xbf\xbf"), 0x10ffff);
+
+  /* Overlong forms of `/` & the largest overlong form for each length. */
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xc0\xaf"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xe0\x80\xaf"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xf0\x80\x80\xaf"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xc1\xbf"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xe0\x9f\xbf"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xf0\x8f\xbf\xbf"), BLI_UTF8_ERR);
+
+  /* UTF16 surrogates. */
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xed\xa0\x80"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xed\xbf\xbf"), BLI_UTF8_ERR);
+
+  /* Above U+10FFFF. */
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xf4\x90\x80\x80"), BLI_UTF8_ERR);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_or_error("\xf7\xbf\xbf\xbf"), BLI_UTF8_ERR);
+
+  /* Stepping over an error falls back to Latin1, one byte at a time. */
+  const char *str = "\xed\xa0\x80";
+  size_t index = 0;
+  EXPECT_EQ(BLI_str_utf8_as_unicode_step_or_error(str, 3, &index), BLI_UTF8_ERR);
+  EXPECT_EQ(index, 0);
+  EXPECT_EQ(BLI_str_utf8_as_unicode_step_safe(str, 3, &index), 0xed);
+  EXPECT_EQ(index, 1);
+}
+
+TEST(string, Utf8DecodeAndSize_MatchesInvalidByte)
+{
+  /* The decoders & size functions must accept exactly what #BLI_str_utf8_invalid_byte accepts.
+   * Test each side of the range limits for the second byte & of the continuation byte range
+   * for the bytes after it, for every lead byte. */
+  const uchar second[] = {0x00, 0x7f, 0x80, 0x8f, 0x90, 0x9f, 0xa0, 0xbf, 0xc0};
+  const uchar trailing[] = {0x00, 0x7f, 0x80, 0xbf, 0xc0};
+  for (int a = 1; a < 256; a++) {
+    for (const uchar b : second) {
+      for (const uchar c : trailing) {
+        for (const uchar d : trailing) {
+          SCOPED_TRACE(testing::Message()
+                       << std::hex << a << " " << int(b) << " " << int(c) << " " << int(d));
+          const char str[] = {char(a), char(b), char(c), char(d), '\0'};
+          const size_t str_len = strlen(str);
+          size_t index = 0;
+          const uint result = BLI_str_utf8_as_unicode_step_or_error(str, str_len, &index);
+          const bool is_valid = result != BLI_UTF8_ERR;
+          ASSERT_EQ(BLI_str_utf8_as_unicode_or_error(str), result);
+          ASSERT_EQ(BLI_str_utf8_invalid_byte(str, is_valid ? index : str_len), is_valid ? -1 : 0);
+          ASSERT_EQ(BLI_str_utf8_size_or_error(str), is_valid ? int(index) : -1);
+          ASSERT_EQ(BLI_str_utf8_size_safe(str), is_valid ? int(index) : 1);
+          if (is_valid) {
+            /* Re-encoding gives back the same bytes, which wouldn't be the case for
+             * overlong forms, UTF16 surrogates or code-points above `U+10FFFF`. */
+            char str_encoded[BLI_UTF8_MAX];
+            ASSERT_EQ(BLI_str_utf8_from_unicode(result, str_encoded), index);
+            ASSERT_EQ(memcmp(str_encoded, str, index), 0);
+          }
+          /* Counting steps over invalid bytes one at a time, like the decoders. */
+          const size_t len = size_t(BLI_str_utf8_offset_to_index(str, str_len, int(str_len)));
+          size_t len_bytes;
+          ASSERT_EQ(BLI_strlen_utf8_ex(str, &len_bytes), len);
+          ASSERT_EQ(len_bytes, str_len);
+          ASSERT_EQ(BLI_strnlen_utf8(str, str_len + 1), len);
+        }
+      }
+    }
+  }
 }
 
 TEST(string, Utf8AsUnicodeStep)

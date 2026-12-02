@@ -820,9 +820,12 @@ static wmEvent *rna_Window_event_add_simulate(wmWindow *win,
     e.modifier |= KM_HYPER;
   }
 
-  e.utf8_buf[0] = '\0';
-  if (unicode != nullptr) {
-    STRNCPY(e.utf8_buf, unicode);
+  int len;
+  if (unicode && (len = BLI_str_utf8_size_or_error(unicode)) > 0) {
+    memcpy(e.utf8_buf, unicode, len);
+  }
+  else {
+    e.utf8_buf[0] = '\0';
   }
 
   /* Until we expose setting tablet values here. */

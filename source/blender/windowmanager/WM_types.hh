@@ -828,7 +828,7 @@ struct wmEvent {
    * - #BLI_str_utf8_size_or_error() must _always_ return a valid value,
    *   check when assigning so we don't need to check on every access after.
    */
-  char utf8_buf[6];
+  char utf8_buf[/*BLI_UTF8_MAX*/ 4];
 
   /** Modifier states: #KM_SHIFT, #KM_CTRL, #KM_ALT, #KM_OSKEY & #KM_HYPER. */
   wmEventModifierFlag modifier;

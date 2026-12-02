@@ -6301,13 +6301,8 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
       }
 
       /* Might be not null terminated. */
-      memcpy(event.utf8_buf, kd->utf8_buf, sizeof(kd->utf8_buf));
-      /* The `wmEvent` buffer will eventually be reduced to match GHOST,
-       * remove this block once the assert fails. */
-      static_assert(sizeof(event.utf8_buf) > sizeof(kd->utf8_buf));
-      if (sizeof(event.utf8_buf) > sizeof(kd->utf8_buf)) {
-        event.utf8_buf[sizeof(kd->utf8_buf)] = '\0';
-      }
+      static_assert(sizeof(event.utf8_buf) == sizeof(kd->utf8_buf));
+      memcpy(event.utf8_buf, kd->utf8_buf, sizeof(event.utf8_buf));
       if (kd->is_repeat) {
         event.flag |= WM_EVENT_IS_REPEAT;
       }
@@ -6350,17 +6345,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
         }
 
         const int utf8_buf_len = BLI_str_utf8_size_or_error(event.utf8_buf);
-        /* Remove this check once the assert fails. */
-        static_assert(sizeof(event.utf8_buf) > sizeof(kd->utf8_buf));
-        if (utf8_buf_len > int(sizeof(kd->utf8_buf))) [[unlikely]] {
-          /* Reject 5 & 6 byte sequences, GHOST stores at most 4 bytes. */
-          CLOG_ERROR(WM_LOG_EVENTS,
-                     "ghost detected an oversized unicode character '%d' (size=%d)",
-                     int(uchar(event.utf8_buf[0])),
-                     utf8_buf_len);
-          event.utf8_buf[0] = '\0';
-        }
-        else if (utf8_buf_len == -1) [[unlikely]] {
+        if (utf8_buf_len == -1) [[unlikely]] {
           CLOG_ERROR(WM_LOG_EVENTS,
                      "ghost detected an invalid unicode character '%d'",
                      int(uchar(event.utf8_buf[0])));
