@@ -18,6 +18,7 @@
 #include "DNA_sequence_types.h"
 #include "DNA_space_types.h"
 
+#include "BLI_task_c.hh"
 #include "BLI_threads.hh"
 
 #include "IMB_imbuf.hh"
@@ -53,7 +54,6 @@ namespace blender {
 
 struct RenderResult;
 struct Scene;
-struct ThreadSlot;
 
 namespace seq {
 
@@ -73,7 +73,7 @@ struct PrefetchJob {
   ThreadMutex prefetch_suspend_mutex = {};
   ThreadCondition prefetch_suspend_cond = {};
 
-  ListBaseT<ThreadSlot> threads = {};
+  TaskPool *task_pool = nullptr;
 
   /* context */
   RenderData context = {};
@@ -424,8 +424,7 @@ void seq_prefetch_free(Scene *scene)
 
   prefetch_stop(scene);
 
-  BLI_threadpool_remove(&pfjob->threads, pfjob);
-  BLI_threadpool_end(&pfjob->threads);
+  BLI_task_pool_free(pfjob->task_pool);
   BLI_mutex_end(&pfjob->prefetch_suspend_mutex);
   BLI_condition_end(&pfjob->prefetch_suspend_cond);
   pfjob->free_depsgraph();
@@ -584,7 +583,7 @@ static void seq_prefetch_do_suspend(PrefetchJob *pfjob)
   BLI_mutex_unlock(&pfjob->prefetch_suspend_mutex);
 }
 
-static void *seq_prefetch_frames(void *job)
+static void seq_prefetch_frames(TaskPool *__restrict /*task_pool*/, void *job)
 {
   PrefetchJob *pfjob = static_cast<PrefetchJob *>(job);
 
@@ -638,8 +637,6 @@ static void *seq_prefetch_frames(void *job)
 
   pfjob->running = false;
   pfjob->scene_eval->ed->runtime->prefetch_job = nullptr;
-
-  return nullptr;
 }
 
 static PrefetchJob *seq_prefetch_start_ex(const RenderData *context, float cfra)
@@ -653,7 +650,7 @@ static PrefetchJob *seq_prefetch_start_ex(const RenderData *context, float cfra)
     pfjob = MEM_new<PrefetchJob>("PrefetchJob");
     context->scene->ed->runtime->prefetch_job = pfjob;
 
-    BLI_threadpool_init(&pfjob->threads, seq_prefetch_frames, 1);
+    pfjob->task_pool = BLI_task_pool_create_background_serial(nullptr, TASK_PRIORITY_LOW);
     BLI_mutex_init(&pfjob->prefetch_suspend_mutex);
     BLI_condition_init(&pfjob->prefetch_suspend_cond);
 
@@ -683,8 +680,8 @@ static PrefetchJob *seq_prefetch_start_ex(const RenderData *context, float cfra)
   seq_prefetch_update_context(context);
   seq_prefetch_update_active_seqbase(pfjob);
 
-  BLI_threadpool_remove(&pfjob->threads, pfjob);
-  BLI_threadpool_insert(&pfjob->threads, pfjob);
+  BLI_task_pool_work_and_wait(pfjob->task_pool);
+  BLI_task_pool_push(pfjob->task_pool, seq_prefetch_frames, pfjob, false, nullptr);
 
   return pfjob;
 }
