@@ -117,6 +117,12 @@ if(WIN32)
         ${HARVEST_TARGET}/vulkan_loader
       DEPENDEES install
     )
+    ExternalProject_Add_Step(external_vulkan_memory_allocator after_install
+      COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${LIBDIR}/vulkan_memory_allocator/
+        ${HARVEST_TARGET}/vulkan_memory_allocator
+      DEPENDEES install
+    )
     ExternalProject_Add_Step(external_vulkan_utility_libraries after_install
       COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${LIBDIR}/vulkan_utility_libraries/
