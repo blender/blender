@@ -804,12 +804,10 @@ bool ED_operator_uvmap(bContext *C)
   if (obedit->type != OB_MESH) {
     return false;
   }
-  EditMesh *em = BKE_editmesh_from_object(obedit);
-  if (!em) {
-    return false;
-  }
-  const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
-  if (bm->totface == 0) {
+  const Mesh &mesh = id_cast<Mesh &>(*obedit->data);
+  const BMesh *bm = BKE_editmesh_bmesh_get(&mesh);
+  const int faces_num = bm ? bm->totface : mesh.faces_num;
+  if (faces_num == 0) {
     return false;
   }
   return true;
