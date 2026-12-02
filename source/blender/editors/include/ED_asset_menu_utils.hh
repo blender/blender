@@ -62,6 +62,10 @@ void operator_asset_reference_props_set(const asset_system::AssetRepresentation 
                                         PointerRNA &ptr);
 bool operator_asset_reference_props_is_set(PointerRNA &ptr);
 void operator_asset_reference_props_register(StructRNA &srna);
+/**
+ * Create a weak reference from the #operator_asset_reference_props_register properties.
+ */
+AssetWeakReference operator_asset_reference_props_get_weak_ref(PointerRNA &ptr);
 
 const asset_system::AssetRepresentation *find_asset_from_weak_ref(
     const bContext &C, const AssetWeakReference &weak_ref, ReportList *reports);

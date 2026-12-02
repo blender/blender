@@ -1796,10 +1796,30 @@ static void ASSET_OT_assets_download(wmOperatorType *ot)
 
 /* -------------------------------------------------------------------- */
 
+/**
+ * Prefer the asset passed via context (e.g. set by the Asset Browser's download button), since
+ * the global asset list may not contain it. It filters online assets based on the Preferences,
+ * while an Asset Browser has its own online/offline access setting. Only use the context asset if
+ * it matches the asset referenced in the operator properties though, since in the File Browser
+ * the "asset" context member otherwise falls back to the active asset.
+ */
+static const asset_system::AssetRepresentation *asset_download_asset_get(bContext *C,
+                                                                         wmOperator *op)
+{
+  if (const asset_system::AssetRepresentation *context_asset = CTX_wm_asset(C)) {
+    if (context_asset->make_weak_reference() ==
+        operator_asset_reference_props_get_weak_ref(*op->ptr))
+    {
+      return context_asset;
+    }
+  }
+
+  return operator_asset_reference_props_get_asset_from_all_library(*C, *op->ptr, op->reports);
+}
+
 static wmOperatorStatus asset_download_exec(bContext *C, wmOperator *op)
 {
-  const asset_system::AssetRepresentation *asset =
-      operator_asset_reference_props_get_asset_from_all_library(*C, *op->ptr, op->reports);
+  const asset_system::AssetRepresentation *asset = asset_download_asset_get(C, op);
 
   if (!asset) {
     const std::string asset_relpath = RNA_string_get(op->ptr, "relative_asset_identifier");

@@ -780,6 +780,12 @@ static void file_add_asset_download_but(ui::Block *block,
                                   std::nullopt);
   PointerRNA *opptr = ui::button_operator_ptr_ensure(but);
   ed::asset::operator_asset_reference_props_set(*file->asset, *opptr);
+  /* Pass the asset via context too. The operator would otherwise look it up in the global asset
+   * list, which may not contain it (e.g. it filters online assets based on the Preferences, while
+   * the Asset Browser has its own setting for this). */
+  PointerRNA asset_ptr = RNA_pointer_create_discrete(
+      nullptr, RNA_AssetRepresentation, file->asset);
+  ui::button_context_ptr_set(block, but, "asset", &asset_ptr);
   ui::button_icon_scale_set(but, 1.5f);
   ui::button_pushbutton_draw_as_overlay_set(but, true);
 }
