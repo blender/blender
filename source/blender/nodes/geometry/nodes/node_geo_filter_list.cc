@@ -168,8 +168,8 @@ static void node_geo_exec(GeoNodeExecParams params)
   else {
     params.error_message_add(NodeWarningType::Warning,
                              "\"Selection\" input must be a field or a list");
-    params.set_output("Selection"_ustr, std::move(list));
     params.set_output("Inverted"_ustr, GList::from_garray(GArray<>(list->cpp_type(), 0)));
+    params.set_output("Selection"_ustr, std::move(list));
     params.set_default_remaining_outputs();
   }
 }
