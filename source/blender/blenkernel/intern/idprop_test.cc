@@ -54,9 +54,7 @@ TEST_F(IDPropertyTest, AssignStringMaxSizeUtf8Truncate)
 TEST_F(IDPropertyTest, AssignStringMaxSizeBytesIgnoreUtf8)
 {
   /* Binary data must survive truncation byte-for-byte, never truncated as UTF-8 code-points. */
-  IDPropertyTemplate val = {};
-  val.string.subtype = IDP_STRING_SUB_BYTE;
-  IDProperty *prop = IDP_New(IDP_STRING, &val, "test");
+  IDProperty *prop = IDP_NewStringBytes("", "test");
   ASSERT_EQ(prop->subtype, IDP_STRING_SUB_BYTE);
 
   IDP_AssignStringMaxSize(prop, idp_utf8_4byte, 4);
@@ -64,6 +62,36 @@ TEST_F(IDPropertyTest, AssignStringMaxSizeBytesIgnoreUtf8)
   EXPECT_NE(BLI_str_utf8_invalid_byte(IDP_string_get(prop), size_t(prop->len)), -1);
 
   IDP_FreeProperty(prop);
+}
+
+TEST_F(IDPropertyTest, AssignStringBytesWithNull)
+{
+  IDProperty *prop = IDP_NewStringBytes("a", "test");
+  const StringRef value("a\0bc", 4);
+  IDP_AssignStringBytes(prop, value);
+  EXPECT_EQ(StringRef(IDP_string_get(prop), prop->len), value);
+  IDP_AssignStringBytes(prop, "");
+  EXPECT_EQ(prop->len, 0);
+  IDP_FreeProperty(prop);
+}
+
+TEST_F(IDPropertyTest, EqualsStringBytesWithNull)
+{
+  IDProperty *a = IDP_NewStringBytes(StringRef("a\0b", 3), "test");
+  IDProperty *b = IDP_NewStringBytes(StringRef("a\0b", 3), "test");
+  IDProperty *c = IDP_NewStringBytes(StringRef("a\0c", 3), "test");
+  EXPECT_TRUE(IDP_EqualsProperties(a, b));
+  EXPECT_FALSE(IDP_EqualsProperties(a, c));
+  IDP_FreeProperty(a);
+  IDP_FreeProperty(b);
+  IDP_FreeProperty(c);
+
+  /* Same data, different sub-types. */
+  IDProperty *utf8 = IDP_NewString("ab", "test");
+  IDProperty *bytes = IDP_NewStringBytes(StringRef("ab\0", 3), "test");
+  EXPECT_FALSE(IDP_EqualsProperties(utf8, bytes));
+  IDP_FreeProperty(utf8);
+  IDP_FreeProperty(bytes);
 }
 
 TEST_F(IDPropertyTest, CreateGroup)
@@ -213,11 +241,7 @@ TEST_F(IDPropertyTest, ReprGroup)
 
   /* Printable ASCII is ' '..'~', quote & backslash are escaped. */
   const char bytes[] = "A ~'\\\x7f\x00\xff";
-  IDPropertyTemplate byte_string = {};
-  byte_string.string.str = bytes;
-  byte_string.string.len = sizeof(bytes) - 1;
-  byte_string.string.subtype = IDP_STRING_SUB_BYTE;
-  IDP_AddToGroup(group, IDP_New(IDP_STRING, &byte_string, "bytes"));
+  IDP_AddToGroup(group, IDP_NewStringBytes(StringRef(bytes, sizeof(bytes) - 1), "bytes"));
 
   EXPECT_EQ(repr_fn(group),
             "{"

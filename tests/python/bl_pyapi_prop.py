@@ -375,6 +375,21 @@ class TestPropByteString(unittest.TestCase):
         finally:
             del id_type.test_byte_string_default
 
+    def test_redefine_subtype(self):
+        # A UTF8 value is kept when changing to a byte string, but byte values
+        # (possibly invalid UTF8) are not reused when changing back.
+        id_type.test_redefine_string = StringProperty()
+        try:
+            id_inst.test_redefine_string = "abc"
+            id_type.test_redefine_string = StringProperty(subtype="BYTE_STRING")
+            self.assertEqual(id_inst.test_redefine_string, b"abc")
+            id_inst.test_redefine_string = b"a\0\xff"
+            self.assertEqual(id_inst.test_redefine_string, b"a\0\xff")
+            id_type.test_redefine_string = StringProperty()
+            self.assertEqual(id_inst.test_redefine_string, "")
+        finally:
+            del id_type.test_redefine_string
+
     # TODO: Add expected failure cases (e.g. handling of too long values, etc.).
 
 

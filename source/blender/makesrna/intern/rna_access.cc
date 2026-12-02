@@ -506,6 +506,13 @@ static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDPr
       if (prop->type != PROP_STRING) {
         return false;
       }
+      /* Byte strings may not be valid UTF8, so cannot be used for non-byte string properties
+       * (e.g. when the property is redefined with a different subtype). The other way around
+       * is fine, as UTF8 idprops are also created for byte string properties by
+       * #RNA_property_string_set. */
+      if (idprop->subtype == IDP_STRING_SUB_BYTE && prop->subtype != PROP_BYTESTRING) {
+        return false;
+      }
       break;
     case IDP_GROUP:
     case IDP_ID: {
@@ -4409,8 +4416,9 @@ void RNA_property_string_set_bytes(PointerRNA *ptr, PropertyRNA *prop, const cha
   }
 
   if (idprop) {
-    IDP_ResizeArray(idprop, value_set.size());
-    memcpy(idprop->data.pointer, value_set.data(), value_set.size());
+    /* Might be a UTF8 string idprop, see #rna_idproperty_verify_valid. */
+    idprop->subtype = IDP_STRING_SUB_BYTE;
+    IDP_AssignStringBytes(idprop, value_set);
     rna_idproperty_touch(idprop);
   }
   else if (sprop->set) {
@@ -4421,12 +4429,8 @@ void RNA_property_string_set_bytes(PointerRNA *ptr, PropertyRNA *prop, const cha
   }
   else if (sprop->flag & PROP_EDITABLE) {
     if (IDProperty *group = RNA_struct_system_idprops(ptr, true)) {
-      IDPropertyTemplate val = {0};
-      val.string.str = value_set.c_str();
-      val.string.len = value_set.size();
-      val.string.subtype = IDP_STRING_SUB_BYTE;
-      IDP_AddToGroup(group,
-                     IDP_New(IDP_STRING, &val, prop_rna_or_id.identifier, IDP_FLAG_STATIC_TYPE));
+      IDP_AddToGroup(
+          group, IDP_NewStringBytes(value_set, prop_rna_or_id.identifier, IDP_FLAG_STATIC_TYPE));
     }
   }
 }

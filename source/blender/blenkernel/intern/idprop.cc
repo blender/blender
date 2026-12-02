@@ -548,6 +548,17 @@ IDProperty *IDP_NewString(const StringRef value, const StringRef name, const eID
   return IDP_NewStringMaxSize(value.data(), size_t(value.size()) + 1, name, flags);
 }
 
+IDProperty *IDP_NewStringBytes(const StringRef value,
+                               const StringRef name,
+                               const eIDPropertyFlag flags)
+{
+  IDPropertyTemplate val = {};
+  val.string.str = value.data();
+  val.string.len = int(value.size());
+  val.string.subtype = IDP_STRING_SUB_BYTE;
+  return IDP_New(IDP_STRING, &val, name, flags);
+}
+
 static IDProperty *IDP_CopyString(const IDProperty *prop, const int flag)
 {
   BLI_assert(prop->type == IDP_STRING);
@@ -566,9 +577,6 @@ static IDProperty *IDP_CopyString(const IDProperty *prop, const int flag)
 
 void IDP_AssignStringMaxSize(IDProperty *prop, const char *st, const size_t st_maxncpy)
 {
-  /* FIXME: This function is broken for bytes (in case there are null chars in it),
-   * needs a dedicated function which takes directly the size of the byte buffer. */
-
   BLI_assert(prop->type == IDP_STRING);
 
   if (prop->subtype != IDP_STRING_SUB_BYTE) {
@@ -587,16 +595,9 @@ void IDP_AssignStringMaxSize(IDProperty *prop, const char *st, const size_t st_m
     return;
   }
 
-  const bool is_byte = prop->subtype == IDP_STRING_SUB_BYTE;
-  const int stlen = int((st_maxncpy > 0) ? BLI_strnlen(st, st_maxncpy - 1) : strlen(st)) +
-                    (is_byte ? 0 : 1);
-  IDP_ResizeArray(prop, stlen);
-  if (stlen > 0) {
-    memcpy(prop->data.pointer, st, size_t(stlen));
-    if (is_byte == false) {
-      IDP_string_get(prop)[stlen - 1] = '\0';
-    }
-  }
+  /* Byte strings are not null terminated. */
+  const size_t stlen = (st_maxncpy > 0) ? BLI_strnlen(st, st_maxncpy - 1) : strlen(st);
+  IDP_AssignStringBytes(prop, StringRef(st, int64_t(stlen)));
 }
 
 void IDP_AssignString(IDProperty *prop, const char *st)
@@ -604,6 +605,17 @@ void IDP_AssignString(IDProperty *prop, const char *st)
   /* FIXME: Should never be called for `byte` subtype, needs an assert. */
 
   IDP_AssignStringMaxSize(prop, st, 0);
+}
+
+void IDP_AssignStringBytes(IDProperty *prop, const StringRef value)
+{
+  BLI_assert(prop->type == IDP_STRING);
+  BLI_assert(prop->subtype == IDP_STRING_SUB_BYTE);
+
+  IDP_ResizeArray(prop, int(value.size()));
+  if (!value.is_empty()) {
+    memcpy(prop->data.pointer, value.data(), size_t(value.size()));
+  }
 }
 
 void IDP_FreeString(IDProperty *prop)
@@ -1184,8 +1196,10 @@ bool IDP_EqualsProperties_ex(const IDProperty *prop1,
     case IDP_BOOLEAN:
       return (IDP_bool_get(prop1) == IDP_bool_get(prop2));
     case IDP_STRING: {
-      return ((prop1->len == prop2->len) &&
-              STREQLEN(IDP_string_get(prop1), IDP_string_get(prop2), size_t(prop1->len)));
+      /* Byte strings may contain null chars; compare the whole buffer. */
+      return ((prop1->subtype == prop2->subtype) && (prop1->len == prop2->len) &&
+              ((prop1->len == 0) ||
+               (memcmp(IDP_string_get(prop1), IDP_string_get(prop2), size_t(prop1->len)) == 0)));
     }
     case IDP_ARRAY:
       if (prop1->len == prop2->len && prop1->subtype == prop2->subtype) {

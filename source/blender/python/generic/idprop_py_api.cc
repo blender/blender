@@ -643,23 +643,18 @@ static IDProperty *idp_from_PyBytes(IDProperty *prop_exist,
                                     const bool can_create)
 {
   IDProperty *prop = nullptr;
-  Py_ssize_t value_len = PyBytes_GET_SIZE(ob);
-  const char *value = PyBytes_AS_STRING(ob);
+  const StringRef value(PyBytes_AS_STRING(ob), PyBytes_GET_SIZE(ob));
 
   if (prop_exist) {
     if (prop_exist->type == IDP_STRING && prop_exist->subtype == IDP_STRING_SUB_BYTE) {
-      IDP_AssignStringMaxSize(prop_exist, value, int(value_len) + 1);
+      IDP_AssignStringBytes(prop_exist, value);
       prop = prop_exist;
     }
     /* No conversion. */
   }
 
   if (!prop && can_create) {
-    IDPropertyTemplate val = {0};
-    val.string.str = value;
-    val.string.len = int(value_len);
-    val.string.subtype = IDP_STRING_SUB_BYTE;
-    prop = IDP_New(IDP_STRING, &val, name);
+    prop = IDP_NewStringBytes(value, name);
   }
 
   return prop;

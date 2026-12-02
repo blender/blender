@@ -101,14 +101,22 @@ IDProperty *IDP_NewString(const char *st,
 IDProperty *IDP_NewString(blender::StringRef value,
                           blender::StringRef name,
                           eIDPropertyFlag flags = {}) ATTR_WARN_UNUSED_RESULT;
+
+IDProperty *IDP_NewStringBytes(StringRef value,
+                               StringRef name,
+                               eIDPropertyFlag flags = {}) ATTR_WARN_UNUSED_RESULT;
+
 /**
  * \param st: The string to assign.
  * Doesn't need to be null terminated when clamped by `maxncpy`.
+ * Note that the data is truncated at first null character, if there is any.
+ * Use #IDP_AssignStringBytes to store arbitrary data.
  * \param st_maxncpy: The maximum size of the string (including the `\0` terminator).
  * When zero, this is the equivalent of passing in `strlen(st) + 1`
  */
 void IDP_AssignStringMaxSize(IDProperty *prop, const char *st, size_t st_maxncpy) ATTR_NONNULL();
 void IDP_AssignString(IDProperty *prop, const char *st) ATTR_NONNULL();
+void IDP_AssignStringBytes(IDProperty *prop, StringRef value) ATTR_NONNULL();
 void IDP_FreeString(IDProperty *prop) ATTR_NONNULL();
 
 /*-------- Enum Type -------*/
