@@ -682,6 +682,12 @@ struct ScopeParser {
           }
           next();
           break;
+        case Template:
+          template_explicit_call();
+          break;
+        case TemplateOpen:
+          template_argument_list();
+          break;
         case SquareOpen:
           subscript();
           break;
@@ -937,6 +943,12 @@ struct ScopeParser {
           close_scope(curr, ScopeType::Subscript);
           match(']');
           return;
+        case Template:
+          template_explicit_call();
+          break;
+        case TemplateOpen:
+          template_argument_list();
+          break;
         case Comma: /* For structure binding. */
         case Number:
         case Word:
