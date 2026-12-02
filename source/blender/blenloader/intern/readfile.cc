@@ -2242,23 +2242,36 @@ static void direct_link_id_embedded_id(BlendDataReader *reader,
                                        ID *id,
                                        ID *id_old)
 {
+  /* Note: This code follows the same logic as in `BKE_idtype_id_foreach_embedded_id_pair`, but
+   * cannot use that generic API because of the way it handles missing embedded pointers from the
+   * old 'reference' owner ID vs. from the newly read one. */
+
+  const IDTypeInfo *type_info = BKE_idtype_get_info_from_id(id);
+  if (type_info == nullptr || type_info->foreach_embedded_id == nullptr) {
+    return;
+  }
+
   /* Embedded IDs of the old ID, in the same order. */
   Vector<ID *> embedded_ids_old;
   if (id_old != nullptr) {
-    BKE_idtype_id_foreach_embedded_id_p(
-        id_old,
-        [&](ID **embedded_id_p, const ID_Type /*id_type*/, StringRefNull /*rna_identifier*/) {
-          embedded_ids_old.append(*embedded_id_p);
-        });
+    type_info->foreach_embedded_id(id_old,
+                                   [&embedded_ids_old](ID **embedded_id_p,
+                                                       const ID_Type /*id_type*/,
+                                                       StringRefNull /*rna_identifier*/) -> void {
+                                     embedded_ids_old.append(embedded_id_p ? *embedded_id_p :
+                                                                             nullptr);
+                                   });
   }
 
   /* Handle 'private IDs'. */
   int index = 0;
-  BKE_idtype_id_foreach_embedded_id_p(
-      id, [&](ID **embedded_id_p, const ID_Type id_type, StringRefNull /*rna_identifier*/) {
+  type_info->foreach_embedded_id(
+      id,
+      [&reader, &current_library, &id, &embedded_ids_old, &index](
+          ID **embedded_id_p, const ID_Type id_type, StringRefNull /*rna_identifier*/) -> void {
         ID *embedded_id_old = embedded_ids_old.is_empty() ? nullptr : embedded_ids_old[index];
         index++;
-        if (*embedded_id_p == nullptr) {
+        if (embedded_id_p == nullptr || *embedded_id_p == nullptr) {
           return;
         }
 
@@ -2267,12 +2280,12 @@ static void direct_link_id_embedded_id(BlendDataReader *reader,
             blo_read_struct_impl(reader, *embedded_id_p, type_info->struct_size));
         ID *embedded_id = *embedded_id_p;
         if (embedded_id == nullptr || !BKE_idtype_idcode_is_valid(embedded_id->id_type())) {
-          BLO_reportf_wrap(reader->fd->reports,
-                           RPT_ERROR,
-                           RPT_("Data-block '%s' had an invalid embedded %s, which has not been "
-                                "read"),
-                           BKE_id_name(*id),
-                           type_info->name);
+          BLO_reportf_wrap(
+              reader->fd->reports,
+              RPT_ERROR,
+              RPT_("Data-block '%s' had an invalid embedded %s, which has not been read"),
+              BKE_id_name(*id),
+              type_info->name);
           MEM_delete_void(static_cast<void *>(*embedded_id_p));
           *embedded_id_p = nullptr;
           return;
@@ -2283,6 +2296,8 @@ static void direct_link_id_embedded_id(BlendDataReader *reader,
         type_info->blend_read_data(reader, embedded_id);
         direct_link_id_embedded_id_owner(reader, *type_info, id, embedded_id);
       });
+
+  BLI_assert(embedded_ids_old.is_empty() || embedded_ids_old.size() == index);
 }
 
 static int direct_link_id_restore_recalc_exceptions(const ID *id_current)

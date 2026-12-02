@@ -143,6 +143,9 @@ using IDTypeEmbeddedOwnerPointerGetFunction = ID **(*)(ID * id, bool debug_relat
  * Callback for an embedded ID owned by an ID. \a embedded_id_p points to the embedded ID, which
  * may be null. \a id_type is the type of embedded ID, and \a rna_identifier the property of the
  * owner to access it in RNA.
+ *
+ * \a embedded_id_p itself is null when the slot must be skipped for this ID. The callback is still
+ * called so that all IDs of the same type have the same slots, in the same order.
  */
 using IDTypeForeachEmbeddedIDFunctionCallback =
     FunctionRef<void(ID **embedded_id_p, ID_Type id_type, StringRefNull rna_identifier)>;

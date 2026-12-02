@@ -511,9 +511,17 @@ void BKE_idtype_id_foreach_cache(ID *id,
 void BKE_idtype_id_foreach_embedded_id_p(ID *id, IDTypeForeachEmbeddedIDFunctionCallback fn)
 {
   const IDTypeInfo *type_info = BKE_idtype_get_info_from_id(id);
-  if (type_info != nullptr && type_info->foreach_embedded_id != nullptr) {
-    type_info->foreach_embedded_id(id, fn);
+  if (type_info == nullptr || type_info->foreach_embedded_id == nullptr) {
+    return;
   }
+
+  /* Skip slots that don't apply to this ID. */
+  type_info->foreach_embedded_id(
+      id, [&](ID **embedded_id_p, const ID_Type id_type, StringRefNull rna_identifier) {
+        if (embedded_id_p != nullptr) {
+          fn(embedded_id_p, id_type, rna_identifier);
+        }
+      });
 }
 
 void BKE_idtype_id_foreach_embedded_id(ID *id, FunctionRef<void(ID &embedded_id)> fn)
@@ -529,20 +537,29 @@ void BKE_idtype_id_foreach_embedded_id(ID *id, FunctionRef<void(ID &embedded_id)
 void BKE_idtype_id_foreach_embedded_id_pair(
     ID *id_a, ID *id_b, FunctionRef<void(ID **embedded_a_p, ID **embedded_b_p)> fn)
 {
-  BLI_assert(GS(id_a->name) == GS(id_b->name));
+  BLI_assert(id_a->id_type() == id_b->id_type());
 
-  /* Slots are in the same order for IDs of the same type. */
+  const IDTypeInfo *type_info = BKE_idtype_get_info_from_id(id_a);
+  if (type_info == nullptr || type_info->foreach_embedded_id == nullptr) {
+    return;
+  }
+
+  /* Slots are in the same order for IDs of the same type, including skipped null slots. */
   Vector<ID **> embedded_a_ps;
-  BKE_idtype_id_foreach_embedded_id_p(
+  type_info->foreach_embedded_id(
       id_a, [&](ID **embedded_id_p, const ID_Type /*id_type*/, StringRefNull /*rna_identifier*/) {
         embedded_a_ps.append(embedded_id_p);
       });
 
-  int index = 0;
-  BKE_idtype_id_foreach_embedded_id_p(
+  int64_t index = 0;
+  type_info->foreach_embedded_id(
       id_b, [&](ID **embedded_id_p, const ID_Type /*id_type*/, StringRefNull /*rna_identifier*/) {
-        fn(embedded_a_ps[index++], embedded_id_p);
+        ID **embedded_a_p = embedded_a_ps[index++];
+        if (embedded_a_p != nullptr && embedded_id_p != nullptr) {
+          fn(embedded_a_p, embedded_id_p);
+        }
       });
+  BLI_assert(embedded_a_ps.size() == index);
 }
 
 }  // namespace blender
