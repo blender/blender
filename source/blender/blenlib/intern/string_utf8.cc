@@ -252,27 +252,22 @@ utf8_error:
 
 int BLI_str_utf8_invalid_strip(char *str, size_t str_len)
 {
-  ptrdiff_t bad_char;
-  int tot = 0;
-
   BLI_assert(str[str_len] == '\0');
 
-  while ((bad_char = BLI_str_utf8_invalid_byte(str, str_len)) != -1) {
-    str += bad_char;
-    str_len -= size_t(bad_char + 1);
-
-    if (str_len == 0) {
-      /* last character bad, strip it */
-      *str = '\0';
-      tot++;
-      break;
-    }
-    /* strip, keep looking */
-    memmove(str, str + 1, str_len + 1); /* +1 for null char! */
-    tot++;
+  /* Move each valid range back over the stripped bytes. */
+  char *dst = str;
+  const char *src = str;
+  const char *src_end = str + str_len;
+  ptrdiff_t bad_char;
+  while ((bad_char = BLI_str_utf8_invalid_byte(src, size_t(src_end - src))) != -1) {
+    memmove(dst, src, size_t(bad_char));
+    dst += bad_char;
+    src += bad_char + 1;
   }
-
-  return tot;
+  if (dst != src) {
+    memmove(dst, src, size_t(src_end - src) + 1); /* +1 for null char! */
+  }
+  return int(src - dst);
 }
 
 int BLI_str_utf8_invalid_substitute(char *str, size_t str_len, const char substitute)
