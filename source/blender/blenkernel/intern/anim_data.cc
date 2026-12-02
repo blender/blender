@@ -961,7 +961,9 @@ static bool driver_target_path_fix(ID &owner_id,
       }
     }
 
-    if (owner_id.id_type() == ID_OB && target->pchan_name[0] && prefix.find("bones")) {
+    if (owner_id.id_type() == ID_OB && target->pchan_name[0] &&
+        prefix.find("bones") != StringRefBase::not_found)
+    {
       /* If the target is a bone we can assume that the infix will be surrounded with square
        * brackets and escaped. */
       BLI_assert(old_infix.size() >= 4);
