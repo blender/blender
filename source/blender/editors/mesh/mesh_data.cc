@@ -1062,9 +1062,8 @@ void ED_mesh_report_mirror(ReportList &reports, int totmirr, int totfail)
 
 KeyBlock *ED_mesh_get_edit_shape_key(const Mesh *me)
 {
-  const BMesh *bm = BKE_editmesh_bmesh_get(me);
-  BLI_assert(me->runtime->edit_mesh && bm);
-  return BKE_keyblock_find_by_index(me->key, bm->shapenr - 1);
+  BLI_assert(me->runtime->edit_mesh);
+  return BKE_keyblock_find_by_index(me->key, me->runtime->edit_mesh->shapenr - 1);
 }
 
 Mesh *ED_mesh_context(bContext *C)
