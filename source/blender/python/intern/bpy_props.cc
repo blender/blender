@@ -71,6 +71,12 @@ namespace blender {
 
 #define BPY_PROPDEF_SUBTYPE_STRING_DOC \
   "   :param subtype: Enumerator in :ref:`rna_enum_property_subtype_string_items`.\n" \
+  "\n" \
+  "      .. note:: For ``BYTE_STRING`` subtype, the property value is a ``bytes`` " \
+  "object, and so are the values passed to the ``set``, ``get_transform`` and " \
+  "``set_transform`` callbacks. The ``get``, ``get_transform`` and ``set_transform`` " \
+  "callbacks must return ``bytes``.\n" \
+  "\n" \
   "   :type subtype: str\n"
 
 #define BPY_PROPDEF_SUBTYPE_NUMBER_DOC \
@@ -1833,28 +1839,67 @@ static void bpy_prop_float_array_set_transform_fn(PointerRNA *ptr,
 /** \name String Property Callbacks
  * \{ */
 
-static std::optional<std::string> bpy_prop_string_from_callback_or_error(PyObject *str_obj,
-                                                                         const size_t max_length,
+/* Byte-string properties use `bytes` objects with their Python
+ * callbacks, all other string properties exchange `str` objects. */
+
+static bool bpy_prop_string_is_bytes(PropertyRNA *prop)
+{
+  return RNA_property_subtype(prop) == PROP_BYTESTRING;
+}
+
+static PyObject *bpy_prop_string_to_py(PropertyRNA *prop, const std::string &value)
+{
+  if (bpy_prop_string_is_bytes(prop)) {
+    return PyBytes_FromStringAndSize(value.data(), Py_ssize_t(value.size()));
+  }
+  return PyUnicode_FromStringAndSize(value.data(), Py_ssize_t(value.size()));
+}
+
+static const char *bpy_prop_string_as_buffer(PyObject *value_py,
+                                             const bool is_bytes,
+                                             const char *context,
+                                             Py_ssize_t *r_length)
+{
+  if (is_bytes) {
+    if (PyBytes_Check(value_py)) {
+      *r_length = PyBytes_GET_SIZE(value_py);
+      return PyBytes_AS_STRING(value_py);
+    }
+  }
+  else {
+    if (PyUnicode_Check(value_py)) {
+      return PyUnicode_AsUTF8AndSize(value_py, r_length);
+    }
+  }
+  PyErr_Format(PyExc_TypeError,
+               "%s must be %s, not %.200s",
+               context,
+               is_bytes ? "bytes" : "str",
+               Py_TYPE(value_py)->tp_name);
+  return nullptr;
+}
+
+static std::optional<std::string> bpy_prop_string_from_callback_or_error(PropertyRNA *prop,
+                                                                         PyObject *str_obj,
                                                                          PyObject *py_func)
 {
   std::optional<std::string> ret_value{};
+  const bool is_bytes = bpy_prop_string_is_bytes(prop);
+  const size_t max_length = RNA_property_string_maxlength(prop);
 
-  /* TODO: handle bytes strings. */
   if (str_obj == nullptr) {
     PyC_Err_PrintWithFunc(py_func);
   }
-  else if (!PyUnicode_Check(str_obj)) {
-    PyErr_Format(
-        PyExc_TypeError, "return value must be a string, not %.200s", Py_TYPE(str_obj)->tp_name);
-    PyC_Err_PrintWithFunc(py_func);
-  }
   else {
-    /* NOTE: Python returns the length _without_ the `\0` terminator. */
     Py_ssize_t length;
-    const char *ret_cstr = PyUnicode_AsUTF8AndSize(str_obj, &length);
-    if (max_length && size_t(length) + 1 > max_length) {
+    const char *ret_cstr = bpy_prop_string_as_buffer(str_obj, is_bytes, "return value", &length);
+    if (ret_cstr == nullptr) {
+      PyC_Err_PrintWithFunc(py_func);
+    }
+    else if (max_length && size_t(length) + 1 > max_length) {
       PyErr_Format(PyExc_ValueError,
-                   "return string must be of max length %zu, not %d",
+                   "return %s must be of max length %zu, not %zd",
+                   is_bytes ? "bytes" : "string",
                    max_length - 1,
                    length);
       PyC_Err_PrintWithFunc(py_func);
@@ -1888,8 +1933,7 @@ static std::string bpy_prop_string_get_locked_fn(PointerRNA *ptr, PropertyRNA *p
     Py_DECREF(args);
   }
 
-  return bpy_prop_string_from_callback_or_error(ret, RNA_property_string_maxlength(prop), py_func)
-      .value_or("");
+  return bpy_prop_string_from_callback_or_error(prop, ret, py_func).value_or("");
 }
 
 static std::string bpy_prop_string_get_fn(PointerRNA *ptr, PropertyRNA *prop)
@@ -1914,25 +1958,20 @@ static std::string bpy_prop_string_get_transform_locked_fn(PointerRNA *ptr,
 
   BLI_assert(prop_store != nullptr);
 
-  /* TODO: handle bytes strings. */
   py_func = prop_store->py_data.get_transform_fn;
 
   {
     PyObject *args = PyTuple_New(3);
     PyObject *self = pyrna_struct_as_instance(ptr);
     PyTuple_SET_ITEMS(
-        args,
-        self,
-        PyUnicode_FromStringAndSize(curr_value.c_str(), Py_ssize_t(curr_value.size())),
-        PyBool_FromLong(is_set));
+        args, self, bpy_prop_string_to_py(prop, curr_value), PyBool_FromLong(is_set));
 
     ret = PyObject_CallObject(py_func, args);
 
     Py_DECREF(args);
   }
 
-  return bpy_prop_string_from_callback_or_error(ret, RNA_property_string_maxlength(prop), py_func)
-      .value_or(curr_value);
+  return bpy_prop_string_from_callback_or_error(prop, ret, py_func).value_or(curr_value);
 }
 
 static std::string bpy_prop_string_get_transform_fn(PointerRNA *ptr,
@@ -1979,16 +2018,16 @@ static void bpy_prop_string_set_fn(PointerRNA *ptr, PropertyRNA *prop, const std
     PyObject *args = PyTuple_New(2);
     PyObject *self = pyrna_struct_as_instance(ptr);
 
-    /* TODO: handle bytes strings. */
     const size_t max_length = RNA_property_string_maxlength(prop);
     if (max_length && value.size() >= max_length) {
       PyErr_Format(PyExc_ValueError,
-                   "the given string must be of max length %zu, not %zu",
+                   "the given %s must be of max length %zu, not %zu",
+                   bpy_prop_string_is_bytes(prop) ? "bytes" : "string",
                    max_length - 1,
                    value.size());
       PyC_Err_PrintWithFunc(py_func);
     }
-    PyObject *py_value = PyUnicode_FromStringAndSize(value.c_str(), value.size());
+    PyObject *py_value = bpy_prop_string_to_py(prop, value);
     if (!py_value) {
       PyErr_SetString(PyExc_ValueError,
                       "the given string value cannot be converted into a python string");
@@ -2037,21 +2076,19 @@ static std::string bpy_prop_string_set_transform_fn(PointerRNA *ptr,
   {
     PyObject *args = PyTuple_New(4);
     PyObject *self = pyrna_struct_as_instance(ptr);
-    PyTuple_SET_ITEMS(
-        args,
-        self,
-        PyUnicode_FromStringAndSize(new_value.c_str(), Py_ssize_t(new_value.size())),
-        PyUnicode_FromStringAndSize(curr_value.c_str(), Py_ssize_t(curr_value.size())),
-        PyBool_FromLong(is_set));
+    PyTuple_SET_ITEMS(args,
+                      self,
+                      bpy_prop_string_to_py(prop, new_value),
+                      bpy_prop_string_to_py(prop, curr_value),
+                      PyBool_FromLong(is_set));
 
     ret = PyObject_CallObject(py_func, args);
 
     Py_DECREF(args);
   }
 
-  std::string ret_value = bpy_prop_string_from_callback_or_error(
-                              ret, RNA_property_string_maxlength(prop), py_func)
-                              .value_or(curr_value);
+  std::string ret_value =
+      bpy_prop_string_from_callback_or_error(prop, ret, py_func).value_or(curr_value);
 
   bpy_prop_gil_rna_writable_end(bpy_state);
 
@@ -4875,8 +4912,9 @@ PyDoc_STRVAR(
     BPY_PROPDEF_NAME_DOC
     BPY_PROPDEF_DESC_DOC
     BPY_PROPDEF_CTXT_DOC
-    "   :param default: initializer string.\n"
-    "   :type default: str\n"
+    "   :param default: initializer string, ``bytes`` for the ``BYTE_STRING`` subtype. "
+    "It cannot contain null characters.\n"
+    "   :type default: str | bytes\n"
     "   :param maxlen: maximum length of the string.\n"
     "   :type maxlen: int\n"
     BPY_PROPDEF_OPTIONS_DOC
@@ -4884,10 +4922,10 @@ PyDoc_STRVAR(
     BPY_PROPDEF_TAGS_DOC
     BPY_PROPDEF_SUBTYPE_STRING_DOC
     BPY_PROPDEF_UPDATE_DOC
-    BPY_PROPDEF_GET_DOC("str")
-    BPY_PROPDEF_SET_DOC("str")
-    BPY_PROPDEF_GET_TRANSFORM_DOC("str")
-    BPY_PROPDEF_SET_TRANSFORM_DOC("str")
+    BPY_PROPDEF_GET_DOC("str | bytes")
+    BPY_PROPDEF_SET_DOC("str | bytes")
+    BPY_PROPDEF_GET_TRANSFORM_DOC("str | bytes")
+    BPY_PROPDEF_SET_TRANSFORM_DOC("str | bytes")
     BPY_PROPDEF_SEARCH_DOC
     BPY_PROPDEF_RETURN_DOC
     /* clang-format on */
@@ -4907,7 +4945,8 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
   id_data.srna = srna;
 
   const char *name = nullptr, *description = "";
-  const char *translation_context = nullptr, *default_value = "";
+  const char *translation_context = nullptr;
+  PyObject *default_py = nullptr;
   int maxlen = 0;
   PropertyRNA *prop;
 
@@ -4962,7 +5001,7 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
       "s"  /* `name` */
       "s"  /* `description` */
       "s"  /* `translation_context` */
-      "s"  /* `default` */
+      "O"  /* `default` */
       "i"  /* `maxlen` */
       "O&" /* `options` */
       "O&" /* `override` */
@@ -4987,7 +5026,7 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
                                         &name,
                                         &description,
                                         &translation_context,
-                                        &default_value,
+                                        &default_py,
                                         &maxlen,
                                         pyrna_enum_bitfield_parse_set,
                                         &options_enum,
@@ -5028,6 +5067,24 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
     return nullptr;
   }
 
+  const char *default_value = "";
+  if (default_py) {
+    Py_ssize_t length;
+    default_value = bpy_prop_string_as_buffer(default_py,
+                                              subtype_enum.value == PROP_BYTESTRING,
+                                              "StringProperty(...): 'default'",
+                                              &length);
+    if (default_value == nullptr) {
+      return nullptr;
+    }
+    /* RNA stores the default as a null-terminated string. */
+    if (strlen(default_value) != size_t(length)) {
+      PyErr_SetString(PyExc_ValueError,
+                      "StringProperty(...): 'default' must not contain null characters");
+      return nullptr;
+    }
+  }
+
   if (id_data.prop_free_handle != nullptr) {
     RNA_def_property_free_identifier_deferred_finish(srna, id_data.prop_free_handle);
   }
@@ -5037,7 +5094,7 @@ static PyObject *BPy_StringProperty(PyObject *self, PyObject *args, PyObject *kw
     /* +1 since it includes null terminator. */
     RNA_def_property_string_maxlength(prop, maxlen + 1);
   }
-  if (default_value && default_value[0]) {
+  if (default_value[0]) {
     RNA_def_property_string_default(prop, default_value);
   }
   RNA_def_property_ui_text(prop, name ? name : id_data.value, description);

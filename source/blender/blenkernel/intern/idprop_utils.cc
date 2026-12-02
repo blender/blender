@@ -102,7 +102,8 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
         STR_APPEND_STR("b'");
         uint len = 0;
         for (const uchar c : Span(IDP_string_get(prop), prop->len)) {
-          /* A hex escape needs up to four bytes. */
+          /* Flush the pending output if next byte's possible longest output
+           * ("\xHH") might not fit. */
           if (len + 4 > sizeof(state->buf)) {
             state->str_append_fn(state->user_data, state->buf, len);
             len = 0;
