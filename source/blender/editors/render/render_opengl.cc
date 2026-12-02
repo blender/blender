@@ -420,11 +420,8 @@ static void screen_opengl_render_doit(OGLRender *oglrender, RenderResult *rr)
 static void screen_opengl_render_write(const bke::BlenderProject *project, OGLRender *oglrender)
 {
   Scene *scene = oglrender->scene;
-  RenderResult *rr;
   bool ok;
   char filepath[FILE_MAX];
-
-  rr = RE_AcquireResultRead(oglrender->re);
 
   path_templates::VariableMap template_variables;
   BKE_add_template_variables_general(template_variables, &scene->id, project);
@@ -448,6 +445,7 @@ static void screen_opengl_render_write(const bke::BlenderProject *project, OGLRe
     ok = false;
   }
   else {
+    RenderResult *rr = RE_AcquireResultRead(oglrender->re);
     /* write images as individual images or stereo */
     BKE_render_result_stamp_info(scene, scene->camera, rr, false);
     ok = BKE_image_render_write(oglrender->reports, rr, scene, false, filepath);
