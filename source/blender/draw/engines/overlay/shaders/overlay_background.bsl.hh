@@ -178,9 +178,7 @@ void clip_bound_vert([[resource_table]] const ClipBound &srt,
 }
 
 [[fragment]]
-void clip_bound_frag([[resource_table]] const ClipBound &srt,
-                     [[in]] const VertOut &v_out,
-                     [[out]] FragOut &frag_out)
+void clip_bound_frag([[resource_table]] const ClipBound &srt, [[out]] FragOut &frag_out)
 {
   frag_out.color = srt.ucolor;
 }

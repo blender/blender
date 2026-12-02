@@ -505,8 +505,6 @@ void vert_main([[resource_table]] const Resources &srt,
                [[resource_table]] const Constants &consts,
                [[resource_table]] const WeightMap &weight_map,
                [[resource_table]] const draw::View &views,
-               [[instance_index]] const int inst_index,
-               [[vertex_id]] const int vert_id,
                [[in]] const VertIn &v_in,
                [[out]] VertOutSmooth &v_out,
                [[position]] float4 &out_pos)
