@@ -719,6 +719,20 @@ set(SPNAV_HOMEPAGE https://github.com/FreeSpacenav/libspnav)
 set(SPNAV_LICENSE SPDX:BSD-3-Clause)
 set(SPNAV_COPYRIGHT "Copyright (C) 2007-2022 John Tsiombikas nuclear@member.fsf.org")
 
+set(JEMALLOC_VERSION 5.4.0)
+set(JEMALLOC_URI https://github.com/jemalloc/jemalloc/releases/download/${JEMALLOC_VERSION}/jemalloc-${JEMALLOC_VERSION}.tar.bz2)
+set(JEMALLOC_HASH 200776fac271093e7c2f21edd6d62657ecd2be578d9328633f2a86bfa6ef4f1d)
+set(JEMALLOC_HASH_TYPE SHA256)
+set(JEMALLOC_FILE jemalloc-${JEMALLOC_VERSION}.tar.bz2)
+set(JEMALLOC_HOMEPAGE https://jemalloc.net/)
+set(JEMALLOC_NAME jemalloc)
+set(JEMALLOC_LICENSE SPDX:BSD-2-Clause)
+set(JEMALLOC_COPYRIGHT [=[
+Copyright (C) 2002-present Jason Evans <jasone@canonware.com>. All rights reserved.
+Copyright (C) 2007-2012 Mozilla Foundation.  All rights reserved.
+Copyright (C) 2009-present Facebook, Inc.  All rights reserved.
+]=])
+
 set(XML2_VERSION 2.14.6)
 set(XML2_URI https://download.gnome.org/sources/libxml2/2.14/libxml2-${XML2_VERSION}.tar.xz)
 set(XML2_HASH a2bb2b6cb8fc7be1fafa14f500e4f7c5)
