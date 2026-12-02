@@ -197,17 +197,13 @@ class Meshes : Overlay {
       pass.init();
       pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_LESS_EQUAL | DRW_STATE_WRITE_DEPTH,
                      state.clipping_plane_count);
-      pass.shader_set(shadeless ? res.shaders->paint_weight.get() :
-                                  res.shaders->paint_weight_fake_shading.get());
+      pass.shader_set(res.shaders->paint_weight.get());
       pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
       pass.bind_ubo(DRW_CLIPPING_UBO_SLOT, &res.clip_planes_buf);
-      pass.bind_texture("colorramp", &res.weight_ramp_tx);
+      pass.bind_texture("color_ramp", &res.weight_ramp_tx);
       pass.push_constant("draw_contours", false);
+      pass.push_constant("shadeless", shadeless);
       pass.push_constant("opacity", state.overlay.weight_paint_mode_opacity);
-      if (!shadeless) {
-        /* Arbitrary light to give a hint of the geometry behind the weights. */
-        pass.push_constant("light_dir", math::normalize(float3(0.0f, 0.5f, 0.86602f)));
-      }
     }
     {
       auto &pass = edit_mesh_analysis_ps_;

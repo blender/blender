@@ -95,51 +95,6 @@ CREATE_INFO_VARIANT(overlay_paint_texture_clipped, overlay_paint_texture, drw_cl
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name OVERLAY_shader_paint_weight.
- *
- * Used to display Vertex Weights.
- * `overlay paint weight` is for wireframe display mode.
- * \{ */
-
-GPU_SHADER_INTERFACE_INFO(overlay_paint_weight_iface)
-SMOOTH(float2, weight_interp) /* (weight, alert) */
-SMOOTH(float, color_fac)
-GPU_SHADER_INTERFACE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_paint_weight)
-DO_STATIC_COMPILATION()
-VERTEX_IN(0, float, weight)
-VERTEX_IN(1, float3, pos)
-VERTEX_IN(2, float3, nor)
-VERTEX_OUT(overlay_paint_weight_iface)
-SAMPLER(0, sampler1D, colorramp)
-PUSH_CONSTANT(float, opacity)      /* `1.0f` by default. */
-PUSH_CONSTANT(bool, draw_contours) /* `false` by default. */
-FRAGMENT_OUT(0, float4, frag_color)
-FRAGMENT_OUT(1, float4, line_output)
-VERTEX_SOURCE("overlay_paint_weight_vert.glsl")
-FRAGMENT_SOURCE("overlay_paint_weight_frag.glsl")
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_modelmat)
-ADDITIONAL_INFO(draw_globals)
-GPU_SHADER_CREATE_END()
-
-CREATE_INFO_VARIANT(overlay_paint_weight_clipped, overlay_paint_weight, drw_clipped)
-
-GPU_SHADER_CREATE_INFO(overlay_paint_weight_fake_shading)
-DO_STATIC_COMPILATION()
-ADDITIONAL_INFO(overlay_paint_weight)
-DEFINE("FAKE_SHADING")
-PUSH_CONSTANT(float3, light_dir)
-GPU_SHADER_CREATE_END()
-
-CREATE_INFO_VARIANT(overlay_paint_weight_fake_shading_clipped,
-                    overlay_paint_weight_fake_shading,
-                    drw_clipped)
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name OVERLAY_shader_paint_wire.
  *
  * Used in face selection mode to display edges of selected faces in Weight, Vertex and Texture

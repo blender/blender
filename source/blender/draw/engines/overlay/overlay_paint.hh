@@ -114,15 +114,11 @@ class Paints : Overlay {
       auto weight_subpass = [&](const char *name, DRWState drw_state) {
         auto &sub = pass.sub(name);
         sub.state_set(drw_state, state.clipping_plane_count);
-        sub.shader_set(shadeless ? res.shaders->paint_weight.get() :
-                                   res.shaders->paint_weight_fake_shading.get());
-        sub.bind_texture("colorramp", &res.weight_ramp_tx);
+        sub.shader_set(res.shaders->paint_weight.get());
+        sub.bind_texture("color_ramp", &res.weight_ramp_tx);
         sub.push_constant("draw_contours", draw_contours);
+        sub.push_constant("shadeless", shadeless);
         sub.push_constant("opacity", state.overlay.weight_paint_mode_opacity);
-        if (!shadeless) {
-          /* Arbitrary light to give a hint of the geometry behind the weights. */
-          sub.push_constant("light_dir", math::normalize(float3(0.0f, 0.5f, 0.86602f)));
-        }
         return &sub;
       };
       weight_opaque_ps_ = weight_subpass(

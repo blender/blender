@@ -494,8 +494,6 @@ class ShaderModule {
   StaticShader paint_region_vert = shader_clippable("overlay_paint_point");
   StaticShader paint_texture = shader_clippable("overlay_paint_texture");
   StaticShader paint_weight = shader_clippable("overlay_paint_weight");
-  /* TODO(fclem): Specialization constant. */
-  StaticShader paint_weight_fake_shading = shader_clippable("overlay_paint_weight_fake_shading");
   StaticShader particle_edit_vert = shader_clippable("overlay_edit_particle_point");
   StaticShader particle_edit_edge = shader_clippable("overlay_edit_particle_strand");
   StaticShader gsplat_points = shader_clippable("overlay_edit_gsplat");
@@ -747,7 +745,6 @@ struct Resources : public select::SelectMap {
     shaders->outline_prepass_mesh.ensure_compile_async();
     shaders->outline_prepass_pointcloud.ensure_compile_async();
     shaders->outline_prepass_wire.ensure_compile_async();
-    shaders->paint_weight_fake_shading.ensure_compile_async();
     shaders->particle_dot.ensure_compile_async();
     shaders->particle_edit_edge.ensure_compile_async();
     shaders->particle_edit_vert.ensure_compile_async();
