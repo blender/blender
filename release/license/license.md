@@ -3329,7 +3329,6 @@ disclaims all warranties with regard to this software.
 | [Bullet Continuous Collision Detection and Physics Library](http://bulletphysics.org) | 3.07 | `Copyright (c) 2003-2006 Erwin Coumans  http://continuousphysics.com/Bullet/` |
 | [Haru](http://libharu.org/) | 2.4.5 | `Copyright (C) 1999-2006 Takeshi Kanno. Copyright (C) 2007-2009 Antony Dovgal.` |
 | [minizip-ng](https://github.com/zlib-ng/minizip-ng) | 4.2.2 | `Copyright (C) Nathan Moinvaziri https://github.com/zlib-ng/minizip-ng. Copyright (C) 1998-2010 Gilles Vollant https://www.winimage.com/zLibDll/minizip.html.` |
-| [NanoSVG](https://github.com/memononen/nanosvg) | - | `Copyright (c) 2013-14 Mikko Mononen memon@inside.org` |
 | [SDL](https://www.libsdl.org) | 3.4.2 | `Copyright (C) 1997-2020 Sam Lantinga <slouken@libsdl.org>` |
 | [Zlib](https://zlib.net) | 1.3.1 | `Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler` |
 <details>

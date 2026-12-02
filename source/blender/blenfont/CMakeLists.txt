@@ -54,7 +54,6 @@ if(WITH_HEADLESS)
 else()
   # SVG icons.
   list(APPEND LIB
-    PRIVATE bf::extern::nanosvg
     PRIVATE bf::editor::datafiles
   )
 

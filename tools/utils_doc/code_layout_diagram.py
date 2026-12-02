@@ -287,7 +287,6 @@ SECTIONS = (
             ("json", "JSON file format support."),
             ("mantaflow", "Fluid simulation."),
             ("md4c", "Markdown parser. Used for displaying markdown text in the user-interface."),
-            ("nanosvg", "Salable vector graphics support."),
             ("quadriflow", "Remeshing that rebuilds the geometry with a more uniform topology."),
             ("rangetree", "Efficient range storage."),
             ("renderdoc", "Graphical GPU debugger."),

@@ -23,6 +23,8 @@
 #include "GHOST_IWindow.hh"
 #include "GHOST_Types.hh"
 
+#include "BLI_array.hh"
+#include "BLI_math_vector_types.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
@@ -36,7 +38,7 @@
 #include "BLF_api.hh"
 
 #ifndef WITH_HEADLESS
-#  include "nanosvgrast.h"
+#  include "IMB_svg.hh"
 #  include "svg_cursors.h"
 #endif
 
@@ -223,39 +225,34 @@ static uint8_t *cursor_bitmap_from_svg(const char *svg,
   UNUSED_VARS(svg, cursor_size, alloc_fn, r_bitmap_size);
   return nullptr;
 #else
-  /* #nsvgParse alters the source string. */
-  std::string svg_source = svg;
-
-  NSVGimage *image = nsvgParse(svg_source.data(), "px", 96.0f);
-  if (image == nullptr) {
+  std::optional<SVGImage> image = SVGImage::from_memory(svg);
+  if (!image) {
     return nullptr;
   }
-  if (image->width == 0 || image->height == 0) {
-    nsvgDelete(image);
-    return nullptr;
-  }
-  NSVGrasterizer *rast = nsvgCreateRasterizer();
-  if (rast == nullptr) {
-    nsvgDelete(image);
+  const float2 image_size = image->size();
+  if (image_size.x == 0.0f || image_size.y == 0.0f) {
     return nullptr;
   }
 
   const float scale = float(cursor_size) / 1600.0f;
   const size_t dest_size[2] = {
-      std::min(size_t(ceil(image->width * scale)), size_t(cursor_size)),
-      std::min(size_t(ceil(image->height * scale)), size_t(cursor_size)),
+      std::min(size_t(ceil(image_size.x * scale)), size_t(cursor_size)),
+      std::min(size_t(ceil(image_size.y * scale)), size_t(cursor_size)),
   };
 
-  uint8_t *bitmap_rgba = alloc_fn(sizeof(uint8_t[4]) * dest_size[0] * dest_size[1]);
-  if (bitmap_rgba == nullptr) {
+  /* Rasterize into a temporary buffer first: there is no "free" counterpart to `alloc_fn`, so it
+   * must only be allocated once the result is known to be good. */
+  const int64_t buffer_size = int64_t(sizeof(uint8_t[4]) * dest_size[0] * dest_size[1]);
+  Array<uint8_t> render_bmp(buffer_size);
+  if (!image->rasterize(render_bmp, int2(dest_size[0], dest_size[1]), scale, float2(0.0f))) {
     return nullptr;
   }
 
-  nsvgRasterize(
-      rast, image, 0.0f, 0.0f, scale, bitmap_rgba, dest_size[0], dest_size[1], dest_size[0] * 4);
-
-  nsvgDeleteRasterizer(rast);
-  nsvgDelete(image);
+  uint8_t *bitmap_rgba = alloc_fn(size_t(buffer_size));
+  if (bitmap_rgba == nullptr) {
+    return nullptr;
+  }
+  memcpy(bitmap_rgba, render_bmp.data(), size_t(buffer_size));
 
   r_bitmap_size[0] = dest_size[0];
   r_bitmap_size[1] = dest_size[1];

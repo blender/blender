@@ -2,11 +2,15 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "MEM_guardedalloc.h"
+
 #include "BKE_attribute.hh"
 #include "BKE_main.hh"
 #include "BLI_assert.hh"
 #include "BLI_bounds.hh"
 #include "BLI_color_types.hh"
+#include "BLI_fileops.hh"
+#include "BLI_map.hh"
 #include "BLI_math_color_c.hh"
 #include "BLI_math_euler_types.hh"
 #include "BLI_math_matrix.hh"
@@ -15,6 +19,9 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
+#include "BLI_string_ref.hh"
+#include "BLI_utildefines.hh"
+#include "BLI_vector.hh"
 
 #include "BKE_curves.hh"
 #include "BKE_grease_pencil.hh"
@@ -28,7 +35,7 @@
 
 #include "grease_pencil_io_intern.hh"
 
-#include "nanosvg.h"
+#include <thorvg.h>
 
 #include <fmt/core.h>
 #include <fmt/format.h>
@@ -52,103 +59,363 @@ class SVGImporter : public GreasePencilImporter {
   bool read(StringRefNull filepath);
 };
 
-static std::string get_layer_id(const NSVGshape &shape, const int prefix)
+struct CurvePoint {
+  float2 position;
+  float2 handle_left;
+  float2 handle_right;
+  int8_t handle_type_left;
+  int8_t handle_type_right;
+};
+
+struct SubPath {
+  Vector<CurvePoint> points;
+  bool cyclic = false;
+};
+
+/**
+ * Everything needed from a single ThorVG shape, flattened into the SVG coordinate system.
+ */
+struct SVGShape {
+  Vector<SubPath> paths;
+  ColorGeometry4f fill_color;
+  ColorGeometry4f stroke_color;
+  float stroke_width;
+  bool use_fill;
+  bool use_stroke;
+  bool has_gradient;
+  std::string layer_name;
+};
+
+/**
+ * ThorVG only keeps a hash of each SVG element's `id` attribute (see #tvg::Accessor::id), not the
+ * string itself. Layers are named after the outermost group containing a shape, so the names are
+ * recovered by hashing every `id` in the source and looking the hashes up again.
+ */
+using SVGNameMap = Map<uint32_t, std::string>;
+
+/**
+ * Collect every `id="..."` attribute value in the SVG source, keyed by the hash ThorVG stores on
+ * the corresponding paint. Scanning the raw text rather than parsing XML is enough: at worst an
+ * entry will be unused.
+ */
+static SVGNameMap svg_name_map_from_source(const StringRef source)
 {
-  return (shape.id_parent[0] == '\0') ? fmt::format("Layer_{:03d}", prefix) :
-                                        fmt::format("{:s}", shape.id_parent);
+  SVGNameMap names;
+
+  int64_t offset = 0;
+  while (true) {
+    const int64_t found = source.find("id=", offset);
+    if (found == StringRef::not_found) {
+      break;
+    }
+    offset = found + 3;
+
+    /* Require a delimiter before the attribute name so that `gradientTransform-id=` and others
+     * are not picked up. */
+    if (found > 0 && !ELEM(source[found - 1], ' ', '\t', '\n', '\r')) {
+      continue;
+    }
+    if (offset >= source.size()) {
+      break;
+    }
+    const char quote = source[offset];
+    if (!ELEM(quote, '"', '\'')) {
+      continue;
+    }
+    const int64_t value_start = offset + 1;
+    const int64_t value_end = source.find(quote, value_start);
+    if (value_end == StringRef::not_found) {
+      break;
+    }
+    offset = value_end + 1;
+
+    const StringRef value = source.substr(value_start, value_end - value_start);
+    if (value.is_empty()) {
+      continue;
+    }
+    std::string name = value;
+    names.add(tvg::Accessor::id(name.c_str()), std::move(name));
+  }
+
+  return names;
 }
 
-/* Unpack internal NanoSVG color. */
-static ColorGeometry4f unpack_nano_color(const uint pack)
+/**
+ * Name of the layer a shape belongs to: the outermost named group that contains it. Shapes outside
+ * of any group fall back to their own name. Returns an empty string when nothing is named.
+ */
+static std::string layer_name_for_shape(const tvg::Paint &shape, const SVGNameMap &names)
 {
-  const uchar4 rgb_u = {uint8_t(((pack) >> 0) & 0xFF),
-                        uint8_t(((pack) >> 8) & 0xFF),
-                        uint8_t(((pack) >> 16) & 0xFF),
-                        uint8_t(((pack) >> 24) & 0xFF)};
-  const float4 rgb_f = {float(rgb_u[0]) / 255.0f,
-                        float(rgb_u[1]) / 255.0f,
-                        float(rgb_u[2]) / 255.0f,
-                        float(rgb_u[3]) / 255.0f};
+  const std::string *outermost = nullptr;
+  for (const tvg::Paint *node = shape.parent(); node; node = node->parent()) {
+    if (node->type() != tvg::Type::Scene) {
+      continue;
+    }
+    if (const std::string *name = names.lookup_ptr(node->id)) {
+      outermost = name;
+    }
+  }
+  if (outermost != nullptr) {
+    return *outermost;
+  }
+  if (const std::string *name = names.lookup_ptr(shape.id)) {
+    return *name;
+  }
+  return "";
+}
 
+static float2 convert_point(const tvg::Point &point)
+{
+  return float2(point.x, point.y);
+}
+
+static float3x3 convert_matrix(const tvg::Matrix &matrix)
+{
+  return float3x3(float3(matrix.e11, matrix.e21, matrix.e31),
+                  float3(matrix.e12, matrix.e22, matrix.e32),
+                  float3(matrix.e13, matrix.e23, matrix.e33));
+}
+
+static float transform_scale(const float3x3 &matrix)
+{
+  return math::average(math::to_scale(float2x2(matrix.view<2, 2>())));
+}
+
+static float3x3 accumulated_transform(const tvg::Paint &paint)
+{
+  Vector<const tvg::Paint *, 16> chain;
+  for (const tvg::Paint *node = &paint; node; node = node->parent()) {
+    chain.append(node);
+  }
+
+  float3x3 matrix = float3x3::identity();
+  for (int64_t i = chain.size() - 1; i >= 0; i--) {
+    /* #tvg::Paint::transform has no const variant, although it only reads here. */
+    matrix = matrix * convert_matrix(const_cast<tvg::Paint *>(chain[i])->transform());
+  }
+
+  return matrix;
+}
+
+static float accumulated_opacity(const tvg::Paint &paint)
+{
+  float opacity = 1.0f;
+  for (const tvg::Paint *node = &paint; node; node = node->parent()) {
+    opacity *= float(node->opacity()) / 255.0f;
+  }
+  return opacity;
+}
+
+static ColorGeometry4f convert_svg_color(
+    const uint8_t r, const uint8_t g, const uint8_t b, const uint8_t a, const float opacity)
+{
+  const float4 rgba_f = {
+      float(r) / 255.0f, float(g) / 255.0f, float(b) / 255.0f, float(a) / 255.0f * opacity};
   ColorGeometry4f color;
-  srgb_to_linearrgb_v4(color, rgb_f);
+  srgb_to_linearrgb_v4(color, rgba_f);
   return color;
 }
 
-/* Simple approximation of a gradient by a single color. */
-static ColorGeometry4f average_gradient_color(const NSVGgradient &svg_gradient)
+/**
+ * Simple approximation of a gradient by a single color.
+ *
+ * TODO: Gradients are not properly supported. This is because gradients for fill materials in
+ * particular can only be defined by materials. Since each path can have a unique gradient it
+ * potentially requires a material per curve. Stroke gradients could be baked into vertex colors.
+ */
+static ColorGeometry4f average_gradient_color(const tvg::Fill &gradient, const float opacity)
 {
-  const Span<NSVGgradientStop> stops = {svg_gradient.stops, svg_gradient.nstops};
+  const tvg::Fill::ColorStop *stops = nullptr;
+  const uint32_t stops_num = gradient.colorStops(&stops);
+  if (stops_num == 0) {
+    return ColorGeometry4f(0, 0, 0, 0);
+  }
 
   float4 avg_color = float4(0, 0, 0, 0);
-  if (stops.is_empty()) {
-    return ColorGeometry4f(avg_color);
+  for (const int i : IndexRange(stops_num)) {
+    avg_color += float4(
+        convert_svg_color(stops[i].r, stops[i].g, stops[i].b, stops[i].a, opacity));
   }
-
-  for (const int i : stops.index_range()) {
-    avg_color += float4(unpack_nano_color(stops[i].color));
-  }
-  avg_color /= stops.size();
+  avg_color /= float(stops_num);
 
   return ColorGeometry4f(avg_color);
 }
 
-/* TODO Gradients are not yet supported (will output magenta placeholder color).
- * This is because gradients for fill materials in particular can only be defined by materials.
- * Since each path can have a unique gradient it potentially requires a material per curve.
- * Stroke gradients could be baked into vertex colors. */
-static ColorGeometry4f convert_svg_color(const NSVGpaint &svg_paint)
+static Vector<SubPath> convert_shape_paths(const tvg::Shape &shape, const float3x3 &transform)
 {
-  switch (NSVGpaintType(svg_paint.type)) {
-    case NSVG_PAINT_UNDEF:
-      return ColorGeometry4f(1, 0, 1, 1);
-    case NSVG_PAINT_NONE:
-      return ColorGeometry4f(0, 0, 0, 1);
-    case NSVG_PAINT_COLOR:
-      return unpack_nano_color(svg_paint.color);
-    case NSVG_PAINT_LINEAR_GRADIENT:
-      return average_gradient_color(*svg_paint.gradient);
-    case NSVG_PAINT_RADIAL_GRADIENT:
-      return average_gradient_color(*svg_paint.gradient);
-
-    default:
-      BLI_assert_unreachable();
-      return ColorGeometry4f(0, 0, 0, 0);
+  const tvg::PathCommand *commands = nullptr;
+  const tvg::Point *points = nullptr;
+  uint32_t commands_num = 0;
+  uint32_t points_num = 0;
+  if (shape.path(&commands, &commands_num, &points, &points_num) != tvg::Result::Success) {
+    return {};
   }
+
+  Vector<SubPath> paths;
+  uint32_t point_index = 0;
+
+  auto current_points = [&]() -> Vector<CurvePoint> & { return paths.last().points; };
+
+  for (const uint32_t command_index : IndexRange(commands_num)) {
+    switch (commands[command_index]) {
+      case tvg::PathCommand::MoveTo: {
+        const float2 position = math::transform_point(transform,
+                                                      convert_point(points[point_index++]));
+        paths.append(SubPath());
+        current_points().append(
+            {position, position, position, BEZIER_HANDLE_VECTOR, BEZIER_HANDLE_VECTOR});
+        break;
+      }
+      case tvg::PathCommand::LineTo: {
+        const float2 position = math::transform_point(transform,
+                                                      convert_point(points[point_index++]));
+        if (paths.is_empty()) {
+          /* A path that starts without a move, which should not happen. */
+          break;
+        }
+        CurvePoint &previous = current_points().last();
+        previous.handle_right = math::interpolate(previous.position, position, 1.0f / 3.0f);
+        previous.handle_type_right = BEZIER_HANDLE_VECTOR;
+        const float2 handle_left = math::interpolate(previous.position, position, 2.0f / 3.0f);
+        current_points().append(
+            {position, handle_left, position, BEZIER_HANDLE_VECTOR, BEZIER_HANDLE_VECTOR});
+        break;
+      }
+      case tvg::PathCommand::CubicTo: {
+        const float2 handle_right = math::transform_point(transform,
+                                                          convert_point(points[point_index++]));
+        const float2 handle_left = math::transform_point(transform,
+                                                         convert_point(points[point_index++]));
+        const float2 position = math::transform_point(transform,
+                                                      convert_point(points[point_index++]));
+        if (paths.is_empty()) {
+          break;
+        }
+        CurvePoint &previous = current_points().last();
+        previous.handle_right = handle_right;
+        previous.handle_type_right = BEZIER_HANDLE_FREE;
+        current_points().append(
+            {position, handle_left, position, BEZIER_HANDLE_FREE, BEZIER_HANDLE_VECTOR});
+        break;
+      }
+      case tvg::PathCommand::Close: {
+        if (paths.is_empty()) {
+          break;
+        }
+        paths.last().cyclic = true;
+        Vector<CurvePoint> &curve_points = current_points();
+        /* Some paths end on their start point before closing. Merge the duplicate so that the
+         * closing segment is not degenerate. */
+        if (curve_points.size() > 1 && math::almost_equal_relative(curve_points.first().position,
+                                                                   curve_points.last().position,
+                                                                   1e-6f))
+        {
+          curve_points.first().handle_left = curve_points.last().handle_left;
+          curve_points.first().handle_type_left = curve_points.last().handle_type_left;
+          curve_points.remove_last();
+        }
+        break;
+      }
+    }
+  }
+
+  /* Remove sub-paths which cannot become usable curves. */
+  paths.remove_if([](const SubPath &path) { return path.points.size() < 2; });
+
+  return paths;
+}
+
+static std::optional<SVGShape> convert_shape(const tvg::Shape &shape, const SVGNameMap &names)
+{
+  if (!shape.visible()) {
+    return std::nullopt;
+  }
+
+  const float3x3 transform = accumulated_transform(shape);
+  Vector<SubPath> paths = convert_shape_paths(shape, transform);
+  if (paths.is_empty()) {
+    return std::nullopt;
+  }
+
+  const float opacity = accumulated_opacity(shape);
+
+  SVGShape result;
+  result.paths = std::move(paths);
+  result.has_gradient = false;
+
+  /* Fill may be a solid color or a gradient. */
+  if (const tvg::Fill *gradient = shape.fill()) {
+    result.fill_color = average_gradient_color(*gradient, opacity);
+    result.use_fill = true;
+    result.has_gradient = true;
+  }
+  else {
+    uint8_t r, g, b, a;
+    shape.fill(&r, &g, &b, &a);
+    result.fill_color = convert_svg_color(r, g, b, a, opacity);
+    result.use_fill = a > 0;
+  }
+
+  const float stroke_width = shape.strokeWidth();
+  if (const tvg::Fill *gradient = shape.strokeFill()) {
+    result.stroke_color = average_gradient_color(*gradient, opacity);
+    result.use_stroke = stroke_width > 0.0f;
+    result.has_gradient = true;
+  }
+  else {
+    uint8_t r, g, b, a;
+    shape.strokeFill(&r, &g, &b, &a);
+    result.stroke_color = convert_svg_color(r, g, b, a, opacity);
+    result.use_stroke = stroke_width > 0.0f && a > 0;
+  }
+
+  /* Stroke widths are in the shape's local space, the geometry is not. */
+  result.stroke_width = stroke_width * transform_scale(transform);
+  result.layer_name = layer_name_for_shape(shape, names);
+
+  return result;
+}
+
+/** Collect the shapes of a loaded SVG document in drawing order. */
+static Vector<SVGShape> collect_shapes(tvg::Picture &picture, const SVGNameMap &names)
+{
+  struct VisitContext {
+    Vector<SVGShape> shapes;
+    const SVGNameMap &names;
+  };
+  VisitContext context{{}, names};
+
+  tvg::Accessor *accessor = tvg::Accessor::gen();
+  accessor->set(
+      &picture,
+      [](const tvg::Paint *paint, void *user_data) -> bool {
+        VisitContext &context = *static_cast<VisitContext *>(user_data);
+        if (paint->type() == tvg::Type::Shape) {
+          if (std::optional<SVGShape> shape = convert_shape(
+                  *static_cast<const tvg::Shape *>(paint), context.names))
+          {
+            context.shapes.append(std::move(*shape));
+          }
+        }
+        return true;
+      },
+      &context);
+  delete accessor;
+
+  return std::move(context.shapes);
 }
 
 /* Make room for curves and points from the SVG shape.
  * Returns the index range of newly added curves. */
-static IndexRange extend_curves_geometry(bke::CurvesGeometry &curves, const NSVGshape &shape)
+static IndexRange extend_curves_geometry(bke::CurvesGeometry &curves, const SVGShape &shape)
 {
   const int old_curves_num = curves.curves_num();
   const int old_points_num = curves.points_num();
   const Span<int> old_offsets = curves.offsets();
 
-  /* Count curves and points. */
   Vector<int> new_curve_offsets;
-  for (NSVGpath *path = shape.paths; path; path = path->next) {
-    if (path->npts == 0) {
-      continue;
-    }
-    BLI_assert(path->npts >= 1 && path->npts == int(path->npts / 3) * 3 + 1);
-    /* nanosvg converts everything to bezier curves, points come in triplets. Round up to the
-     * next full integer, since there is one point without handles (3*n+1 points in total). */
-    int point_num = (path->npts + 2) / 3;
-
-    /* 2D vectors in triplets: [control point, left handle, right handle]. */
-    const Span<float2> svg_path_data = Span<float>(path->pts, 2 * path->npts).cast<float2>();
-
-    /* Extra points can be at the end of the path, so loop through until they are gone. */
-    const float2 pos_first = svg_path_data.first();
-    float2 pos_last = svg_path_data[(point_num - 1) * 3];
-
-    while (math::almost_equal_relative(pos_first, pos_last, 1e-6f) && point_num > 1) {
-      point_num--;
-      pos_last = svg_path_data[(point_num - 1) * 3];
-    }
-
-    new_curve_offsets.append(point_num);
+  for (const SubPath &path : shape.paths) {
+    new_curve_offsets.append(path.points.size());
   }
   if (new_curve_offsets.is_empty()) {
     return {};
@@ -178,7 +445,7 @@ static IndexRange extend_curves_geometry(bke::CurvesGeometry &curves, const NSVG
 }
 
 static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
-                                       const NSVGshape &shape,
+                                       const SVGShape &shape,
                                        const IndexRange curves_range,
                                        const float4x4 &transform,
                                        const int shape_index,
@@ -188,7 +455,6 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
   const float path_width_scale = 0.5f * math::average(math::to_scale(transform));
   const OffsetIndices points_by_curve = curves.points_by_curve();
 
-  /* nanosvg converts everything to Bezier curves. */
   curves.curve_types_for_write().slice(curves_range).fill(CURVE_TYPE_BEZIER);
   curves.update_curve_types();
 
@@ -215,88 +481,50 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
       "opacity", bke::AttrDomain::Point);
 
   materials.span.slice(curves_range).fill(material_index);
-  const ColorGeometry4f shape_color = convert_svg_color(shape.fill);
-  fill_colors.span.slice(curves_range).fill(shape_color);
-  fill_opacities.span.slice(curves_range).fill(shape_color.a);
+  fill_colors.span.slice(curves_range).fill(shape.fill_color);
+  fill_opacities.span.slice(curves_range).fill(shape.fill_color.a);
 
-  const bool use_stroke = bool(shape.stroke.type);
-  const bool use_fill = bool(shape.fill.type);
   /* Ensure stroke/fill attributes exist if non-zero values need to be written. */
-  if (!use_stroke) {
+  if (!shape.use_stroke) {
     bke::SpanAttributeWriter<bool> hide_stroke = attributes.ensure_for_write_span<bool>(
         "hide_stroke", bke::AttrDomain::Curve);
-    hide_stroke.span.slice(curves_range).fill(!use_stroke);
+    hide_stroke.span.slice(curves_range).fill(!shape.use_stroke);
     hide_stroke.finish();
   }
-  if (use_fill) {
+  if (shape.use_fill) {
     bke::SpanAttributeWriter<int> fill_ids = attributes.ensure_for_write_span<int>(
         "fill_id", bke::AttrDomain::Curve);
-    fill_ids.span.slice(curves_range).fill(use_fill ? shape_index + 1 : 0);
+    fill_ids.span.slice(curves_range).fill(shape.use_fill ? shape_index + 1 : 0);
     fill_ids.finish();
   }
 
-  int curve_index = curves_range.start();
-  for (NSVGpath *path = shape.paths; path; path = path->next) {
-    if (path->npts == 0) {
-      continue;
-    }
+  const float radius = shape.stroke_width * path_width_scale;
+
+  for (const int shape_i : shape.paths.index_range()) {
+    const SubPath &path = shape.paths[shape_i];
+    const int curve_index = curves_range[shape_i];
     const IndexRange points = points_by_curve[curve_index];
+    BLI_assert(points.size() == path.points.size());
 
-    /* Close the curve if any points have been removed. An unmodified non-closed curve will have 3
-     * positions for every point (Center, Left, Right) except for the 2 ends which each remove 1
-     * (either Left or Right for the Start and End) */
-    const bool closed = bool(path->closed) || (points.size() * 3 - 2 != path->npts);
-    cyclic[curve_index] = closed;
+    cyclic[curve_index] = path.cyclic;
 
-    /* 2D vectors in triplets: [control point, left handle, right handle]. */
-    const Span<float2> svg_path_data = Span<float>(path->pts, 2 * path->npts).cast<float2>();
-    const ColorGeometry4f point_color = convert_svg_color(shape.stroke);
+    for (const int i : path.points.index_range()) {
+      const CurvePoint &point = path.points[i];
+      const int point_i = points[i];
 
-    /* Handle first point separately. */
-    {
-      const float2 pos_center = svg_path_data.first();
-      const float2 pos_handle_left = closed ? svg_path_data[points.size() * 3 - 1] : pos_center;
+      positions[point_i] = math::transform_point(transform, float3(point.position, 0.0f));
+      handle_positions_left[point_i] = math::transform_point(transform,
+                                                             float3(point.handle_left, 0.0f));
+      handle_positions_right[point_i] = math::transform_point(transform,
+                                                              float3(point.handle_right, 0.0f));
+      handle_types_left[point_i] = point.handle_type_left;
+      handle_types_right[point_i] = point.handle_type_right;
 
-      const float2 pos_handle_right = svg_path_data[1];
-      positions[points.first()] = math::transform_point(transform, float3(pos_center, 0.0f));
-      handle_positions_left[points.first()] = math::transform_point(transform,
-                                                                    float3(pos_handle_left, 0.0f));
-      handle_positions_right[points.first()] = math::transform_point(
-          transform, float3(pos_handle_right, 0.0f));
-      handle_types_left[points.first()] = BEZIER_HANDLE_FREE;
-      handle_types_right[points.first()] = BEZIER_HANDLE_FREE;
+      radii.span[point_i] = radius;
 
-      radii.span[points.first()] = shape.strokeWidth * path_width_scale;
-
-      vertex_colors.span[points.first()] = point_color;
-      point_opacities.span[points.first()] = point_color.a;
+      vertex_colors.span[point_i] = shape.stroke_color;
+      point_opacities.span[point_i] = shape.stroke_color.a;
     }
-
-    for (const int i : points.index_range().drop_front(1)) {
-      const int point_index = points[i];
-      const float2 pos_center = svg_path_data[i * 3];
-      float2 pos_handle_left = svg_path_data[i * 3 - 1];
-      const float2 pos_handle_right = (i < points.size() - 1 + closed) ? svg_path_data[i * 3 + 1] :
-                                                                         pos_center;
-      positions[point_index] = math::transform_point(transform, float3(pos_center, 0.0f));
-      handle_positions_left[point_index] = math::transform_point(transform,
-                                                                 float3(pos_handle_left, 0.0f));
-      handle_positions_right[point_index] = math::transform_point(transform,
-                                                                  float3(pos_handle_right, 0.0f));
-      handle_types_left[point_index] = BEZIER_HANDLE_FREE;
-      handle_types_right[point_index] = BEZIER_HANDLE_FREE;
-
-      radii.span[point_index] = shape.strokeWidth * path_width_scale;
-
-      if (vertex_colors) {
-        vertex_colors.span[point_index] = point_color;
-      }
-      if (point_opacities) {
-        point_opacities.span[point_index] = point_color.a;
-      }
-    }
-
-    ++curve_index;
   }
 
   materials.finish();
@@ -339,20 +567,31 @@ static void shift_to_bounds_center(GreasePencil &grease_pencil)
 
 bool SVGImporter::read(StringRefNull filepath)
 {
-  /* Fixed SVG unit for scaling. */
-  constexpr const char *svg_units = "mm";
-  constexpr float svg_dpi = 96.0f;
-
   char abs_filepath[FILE_MAX];
   STRNCPY(abs_filepath, filepath.c_str());
   BLI_path_abs(abs_filepath, BKE_main_blendfile_path_from_global());
 
-  NSVGimage *svg_data = nullptr;
-  svg_data = nsvgParseFromFile(abs_filepath, svg_units, svg_dpi);
-  if (svg_data == nullptr) {
+  size_t source_size = 0;
+  char *source = BLI_file_read_text_as_mem(abs_filepath, 0, &source_size);
+  BLI_SCOPED_DEFER([&]() { MEM_delete(source); });
+  if (source == nullptr) {
     BKE_report(context_.reports, RPT_ERROR, "Could not open SVG");
     return false;
   }
+  const StringRef source_ref(source, int64_t(source_size));
+
+  tvg::Picture *picture = tvg::Picture::gen();
+  if (picture == nullptr ||
+      picture->load(source, uint32_t(source_size), "svg", nullptr, true) != tvg::Result::Success)
+  {
+    tvg::Paint::rel(picture);
+    BKE_report(context_.reports, RPT_ERROR, "Could not open SVG");
+    return false;
+  }
+
+  const SVGNameMap names = svg_name_map_from_source(source_ref);
+  const Vector<SVGShape> shapes = collect_shapes(*picture, names);
+  tvg::Paint::rel(picture);
 
   /* Create grease pencil object. */
   char filename[FILE_MAX];
@@ -360,7 +599,6 @@ bool SVGImporter::read(StringRefNull filepath)
   object_ = create_object(filename);
   if (object_ == nullptr) {
     BKE_report(context_.reports, RPT_ERROR, "Unable to create new object");
-    nsvgDelete(svg_data);
     return false;
   }
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object_->data);
@@ -374,8 +612,10 @@ bool SVGImporter::read(StringRefNull filepath)
                                   params_.use_scene_unit) ?
                                      context_.scene->unit.scale_length :
                                      1.0f;
+  /* ThorVG parses SVG at a fixed 96 DPI and reports coordinates in pixels. */
+  constexpr float px_to_mm = 25.4f / 96.0f;
   /* Overall scale for SVG coordinates in millimeters. */
-  const float svg_scale = 0.001f / scene_unit_scale * params_.scale;
+  const float svg_scale = 0.001f * px_to_mm / scene_unit_scale * params_.scale;
   /* Grease pencil is rotated 90 degrees in X axis by default. */
   const float4x4 transform = math::scale(
       math::from_rotation<float4x4>(math::EulerXYZ(DEG2RAD(-90), 0, 0)), float3(svg_scale));
@@ -383,15 +623,15 @@ bool SVGImporter::read(StringRefNull filepath)
   /* True if any shape has a color gradient, which are not fully supported. */
   bool has_color_gradient = false;
 
-  /* Loop all shapes. */
   std::string prv_id = "*";
-  int prefix = 0;
+  int suffix = 0;
   int shape_index = 0;
-  for (NSVGshape *shape = svg_data->shapes; shape; shape = shape->next) {
-    std::string layer_id = get_layer_id(*shape, prefix);
+  for (const SVGShape &shape : shapes) {
+    std::string layer_id = shape.layer_name.empty() ? fmt::format("Layer_{:03d}", suffix) :
+                                                      shape.layer_name;
     if (prv_id != layer_id) {
-      prefix++;
-      layer_id = get_layer_id(*shape, prefix);
+      suffix++;
+      layer_id = shape.layer_name.empty() ? fmt::format("Layer_{:03d}", suffix) : shape.layer_name;
       prv_id = layer_id;
     }
 
@@ -417,8 +657,8 @@ bool SVGImporter::read(StringRefNull filepath)
     }
 
     /* Find or create materials. */
-    const bool is_fill = bool(shape->fill.type);
-    const bool is_stroke = bool(shape->stroke.type) || !is_fill;
+    const bool is_fill = shape.use_fill;
+    const bool is_stroke = shape.use_stroke || !is_fill;
     int material_index;
     if (is_stroke && is_fill) {
       if (!mat_index_both) {
@@ -434,7 +674,7 @@ bool SVGImporter::read(StringRefNull filepath)
 
       material_index = *mat_index_stroke;
     }
-    else if (is_fill) {
+    else {
       if (!mat_index_fill) {
         mat_index_fill = create_material("Fill");
       }
@@ -442,25 +682,20 @@ bool SVGImporter::read(StringRefNull filepath)
       material_index = *mat_index_fill;
     }
 
-    if (ELEM(shape->fill.type, NSVG_PAINT_LINEAR_GRADIENT, NSVG_PAINT_RADIAL_GRADIENT)) {
-      has_color_gradient = true;
-    }
+    has_color_gradient |= shape.has_gradient;
 
     bke::CurvesGeometry &curves = drawing->strokes_for_write();
-    const IndexRange new_curves_range = extend_curves_geometry(curves, *shape);
+    const IndexRange new_curves_range = extend_curves_geometry(curves, shape);
     if (new_curves_range.is_empty()) {
       continue;
     }
 
     shape_attributes_to_curves(
-        curves, *shape, new_curves_range, transform, shape_index, material_index);
+        curves, shape, new_curves_range, transform, shape_index, material_index);
     drawing->strokes_for_write() = std::move(curves);
 
     shape_index++;
   }
-
-  /* Free SVG memory. */
-  nsvgDelete(svg_data);
 
   /* Calculate bounding box and move all points to new origin center. */
   if (params_.recenter_bounds) {

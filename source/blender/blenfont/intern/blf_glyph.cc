@@ -40,7 +40,7 @@
 #include "BLI_string_utf8.hh"
 
 #ifndef WITH_HEADLESS
-#  include "nanosvgrast.h"
+#  include "IMB_svg.hh"
 
 #  include "svg_icons.h"
 #endif /* WITH_HEADLESS */
@@ -373,41 +373,34 @@ static GlyphBLF *blf_glyph_cache_add_svg(GlyphCacheBLF *gc,
     edit_source_cb(svg_source);
   }
 
-  NSVGimage *image = nsvgParse(svg_source.data(), "px", 96.0f);
+  std::optional<SVGImage> image = SVGImage::from_memory(svg_source);
 
-  if (image == nullptr) {
+  if (!image) {
     return blf_glyph_cache_add_blank(gc, charcode);
   }
 
-  if (image->width == 0 || image->height == 0) {
-    nsvgDelete(image);
-    return blf_glyph_cache_add_blank(gc, charcode);
-  }
-
-  NSVGrasterizer *rast = nsvgCreateRasterizer();
-  if (rast == nullptr) {
-    nsvgDelete(image);
+  const float2 image_size = image->size();
+  if (image_size.x == 0.0f || image_size.y == 0.0f) {
     return blf_glyph_cache_add_blank(gc, charcode);
   }
 
   float scale = (gc->size / 1600.0f);
-  const int dest_w = int(ceil(image->width * scale));
-  const int dest_h = int(ceil(image->height * scale));
-  scale = float(dest_w) / image->width;
+  const int dest_w = int(ceil(image_size.x * scale));
+  const int dest_h = int(ceil(image_size.y * scale));
+  scale = float(dest_w) / image_size.x;
 
   Array<uchar> render_bmp(dest_w * dest_h * 4);
 
-  nsvgRasterize(rast, image, 0.0f, 0.0f, scale, render_bmp.data(), dest_w, dest_h, dest_w * 4);
-  nsvgDeleteRasterizer(rast);
+  if (!image->rasterize(render_bmp, int2(dest_w, dest_h), scale, float2(0.0f))) {
+    return blf_glyph_cache_add_blank(gc, charcode);
+  }
 
   /* Bitmaps vary in size, so calculate the offsets needed when drawn. */
-  const int offset_x = std::max(int(round((gc->size - (image->width * scale)) / 2.0f)),
+  const int offset_x = std::max(int(round((gc->size - (image_size.x * scale)) / 2.0f)),
                                 int(-100.0f * scale));
 
   const int offset_y = std::max(int(ceil((gc->size + float(dest_h)) / 2.0f)),
                                 dest_h - int(100.0f * scale));
-
-  nsvgDelete(image);
 
   std::unique_ptr<GlyphBLF> g = std::make_unique<GlyphBLF>();
   g->c = charcode;
