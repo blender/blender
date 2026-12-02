@@ -35,8 +35,6 @@
 
 namespace blender {
 
-struct ThreadSlot;
-
 /**
  * Task
  *

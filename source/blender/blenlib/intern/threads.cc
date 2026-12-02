@@ -38,56 +38,6 @@
 
 namespace blender {
 
-/**
- * Basic Thread Control API
- * ========================
- *
- * Many thread cases have an X amount of jobs, and only an Y amount of
- * threads are useful (typically amount of CPU's)
- *
- * This code can be used to start a maximum amount of 'thread slots', which
- * then can be filled in a loop with an idle timer.
- *
- * A sample loop can look like this (pseudo c);
- *
- * \code{.c}
- *
- *   ListBaseT<ThreadSlot> lb;
- *   int max_threads = 2;
- *   int cont = 1;
- *
- *   BLI_threadpool_init(&lb, do_something_func, max_threads);
- *
- *   while (cont) {
- *     if (BLI_available_threads(&lb) && !(escape loop event)) {
- *       // get new job (data pointer)
- *       // tag job 'processed
- *       BLI_threadpool_insert(&lb, job);
- *     }
- *     else BLI_time_sleep_ms(50);
- *
- *     // Find if a job is ready, this the do_something_func() should write in job somewhere.
- *     cont = 0;
- *     for (go over all jobs)
- *       if (job is ready) {
- *         if (job was not removed) {
- *           BLI_threadpool_remove(&lb, job);
- *         }
- *       }
- *       else cont = 1;
- *     }
- *     // Conditions to exit loop.
- *     if (if escape loop event) {
- *       if (BLI_available_threadslots(&lb) == max_threads) {
- *         break;
- *       }
- *     }
- *   }
- *
- *   BLI_threadpool_end(&lb);
- *
- * \endcode
- */
 static pthread_mutex_t _image_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t _image_draw_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t _viewer_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -102,14 +52,6 @@ static int threads_override_num = 0;
 /* just a max for security reasons */
 #define RE_MAX_THREAD BLENDER_MAX_THREADS
 
-struct ThreadSlot {
-  ThreadSlot *next, *prev;
-  void *(*do_thread)(void *);
-  void *callerdata;
-  pthread_t pthread;
-  int avail;
-};
-
 void BLI_threadapi_init()
 {
   mainid = pthread_self();
@@ -117,134 +59,9 @@ void BLI_threadapi_init()
 
 void BLI_threadapi_exit() {}
 
-void BLI_threadpool_init(ListBaseT<ThreadSlot> *threadbase, void *(*do_thread)(void *), int tot)
-{
-  int a;
-
-  if (threadbase != nullptr && tot > 0) {
-    threadbase->clear_no_delete();
-
-    if (tot > RE_MAX_THREAD) {
-      tot = RE_MAX_THREAD;
-    }
-    else if (tot < 1) {
-      tot = 1;
-    }
-
-    for (a = 0; a < tot; a++) {
-      ThreadSlot *tslot = MEM_new_zeroed<ThreadSlot>("threadslot");
-      BLI_addtail(threadbase, tslot);
-      tslot->do_thread = do_thread;
-      tslot->avail = 1;
-    }
-  }
-}
-
-int BLI_available_threads(ListBaseT<ThreadSlot> *threadbase)
-{
-  int counter = 0;
-
-  for (ThreadSlot &tslot : *threadbase) {
-    if (tslot.avail) {
-      counter++;
-    }
-  }
-
-  return counter;
-}
-
-int BLI_threadpool_available_thread_index(ListBaseT<ThreadSlot> *threadbase)
-{
-  int counter = 0;
-
-  for (ThreadSlot &tslot : *threadbase) {
-    if (tslot.avail) {
-      return counter;
-    }
-    ++counter;
-  }
-
-  return 0;
-}
-
-static void *tslot_thread_start(void *tslot_p)
-{
-  /* Match the denormal handling of the task scheduler threads, see #BLI_task_scheduler_init. */
-  SIMD_SET_FLUSH_TO_ZERO;
-
-  ThreadSlot *tslot = static_cast<ThreadSlot *>(tslot_p);
-  return tslot->do_thread(tslot->callerdata);
-}
-
 int BLI_thread_is_main()
 {
   return pthread_equal(pthread_self(), mainid);
-}
-
-void BLI_threadpool_insert(ListBaseT<ThreadSlot> *threadbase, void *callerdata)
-{
-  for (ThreadSlot &tslot : *threadbase) {
-    if (tslot.avail) {
-      tslot.avail = 0;
-      tslot.callerdata = callerdata;
-      pthread_create(&tslot.pthread, nullptr, tslot_thread_start, &tslot);
-      return;
-    }
-  }
-  printf("ERROR: could not insert thread slot\n");
-}
-
-void BLI_threadpool_remove(ListBaseT<ThreadSlot> *threadbase, void *callerdata)
-{
-  for (ThreadSlot &tslot : *threadbase) {
-    if (tslot.callerdata == callerdata) {
-      pthread_join(tslot.pthread, nullptr);
-      tslot.callerdata = nullptr;
-      tslot.avail = 1;
-    }
-  }
-}
-
-void BLI_threadpool_remove_index(ListBaseT<ThreadSlot> *threadbase, int index)
-{
-  int counter = 0;
-
-  for (ThreadSlot &tslot : *threadbase) {
-    if (counter == index && tslot.avail == 0) {
-      pthread_join(tslot.pthread, nullptr);
-      tslot.callerdata = nullptr;
-      tslot.avail = 1;
-      break;
-    }
-    ++counter;
-  }
-}
-
-void BLI_threadpool_clear(ListBaseT<ThreadSlot> *threadbase)
-{
-  for (ThreadSlot &tslot : *threadbase) {
-    if (tslot.avail == 0) {
-      pthread_join(tslot.pthread, nullptr);
-      tslot.callerdata = nullptr;
-      tslot.avail = 1;
-    }
-  }
-}
-
-void BLI_threadpool_end(ListBaseT<ThreadSlot> *threadbase)
-{
-
-  /* Only needed if there's actually some stuff to end. */
-  if (threadbase == nullptr || threadbase->is_empty()) {
-    return;
-  }
-
-  for (ThreadSlot &tslot : *threadbase) {
-    if (tslot.avail == 0) {
-      pthread_join(tslot.pthread, nullptr);
-    }
-  }
-  threadbase->free_no_destruct();
 }
 
 /* System Information */
