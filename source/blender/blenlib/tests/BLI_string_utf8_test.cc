@@ -4,6 +4,8 @@
 
 #include "testing/testing.h"
 
+#include <string>
+
 #include "BLI_rand_c.hh"
 #include "BLI_string.hh"
 #include "BLI_string_cursor_utf8.hh"
@@ -392,11 +394,97 @@ TEST(string, Utf8InvalidBytesSubstitutePatterns)
 /** \name Test #BLI_strnlen_utf8
  * \{ */
 
+/** Characters encoded with 1 to 6 bytes (21 bytes in total). */
+static const char str_mb_alpha_1_to_6[] =
+    STR_MB_ALPHA_1 STR_MB_ALPHA_2 STR_MB_ALPHA_3 STR_MB_ALPHA_4 STR_MB_ALPHA_5 STR_MB_ALPHA_6;
+
 TEST(string, StringNLenUTF8)
 {
   EXPECT_EQ(BLI_strnlen_utf8("", 0), 0);
   EXPECT_EQ(BLI_strnlen_utf8("", 1), 0);
   EXPECT_EQ(BLI_strnlen_utf8(STR_MB_ALPHA_6, 6), 1);
+
+  /* Breaking strings is confusing here, keep each on one line. */
+  /* clang-format off */
+
+  /* A 4-byte sequence cut short by the nil terminator (not `strc_maxlen`). */
+  {
+    const char str[] = "A" "\xf0";
+    EXPECT_EQ(BLI_strnlen_utf8(str, sizeof(str)), 2);
+  }
+
+  /* A valid character cut off by `strc_maxlen` isn't counted (characters are never split). */
+  {
+    size_t len_bytes = 0;
+    EXPECT_EQ(BLI_strnlen_utf8_ex("A" "\xc3\xb1", 2, &len_bytes), 1);
+    EXPECT_EQ(len_bytes, 1);
+  }
+
+  /* An invalid sequence cut off by `strc_maxlen` is counted (one character per byte)
+   * when a byte before `strc_maxlen` isn't a continuation byte. */
+  {
+    size_t len_bytes = 0;
+    EXPECT_EQ(BLI_strnlen_utf8_ex("\xe2" "AB", 2, &len_bytes), 2);
+    EXPECT_EQ(len_bytes, 2);
+    EXPECT_EQ(BLI_strnlen_utf8_ex("\xf0\x9f" "AB", 3, &len_bytes), 3);
+    EXPECT_EQ(len_bytes, 3);
+  }
+
+  /* An incomplete sequence ending at `strc_maxlen` isn't counted as the bytes after it
+   * may complete it, while #BLI_strlen_utf8 sees the nil terminator & counts each byte. */
+  {
+    size_t len_bytes = 0;
+    EXPECT_EQ(BLI_strnlen_utf8_ex("A" "\xe2\x98", 3, &len_bytes), 1);
+    EXPECT_EQ(len_bytes, 1);
+    EXPECT_EQ(BLI_strlen_utf8("A" "\xe2\x98"), 3);
+  }
+
+  /* clang-format on */
+}
+
+TEST(string, StringNLenUTF8_TruncateMaxLen)
+{
+  /* Truncating by `strc_maxlen` uses the last character boundary in range. */
+#define EXPECT_MAXLEN(maxlen, expect_nchars, expect_len_bytes) \
+  { \
+    size_t len_bytes = 0; \
+    EXPECT_EQ(BLI_strnlen_utf8_ex(str_mb_alpha_1_to_6, maxlen, &len_bytes), expect_nchars); \
+    EXPECT_EQ(len_bytes, expect_len_bytes); \
+  } \
+  ((void)0)
+
+  EXPECT_MAXLEN(0, 0, 0);
+  EXPECT_MAXLEN(1, 1, 1);
+
+  EXPECT_MAXLEN(2, 1, 1);
+  EXPECT_MAXLEN(3, 2, 3);
+
+  EXPECT_MAXLEN(4, 2, 3);
+  EXPECT_MAXLEN(5, 2, 3);
+  EXPECT_MAXLEN(6, 3, 6);
+
+  EXPECT_MAXLEN(7, 3, 6);
+  EXPECT_MAXLEN(8, 3, 6);
+  EXPECT_MAXLEN(9, 3, 6);
+  EXPECT_MAXLEN(10, 4, 10);
+
+  EXPECT_MAXLEN(11, 4, 10);
+  EXPECT_MAXLEN(12, 4, 10);
+  EXPECT_MAXLEN(13, 4, 10);
+  EXPECT_MAXLEN(14, 4, 10);
+  EXPECT_MAXLEN(15, 5, 15);
+
+  EXPECT_MAXLEN(16, 5, 15);
+  EXPECT_MAXLEN(17, 5, 15);
+  EXPECT_MAXLEN(18, 5, 15);
+  EXPECT_MAXLEN(19, 5, 15);
+  EXPECT_MAXLEN(20, 5, 15);
+  EXPECT_MAXLEN(21, 6, 21);
+
+  /* Includes the nil terminator. */
+  EXPECT_MAXLEN(22, 6, 21);
+
+#undef EXPECT_MAXLEN
 }
 
 TEST(string, StringNLenUTF8_NoNil)
@@ -410,20 +498,28 @@ TEST(string, StringNLenUTF8_NoNil)
 
 TEST(string, StringNLenUTF8_Incomplete)
 {
-  const char *ref_str =
-      STR_MB_ALPHA_1 STR_MB_ALPHA_2 STR_MB_ALPHA_3 STR_MB_ALPHA_4 STR_MB_ALPHA_5 STR_MB_ALPHA_6;
-  char buf[22];
-  const size_t ref_str_len = 21;
+  char buf[sizeof(str_mb_alpha_1_to_6)];
+  const size_t ref_str_len = sizeof(str_mb_alpha_1_to_6) - 1;
+
+  /* Sized to `buf` as each byte may be a character. */
+  char32_t buf_utf32[ARRAY_SIZE(buf)];
 
 #define EXPECT_BYTE_OFFSET(truncate_ofs, expect_nchars) \
   { \
     size_t buf_ofs = 0; \
-    STRNCPY(buf, ref_str); \
+    STRNCPY(buf, str_mb_alpha_1_to_6); \
     buf[truncate_ofs] = '\0'; \
     EXPECT_EQ(BLI_strnlen_utf8_ex(buf, ref_str_len, &buf_ofs), expect_nchars); \
     EXPECT_EQ(buf_ofs, truncate_ofs); \
-  }
+    /* The length & conversion agree. */ \
+    buf_ofs = 0; \
+    EXPECT_EQ(BLI_strlen_utf8_ex(buf, &buf_ofs), expect_nchars); \
+    EXPECT_EQ(buf_ofs, truncate_ofs); \
+    EXPECT_EQ(BLI_str_utf8_as_utf32(buf_utf32, buf, ARRAY_SIZE(buf_utf32)), expect_nchars); \
+  } \
+  ((void)0)
 
+  /* Each byte of an incomplete sequence counts as one character. */
   EXPECT_BYTE_OFFSET(0, 0);
   EXPECT_BYTE_OFFSET(1, 1);
 
@@ -431,25 +527,25 @@ TEST(string, StringNLenUTF8_Incomplete)
   EXPECT_BYTE_OFFSET(3, 2);
 
   EXPECT_BYTE_OFFSET(4, 3);
-  EXPECT_BYTE_OFFSET(5, 3);
+  EXPECT_BYTE_OFFSET(5, 4);
   EXPECT_BYTE_OFFSET(6, 3);
 
   EXPECT_BYTE_OFFSET(7, 4);
-  EXPECT_BYTE_OFFSET(8, 4);
-  EXPECT_BYTE_OFFSET(9, 4);
+  EXPECT_BYTE_OFFSET(8, 5);
+  EXPECT_BYTE_OFFSET(9, 6);
   EXPECT_BYTE_OFFSET(10, 4);
 
   EXPECT_BYTE_OFFSET(11, 5);
-  EXPECT_BYTE_OFFSET(12, 5);
-  EXPECT_BYTE_OFFSET(13, 5);
-  EXPECT_BYTE_OFFSET(14, 5);
+  EXPECT_BYTE_OFFSET(12, 6);
+  EXPECT_BYTE_OFFSET(13, 7);
+  EXPECT_BYTE_OFFSET(14, 8);
   EXPECT_BYTE_OFFSET(15, 5);
 
   EXPECT_BYTE_OFFSET(16, 6);
-  EXPECT_BYTE_OFFSET(17, 6);
-  EXPECT_BYTE_OFFSET(18, 6);
-  EXPECT_BYTE_OFFSET(19, 6);
-  EXPECT_BYTE_OFFSET(20, 6);
+  EXPECT_BYTE_OFFSET(17, 7);
+  EXPECT_BYTE_OFFSET(18, 8);
+  EXPECT_BYTE_OFFSET(19, 9);
+  EXPECT_BYTE_OFFSET(20, 10);
   EXPECT_BYTE_OFFSET(21, 6);
 
 #undef EXPECT_BYTE_OFFSET
@@ -657,6 +753,89 @@ TEST(string, StrCopyUTF8_TerminateEncodingEarly)
 
 #undef STRNCPY_UTF8_TERMINATE_EARLY
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Test #BLI_str_utf8_as_utf32
+ * \{ */
+
+/**
+ * Check `str` converts to `expect` and the length functions agree with the converted length.
+ */
+static void str_utf8_as_utf32_expect(const char *str, const Span<char32_t> expect)
+{
+  const size_t str_len = strlen(str);
+  size_t len_bytes = 0;
+  EXPECT_EQ(BLI_strlen_utf8_ex(str, &len_bytes), expect.size());
+  EXPECT_EQ(len_bytes, str_len);
+
+  /* Include the nil terminator so a trailing incomplete sequence isn't treated as cut off. */
+  len_bytes = 0;
+  EXPECT_EQ(BLI_strnlen_utf8_ex(str, str_len + 1, &len_bytes), expect.size());
+  EXPECT_EQ(len_bytes, str_len);
+
+  EXPECT_EQ(BLI_str_utf8_offset_to_index(str, str_len, int(str_len)), int(expect.size()));
+
+  /* Convert with room for each byte to be a character (the most possible),
+   * so extra characters aren't hidden by the buffer size, with a guard element after it. */
+  const char32_t guard = 0xffffffff;
+  std::u32string dst(str_len + 2, guard);
+  const size_t dst_len = BLI_str_utf8_as_utf32(dst.data(), str, str_len + 1);
+  EXPECT_EQ(dst_len, expect.size());
+  EXPECT_EQ(dst.substr(0, dst_len), std::u32string(expect.begin(), expect.end()));
+  EXPECT_EQ(dst[dst_len], 0);
+  EXPECT_EQ(dst.back(), guard);
+}
+
+/** Wrap #str_utf8_as_utf32_expect so failures report the caller's line & string. */
+#define STR_UTF8_AS_UTF32_EXPECT(str, ...) \
+  { \
+    SCOPED_TRACE(#str); \
+    str_utf8_as_utf32_expect(str, __VA_ARGS__); \
+  } \
+  ((void)0)
+
+TEST(string, StrUTF8AsUTF32)
+{
+  /* Each invalid byte is used as a code-point. */
+
+  /* clang-format off */
+
+  /* Empty. */
+  STR_UTF8_AS_UTF32_EXPECT("", {});
+  /* Valid. */
+  STR_UTF8_AS_UTF32_EXPECT("A" "\xc3\xb1", {'A', 0xf1});
+  STR_UTF8_AS_UTF32_EXPECT("\xf0\x9f\x98\x80" "A", {0x1f600, 'A'});
+  /* Lead byte without a continuation byte. */
+  STR_UTF8_AS_UTF32_EXPECT("\xc3" "A", {0xc3, 'A'});
+  /* Continuation byte without a lead byte. */
+  STR_UTF8_AS_UTF32_EXPECT("\x80" "B", {0x80, 'B'});
+  /* Sequence cut short by the end of the string. */
+  STR_UTF8_AS_UTF32_EXPECT("A" "\xe2\x98", {'A', 0xe2, 0x98});
+  /* Sequence cut short by an invalid byte. */
+  STR_UTF8_AS_UTF32_EXPECT("\xf0\x9f" "A", {0xf0, 0x9f, 'A'});
+  /* Non-standard 5 & 6 byte lead bytes cut short. */
+  STR_UTF8_AS_UTF32_EXPECT("\xf8" "A", {0xf8, 'A'});
+  STR_UTF8_AS_UTF32_EXPECT("\xfc\x80" "A", {0xfc, 0x80, 'A'});
+  /* Invalid byte followed by a valid sequence. */
+  STR_UTF8_AS_UTF32_EXPECT("\xc3" "\xc3\xb1", {0xc3, 0xf1});
+  /* Consecutive continuation bytes. */
+  STR_UTF8_AS_UTF32_EXPECT("\x80" "\x80" "\x80", {0x80, 0x80, 0x80});
+  /* Bytes which never start a sequence. */
+  STR_UTF8_AS_UTF32_EXPECT("\xff" "\xfe" "A", {0xff, 0xfe, 'A'});
+
+  /* clang-format on */
+
+  /* Output limited by the buffer size. */
+  {
+    char32_t dst[3];
+    EXPECT_EQ(BLI_str_utf8_as_utf32(dst, "\x80\x80\x80\x80", ARRAY_SIZE(dst)), 2);
+    EXPECT_EQ(std::u32string(dst, ARRAY_SIZE(dst)), (std::u32string{0x80, 0x80, 0}));
+  }
+}
+
+#undef STR_UTF8_AS_UTF32_EXPECT
 
 /** \} */
 

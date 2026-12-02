@@ -136,6 +136,13 @@ size_t BLI_str_utf8_from_unicode_len(unsigned int c) ATTR_WARN_UNUSED_RESULT;
  * \return number of bytes written.
  */
 size_t BLI_str_utf8_from_unicode(unsigned int c, MutableCStr dst);
+/**
+ * Each byte of an invalid sequence is used as a code-point (`U+0080..U+00FF`),
+ * matching #BLI_str_utf8_as_unicode_step_safe.
+ *
+ * \return the number of characters written (not including the nil terminator),
+ * matching #BLI_strlen_utf8 unless truncated.
+ */
 size_t BLI_str_utf8_as_utf32(char32_t *__restrict dst_w,
                              const char *__restrict src_c,
                              size_t dst_w_maxncpy) ATTR_NONNULL(1, 2);
@@ -186,15 +193,29 @@ const char *BLI_str_find_next_char_utf8(const char *p, const char *str_end)
  * \return the `wchar_t` length in UTF8.
  */
 size_t BLI_wstrlen_utf8(const wchar_t *src) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
+/**
+ * \copydoc #BLI_strlen_utf8
+ * \param r_len_bytes: the length in bytes (the same as `strlen(strc)`).
+ */
 size_t BLI_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
     ATTR_NONNULL(1, 2) ATTR_WARN_UNUSED_RESULT;
+/**
+ * \return the unicode length (not in bytes!),
+ * each byte of an invalid sequence counts as one character (matching #BLI_str_utf8_as_utf32).
+ */
 size_t BLI_strlen_utf8(const char *strc) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
+/**
+ * \copydoc #BLI_strnlen_utf8
+ * \param r_len_bytes: the length in bytes of the characters counted.
+ */
 size_t BLI_strnlen_utf8_ex(const char *strc, size_t strc_maxlen, size_t *r_len_bytes)
     ATTR_NONNULL(1, 3);
 /**
  * \param strc: the string to measure the length.
- * \param strc_maxlen: the string length (in bytes)
- * \return the unicode length (not in bytes!)
+ * \param strc_maxlen: the maximum number of bytes to read,
+ * characters are never split (so the length can be used to truncate the string).
+ * \return the unicode length (not in bytes!),
+ * invalid bytes are counted the same as #BLI_strlen_utf8.
  *
  * \note #STRNLEN_UTF8 takes an array or a span, so the size can be omitted.
  */

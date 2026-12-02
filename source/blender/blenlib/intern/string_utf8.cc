@@ -464,29 +464,25 @@ size_t BLI_wstrlen_utf8(const wchar_t *src)
   return len;
 }
 
-size_t BLI_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
+/**
+ * Count characters the same way as #BLI_str_utf8_as_utf32,
+ * invalid bytes count as one character.
+ */
+static size_t str_utf8_len(const char *str, const size_t str_len)
 {
   size_t len = 0;
-  const char *strc_orig = strc;
-
-  while (*strc) {
-    int step = BLI_str_utf8_size_safe(strc);
-
-    /* Detect null bytes within multi-byte sequences.
-     * This matches the behavior of #BLI_strncpy_utf8 for incomplete byte sequences. */
-    for (int i = 1; i < step; i++) {
-      if (strc[i] == '\0') [[unlikely]] {
-        step = i;
-        break;
-      }
-    }
-
-    strc += step;
-    len++;
+  for (size_t index = 0; index < str_len; len++) {
+    const uint unicode = BLI_str_utf8_as_unicode_step_safe(str, str_len, &index);
+    UNUSED_VARS(unicode);
   }
-
-  *r_len_bytes = size_t(strc - strc_orig);
   return len;
+}
+
+size_t BLI_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
+{
+  const size_t strc_len = strlen(strc);
+  *r_len_bytes = strc_len;
+  return str_utf8_len(strc, strc_len);
 }
 
 size_t BLI_strlen_utf8(const char *strc)
@@ -497,30 +493,17 @@ size_t BLI_strlen_utf8(const char *strc)
 
 size_t BLI_strnlen_utf8_ex(const char *strc, const size_t strc_maxlen, size_t *r_len_bytes)
 {
-  size_t len = 0;
-  const char *strc_orig = strc;
-  const char *strc_end = strc + strc_maxlen;
-
-  while ((strc < strc_end) && *strc) {
-    int step = BLI_str_utf8_size_safe(strc);
-    if (strc + step > strc_end) {
-      break;
+  size_t strc_len = BLI_strnlen(strc, strc_maxlen);
+  /* Don't count a trailing sequence the bytes past `strc_maxlen` could complete,
+   * so the resulting length never splits a character. */
+  if ((strc_len == strc_maxlen) && (strc_len != 0)) {
+    const char *strc_last = BLI_str_find_prev_char_utf8(strc + strc_len, strc);
+    if (strc_last + BLI_str_utf8_size_safe(strc_last) > strc + strc_len) {
+      strc_len = size_t(strc_last - strc);
     }
-
-    /* Detect null bytes within multi-byte sequences.
-     * This matches the behavior of #BLI_strncpy_utf8 for incomplete byte sequences. */
-    for (int i = 1; i < step; i++) {
-      if (strc[i] == '\0') [[unlikely]] {
-        step = i;
-        break;
-      }
-    }
-    strc += step;
-    len++;
   }
-
-  *r_len_bytes = size_t(strc - strc_orig);
-  return len;
+  *r_len_bytes = strc_len;
+  return str_utf8_len(strc, strc_len);
 }
 
 size_t BLI_strnlen_utf8(const char *strc, const size_t strc_maxlen)
@@ -1222,18 +1205,10 @@ size_t BLI_str_utf8_as_utf32(char32_t *__restrict dst_w,
   size_t len = 0;
 
   const size_t src_c_len = strlen(src_c);
-  const char *src_c_end = src_c + src_c_len;
   size_t index = 0;
+  /* Invalid bytes are used as-is. */
   while ((index < src_c_len) && (len != maxlen)) {
-    const uint unicode = BLI_str_utf8_as_unicode_step_or_error(src_c, src_c_len, &index);
-    if (unicode != BLI_UTF8_ERR) {
-      *dst_w = unicode;
-    }
-    else {
-      *dst_w = '?';
-      const char *src_c_next = BLI_str_find_next_char_utf8(src_c + index, src_c_end);
-      index = size_t(src_c_next - src_c);
-    }
+    *dst_w = BLI_str_utf8_as_unicode_step_safe(src_c, src_c_len, &index);
     dst_w++;
     len++;
   }
