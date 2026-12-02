@@ -6,74 +6,12 @@
 
 /** \file
  * \ingroup bli
- * \brief Generic array manipulation API.
+ * \brief Generic array iteration utilities.
  */
 
-#include "BLI_compiler_typecheck.hh"
 #include "BLI_sys_types.hh"
 
 namespace blender {
-
-/**
- * In-place array reverse.
- *
- * Access via #BLI_array_reverse
- */
-void _bli_array_reverse(void *arr_v, uint arr_len, size_t arr_stride);
-#define BLI_array_reverse(arr, arr_len) _bli_array_reverse(arr, arr_len, sizeof(*(arr)))
-
-/**
- * In-place array wrap.
- * (rotate the array one step forward or backwards).
- *
- * Access via #BLI_array_wrap
- */
-void _bli_array_wrap(void *arr_v, uint arr_len, size_t arr_stride, int dir);
-#define BLI_array_wrap(arr, arr_len, dir) _bli_array_wrap(arr, arr_len, sizeof(*(arr)), dir)
-
-/**
- * In-place array permute.
- * (re-arrange elements based on an array of indices).
- *
- * Access via #BLI_array_wrap
- */
-void _bli_array_permute(
-    void *arr, uint arr_len, size_t arr_stride, const uint *order, void *arr_temp);
-#define BLI_array_permute(arr, arr_len, order) \
-  _bli_array_permute(arr, arr_len, sizeof(*(arr)), order, NULL)
-#define BLI_array_permute_ex(arr, arr_len, order, arr_temp) \
-  _bli_array_permute(arr, arr_len, sizeof(*(arr)), order, arr_temp)
-
-/**
- * Find the first index of an item in an array.
- *
- * Access via #BLI_array_findindex
- *
- * \note Not efficient, use for error checks/asserts.
- */
-int _bli_array_findindex(const void *arr, uint arr_len, size_t arr_stride, const void *p);
-#define BLI_array_findindex(arr, arr_len, p) _bli_array_findindex(arr, arr_len, sizeof(*(arr)), p)
-
-/**
- * A version of #BLI_array_findindex that searches from the end of the list.
- */
-int _bli_array_rfindindex(const void *arr, uint arr_len, size_t arr_stride, const void *p);
-#define BLI_array_rfindindex(arr, arr_len, p) \
-  _bli_array_rfindindex(arr, arr_len, sizeof(*(arr)), p)
-
-void _bli_array_binary_and(
-    void *arr, const void *arr_a, const void *arr_b, uint arr_len, size_t arr_stride);
-#define BLI_array_binary_and(arr, arr_a, arr_b, arr_len) \
-  (CHECK_TYPE_PAIR_INLINE(*(arr), *(arr_a)), \
-   CHECK_TYPE_PAIR_INLINE(*(arr), *(arr_b)), \
-   _bli_array_binary_and(arr, arr_a, arr_b, arr_len, sizeof(*(arr))))
-
-void _bli_array_binary_or(
-    void *arr, const void *arr_a, const void *arr_b, uint arr_len, size_t arr_stride);
-#define BLI_array_binary_or(arr, arr_a, arr_b, arr_len) \
-  (CHECK_TYPE_PAIR_INLINE(*(arr), *(arr_a)), \
-   CHECK_TYPE_PAIR_INLINE(*(arr), *(arr_b)), \
-   _bli_array_binary_or(arr, arr_a, arr_b, arr_len, sizeof(*(arr))))
 
 /**
  * Utility function to iterate over contiguous items in an array.
@@ -111,12 +49,6 @@ bool _bli_array_iter_span(const void *arr,
                        user_data, \
                        span_step, \
                        r_span_len)
-
-/**
- * Simple utility to check memory is zeroed.
- */
-bool _bli_array_is_zeroed(const void *arr_v, uint arr_len, size_t arr_stride);
-#define BLI_array_is_zeroed(arr, arr_len) _bli_array_is_zeroed(arr, arr_len, sizeof(*(arr)))
 
 /**
  * Smart function to sample a rectangle spiraling outside.

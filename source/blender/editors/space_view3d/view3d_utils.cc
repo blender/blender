@@ -25,7 +25,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_bitmap_draw_2d.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_color_c.hh"
