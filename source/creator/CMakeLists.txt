@@ -1316,6 +1316,18 @@ elseif(WIN32)
       DEBUG
     )
   endif()
+  if(EXISTS ${LIBDIR}/materialx/bin/MaterialXGenHw.dll) # 5.4+
+    windows_install_shared_manifest(
+      FILES
+        ${LIBDIR}/materialx/bin/MaterialXGenHw.dll
+      RELEASE
+    )
+    windows_install_shared_manifest(
+      FILES
+        ${LIBDIR}/materialx/bin/MaterialXGenHw_d.dll
+      DEBUG
+    )
+  endif()
   windows_install_shared_manifest(
     FILES
       ${LIBDIR}/materialx/bin/MaterialXCore_d.dll
