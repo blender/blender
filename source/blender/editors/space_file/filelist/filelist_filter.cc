@@ -182,6 +182,10 @@ bool is_filtered_asset(FileListInternEntry *file, FileListFilter *filter)
   asset_system::AssetRepresentation *asset = file->get_asset();
   const AssetMetaData &asset_data = asset->get_metadata();
 
+  if (asset->is_hidden()) {
+    return false;
+  }
+
   /* Not used yet for the asset view template. */
   if (filter->asset_catalog_filter &&
       !file_is_asset_visible_in_catalog_filter_settings(filter->asset_catalog_filter, &asset_data))
