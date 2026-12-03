@@ -719,6 +719,7 @@ void VKBackend::compute_dispatch(int groups_x_len, int groups_y_len, int groups_
     VKStateManager &state_manager = context.state_manager_get();
     gpu_validate_resources(context.shader,
                            state_manager.bound_ssbo_mask_get(),
+                           state_manager.bound_texture_mask_get(),
                            state_manager.bound_ubo_mask_get(),
                            "Compute");
   }
@@ -739,6 +740,7 @@ void VKBackend::compute_dispatch_indirect(StorageBuf *indirect_buf)
     VKStateManager &state_manager = context.state_manager_get();
     gpu_validate_resources(context.shader,
                            state_manager.bound_ssbo_mask_get(),
+                           state_manager.bound_texture_mask_get(),
                            state_manager.bound_ubo_mask_get(),
                            "Compute");
   }

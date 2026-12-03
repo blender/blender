@@ -135,6 +135,10 @@ void VKShaderInterface::populate_shader_inputs(InitContext &ctx)
     if (res.bind_type == ShaderCreateInfo::Resource::BindType::SAMPLER) {
       copy_input_name(ctx.input_ptr, res.sampler.name, name_buffer_, ctx.name_buffer_offset);
       ctx.input_ptr->location = ctx.input_ptr->binding = res.slot;
+      /* Skip slots that don't fit the 64-bit mask. */
+      if (res.slot >= 0 && res.slot < 64) {
+        enabled_tex_mask_ |= (1ull << res.slot);
+      }
       ctx.input_ptr++;
     }
     else if (res.bind_type == ShaderCreateInfo::Resource::BindType::IMAGE) {

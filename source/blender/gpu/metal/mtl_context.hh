@@ -663,6 +663,18 @@ class MTLContext : public Context {
     return mask;
   }
 
+  /** Bitmask of texture slots with a bound texture, bit #slot set when the slot is bound. */
+  uint64_t bound_texture_mask_get() const
+  {
+    uint64_t mask = 0;
+    for (int slot = 0; slot < MTL_MAX_SAMPLER_SLOTS; slot++) {
+      if (pipeline_state.texture_bindings[slot].texture_resource != nullptr) {
+        mask |= 1ull << slot;
+      }
+    }
+    return mask;
+  }
+
   /* Metal API Resource Handles. */
   id<MTLCommandQueue> queue = nil;
   id<MTLDevice> device = nil;

@@ -189,8 +189,11 @@ void MTLImmediate::end()
     }
 
     if (G.debug & G_DEBUG_GPU) {
-      gpu_validate_resources(
-          shader, context_->bound_ssbo_mask_get(), context_->bound_ubo_mask_get(), "Immediate");
+      gpu_validate_resources(shader,
+                             context_->bound_ssbo_mask_get(),
+                             context_->bound_texture_mask_get(),
+                             context_->bound_ubo_mask_get(),
+                             "Immediate");
     }
 
     /* Bind Vertex Buffer. */

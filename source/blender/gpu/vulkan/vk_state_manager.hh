@@ -222,6 +222,18 @@ class BindSpaceTextures {
     return &bound_resources[binding];
   }
 
+  uint64_t bound_mask_get() const
+  {
+    uint64_t mask = 0;
+    for (int slot : IndexRange(bound_resources.size())) {
+      /* Skip slots that don't fit the 64-bit mask. */
+      if ((slot < 64) && bound_resources[slot].resource != nullptr) {
+        mask |= 1ull << slot;
+      }
+    }
+    return mask;
+  }
+
   void unbind(void *resource)
   {
     for (int index : IndexRange(bound_resources.size())) {
@@ -294,6 +306,12 @@ class VKStateManager : public StateManager {
   uint16_t bound_ssbo_mask_get() const
   {
     return storage_buffers_.bound_mask_get();
+  }
+
+  /** Bitmask of texture slots with a bound texture, bit #slot set when the slot is bound. */
+  uint64_t bound_texture_mask_get() const
+  {
+    return textures_.bound_mask_get();
   }
 
   void apply_state() override;

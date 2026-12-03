@@ -1521,7 +1521,8 @@ const MTLComputePipelineStateInstance *MTLContext::ensure_compute_pipeline_state
 void MTLContext::compute_dispatch(int groups_x_len, int groups_y_len, int groups_z_len)
 {
   if (G.debug & G_DEBUG_GPU) {
-    gpu_validate_resources(shader, bound_ssbo_mask_get(), bound_ubo_mask_get(), "Compute");
+    gpu_validate_resources(
+        shader, bound_ssbo_mask_get(), bound_texture_mask_get(), bound_ubo_mask_get(), "Compute");
   }
   /* Ensure all resources required by upcoming compute submission are correctly bound to avoid
    * out of bounds reads/writes. */
@@ -1596,7 +1597,8 @@ void MTLContext::compute_dispatch(int groups_x_len, int groups_y_len, int groups
 void MTLContext::compute_dispatch_indirect(StorageBuf *indirect_buf)
 {
   if (G.debug & G_DEBUG_GPU) {
-    gpu_validate_resources(shader, bound_ssbo_mask_get(), bound_ubo_mask_get(), "Compute");
+    gpu_validate_resources(
+        shader, bound_ssbo_mask_get(), bound_texture_mask_get(), bound_ubo_mask_get(), "Compute");
   }
 #if MTL_DEBUG_SINGLE_DISPATCH_PER_ENCODER == 1
   GPU_flush();
