@@ -65,8 +65,8 @@ PACKAGES_FOR_LIBS=(
     # Use by `cmake` and `autoconf`.
     make
 
-    # Required by: `external_nasm` which uses an `autoconf` build-system.
-    autoconf
+    # Required by: `external_nasm` and `theora` which uses an `autoconf` build-system.
+    autoconf-latest
     automake
     libtool
 
