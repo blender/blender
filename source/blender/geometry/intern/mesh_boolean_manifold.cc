@@ -21,6 +21,7 @@
 #  include "BLI_math_vector.hh"
 #  include "BLI_math_vector_types.hh"
 #  include "BLI_offset_indices.hh"
+#  include "BLI_ranked_bit_span.hh"
 #  include "BLI_span.hh"
 #  include "BLI_task.hh"
 #  include "BLI_vector.hh"
@@ -472,25 +473,11 @@ struct MeshAssembly {
   int output_verts_num;
   /* The new output faces. */
   Vector<OutFace> new_faces;
-  /* If we have to delete vertices, this map will have non-zero size and
-   * will map the MeshGL vertex index to final vertex index.
-   * Also, if this mapping happens, the vertpos array will be modified
-   * accordingly.
-   */
-  Vector<int> old_to_new_vert_map;
 
   float3 vert_position(const int v) const
   {
     const int start = vertpos_stride * v;
     return float3(vertpos[start], vertpos[start + 1], vertpos[start + 2]);
-  }
-
-  int mapped_vert(const int v) const
-  {
-    if (!new_faces.is_empty()) {
-      return old_to_new_vert_map[v];
-    }
-    return v;
   }
 };
 
@@ -1294,8 +1281,10 @@ static inline bool approx_in_line(const float3 &p0, const float3 &p1, const floa
  * (To do that we need the mapping from input to output verts to be passed as an argument,
  * and at th moment, we don't do that mapping yet -- and would have to redo it if we end up
  * dissolving vert.)
+ * Returns true if any vertices were dissolved, in which case `ma.vertpos` is shortened
+ * and the vertex indices in the faces are remapped.
  */
-static void dissolve_valence2_verts(MeshAssembly &ma)
+static bool dissolve_valence2_verts(MeshAssembly &ma)
 {
   const int vnum = ma.output_verts_num;
   Array<bool> dissolve(vnum, false);
@@ -1372,7 +1361,7 @@ static void dissolve_valence2_verts(MeshAssembly &ma)
     }
   });
   if (!any_dissolve) {
-    return;
+    return false;
   }
 
   /* We need to compress out the dissolved vertices out of `ma.vertpos`,
@@ -1383,20 +1372,15 @@ static void dissolve_valence2_verts(MeshAssembly &ma)
   IndexMask keep = IndexMask::from_bools_inverse(
       dissolve.index_range(), dissolve.as_span(), memory);
   const int new_vnum = keep.size();
-  ma.old_to_new_vert_map.reinitialize(vnum);
-  ma.old_to_new_vert_map.fill(-1);
-  index_mask::build_reverse_map<int>(keep, ma.old_to_new_vert_map);
+  const RankedBitSpan old_to_new_vert_map = RankedBitSpan::from_mask(keep, vnum, memory);
 
   /* Compress `vertpos` in place. Is there a parallel way to do this? */
   float *vpos_data = ma.vertpos.data();
   BLI_assert(ma.vertpos_stride == 3);
-  for (const int old_v : IndexRange(vnum)) {
-    const int new_v = ma.old_to_new_vert_map[old_v];
+  keep.foreach_index([&](const int old_v, const int new_v) {
     BLI_assert(new_v <= old_v);
-    if (new_v >= 0) {
-      std::copy_n(vpos_data + 3 * old_v, 3, vpos_data + 3 * new_v);
-    }
-  }
+    std::copy_n(vpos_data + 3 * old_v, 3, vpos_data + 3 * new_v);
+  });
   ma.vertpos = ma.vertpos.take_front(new_vnum * ma.vertpos_stride);
   ma.output_verts_num = new_vnum;
 
@@ -1406,7 +1390,7 @@ static void dissolve_valence2_verts(MeshAssembly &ma)
       OutFace &face = ma.new_faces[f];
       int i_to = 0;
       for (const int i_from : face.verts.index_range()) {
-        const int mapped_v_from = ma.mapped_vert(face.verts[i_from]);
+        const int mapped_v_from = old_to_new_vert_map.index_of_try(face.verts[i_from]);
         if (mapped_v_from >= 0) {
           face.verts[i_to++] = mapped_v_from;
         }
@@ -1417,6 +1401,7 @@ static void dissolve_valence2_verts(MeshAssembly &ma)
       }
     }
   });
+  return true;
 }
 
 /**
@@ -1481,8 +1466,7 @@ static MeshAssembly assemble_mesh_from_meshgl(MeshGL &mgl, const MeshOffsets &me
 #  ifdef DEBUG_TIME
     timeit::ScopedTimer timer("valence-2-vertex dissolving");
 #  endif
-    dissolve_valence2_verts(ma);
-    if (ma.old_to_new_vert_map.size() > 0) {
+    if (dissolve_valence2_verts(ma)) {
       /* We compressed ma.vertpos in place, but that really means
        * we compressed mgl.VertProperties, so we need to change its size. */
       mgl.vertProperties.resize(ma.vertpos.size());

@@ -26,6 +26,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_ordered_edge.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
@@ -7425,11 +7426,11 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
   const IndexMask src_survive_faces = IndexMask::from_bools(emesh.kill_faces_array(), memory)
                                           .complement(IndexMask(src_mesh.faces_num), memory);
 
-  /* Build old->new index maps for surviving original elements; -1 for killed entries. */
-  Array<int> src_vert_map(src_mesh.verts_num, -1);
-  index_mask::build_reverse_map(src_survive_verts, src_vert_map.as_mutable_span());
-  Array<int> src_edge_map(src_mesh.edges_num, -1);
-  index_mask::build_reverse_map(src_survive_edges, src_edge_map.as_mutable_span());
+  /* Old->new index maps for surviving original elements. */
+  const RankedBitSpan src_vert_map = RankedBitSpan::from_mask(
+      src_survive_verts, src_mesh.verts_num, memory);
+  const RankedBitSpan src_edge_map = RankedBitSpan::from_mask(
+      src_survive_edges, src_mesh.edges_num, memory);
 
   /* Count surviving corners: only corners in surviving original faces are kept. */
   const Span<float3> src_positions = src_mesh.vert_positions();
@@ -7468,14 +7469,14 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
   /* Maps any combined (original + new) vertex index to the destination index. */
   auto mixed_vert_map = [&](const int v) -> int {
     if (v < src_mesh.verts_num) {
-      return src_vert_map[v];
+      return src_vert_map.index_of_try(v);
     }
     return n_surv_verts + (v - src_mesh.verts_num);
   };
   /* Maps any combined (original + new) edge index to the destination index. */
   auto mixed_edge_map = [&](const int e) -> int {
     if (e < src_mesh.edges_num) {
-      return src_edge_map[e];
+      return src_edge_map.index_of_try(e);
     }
     return n_surv_edges + (e - src_mesh.edges_num);
   };
@@ -7487,8 +7488,8 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
 
   /* Surviving original edges (vertex pairs remapped to destination indices) and new edges. */
   src_survive_edges.foreach_index([&](const int64_t src_e, const int64_t dst_e) {
-    dst_edges[dst_e][0] = src_vert_map[src_edges[src_e][0]];
-    dst_edges[dst_e][1] = src_vert_map[src_edges[src_e][1]];
+    dst_edges[dst_e][0] = src_vert_map.index_of(src_edges[src_e][0]);
+    dst_edges[dst_e][1] = src_vert_map.index_of(src_edges[src_e][1]);
   });
   for (const int ne : IndexRange(n_new_edges)) {
     dst_edges[n_surv_edges + ne][0] = mixed_vert_map(new_edge_data[ne][0]);
@@ -7514,8 +7515,8 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
         const IndexRange src_face = src_faces[src_f];
         const IndexRange dst_face = dst_faces[dst_f];
         for (const int i : src_face.index_range()) {
-          dst_corner_verts[dst_face[i]] = src_vert_map[src_corner_verts[src_face[i]]];
-          dst_corner_edges[dst_face[i]] = src_edge_map[src_corner_edges[src_face[i]]];
+          dst_corner_verts[dst_face[i]] = src_vert_map.index_of(src_corner_verts[src_face[i]]);
+          dst_corner_edges[dst_face[i]] = src_edge_map.index_of(src_corner_edges[src_face[i]]);
         }
       },
       exec_mode::grain_size(512));
@@ -7704,7 +7705,7 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
     {
       /* Outer edges are surviving original edges, identified via src_edge_map. */
       for (const int se : state.outer_edge_src_indices) {
-        const int dst_e = src_edge_map[se];
+        const int dst_e = src_edge_map.index_of_try(se);
         if (dst_e >= 0) {
           writer.span[dst_e] = true;
         }

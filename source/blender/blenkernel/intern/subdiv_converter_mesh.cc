@@ -9,6 +9,7 @@
 #include "subdiv_converter.hh"
 
 #include "BLI_array_utils.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_task.hh"
 
 #include "BKE_attribute.hh"
@@ -53,19 +54,14 @@ struct ConverterStorage : NonMovable {
   VArraySpan<float> cd_vertex_crease;
   /* CustomData layer for edge sharpness. */
   VArraySpan<float> cd_edge_crease;
-  /* Indexed by coarse mesh elements, gives index of corresponding element
-   * with ignoring all non-manifold entities.
+  /* Indexed by manifold elements, gives the index of the corresponding coarse mesh element.
    *
    * NOTE: This isn't strictly speaking manifold, this is more like non-loose
    * geometry index. As in, index of element as if there were no loose edges
    * or vertices in the mesh.
    *
-   * Left empty when the mapping is the identity for all elements that are kept, which is the
-   * case whenever the removed (loose) elements are already a contiguous run at the end of the
-   * array. See #initialize_manifold_index_map.
+   * Left empty when the mapping is the identity, see #initialize_manifold_index_map.
    */
-  Array<int> manifold_verts;
-  /* Reverse mapping to above. */
   Array<int> manifold_vert_to_orig;
   Array<int> manifold_edge_to_orig;
   /* Number of non-loose elements. */
@@ -93,9 +89,10 @@ static OpenSubdiv_SchemeType get_scheme_type(const Settings &settings)
  * edges) are already a contiguous run at the end of the array, see
  * #initialize_manifold_index_map. */
 
-static int original_to_manifold(const Array<int> &forward_map, const int original_index)
+static int original_to_manifold(const std::optional<RankedBitSpan> &forward_map,
+                                const int original_index)
 {
-  return forward_map.is_empty() ? original_index : forward_map[original_index];
+  return forward_map ? forward_map->index_of(original_index) : original_index;
 }
 
 static int manifold_to_original(const Array<int> &reverse_map, const int manifold_index)
@@ -127,10 +124,14 @@ static bool unused_is_trailing_range(const IndexMask &unused_mask, const int num
 }
 
 /* Builds the mapping between original and manifold (i.e. skipping `unused_mask`) indices for a
- * set of coarse mesh elements (vertices or edges). Returns the number of manifold elements. */
+ * set of coarse mesh elements (vertices or edges). Returns the number of manifold elements.
+ * The forward map is left unset and the reverse map empty when the mapping is the identity for
+ * all elements that are kept, which is the case whenever the removed (loose) elements are
+ * already a contiguous run at the end of the array. */
 static int initialize_manifold_index_map(const IndexMask &unused_mask,
                                          const int num_elements,
-                                         Array<int> *r_index_forward,
+                                         LinearAllocator<> &allocator,
+                                         std::optional<RankedBitSpan> *r_index_forward,
                                          Array<int> *r_index_reverse)
 {
   const int num_manifold_elements = num_elements - unused_mask.size();
@@ -140,8 +141,7 @@ static int initialize_manifold_index_map(const IndexMask &unused_mask,
   IndexMaskMemory memory;
   const IndexMask used_mask = unused_mask.complement(IndexRange(num_elements), memory);
   if (r_index_forward != nullptr) {
-    r_index_forward->reinitialize(num_elements);
-    index_mask::build_reverse_map<int>(used_mask, *r_index_forward);
+    *r_index_forward = RankedBitSpan::from_mask(used_mask, num_elements, allocator);
   }
   if (r_index_reverse != nullptr) {
     r_index_reverse->reinitialize(num_manifold_elements);
@@ -152,10 +152,11 @@ static int initialize_manifold_index_map(const IndexMask &unused_mask,
 
 /* Builds the manifold-space edges array exposed as `converter->edges`: for each manifold edge
  * index, the pair of manifold vertex indices, skipping loose edges. */
-static void initialize_manifold_edges(ConverterStorage &storage)
+static void initialize_manifold_edges(ConverterStorage &storage,
+                                      const std::optional<RankedBitSpan> &manifold_verts)
 {
   const Span<int2> mesh_edges = storage.mesh->edges();
-  if (storage.manifold_edge_to_orig.is_empty() && storage.manifold_verts.is_empty()) {
+  if (storage.manifold_edge_to_orig.is_empty() && !manifold_verts) {
     storage.edges = mesh_edges.take_front(storage.num_manifold_edges);
     return;
   }
@@ -166,9 +167,8 @@ static void initialize_manifold_edges(ConverterStorage &storage)
       const int edge_index = manifold_to_original(storage.manifold_edge_to_orig,
                                                   manifold_edge_index);
       const int2 &edge = mesh_edges[edge_index];
-      edges_manifold[manifold_edge_index] = int2(
-          original_to_manifold(storage.manifold_verts, edge[0]),
-          original_to_manifold(storage.manifold_verts, edge[1]));
+      edges_manifold[manifold_edge_index] = int2(original_to_manifold(manifold_verts, edge[0]),
+                                                 original_to_manifold(manifold_verts, edge[1]));
     }
   });
   storage.edges = storage.edges_manifold;
@@ -180,23 +180,29 @@ static void initialize_manifold_indices(ConverterStorage &storage)
   const IndexMask &loose_verts = mesh->verts_no_face();
   const IndexMask &loose_edges = mesh->loose_edges();
 
+  /* Indexed by coarse mesh vertices, gives the index of the corresponding manifold vertex. */
+  IndexMaskMemory memory;
+  std::optional<RankedBitSpan> manifold_verts;
   storage.num_manifold_vertices = initialize_manifold_index_map(
-      loose_verts, mesh->verts_num, &storage.manifold_verts, &storage.manifold_vert_to_orig);
-  if (storage.manifold_verts.is_empty()) {
+      loose_verts, mesh->verts_num, memory, &manifold_verts, &storage.manifold_vert_to_orig);
+  if (!manifold_verts) {
     storage.corner_verts = mesh->corner_verts();
   }
   else {
     const Span<int> mesh_corner_verts = mesh->corner_verts();
     storage.corner_verts_manifold.reinitialize(mesh_corner_verts.size());
-    array_utils::gather(storage.manifold_verts.as_span(),
-                        mesh_corner_verts,
-                        storage.corner_verts_manifold.as_mutable_span());
+    MutableSpan<int> corner_verts_manifold = storage.corner_verts_manifold;
+    threading::parallel_for(mesh_corner_verts.index_range(), 4096, [&](const IndexRange range) {
+      for (const int corner : range) {
+        corner_verts_manifold[corner] = manifold_verts->index_of(mesh_corner_verts[corner]);
+      }
+    });
     storage.corner_verts = storage.corner_verts_manifold;
   }
 
   storage.num_manifold_edges = initialize_manifold_index_map(
-      loose_edges, mesh->edges_num, nullptr, &storage.manifold_edge_to_orig);
-  initialize_manifold_edges(storage);
+      loose_edges, mesh->edges_num, memory, nullptr, &storage.manifold_edge_to_orig);
+  initialize_manifold_edges(storage, manifold_verts);
 }
 
 /* Fills `sharpness` with the sharpness of every manifold element, from the crease attribute of the

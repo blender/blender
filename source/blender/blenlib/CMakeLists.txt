@@ -360,6 +360,7 @@ set(SRC
   BLI_radial_tiling.hh
   BLI_rand.hh
   BLI_rand_c.hh
+  BLI_ranked_bit_span.hh
   BLI_random_access_iterator_mixin.hh
   BLI_rect.hh
   BLI_resource_scope.hh

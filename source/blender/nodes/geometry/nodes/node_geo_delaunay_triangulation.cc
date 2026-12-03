@@ -4,6 +4,7 @@
 
 #include "BLI_delaunay_2d.hh"
 #include "BLI_index_mask.hh"
+#include "BLI_ranked_bit_span.hh"
 
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
@@ -353,15 +354,14 @@ static void calc_group_triangulation(const Mesh *mesh,
 
   /* Map from original point indices to their destination indices in the CDT vertex array,
    * for remapping edge and face constraints. */
-  Array<int> mesh_vert_to_dst;
+  RankedBitSpan mesh_vert_to_dst;
   if (mesh && (!group.mesh_loose_edges.is_empty() || !group.mesh_faces.is_empty())) {
-    mesh_vert_to_dst.reinitialize(mesh->verts_num);
-    index_mask::build_reverse_map<int>(group.mesh_verts, mesh_vert_to_dst);
+    mesh_vert_to_dst = RankedBitSpan::from_mask(group.mesh_verts, mesh->verts_num, memory);
   }
-  Array<int> curve_point_to_dst;
+  RankedBitSpan curve_point_to_dst;
   if (curves && (!edges_by_curve.is_empty() || !face_curves.is_empty())) {
-    curve_point_to_dst.reinitialize(curves->evaluated_points_num());
-    index_mask::build_reverse_map<int>(group.curve_points, curve_point_to_dst);
+    curve_point_to_dst = RankedBitSpan::from_mask(
+        group.curve_points, curves->evaluated_points_num(), memory);
   }
 
   /* Add edge constraints. */
@@ -374,8 +374,8 @@ static void calc_group_triangulation(const Mesh *mesh,
         const int dst_point_offset = points_by_source[mesh_point_source].start();
         group.mesh_loose_edges.foreach_index_optimized<int>(
             [&](const int index, const int pos) {
-              dst_edges[pos] = {mesh_vert_to_dst[edges[index][0]] + dst_point_offset,
-                                mesh_vert_to_dst[edges[index][1]] + dst_point_offset};
+              dst_edges[pos] = int2(mesh_vert_to_dst.index_of(edges[index][0]) + dst_point_offset,
+                                    mesh_vert_to_dst.index_of(edges[index][1]) + dst_point_offset);
             },
             exec_mode::grain_size(4096));
         break;
@@ -388,9 +388,9 @@ static void calc_group_triangulation(const Mesh *mesh,
               const IndexRange points = points_by_curve[curve];
               MutableSpan<int2> dst_edges_by_curve = dst_edges.slice(edges_by_curve[pos]);
               for (const int point : points.index_range().drop_back(1)) {
-                dst_edges_by_curve[point] = {curve_point_to_dst[points[point]] + dst_point_offset,
-                                             curve_point_to_dst[points[point] + 1] +
-                                                 dst_point_offset};
+                dst_edges_by_curve[point] = int2(curve_point_to_dst.index_of(points[point]),
+                                                 curve_point_to_dst.index_of(points[point] + 1)) +
+                                            dst_point_offset;
               }
             },
             exec_mode::grain_size(4096));
@@ -436,7 +436,7 @@ static void calc_group_triangulation(const Mesh *mesh,
               MutableSpan<int> dst_face = cdt_face_vert_indices.as_mutable_span().slice(
                   dst_faces[pos]);
               for (const int i : face.index_range()) {
-                dst_face[i] = mesh_vert_to_dst[corner_verts[face[i]]] + dst_point_offset;
+                dst_face[i] = mesh_vert_to_dst.index_of(corner_verts[face[i]]) + dst_point_offset;
               }
             },
             exec_mode::grain_size(2048));
@@ -452,7 +452,7 @@ static void calc_group_triangulation(const Mesh *mesh,
             MutableSpan<int> dst_face = cdt_face_vert_indices.as_mutable_span().slice(
                 dst_faces[i]);
             for (const int j : points.index_range()) {
-              dst_face[j] = curve_point_to_dst[points[j]] + dst_point_offset;
+              dst_face[j] = curve_point_to_dst.index_of(points[j]) + dst_point_offset;
             }
           }
         });
