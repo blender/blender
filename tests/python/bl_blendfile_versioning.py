@@ -336,6 +336,12 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
                 (OSError, RuntimeError),
                 "Invalid struct size in SDNA file"
             ),
+            # invalid_blendfiles/invalid_sdna_members_total.blend
+            # The total struct member count exceeds the short member index range.
+            "invalid_sdna_members_total.blend": (
+                (OSError, RuntimeError),
+                "Invalid total struct member count in SDNA file"
+            ),
             # invalid_blendfiles/invalid_block_count.blend
             # A file-block declares an out-of-range array element count.
             "invalid_block_count.blend": (
