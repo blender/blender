@@ -122,6 +122,16 @@ void AssetRepresentation::ensure_previewable(const bContext &C, ReportList *repo
   BKE_icon_preview_ensure(nullptr, extern_asset.preview_);
 }
 
+void AssetRepresentation::set_hidden()
+{
+  this->is_hidden_ = true;
+}
+
+bool AssetRepresentation::is_hidden() const
+{
+  return this->is_hidden_;
+}
+
 PreviewImage *AssetRepresentation::get_preview() const
 {
   if (const ID *id = this->local_id()) {

@@ -19,6 +19,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
+#include "BKE_blender_version.h"
 #include "BKE_global.hh"
 #include "BKE_idtype.hh"
 #include "BKE_preferences.h"
@@ -68,6 +69,11 @@ static void filelist_readjob_remote_asset_library_index_read(
 
     const char *group_name = BKE_idtype_idcode_to_name(entry.idcode);
 
+    const bool blender_is_too_old = entry.online_info.min_version &&
+                                    (BLENDER_VERSION < *entry.online_info.min_version);
+    const bool blender_is_too_new = entry.online_info.until_version &&
+                                    (BLENDER_VERSION >= *entry.online_info.until_version);
+
     /* For assets already on disk, stamp the listing's file status onto the existing
      * AssetRepresentation so the UI can reflect whether it is up to date. */
     std::string asset_file = entry.online_info.asset_file();
@@ -89,6 +95,11 @@ static void filelist_readjob_remote_asset_library_index_read(
       if (asset_system::AssetRepresentation **existing = already_downloaded_assets.lookup_ptr(
               asset_identifier))
       {
+        /* This asset shouldn't be visible in this Blender version. */
+        if (blender_is_too_old || blender_is_too_new) {
+          (*existing)->set_hidden();
+          return true;
+        }
         if (entry.remote_file_status == asset_system::RemoteAssetFileStatus::NO_MATCH) {
           /* Store the full online info so the asset can be re-downloaded. */
           (*existing)->online_info_set(std::move(entry.online_info));
@@ -97,6 +108,11 @@ static void filelist_readjob_remote_asset_library_index_read(
         *do_update = true;
         return true;
       }
+    }
+
+    /* Don't register this asset, its version range doesn't include the current Blender version. */
+    if (blender_is_too_old || blender_is_too_new) {
+      return true;
     }
 
     ListBaseT<FileListInternEntry> entries = {nullptr};
