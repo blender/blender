@@ -130,6 +130,11 @@ target_link_libraries(bf_deps_thorvg INTERFACE ${THORVG_LIBRARIES})
 # ThorVG is always linked statically. Without this, `thorvg.h` declares its API as
 # `__declspec(dllimport)` on Windows.
 target_compile_definitions(bf_deps_thorvg INTERFACE TVG_STATIC)
+# ThorVG is built without RTTI, so its `typeinfo` symbols required by UBSan's `vptr` check
+# are missing causing linking to fail. Fix temporarily by turning that off in affected code.
+if(WITH_COMPILER_ASAN AND NOT MSVC)
+  target_compile_options(bf_deps_thorvg INTERFACE -fno-sanitize=vptr)
+endif()
 
 # -----------------------------------------------------------------------------
 # Configure JPEG
