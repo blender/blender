@@ -144,7 +144,7 @@ static float4 curves_rgba(const CurveMapping *curve_mapping,
   BKE_curvemapping_set_black_white_ex(black, white, black_white_scale);
 
   float3 result;
-  BKE_curvemapping_evaluate_premulRGBF_ex(curve_mapping, result, color, black, black_white_scale);
+  BKE_curvemapping_evaluateRGBF_ex(curve_mapping, result, color, black, black_white_scale);
   return float4(math::interpolate(color.xyz(), result, math::clamp(factor, 0.0f, 1.0f)), color.w);
 }
 
@@ -154,7 +154,7 @@ static void node_build_multi_function(nodes::NodeMultiFunctionBuilder &builder)
 {
   CurveMapping *curve_mapping = get_curve_mapping(builder.node());
   BKE_curvemapping_init(curve_mapping);
-  BKE_curvemapping_premultiply(curve_mapping, false);
+  BKE_curvemapping_premultiply(curve_mapping, true);
 
   builder.construct_and_set_matching_fn_cb([&]() {
     return mf::build::SI4_SO<Color, float, Color, Color, Color>(
