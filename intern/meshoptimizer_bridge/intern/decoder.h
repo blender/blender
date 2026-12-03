@@ -45,3 +45,6 @@ decodeFilterQuat(void *buffer, size_t count, size_t stride);
 
 API(int)
 decodeFilterExp(void *buffer, size_t count, size_t stride);
+
+API(int)
+decodeFilterColor(void *buffer, size_t count, size_t stride);

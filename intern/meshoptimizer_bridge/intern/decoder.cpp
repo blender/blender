@@ -79,3 +79,12 @@ int decodeFilterExp(void *buffer, size_t count, size_t stride)
   meshopt_decodeFilterExp(buffer, count, stride);
   return 0;
 }
+
+int decodeFilterColor(void *buffer, size_t count, size_t stride)
+{
+  if (stride != 4 && stride != 8) {
+    return DECODE_INVALID_ARGUMENT;
+  }
+  meshopt_decodeFilterColor(buffer, count, stride);
+  return 0;
+}
