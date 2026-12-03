@@ -602,6 +602,8 @@ static bool init_structDNA(SDNA *sdna, bool do_endian_swap, const char **r_error
   /* Safety check, to ensure that there is no multiple usages of a same struct index. */
   blender::Set<short> struct_type_indices;
   struct_type_indices.reserve(sdna->structs_num);
+  /* Alias data gives every struct member its own name, indexed by a short. */
+  int64_t struct_members_total = 0;
   short_buf = reinterpret_cast<const short *>(int_buf);
   for (int struct_index = 0; struct_index < sdna->structs_num; struct_index++) {
     /* First read the always-valid part of SDNA_struct (its first two short members). */
@@ -626,6 +628,12 @@ static bool init_structDNA(SDNA *sdna, bool do_endian_swap, const char **r_error
       return false;
     }
     sdna->structs[struct_index] = struct_info;
+
+    struct_members_total += struct_info->members_num;
+    if (struct_members_total > SHRT_MAX) {
+      *r_error_message = "Invalid total struct member count in SDNA file";
+      return false;
+    }
 
     if (do_endian_swap) {
       for (short a = 0; a < struct_info->members_num; a++) {

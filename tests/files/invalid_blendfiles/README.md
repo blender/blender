@@ -44,6 +44,12 @@ Each crashed the reader before its fix; the expected rejection is checked in `te
 An embedded struct's `TLEN` is increased, so its size no longer matches the sum of its members.
 Reconstruction ran past the block end (heap-buffer-overflow).
 
+`invalid_sdna_members_total.blend`
+----------------------------------
+
+An extra struct with 32767 `char` members is added, so the total member count exceeds `SHRT_MAX`.
+The short member index of the expanded alias names overflowed (out of bounds access).
+
 `invalid_block_count.blend`
 ---------------------------
 
