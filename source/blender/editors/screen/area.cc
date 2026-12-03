@@ -117,6 +117,7 @@ void ED_region_do_listen(wmRegionListenerParams *params)
       if (notifier->data == ND_UI_FONT) {
         ui::invalidate_text_wrap_cache(*region);
         ED_region_tag_redraw(region);
+        ED_region_tag_refresh_ui(region);
       }
       break;
   }
