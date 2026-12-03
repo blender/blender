@@ -56,6 +56,7 @@ class MeshoptDecoder:
             lib.decodeFilterOct,
             lib.decodeFilterQuat,
             lib.decodeFilterExp,
+            lib.decodeFilterColor,
         ]
         for func in filter_funcs:
             func.restype = ctypes.c_int
@@ -133,7 +134,7 @@ class MeshoptDecoder:
                 'OCTAHEDRAL': lib.decodeFilterOct,
                 'QUATERNION': lib.decodeFilterQuat,
                 'EXPONENTIAL': lib.decodeFilterExp,
-                'COLOR': lib.decodeFilterExp,
+                'COLOR': lib.decodeFilterColor,
             }.get(filter)
             if filter_func is None:
                 raise ImportError("Invalid meshopt filter {}".format(filter))
