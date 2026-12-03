@@ -26,8 +26,6 @@
 #include "BLI_mutex.hh"
 #include "BLI_path_utils.hh"
 
-#include "MEM_guardedalloc.h"
-
 namespace blender::recents {
 
 constexpr toml::spec version = toml::spec::v(1, 0, 0);
@@ -112,10 +110,8 @@ static void recents_init_impl()
     const std::string path = recents_file_path();
     if (!path.empty() && BLI_exists(path.c_str())) {
       /* Read with Blender file API for UTF-8 path support on Windows. */
-      size_t size = 0;
-      char *data = BLI_file_read_text_as_mem(path.c_str(), 0, &size);
-      std::string content = data ? std::string(data, size) : std::string();
-      MEM_delete(data);
+      const std::optional<Vector<char>> data = BLI_file_read_text_as_mem(path.c_str());
+      std::string content = data ? std::string(data->data(), data->size()) : std::string();
       toml::result file_result = toml::try_parse_str(std::move(content), version);
       if (file_result.is_ok()) {
         std::lock_guard lock(recents_mutex);

@@ -24,11 +24,8 @@ constexpr bool save_failing_test_output = false;
 static std::string read_temp_file_in_string(const std::string &file_path)
 {
   std::string res;
-  size_t buffer_len;
-  char *buffer = BLI_file_read_text_as_mem(file_path.c_str(), 0, &buffer_len);
-  if (buffer != nullptr) {
-    res.assign(buffer, buffer_len);
-    MEM_delete(buffer);
+  if (const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(file_path.c_str())) {
+    res.assign(buffer->data(), buffer->size());
   }
   return res;
 }

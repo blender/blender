@@ -2,8 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "MEM_guardedalloc.h"
-
 #include "BKE_attribute.hh"
 #include "BKE_main.hh"
 #include "BLI_assert.hh"
@@ -571,18 +569,17 @@ bool SVGImporter::read(StringRefNull filepath)
   STRNCPY(abs_filepath, filepath.c_str());
   BLI_path_abs(abs_filepath, BKE_main_blendfile_path_from_global());
 
-  size_t source_size = 0;
-  char *source = BLI_file_read_text_as_mem(abs_filepath, 0, &source_size);
-  BLI_SCOPED_DEFER([&]() { MEM_delete(source); });
-  if (source == nullptr) {
+  const std::optional<Vector<char>> source = BLI_file_read_text_as_mem(abs_filepath);
+  if (!source) {
     BKE_report(context_.reports, RPT_ERROR, "Could not open SVG");
     return false;
   }
-  const StringRef source_ref(source, int64_t(source_size));
+  const StringRef source_ref(source->data(), source->size());
 
   tvg::Picture *picture = tvg::Picture::gen();
   if (picture == nullptr ||
-      picture->load(source, uint32_t(source_size), "svg", nullptr, true) != tvg::Result::Success)
+      picture->load(source->data(), uint32_t(source->size()), "svg", nullptr, true) !=
+          tvg::Result::Success)
   {
     tvg::Paint::rel(picture);
     BKE_report(context_.reports, RPT_ERROR, "Could not open SVG");

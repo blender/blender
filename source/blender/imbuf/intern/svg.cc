@@ -11,8 +11,6 @@
 #include "BLI_assert.hh"
 #include "BLI_fileops.hh"
 
-#include "MEM_guardedalloc.h"
-
 #include "IMB_svg.hh"
 
 namespace blender {
@@ -84,13 +82,11 @@ std::optional<SVGImage> SVGImage::from_memory(const StringRef source)
 std::optional<SVGImage> SVGImage::from_file(const StringRefNull filepath)
 {
   /* Read the file with Blender's file API so that non-ASCII paths work on Windows. */
-  size_t size = 0;
-  char *data = BLI_file_read_text_as_mem(filepath.c_str(), 0, &size);
-  BLI_SCOPED_DEFER([&]() { MEM_delete(data); })
-  if (data == nullptr) {
+  const std::optional<Vector<char>> data = BLI_file_read_text_as_mem(filepath.c_str());
+  if (!data) {
     return std::nullopt;
   }
-  return SVGImage::from_data({data, int64_t(size)});
+  return SVGImage::from_data(*data);
 }
 
 bool SVGImage::rasterize(MutableSpan<uint8_t> dst,

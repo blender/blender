@@ -2082,18 +2082,12 @@ static Strip *sequencer_add_text_strip_from_file(bContext *C,
                                                  wmOperator *op,
                                                  seq::LoadData *load_data)
 {
-  size_t buf_len;
-  char *buf = BLI_file_read_text_as_mem(load_data->path, 1, &buf_len);
-  if (buf == nullptr) {
+  const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(load_data->path);
+  if (!buffer) {
     BKE_reportf(op->reports, RPT_ERROR, "File '%s' could not be loaded", load_data->path);
     return nullptr;
   }
-  buf[buf_len] = '\0';
-
-  Strip *strip = sequencer_add_text_strip(C, op, load_data, StringRef(buf, buf_len));
-  MEM_delete(buf);
-
-  return strip;
+  return sequencer_add_text_strip(C, op, load_data, StringRef(buffer->data(), buffer->size()));
 }
 
 static wmOperatorStatus sequencer_add_text_strip_exec(bContext *C, wmOperator *op)

@@ -174,7 +174,7 @@ void BKE_icons_free();
 void BKE_icons_deferred_free();
 
 int BKE_icon_geom_ensure(Icon_Geom *geom);
-Icon_Geom *BKE_icon_geom_from_memory(uchar *data, size_t data_len);
+Icon_Geom *BKE_icon_geom_from_memory(Span<uchar> data);
 Icon_Geom *BKE_icon_geom_from_file(const char *filename);
 
 ImBuf *BKE_icon_geom_rasterize(const Icon_Geom *geom, unsigned int size_x, unsigned int size_y);

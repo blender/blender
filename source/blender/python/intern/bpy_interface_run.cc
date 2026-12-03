@@ -91,20 +91,20 @@ static PyObject *python_compat_wrapper_PyRun_FileExFlags(FILE *fp,
   }
 
   PyObject *py_result = nullptr;
-  size_t buf_len;
-  char *buf = static_cast<char *>(BLI_file_read_data_as_mem_from_handle(fp, false, 1, &buf_len));
+  std::optional<Vector<char>> buf = BLI_file_read_data_as_mem_from_handle(fp, false, 1);
   if (closeit) {
     fclose(fp);
   }
 
-  if (buf == nullptr) [[unlikely]] {
+  if (!buf) [[unlikely]] {
     PyErr_Format(PyExc_IOError, "Python file \"%s\" could not read buffer", filepath);
   }
   else {
-    buf[buf_len] = '\0';
+    buf->append('\0');
     PyObject *filepath_py = PyC_UnicodeFromBytes(filepath);
-    PyObject *compiled = Py_CompileStringObject(buf, filepath_py, Py_file_input, flags, -1);
-    MEM_delete(buf);
+    PyObject *compiled = Py_CompileStringObject(
+        buf->data(), filepath_py, Py_file_input, flags, -1);
+    buf.reset();
     Py_DECREF(filepath_py);
 
     if (compiled == nullptr) {
