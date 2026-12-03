@@ -94,8 +94,17 @@ class ShaderInterface {
   /* Formats of all image units. */
   std::array<TextureWriteFormat, GPU_MAX_IMAGE> image_formats_;
 
+  /** Builtins used by the shader, declared in its `ShaderCreateInfo`. */
+  shader::BuiltinBits shader_builtins_ = shader::BuiltinBits::NONE;
+
   ShaderInterface();
   virtual ~ShaderInterface();
+
+  /** Return true if the shader is a point shader, i.e. it writes `gl_PointSize`. */
+  bool is_point_shader() const
+  {
+    return (shader_builtins_ & shader::BuiltinBits::POINT_SIZE) == shader::BuiltinBits::POINT_SIZE;
+  }
 
   void debug_print() const;
 
