@@ -235,8 +235,6 @@ class VKPushConstants {
     const bool in_push_constants = push_constant_layout->storage_type ==
                                    StorageType::PUSH_CONSTANTS;
     void *section_data = in_push_constants ? data_push_constants_ : data_buffer_;
-    const uint32_t section_size = in_push_constants ? layout_->size_in_bytes_push_constants() :
-                                                      layout_->size_in_bytes_buffer();
     uint8_t *bytes = static_cast<uint8_t *>(section_data);
     T *dst = static_cast<T *>(static_cast<void *>(&bytes[push_constant_layout->offset]));
     const int inner_row_padding = push_constant_layout->inner_row_padding;
@@ -248,7 +246,9 @@ class VKPushConstants {
          push_constant_layout->array_size == 0 || is_tightly_std140_packed))
     {
       const size_t copy_size_in_bytes = comp_len * max_ii(array_size, 1) * sizeof(T);
-      BLI_assert_msg(push_constant_layout->offset + copy_size_in_bytes <= section_size,
+      BLI_assert_msg(push_constant_layout->offset + copy_size_in_bytes <=
+                         (in_push_constants ? layout_->size_in_bytes_push_constants() :
+                                              layout_->size_in_bytes_buffer()),
                      "Tried to write outside the push constant allocated memory.");
       memcpy(dst, input_data, copy_size_in_bytes);
       return;

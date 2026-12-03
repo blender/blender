@@ -109,6 +109,7 @@ void VKVertexBuffer::update_sub(uint start_offset, uint data_size_in_bytes, cons
 void VKVertexBuffer::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)
 {
   VKVertexBuffer &source_vertex_buffer = unwrap(source_buf);
+#ifndef NDEBUG
   for (const VertBufCopyRange &range : ranges) {
     BLI_assert(format.stride == source_buf.format.stride);
     BLI_assert_msg(size_t(range.source_first_vertex) + range.vertex_len <= source_buf.vertex_len,
@@ -119,6 +120,7 @@ void VKVertexBuffer::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges
   BLI_assert_msg(buffer_.is_allocated(), "GPU_vertbuf_use() not called on this buffer");
   BLI_assert_msg(source_vertex_buffer.buffer_.is_allocated(),
                  "GPU_vertbuf_use() not called on the source buffer");
+#endif
   /* Allocating huge buffers can fail, in that case we skip copying data. */
   if (!buffer_.is_allocated() || !source_vertex_buffer.buffer_.is_allocated()) {
     return;

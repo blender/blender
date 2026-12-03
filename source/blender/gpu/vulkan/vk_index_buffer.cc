@@ -131,6 +131,7 @@ void VKIndexBuffer::update_sub(uint start, uint len, const void *data)
 void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)
 {
   VKIndexBuffer &src = static_cast<VKIndexBuffer &>(source_buf);
+#ifndef NDEBUG
   for (const IndexBufCopyRange &range : ranges) {
     BLI_assert(!is_subrange_);
     BLI_assert(!src.is_subrange_);
@@ -143,6 +144,7 @@ void VKIndexBuffer::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> range
   }
   BLI_assert_msg(buffer_.is_allocated(), "GPU_indexbuf_use() not called on this buffer");
   BLI_assert_msg(src.buffer_.is_allocated(), "GPU_indexbuf_use() not called on the source buffer");
+#endif
   /* Allocating huge buffers can fail, in that case we skip copying data. */
   if (!buffer_.is_allocated() || !src.buffer_.is_allocated()) {
     return;

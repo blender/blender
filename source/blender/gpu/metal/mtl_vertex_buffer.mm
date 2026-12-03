@@ -247,6 +247,7 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
 void MTLVertBuf::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)
 {
   MTLVertBuf &src = static_cast<MTLVertBuf &>(source_buf);
+#ifndef NDEBUG
   for (const VertBufCopyRange &range : ranges) {
     BLI_assert(format.stride == source_buf.format.stride);
     BLI_assert_msg(size_t(range.source_first_vertex) + range.vertex_len <= source_buf.vertex_len,
@@ -256,6 +257,7 @@ void MTLVertBuf::copy_sub(VertBuf &source_buf, Span<VertBufCopyRange> ranges)
   }
   BLI_assert_msg(vbo_, "GPU_vertbuf_use() not called on this buffer");
   BLI_assert_msg(src.vbo_, "GPU_vertbuf_use() not called on the source buffer");
+#endif
 
   if (G.debug & G_DEBUG_GPU) {
     gpu_vertbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);

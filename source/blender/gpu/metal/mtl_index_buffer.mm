@@ -218,6 +218,7 @@ void MTLIndexBuf::update_sub(uint32_t start, uint32_t len, const void *data)
 void MTLIndexBuf::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)
 {
   MTLIndexBuf &src = static_cast<MTLIndexBuf &>(source_buf);
+#ifndef NDEBUG
   for (const IndexBufCopyRange &range : ranges) {
     BLI_assert(!is_subrange_);
     BLI_assert(!src.is_subrange_);
@@ -228,6 +229,7 @@ void MTLIndexBuf::copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges)
     BLI_assert_msg(size_t(range.dest_first_index) + range.index_len <= index_len_,
                    "Copy destination range exceeds the destination index buffer bounds");
   }
+#endif
 
   if (G.debug & G_DEBUG_GPU) {
     gpu_indexbuf_validate_non_overlapping_copy_ranges(*this, source_buf, ranges);
