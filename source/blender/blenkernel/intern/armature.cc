@@ -477,10 +477,11 @@ static bool bone_collections_hierarchy_is_valid(const bArmature &arm)
       }
       continue;
     }
-    /* The child index cannot point at a root collection, or beyond the end of the collections
-     * array. */
+    /* The child index cannot point at a root collection, and the final child (child_index +
+     * child_count - 1) should be within the array bounds. Use subtraction to be safe from integer
+     * overflows. */
     if (bcoll->child_index < roots_num ||
-        bcoll->child_index + bcoll->child_count > collections_num)
+        bcoll->child_index > collections_num - bcoll->child_count)
     {
       return false;
     }
