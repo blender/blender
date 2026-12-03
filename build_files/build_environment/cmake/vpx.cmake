@@ -23,7 +23,13 @@ if(WIN32)
 
   if(BLENDER_PLATFORM_ARM)
     # ARM64 requires a min of vc142
-    set(VPX_EXTRA_FLAGS --target=arm64-win64-${VPX_COMPILER_STRING} --as=nasm --disable-neon_dotprod --disable-neon_i8mm)
+    # Let libvpx select supported ARM64 paths with runtime CPU detection.
+    # SVE/SVE2 are left off as they gave no measurable benefit.
+    set(VPX_EXTRA_FLAGS
+      --target=arm64-win64-${VPX_COMPILER_STRING}
+      --disable-sve
+      --disable-sve2
+    )
     set(VPX_INCL_ARCH nopost-nodocs-arm64-win64)
   else()
     set(VPX_EXTRA_FLAGS --target=x86_64-win64-${VPX_COMPILER_STRING} --as=nasm)
