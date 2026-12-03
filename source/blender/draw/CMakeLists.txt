@@ -547,7 +547,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/infos/overlay_grid_infos.hh
   engines/overlay/shaders/infos/overlay_outline_infos.hh
   engines/overlay/shaders/infos/overlay_paint_infos.hh
-  engines/overlay/shaders/infos/overlay_sculpt_curves_infos.hh
   engines/overlay/shaders/infos/overlay_sculpt_infos.hh
   engines/overlay/shaders/infos/overlay_viewer_attribute_infos.hh
 
@@ -572,7 +571,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_uv_image_mask_frag.glsl
   engines/overlay/shaders/overlay_edit_uv_image_vert.glsl
   engines/overlay/shaders/overlay_edit_uv_tiled_image_borders_vert.glsl
-  engines/overlay/shaders/overlay_extra_frag.glsl
   engines/overlay/shaders/overlay_extra.bsl.hh
   engines/overlay/shaders/overlay_facing.bsl.hh
   engines/overlay/shaders/overlay_fullscreen_vert.glsl
@@ -597,9 +595,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_paint_wire_vert.glsl
   engines/overlay/shaders/overlay_particle.bsl.hh
   engines/overlay/shaders/overlay_point_varying_color_frag.glsl
-  engines/overlay/shaders/overlay_sculpt_curves_cage_vert.glsl
-  engines/overlay/shaders/overlay_sculpt_curves_selection_frag.glsl
-  engines/overlay/shaders/overlay_sculpt_curves_selection_vert.glsl
+  engines/overlay/shaders/overlay_sculpt_curves.bsl.hh
   engines/overlay/shaders/overlay_sculpt_mask_frag.glsl
   engines/overlay/shaders/overlay_sculpt_mask_vert.glsl
   engines/overlay/shaders/overlay_uniform_color_frag.glsl
