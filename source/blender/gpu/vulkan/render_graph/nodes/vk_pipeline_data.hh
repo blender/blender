@@ -88,6 +88,11 @@ struct VKViewportData {
     scissors.clear();
   }
 
+  VKViewportData() = default;
+  VKViewportData(const VKViewportData &other) = default;
+  VKViewportData(VKViewportData &&other) = default;
+  VKViewportData &operator=(VKViewportData &&other) = default;
+
   /**
    * Assign operator to reuse memory.
    *

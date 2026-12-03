@@ -67,8 +67,8 @@ void VKPushConstants::Layout::init(const shader::ShaderCreateInfo &info,
 
   if ((G.debug & G_DEBUG_GPU) && !info.push_constants_.is_empty()) {
     CLOG_DEBUG(&LOG,
-               "Push constants of '%s': %d bytes in push constants (device limit: %d "
-               "bytes), %d bytes in uniform buffer.",
+               "Push constants of '%s': %u bytes in push constants (device limit: %u "
+               "bytes), %u bytes in uniform buffer.",
                info.name_.c_str(),
                size_in_bytes_push_constants_,
                max_push_constants_size,
