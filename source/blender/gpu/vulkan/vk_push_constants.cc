@@ -70,9 +70,9 @@ void VKPushConstants::Layout::init(const shader::ShaderCreateInfo &info,
                "Push constants of '%s': %u bytes in push constants (device limit: %u "
                "bytes), %u bytes in uniform buffer.",
                info.name_.c_str(),
-               size_in_bytes_push_constants_,
-               max_push_constants_size,
-               size_in_bytes_buffer_);
+               uint(size_in_bytes_push_constants_),
+               uint(max_push_constants_size),
+               uint(size_in_bytes_buffer_));
   }
 }
 
