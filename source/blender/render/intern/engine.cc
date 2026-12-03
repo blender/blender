@@ -379,15 +379,16 @@ RenderResult *RE_engine_begin_result(
   return result;
 }
 
-static void re_ensure_passes_allocated_thread_safe(Render *re)
+/* Lock for writing, as the result buffers may be read at the same time, e.g. to draw them in
+ * the image editor. */
+static void re_merge_result_thread_safe(Render *re, RenderResult *result)
 {
+  BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
   if (!re->result->passes_allocated) {
-    BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
-    if (!re->result->passes_allocated) {
-      render_result_passes_allocated_ensure(re->result);
-    }
-    BLI_rw_mutex_unlock(&re->resultmutex);
+    render_result_passes_allocated_ensure(re->result);
   }
+  render_result_merge(re->result, result);
+  BLI_rw_mutex_unlock(&re->resultmutex);
 }
 
 void RE_engine_update_result(RenderEngine *engine, RenderResult *result)
@@ -400,8 +401,7 @@ void RE_engine_update_result(RenderEngine *engine, RenderResult *result)
   Render *re = engine->re;
 
   if (result) {
-    re_ensure_passes_allocated_thread_safe(re);
-    render_result_merge(re->result, result);
+    re_merge_result_thread_safe(re, result);
     result->renlay = static_cast<RenderLayer *>(
         result->layers.first()); /* weak, draws first layer always */
     re->display->display_update(result);
@@ -456,8 +456,7 @@ void RE_engine_end_result(
 
   if (!cancel || merge_results) {
     if (!(re->display->test_break() && (re->r.scemode & R_BUTS_PREVIEW))) {
-      re_ensure_passes_allocated_thread_safe(re);
-      render_result_merge(re->result, result);
+      re_merge_result_thread_safe(re, result);
     }
 
     /* draw */
