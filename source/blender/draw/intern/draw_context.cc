@@ -1880,7 +1880,9 @@ static void drw_draw_render_loop_2d(DRWContext &draw_ctx)
       deg_iter_settings.depsgraph = depsgraph;
       deg_iter_settings.flags = DEG_OBJECT_ITER_FOR_RENDER_ENGINE_FLAGS;
       DEG_OBJECT_ITER_BEGIN (&deg_iter_settings, ob) {
-        draw::ObjectRef ob_ref(ob);
+        draw::ObjectRef ob_ref(ob,
+                               data_.dupli_object_current ? data_.dupli_parent : nullptr,
+                               data_.dupli_object_current);
         drw_engines_cache_populate(ob_ref, duplis, extraction);
       }
       DEG_OBJECT_ITER_END;
