@@ -1017,17 +1017,21 @@ const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode pain
   return &brush->mtex;
 }
 
-static float brush_sample_tex(const Paint *paint,
-                              const MTex &mtex,
-                              const float3 &point,
-                              const float2 &stencil_pos,
-                              const float2 &stencil_dimension,
-                              const float2 &tex_mouse,
-                              const float brush_rotation,
-                              const int thread,
-                              ImagePool *pool,
-                              bool &r_hasrgb,
-                              float4 &r_rgba)
+/**
+ * @return Returns optional when the requested sample position is outside of the stencil,
+ * indicating that no further post-processing should happen.
+ */
+static std::optional<float> brush_sample_tex(const Paint *paint,
+                                             const MTex &mtex,
+                                             const float3 &point,
+                                             const float2 &stencil_pos,
+                                             const float2 &stencil_dimension,
+                                             const float2 &tex_mouse,
+                                             const float brush_rotation,
+                                             const int thread,
+                                             ImagePool *pool,
+                                             bool &r_hasrgb,
+                                             float4 &r_rgba)
 {
   float intensity = 1.0f;
   const bke::PaintRuntime &paint_runtime = *paint->runtime;
@@ -1053,8 +1057,7 @@ static float brush_sample_tex(const Paint *paint,
     }
 
     if (fabsf(x) > stencil_dimension.x || fabsf(y) > stencil_dimension.y) {
-      zero_v4(r_rgba);
-      return 0.0f;
+      return std::nullopt;
     }
     x /= (stencil_dimension.x);
     y /= (stencil_dimension.y);
@@ -1134,17 +1137,22 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     intensity = 1.0f;
   }
   else {
-    intensity = brush_sample_tex(paint,
-                                 *mtex,
-                                 point,
-                                 br->stencil_pos,
-                                 br->stencil_dimension,
-                                 paint_runtime->tex_mouse,
-                                 paint_runtime->brush_rotation,
-                                 thread,
-                                 pool,
-                                 hasrgb,
-                                 r_rgba);
+    std::optional<float> sample_intensity = brush_sample_tex(paint,
+                                                             *mtex,
+                                                             point,
+                                                             br->stencil_pos,
+                                                             br->stencil_dimension,
+                                                             paint_runtime->tex_mouse,
+                                                             paint_runtime->brush_rotation,
+                                                             thread,
+                                                             pool,
+                                                             hasrgb,
+                                                             r_rgba);
+    if (!sample_intensity) {
+      zero_v4(r_rgba);
+      return 0.0f;
+    }
+    intensity = *sample_intensity;
   }
 
   intensity += br->texture_sample_bias;
@@ -1180,18 +1188,23 @@ float BKE_brush_sample_masktex(const Paint *paint,
   BLI_assert(mtex->brush_map_mode != MTEX_MAP_MODE_3D);
   bool dummy_hasrgb;
   float4 dummy_rgba;
-  float intensity = brush_sample_tex(paint,
-                                     *mtex,
-                                     float3(point.x, point.y, 0.0f),
-                                     br->mask_stencil_pos,
-                                     br->mask_stencil_dimension,
-                                     paint_runtime->mask_tex_mouse,
-                                     paint_runtime->brush_rotation_sec,
-                                     thread,
-                                     pool,
-                                     dummy_hasrgb,
-                                     dummy_rgba);
+  std::optional<float> sample_intensity = brush_sample_tex(paint,
+                                                           *mtex,
+                                                           float3(point.x, point.y, 0.0f),
+                                                           br->mask_stencil_pos,
+                                                           br->mask_stencil_dimension,
+                                                           paint_runtime->mask_tex_mouse,
+                                                           paint_runtime->brush_rotation_sec,
+                                                           thread,
+                                                           pool,
+                                                           dummy_hasrgb,
+                                                           dummy_rgba);
 
+  if (!sample_intensity) {
+    return 0.0f;
+  }
+
+  float intensity = *sample_intensity;
   CLAMP(intensity, 0.0f, 1.0f);
 
   switch (br->mask_pressure) {
