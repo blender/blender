@@ -36,6 +36,13 @@ SourceProcessor::Result SourceProcessor::convert_glsl()
 
   str = remove_comments(str);
 
+  /* Constructing an `IntermediateForm` throws `ParserException` if an error was already reported.
+   * Return early so that a malformed comment is reported as a compilation error instead of an
+   * uncaught exception, which crashes Blender when called from the Python API (see #166395). */
+  if (error_handler.err.has_value()) {
+    return {str, metadata_, error_handler.err};
+  }
+
   IntermediateForm<SimpleLexer, DummyParser> parser(error_handler);
   try {
     parser.language = Language::GLSL;
@@ -568,40 +575,46 @@ metadata::Source SourceProcessor::parse_include_and_symbols(SourceManager &sourc
 string SourceProcessor::remove_comments(const string &str)
 {
   string out_str = str;
-  {
-    /* Multi-line comments. */
-    size_t start, end = 0;
-    while ((start = out_str.find("/*", end)) != string::npos) {
-      end = out_str.find("*/", start + 2);
+  /* Strip both comment styles in a single left-to-right pass, so that a comment opener found
+   * inside another comment is ignored. Stripping all multi-line comments before single-line ones
+   * made valid GLSL like `//* note` or `// textures/*.png` start a multi-line comment that never
+   * ends, which was reported as malformed (see #166395). */
+  size_t cursor = 0;
+  while ((cursor = out_str.find('/', cursor)) != string::npos) {
+    if (cursor + 1 >= out_str.size()) {
+      break;
+    }
+    const char next = out_str[cursor + 1];
+    if (next == '/') {
+      /* Single-line comment. */
+      size_t end = out_str.find('\n', cursor + 2);
       if (end == string::npos) {
-        break;
+        end = out_str.size();
       }
-      for (size_t i = start; i < end + 2; ++i) {
+      for (size_t i = cursor; i < end; ++i) {
+        out_str[i] = ' ';
+      }
+      cursor = end;
+    }
+    else if (next == '*') {
+      /* Multi-line comment. Keep the newlines to preserve line numbers. */
+      const size_t end = out_str.find("*/", cursor + 2);
+      if (end == string::npos) {
+        report_error(line_number(out_str, cursor),
+                     char_number(out_str, cursor),
+                     line_str(out_str, cursor),
+                     "Malformed multi-line comment.");
+        return out_str;
+      }
+      for (size_t i = cursor; i < end + 2; ++i) {
         if (out_str[i] != '\n') {
           out_str[i] = ' ';
         }
       }
+      cursor = end + 2;
     }
-
-    if (end == string::npos) {
-      report_error(line_number(out_str, start),
-                   char_number(out_str, start),
-                   line_str(out_str, start),
-                   "Malformed multi-line comment.");
-      return out_str;
-    }
-  }
-  {
-    /* Single-line comments. */
-    size_t start, end = 0;
-    while ((start = out_str.find("//", end)) != string::npos) {
-      end = out_str.find('\n', start + 2);
-      if (end == string::npos) {
-        end = out_str.size();
-      }
-      for (size_t i = start; i < end; ++i) {
-        out_str[i] = ' ';
-      }
+    else {
+      cursor++;
     }
   }
   return out_str;

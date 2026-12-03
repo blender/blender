@@ -209,4 +209,32 @@ int a = 0;
   }
 }
 
+TEST(shader_tool, Comments)
+{
+  /* A multi-line comment opener inside a single-line comment must be ignored (see #166395). */
+  {
+    string input = R"(
+float a = 1.0; //* comment
+float b = 2.0; // textures/*.png
+float c = 3.0; /* block // comment */
+)";
+    string expect = R"(
+float a = 1.0;
+float b = 2.0;
+float c = 3.0;
+)";
+    auto [output, _, error] = process_test_string(input, Language::GLSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  /* A malformed comment must be reported as an error instead of throwing. */
+  {
+    string input = R"(
+float a = 1.0; /* never closed
+)";
+    auto [output, _, error] = process_test_string(input, Language::GLSL);
+    EXPECT_EQ(error, "Malformed multi-line comment.");
+  }
+}
+
 }  // namespace blender::gpu::tests
