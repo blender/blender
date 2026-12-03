@@ -575,6 +575,8 @@ static bool init_structDNA(SDNA *sdna, const char **r_error_message)
   /* Safety check, to ensure that there is no multiple usages of a same struct index. */
   Set<short> struct_type_indices;
   struct_type_indices.reserve(sdna->structs_num);
+  /* Alias data gives every struct member its own name, indexed by a short. */
+  int64_t struct_members_total = 0;
   short_buf = reinterpret_cast<const short *>(int_buf);
   for (int struct_index = 0; struct_index < sdna->structs_num; struct_index++) {
     /* First read the always-valid part of SDNA_struct (its first two short members). */
@@ -595,6 +597,12 @@ static bool init_structDNA(SDNA *sdna, const char **r_error_message)
       return false;
     }
     sdna->structs[struct_index] = struct_info;
+
+    struct_members_total += struct_info->members_num;
+    if (struct_members_total > SHRT_MAX) {
+      *r_error_message = "Invalid total struct member count in SDNA file";
+      return false;
+    }
 
     if (struct_info->type_index < 0 || struct_info->type_index >= sdna->types_num) {
       *r_error_message = "Invalid struct type index in SDNA file";
