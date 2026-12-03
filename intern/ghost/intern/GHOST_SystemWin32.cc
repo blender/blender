@@ -1344,7 +1344,7 @@ std::unique_ptr<GHOST_EventKey> GHOST_SystemWin32::processKeyEvent(GHOST_WindowW
    * given the message values `WM_SYSKEYUP`, `WM_KEYUP` and `WM_CHAR` are ignored,
    * we capture those events here as well. */
   if (!is_repeated_modifier) {
-    char utf8_char[6] = {0};
+    char utf8_char[sizeof(GHOST_TEventKeyData::utf8_buf)] = {0};
     BYTE state[256];
     const BOOL has_state = GetKeyboardState((PBYTE)state);
     const bool ctrl_pressed = has_state && state[VK_CONTROL] & 0x80;
@@ -1367,13 +1367,16 @@ std::unique_ptr<GHOST_EventKey> GHOST_SystemWin32::processKeyEvent(GHOST_WindowW
       wchar_t utf16[3] = {0};
       int r;
       /* TODO: #ToUnicodeEx can respond with up to 4 UTF16 chars (only 2 here).
-       * Could be up to 24 UTF8 bytes. */
+       * Could be up to 12 UTF8 bytes. */
       if ((r = ToUnicodeEx(
                vk, raw.data.keyboard.MakeCode, state, utf16, 2, 0, system->keylayout_)))
       {
         if ((r > 0 && r < 3)) {
           utf16[r] = 0;
-          conv_utf_16_to_8(utf16, utf8_char, 6);
+          /* Converting writes a null terminator. */
+          char utf8_char_terminated[sizeof(utf8_char) + 1] = {0};
+          conv_utf_16_to_8(utf16, utf8_char_terminated, sizeof(utf8_char_terminated));
+          memcpy(utf8_char, utf8_char_terminated, sizeof(utf8_char));
         }
         else if (r == -1) {
           utf8_char[0] = '\0';

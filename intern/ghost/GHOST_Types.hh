@@ -770,8 +770,8 @@ struct GHOST_TEventKeyData {
   /** The key code. */
   GHOST_TKey key;
 
-  /** The unicode character. if the length is 6, not null terminated if all 6 are set. */
-  char utf8_buf[6];
+  /** A single UTF8 character (not null terminated), the first byte defines its size. */
+  char utf8_buf[4];
 
   /**
    * Enabled when the key is held (auto-repeat).
