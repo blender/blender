@@ -260,3 +260,8 @@ An image's preview pointer set to all ones, the hash map's empty key (crash).
 ---------------------------------
 
 An image's empty packed files list with an arbitrary last pointer (crash).
+
+`invalid_struct_size_view_layer.blend`
+--------------------------------------
+
+A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also handling of GLOB data.
