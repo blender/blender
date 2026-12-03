@@ -250,7 +250,7 @@ template float3 eval_radiance<4>(Gaussian,
     [[global_invocation_id]] const uint3 global_id)
 {
   int gs_index = int(global_id.x) + srt.invocs_start;
-  if (gs_index >= uint(srt.invocs_count)) {
+  if (gs_index >= srt.invocs_count) {
     return;
   }
 
