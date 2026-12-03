@@ -1,0 +1,57 @@
+==== Curves: 5
+- Curve 'NoKnots' dim:3D resu:12 resv:12 splines:1
+  - spline type:NURBS pts:4x1 order:4x4 cyclic:False,False endp:False,False
+    - (0.000, 0.000, 0.000) w:1.000
+    - (1.000, 0.000, 0.000) w:1.000
+    - (1.000, 1.000, 0.000) w:1.000
+    - (0.000, 1.000, 0.000) w:1.000
+
+- Curve 'TooFewKnots' dim:3D resu:12 resv:12 splines:1
+  - spline type:NURBS pts:4x1 order:4x4 cyclic:False,False endp:False,False
+    - (0.000, 0.000, 0.000) w:1.000
+    - (1.000, 0.000, 0.000) w:1.000
+    - (1.000, 1.000, 0.000) w:1.000
+    - (0.000, 1.000, 0.000) w:1.000
+
+- Curve 'TooManyCustomKnots' dim:3D resu:12 resv:12 splines:1
+  - spline type:NURBS pts:4x1 order:3x3 cyclic:False,False endp:False,False
+    - (0.000, 0.000, 0.000) w:1.000
+    - (1.000, 0.000, 0.000) w:1.000
+    - (1.000, 1.000, 0.000) w:1.000
+    - (0.000, 1.000, 0.000) w:1.000
+
+- Curve 'TooManyKnots' dim:3D resu:12 resv:12 splines:1
+  - spline type:NURBS pts:3x1 order:3x3 cyclic:False,False endp:False,False
+    - (0.000, 0.000, 0.000) w:1.000
+    - (1.000, 0.000, 0.000) w:1.000
+    - (1.000, 1.000, 0.000) w:1.000
+
+- Curve 'ValidNurbs' dim:3D resu:12 resv:12 splines:1
+  - spline type:NURBS pts:4x1 order:4x4 cyclic:False,False endp:True,False
+    - (0.000, 0.000, 0.000) w:1.000
+    - (1.000, 0.000, 0.000) w:1.000
+    - (1.000, 1.000, 0.000) w:1.000
+    - (0.000, 1.000, 0.000) w:1.000
+
+==== Objects: 5
+- Obj 'NoKnots' CURVE data:'NoKnots'
+  - pos 0.000, 0.000, 0.000
+  - rot 1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+- Obj 'TooFewKnots' CURVE data:'TooFewKnots'
+  - pos 0.000, 0.000, 0.000
+  - rot 1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+- Obj 'TooManyCustomKnots' CURVE data:'TooManyCustomKnots'
+  - pos 0.000, 0.000, 0.000
+  - rot 1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+- Obj 'TooManyKnots' CURVE data:'TooManyKnots'
+  - pos 0.000, 0.000, 0.000
+  - rot 1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+- Obj 'ValidNurbs' CURVE data:'ValidNurbs'
+  - pos 0.000, 0.000, 0.000
+  - rot 1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+

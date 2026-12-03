@@ -349,6 +349,9 @@ static void geom_add_curve_vertex_indices(Geometry *geom,
     }
     /* Always keep stored indices non-negative and zero-based. */
     index += index < 0 ? global_vertices.vertices.size() : -1;
+    if (index < 0 || index >= global_vertices.vertices.size()) {
+      index = 0;
+    }
     geom->nurbs_element_.curv_indices.append(index);
   }
 }
