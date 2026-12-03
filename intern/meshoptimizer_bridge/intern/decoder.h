@@ -8,6 +8,14 @@
 
 #include <stddef.h>
 
+/**
+ * Functions return 0 on success, or an error code. Unlike meshoptimizer, invalid sizes and
+ * strides are an error rather than an assert, as input comes from untrusted files.
+ */
+
+/** Error code for invalid sizes and strides, distinct from meshoptimizer error codes. */
+#define DECODE_INVALID_ARGUMENT -100
+
 API(int)
 decodeVertexBuffer(void *destination,
                    size_t vertex_count,
@@ -29,11 +37,11 @@ decodeIndexSequence(void *destination,
                     const unsigned char *buffer,
                     size_t buffer_size);
 
-API(void)
+API(int)
 decodeFilterOct(void *buffer, size_t count, size_t stride);
 
-API(void)
+API(int)
 decodeFilterQuat(void *buffer, size_t count, size_t stride);
 
-API(void)
+API(int)
 decodeFilterExp(void *buffer, size_t count, size_t stride);

@@ -58,7 +58,7 @@ class MeshoptDecoder:
             lib.decodeFilterExp,
         ]
         for func in filter_funcs:
-            func.restype = None
+            func.restype = ctypes.c_int
             func.argtypes = [
                 ctypes.c_void_p,  # void* buffer
                 ctypes.c_size_t,  # size_t count
@@ -89,6 +89,11 @@ class MeshoptDecoder:
         mode = ext['mode']
         filter = ext.get('filter', None)
 
+        # ctypes silently wraps negative values passed as size_t. The decoder
+        # validates the stride and count further.
+        if not isinstance(byte_stride, int) or not isinstance(count, int) or byte_stride < 0 or count < 0:
+            raise ImportError("Invalid meshopt byte stride {} or count {}".format(byte_stride, count))
+
         MeshoptDecoder.load_library(gltf)
         lib = gltf.meshopt_decoder
 
@@ -110,6 +115,8 @@ class MeshoptDecoder:
             'TRIANGLES': lib.decodeIndexBuffer,
             'INDICES': lib.decodeIndexSequence,
         }.get(mode)
+        if decode_func is None:
+            raise ImportError("Invalid meshopt mode {}".format(mode))
 
         error_code = decode_func(
             dst_ptr,
@@ -121,15 +128,21 @@ class MeshoptDecoder:
         if error_code != 0:
             raise ImportError("Meshopt decoding failed with error code {}".format(error_code))
 
-        if mode == 'ATTRIBUTES' and filter is not None:
+        if mode == 'ATTRIBUTES' and filter not in (None, 'NONE'):
             filter_func = {
                 'OCTAHEDRAL': lib.decodeFilterOct,
                 'QUATERNION': lib.decodeFilterQuat,
                 'EXPONENTIAL': lib.decodeFilterExp,
                 'COLOR': lib.decodeFilterExp,
             }.get(filter)
-            filter_func(dst_ptr, count, byte_stride)
+            if filter_func is None:
+                raise ImportError("Invalid meshopt filter {}".format(filter))
 
-        # Cache the decoded buffer view
+            error_code = filter_func(dst_ptr, count, byte_stride)
+            if error_code != 0:
+                raise ImportError("Meshopt filter {} failed with error code {}".format(filter, error_code))
+
+        # Cache the decoded buffer view, read-only since it is shared between accessors.
+        output = output.toreadonly()
         gltf.meshopt_cache[bufferview_index] = output
         return output

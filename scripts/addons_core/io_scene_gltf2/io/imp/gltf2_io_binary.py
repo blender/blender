@@ -8,6 +8,7 @@ from .user_extensions import import_user_extensions, MutatingArgument
 from ..com.gltf2_io import Accessor
 from ..com.constants import ComponentType, DataType
 from .gltf2_io_binary_meshopt import MeshoptDecoder
+from .gltf2_io_gltf import ImportError
 
 
 class BinaryData():
@@ -136,6 +137,9 @@ class BinaryData():
         dtype = ComponentType.to_numpy_dtype(accessor.component_type)
         component_nb = DataType.num_elements(accessor.type)
 
+        if accessor.count < 0:
+            raise ImportError("Invalid accessor count {}".format(accessor.count))
+
         if accessor.buffer_view is not None:
             bufferView = gltf.data.buffer_views[accessor.buffer_view]
             buffer_data = BinaryData.get_buffer_view(gltf, accessor.buffer_view)
@@ -146,6 +150,11 @@ class BinaryData():
             bytes_per_elem = dtype(1).nbytes
             default_stride = bytes_per_elem * component_nb
             stride = bufferView.byte_stride or default_stride
+
+            # Elements must not overlap, a negative stride would also read and
+            # write outside the buffer.
+            if stride < default_stride or stride % bytes_per_elem != 0:
+                raise ImportError("Invalid buffer view byte stride {}".format(stride))
 
             if stride == default_stride:
                 array = np.frombuffer(
@@ -160,7 +169,6 @@ class BinaryData():
                 #   XXXppXXXppXXXppXXX
                 # where X are the components and p are padding.
                 # One XXXpp group is one stride's worth of data.
-                assert stride % bytes_per_elem == 0
                 elems_per_stride = stride // bytes_per_elem
                 num_elems = (accessor.count - 1) * elems_per_stride + component_nb
 
