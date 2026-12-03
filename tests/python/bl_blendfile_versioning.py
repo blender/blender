@@ -476,6 +476,10 @@ class TestBlendFileOpenLinkSaveAllTestFiles(TestHelper):
                 (OSError, RuntimeError),
                 "Corrupt .blend file, unexpected data size"
             ),
+            "invalid_struct_size_view_layer.blend": (
+                (OSError, RuntimeError),
+                "Corrupt .blend file, unexpected data size"
+            ),
             # invalid_blendfiles/invalid_area_space_type.blend
             # An area space type that does not match its active space data.
             "invalid_area_space_type.blend": (

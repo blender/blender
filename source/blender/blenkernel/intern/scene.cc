@@ -1594,7 +1594,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   BKE_curvemapping_blend_read(reader, &sce->r.mblur_shutter_curve);
 
   /* insert into global old-new map for reading without UI (link_global accesses it again) */
-  BLO_read_glob_list(reader, &sce->view_layers);
+  BLO_read_glob_list(reader, ViewLayer, &sce->view_layers);
   for (ViewLayer &view_layer : sce->view_layers) {
     BKE_view_layer_blend_read_data(reader, &view_layer);
   }

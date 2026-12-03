@@ -275,3 +275,8 @@ A scene with an unresolvable tool settings pointer (crash).
 ----------------------------------------
 
 A mesh vertex group layer with an out of range active layer offset (buffer overflow).
+
+`invalid_struct_size_view_layer.blend`
+--------------------------------------
+
+A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also handling of GLOB data.

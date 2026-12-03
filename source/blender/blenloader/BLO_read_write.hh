@@ -691,7 +691,12 @@ const ImplicitSharingInfo *BLO_read_shared(BlendDataReader *reader,
 int BLO_read_fileversion_get(BlendDataReader *reader);
 bool BLO_read_data_is_undo(BlendDataReader *reader);
 void BLO_read_data_globmap_add(BlendDataReader *reader, void *oldaddr, void *newaddr);
-void BLO_read_glob_list(BlendDataReader *reader, ListBase *list);
+/** Like #BLO_read_struct_list, also mapping the elements in the global map. */
+void BLO_read_glob_list_with_size(BlendDataReader *reader,
+                                  size_t expected_elem_size,
+                                  ListBase *list);
+#define BLO_read_glob_list(reader, struct_name, list) \
+  BLO_read_glob_list_with_size(reader, sizeof(struct_name), list)
 BlendFileReadReport *BLO_read_data_reports(BlendDataReader *reader);
 /**
  * Fully aborts loading the blendfile (and any of its dependencies), discard (free as best as
