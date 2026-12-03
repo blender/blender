@@ -72,7 +72,12 @@ std::pair<std::string, std::string> generate_entry_point(const shader::ShaderCre
                                                          const ShaderStage stage,
                                                          const StringRefNull entry_point_name);
 
-void patch_create_info_atomic_workaround(std::unique_ptr<PatchedShaderCreateInfo> &patched_info,
-                                         const shader::ShaderCreateInfo &original_info);
+/**
+ * \return Bitmask of SSBO slots the workaround storage buffers were added to, for bind
+ * validation to ignore.
+ */
+uint16_t patch_create_info_atomic_workaround(
+    std::unique_ptr<PatchedShaderCreateInfo> &patched_info,
+    const shader::ShaderCreateInfo &original_info);
 
 }  // namespace blender::gpu

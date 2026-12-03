@@ -1539,10 +1539,12 @@ uint32_t available_buffer_slots(const ShaderCreateInfo &info)
   return free_slots;
 }
 
-void patch_create_info_atomic_workaround(std::unique_ptr<PatchedShaderCreateInfo> &patched_info,
-                                         const shader::ShaderCreateInfo &original_info)
+uint16_t patch_create_info_atomic_workaround(
+    std::unique_ptr<PatchedShaderCreateInfo> &patched_info,
+    const shader::ShaderCreateInfo &original_info)
 {
   uint32_t free_slots = 0;
+  uint16_t workaround_ssbo_mask = 0;
   auto ensure_atomic_workaround = [&](ImageType type, StringRefNull name) {
     if (!ELEM(type,
               ImageType::AtomicUint2D,
@@ -1563,6 +1565,11 @@ void patch_create_info_atomic_workaround(std::unique_ptr<PatchedShaderCreateInfo
     patched_info->names.append(std::make_unique<std::string>(name + "_buf_[]"));
     patched_info->info.storage_buf(
         slot, Qualifier::read_write, to_component_type(type), *patched_info->names.last());
+    if (slot < MTL_MAX_SSBO) {
+      /* The buffer is bound while encoding (see bind_atomic_workaround_buffer); bind
+       * validation must not expect a regular bind for it. */
+      workaround_ssbo_mask |= uint16_t(1u << slot);
+    }
     patched_info->names.append(std::make_unique<std::string>(name + "_metadata_"));
     patched_info->info.push_constant(Type::uint4_t, *patched_info->names.last());
   };
@@ -1591,6 +1598,7 @@ void patch_create_info_atomic_workaround(std::unique_ptr<PatchedShaderCreateInfo
   for (const ShaderCreateInfo::Resource &res : original_info.geometry_resources_) {
     ensure_atomic_workaround_resource(res);
   }
+  return workaround_ssbo_mask;
 }
 
 }  // namespace gpu

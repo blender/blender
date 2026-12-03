@@ -167,7 +167,8 @@ const shader::ShaderCreateInfo &MTLShader::patch_create_info(
 {
   if (!MTLBackend::get_capabilities().supports_texture_atomics) {
     /* This function can lazily create the patched_info_. */
-    patch_create_info_atomic_workaround(patched_info_, original_info);
+    atomic_workaround_ssbo_mask_ |= patch_create_info_atomic_workaround(patched_info_,
+                                                                        original_info);
   }
 
   if (original_info.max_sampler_slot() >= 16) {

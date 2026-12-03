@@ -43,6 +43,37 @@ void gpu_shader_validate_ubo_bindings(const Shader *shader, uint16_t bound_mask,
   BLI_assert_msg(false, "Missing UBO bind, the slot is logged above");
 }
 
+void gpu_shader_validate_ssbo_bindings(const Shader *shader, uint16_t bound_mask, const char *info)
+{
+  const ShaderInterface *interface = shader->interface;
+  uint16_t missing = interface->enabled_ssbo_mask_ & ~bound_mask;
+  if (missing == 0) {
+    return;
+  }
+  for (int slot = 0; missing != 0; slot++, missing >>= 1) {
+    if ((missing & 1) == 0) {
+      continue;
+    }
+    const ShaderInput *ssbo_input = interface->ssbo_get(slot);
+    CLOG_ERROR(&LOG,
+               "Missing SSBO bind at slot %d : %s > %s : %s",
+               slot,
+               shader->name_get().c_str(),
+               interface->input_name_get(ssbo_input),
+               info);
+  }
+  BLI_assert_msg(false, "Missing SSBO bind, the slot is logged above");
+}
+
+void gpu_validate_resources(const Shader *shader,
+                            uint16_t bound_ssbo_mask,
+                            uint16_t bound_ubo_mask,
+                            const char *info)
+{
+  gpu_shader_validate_ssbo_bindings(shader, bound_ssbo_mask, info);
+  gpu_shader_validate_ubo_bindings(shader, bound_ubo_mask, info);
+}
+
 namespace {
 
 /** Byte interval of a copy, half-open: `[lo, hi)`. Zero-length copies are empty intervals and

@@ -137,10 +137,12 @@ void GLUniformBuf::bind_as_ssbo(int slot)
   }
 
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, ubo_id_);
-#ifndef NDEBUG
+
+  /* Track the bound slots in all builds, the shared SSBO validation reads this mask. */
   BLI_assert(slot < 16);
-  GLContext::get()->bound_ssbo_slots |= 1 << slot;
-#endif
+  if (slot < 16) {
+    GLContext::get()->bound_ssbo_slots |= 1 << slot;
+  }
 }
 
 void GLUniformBuf::unbind()

@@ -71,14 +71,14 @@ uchar *GLImmediate::begin()
   /* Does the current buffer have enough room? */
   const size_t available_bytes = buffer_size() - buffer_offset();
 
-#ifndef NDEBUG
-  if (this->shader->is_polyline) {
-    /* Silence error. These are bound inside `immEnd()`. */
-    GLContext::get()->bound_ssbo_slots |= 1 << GPU_SSBO_POLYLINE_POS_BUF_SLOT;
-    GLContext::get()->bound_ssbo_slots |= 1 << GPU_SSBO_POLYLINE_COL_BUF_SLOT;
-    GLContext::get()->bound_ssbo_slots |= 1 << GPU_SSBO_INDEX_BUF_SLOT;
+  if (G.debug & G_DEBUG_GPU) {
+    if (this->shader->is_polyline) {
+      /* Silence error. These are bound inside `immEnd()`. */
+      GLContext::get()->bound_ssbo_slots |= 1 << GPU_SSBO_POLYLINE_POS_BUF_SLOT;
+      GLContext::get()->bound_ssbo_slots |= 1 << GPU_SSBO_POLYLINE_COL_BUF_SLOT;
+      GLContext::get()->bound_ssbo_slots |= 1 << GPU_SSBO_INDEX_BUF_SLOT;
+    }
   }
-#endif
 
   GL_CHECK_RESOURCES("Immediate");
 
@@ -164,11 +164,11 @@ void GLImmediate::end()
 
     this->polyline_draw_workaround(0);
 
-#ifndef NDEBUG
-    GLContext::get()->bound_ssbo_slots &= ~(1 << GPU_SSBO_POLYLINE_POS_BUF_SLOT);
-    GLContext::get()->bound_ssbo_slots &= ~(1 << GPU_SSBO_POLYLINE_COL_BUF_SLOT);
-    GLContext::get()->bound_ssbo_slots &= ~(1 << GPU_SSBO_INDEX_BUF_SLOT);
-#endif
+    if (G.debug & G_DEBUG_GPU) {
+      GLContext::get()->bound_ssbo_slots &= ~(1 << GPU_SSBO_POLYLINE_POS_BUF_SLOT);
+      GLContext::get()->bound_ssbo_slots &= ~(1 << GPU_SSBO_POLYLINE_COL_BUF_SLOT);
+      GLContext::get()->bound_ssbo_slots &= ~(1 << GPU_SSBO_INDEX_BUF_SLOT);
+    }
   }
   else {
     GLContext::get()->state_manager->apply_state();

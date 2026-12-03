@@ -85,10 +85,11 @@ void GLVertBuf::bind_as_ssbo(uint binding)
   BLI_assert(vbo_id_ != 0);
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, vbo_id_);
 
-#ifndef NDEBUG
+  /* Track the bound slots in all builds, the shared SSBO validation reads this mask. */
   BLI_assert(binding < 16);
-  GLContext::get()->bound_ssbo_slots |= 1 << binding;
-#endif
+  if (binding < 16) {
+    GLContext::get()->bound_ssbo_slots |= 1 << binding;
+  }
 }
 
 void GLVertBuf::bind_as_texture(uint binding)

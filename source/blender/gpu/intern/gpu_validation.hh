@@ -33,6 +33,41 @@ class Shader;
 void gpu_shader_validate_ubo_bindings(const Shader *shader, uint16_t bound_mask, const char *info);
 
 /**
+ * Check that every SSBO slot the #shader's interface reads from has an SSBO bound.
+ *
+ * Backends must call this when `G.debug & G_DEBUG_GPU` is set; the check itself is not gated.
+ * On a missing bind the error is logged for each slot (category `gpu.validation`) and an
+ * assert is raised. The log is emitted before the assert so it is also visible in builds where
+ * asserts are disabled.
+ *
+ * NOTE: This only checks binding. To be valid, the bound SSBO needs to be big enough to feed
+ * the data range the shader awaits.
+ *
+ * \param bound_mask: bitmask of SSBO slots with a bound SSBO, bit #slot set when the slot is
+ * bound.
+ * \param info: short description of the caller ("Batch", "Compute", "Immediate").
+ */
+void gpu_shader_validate_ssbo_bindings(const Shader *shader,
+                                       uint16_t bound_mask,
+                                       const char *info);
+
+/**
+ * Run every resource-binding validation for #shader: SSBO and UBO binds. See the individual
+ * `gpu_shader_validate_*_bindings` functions for the per-resource checks and the meaning of
+ * each bound mask. Checks run in that order so all missing bindings of a category are logged
+ * before that category's assert.
+ *
+ * Backends must call this when `G.debug & G_DEBUG_GPU` is set; the checks themselves are not
+ * gated.
+ *
+ * \param info: short description of the caller ("Batch", "Compute", "Immediate").
+ */
+void gpu_validate_resources(const Shader *shader,
+                            uint16_t bound_ssbo_mask,
+                            uint16_t bound_ubo_mask,
+                            const char *info);
+
+/**
  * Check that the ranges of one or more batched #gpu::VertBuf::copy_sub operations produce a
  * defined copy. The destination ranges must never overlap each other; the source ranges only
  * matter when both buffer arguments are the same object, where the union of all source regions

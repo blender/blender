@@ -644,6 +644,25 @@ class MTLContext : public Context {
     return mask;
   }
 
+  /** Bitmask of SSBO slots with a bound SSBO, bit #slot set when the slot is bound. */
+  uint16_t bound_ssbo_mask_get() const
+  {
+    uint16_t mask = 0;
+    for (int slot = 0; slot < MTL_MAX_SSBO; slot++) {
+      if (pipeline_state.ssbo_bindings[slot].bound) {
+        mask |= 1u << slot;
+      }
+    }
+    /* The texture-atomic workaround buffers are bound while the command encoder is set up
+     * (see bind_atomic_workaround_buffer), so they cannot be in the binding state yet when
+     * validation runs before drawing/dispatching. The encoder binds each one whenever its
+     * atomic texture is bound; a missing texture bind is validated separately. */
+    if (MTLShader *active = pipeline_state.active_shader) {
+      mask |= active->atomic_workaround_ssbo_mask();
+    }
+    return mask;
+  }
+
   /* Metal API Resource Handles. */
   id<MTLCommandQueue> queue = nil;
   id<MTLDevice> device = nil;

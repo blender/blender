@@ -79,10 +79,6 @@ void MTLImmediate::end()
       return;
     }
 
-    if (G.debug & G_DEBUG_GPU) {
-      gpu_shader_validate_ubo_bindings(shader, context_->bound_ubo_mask_get(), "Immediate");
-    }
-
     /* Ensure we are inside a render pass and fetch active RenderCommandEncoder. */
     id<MTLRenderCommandEncoder> rec = context_->ensure_begin_render_pass();
     BLI_assert(rec != nil);
@@ -190,6 +186,11 @@ void MTLImmediate::end()
       context_->get_scratch_buffer_manager().bind_as_ssbo(GPU_SSBO_POLYLINE_POS_BUF_SLOT);
       context_->get_scratch_buffer_manager().bind_as_ssbo(GPU_SSBO_POLYLINE_COL_BUF_SLOT);
       context_->get_scratch_buffer_manager().bind_as_ssbo(GPU_SSBO_INDEX_BUF_SLOT);
+    }
+
+    if (G.debug & G_DEBUG_GPU) {
+      gpu_validate_resources(
+          shader, context_->bound_ssbo_mask_get(), context_->bound_ubo_mask_get(), "Immediate");
     }
 
     /* Bind Vertex Buffer. */

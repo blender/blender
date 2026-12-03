@@ -716,8 +716,11 @@ void VKBackend::compute_dispatch(int groups_x_len, int groups_y_len, int groups_
 {
   VKContext &context = *VKContext::get();
   if (G.debug & G_DEBUG_GPU) {
-    gpu_shader_validate_ubo_bindings(
-        context.shader, context.state_manager_get().bound_ubo_mask_get(), "Compute");
+    VKStateManager &state_manager = context.state_manager_get();
+    gpu_validate_resources(context.shader,
+                           state_manager.bound_ssbo_mask_get(),
+                           state_manager.bound_ubo_mask_get(),
+                           "Compute");
   }
   render_graph::VKResourceAccessInfo &resources = context.reset_and_get_access_info();
   render_graph::VKDispatchNode::CreateInfo dispatch_info(resources);
@@ -733,8 +736,11 @@ void VKBackend::compute_dispatch_indirect(StorageBuf *indirect_buf)
   BLI_assert(indirect_buf);
   VKContext &context = *VKContext::get();
   if (G.debug & G_DEBUG_GPU) {
-    gpu_shader_validate_ubo_bindings(
-        context.shader, context.state_manager_get().bound_ubo_mask_get(), "Compute");
+    VKStateManager &state_manager = context.state_manager_get();
+    gpu_validate_resources(context.shader,
+                           state_manager.bound_ssbo_mask_get(),
+                           state_manager.bound_ubo_mask_get(),
+                           "Compute");
   }
   VKStorageBuffer &indirect_buffer = *unwrap(indirect_buf);
   render_graph::VKResourceAccessInfo &resources = context.reset_and_get_access_info();

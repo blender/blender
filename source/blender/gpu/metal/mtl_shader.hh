@@ -150,6 +150,10 @@ class MTLShader : public Shader {
   Map<MTLRenderPipelineStateDescriptor, MTLRenderPipelineStateInstance *> pso_cache_;
   std::mutex pso_cache_lock_;
 
+  /** SSBO slots that the texture-atomic workaround added; these buffers are bound while
+   * encoding, so bind validation treats them as always bound. */
+  uint16_t atomic_workaround_ssbo_mask_ = 0;
+
   /** Compute pipeline state and Compute PSO caching. */
   MTLComputePipelineStateCommon compute_pso_common_state_;
   Map<MTLComputePipelineStateDescriptor, MTLComputePipelineStateInstance *> compute_pso_cache_;
@@ -163,6 +167,11 @@ class MTLShader : public Shader {
   /* Patch create infos for any additional resources that could be needed. */
   const shader::ShaderCreateInfo &patch_create_info(
       const shader::ShaderCreateInfo &original_info) override;
+
+  uint16_t atomic_workaround_ssbo_mask() const
+  {
+    return atomic_workaround_ssbo_mask_;
+  }
 
   /* Assign GLSL source. */
   void vertex_shader_from_glsl(const shader::ShaderCreateInfo &info,
