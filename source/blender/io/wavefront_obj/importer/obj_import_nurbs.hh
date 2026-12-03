@@ -45,6 +45,11 @@ class CurveFromGeometry : NonMovable, NonCopyable {
 
  private:
   /**
+   * Check if the file data describes a NURBS spline that can be created.
+   */
+  bool is_valid() const;
+
+  /**
    * Create a NURBS spline for the Curve converted from Geometry.
    */
   void create_nurbs(Curve *curve, const OBJImportParams &import_params);

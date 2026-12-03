@@ -23,11 +23,17 @@
 #include "obj_import_nurbs.hh"
 #include "obj_import_objects.hh"
 
+#include "CLG_log.h"
+
 namespace blender::io::obj {
+
+static CLG_LogRef LOG = {"io.obj"};
 
 Curves *io::obj::CurveFromGeometry::create_curve(const OBJImportParams &import_params)
 {
-  BLI_assert(!curve_geometry_.nurbs_element_.curv_indices.is_empty());
+  if (!this->is_valid()) {
+    return nullptr;
+  }
 
   Curves *curves_id = bke::curves_new_nomain(0, 0);
   bke::CurvesGeometry &curves = curves_id->geometry.wrap();
@@ -37,7 +43,7 @@ Curves *io::obj::CurveFromGeometry::create_curve(const OBJImportParams &import_p
 
 Object *CurveFromGeometry::create_curve_object(Main *bmain, const OBJImportParams &import_params)
 {
-  if (curve_geometry_.nurbs_element_.curv_indices.is_empty()) {
+  if (!this->is_valid()) {
     return nullptr;
   }
   std::string ob_name = get_geometry_name(curve_geometry_.geometry_name_,
@@ -73,6 +79,22 @@ static int8_t get_valid_nurbs_degree(const NurbsElement &element)
   const int degree = std::max(1, std::min<int>(element.degree, element.curv_indices.size() - 1));
   return degree + 1 > std::numeric_limits<int8_t>::max() ? std::numeric_limits<int8_t>::max() - 1 :
                                                            int8_t(degree);
+}
+
+bool CurveFromGeometry::is_valid() const
+{
+  const NurbsElement &nurbs_geometry = curve_geometry_.nurbs_element_;
+  if (nurbs_geometry.curv_indices.is_empty()) {
+    return false;
+  }
+
+  /* Invalid vertex indices are replaced with 0, which needs at least one vertex. */
+  if (global_vertices_.vertices.is_empty()) {
+    CLOG_ERROR(&LOG, "OBJ curve has no vertices");
+    return false;
+  }
+
+  return true;
 }
 
 /**
@@ -365,6 +387,12 @@ eNurbKnotFlag CurveFromGeometry::detect_knot_mode(const OBJImportParams &import_
 {
   eNurbKnotFlag knot_mode = {};
 
+  /* Detection needs at least order knots, use uniform knots otherwise. */
+  const int8_t order = degree + 1;
+  if (knots.size() < order) {
+    return knot_mode;
+  }
+
   const bool is_clamped = detect_clamped_endpoint(degree, multiplicity);
 
   const bool is_bezier = detect_knot_mode_bezier_clamped(degree, indices.size(), multiplicity);
@@ -374,8 +402,10 @@ eNurbKnotFlag CurveFromGeometry::detect_knot_mode(const OBJImportParams &import_
   }
   else {
     const bool is_uniform = detect_knot_mode_uniform(degree, knots, multiplicity, is_clamped);
+    /* Custom knots are copied, so require the exact count. Otherwise use uniform knots. */
+    const bool is_custom = !is_uniform && knots.size() == indices.size() + order;
     SET_FLAG_FROM_TEST(knot_mode, is_clamped, CU_NURB_ENDPOINT);
-    SET_FLAG_FROM_TEST(knot_mode, !is_uniform, CU_NURB_CUSTOM);
+    SET_FLAG_FROM_TEST(knot_mode, is_custom, CU_NURB_CUSTOM);
   }
 
   const bool check_cyclic = import_params.close_spline_loops && indices.size() > degree;
