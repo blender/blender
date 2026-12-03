@@ -95,17 +95,48 @@ struct PasteFCurve {
 
 struct TransformFCurves {
   /* The channelbag that houses those FCurves. */
-  blender::animrig::Channelbag *channelbag;
+  blender::animrig::Channelbag *channelbag = nullptr;
   eRotationModes rotation_mode;
-  Array<PasteFCurve, 3> location;
-  Array<PasteFCurve, 4> rotation;
-  Array<PasteFCurve, 3> scale;
+  Array<PasteFCurve, 10> curves;
 
-  TransformFCurves()
+  void init(blender::animrig::Channelbag &c_bag, const eRotationModes rot_mode)
   {
-    location.reinitialize(3);
-    rotation.reinitialize(4);
-    scale.reinitialize(3);
+    channelbag = &c_bag;
+    rotation_mode = rot_mode;
+
+    if (rotation_mode >= ROT_MODE_EUL) {
+      curves.reinitialize(9);
+    }
+    else {
+      curves.reinitialize(10);
+    }
+  }
+
+  MutableSpan<PasteFCurve> get_location_curves()
+  {
+    return curves.as_mutable_span().slice(0, 3);
+  }
+
+  MutableSpan<PasteFCurve> get_rotation_curves()
+  {
+    /* Rotation FCurves are last in the array to simplify the fact that their length can vary. */
+    return curves.as_mutable_span().drop_front(6);
+  }
+  MutableSpan<PasteFCurve> get_scale_curves()
+  {
+    return curves.as_mutable_span().slice(3, 3);
+  }
+
+  /** Returns all non-null FCurves of this Transform. */
+  Vector<FCurve *> get_fcurves() const
+  {
+    Vector<FCurve *> fcurves;
+    for (const PasteFCurve &paste_fcu : curves) {
+      if (paste_fcu.fcurve) {
+        fcurves.append(paste_fcu.fcurve);
+      }
+    }
+    return fcurves;
   }
 };
 
@@ -271,16 +302,29 @@ static Vector<AnimTransformable *> depsgraph_sorted_transformables(
 /**
  * \param range: inclusive/exclusive.
  */
-static void ensure_baked_fcurves(Main &bmain,
-                                 const AnimTransformable &transformable,
-                                 MutableSpan<PasteFCurve> fcus,
-                                 blender::animrig::Channelbag &channelbag,
-                                 const StringRefNull rna_path,
-                                 const Bounds<int> range)
+static void bake_fcurves(Span<FCurve *> fcurves, const Bounds<int> range)
+{
+  namespace ar = blender::animrig;
+  for (FCurve *fcurve : fcurves) {
+    if (fcurve->fpt) {
+      /* Cannot bake sampled FCurves. */
+      continue;
+    }
+    ar::bake_fcurve(fcurve, {range.min, range.max - 1}, 1, ar::BakeCurveRemove::IN_RANGE);
+  }
+}
+
+/**
+ * Create any missing FCurves so that we are guaranteed to have a full set of loc, rot and scale.
+ */
+static void ensure_fcurves(Main &bmain,
+                           const AnimTransformable &transformable,
+                           MutableSpan<PasteFCurve> fcus,
+                           blender::animrig::Channelbag &channelbag,
+                           const StringRefNull rna_path)
 {
   namespace ar = blender::animrig;
 
-  bool has_key_on_frame = false;
   const StringRefNull group_name = transformable.fcurve_group_name();
   /* Ensuring all FCurves exist. */
   for (const int i : fcus.index_range()) {
@@ -291,15 +335,6 @@ static void ensure_baked_fcurves(Main &bmain,
       paste_fcu.fcurve = &fcurve;
       paste_fcu.created_on_paste = true;
     }
-    if (paste_fcu.fcurve->fpt) {
-      /* Avoid crashes with sampled FCurves. */
-      continue;
-    }
-    ar::bake_fcurve(
-        paste_fcu.fcurve, {range.min, range.max - 1}, 1, ar::BakeCurveRemove::IN_RANGE);
-    paste_fcu.paste_start_index = BKE_fcurve_bezt_binarysearch_index(
-        paste_fcu.fcurve->bezt, range.min, paste_fcu.fcurve->totvert, &has_key_on_frame);
-    BLI_assert(has_key_on_frame);
   }
 }
 
@@ -397,37 +432,46 @@ static Rotation set_keys_to_transform(TransformFCurves &t_fcus,
   const Rotation rotation = rotation_quat.converted_to_mode(t_fcus.rotation_mode,
                                                             &reference_rotation);
 
-  for (const int i : t_fcus.location.index_range()) {
-    PasteFCurve &pfcu = t_fcus.location[i];
-    BLI_assert(pfcu.paste_start_index + paste_index < pfcu.fcurve->totvert);
-    if (!pfcu.fcurve->bezt) {
-      continue;
+  {
+    MutableSpan<PasteFCurve> curves = t_fcus.get_location_curves();
+    for (const int i : curves.index_range()) {
+      PasteFCurve &pfcu = curves[i];
+      BLI_assert(pfcu.paste_start_index + paste_index < pfcu.fcurve->totvert);
+      if (!pfcu.fcurve->bezt) {
+        continue;
+      }
+      const int bezt_index = pfcu.paste_start_index + paste_index;
+      BezTriple &key = pfcu.fcurve->bezt[bezt_index];
+      BKE_fcurve_keyframe_move_value_with_handles(&key, location[i]);
     }
-    const int bezt_index = pfcu.paste_start_index + paste_index;
-    BezTriple &key = pfcu.fcurve->bezt[bezt_index];
-    BKE_fcurve_keyframe_move_value_with_handles(&key, location[i]);
   }
 
-  for (const int i : t_fcus.rotation.index_range()) {
-    PasteFCurve &pfcu = t_fcus.rotation[i];
-    BLI_assert(pfcu.paste_start_index + paste_index < pfcu.fcurve->totvert);
-    if (!pfcu.fcurve->bezt) {
-      continue;
+  {
+    MutableSpan<PasteFCurve> curves = t_fcus.get_rotation_curves();
+    for (const int i : curves.index_range()) {
+      PasteFCurve &pfcu = curves[i];
+      BLI_assert(pfcu.paste_start_index + paste_index < pfcu.fcurve->totvert);
+      if (!pfcu.fcurve->bezt) {
+        continue;
+      }
+      const int bezt_index = pfcu.paste_start_index + paste_index;
+      BezTriple &key = pfcu.fcurve->bezt[bezt_index];
+      BKE_fcurve_keyframe_move_value_with_handles(&key, rotation.values[i]);
     }
-    const int bezt_index = pfcu.paste_start_index + paste_index;
-    BezTriple &key = pfcu.fcurve->bezt[bezt_index];
-    BKE_fcurve_keyframe_move_value_with_handles(&key, rotation.values[i]);
   }
 
-  for (const int i : t_fcus.scale.index_range()) {
-    PasteFCurve &pfcu = t_fcus.scale[i];
-    BLI_assert(pfcu.paste_start_index + paste_index < pfcu.fcurve->totvert);
-    if (!pfcu.fcurve->bezt) {
-      continue;
+  {
+    MutableSpan<PasteFCurve> curves = t_fcus.get_scale_curves();
+    for (const int i : curves.index_range()) {
+      PasteFCurve &pfcu = curves[i];
+      BLI_assert(pfcu.paste_start_index + paste_index < pfcu.fcurve->totvert);
+      if (!pfcu.fcurve->bezt) {
+        continue;
+      }
+      const int bezt_index = pfcu.paste_start_index + paste_index;
+      BezTriple &key = pfcu.fcurve->bezt[bezt_index];
+      BKE_fcurve_keyframe_move_value_with_handles(&key, scale[i]);
     }
-    const int bezt_index = pfcu.paste_start_index + paste_index;
-    BezTriple &key = pfcu.fcurve->bezt[bezt_index];
-    BKE_fcurve_keyframe_move_value_with_handles(&key, scale[i]);
   }
   return rotation;
 }
@@ -599,14 +643,8 @@ static Array<TransformFCurves> build_fcurves_for_paste(
     ar::assert_baklava_phase_1_invariants(paste_dna_action->wrap());
     ar::Channelbag &channelbag = ar::action_channelbag_ensure(*paste_dna_action, *owner_id);
     TransformFCurves &transform_fcurves = fcurve_buffer[i];
-    transform_fcurves.channelbag = &channelbag;
-    transform_fcurves.rotation_mode = transformable->get_rotation_mode();
-    if (transform_fcurves.rotation_mode >= ROT_MODE_EUL) {
-      transform_fcurves.rotation.reinitialize(3);
-    }
-    else {
-      transform_fcurves.rotation.reinitialize(4);
-    }
+    transform_fcurves.init(channelbag, transformable->get_rotation_mode());
+
     const std::string loc_path = transformable->rna_path_to_property(
         AnimTransformable::PropertyType::LOCATION);
     const std::string rot_path = transformable->rna_path_to_property(
@@ -620,13 +658,13 @@ static Array<TransformFCurves> build_fcurves_for_paste(
     for (FCurve *fcurve : channelbag.fcurves()) {
       StringRefNull fcurve_path(fcurve->rna_path());
       if (fcurve_path == loc_path) {
-        transform_fcurves.location[fcurve->array_index].fcurve = fcurve;
+        transform_fcurves.get_location_curves()[fcurve->array_index].fcurve = fcurve;
       }
       else if (fcurve_path == rot_path) {
-        transform_fcurves.rotation[fcurve->array_index].fcurve = fcurve;
+        transform_fcurves.get_rotation_curves()[fcurve->array_index].fcurve = fcurve;
       }
       else if (fcurve_path == scale_path) {
-        transform_fcurves.scale[fcurve->array_index].fcurve = fcurve;
+        transform_fcurves.get_scale_curves()[fcurve->array_index].fcurve = fcurve;
       }
       else if (fcurve_path == rotation_mode_path) {
         BLI_assert(rotation_mode_fcurve == nullptr);
@@ -635,12 +673,26 @@ static Array<TransformFCurves> build_fcurves_for_paste(
     }
 
     /* Ensuring all FCurves exist. */
-    ensure_baked_fcurves(
-        bmain, *transformable, transform_fcurves.location, channelbag, loc_path, range);
-    ensure_baked_fcurves(
-        bmain, *transformable, transform_fcurves.rotation, channelbag, rot_path, range);
-    ensure_baked_fcurves(
-        bmain, *transformable, transform_fcurves.scale, channelbag, scale_path, range);
+    ensure_fcurves(
+        bmain, *transformable, transform_fcurves.get_location_curves(), channelbag, loc_path);
+    ensure_fcurves(
+        bmain, *transformable, transform_fcurves.get_rotation_curves(), channelbag, rot_path);
+    ensure_fcurves(
+        bmain, *transformable, transform_fcurves.get_scale_curves(), channelbag, scale_path);
+
+    Vector<FCurve *> fcurves = transform_fcurves.get_fcurves();
+    BLI_assert_msg(fcurves.size() >= 9, "We just ensured FCurves exist");
+    bake_fcurves(fcurves, range);
+
+    bool has_key_on_frame;
+    for (PasteFCurve &paste_fcu : transform_fcurves.curves) {
+      if (!paste_fcu.fcurve->bezt) {
+        continue;
+      }
+      paste_fcu.paste_start_index = BKE_fcurve_bezt_binarysearch_index(
+          paste_fcu.fcurve->bezt, range.min, paste_fcu.fcurve->totvert, &has_key_on_frame);
+      BLI_assert(has_key_on_frame);
+    }
     if (rotation_mode_fcurve && rotation_mode_fcurve->bezt) {
       /* We have to ensure the whole range uses the same rotation mode, otherwise it wouldn't be
        * guaranteed that the rotation FCurves will be used over the full range. Changing euler to
@@ -791,19 +843,17 @@ static void paste_world_space(Main &bmain,
     TransformFCurves &transform_fcurves = fcurve_buffer[i];
     clean_baked_fcurves(transformable,
                         AnimTransformable::PropertyType::LOCATION,
-                        transform_fcurves.location,
+                        transform_fcurves.get_location_curves(),
                         *transform_fcurves.channelbag);
     clean_baked_fcurves(transformable,
                         AnimTransformable::PropertyType::ROTATION,
-                        transform_fcurves.rotation,
+                        transform_fcurves.get_rotation_curves(),
                         *transform_fcurves.channelbag);
     clean_baked_fcurves(transformable,
                         AnimTransformable::PropertyType::SCALE,
-                        transform_fcurves.scale,
+                        transform_fcurves.get_scale_curves(),
                         *transform_fcurves.channelbag);
-    recalculate_handles(transform_fcurves.location);
-    recalculate_handles(transform_fcurves.rotation);
-    recalculate_handles(transform_fcurves.scale);
+    recalculate_handles(transform_fcurves.curves);
   }
 
   const char *transformable_type_name = transformables[0].type() ==
