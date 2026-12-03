@@ -38,6 +38,10 @@ namespace gpu {
 
 static Shader *get_update_mipmap_shader(TextureFormat texture_format, bool is_layered)
 {
+  /* GPU_shader_get_builtin_shader is not threadsafe. */
+  static std::mutex mutex;
+  std::scoped_lock lock(mutex);
+
   if (is_layered) {
     switch (texture_format) {
       case TextureFormat::UNORM_8:
@@ -264,6 +268,10 @@ static void update_mipmaps(Texture &texture,
     }
     texture.copy_to(texture_ptr, IndexRange(1));
   }
+
+  /* Shader concurent usage is not thread-safe. */
+  static std::mutex mutex;
+  std::scoped_lock lock(mutex);
 
   GPU_shader_bind(&shader);
 
