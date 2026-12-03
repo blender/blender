@@ -6,7 +6,7 @@ include(ExternalProject)
 
 set(TRACY_INSTALL_DIR ${CMAKE_BINARY_DIR})
 # NOTE: Keep version in sync with the tracy client dependency in build_files/build_environment/cmake/versions.cmake.
-set(TRACY_GIT_TAG a64b9a20294d59421a2f57aeca3c6383d8c48169)
+set(TRACY_GIT_TAG v0.15.0)
 
 # NOTE: Exceptionally, use tracy_profiler instead of `extern_tracy_profiler` as target name
 # as this target is meant to be manually built by developers using `make/ninja tracy_profiler`.

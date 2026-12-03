@@ -229,9 +229,9 @@ registered trademarks or service marks of Lucasfilm Ltd.
 © 2009-2015 Sony Pictures Imageworks Inc.  All rights reserved.
 ]=])
 
-set(OPENSUBDIV_VERSION v3_7_0)
+set(OPENSUBDIV_VERSION v3_8_0)
 set(OPENSUBDIV_URI https://github.com/PixarAnimationStudios/OpenSubdiv/archive/${OPENSUBDIV_VERSION}.tar.gz)
-set(OPENSUBDIV_HASH 470d53c4d4335a601c33a052ce7c33b4)
+set(OPENSUBDIV_HASH 38861d0a9f5c1dd22ef1976df617a36c)
 set(OPENSUBDIV_HASH_TYPE MD5)
 set(OPENSUBDIV_FILE opensubdiv-${OPENSUBDIV_VERSION}.tar.gz)
 set(OPENSUBDIV_NAME OpenSubdiv)
@@ -1037,9 +1037,9 @@ set(ZSTD_HOMEPAGE https://github.com/facebook/zstd)
 set(ZSTD_LICENSE SPDX:BSD-3-Clause)
 set(ZSTD_COPYRIGHT "Copyright (c) 2016-present, Facebook, Inc. All rights reserved.")
 
-set(SSE2NEON_VERSION 227cc413fb2d50b2a10073087be96b59d5364aea)
+set(SSE2NEON_VERSION v1.9.1)
 set(SSE2NEON_URI https://github.com/DLTcollab/sse2neon/archive/${SSE2NEON_VERSION}.tar.gz)
-set(SSE2NEON_HASH 3427a495743bb6fd1b5f9f806b80f57d67b1ac7ccf39a5f44aedd487fd7e6da1)
+set(SSE2NEON_HASH 6b70e7cb8c5ce4641002b85deaafe97efdf9ade9b49884edeaf678b35f0e132f)
 set(SSE2NEON_HASH_TYPE SHA256)
 set(SSE2NEON_FILE sse2neon-${SSE2NEON_VERSION}.tar.gz)
 set(SSE2NEON_NAME sse2neon)
@@ -1555,11 +1555,10 @@ set(MESHOPTIMIZER_HOMEPAGE https://meshoptimizer.org)
 set(MESHOPTIMIZER_LICENSE SPDX:MIT)
 set(MESHOPTIMIZER_COPYRIGHT "Copyright (c) 2016-2026 Arseny Kapoulkine")
 
-# Using a latest main hash as Tracy WoA support (commit feb07e4) hasn't made it to a stable release yet.
 # NOTE: Keep version in sync with the tracy_profiler GUI frontend in `extern/tracy_profiler/CMakeLists.txt`
-set(TRACY_VERSION a64b9a20294d59421a2f57aeca3c6383d8c48169) # Latest main on 2026-04-11
+set(TRACY_VERSION v0.15.0)
 set(TRACY_URI https://github.com/wolfpld/tracy/archive/${TRACY_VERSION}.tar.gz)
-set(TRACY_HASH d316eea1b4bdc265725661c9d5ff67da)
+set(TRACY_HASH 96afe37ca2dd1607fdb3f18c24e6c480)
 set(TRACY_HASH_TYPE MD5)
 set(TRACY_FILE tracy-${TRACY_VERSION}.tar.gz)
 set(TRACY_HOMEPAGE https://github.com/wolfpld/tracy)

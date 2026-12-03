@@ -10,7 +10,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 index acb1afbc..1f8a7b93 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -558,10 +558,10 @@ if(MATERIALX_BUILD_GEN_GLSL OR MATERIALX_BUILD_GEN_OSL OR MATERIALX_BUILD_GEN_MD
+@@ -558,14 +558,10 @@ if(MATERIALX_BUILD_GEN_GLSL OR MATERIALX_BUILD_GEN_OSL OR MATERIALX_BUILD_GEN_MD
  endif()
  
  # Add rendering and viewer subdirectories
@@ -19,9 +19,13 @@ index acb1afbc..1f8a7b93 100644
      add_subdirectory(source/MaterialXRender)
      if(MATERIALX_BUILD_RENDER_PLATFORMS)
 -        set(MATERIALX_BUILD_RENDER_HW OFF)
-         if(MATERIALX_BUILD_GEN_GLSL AND NOT MATERIALX_BUILD_APPLE_EMBEDDED)
+-        if(MATERIALX_BUILD_GEN_GLSL AND NOT MATERIALX_BUILD_APPLE_EMBEDDED)
+-            set(MATERIALX_BUILD_RENDER_HW ON)
+-            add_subdirectory(source/MaterialXRenderGlsl)
+-        endif()
+         if(MATERIALX_BUILD_GEN_MSL AND APPLE)
              set(MATERIALX_BUILD_RENDER_HW ON)
-             add_subdirectory(source/MaterialXRenderGlsl)
+             add_subdirectory(source/MaterialXRenderMsl)
 diff --git a/cmake/modules/MaterialXConfig.cmake.in b/cmake/modules/MaterialXConfig.cmake.in
 index 6731afb8..a59e260a 100644
 --- a/cmake/modules/MaterialXConfig.cmake.in
@@ -35,3 +39,23 @@ index 6731afb8..a59e260a 100644
      find_dependency(X11 REQUIRED COMPONENTS Xt)
      if("RenderGlsl" IN_LIST MaterialX_FIND_COMPONENTS)
          find_dependency(OpenGL REQUIRED)
+diff --git a/source/PyMaterialX/CMakeLists.txt b/source/PyMaterialX/CMakeLists.txt
+index cafbb792..35f36b57 100644
+--- a/source/PyMaterialX/CMakeLists.txt
++++ b/source/PyMaterialX/CMakeLists.txt
+@@ -57,13 +57,13 @@ if (MATERIALX_BUILD_GEN_GLSL OR MATERIALX_BUILD_GEN_OSL OR MATERIALX_BUILD_GEN_M
+ endif()
+ if (MATERIALX_BUILD_RENDER)
+     add_subdirectory(PyMaterialXRender)
+-    if (MATERIALX_BUILD_GEN_GLSL)
++    if (MATERIALX_BUILD_GEN_GLSL AND MATERIALX_BUILD_RENDER_HW)
+         add_subdirectory(PyMaterialXRenderGlsl)
+     endif()
+     if (MATERIALX_BUILD_GEN_OSL)
+         add_subdirectory(PyMaterialXRenderOsl)
+     endif()
+-    if (APPLE AND MATERIALX_BUILD_GEN_MSL)
++    if (APPLE AND MATERIALX_BUILD_GEN_MSL AND MATERIALX_BUILD_RENDER_HW)
+         add_subdirectory(PyMaterialXRenderMsl)
+     endif()
+ endif()
