@@ -62,6 +62,7 @@ static void ensure_dependency_data(MeshRenderData &mr,
 
   const bool calc_loose_geom = ibo_requests.contains(IBOType::Lines) ||
                                ibo_requests.contains(IBOType::LinesLoose) ||
+                               ibo_requests.contains(IBOType::LinesPaintMask) ||
                                ibo_requests.contains(IBOType::Points) ||
                                vbo_requests.contains(VBOType::Position) ||
                                vbo_requests.contains(VBOType::EditData) ||
