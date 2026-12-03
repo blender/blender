@@ -3533,25 +3533,54 @@ static void read_libblock_undo_restore_at_old_address(FileData *fd, Main *main, 
   BLI_remlink(old_lb, id_old);
   BLI_remlink(new_lb, id);
 
-  /* We do need remapping of internal pointers to the ID itself here.
+  /* Swap without self-remap. Most ID pointers are not lib-linked yet and still hold file
+   * addresses. No remap is needed for them: lib-linking resolves pointers to this ID to `id_old`.
    *
-   * Passing a null #Main means that not all potential runtime data (like collections' parent
-   * pointers etc.) will be up-to-date. However, this should not be a problem here, since these
-   * data are re-generated later in file-read process anyway. */
-  BKE_lib_id_swap_full(nullptr,
-                       id,
-                       id_old,
-                       true,
-                       (ID_REMAP_NO_ORIG_POINTERS_ACCESS | ID_REMAP_SKIP_NEVER_NULL_USAGE |
-                        ID_REMAP_SKIP_UPDATE_TAGGING | ID_REMAP_SKIP_USER_REFCOUNT |
-                        ID_REMAP_SKIP_USER_CLEAR));
+   * Remapping them would also be wrong: the newly read `id` may be allocated at an address that
+   * another ID had when the undo step was written. Pointers to that other ID would then be
+   * redirected to `id_old` (#167406, #165855).
+   *
+   * Only pointers resolved while reading (the ones #lib_link_cb skips) hold real addresses and
+   * must follow the swap: embedded ID owner pointers (handled by the swap) and non-owning
+   * pointers to embedded IDs (below). */
+  BKE_lib_id_swap_full(nullptr, id, id_old, false, 0);
+  BLO_readfile_id_runtime_tags_for_write(*id_old).needs_linking = true;
+
+  /* Embedded IDs were swapped too, so swap non-owning pointers to them in both IDs. E.g. the first
+   * #LayerCollection::collection pointing to the scene master collection.
+   *
+   * NOTE: Current remapping code below assumes that there are only non-owning pointers to embedded
+   * IDs in the owner ID itself (i.e. that embedded IDs of a same owner never hold references to
+   * each other). */
+  Map<ID *, ID *> embedded_swap;
+  BKE_idtype_id_foreach_embedded_id_pair(id, id_old, [&](ID **embedded_a, ID **embedded_b) {
+    if (embedded_a && embedded_b && *embedded_a && *embedded_b) {
+      embedded_swap.add(*embedded_a, *embedded_b);
+      embedded_swap.add(*embedded_b, *embedded_a);
+    }
+  });
+  if (!embedded_swap.is_empty()) {
+    for (ID *owner_id : {id, id_old}) {
+      BKE_library_foreach_ID_link(
+          nullptr,
+          owner_id,
+          [&](LibraryIDLinkCallbackData *cb_data) {
+            if (cb_data->cb_flag & IDWALK_CB_EMBEDDED_NOT_OWNING) {
+              ID *&id_ptr = *cb_data->id_pointer;
+              id_ptr = embedded_swap.lookup_default(id_ptr, id_ptr);
+            }
+            return IDWALK_RET_NOP;
+          },
+          nullptr,
+          IDWALK_NO_ORIG_POINTERS_ACCESS | IDWALK_IGNORE_EMBEDDED_ID);
+    }
+  }
 
   /* Special temporary usage of this pointer, necessary for the `undo_preserve` call after
    * lib-linking to restore some data that should never be affected by undo, e.g. the 3D cursor of
    * #Scene. */
   id_old->orig_id = id;
   id_old->tag |= ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE;
-  BLO_readfile_id_runtime_tags_for_write(*id_old).needs_linking = true;
 
   BLI_addtail(new_lb, id_old);
   BLI_addtail(old_lb, id);

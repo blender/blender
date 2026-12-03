@@ -178,8 +178,82 @@ class TestGlobalUndo(TestBlendLibLinkHelper):
     # TODO: add undo testing of linking, making local, linking as packed data, making liboverrides, etc.
 
 
+# This gather non-deterministic tests, which are run several times in a row to gives a pretty good
+# ensurance that there is no issue.
+class TestGlobalUndoFuzzy(TestBlendLibLinkHelper):
+
+    def __init__(self, args):
+        super().__init__(args)
+
+    # Test several times rare, unexpected potential memory addresses collisions during undo
+    # (when re-using existing data, or the addresses of existing data).
+    # Adapted from demo crashing py script from #167406.
+    # Here 48 mesh objects, each with a Copy Rotation constraint targeting every other one in a loop,
+    # are saved and reopened; then objects are deleted together with their meshes, one undo
+    # push each, and undo/redo goes back and forth across those deletes.
+    def test_global_undo_fuzzy_reused_memaddresses(self):
+        self.reset_blender()
+
+        COUNT = 48
+        DELETES = 16
+        ROUNDS = 2
+
+        # A file in which every object has a Copy Rotation constraint targeting every other object.
+        objects = []
+        for i in range(COUNT):
+            me = bpy.data.meshes.new(f"M{i:03d}")
+            me.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+            objects.append(bpy.data.objects.new(f"O{i:03d}", me))
+        for i, ob in enumerate(objects):
+            bpy.context.scene.collection.objects.link(ob)
+            for j, other in enumerate(objects):
+                if i > j:  # Generate enough connections, while preventing dependency loops.
+                    con = ob.constraints.new("COPY_ROTATION")
+                    con.name = f"to{j:03d}"
+                    con.target = other
+
+        # Save and open it again, so the undo stack starts from a freshly read file.
+        output_dir = self.args.output_dir
+        self.ensure_path(output_dir)
+        output_path = os.path.join(output_dir, self.unique_blendfile_name("undo_fuzzy"))
+        bpy.ops.wm.save_as_mainfile(filepath=output_path, check_existing=False)
+        bpy.ops.wm.open_mainfile(filepath=output_path)
+        bpy.ops.ed.undo_push(message="start")
+
+        # One undo step per deleted object: O000, O001, ...
+        for i in range(DELETES):
+            ob = bpy.data.objects[f"O{i:03d}"]
+            me = ob.data
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+            bpy.ops.ed.undo_push(message=f"delete {i + 1}")
+
+        def wrong_targets(deleted):
+            """Constraints whose target is not what the state after `deleted` deletes needs."""
+            wrong = []
+            for ob in bpy.data.objects:
+                for con in ob.constraints:
+                    expected = None if int(con.name[2:]) < deleted else "O" + con.name[2:]
+                    found = ((con.target.name if con.target.bl_rna.identifier == "Object"
+                              else "TYPE:" + con.target.bl_rna.identifier)
+                             if con.target else None)
+                    if found != expected:
+                        wrong.append(f"{ob.name}.{con.name}: {found} (expected {expected})")
+            return wrong
+
+        self.assertEqual([], wrong_targets(DELETES))
+        position = DELETES
+        for _ in range(ROUNDS):
+            for undo_or_redo, direction in ((bpy.ops.ed.undo, -1), (bpy.ops.ed.redo, 1)):
+                for _ in range(DELETES):
+                    undo_or_redo()
+                    position += direction
+                    self.assertEqual([], wrong_targets(position))
+
+
 TESTS = (
     TestGlobalUndo,
+    TestGlobalUndoFuzzy,
 )
 
 
