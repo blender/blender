@@ -1315,6 +1315,11 @@ void ANIM_fcurve_equalize_keyframes_loop(FCurve *fcu,
                                          const float handle_length,
                                          const bool flatten)
 {
+  /* F-Curve must not have samples - samples are mutually exclusive of keyframes. */
+  if (fcu->fpt) {
+    return;
+  }
+
   uint i;
   BezTriple *bezt;
   const float flat_direction_left[2] = {-handle_length, 0.0f};

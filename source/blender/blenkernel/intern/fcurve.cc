@@ -946,11 +946,18 @@ bool BKE_fcurve_has_selected_control_points(const FCurve &fcu)
 {
   int i;
   BezTriple *bezt;
+
+  if (!fcu.bezt) {
+    /* Sampled FCurves not supported. */
+    return false;
+  }
+
   for (bezt = fcu.bezt, i = 0; i < fcu.totvert; ++i, ++bezt) {
     if ((bezt->f2 & SELECT) != 0) {
       return true;
     }
   }
+
   return false;
 }
 
