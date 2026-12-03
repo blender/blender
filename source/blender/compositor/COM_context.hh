@@ -36,9 +36,10 @@ namespace blender::compositor {
 /* A bit flag of compositor side effect outputs than can be computed. */
 enum class SideEffectOutputTypes : uint8_t {
   None = 0,
-  ViewerNode = 1 << 0,
-  FileOutputNode = 1 << 1,
-  NodePreviews = 1 << 2,
+  PreviewOutput = 1 << 0,
+  ViewerNode = 1 << 1,
+  FileOutputNode = 1 << 2,
+  NodePreviews = 1 << 3,
 };
 ENUM_OPERATORS(SideEffectOutputTypes)
 

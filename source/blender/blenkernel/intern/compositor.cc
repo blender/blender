@@ -15,6 +15,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
+#include "BLI_memory_utils.hh"
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
@@ -45,6 +46,7 @@
 #include "BKE_cryptomatte.hh"
 #include "BKE_global.hh"
 #include "BKE_idprop.hh"
+#include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_lib_query.hh"
 #include "BKE_node.hh"
@@ -57,6 +59,8 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "WM_api.hh"
+
+#include "RE_pipeline.h"
 
 #include "IMB_imbuf.hh"
 
@@ -635,6 +639,34 @@ bool is_viewport_compositor_used(const bContext &context)
   }
 
   return false;
+}
+
+bool should_compute_compositor_render_result(const ScrArea &area, const Scene &scene)
+{
+  const SpaceLink *space_link = area.spacedata.first();
+  if (!space_link || space_link->spacetype != SPACE_IMAGE) {
+    return false;
+  }
+
+  const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(space_link);
+  const Image *image = space_image->image;
+  if (!image || image->source != IMA_SRC_VIEWER || image->type != IMA_TYPE_R_RESULT) {
+    return false;
+  }
+
+  if (!(scene.r.scemode & R_DOCOMP) || RE_seq_render_active(const_cast<Scene *>(&scene), &scene.r))
+  {
+    return false;
+  }
+
+  const RenderResult *render_result = BKE_image_acquire_renderresult(const_cast<Scene *>(&scene),
+                                                                     const_cast<Image *>(image));
+  BLI_SCOPED_DEFER([&]() {
+    BKE_image_release_renderresult(const_cast<Scene *>(&scene),
+                                   const_cast<Image *>(image),
+                                   const_cast<RenderResult *>(render_result));
+  });
+  return RE_HasCombinedLayer(render_result) && space_image->iuser.layer == 0;
 }
 
 /* --------------------------------------------------------------------

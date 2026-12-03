@@ -169,6 +169,8 @@ void SceneCompositorEffectsOperation::execute()
 
   const bool needs_viewer_output = flag_is_set(this->context().needed_side_effect_output_types(),
                                                SideEffectOutputTypes::ViewerNode);
+  const bool needs_preview_output = flag_is_set(this->context().needed_side_effect_output_types(),
+                                                SideEffectOutputTypes::PreviewOutput);
   const bool has_viewer_output = needs_viewer_output && this->context().viewer_compute_context();
 
   std::unique_ptr<NodeGroupOperation> last_operation;
@@ -192,6 +194,7 @@ void SceneCompositorEffectsOperation::execute()
 
     /* We need the output of the effect if:
      * - We are doing a final render.
+     * - We need the final preview output.
      * - We need a viewer output but do not have a viewer, in which case, the output of the last
      *   effect will be double as the viewer output.
      * - We need a viewer output and have a viewer, in which case, the output is needed until the
@@ -199,6 +202,7 @@ void SceneCompositorEffectsOperation::execute()
      *   false, so effects after the active one are not evaluated. */
     const bool is_active_effect = flag_is_set(effect.flags, SceneCompositorEffectFlags::IsActive);
     const bool is_effect_output_needed = this->context().render_context() ||
+                                         needs_preview_output ||
                                          (needs_viewer_output && !has_viewer_output) ||
                                          (needs_viewer_output && has_viewer_output &&
                                           !is_active_effect);

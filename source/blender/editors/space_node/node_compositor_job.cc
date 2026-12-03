@@ -203,7 +203,7 @@ static bool is_compositing_possible(const Scene *scene)
 /* Returns the compositor outputs that need to be computed because their result is visible to the
  * user or required by the render pipeline. */
 static compositor::SideEffectOutputTypes get_needed_side_effect_outputs(
-    const wmWindowManager *window_manager)
+    const wmWindowManager *window_manager, const Scene &scene)
 {
   if (G.background) {
     return compositor::SideEffectOutputTypes::None;
@@ -235,9 +235,15 @@ static compositor::SideEffectOutputTypes get_needed_side_effect_outputs(
           needed_side_effect_outputs |= compositor::SideEffectOutputTypes::ViewerNode;
         }
       }
+      if (WM_window_get_active_scene(&window) == &scene) {
+        if (bke::compositor::should_compute_compositor_render_result(area, scene)) {
+          needed_side_effect_outputs |= compositor::SideEffectOutputTypes::PreviewOutput;
+        }
+      }
 
       /* All possible outputs are already needed, return early. */
-      if (needed_side_effect_outputs == (compositor::SideEffectOutputTypes::ViewerNode |
+      if (needed_side_effect_outputs == (compositor::SideEffectOutputTypes::PreviewOutput |
+                                         compositor::SideEffectOutputTypes::ViewerNode |
                                          compositor::SideEffectOutputTypes::NodePreviews))
       {
         return needed_side_effect_outputs;
@@ -278,7 +284,7 @@ void ED_node_compositor_job(Main *bmain,
 
   wmWindowManager *window_manager = bmain->wm.first();
   const compositor::SideEffectOutputTypes needed_side_effect_outputs =
-      get_needed_side_effect_outputs(window_manager);
+      get_needed_side_effect_outputs(window_manager, *scene);
   if (needed_side_effect_outputs == compositor::SideEffectOutputTypes::None) {
     return;
   }
