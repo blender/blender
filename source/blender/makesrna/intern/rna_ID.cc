@@ -780,8 +780,14 @@ static ID *rna_ID_evaluated_get(ID *id, Depsgraph *depsgraph)
   return DEG_get_evaluated(depsgraph, id);
 }
 
-static ID *rna_ID_copy(ID *id, Main *bmain)
+static ID *rna_ID_copy(ID *id, Main *bmain, ReportList *reports)
 {
+  const IDTypeInfo *idtype_info = BKE_idtype_get_info_from_id(id);
+  if (idtype_info->flags & IDTYPE_FLAGS_NO_COPY) {
+    BKE_reportf(reports, RPT_ERROR, "'%s' data-blocks do not support copying", idtype_info->name);
+    return nullptr;
+  }
+
   ID *newid = BKE_id_copy_for_use_in_bmain(bmain, id);
 
   if (newid != nullptr) {
@@ -2671,7 +2677,7 @@ static void rna_def_ID(BlenderRNA *brna)
       "Create a copy of this data-block (not supported for all data-blocks). "
       "The result is added to the Blend-File Data (Main database), with all references to other "
       "data-blocks ensured to be from within the same Blend-File Data.");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
+  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
   parm = RNA_def_pointer(func, "id", "ID", "", "New copy of the ID");
   RNA_def_function_return(func, parm);
 

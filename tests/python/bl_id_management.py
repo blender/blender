@@ -259,6 +259,20 @@ class TestIdRename(TestHelper, unittest.TestCase):
         self.ensure_proper_order()
 
 
+class TestIdCopy(unittest.TestCase):
+
+    def test_copy(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh_copy = mesh.copy()
+        self.assertIsNot(mesh_copy, mesh)
+        self.assertIn(mesh_copy, list(bpy.data.meshes))
+
+    def test_copy_unsupported(self):
+        wm = bpy.data.window_managers[0]
+        with self.assertRaises(RuntimeError):
+            wm.copy()
+
+
 if __name__ == '__main__':
     import sys
     sys.argv = [__file__] + (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
