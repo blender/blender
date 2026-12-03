@@ -268,3 +268,8 @@ A scene custom property array with an unknown subtype, keeping its unresolved da
 -------------------------------------------
 
 A scene with an unresolvable tool settings pointer (crash).
+
+`invalid_custom_data_active_layer.blend`
+----------------------------------------
+
+A mesh vertex group layer with an out of range active layer offset (buffer overflow).
