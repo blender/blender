@@ -3251,6 +3251,11 @@ static wmOperatorStatus ocean_bake_exec(bContext *C, wmOperator *op)
     return OPERATOR_FINISHED;
   }
 
+  if (omd->bakeend < omd->bakestart) {
+    BKE_report(op->reports, RPT_ERROR, "No frames to bake");
+    return OPERATOR_CANCELLED;
+  }
+
   OceanCache *och = BKE_ocean_init_cache(omd->cachepath,
                                          BKE_modifier_path_relbase(bmain, ob),
                                          omd->bakestart,

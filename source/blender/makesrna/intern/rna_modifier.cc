@@ -1464,6 +1464,20 @@ static void rna_OceanModifier_ocean_chop_set(PointerRNA *ptr, float value)
   }
 }
 
+static void rna_OceanModifier_start_frame_set(PointerRNA *ptr, int value)
+{
+  OceanModifierData *omd = static_cast<OceanModifierData *>(ptr->data);
+  CLAMP(value, MINAFRAME, MAXFRAME);
+  omd->bakestart = std::min(value, omd->bakeend);
+}
+
+static void rna_OceanModifier_end_frame_set(PointerRNA *ptr, int value)
+{
+  OceanModifierData *omd = static_cast<OceanModifierData *>(ptr->data);
+  CLAMP(value, MINAFRAME, MAXFRAME);
+  omd->bakeend = std::max(value, omd->bakestart);
+}
+
 static bool rna_LaplacianDeformModifier_is_bind_get(PointerRNA *ptr)
 {
   LaplacianDeformModifierData *lmd = static_cast<LaplacianDeformModifierData *>(ptr->data);
@@ -6965,12 +6979,16 @@ static void rna_def_modifier_ocean(BlenderRNA *brna)
   prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
   RNA_def_property_int_sdna(prop, nullptr, "bakestart");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
+  RNA_def_property_int_funcs(prop, nullptr, "rna_OceanModifier_start_frame_set", nullptr);
   RNA_def_property_ui_text(prop, "Bake Start", "Start frame of the ocean baking");
   RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
   prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
   RNA_def_property_int_sdna(prop, nullptr, "bakeend");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
+  RNA_def_property_int_funcs(prop, nullptr, "rna_OceanModifier_end_frame_set", nullptr);
   RNA_def_property_ui_text(prop, "Bake End", "End frame of the ocean baking");
   RNA_def_property_update(prop, 0, "rna_OceanModifier_init_update");
 
