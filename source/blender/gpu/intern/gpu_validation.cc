@@ -90,14 +90,41 @@ void gpu_shader_validate_texture_bindings(const Shader *shader,
   BLI_assert_msg(false, "Missing Texture bind, the slot is logged above");
 }
 
+void gpu_shader_validate_image_bindings(const Shader *shader, uint8_t bound_mask, const char *info)
+{
+  const ShaderInterface *interface = shader->interface;
+  uint8_t missing = interface->enabled_ima_mask_ & ~bound_mask;
+  if (missing == 0) {
+    return;
+  }
+  for (int slot = 0; missing != 0; slot++, missing >>= 1) {
+    if ((missing & 1) == 0) {
+      continue;
+    }
+    /* NOTE: Images share the uniform input list with samplers, and Vulkan stores them with an
+     * offset binding, so texture_get may return a sampler or nothing at all. */
+    const ShaderInput *ima_input = interface->texture_get(slot);
+    const char *ima_name = (ima_input != nullptr) ? interface->input_name_get(ima_input) : "";
+    CLOG_ERROR(&LOG,
+               "Missing Image bind at slot %d : %s > %s : %s",
+               slot,
+               shader->name_get().c_str(),
+               ima_name,
+               info);
+  }
+  BLI_assert_msg(false, "Missing Image bind, the slot is logged above");
+}
+
 void gpu_validate_resources(const Shader *shader,
                             uint16_t bound_ssbo_mask,
                             uint64_t bound_texture_mask,
+                            uint8_t bound_image_mask,
                             uint16_t bound_ubo_mask,
                             const char *info)
 {
   gpu_shader_validate_ssbo_bindings(shader, bound_ssbo_mask, info);
   gpu_shader_validate_texture_bindings(shader, bound_texture_mask, info);
+  gpu_shader_validate_image_bindings(shader, bound_image_mask, info);
   gpu_shader_validate_ubo_bindings(shader, bound_ubo_mask, info);
 }
 

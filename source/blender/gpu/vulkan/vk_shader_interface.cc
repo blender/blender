@@ -144,6 +144,10 @@ void VKShaderInterface::populate_shader_inputs(InitContext &ctx)
     else if (res.bind_type == ShaderCreateInfo::Resource::BindType::IMAGE) {
       copy_input_name(ctx.input_ptr, res.image.name, name_buffer_, ctx.name_buffer_offset);
       ctx.input_ptr->location = ctx.input_ptr->binding = res.slot + BIND_SPACE_IMAGE_OFFSET;
+      /* Skip slots that don't fit the 8-bit mask. */
+      if (res.slot >= 0 && res.slot < 8) {
+        enabled_ima_mask_ |= (1u << res.slot);
+      }
       ctx.input_ptr++;
     }
   }

@@ -199,38 +199,13 @@ void check_gl_resources(const char *info)
   }
 
   GLContext *ctx = GLContext::get();
-
-#ifndef NDEBUG
-  ShaderInterface *interface = ctx->shader->interface;
-  /* NOTE: This only check binding. To be valid, the bound image needs to
-   * be the same format/target the shader expects. */
-  uint8_t ima_needed = interface->enabled_ima_mask_;
-  ima_needed &= ~GLContext::state_manager_active_get()->bound_image_slots();
-
-  if (ima_needed != 0) {
-    for (int i = 0; ima_needed != 0; i++, ima_needed >>= 1) {
-      if ((ima_needed & 1) != 0) {
-        /* FIXME: texture_get might return an image input instead. */
-        const ShaderInput *tex_input = interface->texture_get(i);
-        const char *tex_name = interface->input_name_get(tex_input);
-        const StringRefNull sh_name = ctx->shader->name_get();
-        char msg[256];
-        SNPRINTF(msg,
-                 "Missing Image bind at slot %d : %s > %s : %s",
-                 i,
-                 sh_name.c_str(),
-                 tex_name,
-                 info);
-        debug_callback(0, GL_DEBUG_TYPE_ERROR, 0, GL_DEBUG_SEVERITY_HIGH, 0, msg, nullptr);
-      }
-    }
-  }
-#endif
+  GLStateManager *state_manager = GLContext::state_manager_active_get();
 
   /* Binding validation is shared between backends, see gpu_validation. */
   gpu_validate_resources(ctx->shader,
                          ctx->bound_ssbo_slots,
-                         GLContext::state_manager_active_get()->bound_texture_slots(),
+                         state_manager->bound_texture_slots(),
+                         state_manager->bound_image_slots(),
                          ctx->bound_ubo_slots,
                          info);
 }

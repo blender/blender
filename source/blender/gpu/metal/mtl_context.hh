@@ -675,6 +675,18 @@ class MTLContext : public Context {
     return mask;
   }
 
+  /** Bitmask of image slots with a bound image, bit #slot set when the slot is bound. */
+  uint8_t bound_image_mask_get() const
+  {
+    uint8_t mask = 0;
+    for (int slot = 0; slot < MTL_MAX_IMAGE_SLOTS; slot++) {
+      if (pipeline_state.image_bindings[slot].texture_resource != nullptr) {
+        mask |= 1u << slot;
+      }
+    }
+    return mask;
+  }
+
   /* Metal API Resource Handles. */
   id<MTLCommandQueue> queue = nil;
   id<MTLDevice> device = nil;

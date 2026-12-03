@@ -442,6 +442,7 @@ void MTLBatch::draw_advanced(int v_first, int v_count, int i_first, int i_count)
     gpu_validate_resources(ctx->shader,
                            ctx->bound_ssbo_mask_get(),
                            ctx->bound_texture_mask_get(),
+                           ctx->bound_image_mask_get(),
                            ctx->bound_ubo_mask_get(),
                            "Batch");
   }
@@ -585,6 +586,7 @@ void MTLBatch::draw_advanced_indirect_internal(StorageBuf *indirect_buf,
     gpu_validate_resources(ctx->shader,
                            ctx->bound_ssbo_mask_get(),
                            ctx->bound_texture_mask_get(),
+                           ctx->bound_image_mask_get(),
                            ctx->bound_ubo_mask_get(),
                            "Batch");
   }

@@ -81,6 +81,7 @@ void VKImmediate::end()
     gpu_validate_resources(context.shader,
                            state_manager.bound_ssbo_mask_get(),
                            state_manager.bound_texture_mask_get(),
+                           state_manager.bound_image_mask_get(),
                            state_manager.bound_ubo_mask_get(),
                            "Immediate");
   }

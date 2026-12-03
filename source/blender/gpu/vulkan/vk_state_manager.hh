@@ -108,6 +108,18 @@ template<int Offset> class BindSpaceImages {
     return bound_resources[binding];
   }
 
+  uint8_t bound_mask_get() const
+  {
+    uint8_t mask = 0;
+    for (int slot : IndexRange(bound_resources.size())) {
+      /* Skip slots that don't fit the 8-bit mask. */
+      if ((slot < 8) && bound_resources[slot] != nullptr) {
+        mask |= 1u << slot;
+      }
+    }
+    return mask;
+  }
+
   void unbind(void *resource, StateManager *state_manager)
   {
     for (int index : IndexRange(bound_resources.size())) {
@@ -312,6 +324,12 @@ class VKStateManager : public StateManager {
   uint64_t bound_texture_mask_get() const
   {
     return textures_.bound_mask_get();
+  }
+
+  /** Bitmask of image slots with a bound image, bit #slot set when the slot is bound. */
+  uint8_t bound_image_mask_get() const
+  {
+    return images_.bound_mask_get();
   }
 
   void apply_state() override;
