@@ -250,3 +250,8 @@ Freeing the screen decremented users of the unresolved scene pointer (crash).
 -------------------------------------------
 
 A scene with an unresolvable tool settings pointer (crash).
+
+`invalid_struct_size_view_layer.blend`
+--------------------------------------
+
+A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also handling of GLOB data.

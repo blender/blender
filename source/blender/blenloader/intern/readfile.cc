@@ -2018,33 +2018,42 @@ static const void *peek_struct_undo(FileData *fd, BHead *bhead)
   return (bhead->len) ? static_cast<const void *>(bhead + 1) : nullptr;
 }
 
-static void link_glob_list(FileData *fd, ListBase *lb) /* for glob data */
+/**
+ * Generic low-level implementation of ListBase reading.
+ *
+ * \param extra_old_new_map optional, if non-null the newly read items will also be added to the
+ * given map (in addition to the FileData::datamap one). Used e.g. when reading list for GLOB data.
+ */
+static void read_list_with_size(BlendDataReader *reader,
+                                OldNewMap *extra_old_new_map,
+                                const size_t expected_elem_size,
+                                ListBase *list) /* for glob data */
 {
-  Link *ln, *prev;
-  void *poin;
-
-  if (BLI_listbase_is_empty(lb)) {
+  if (BLI_listbase_is_empty(list)) {
+    /* Corrupt file may have a non-null last pointer. */
+    list->last = nullptr;
     return;
   }
-  poin = newdataadr(fd, lb->first);
-  if (lb->first) {
-    oldnewmap_insert(fd->globmap, lb->first, poin, 0);
-  }
-  lb->first = poin;
 
-  ln = static_cast<Link *>(lb->first);
-  prev = nullptr;
+  void *poin = blo_read_struct_impl(reader, list->first, expected_elem_size);
+  if (extra_old_new_map && list->first) {
+    oldnewmap_insert(extra_old_new_map, list->first, poin, 0);
+  }
+  list->first = poin;
+
+  Link *ln = static_cast<Link *>(list->first);
+  Link *prev = nullptr;
   while (ln) {
-    poin = newdataadr(fd, ln->next);
-    if (ln->next) {
-      oldnewmap_insert(fd->globmap, ln->next, poin, 0);
+    poin = blo_read_struct_impl(reader, ln->next, expected_elem_size);
+    if (extra_old_new_map && ln->next) {
+      oldnewmap_insert(extra_old_new_map, ln->next, poin, 0);
     }
     ln->next = static_cast<Link *>(poin);
     ln->prev = prev;
     prev = ln;
     ln = ln->next;
   }
-  lb->last = prev;
+  list->last = prev;
 }
 
 /** \} */
@@ -3793,8 +3802,13 @@ static void link_global(FileData *fd, BlendFileData *bfd)
 {
   bfd->cur_view_layer = static_cast<ViewLayer *>(
       blo_read_get_new_globaldata_address(fd, bfd->cur_view_layer));
-  bfd->curscreen = static_cast<bScreen *>(newlibadr(fd, nullptr, false, bfd->curscreen));
-  bfd->curscene = static_cast<Scene *>(newlibadr(fd, nullptr, false, bfd->curscene));
+  /* The ID map contains all ID types, check the type. */
+  const auto lookup_id = [&](const void *old_address, const short id_code) -> ID * {
+    ID *id = static_cast<ID *>(newlibadr(fd, nullptr, false, old_address));
+    return (id && GS(id->name) == id_code) ? id : nullptr;
+  };
+  bfd->curscreen = id_cast<bScreen *>(lookup_id(bfd->curscreen, ID_SCR));
+  bfd->curscene = id_cast<Scene *>(lookup_id(bfd->curscene, ID_SCE));
   /* this happens in files older than 2.35 */
   if (bfd->curscene == nullptr) {
     if (bfd->curscreen) {
@@ -3803,6 +3817,12 @@ static void link_global(FileData *fd, BlendFileData *bfd)
   }
   if (bfd->curscene == nullptr) {
     bfd->curscene = static_cast<Scene *>(bfd->main->scenes.first);
+  }
+  /* The global data map also contains other types, ensure this is a view layer of the scene. */
+  if (bfd->cur_view_layer &&
+      !(bfd->curscene && BKE_scene_has_view_layer(bfd->curscene, bfd->cur_view_layer)))
+  {
+    bfd->cur_view_layer = nullptr;
   }
 }
 
@@ -6365,20 +6385,7 @@ void BLO_read_struct_list_with_size(BlendDataReader *reader,
                                     const size_t expected_elem_size,
                                     ListBase *list)
 {
-  if (BLI_listbase_is_empty(list)) {
-    return;
-  }
-
-  list->first = blo_read_struct_impl(reader, list->first, expected_elem_size);
-  Link *ln = static_cast<Link *>(list->first);
-  Link *prev = nullptr;
-  while (ln) {
-    ln->next = static_cast<Link *>(blo_read_struct_impl(reader, ln->next, expected_elem_size));
-    ln->prev = prev;
-    prev = ln;
-    ln = ln->next;
-  }
-  list->last = prev;
+  read_list_with_size(reader, nullptr, expected_elem_size, list);
 }
 
 /**
@@ -6635,9 +6642,11 @@ void BLO_read_data_globmap_add(BlendDataReader *reader, void *oldaddr, void *new
   oldnewmap_insert(reader->fd->globmap, oldaddr, newaddr, 0);
 }
 
-void BLO_read_glob_list(BlendDataReader *reader, ListBase *list)
+void BLO_read_glob_list_with_size(BlendDataReader *reader,
+                                  const size_t expected_elem_size,
+                                  ListBase *list)
 {
-  link_glob_list(reader->fd, list);
+  read_list_with_size(reader, reader->fd->globmap, expected_elem_size, list);
 }
 
 BlendFileReadReport *BLO_read_data_reports(BlendDataReader *reader)
