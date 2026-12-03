@@ -15,6 +15,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
 
+#include "BKE_attribute.hh"
 #include "BKE_colortools.hh"
 #include "BKE_context.hh"
 #include "BKE_editmesh.hh"
@@ -23,6 +24,7 @@
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
+#include "BKE_mesh.hh"
 #include "BKE_paint.hh"
 #include "BKE_scene.hh"
 
@@ -107,6 +109,25 @@ void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer)
   }
 }
 
+static std::optional<int> mesh_active_face_material_index_get(const Mesh &mesh)
+{
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    const BMFace *efa = BM_mesh_active_face_get(const_cast<BMesh *>(bm), true, false);
+    if (efa == nullptr) {
+      return std::nullopt;
+    }
+    return efa->mat_nr;
+  }
+
+  const std::optional<int> face = bke::mesh_active_face_get(mesh, true, false);
+  if (!face) {
+    return std::nullopt;
+  }
+  const VArray<int> material_indices = *mesh.attributes().lookup_or_default<int>(
+      "material_index", bke::AttrDomain::Face, 0);
+  return material_indices[*face];
+}
+
 void ED_space_image_auto_set(const bContext *C, SpaceImage *sima)
 {
   if (sima->mode != SI_MODE_UV || sima->pin) {
@@ -119,14 +140,14 @@ void ED_space_image_auto_set(const bContext *C, SpaceImage *sima)
     return;
   }
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
-  BMFace *efa = BM_mesh_active_face_get(bm, true, false);
-  if (efa == nullptr) {
+  const std::optional<int> mat_nr = mesh_active_face_material_index_get(
+      *id_cast<Mesh *>(ob->data));
+  if (!mat_nr) {
     return;
   }
 
   Image *ima = nullptr;
-  ED_object_get_active_image(ob, efa->mat_nr + 1, &ima, nullptr, nullptr, nullptr);
+  ED_object_get_active_image(ob, *mat_nr + 1, &ima, nullptr, nullptr, nullptr);
 
   if (ima != sima->image) {
     sima->image = ima;

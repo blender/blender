@@ -455,6 +455,15 @@ void mesh_select_face_flush(Mesh &mesh);
  */
 Span<float3> edit_mesh_positions(const Mesh &mesh);
 
+/**
+ * The active face, or none. #Mesh equivalent of #BM_mesh_active_face_get.
+ *
+ * \param is_sloppy: Without a valid #Mesh::act_face, fall back to the most recent visible face in
+ * the selection history, then to any selected face.
+ * \param is_selected: Only return a selected face.
+ */
+std::optional<int> mesh_active_face_get(const Mesh &mesh, bool is_sloppy, bool is_selected);
+
 /** Set the default name when adding a color attribute if there is no default yet. */
 void mesh_ensure_default_color_attribute_on_add(Mesh &mesh,
                                                 StringRef name,
