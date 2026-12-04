@@ -37,8 +37,6 @@ set(SRC_GLSL_VERT
   overlay_fullscreen_vert.glsl
   overlay_grid_vert.glsl
   overlay_image_vert.glsl
-  overlay_motion_path_line_vert.glsl
-  overlay_motion_path_point_vert.glsl
   overlay_paint_face_vert.glsl
   overlay_paint_point_vert.glsl
   overlay_paint_texture_vert.glsl
@@ -53,7 +51,6 @@ set(SRC_GLSL_FRAG
   overlay_edit_uv_image_mask_frag.glsl
   overlay_grid_frag.glsl
   overlay_image_frag.glsl
-  overlay_motion_path_line_frag.glsl
   overlay_outline_detect_frag.glsl
   overlay_paint_texture_frag.glsl
   overlay_point_varying_color_frag.glsl

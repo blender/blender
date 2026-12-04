@@ -581,9 +581,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_image_vert.glsl
   engines/overlay/shaders/overlay_lightprobe_grid.bsl.hh
   engines/overlay/shaders/overlay_line_packing.bsl.hh
-  engines/overlay/shaders/overlay_motion_path_line_frag.glsl
-  engines/overlay/shaders/overlay_motion_path_line_vert.glsl
-  engines/overlay/shaders/overlay_motion_path_point_vert.glsl
+  engines/overlay/shaders/overlay_motion_path.bsl.hh
   engines/overlay/shaders/overlay_outline_detect_frag.glsl
   engines/overlay/shaders/overlay_outline_prepass.bsl.hh
   engines/overlay/shaders/overlay_paint_face_vert.glsl
