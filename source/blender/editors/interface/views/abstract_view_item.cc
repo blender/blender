@@ -87,6 +87,11 @@ void AbstractViewItem::activate(bContext &C)
 void AbstractViewItem::activate_for_context_menu(bContext &C)
 {
   if (activate_for_context_menu_) {
+    AbstractView &view = this->get_view();
+    /* Right click unselected item during multiselect triggers deselection of all items. */
+    if (!this->is_selected() && view.is_multiselect_supported()) {
+      view.foreach_view_item([&](AbstractViewItem &item) { item.set_selected(C, false); });
+    }
     this->activate(C);
   }
   else {
