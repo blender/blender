@@ -467,8 +467,11 @@ static int sort_cmp_by_lambda_cb(const void *index1_v, const void *index2_v, voi
 
 #define INTERSECT_EDGES
 
-bool BM_mesh_intersect_edges(
-    BMesh *bm, const char hflag, const float dist, const bool split_faces, GHash *r_targetmap)
+bool BM_mesh_intersect_edges(BMesh *bm,
+                             const char hflag,
+                             const float dist,
+                             const bool split_faces,
+                             Map<BMVert *, BMVert *> *r_targetmap)
 {
   bool ok = false;
 
@@ -836,7 +839,7 @@ bool BM_mesh_intersect_edges(
         BLI_assert((*pair_iter)[0].elem != (*pair_iter)[1].elem);
         v_key = (*pair_iter)[0].vert;
         v_val = (*pair_iter)[1].vert;
-        BLI_ghash_insert(r_targetmap, v_key, v_val);
+        r_targetmap->add_new(v_key, v_val);
       }
 
       /**
@@ -852,12 +855,13 @@ bool BM_mesh_intersect_edges(
         v_key = (*pair_iter)[0].vert;
         v_val = (*pair_iter)[1].vert;
         BMVert *v_target;
-        while ((v_target = static_cast<BMVert *>(BLI_ghash_lookup(r_targetmap, v_val)))) {
+        while ((v_target = r_targetmap->lookup_default(v_val, nullptr))) {
           v_val = v_target;
         }
         if (v_val != (*pair_iter)[1].vert) {
-          BMVert **v_val_p = reinterpret_cast<BMVert **>(BLI_ghash_lookup_p(r_targetmap, v_key));
-          *v_val_p = (*pair_iter)[1].vert = v_val;
+          BMVert **v_val_p = r_targetmap->lookup_ptr(v_key);
+          *v_val_p = v_val;
+          (*pair_iter)[1].vert = v_val;
         }
         if (split_faces) {
           /* The vertex index indicates its position in the pair_array flat. */

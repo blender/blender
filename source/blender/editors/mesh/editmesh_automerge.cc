@@ -11,6 +11,8 @@
  * - #EDBM_automerge_and_split
  */
 
+#include "BLI_map.hh"
+
 #include "BKE_editmesh.hh"
 
 #include "DNA_mesh_types.h"
@@ -122,21 +124,19 @@ bool EDBM_automerge_and_split(Object *obedit,
   double t2 = BLI_time_now_seconds();
 #endif
 
-  BMOperator weldop;
-  BMOpSlot *slot_targetmap;
-
-  BMO_op_init(bm, &weldop, BMO_FLAG_DEFAULTS, "weld_verts");
-  slot_targetmap = BMO_slot_get(weldop.slots_in, "targetmap");
-
-  GHash *ghash_targetmap = BMO_SLOT_AS_GHASH(slot_targetmap);
-
-  ok = BM_mesh_intersect_edges(bm, hflag, dist, split_faces, ghash_targetmap);
+  Map<BMVert *, BMVert *> targetmap;
+  ok = BM_mesh_intersect_edges(bm, hflag, dist, split_faces, &targetmap);
 
   if (ok) {
+    BMOperator weldop;
+    BMO_op_init(bm, &weldop, BMO_FLAG_DEFAULTS, "weld_verts");
+    BMOpSlot *slot_targetmap = BMO_slot_get(weldop.slots_in, "targetmap");
+    for (const auto &item : targetmap.items()) {
+      BMO_slot_map_elem_insert(&weldop, slot_targetmap, item.key, item.value);
+    }
     BMO_op_exec(bm, &weldop);
+    BMO_op_finish(bm, &weldop);
   }
-
-  BMO_op_finish(bm, &weldop);
 
 #ifdef DEBUG_TIME
   t2 = BLI_time_now_seconds() - t2;
