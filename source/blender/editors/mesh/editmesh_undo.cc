@@ -155,6 +155,7 @@ struct UndoMesh {
 
   Mesh *mesh;
   char selectmode;
+  short mat_nr;
 
   /**
    * The active shape key associated with this mesh.
@@ -985,6 +986,7 @@ static void *undomesh_from_editmesh(UndoMesh *um,
   um->mesh->vertex_group_active_index = vertex_group_active_index;
 
   um->selectmode = em->selectmode;
+  um->mat_nr = em->mat_nr;
   um->shapenr = bm->shapenr;
 
 #ifdef USE_ARRAY_STORE
@@ -1073,6 +1075,7 @@ static void undomesh_to_editmesh(UndoMesh *um,
 
   em->selectmode = um->selectmode;
   bm->selectmode = um->selectmode;
+  em->mat_nr = um->mat_nr;
 
   bm->spacearr_dirty = BM_SPACEARR_DIRTY_ALL;
 
