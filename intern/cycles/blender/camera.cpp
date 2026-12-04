@@ -707,6 +707,8 @@ static void blender_camera_sync(Camera *cam,
   cam->set_matrix(blender_camera_matrix(bcam->matrix, bcam->type, bcam->panorama_type));
 
   array<Transform> motion = cam->get_motion();
+  const bool update_prev = motion.empty() || scene == nullptr ||
+                           scene->need_motion() != Scene::MOTION_PASS_INTERACTIVE;
   motion.resize(bcam->motion_steps, cam->get_matrix());
   if (bcam->motion_steps != 0) {
     motion[bcam->motion_steps / 2] = cam->get_matrix();
@@ -715,7 +717,9 @@ static void blender_camera_sync(Camera *cam,
   cam->set_use_perspective_motion(false);
 
   cam->set_shuttertime(bcam->shuttertime);
-  cam->set_fov_pre(cam->get_fov());
+  if (update_prev) {
+    cam->set_fov_pre(cam->get_fov());
+  }
   cam->set_fov_post(cam->get_fov());
   cam->set_motion_position(bcam->motion_position);
 
