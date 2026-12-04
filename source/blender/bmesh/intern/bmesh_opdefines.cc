@@ -1407,6 +1407,8 @@ static BMOpDefine bmo_extrude_edge_only_def = {
         {"edges", BMO_OP_SLOT_ELEMENT_BUF, {BM_EDGE}},
         /* Create faces with reversed direction. */
         {"use_normal_flip", BMO_OP_SLOT_BOOL},
+        /* Material to use for faces extruded from wire edges. */
+        {"mat_nr", BMO_OP_SLOT_INT},
         /* Preserve the selection history in the extruded geometry. */
         {"use_select_history", BMO_OP_SLOT_BOOL},
         {{'\0'}},
@@ -1577,6 +1579,8 @@ static BMOpDefine bmo_extrude_face_region_def = {
         {"use_normal_flip", BMO_OP_SLOT_BOOL},
         /* Use winding from surrounding faces instead of this region. */
         {"use_normal_from_adjacent", BMO_OP_SLOT_BOOL},
+        /* Material to use for faces extruded from wire edges. */
+        {"mat_nr", BMO_OP_SLOT_INT},
         /* Dissolve edges whose faces form a flat surface. */
         {"use_dissolve_ortho_edges", BMO_OP_SLOT_BOOL},
         /* Preserve the selection history in the extruded geometry. */

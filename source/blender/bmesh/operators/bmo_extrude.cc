@@ -165,6 +165,7 @@ void bmo_extrude_edge_only_exec(BMesh *bm, BMOperator *op)
   BMFace *f;
   BMEdge *e, *e_new;
   const bool use_normal_flip = BMO_slot_bool_get(op->slots_in, "use_normal_flip");
+  const short mat_nr = BMO_slot_int_get(op->slots_in, "mat_nr");
 
   BMO_ITER (e, &siter, op->slots_in, "edges", BM_EDGE) {
     BMO_edge_flag_enable(bm, e, EXT_INPUT);
@@ -210,6 +211,7 @@ void bmo_extrude_edge_only_exec(BMesh *bm, BMOperator *op)
     }
     /* not sure what to do about example face, pass nullptr for now */
     f = BM_face_create_verts(bm, f_verts, 4, nullptr, BM_CREATE_NOP, true);
+    f->mat_nr = mat_nr;
     bm_extrude_copy_face_loop_attributes(bm, f);
 
     if (BMO_edge_flag_test(bm, e, EXT_INPUT)) {
@@ -323,6 +325,7 @@ void bmo_extrude_face_region_exec(BMesh *bm, BMOperator *op)
                                                           "use_normal_from_adjacent");
   const bool use_dissolve_ortho_edges = BMO_slot_bool_get(op->slots_in,
                                                           "use_dissolve_ortho_edges");
+  const short mat_nr = BMO_slot_int_get(op->slots_in, "mat_nr");
 
   /* initialize our sub-operators */
   BMO_op_initf(bm,
@@ -567,6 +570,7 @@ void bmo_extrude_face_region_exec(BMesh *bm, BMOperator *op)
     f = BM_face_create_verts(bm, f_verts, 4, nullptr, BM_CREATE_NOP, true);
 #endif
 
+    f->mat_nr = mat_nr;
     bm_extrude_copy_face_loop_attributes(bm, f);
     if (join_face) {
       BMVert *v1 = e->v1;

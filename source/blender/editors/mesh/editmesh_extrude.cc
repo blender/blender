@@ -135,19 +135,18 @@ static bool edbm_extrude_discrete_faces(BMesh *bm, wmOperator *op, const char hf
   return true;
 }
 
-bool EDBM_extrude_edges_indiv(BMesh *bm,
-                              wmOperator *op,
-                              const char hflag,
-                              const bool use_normal_flip)
+bool EDBM_extrude_edges_indiv(
+    BMesh *bm, wmOperator *op, const char hflag, const bool use_normal_flip, const short mat_nr)
 {
   BMOperator bmop;
 
   EDBM_op_init(bm,
                &bmop,
                op,
-               "extrude_edge_only edges=%he use_normal_flip=%b use_select_history=%b",
+               "extrude_edge_only edges=%he use_normal_flip=%b mat_nr=%i use_select_history=%b",
                hflag,
                use_normal_flip,
+               mat_nr,
                true);
 
   /* deselect original verts */
@@ -219,6 +218,7 @@ static bool edbm_extrude_ex(Object *obedit,
                             const bool use_select_history)
 {
   BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
+  const EditMesh *em = BKE_editmesh_from_object(obedit);
   BMOIter siter;
   BMOperator extop;
   BMElem *ele;
@@ -231,6 +231,7 @@ static bool edbm_extrude_ex(Object *obedit,
   BMO_op_init(bm, &extop, BMO_FLAG_DEFAULTS, "extrude_face_region");
   BMO_slot_bool_set(extop.slots_in, "use_normal_flip", use_normal_flip);
   BMO_slot_bool_set(extop.slots_in, "use_dissolve_ortho_edges", use_dissolve_ortho_edges);
+  BMO_slot_int_set(extop.slots_in, "mat_nr", em->mat_nr);
   BMO_slot_bool_set(extop.slots_in, "use_select_history", use_select_history);
   BMO_slot_buffer_from_enabled_hflag(bm, &extop, extop.slots_in, "geom", htype, hflag);
 
@@ -410,7 +411,7 @@ static bool edbm_extrude_mesh(Object *obedit, EditMesh *em, wmOperator *op)
       changed = edbm_extrude_verts_indiv(bm, op, BM_ELEM_SELECT);
       break;
     case EDGE_ONLY:
-      changed = EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip);
+      changed = EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip, em->mat_nr);
       break;
   }
 
@@ -598,8 +599,9 @@ static wmOperatorStatus edbm_extrude_edges_exec(bContext *C, wmOperator *op)
     if (bm->totedgesel == 0) {
       continue;
     }
+    const EditMesh *em = BKE_editmesh_from_object(obedit);
 
-    EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip);
+    EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip, em->mat_nr);
 
     EDBMUpdate_Params params{};
     params.calc_looptris = true;

@@ -401,7 +401,8 @@ eEditMesh_PreSelPreviewAction EDBM_preselect_action_get(EditMesh_PreSelElem *pse
 /**
  * Extrudes individual edges.
  */
-bool EDBM_extrude_edges_indiv(BMesh *bm, wmOperator *op, char hflag, bool use_normal_flip);
+bool EDBM_extrude_edges_indiv(
+    BMesh *bm, wmOperator *op, char hflag, bool use_normal_flip, short mat_nr);
 bool EDBM_smooth_vert(BMesh *bm, wmOperator *op);
 
 /* `mesh_ops.cc` */
