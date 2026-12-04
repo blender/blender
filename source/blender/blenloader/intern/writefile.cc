@@ -223,11 +223,12 @@ bool RawWriteWrap::write(const void *buf, size_t buf_len)
 
 class ZstdWriteWrap : public WriteWrap {
   struct ZstdFrame {
-    const void *uncompressed_data = nullptr;
+    Array<std::byte, 0> uncompressed_data;
     uint32_t uncompressed_size = 0;
 
+    /** Allocated with the worst-case compressed size, only the first #compressed_size are used. */
+    Array<std::byte, 0> compressed_data;
     uint32_t compressed_size = 0;
-    const void *compressed_data = nullptr;
 
     /**
      * Marker that the related compression task is done.
@@ -309,17 +310,14 @@ void ZstdWriteWrap::compress_task_run(TaskPool *pool, void *taskdata)
   auto *frame = static_cast<ZstdFrame *>(taskdata);
   auto *ww = static_cast<ZstdWriteWrap *>(BLI_task_pool_user_data(pool));
 
-  size_t out_buf_len = ZSTD_compressBound(frame->uncompressed_size);
-  void *out_buf = MEM_new_uninitialized(out_buf_len, "Zstd out buffer");
-  const size_t out_size = ZSTD_compress(out_buf,
-                                        out_buf_len,
-                                        frame->uncompressed_data,
-                                        frame->uncompressed_size,
+  frame->compressed_data.reinitialize(ZSTD_compressBound(frame->uncompressed_data.size()));
+  const size_t out_size = ZSTD_compress(frame->compressed_data.data(),
+                                        frame->compressed_data.size(),
+                                        frame->uncompressed_data.data(),
+                                        frame->uncompressed_data.size(),
                                         ZSTD_COMPRESSION_LEVEL);
-  MEM_delete_void(frame->uncompressed_data);
-  frame->uncompressed_data = nullptr;
+  frame->uncompressed_data = {};
 
-  frame->compressed_data = out_buf;
   /* Do not store 'error code' size, as its value will be out of uint32_t range. The size value
    * is not used in case an error has occurred anyway (compressed frames are not written, and
    * neither is the final seek table). */
@@ -343,14 +341,15 @@ void ZstdWriteWrap::write_compressed_frames()
     }
     if (!write_error) [[likely]] {
       BLI_assert(frame->compressed_size > 0);
-      const bool has_error = !base_wrap.write(frame->compressed_data, frame->compressed_size);
+      const bool has_error = !base_wrap.write(frame->compressed_data.data(),
+                                              frame->compressed_size);
       if (has_error) [[unlikely]] {
         write_error = true;
       }
     }
     next_frame++;
-    BLI_assert(frame->uncompressed_data == nullptr);
-    MEM_SAFE_DELETE_VOID(frame->compressed_data);
+    BLI_assert(frame->uncompressed_data.is_empty());
+    frame->compressed_data = {};
   }
 }
 
@@ -423,11 +422,8 @@ bool ZstdWriteWrap::write(const void *buf, const size_t buf_len)
     return false;
   }
 
-  void *uncompressed_data = MEM_new_uninitialized(buf_len, __func__);
-  memcpy(uncompressed_data, buf, buf_len);
-
   auto task = std::make_unique<ZstdFrame>();
-  task->uncompressed_data = uncompressed_data;
+  task->uncompressed_data = Span(static_cast<const std::byte *>(buf), int64_t(buf_len));
   task->uncompressed_size = uint32_t(buf_len);
   ZstdFrame *frame_p = task.get();
 
