@@ -1,0 +1,6 @@
+{
+  "bake_space_transform": true,
+  "use_manual_orientation": true,
+  "forward_axis": "X",
+  "up_axis": "NEGATIVE_Y"
+}

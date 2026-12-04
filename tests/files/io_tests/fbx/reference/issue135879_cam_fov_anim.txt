@@ -16,11 +16,16 @@
 - Cam 'Camera' PERSP lens:38.0 MILLIMETERS near:0.100 far:40.0 orthosize:1.0
   - fov 0.886 (h 0.886 v 0.521)
   - sensor 36.0x20.3 shift 0.000,0.000
+  - anim act:Take 001 slot:CACamera blend:REPLACE drivers:0
 
 ==== Actions: 1
 - Action 'Take 001' curverange:(1.0 .. 76.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
+ - Keyframe strip channelbags:3
+ - Channelbag slot 'CACamera' curves:1
+  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 34.367) lh:(-24.000, 34.367 AUTO_CLAMPED) rh:(26.000, 34.367 AUTO_CLAMPED)
+    - (76.000, 37.963) lh:(51.000, 37.963 AUTO_CLAMPED) rh:(101.000, 37.963 AUTO_CLAMPED)
  - Channelbag slot 'OBCAM_006' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'CAM_006'
     - (1.000, -10.415) lh:(-24.000, -10.415 AUTO_CLAMPED) rh:(26.000, -10.415 AUTO_CLAMPED)

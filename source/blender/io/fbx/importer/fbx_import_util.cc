@@ -15,6 +15,7 @@
 #include "BKE_object.hh"
 #include "BKE_object_types.hh"
 
+#include "BLI_math_base.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
@@ -50,6 +51,51 @@ void expand_shape_key_range(KeyBlock &block, const float min_weight, const float
 const char *get_fbx_name(const ufbx_string &name, const char *def)
 {
   return name.length > 0 ? name.data : def;
+}
+
+bool bake_axes_rotates_object_data(const Object &obj)
+{
+  return !ELEM(obj.type, OB_CAMERA, OB_LAMP);
+}
+
+bool bake_axes_rotates_parent_space(const Object &obj)
+{
+  return obj.parent != nullptr && obj.partype != PARBONE &&
+         bake_axes_rotates_object_data(*obj.parent);
+}
+
+void adjust_object_transform(const FbxElementMapping &mapping,
+                             const Object &obj,
+                             ufbx_transform &xform)
+{
+  /* Local matrix T*R*S gets a rotation on the left when the space the object is in gets
+   * rotated: D for the whole scene, or the baked rotation C for the parent. When the
+   * data of the object is rotated by C, it gets inv(C) on the right. */
+  if (obj.parent == nullptr) {
+    if (mapping.rotate_scene) {
+      xform.translation = ufbx_quat_rotate_vec3(mapping.scene_rotation, xform.translation);
+      xform.rotation = ufbx_quat_mul(mapping.scene_rotation, xform.rotation);
+    }
+  }
+  else if (mapping.bake_axes && bake_axes_rotates_parent_space(obj)) {
+    xform.translation = ufbx_quat_rotate_vec3(mapping.bake_axes_rotation, xform.translation);
+    xform.rotation = ufbx_quat_mul(mapping.bake_axes_rotation, xform.rotation);
+  }
+  if (mapping.bake_axes && bake_axes_rotates_object_data(obj)) {
+    ufbx_quat rotation_inv = mapping.bake_axes_rotation;
+    rotation_inv.x = -rotation_inv.x;
+    rotation_inv.y = -rotation_inv.y;
+    rotation_inv.z = -rotation_inv.z;
+    xform.rotation = ufbx_quat_mul(xform.rotation, rotation_inv);
+    /* C * S * inv(C): the scale axes get permuted. */
+    const ufbx_matrix &m = mapping.bake_axes_matrix;
+    const ufbx_vec3 scale = xform.scale;
+    for (int row = 0; row < 3; row++) {
+      xform.scale.v[row] = math::abs(m.cols[0].v[row]) * scale.x +
+                           math::abs(m.cols[1].v[row]) * scale.y +
+                           math::abs(m.cols[2].v[row]) * scale.z;
+    }
+  }
 }
 
 void matrix_to_m44(const ufbx_matrix &src, float dst[4][4])
@@ -106,11 +152,6 @@ ufbx_matrix calc_bone_pose_matrix(const ufbx_transform &local_xform,
 
 void ufbx_matrix_to_obj(const ufbx_matrix &mtx, Object *obj)
 {
-#ifdef FBX_DEBUG_PRINT
-  fprintf(g_debug_file, "init NODE %s self.matrix:\n", obj->id.name + 2);
-  print_matrix(mtx);
-#endif
-
   float obmat[4][4];
   matrix_to_m44(mtx, obmat);
   BKE_object_apply_mat4(obj, obmat, true, false);
@@ -175,17 +216,6 @@ void node_matrix_to_obj(const ufbx_node *node, Object *obj, const FbxElementMapp
       obj->parent = arm;
       obj->partype = PARBONE;
       STRNCPY_UTF8(obj->parsubstr, mapping.node_to_name.lookup_default(parbone, "").c_str());
-
-#ifdef FBX_DEBUG_PRINT
-      fprintf(g_debug_file,
-              "parent CHILD %s to ARM %s BONE %s bone_child_mtx:\n",
-              node->name.data,
-              arm->id.name + 2,
-              parbone->name.data);
-      print_matrix(offset_mtx);
-      fprintf(g_debug_file, "- child matrix:\n");
-      print_matrix(mtx);
-#endif
     }
   }
 
@@ -206,6 +236,12 @@ static StringRef custom_property_name(const StringRef name, char (&buffer)[MAX_I
   const unsigned int hash = XXH3_64bits(name.data(), name.size()) & 0x0fffffff;
   BLI_snprintf(buffer + prefix_size, sizeof(buffer) - prefix_size, "_%07x", hash);
   return StringRef(buffer);
+}
+
+std::string get_custom_property_name(StringRef fbx_name)
+{
+  char buffer[MAX_IDPROP_NAME];
+  return custom_property_name(fbx_name, buffer);
 }
 
 static void add_custom_property(IDProperty *group, IDProperty *property)
@@ -332,7 +368,7 @@ static void read_ufbx_property(const ufbx_prop &prop, IDProperty *idgroup, bool 
         dst[0] = prop.value_vec4.x;
         dst[1] = prop.value_vec4.y;
         dst[2] = prop.value_vec4.z;
-        dst[3] = prop.value_vec4.z;
+        dst[3] = prop.value_vec4.w;
       }
       break;
     default:
@@ -371,30 +407,5 @@ void read_custom_properties(const ufbx_props &props, bPoseChannel &pchan, bool e
     read_ufbx_property(prop, idgroup, enums_as_strings);
   }
 }
-
-#ifdef FBX_DEBUG_PRINT
-FILE *g_debug_file;
-void print_matrix(const ufbx_matrix &m)
-{
-  fprintf(g_debug_file,
-          "    (%.3f %.3f %.3f %.3f)\n",
-          adjf(m.cols[0].x),
-          adjf(m.cols[1].x),
-          adjf(m.cols[2].x),
-          adjf(m.cols[3].x));
-  fprintf(g_debug_file,
-          "    (%.3f %.3f %.3f %.3f)\n",
-          adjf(m.cols[0].y),
-          adjf(m.cols[1].y),
-          adjf(m.cols[2].y),
-          adjf(m.cols[3].y));
-  fprintf(g_debug_file,
-          "    (%.3f %.3f %.3f %.3f)\n",
-          adjf(m.cols[0].z),
-          adjf(m.cols[1].z),
-          adjf(m.cols[2].z),
-          adjf(m.cols[3].z));
-}
-#endif
 
 }  // namespace blender::io::fbx

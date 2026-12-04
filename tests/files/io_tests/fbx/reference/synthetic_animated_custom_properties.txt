@@ -1,0 +1,54 @@
+==== Objects: 2
+- Obj 'Control' EMPTY
+  - pos 0.000, 0.000, 0.000
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+  - anim act:Properties slot:OBControl blend:REPLACE drivers:0
+  - props: int:enabled=True fl:long_animated_property_name_with_more_than_63_character_d326f8e=0.000 int:mode=0 f3:offset=(0.000, 0.000, 0.000) fl:roll=0.000 fl:steady=5.000
+- Obj 'Rig' ARMATURE data:'Rig'
+  - pos 0.000, 0.000, 0.000
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
+  - posed bone 'Bone'
+    - props: fl:twist=0.000
+  - anim act:Properties slot:OBRig blend:REPLACE drivers:0
+
+==== Actions: 1
+- Action 'Properties' curverange:(1.0 .. 25.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:2
+ - Channelbag slot 'OBControl' curves:7
+  - fcu '["enabled"][0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 1.000) lh:(-7.000, 1.000 AUTO_CLAMPED) rh:(9.000, 1.000 AUTO_CLAMPED) int:CONSTANT
+    - (25.000, 0.000) lh:(17.000, 0.000 AUTO_CLAMPED) rh:(33.000, 0.000 AUTO_CLAMPED) int:CONSTANT
+  - fcu '["long_animated_property_name_with_more_than_63_character_d326f8e"][0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 4.000) lh:(17.000, 4.000 AUTO_CLAMPED) rh:(33.000, 4.000 AUTO_CLAMPED)
+  - fcu '["mode"][0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3
+    - (1.000, 0.000) lh:(-3.000, 0.000 AUTO_CLAMPED) rh:(5.000, 0.000 AUTO_CLAMPED) int:CONSTANT
+    - (13.000, 2.000) lh:(9.000, 2.000 AUTO_CLAMPED) rh:(17.000, 2.000 AUTO_CLAMPED) int:CONSTANT
+    - (25.000, 1.000) lh:(21.000, 1.000 AUTO_CLAMPED) rh:(29.000, 1.000 AUTO_CLAMPED) int:CONSTANT
+  - fcu '["offset"][0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 1.000) lh:(17.000, 1.000 AUTO_CLAMPED) rh:(33.000, 1.000 AUTO_CLAMPED)
+  - fcu '["offset"][1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 2.000) lh:(17.000, 2.000 AUTO_CLAMPED) rh:(33.000, 2.000 AUTO_CLAMPED)
+  - fcu '["offset"][2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 3.000) lh:(17.000, 3.000 AUTO_CLAMPED) rh:(33.000, 3.000 AUTO_CLAMPED)
+  - fcu '["roll"][0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 1.000) lh:(17.000, 1.000 AUTO_CLAMPED) rh:(33.000, 1.000 AUTO_CLAMPED)
+ - Channelbag slot 'OBRig' curves:1
+  - fcu 'pose.bones["Bone"]["twist"][0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
+    - (25.000, 0.500) lh:(17.000, 0.500 AUTO_CLAMPED) rh:(33.000, 0.500 AUTO_CLAMPED)
+
+==== Armatures: 1
+- Armature 'Rig' 1 bones
+  - bone 'Bone' h:(0.000, 0.000, 0.000) t:(0.000, 1.000, 0.000) radius h:0.100 t:0.050
+      1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 0.000
+      0.000 0.000 1.000 0.000
+

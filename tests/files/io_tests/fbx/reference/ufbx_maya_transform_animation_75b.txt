@@ -21,13 +21,13 @@
   - attr 'material_index' INT FACE
     - 0 0 0 0 0 0 
   - attr 'position' FLOAT_VECTOR POINT
-    - (-0.500, -0.500, 0.500)
-    - (0.500, -0.500, 0.500)
-    - (-0.500, 0.500, 0.500)
+    - (-0.005, -0.005, -0.005)
+    - (0.005, -0.005, -0.005)
+    - (-0.005, -0.005, 0.005)
       ...
-    - (0.500, 0.500, -0.500)
-    - (-0.500, -0.500, -0.500)
-    - (0.500, -0.500, -0.500)
+    - (0.005, 0.005, 0.005)
+    - (-0.005, 0.005, -0.005)
+    - (0.005, 0.005, -0.005)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 1 1 1 1 1 ... 1 1 1 1 1 
   - 1 materials
@@ -36,8 +36,8 @@
 ==== Objects: 1
 - Obj 'pCube1' MESH data:'Mesh'
   - pos 0.000, 0.000, 0.000
-  - rot 1.571, 0.000, 0.000 (XYZ)
-  - scl 0.010, 0.010, 0.010
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
   - anim act:Take 001 slot:OBpCube1 blend:REPLACE drivers:0
   - props: str:currentUVSet='map1'
 
@@ -72,9 +72,9 @@
     - (15.000, 0.020) lh:(10.667, 0.020 AUTO_CLAMPED) rh:(18.333, 0.020 AUTO_CLAMPED)
     - (25.000, -0.020) lh:(21.667, -0.020 AUTO_CLAMPED) rh:(28.333, -0.020 AUTO_CLAMPED)
   - fcu 'rotation_euler[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'pCube1'
-    - (2.000, 1.571) lh:(-2.333, 1.571 AUTO_CLAMPED) rh:(6.333, 1.571 AUTO_CLAMPED)
-    - (15.000, 1.550) lh:(10.667, 1.571 AUTO_CLAMPED) rh:(18.333, 1.535 AUTO_CLAMPED)
-    - (25.000, 1.201) lh:(21.667, 1.201 AUTO_CLAMPED) rh:(28.333, 1.201 AUTO_CLAMPED)
+    - (2.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(6.333, 0.000 AUTO_CLAMPED)
+    - (15.000, -0.020) lh:(10.667, 0.000 AUTO_CLAMPED) rh:(18.333, -0.036 AUTO_CLAMPED)
+    - (25.000, -0.369) lh:(21.667, -0.369 AUTO_CLAMPED) rh:(28.333, -0.369 AUTO_CLAMPED)
   - fcu 'rotation_euler[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'pCube1'
     - (2.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(6.333, 0.000 AUTO_CLAMPED)
     - (15.000, -0.489) lh:(10.667, -0.489 AUTO_CLAMPED) rh:(18.333, -0.489 AUTO_CLAMPED)
@@ -84,15 +84,15 @@
     - (15.000, 0.398) lh:(10.667, 0.398 AUTO_CLAMPED) rh:(18.333, 0.398 AUTO_CLAMPED)
     - (25.000, -0.398) lh:(21.667, -0.398 AUTO_CLAMPED) rh:(28.333, -0.398 AUTO_CLAMPED)
   - fcu 'scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'pCube1'
-    - (2.000, 0.010) lh:(-2.333, 0.010 AUTO_CLAMPED) rh:(6.333, 0.010 AUTO_CLAMPED)
-    - (15.000, 0.011) lh:(10.667, 0.011 AUTO_CLAMPED) rh:(18.333, 0.011 AUTO_CLAMPED)
-    - (25.000, 0.009) lh:(21.667, 0.009 AUTO_CLAMPED) rh:(28.333, 0.009 AUTO_CLAMPED)
+    - (2.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(6.333, 1.000 AUTO_CLAMPED)
+    - (15.000, 1.100) lh:(10.667, 1.100 AUTO_CLAMPED) rh:(18.333, 1.100 AUTO_CLAMPED)
+    - (25.000, 0.900) lh:(21.667, 0.900 AUTO_CLAMPED) rh:(28.333, 0.900 AUTO_CLAMPED)
   - fcu 'scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'pCube1'
-    - (2.000, 0.010) lh:(-2.333, 0.010 AUTO_CLAMPED) rh:(6.333, 0.010 AUTO_CLAMPED)
-    - (15.000, 0.012) lh:(10.667, 0.012 AUTO_CLAMPED) rh:(18.333, 0.012 AUTO_CLAMPED)
-    - (25.000, 0.008) lh:(21.667, 0.008 AUTO_CLAMPED) rh:(28.333, 0.008 AUTO_CLAMPED)
+    - (2.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(6.333, 1.000 AUTO_CLAMPED)
+    - (15.000, 1.300) lh:(10.667, 1.300 AUTO_CLAMPED) rh:(18.333, 1.300 AUTO_CLAMPED)
+    - (25.000, 0.700) lh:(21.667, 0.700 AUTO_CLAMPED) rh:(28.333, 0.700 AUTO_CLAMPED)
   - fcu 'scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'pCube1'
-    - (2.000, 0.010) lh:(-2.333, 0.010 AUTO_CLAMPED) rh:(6.333, 0.010 AUTO_CLAMPED)
-    - (15.000, 0.013) lh:(10.667, 0.013 AUTO_CLAMPED) rh:(18.333, 0.013 AUTO_CLAMPED)
-    - (25.000, 0.007) lh:(21.667, 0.007 AUTO_CLAMPED) rh:(28.333, 0.007 AUTO_CLAMPED)
+    - (2.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(6.333, 1.000 AUTO_CLAMPED)
+    - (15.000, 1.200) lh:(10.667, 1.200 AUTO_CLAMPED) rh:(18.333, 1.200 AUTO_CLAMPED)
+    - (25.000, 0.800) lh:(21.667, 0.800 AUTO_CLAMPED) rh:(28.333, 0.800 AUTO_CLAMPED)
 

@@ -21,13 +21,13 @@
   - attr 'material_index' INT FACE
     - 0 0 0 0 0 ... 0 0 0 0 0 
   - attr 'position' FLOAT_VECTOR POINT
-    - (195.000, -50.000, 50.000)
-    - (205.000, -50.000, 50.000)
-    - (195.000, 50.000, 50.000)
+    - (1.950, -0.500, -0.500)
+    - (2.050, -0.500, -0.500)
+    - (1.950, -0.500, 0.500)
       ...
-    - (-195.000, 50.000, -50.000)
-    - (-205.000, -50.000, -50.000)
-    - (-195.000, -50.000, -50.000)
+    - (-1.950, 0.500, 0.500)
+    - (-2.050, 0.500, -0.500)
+    - (-1.950, 0.500, -0.500)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 1 1 1 1 1 ... 1 1 1 1 1 
   - vertex groups:
@@ -42,8 +42,8 @@
 ==== Objects: 3
 - Obj 'Armature' ARMATURE data:'Armature'
   - pos 0.000, 0.000, 0.000
-  - rot 1.571, 0.000, 0.000 (XYZ)
-  - scl 0.010, 0.010, 0.010
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
   - posed bone 'left_arm_1'
     - props: int:lockInfluenceWeights=False
   - posed bone 'left_arm_2'
@@ -86,8 +86,8 @@
   - props: str:currentUVSet='map1'
 - Obj 'models' EMPTY
   - pos 0.000, 0.000, 0.000
-  - rot 1.571, 0.000, 0.000 (XYZ)
-  - scl 0.010, 0.010, 0.010
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
 
 ==== Materials: 1
 - Mat 'lambert1'
@@ -230,64 +230,64 @@
 
 ==== Armatures: 1
 - Armature 'Armature' 15 bones
-  - bone 'left_arm_1' parent:'root_bone' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 50.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'left_arm_2' parent:'left_arm_1' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 80.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'left_arm_3' parent:'left_arm_2' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 110.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'left_arm_4' parent:'left_arm_3' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 140.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'left_arm_5' parent:'left_arm_4' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 170.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'left_arm_end' parent:'left_arm_5' h:(0.000, 0.000, 0.000) t:(0.000, 5.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 200.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'left_arm_end_detail' parent:'left_arm_end' h:(0.000, 0.000, 0.000) t:(0.000, 5.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 1.000 0.000 205.000
-      -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
-  - bone 'right_arm_1' parent:'root_bone' h:(0.000, -100.000, 0.000) t:(0.000, -130.000, 0.000) inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -50.000
-      -1.000 0.000 0.000 0.000
+  - bone 'left_arm_1' parent:'root_bone' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 0.500
       0.000 0.000 -1.000 0.000
-  - bone 'right_arm_2' parent:'right_arm_1' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -80.000
       -1.000 0.000 0.000 0.000
+  - bone 'left_arm_2' parent:'left_arm_1' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 0.800
       0.000 0.000 -1.000 0.000
-  - bone 'right_arm_3' parent:'right_arm_2' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -110.000
       -1.000 0.000 0.000 0.000
+  - bone 'left_arm_3' parent:'left_arm_2' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 1.100
       0.000 0.000 -1.000 0.000
-  - bone 'right_arm_4' parent:'right_arm_3' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -140.000
       -1.000 0.000 0.000 0.000
+  - bone 'left_arm_4' parent:'left_arm_3' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 1.400
       0.000 0.000 -1.000 0.000
-  - bone 'right_arm_5' parent:'right_arm_4' h:(0.000, 0.000, 0.000) t:(0.000, 30.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -170.000
       -1.000 0.000 0.000 0.000
+  - bone 'left_arm_5' parent:'left_arm_4' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 1.700
       0.000 0.000 -1.000 0.000
-  - bone 'right_arm_end' parent:'right_arm_5' h:(0.000, 0.000, 0.000) t:(0.000, 5.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -200.000
       -1.000 0.000 0.000 0.000
+  - bone 'left_arm_end' parent:'left_arm_5' h:(0.000, 0.000, 0.000) t:(0.000, 0.050, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 2.000
       0.000 0.000 -1.000 0.000
-  - bone 'right_arm_end_detail' parent:'right_arm_end' h:(0.000, 0.000, 0.000) t:(0.000, 5.000, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
-      0.000 -1.000 0.000 -205.000
       -1.000 0.000 0.000 0.000
+  - bone 'left_arm_end_detail' parent:'left_arm_end' h:(0.000, 0.000, 0.000) t:(0.000, 0.050, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 1.000 0.000 2.050
       0.000 0.000 -1.000 0.000
-  - bone 'root_bone' h:(0.000, 0.000, 0.000) t:(50.000, 0.000, 0.000) radius h:0.100 t:0.050
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_1' parent:'root_bone' h:(0.000, -1.000, 0.000) t:(0.000, -1.300, 0.000) inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -0.500
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_2' parent:'right_arm_1' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -0.800
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_3' parent:'right_arm_2' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -1.100
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_4' parent:'right_arm_3' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -1.400
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_5' parent:'right_arm_4' h:(0.000, 0.000, 0.000) t:(0.000, 0.300, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -1.700
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_end' parent:'right_arm_5' h:(0.000, 0.000, 0.000) t:(0.000, 0.050, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -2.000
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'right_arm_end_detail' parent:'right_arm_end' h:(0.000, 0.000, 0.000) t:(0.000, 0.050, 0.000) connect inh_scale:NONE radius h:0.100 t:0.050
+      0.000 -1.000 0.000 -2.050
+      0.000 0.000 1.000 0.000
+      -1.000 0.000 0.000 0.000
+  - bone 'root_bone' h:(0.000, 0.000, 0.000) t:(0.500, 0.000, 0.000) radius h:0.100 t:0.050
       0.000 1.000 0.000 0.000
+      0.000 0.000 -1.000 0.000
       -1.000 0.000 0.000 0.000
-      0.000 0.000 1.000 0.000
 

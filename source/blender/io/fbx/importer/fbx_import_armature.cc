@@ -59,6 +59,11 @@ struct ArmatureImportContext {
   {
   }
 
+  float file_length(const float length) const
+  {
+    return length * float(this->fbx.metadata.geometry_scale);
+  }
+
   float3 calc_child_bone_local_pos(const ufbx_node *child, const ufbx_matrix &world_to_arm) const;
   float3 calc_bone_incoming_dir(const ufbx_node *node, const ufbx_matrix &world_to_arm) const;
   void calc_bone_orientations(const ufbx_node *arm_node,
@@ -104,7 +109,7 @@ float3 ArmatureImportContext::calc_bone_incoming_dir(const ufbx_node *node,
     local_mtx = ufbx_transform_to_matrix(&node->local_transform);
   }
   const ufbx_vec3 &pos = local_mtx.cols[3];
-  if (math::length(float3(pos.x, pos.y, pos.z)) < auto_orient_min_length) {
+  if (math::length(float3(pos.x, pos.y, pos.z)) < this->file_length(auto_orient_min_length)) {
     /* Coincident joints have no sensible incoming direction. */
     return float3(0.0f);
   }
@@ -118,8 +123,11 @@ float3 ArmatureImportContext::calc_bone_incoming_dir(const ufbx_node *node,
  * by multiples of 90 degrees. */
 static ufbx_matrix make_bone_correction_matrix(int axis, float sign)
 {
-  float3 new_x, new_y(0.0f), new_z;
-  new_y[axis] = sign;
+  BLI_assert(axis >= 0 && axis <= 2);
+  const float3 new_y = axis == 0 ? float3(sign, 0.0f, 0.0f) :
+                       axis == 1 ? float3(0.0f, sign, 0.0f) :
+                                   float3(0.0f, 0.0f, sign);
+  float3 new_x, new_z;
   if (axis != 2) {
     new_z = float3(0.0f, 0.0f, 1.0f);
     new_x = math::cross(new_y, new_z);
@@ -219,7 +227,7 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
     const float ref_len = this->typical_bone_length > 0.0f ?
                               math::min(max_child_len, this->typical_bone_length) :
                               max_child_len;
-    const float coincident_len = math::max(auto_orient_min_length,
+    const float coincident_len = math::max(this->file_length(auto_orient_min_length),
                                            ref_len * coincident_rel_length);
     const bool has_coincident_children = candidates.remove_if([&](const ChildCandidate &cand) {
       return cand.len < coincident_len;
@@ -291,7 +299,7 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
         const ufbx_vec3 c = ufbx_transform_position(&arm_to_local,
                                                     {.x = center.x, .y = center.y, .z = center.z});
         const float3 away = -float3(c.x, c.y, c.z);
-        if (math::length(away) > auto_orient_min_length) {
+        if (math::length(away) > this->file_length(auto_orient_min_length)) {
           info.dir = math::normalize(away);
         }
       }
@@ -325,16 +333,6 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
       axis = candidate;
     }
   }
-
-#ifdef FBX_DEBUG_PRINT
-  fprintf(g_debug_file,
-          "auto bone orientation for %s: votes X %i Y %i Z %i, axis %i\n",
-          arm_node->name.data,
-          votes[0],
-          votes[1],
-          votes[2],
-          axis);
-#endif
 
   /* Pick sign for each bone, going down the hierarchy from the root bones. */
   Stack<std::pair<const ufbx_node *, float>> stack;
@@ -476,7 +474,8 @@ bool ArmatureImportContext::is_translation_animated(const ufbx_node *node) const
     for (const double time : key_times) {
       const ufbx_transform xform = ufbx_evaluate_transform(layer->anim, node, time);
       for (int axis = 0; axis < 3; axis++) {
-        const ufbx_real eps = 1.0e-4 * math::max(ufbx_real(1.0), math::abs(cur_pos.v[axis]));
+        const ufbx_real eps = 1.0e-4 * math::max(ufbx_real(this->file_length(1.0f)),
+                                                 math::abs(cur_pos.v[axis]));
         if (math::abs(xform.translation.v[axis] - cur_pos.v[axis]) > eps) {
           return true;
         }
@@ -541,9 +540,6 @@ Object *ArmatureImportContext::create_armature_for_node(const ufbx_node *node)
 
   const char *arm_name = get_fbx_name(node->name, "Armature");
   const char *obj_name = get_fbx_name(node->name, "Armature");
-#ifdef FBX_DEBUG_PRINT
-  fprintf(g_debug_file, "create ARMATURE %s\n", arm_name);
-#endif
 
   bArmature *arm = BKE_armature_add(&this->bmain, arm_name);
   Object *obj = BKE_object_add_only_object(&this->bmain, OB_ARMATURE, obj_name);
@@ -612,24 +608,12 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
   if (node->inherit_mode == UFBX_INHERIT_MODE_IGNORE_PARENT_SCALE) {
     bone->inherit_scale_mode = BONE_INHERIT_SCALE_NONE;
   }
-#ifdef FBX_DEBUG_PRINT
-  fprintf(g_debug_file,
-          "create BONE %s (parent %s) parent_mtx:\n",
-          node->name.data,
-          parent_bone ? parent_bone->name : "");
-  print_matrix(parent_mtx);
-#endif
 
   ufbx_matrix bone_mtx = this->mapping.get_node_bind_matrix(node);
   bone_mtx = ufbx_matrix_mul(&world_to_arm, &bone_mtx);
   bone_mtx.cols[0] = ufbx_vec3_normalize(bone_mtx.cols[0]);
   bone_mtx.cols[1] = ufbx_vec3_normalize(bone_mtx.cols[1]);
   bone_mtx.cols[2] = ufbx_vec3_normalize(bone_mtx.cols[2]);
-
-#ifdef FBX_DEBUG_PRINT
-  fprintf(g_debug_file, "  bone_mtx:\n");
-  print_matrix(bone_mtx);
-#endif
 
   /* Calculate bone tail position. */
   float bone_size = 0.0f;
@@ -661,15 +645,11 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
       bone_mtx.cols[0] = ufbx_vec3_normalize(bone_mtx.cols[0]);
       bone_mtx.cols[1] = ufbx_vec3_normalize(bone_mtx.cols[1]);
       bone_mtx.cols[2] = ufbx_vec3_normalize(bone_mtx.cols[2]);
-#ifdef FBX_DEBUG_PRINT
-      fprintf(g_debug_file, "  bone_mtx adj for non-posed bones:\n");
-      print_matrix(bone_mtx);
-#endif
     }
   }
   /* Zero length bones are automatically collapsed into their parent when you leave edit mode,
    * so enforce a minimum length. */
-  bone_size = math::max(bone_size, 0.01f);
+  bone_size = math::max(bone_size, this->file_length(0.01f));
   this->mapping.bone_to_length.add(node, bone_size);
 
   bone->tail[0] = 0.0f;
@@ -687,18 +667,6 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
   }
   ED_armature_ebone_from_mat4(bone, bone_matrix);
 
-#ifdef FBX_DEBUG_PRINT
-  fprintf(g_debug_file,
-          "  length %.3f head (%.3f %.3f %.3f) tail (%.3f %.3f %.3f)\n",
-          adjf(bone_size),
-          adjf(bone->head[0]),
-          adjf(bone->head[1]),
-          adjf(bone->head[2]),
-          adjf(bone->tail[0]),
-          adjf(bone->tail[1]),
-          adjf(bone->tail[2]));
-#endif
-
   /* Mark bone as connected to parent if head approximately in the same place as parent tail, in
    * both rest pose and current pose.
    * Connected bones ignore their pose translation, so do not connect bones that have
@@ -706,7 +674,7 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
   if (parent_bone != nullptr) {
     float3 self_head_rest(bone->head);
     float3 par_tail_rest(parent_bone->tail);
-    const float connect_dist = 1.0e-4f;
+    const float connect_dist = this->file_length(1.0e-4f);
     const float connect_dist_sq = connect_dist * connect_dist;
     float dist_sq_rest = math::distance_squared(self_head_rest, par_tail_rest);
     if (dist_sq_rest < connect_dist_sq) {
@@ -827,7 +795,8 @@ static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node,
 static float estimate_typical_bone_length(const ufbx_node *armature_node,
                                           const Set<const ufbx_node *> &bone_nodes,
                                           const FbxElementMapping &mapping,
-                                          const ufbx_matrix &world_to_arm)
+                                          const ufbx_matrix &world_to_arm,
+                                          const float min_length)
 {
   /* Use one value per parent, so that several helper bones placed at or very near
    * a joint (e.g. twist, sockets) do not  outvote the main joint chain. */
@@ -848,7 +817,7 @@ static float estimate_typical_bone_length(const ufbx_node *armature_node,
           .x = head.x - parent_head.x, .y = head.y - parent_head.y, .z = head.z - parent_head.z};
       const ufbx_vec3 offset = ufbx_transform_direction(&world_to_arm, dir);
       const float distance = math::length(float3(offset.x, offset.y, offset.z));
-      if (distance > auto_orient_min_length && std::isfinite(distance)) {
+      if (distance > min_length && std::isfinite(distance)) {
         max_distance = math::max(max_distance, distance);
       }
     }
@@ -874,10 +843,10 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
 
     Set<const ufbx_node *> bone_nodes = find_all_bones(node, this->mapping.bone_is_skinned);
     this->typical_bone_length = estimate_typical_bone_length(
-        node, bone_nodes, this->mapping, world_to_arm);
+        node, bone_nodes, this->mapping, world_to_arm, this->file_length(auto_orient_min_length));
     const float standalone_bone_length = this->typical_bone_length > 0.0f ?
                                              this->typical_bone_length :
-                                             1.0f;
+                                             this->file_length(1.0f);
 
     if (this->params.auto_bone_orientation) {
       this->calc_bone_orientations(node, bone_nodes, world_to_arm);
@@ -899,6 +868,14 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
       }
     }
 
+    if (this->mapping.bake_axes) {
+      /* Bake axis conversion into the bones. Armature gets the inverse rotation later, so the
+       * bones stay where they are in world space. */
+      float rotation[4][4];
+      matrix_to_m44(this->mapping.bake_axes_matrix, rotation);
+      ED_armature_edit_transform(arm, rotation, false);
+    }
+
     ED_armature_from_edit(&this->bmain, arm);
     ED_armature_edit_free(arm);
 
@@ -912,7 +889,9 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
       if (pchan == nullptr) {
         continue;
       }
-      read_custom_properties(fbone->props, *pchan, this->params.props_enum_as_string);
+      if (this->params.use_custom_props) {
+        read_custom_properties(fbone->props, *pchan, this->params.props_enum_as_string);
+      }
 
       /* For bones that have rest/bind information, put their current transform into
        * the current pose. */
@@ -930,11 +909,6 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
         float pchan_matrix[4][4];
         matrix_to_m44(pose_mtx, pchan_matrix);
         BKE_pchan_apply_mat4(pchan, pchan_matrix, false);
-
-#ifdef FBX_DEBUG_PRINT
-        fprintf(g_debug_file, "set POSE matrix of %s matrix_basis:\n", fbone->name.data);
-        print_matrix(pose_mtx);
-#endif
       }
     }
   }
@@ -961,10 +935,6 @@ void ArmatureImportContext::calc_bone_bind_matrices()
     for (const ufbx_bone_pose &bone_pose : fpose->bone_poses) {
       const ufbx_matrix &bind_matrix = bone_pose.bone_to_world;
       this->mapping.bone_to_bind_matrix.add_overwrite(bone_pose.bone_node, bind_matrix);
-#ifdef FBX_DEBUG_PRINT
-      fprintf(g_debug_file, "bone POSE matrix %s\n", bone_pose.bone_node->name.data);
-      print_matrix(bind_matrix);
-#endif
     }
   }
 
@@ -973,10 +943,6 @@ void ArmatureImportContext::calc_bone_bind_matrices()
       const ufbx_matrix &bind_matrix = fbone->bind_to_world;
       this->mapping.bone_to_bind_matrix.add_overwrite(fbone->bone_node, bind_matrix);
       this->mapping.bone_is_skinned.add(fbone->bone_node);
-#ifdef FBX_DEBUG_PRINT
-      fprintf(g_debug_file, "bone SKIN matrix %s\n", fbone->bone_node->name.data);
-      print_matrix(bind_matrix);
-#endif
     }
   }
 }

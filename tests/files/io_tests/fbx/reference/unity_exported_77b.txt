@@ -186,6 +186,7 @@
 - Cam 'Main Camera' PERSP lens:13.5 MILLIMETERS near:3.000 far:20.0 orthosize:1.0
   - fov 1.431 (h 1.431 v 1.047)
   - sensor 23.4x15.5 shift 0.000,0.000
+  - anim act:CamAnim slot:CAMain Camera blend:REPLACE drivers:0
 
 ==== Lights: 7
 - Light 'Point Light Blue' POINT col:(0.545, 0.664, 1.000) energy:1.500
@@ -193,10 +194,13 @@
 - Light 'Point Light Red' POINT col:(1.000, 0.544, 0.544) energy:1.000
 - Light 'Spot Light Anim Angle' SPOT col:(0.991, 1.000, 0.406) energy:7.000
   - spot 0.524 blend 0.000
+  - anim act:SpotLightAnimAngle slot:LASpot Light Anim Angle blend:REPLACE drivers:0
 - Light 'Spot Light Anim Color' SPOT col:(0.991, 1.000, 0.406) energy:7.000
   - spot 0.524 blend 0.000
+  - anim act:SpotLightAnim slot:LASpot Light Anim Color blend:REPLACE drivers:0
 - Light 'Spot Light Anim Intensity' SPOT col:(0.991, 1.000, 0.406) energy:7.000
   - spot 0.524 blend 0.000
+  - anim act:SpotLightAnimIntens slot:LASpot Light Anim Intensity blend:REPLACE drivers:0
 - Light 'Spot Light Anim Xform' SPOT col:(0.991, 1.000, 0.406) energy:7.000
   - spot 0.524 blend 0.000
 
@@ -238,7 +242,17 @@
   - viewport metallic 0.000, roughness 0.553
   - backface False probe True shadow False
 
-==== Actions: 3
+==== Actions: 7
+- Action 'CamAnim' curverange:(1.0 .. 322.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:1
+ - Channelbag slot 'CAMain Camera' curves:1
+  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:4
+    - (1.000, 13.462) lh:(-20.333, 13.462 AUTO_CLAMPED) rh:(22.333, 13.462 AUTO_CLAMPED)
+    - (65.000, 9.379) lh:(43.667, 9.379 AUTO_CLAMPED) rh:(108.667, 9.379 AUTO_CLAMPED)
+    - (196.000, 21.888) lh:(152.333, 21.888 AUTO_CLAMPED) rh:(238.000, 21.888 AUTO_CLAMPED)
+    - (322.000, 13.462) lh:(280.000, 13.462 AUTO_CLAMPED) rh:(364.000, 13.462 AUTO_CLAMPED)
+
 - Action 'CapsuleAnim' curverange:(1.0 .. 91.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:1
@@ -392,6 +406,49 @@
     - (181.000, 0.010) lh:(161.000, 0.010 AUTO_CLAMPED) rh:(191.000, 0.010 AUTO_CLAMPED)
     - (211.000, 0.010) lh:(201.000, 0.010 AUTO_CLAMPED) rh:(221.000, 0.010 AUTO_CLAMPED)
     - (241.000, 0.010) lh:(231.000, 0.010 AUTO_CLAMPED) rh:(251.000, 0.010 AUTO_CLAMPED)
+
+- Action 'SpotLightAnim' curverange:(1.0 .. 181.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:1
+ - Channelbag slot 'LASpot Light Anim Color' curves:3
+  - fcu 'color[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:5
+    - (1.000, 0.993) lh:(-18.667, 0.993 AUTO_CLAMPED) rh:(20.667, 0.993 AUTO_CLAMPED)
+    - (60.000, 1.000) lh:(40.333, 1.000 AUTO_CLAMPED) rh:(74.000, 1.000 AUTO_CLAMPED)
+    - (102.000, 0.996) lh:(88.000, 1.000 AUTO_CLAMPED) rh:(114.000, 0.993 AUTO_CLAMPED)
+    - (138.000, 0.916) lh:(126.000, 0.916 AUTO_CLAMPED) rh:(152.333, 0.916 AUTO_CLAMPED)
+    - (181.000, 0.992) lh:(166.667, 0.992 AUTO_CLAMPED) rh:(195.333, 0.992 AUTO_CLAMPED)
+  - fcu 'color[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:5
+    - (1.000, 1.000) lh:(-18.667, 1.000 AUTO_CLAMPED) rh:(20.667, 1.000 AUTO_CLAMPED)
+    - (60.000, 0.745) lh:(40.333, 0.921 AUTO_CLAMPED) rh:(74.000, 0.619 AUTO_CLAMPED)
+    - (102.000, 0.443) lh:(88.000, 0.443 AUTO_CLAMPED) rh:(114.000, 0.443 AUTO_CLAMPED)
+    - (138.000, 0.604) lh:(126.000, 0.485 AUTO_CLAMPED) rh:(152.333, 0.746 AUTO_CLAMPED)
+    - (181.000, 1.000) lh:(166.667, 1.000 AUTO_CLAMPED) rh:(195.333, 1.000 AUTO_CLAMPED)
+  - fcu 'color[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:5
+    - (1.000, 0.437) lh:(-18.667, 0.437 AUTO_CLAMPED) rh:(20.667, 0.437 AUTO_CLAMPED)
+    - (60.000, 0.439) lh:(40.333, 0.437 AUTO_CLAMPED) rh:(74.000, 0.441 AUTO_CLAMPED)
+    - (102.000, 0.721) lh:(88.000, 0.571 AUTO_CLAMPED) rh:(114.000, 0.849 AUTO_CLAMPED)
+    - (138.000, 0.992) lh:(126.000, 0.992 AUTO_CLAMPED) rh:(152.333, 0.992 AUTO_CLAMPED)
+    - (181.000, 0.450) lh:(166.667, 0.450 AUTO_CLAMPED) rh:(195.333, 0.450 AUTO_CLAMPED)
+
+- Action 'SpotLightAnimAngle' curverange:(1.0 .. 121.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:1
+ - Channelbag slot 'LASpot Light Anim Angle' curves:1
+  - fcu 'spot_size[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:4
+    - (1.000, 0.524) lh:(-10.000, 0.524 AUTO_CLAMPED) rh:(12.000, 0.524 AUTO_CLAMPED)
+    - (34.000, 0.785) lh:(23.000, 0.785 AUTO_CLAMPED) rh:(48.667, 0.785 AUTO_CLAMPED)
+    - (78.000, 0.436) lh:(63.333, 0.436 AUTO_CLAMPED) rh:(92.333, 0.436 AUTO_CLAMPED)
+    - (121.000, 0.526) lh:(106.667, 0.526 AUTO_CLAMPED) rh:(135.333, 0.526 AUTO_CLAMPED)
+
+- Action 'SpotLightAnimIntens' curverange:(1.0 .. 241.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:1
+ - Channelbag slot 'LASpot Light Anim Intensity' curves:1
+  - fcu 'energy[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:4
+    - (1.000, 6.500) lh:(-14.333, 6.500 AUTO_CLAMPED) rh:(16.333, 6.500 AUTO_CLAMPED)
+    - (47.000, 3.500) lh:(31.667, 3.500 AUTO_CLAMPED) rh:(83.667, 3.500 AUTO_CLAMPED)
+    - (157.000, 15.300) lh:(120.333, 15.300 AUTO_CLAMPED) rh:(185.000, 15.300 AUTO_CLAMPED)
+    - (241.000, 6.500) lh:(213.000, 6.500 AUTO_CLAMPED) rh:(269.000, 6.500 AUTO_CLAMPED)
 
 - Action 'SpotLightAnimXform' curverange:(1.0 .. 164.0) layers:1
 - ActionLayer Layer strips:1

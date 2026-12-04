@@ -13,6 +13,10 @@ args = None
 
 
 def do_fbx_import(filepath, params):
+    params = dict(params)
+    scene_unit_scale = params.pop('scene_unit_scale', None)
+    if scene_unit_scale is not None:
+        bpy.context.scene.unit_settings.scale_length = scene_unit_scale
     # old Python based importer
     # bpy.ops.import_scene.fbx(filepath=filepath, use_subsurf=True, use_custom_props=True, **params)
     # new C++/ufbx based importer

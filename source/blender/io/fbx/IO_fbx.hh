@@ -38,6 +38,10 @@ enum class eFBXVertexColorMode {
 struct FBXImportParams {
   char filepath[FILE_MAX] = "";
   float global_scale = 1.0f;
+  bool bake_space_transform = false;
+  bool use_manual_orientation = false;
+  eIOAxis forward_axis = IO_AXIS_NEGATIVE_Z; /* Only used for use_manual_orientation. */
+  eIOAxis up_axis = IO_AXIS_Y;               /* Only used for use_manual_orientation. */
   eFBXMtlNameCollisionMode mtl_name_collision_mode = eFBXMtlNameCollisionMode::MakeUnique;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;
   bool validate_meshes = true;

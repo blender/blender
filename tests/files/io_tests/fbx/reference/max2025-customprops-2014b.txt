@@ -26,5 +26,5 @@
   - pos 0.000, 0.000, 0.000
   - rot 0.000, 0.000, 0.000 (XYZ)
   - scl 0.025, 0.025, 0.025
-  - props: str:='foo' str:1='3' str:2='=4' str:AllOfThoseAre='ComingFrom 3dsmax User Defined' int:BoolProp=False f3:ColorProp=(0.161, 0.046, 0.314) fl:FloatPar=17.500 int:IntPar=23 int:MaxHandle=2 str:StringProp='foobar' str:UserDefined='Property' str:bar='' f4:fRGBAProp=(0.166, 0.248, 0.253, 0.253)
+  - props: str:='foo' str:1='3' str:2='=4' str:AllOfThoseAre='ComingFrom 3dsmax User Defined' int:BoolProp=False f3:ColorProp=(0.161, 0.046, 0.314) fl:FloatPar=17.500 int:IntPar=23 int:MaxHandle=2 str:StringProp='foobar' str:UserDefined='Property' str:bar='' f4:fRGBAProp=(0.166, 0.248, 0.253, 0.345)
 

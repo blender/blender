@@ -6,4 +6,28 @@
 
 ==== Lights: 1
 - Light 'Light' POINT col:(0.148, 0.095, 0.440) energy:3.072
+  - anim act:Take 001 slot:LALight blend:REPLACE drivers:0
+
+==== Actions: 1
+- Action 'Take 001' curverange:(2.0 .. 61.0) layers:1
+- ActionLayer Layer strips:1
+ - Keyframe strip channelbags:1
+ - Channelbag slot 'LALight' curves:4
+  - fcu 'color[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3
+    - (2.000, 0.148) lh:(-7.667, 0.148 AUTO_CLAMPED) rh:(11.667, 0.148 AUTO_CLAMPED)
+    - (31.000, 0.004) lh:(21.333, 0.004 AUTO_CLAMPED) rh:(41.000, 0.004 AUTO_CLAMPED)
+    - (61.000, 0.442) lh:(51.000, 0.442 AUTO_CLAMPED) rh:(71.000, 0.442 AUTO_CLAMPED)
+  - fcu 'color[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3
+    - (2.000, 0.095) lh:(-7.667, 0.095 AUTO_CLAMPED) rh:(11.667, 0.095 AUTO_CLAMPED)
+    - (31.000, 0.222) lh:(21.333, 0.222 AUTO_CLAMPED) rh:(41.000, 0.222 AUTO_CLAMPED)
+    - (61.000, 0.119) lh:(51.000, 0.119 AUTO_CLAMPED) rh:(71.000, 0.119 AUTO_CLAMPED)
+  - fcu 'color[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3
+    - (2.000, 0.440) lh:(-7.667, 0.440 AUTO_CLAMPED) rh:(11.667, 0.440 AUTO_CLAMPED)
+    - (31.000, 0.113) lh:(21.333, 0.113 AUTO_CLAMPED) rh:(41.000, 0.113 AUTO_CLAMPED)
+    - (61.000, 0.119) lh:(51.000, 0.119 AUTO_CLAMPED) rh:(71.000, 0.119 AUTO_CLAMPED)
+  - fcu 'energy[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:4
+    - (2.000, 3.072) lh:(-3.333, 3.072 AUTO_CLAMPED) rh:(7.333, 3.072 AUTO_CLAMPED)
+    - (18.000, 1.205) lh:(12.667, 1.205 AUTO_CLAMPED) rh:(26.000, 1.205 AUTO_CLAMPED)
+    - (42.000, 4.819) lh:(34.000, 4.819 AUTO_CLAMPED) rh:(48.333, 4.819 AUTO_CLAMPED)
+    - (61.000, 1.145) lh:(54.667, 1.145 AUTO_CLAMPED) rh:(67.333, 1.145 AUTO_CLAMPED)
 

@@ -19,13 +19,13 @@
     - (0, 0)
     - (0, 0)
   - attr 'position' FLOAT_VECTOR POINT
-    - (9.797, 2.905, 3.008)
-    - (9.719, 0.000, 4.591)
-    - (10.756, 0.000, 1.395)
+    - (0.249, -0.076, 0.074)
+    - (0.247, -0.117, 0.000)
+    - (0.273, -0.035, 0.000)
       ...
-    - (5.181, -3.054, -5.726)
-    - (2.691, -1.795, -4.211)
-    - (4.793, 0.000, -6.502)
+    - (0.132, 0.145, -0.078)
+    - (0.068, 0.107, -0.046)
+    - (0.122, 0.165, 0.000)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 0 0 0 0 0 ... 0 0 0 0 0 
   - vertex groups:
@@ -47,13 +47,13 @@
     - (0, 0)
     - (0, 0)
   - attr 'position' FLOAT_VECTOR POINT
-    - (-5.120, -2.500, 2.632)
-    - (-4.983, -2.500, 5.568)
-    - (-3.347, -2.500, 6.642)
+    - (-0.130, -0.067, -0.064)
+    - (-0.127, -0.141, -0.064)
+    - (-0.085, -0.169, -0.064)
       ...
-    - (-7.929, 2.500, 6.388)
-    - (-6.894, 2.500, 3.763)
-    - (-6.285, 0.000, 3.409)
+    - (-0.201, -0.162, 0.063)
+    - (-0.175, -0.096, 0.063)
+    - (-0.160, -0.087, 0.000)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 1 0 0 1 0 ... 1 0 0 0 0 
   - vertex groups:
@@ -76,12 +76,12 @@
     - (32767, 32767)
   - attr 'position' FLOAT_VECTOR POINT
     - (0.000, 0.000, 0.000)
-    - (3.784, 0.000, 0.000)
-    - (3.277, 1.892, 0.000)
+    - (0.096, 0.000, 0.000)
+    - (0.083, 0.000, 0.048)
       ...
-    - (0.000, 0.000, 9.521)
-    - (0.000, 0.000, 9.521)
-    - (0.000, 0.000, 9.521)
+    - (0.000, -0.242, 0.000)
+    - (0.000, -0.242, 0.000)
+    - (0.000, -0.242, 0.000)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 0 1 0 0 1 ... 0 0 0 0 0 
   - vertex groups:
@@ -94,33 +94,33 @@
 ==== Objects: 4
 - Obj 'Armature' ARMATURE data:'Armature'
   - pos 0.000, 0.000, 0.000
-  - rot 1.571, 0.000, 0.000 (XYZ)
-  - scl 0.025, 0.025, 0.025
+  - rot 0.000, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
   - posed bone 'Bone001'
       0.156 -0.988 0.000 0.000
       0.988 0.156 0.000 0.000
       0.000 0.000 1.000 0.000
     - props: int:MaxHandle=18
   - posed bone 'Bone002'
-      0.546 0.838 0.000 -4.551
-      -0.838 0.546 0.000 -8.695
+      0.546 0.838 0.000 -0.116
+      -0.838 0.546 0.000 -0.221
       0.000 0.000 1.000 0.000
     - props: int:MaxHandle=19
   - posed bone 'Bone003'
     - props: int:MaxHandle=20
   - anim act:Take 001 slot:OBArmature blend:REPLACE drivers:0
 - Obj 'Box001' MESH data:'Mesh.001' par:'Armature'
-  - pos 14.576, -3.276, -0.154
+  - pos 0.370, 0.004, -0.083
   - rot -1.571, 0.000, 0.000 (XYZ)
-  - scl 1.000, 1.000, 2.345
+  - scl 1.000, 2.345, 1.000
   - 3 vertex groups
     - 'Bone001' 'Bone002' 'Bone003' 
   - 1 modifiers
     - ARMATURE 'Armature'
   - props: int:MaxHandle=3
 - Obj 'Cone001' MESH data:'Mesh.002' par:'Armature'
-  - pos 9.334, 16.333, -0.732
-  - rot -1.571, 0.000, -0.574 (XYZ)
+  - pos 0.237, 0.019, 0.415
+  - rot -1.571, 0.574, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
   - 2 vertex groups
     - 'Bone002' 'Bone003' 
@@ -128,7 +128,7 @@
     - ARMATURE 'Armature'
   - props: int:MaxHandle=4
 - Obj 'GeoSphere001' MESH data:'Mesh' par:'Armature'
-  - pos 0.177, 0.000, 0.045
+  - pos 0.005, -0.001, 0.000
   - rot -1.571, 0.000, 0.000 (XYZ)
   - scl 0.750, 0.750, 0.750
   - 2 vertex groups
@@ -183,13 +183,13 @@
     - (6.000, 1.000) lh:(4.333, 1.000 AUTO_CLAMPED) rh:(7.667, 1.000 AUTO_CLAMPED)
     - (11.000, 1.000) lh:(9.333, 1.000 AUTO_CLAMPED) rh:(12.667, 1.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
-    - (11.000, -4.551) lh:(9.333, -4.551 AUTO_CLAMPED) rh:(12.667, -4.551 AUTO_CLAMPED)
-    - (16.000, -4.551) lh:(14.333, -4.551 AUTO_CLAMPED) rh:(17.667, -4.551 AUTO_CLAMPED)
-    - (21.000, -4.551) lh:(19.333, -4.551 AUTO_CLAMPED) rh:(22.667, -4.551 AUTO_CLAMPED)
+    - (11.000, -0.116) lh:(9.333, -0.116 AUTO_CLAMPED) rh:(12.667, -0.116 AUTO_CLAMPED)
+    - (16.000, -0.116) lh:(14.333, -0.116 AUTO_CLAMPED) rh:(17.667, -0.116 AUTO_CLAMPED)
+    - (21.000, -0.116) lh:(19.333, -0.116 AUTO_CLAMPED) rh:(22.667, -0.116 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].location[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
-    - (11.000, -8.695) lh:(9.333, -8.695 AUTO_CLAMPED) rh:(12.667, -8.695 AUTO_CLAMPED)
-    - (16.000, -8.695) lh:(14.333, -8.695 AUTO_CLAMPED) rh:(17.667, -8.695 AUTO_CLAMPED)
-    - (21.000, -8.695) lh:(19.333, -8.695 AUTO_CLAMPED) rh:(22.667, -8.695 AUTO_CLAMPED)
+    - (11.000, -0.221) lh:(9.333, -0.221 AUTO_CLAMPED) rh:(12.667, -0.221 AUTO_CLAMPED)
+    - (16.000, -0.221) lh:(14.333, -0.221 AUTO_CLAMPED) rh:(17.667, -0.221 AUTO_CLAMPED)
+    - (21.000, -0.221) lh:(19.333, -0.221 AUTO_CLAMPED) rh:(22.667, -0.221 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].location[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
     - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
     - (16.000, 0.000) lh:(14.333, 0.000 AUTO_CLAMPED) rh:(17.667, 0.000 AUTO_CLAMPED)
@@ -205,16 +205,16 @@
 
 ==== Armatures: 1
 - Armature 'Armature' 3 bones
-  - bone 'Bone001' h:(0.029, -1.344, 0.000) t:(-1.018, 8.903, 0.000) radius h:0.100 t:0.050
-      0.995 -0.102 0.000 0.029
-      0.102 0.995 0.000 -1.344
-      0.000 0.000 1.000 0.000
-  - bone 'Bone002' parent:'Bone001' h:(5.624, -1.671, 0.000) t:(-1.428, 3.071, 0.000) radius h:0.100 t:0.050
-      0.471 -0.882 0.000 4.747
-      0.882 0.471 0.000 7.812
-      0.000 0.000 1.000 0.000
-  - bone 'Bone003' parent:'Bone002' h:(8.498, -8.498, 0.000) t:(8.498, 0.000, 0.000) radius h:0.100 t:0.050
-      0.471 -0.882 0.000 8.748
-      0.882 0.471 0.000 15.309
-      0.000 0.000 1.000 0.000
+  - bone 'Bone001' h:(0.001, 0.000, -0.034) t:(-0.026, 0.000, 0.226) radius h:0.100 t:0.050
+      0.995 -0.102 0.000 0.001
+      0.000 0.000 -1.000 0.000
+      0.102 0.995 0.000 -0.034
+  - bone 'Bone002' parent:'Bone001' h:(0.143, -0.042, 0.000) t:(-0.036, 0.078, 0.000) radius h:0.100 t:0.050
+      0.471 -0.882 0.000 0.121
+      0.000 0.000 -1.000 0.000
+      0.882 0.471 0.000 0.198
+  - bone 'Bone003' parent:'Bone002' h:(0.216, -0.216, 0.000) t:(0.216, 0.000, 0.000) radius h:0.100 t:0.050
+      0.471 -0.882 0.000 0.222
+      0.000 0.000 -1.000 0.000
+      0.882 0.471 0.000 0.389
 

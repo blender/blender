@@ -67,6 +67,10 @@ static wmOperatorStatus wm_fbx_import_exec(bContext *C, wmOperator *op)
 {
   FBXImportParams params;
   params.global_scale = RNA_float_get(op->ptr, "global_scale");
+  params.bake_space_transform = RNA_boolean_get(op->ptr, "bake_space_transform");
+  params.use_manual_orientation = RNA_boolean_get(op->ptr, "use_manual_orientation");
+  params.forward_axis = RNA_enum_get<eIOAxis>(op->ptr, "forward_axis");
+  params.up_axis = RNA_enum_get<eIOAxis>(op->ptr, "up_axis");
   params.use_custom_normals = RNA_boolean_get(op->ptr, "use_custom_normals");
   params.use_custom_props = RNA_boolean_get(op->ptr, "use_custom_props");
   params.props_enum_as_string = RNA_boolean_get(op->ptr, "use_custom_props_enum_as_string");
@@ -115,10 +119,24 @@ static void ui_fbx_import_settings(const bContext *C, ui::Layout &layout, Pointe
   if (ui::Layout *panel = layout.panel(C, "FBX_import_general", false, IFACE_("General"))) {
     ui::Layout &col = panel->column(false);
     col.prop(ptr, "global_scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col.prop(ptr, "bake_space_transform", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col.prop(ptr, "use_custom_props", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     ui::Layout &subcol = col.column(false);
     subcol.active_set(RNA_boolean_get(ptr, "use_custom_props"));
     subcol.prop(ptr, "use_custom_props_enum_as_string", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+
+  {
+    ui::PanelLayout panel = layout.panel(C, "FBX_import_manual_orientation", true);
+    panel.header->use_property_split_set(false);
+    panel.header->prop(ptr, "use_manual_orientation", UI_ITEM_NONE, "", ICON_NONE);
+    panel.header->label(IFACE_("Manual Orientation"), ICON_NONE);
+    if (panel.body) {
+      ui::Layout &col = panel.body->column(false);
+      col.active_set(RNA_boolean_get(ptr, "use_manual_orientation"));
+      col.prop(ptr, "forward_axis", UI_ITEM_NONE, IFACE_("Forward Axis"), ICON_NONE);
+      col.prop(ptr, "up_axis", UI_ITEM_NONE, IFACE_("Up Axis"), ICON_NONE);
+    }
   }
 
   if (ui::Layout *panel = layout.panel(C, "FBX_import_geometry", false, IFACE_("Geometry"))) {
@@ -182,6 +200,23 @@ void WM_OT_fbx_import(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   RNA_def_float(ot->srna, "global_scale", 1.0f, 1e-6f, 1e6f, "Scale", "", 0.001f, 1000.0f);
+  RNA_def_boolean(
+      ot->srna,
+      "bake_space_transform",
+      false,
+      "Bake Space Transform",
+      "Apply unit, scale and axis conversion to geometry and bones, instead of root transforms");
+
+  RNA_def_boolean(ot->srna,
+                  "use_manual_orientation",
+                  false,
+                  "Manual Orientation",
+                  "Specify FBX file orientation, instead of using the one stored in the file");
+  prop = RNA_def_enum(
+      ot->srna, "forward_axis", io_transform_axis, IO_AXIS_NEGATIVE_Z, "Forward Axis", "");
+  RNA_def_property_update_runtime(prop, io_ui_forward_axis_update);
+  prop = RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Y, "Up Axis", "");
+  RNA_def_property_update_runtime(prop, io_ui_up_axis_update);
 
   RNA_def_enum(
       ot->srna,

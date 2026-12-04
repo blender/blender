@@ -19,6 +19,7 @@
 #include "BKE_modifier.hh"
 #include "BKE_object.hh"
 #include "BKE_object_deform.h"
+#include "BKE_subdiv.hh"
 
 #include "BLI_array.hh"
 #include "BLI_color_types.hh"
@@ -236,6 +237,28 @@ static void import_face_smoothing(const ufbx_mesh *fmesh,
   }
 }
 
+/* FBX creases are OpenSubdiv sharpness divided by 10, linearly (as written by e.g. Maya), while
+ * Blender's crease to sharpness mapping is not linear. */
+static float crease_from_fbx(const double value)
+{
+  return bke::subdiv::sharpness_to_crease(float(value * 10.0));
+}
+
+static void import_vertex_creases(const ufbx_mesh *fmesh,
+                                  bke::MutableAttributeAccessor &attributes)
+{
+  if (!fmesh->vertex_crease.exists) {
+    return;
+  }
+  bke::SpanAttributeWriter<float> creases = attributes.ensure_for_write_only_span<float>(
+      "crease_vert", bke::AttrDomain::Point);
+  creases.span.fill(0.0f);
+  for (size_t i = 0; i < fmesh->num_indices; i++) {
+    creases.span[fmesh->vertex_indices[i]] = crease_from_fbx(fmesh->vertex_crease[i]);
+  }
+  creases.finish();
+}
+
 static void import_edges(const ufbx_mesh *fmesh,
                          Mesh *mesh,
                          bke::MutableAttributeAccessor &attributes)
@@ -255,8 +278,7 @@ static void import_edges(const ufbx_mesh *fmesh,
     bke::SpanAttributeWriter<float> creases = attributes.ensure_for_write_only_span<float>(
         "crease_edge", bke::AttrDomain::Edge);
     for (int64_t i = 0; i < fmesh->num_edges; i++) {
-      /* Python fbx importer was squaring the incoming crease values. */
-      creases.span[i] = sqrtf(fmesh->edge_crease[i]);
+      creases.span[i] = crease_from_fbx(fmesh->edge_crease[i]);
     }
     creases.finish();
   }
@@ -601,6 +623,7 @@ void import_meshes(Main &bmain,
     import_face_material_indices(fmesh, attributes);
     import_face_smoothing(fmesh, attributes);
     import_edges(fmesh, mesh, attributes);
+    import_vertex_creases(fmesh, attributes);
     import_uvs(fmesh, mesh, attributes, attr_owner);
     if (params.vertex_colors != eFBXVertexColorMode::None) {
       import_colors(fmesh, mesh, attributes, attr_owner, params.vertex_colors);

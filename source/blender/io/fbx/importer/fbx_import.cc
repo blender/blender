@@ -11,11 +11,16 @@
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_light.h"
+#include "BKE_mesh.hh"
 #include "BKE_object.hh"
+#include "BKE_object_types.hh"
 #include "BKE_report.hh"
 
 #include "BLI_fileops.hh"
+#include "BLI_math_matrix.hh"
+#include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
+#include "BLI_set.hh"
 #include "BLI_task.hh"
 
 #include "DEG_depsgraph.hh"
@@ -24,6 +29,8 @@
 #include "DNA_camera_types.h"
 #include "DNA_collection_types.h"
 #include "DNA_light_types.h"
+#include "DNA_mesh_types.h"
+#include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
 #include "IO_fbx.hh"
@@ -63,22 +70,11 @@ struct FbxImportContext {
     root_tr.scale.x = root_tr.scale.y = root_tr.scale.z = this->fbx.metadata.root_scale;
     this->mapping.global_conv_matrix = ufbx_transform_to_matrix(&root_tr);
 
-#ifdef FBX_DEBUG_PRINT
-    std::string debug_file_path = params.filepath;
-    debug_file_path = debug_file_path.substr(0, debug_file_path.size() - 4) + "-dbg-b.txt";
-    g_debug_file = BLI_fopen(debug_file_path.c_str(), "wb");
-#endif
+    this->init_axis_conversion();
   }
 
-  ~FbxImportContext()
-  {
-#ifdef FBX_DEBUG_PRINT
-    if (g_debug_file) {
-      fclose(g_debug_file);
-    }
-#endif
-  }
-
+  void init_axis_conversion();
+  void adjust_axis_conversion();
   void import_globals(Scene *scene) const;
   void import_meshes();
   void import_cameras();
@@ -89,6 +85,108 @@ struct FbxImportContext {
 
   void setup_hierarchy();
 };
+
+/* Conversion between axis conventions maps each axis onto another axis (possibly negated),
+ * round the matrix entries so that conversion is exact.
+ * Returns whether the matrix is not identity. */
+static bool round_axis_matrix(ufbx_matrix &matrix)
+{
+  bool is_identity = true;
+  for (int col = 0; col < 3; col++) {
+    for (int row = 0; row < 3; row++) {
+      ufbx_real &value = matrix.cols[col].v[row];
+      value = std::round(value);
+      is_identity &= value == (col == row ? 1.0 : 0.0);
+    }
+  }
+  return !is_identity;
+}
+
+void FbxImportContext::init_axis_conversion()
+{
+  /* Rotation from file axes to Blender axes, as applied by ufbx to top-level nodes. */
+  ufbx_transform file_rotation = ufbx_identity_transform;
+  file_rotation.rotation = this->fbx.metadata.root_rotation;
+  const ufbx_matrix file_matrix = ufbx_transform_to_matrix(&file_rotation);
+
+  /* Rotation that we want. */
+  ufbx_matrix matrix = file_matrix;
+  if (this->params.use_manual_orientation) {
+    float manual[3][3];
+    mat3_from_axis_conversion(
+        IO_AXIS_Y, IO_AXIS_Z, this->params.forward_axis, this->params.up_axis, manual);
+    for (int col = 0; col < 3; col++) {
+      for (int row = 0; row < 3; row++) {
+        matrix.cols[col].v[row] = manual[col][row];
+      }
+    }
+    /* Rotate the scene by what is left after undoing the rotation done by ufbx. */
+    const ufbx_matrix file_matrix_inv = ufbx_matrix_invert(&file_matrix);
+    ufbx_matrix scene_matrix = ufbx_matrix_mul(&matrix, &file_matrix_inv);
+    if (round_axis_matrix(scene_matrix)) {
+      this->mapping.rotate_scene = true;
+      this->mapping.scene_matrix = scene_matrix;
+      this->mapping.scene_rotation = ufbx_matrix_to_transform(&scene_matrix).rotation;
+    }
+  }
+
+  if (this->params.bake_space_transform && round_axis_matrix(matrix)) {
+    this->mapping.bake_axes = true;
+    this->mapping.bake_axes_matrix = matrix;
+    this->mapping.bake_axes_rotation = ufbx_matrix_to_transform(&matrix).rotation;
+  }
+}
+
+void FbxImportContext::adjust_axis_conversion()
+{
+  if (!this->mapping.rotate_scene && !this->mapping.bake_axes) {
+    return;
+  }
+
+  /* ufbx applied the axes rotation to top-level nodes.
+   * - manual orientation: rotate all top-level objects,
+   * - baking: move the rotation into object data, by rotating the data and applying the inverse
+   *   rotation to the object. Children of such objects then need the rotation applied to their
+   *   transform, since their parent space got rotated. Bones were already rotated while creating
+   *   them.
+   * Object animation gets the same treatment when importing it. */
+  float4x4 scene_rotation;
+  matrix_to_m44(this->mapping.scene_matrix, scene_rotation.ptr());
+  float4x4 rotation;
+  matrix_to_m44(this->mapping.bake_axes_matrix, rotation.ptr());
+  const float4x4 rotation_inv = math::transpose(rotation);
+
+  Set<Mesh *> meshes;
+  for (Object *obj : this->mapping.imported_objects) {
+    const bool rotates_scene = this->mapping.rotate_scene && obj->parent == nullptr;
+    const bool rotates_data = this->mapping.bake_axes && bake_axes_rotates_object_data(*obj);
+    const bool rotates_parent = this->mapping.bake_axes && bake_axes_rotates_parent_space(*obj);
+    if (rotates_data && obj->type == OB_MESH && obj->data != nullptr) {
+      meshes.add(id_cast<Mesh *>(obj->data));
+    }
+    if (!rotates_scene && !rotates_data && !rotates_parent) {
+      continue;
+    }
+    float4x4 local;
+    BKE_object_to_mat4(obj, local.ptr());
+    if (rotates_scene) {
+      local = scene_rotation * local;
+    }
+    if (rotates_parent) {
+      local = rotation * local;
+      const float4x4 parent_inverse = rotation * float4x4(obj->parentinv) * rotation_inv;
+      copy_m4_m4(obj->parentinv, parent_inverse.ptr());
+    }
+    if (rotates_data) {
+      local = local * rotation_inv;
+    }
+    BKE_object_apply_mat4(obj, local.ptr(), true, false);
+    BKE_object_to_mat4(obj, obj->runtime->object_to_world.ptr());
+  }
+  for (Mesh *mesh : meshes) {
+    bke::mesh_transform(*mesh, rotation, true);
+  }
+}
 
 void FbxImportContext::import_globals(Scene *scene) const
 {
@@ -334,11 +432,14 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
   opts.geometry_transform_handling = UFBX_GEOMETRY_TRANSFORM_HANDLING_MODIFY_GEOMETRY;
   opts.pivot_handling = UFBX_PIVOT_HANDLING_ADJUST_TO_ROTATION_PIVOT;
 
-  opts.space_conversion = UFBX_SPACE_CONVERSION_ADJUST_TRANSFORMS;
+  opts.space_conversion = params.bake_space_transform ? UFBX_SPACE_CONVERSION_MODIFY_GEOMETRY :
+                                                        UFBX_SPACE_CONVERSION_ADJUST_TRANSFORMS;
   opts.target_axes.right = UFBX_COORDINATE_AXIS_POSITIVE_X;
   opts.target_axes.up = UFBX_COORDINATE_AXIS_POSITIVE_Z;
   opts.target_axes.front = UFBX_COORDINATE_AXIS_NEGATIVE_Y;
-  opts.target_unit_meters = 1.0f / params.global_scale;
+  const float scene_unit_meters = scene->unit.system == USER_UNIT_NONE ? 1.0f :
+                                                                         scene->unit.scale_length;
+  opts.target_unit_meters = scene_unit_meters / params.global_scale;
 
   opts.target_camera_axes.right = UFBX_COORDINATE_AXIS_POSITIVE_X;
   opts.target_camera_axes.up = UFBX_COORDINATE_AXIS_POSITIVE_Y;
@@ -388,34 +489,6 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
     ctx.import_globals(scene);
   }
 
-#ifdef FBX_DEBUG_PRINT
-  {
-    fprintf(g_debug_file, "Initial NODE local matrices:\n");
-    Vector<const ufbx_node *> nodes;
-    for (const ufbx_node *node : ctx.fbx.nodes) {
-      if (node->is_root) {
-        continue;
-      }
-      nodes.append(node);
-    }
-    std::ranges::sort(nodes, [](const ufbx_node *a, const ufbx_node *b) {
-      int ncmp = strcmp(a->name.data, b->name.data);
-      if (ncmp != 0) {
-        return ncmp < 0;
-      }
-      return a->attrib_type > b->attrib_type;
-    });
-    for (const ufbx_node *node : nodes) {
-      ufbx_matrix mtx = ufbx_matrix_mul(node->node_depth < 2 ? &node->node_to_world :
-                                                               &node->node_to_parent,
-                                        &node->geometry_to_node);
-      fprintf(g_debug_file, "init NODE %s self.matrix:\n", node->name.data);
-      print_matrix(mtx);
-    }
-    fprintf(g_debug_file, "\n");
-  }
-#endif
-
   import_materials(*bmain, ctx.fbx, ctx.mapping, params, ctx.base_dir);
   ctx.import_armatures();
   ctx.import_meshes();
@@ -424,6 +497,7 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
   ctx.import_empties();
   ctx.setup_hierarchy();
   setup_skinned_mesh_parenting(ctx.mapping);
+  ctx.adjust_axis_conversion();
   ctx.import_animation(fps);
 
   ufbx_free_scene(fbx);

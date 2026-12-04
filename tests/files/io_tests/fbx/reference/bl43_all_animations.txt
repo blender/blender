@@ -99,7 +99,6 @@
 - Cam 'Camera' PERSP lens:35.0 MILLIMETERS near:0.100 far:100.0 orthosize:7.3
   - fov 0.858 (h 0.858 v 0.503)
   - sensor 32.0x18.0 shift 0.000,0.000
-  - anim act:Cube|ConeAction slot:CACamera blend:REPLACE drivers:0
 
 ==== Materials: 1
 - Mat 'Shared_Material'
@@ -117,14 +116,7 @@
 ==== Actions: 9
 - Action 'Cube|ConeAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBCube' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:119 grp:'Cube'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -201,14 +193,7 @@
 
 - Action 'Cube|CubeAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBCube' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:121 grp:'Cube'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -285,14 +270,7 @@
 
 - Action 'Cube|SphereAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBCube' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:119 grp:'Cube'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -369,14 +347,7 @@
 
 - Action 'Sphere|ConeAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBSphere' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:119 grp:'Sphere'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -453,14 +424,7 @@
 
 - Action 'Sphere|CubeAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBSphere' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:121 grp:'Sphere'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -537,14 +501,7 @@
 
 - Action 'Sphere|SphereAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBSphere' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:119 grp:'Sphere'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -621,14 +578,7 @@
 
 - Action 'Tetrahedron|ConeAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBTetrahedron' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:119 grp:'Tetrahedron'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -705,14 +655,7 @@
 
 - Action 'Tetrahedron|CubeAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBTetrahedron' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:121 grp:'Tetrahedron'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
@@ -789,14 +732,7 @@
 
 - Action 'Tetrahedron|SphereAction' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBTetrahedron' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:119 grp:'Tetrahedron'
     - (1.000, 0.000) lh:(0.667, 0.000 AUTO_CLAMPED) rh:(1.333, 0.000 AUTO_CLAMPED)
