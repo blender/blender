@@ -363,9 +363,11 @@ bool operator<(const ParsedRNAPath<N> &left, const ParsedRNAPath<M> &right)
 
 /* Instantiate templates. */
 template class ParsedRNAPath<4>;
+template class ParsedRNAPath<6>;
 /* It's unlikely that mixed path types are going to be compared, so just instantiate the known
  * ones. */
 template bool operator<(const ParsedRNAPath<4> &left, const ParsedRNAPath<4> &right);
+template bool operator<(const ParsedRNAPath<6> &left, const ParsedRNAPath<6> &right);
 
 /**
  * Generic rna path parser.

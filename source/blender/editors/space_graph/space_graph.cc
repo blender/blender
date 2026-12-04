@@ -19,6 +19,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_resource_scope.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
@@ -31,8 +32,12 @@
 #include "BKE_screen.hh"
 
 #include "ED_anim_api.hh"
+#include "ED_anim_filter.hh"
+#include "ED_anim_filter_draw.hh"
+#include "ED_anim_filter_read_write.hh"
 #include "ED_markers.hh"
 #include "ED_screen.hh"
+#include "ED_space_action.hh"
 #include "ED_space_api.hh"
 #include "ED_space_graph.hh"
 #include "ED_time_scrub_ui.hh"
@@ -50,6 +55,7 @@
 
 #include "UI_interface.hh"
 #include "UI_resources.hh"
+#include "UI_tree_view.hh"
 #include "UI_view2d.hh"
 
 #include "BLO_read_write.hh"
@@ -142,7 +148,6 @@ static void graph_free(SpaceLink *sl)
   SpaceGraph *si = reinterpret_cast<SpaceGraph *>(sl);
 
   if (si->ads) {
-    BLI_freelistN(&si->ads->chanbase);
     MEM_delete(si->ads);
   }
 
@@ -178,6 +183,7 @@ static SpaceLink *graph_duplicate(SpaceLink *sl)
   SpaceGraph *dupli_ge = MEM_dupalloc(source);
 
   dupli_ge->runtime = MEM_new<SpaceGraph_Runtime>(__func__);
+  dupli_ge->runtime->animfilter_runtime.copy_ui_state_from(source->runtime->animfilter_runtime);
 
   /* clear or remove stuff from old */
   BKE_fcurves_copy(&dupli_ge->runtime->ghost_curves, &source->runtime->ghost_curves);
@@ -230,7 +236,6 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   /* draw entirely, view changes should be handled here */
   SpaceGraph *sipo = CTX_wm_space_graph(C);
   Scene *scene = CTX_data_scene(C);
-  bAnimContext ac;
   View2D *v2d = &region->v2d;
 
   const int min_height = UI_ANIM_MINY;
@@ -267,22 +272,35 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   }
 
   /* draw data */
-  if (ANIM_animdata_get_context(C, &ac)) {
-    /* draw ghost curves */
-    graph_draw_ghost_curves(&ac, sipo, region->v2d);
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    graph_draw_ghost_curves(*scene, sipo, region->v2d);
+    AnimfilterSpaceRuntime &runtime = sipo->runtime->animfilter_runtime;
+    BLI_assert_msg(runtime.channel_arena.has_value(),
+                   "graph_draw_pre should ensure there is a channel arena");
+    ChannelArena &channels = runtime.channel_arena.value();
+    graph_draw_fcurves(channels.data_channels, *scene, region->v2d, *sipo);
+  }
+  else {
+    bAnimContext ac;
+    if (ANIM_animdata_get_context(C, &ac)) {
+      /* draw ghost curves */
+      graph_draw_ghost_curves(*ac.scene, sipo, region->v2d);
 
-    /* draw curves twice - unselected, then selected, so that the are fewer occlusion problems */
-    graph_draw_curves(&ac, sipo, region->v2d, 0);
-    graph_draw_curves(&ac, sipo, region->v2d, 1);
+      /* draw curves twice - unselected, then selected, so that the are fewer occlusion problems */
+      graph_draw_curves(&ac, sipo, region->v2d, 0);
+      graph_draw_curves(&ac, sipo, region->v2d, 1);
 
-    /* XXX(ton): the slow way to set tot rect... but for nice sliders needed. */
-    /* Excluding handles from the calculation to save performance. This cuts the time it takes for
-     * this function to run in half which is a major performance bottleneck on heavy scenes. */
-    get_graph_keyframe_extents(
-        &ac, &v2d->tot.xmin, &v2d->tot.xmax, &v2d->tot.ymin, &v2d->tot.ymax, false, false);
-    /* extra offset so that these items are visible */
-    v2d->tot.xmin -= 10.0f;
-    v2d->tot.xmax += 10.0f;
+      /* XXX(ton): the slow way to set tot rect... but for nice sliders needed. */
+      /* Excluding handles from the calculation to save performance. This cuts the time it takes
+       * for this function to run in half which is a major performance bottleneck on heavy scenes.
+       */
+      get_graph_keyframe_extents(
+          &ac, &v2d->tot.xmin, &v2d->tot.xmax, &v2d->tot.ymin, &v2d->tot.ymax, false, false);
+      /* extra offset so that these items are visible */
+      v2d->tot.xmin -= 10.0f;
+      v2d->tot.xmax += 10.0f;
+    }
   }
 
   if ((sipo->flag & SIPO_NODRAWCURSOR) == 0) {
@@ -414,6 +432,7 @@ static void graph_channel_region_init(wmWindowManager *wm, ARegion *region)
   region->v2d.scroll |= V2D_SCROLL_VERTICAL_HIDE;
 
   view2d_region_reinit(&region->v2d, ui::V2D_COMMONVIEW_LIST, region->winx, region->winy);
+  region->v2d.tot.xmax = region->winx;
 
   /* own keymap */
   keymap = WM_keymap_ensure(
@@ -431,38 +450,88 @@ static void set_v2d_height(View2D *v2d, const size_t item_count)
   ui::view2d_curRect_clamp_y(v2d);
 }
 
-static void graph_channel_region_draw(const bContext *C, ARegion *region)
+static void graph_draw_pre(const bContext *C, ScrArea * /*area*/)
 {
-  bAnimContext ac;
-  if (!ANIM_animdata_get_context(C, &ac)) {
+  if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     return;
   }
+  /* Construct a summary tree and cache it on the space data. This way the region-specific draw
+   * functions can all just use the cached summary tree without having to check that it's fresh
+   * (which takes time). */
+  ed::graph::get_summary_tree(*C);
+}
+
+static void graph_on_show(ScrArea *area)
+{
+  if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    return;
+  }
+  SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
+
+  if (sipo->next && sipo->next->spacetype == SPACE_ACTION) {
+    const SpaceAction *dope_sheet = reinterpret_cast<SpaceAction *>(sipo->next);
+    ed::animfilter::sync_dopesheet(dope_sheet->ads, *sipo->ads);
+    ed::animfilter::sync_runtime(dope_sheet->runtime->animfilter_runtime,
+                                 sipo->runtime->animfilter_runtime);
+    ed::animfilter::sync_region_sizes(dope_sheet->regionbase, area->regionbase);
+  }
+}
+
+static void graph_channel_region_draw(const bContext *C, ARegion *region)
+{
   View2D *v2d = &region->v2d;
 
   /* clear and setup matrix */
   ui::theme::frame_buffer_clear(TH_BACK);
 
-  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-  const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
-                                    ANIMFILTER_LIST_CHANNELS | ANIMFILTER_FCURVESONLY);
-  const size_t item_count = ANIM_animdata_filter(
-      &ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
-  set_v2d_height(v2d, item_count);
-  ui::view2d_view_ortho(v2d);
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    SpaceGraph *sgraph = CTX_wm_space_graph(C);
+    AnimfilterSpaceRuntime &runtime = sgraph->runtime->animfilter_runtime;
+    BLI_assert_msg(runtime.channel_arena.has_value(),
+                   "action_draw_pre should ensure there is a channel arena");
+    ChannelArena &channels = runtime.channel_arena.value();
+    set_v2d_height(v2d, channels.num_channels());
+    ui::view2d_view_ortho(v2d);
+    ChannelTreeSettings settings(channels.filters);
+    settings.setting_blocklist = {ChannelSettingKey::VISIBLE_V3D};
+    settings.show_channel_color_rect = true;
+    settings.show_channel_group_color_rect = U.animation_flag &
+                                             USER_ANIM_SHOW_CHANNEL_GROUP_COLORS;
+    settings.show_summary = false;
+    settings.show_property_sliders = sgraph->flag & SIPO_SLIDERS;
+    std::unique_ptr<ui::AbstractTreeView> tree = build_channel_tree_view(channels, settings);
+    draw_channel_tree(*C, std::move(tree));
+    ED_time_scrub_channel_search_draw(C, region, sgraph->ads);
+  }
+  else {
+    bAnimContext ac;
+    if (!ANIM_animdata_get_context(C, &ac)) {
+      return;
+    }
 
-  /* draw channels */
-  graph_draw_channel_names(const_cast<bContext *>(C), &ac, region, anim_data);
+    ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+    const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
+                                      ANIMFILTER_LIST_CHANNELS | ANIMFILTER_FCURVESONLY);
+    const size_t item_count = ANIM_animdata_filter(
+        &ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
+    set_v2d_height(v2d, item_count);
+    ui::view2d_view_ortho(v2d);
 
-  /* channel filter next to scrubbing area */
-  ED_time_scrub_channel_search_draw(C, region, ac.ads);
+    /* draw channels */
+    graph_draw_channel_names(const_cast<bContext *>(C), &ac, region, anim_data);
+
+    /* channel filter next to scrubbing area */
+    ED_time_scrub_channel_search_draw(C, region, ac.ads);
+
+    ANIM_animdata_freelist(&anim_data);
+  }
 
   /* reset view matrix */
   ui::view2d_view_restore(C);
 
   /* scrollers */
   ui::view2d_scrollers_draw(v2d, nullptr);
-
-  ANIM_animdata_freelist(&anim_data);
 }
 
 /* add handlers, stuff you only do once or on area/region changes */
@@ -857,7 +926,7 @@ static void graph_refresh(const bContext *C, ScrArea *area)
    * NOTE: the temp flag is used to indicate when this needs to be done,
    * and will be cleared once handled. */
   if (sipo->runtime->flag & SIPO_RUNTIME_FLAG_NEED_CHAN_SYNC) {
-    ANIM_sync_animchannels_to_data(C);
+    ANIM_sync_data_to_animchannels(C);
     sipo->runtime->flag &= ~SIPO_RUNTIME_FLAG_NEED_CHAN_SYNC;
     ED_area_tag_redraw(area);
   }
@@ -912,6 +981,9 @@ static void graph_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
      * prevent the "black curves" problem post-undo. */
     sgraph->runtime->flag |= SIPO_RUNTIME_FLAG_NEED_CHAN_SYNC_COLOR;
   }
+
+  ed::animfilter::space_data_foreach_id(
+      sgraph->channel_ui_states, sgraph->active_channel_identifier, data);
 }
 
 static int graph_space_subtype_get(ScrArea *area)
@@ -953,19 +1025,59 @@ static void graph_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
 {
   SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(sl);
 
-  BLO_read_struct(reader, bDopeSheet, &sipo->ads);
   sipo->runtime = MEM_new<SpaceGraph_Runtime>(__func__);
+
+  BLO_read_struct(reader, bDopeSheet, &sipo->ads);
+  ed::animfilter::read_space_runtime_data(
+      *reader, sipo->channel_ui_states, sipo->active_channel_identifier);
+}
+
+static void graph_space_blend_read_after_liblink(BlendLibReader *reader,
+                                                 ID * /*parent_id*/,
+                                                 SpaceLink *sl)
+{
+  SpaceGraph *space_graph = reinterpret_cast<SpaceGraph *>(sl);
+  ed::animfilter::read_space_runtime_data_after_liblink(*reader,
+                                                        space_graph->runtime->animfilter_runtime,
+                                                        space_graph->channel_ui_states,
+                                                        space_graph->active_channel_identifier);
 }
 
 static void graph_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
+  using namespace ed::animfilter;
+
   BlendWriter *writer = screen_writer.writer;
-  SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(sl);
-  writer->write_struct_cast<SpaceGraph>(sl, [](BlendStructWriter<SpaceGraph> &struct_writer) {
-    struct_writer.shallow_data.runtime = {};
+  SpaceGraph *space_graph = reinterpret_cast<SpaceGraph *>(sl);
+
+  if (writer->is_undo()) {
+    /* Don't do the conversion of runtime UI state to DNA for undo. */
+    writer->write_struct_cast<SpaceGraph>(sl, [](BlendStructWriter<SpaceGraph> &struct_writer) {
+      struct_writer.shallow_data.runtime = {};
+    });
+    if (space_graph->ads) {
+      writer->write_struct(space_graph->ads);
+    }
+    return;
+  }
+
+  AnimfilterSpaceRuntime &animfilter_runtime = space_graph->runtime->animfilter_runtime;
+  channel_state_trim(animfilter_runtime.channel_states);
+
+  writer->write_struct_cast<SpaceGraph>(sl, [&](BlendStructWriter<SpaceGraph> &struct_writer) {
+    SpaceGraph &for_writing = struct_writer.shallow_data;
+
+    write_space_runtime_data(*writer,
+                             screen_writer.scope,
+                             animfilter_runtime,
+                             for_writing.channel_ui_states,
+                             for_writing.active_channel_identifier);
+
+    /* Prevent writing runtime data to the blend file. */
+    for_writing.runtime = {};
   });
-  if (sipo->ads) {
-    writer->write_struct(sipo->ads);
+  if (space_graph->ads) {
+    writer->write_struct(space_graph->ads);
   }
 }
 
@@ -993,6 +1105,8 @@ void ED_spacetype_ipo()
   st->keymap = graphedit_keymap;
   st->listener = graph_listener;
   st->refresh = graph_refresh;
+  st->draw_pre = graph_draw_pre;
+  st->on_show = graph_on_show;
   st->id_remap = graph_id_remap;
   st->foreach_id = graph_foreach_id;
   st->space_subtype_item_extend = graph_space_subtype_item_extend;
@@ -1001,7 +1115,7 @@ void ED_spacetype_ipo()
   st->space_name_get = graph_space_name_get;
   st->space_icon_get = graph_space_icon_get;
   st->blend_read_data = graph_space_blend_read_data;
-  st->blend_read_after_liblink = nullptr;
+  st->blend_read_after_liblink = graph_space_blend_read_after_liblink;
   st->blend_write = graph_space_blend_write;
 
   /* regions: main window */

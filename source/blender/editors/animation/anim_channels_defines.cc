@@ -5124,19 +5124,29 @@ float ANIM_UI_get_keyframe_scale_factor()
   return yscale_fac;
 }
 
+float ANIM_UI_get_channel_scale_factor()
+{
+  return 0.8f * ANIM_UI_get_keyframe_scale_factor();
+}
+
+float ANIM_UI_get_key_size()
+{
+  return UI_UNIT_Y * 0.5;
+}
+
 float ANIM_UI_get_channel_height()
 {
-  return 0.8f * ANIM_UI_get_keyframe_scale_factor() * U.widget_unit;
+  return floor(ANIM_UI_get_channel_scale_factor() * UI_UNIT_Y);
 }
 
 float ANIM_UI_get_channel_skip()
 {
-  return 0.1f * U.widget_unit;
+  return floor(0.1f * UI_UNIT_Y);
 }
 
-float ANIM_UI_get_first_channel_top(View2D *v2d)
+float ANIM_UI_get_first_channel_top(const View2D *v2d)
 {
-  return ui::view2d_scale_get_y(v2d) * -UI_TIME_SCRUB_MARGIN_Y - ANIM_UI_get_channel_skip();
+  return floor(ui::view2d_scale_get_y(v2d) * -UI_TIME_SCRUB_MARGIN_Y - ANIM_UI_get_channel_skip());
 }
 
 float ANIM_UI_get_channel_step()
@@ -5157,6 +5167,13 @@ float ANIM_UI_get_channel_name_width()
 float ANIM_UI_get_channel_button_width()
 {
   return 0.8f * U.widget_unit;
+}
+
+int ANIM_UI_get_channel_index(const View2D &v2d, const int view_y)
+{
+  const float channel_step = ANIM_UI_get_channel_step();
+  const float first_channel = ANIM_UI_get_first_channel_top(&v2d);
+  return int(fabsf(view_y - first_channel) / channel_step);
 }
 
 void ANIM_channel_draw(

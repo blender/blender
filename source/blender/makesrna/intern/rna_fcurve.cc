@@ -2720,18 +2720,29 @@ static void rna_def_fcurve(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_PROTECTED);
   RNA_def_property_ui_text(prop, "Lock", "F-Curve's settings cannot be edited");
   RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
+  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
 
   prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_MUTED);
   RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   RNA_def_property_ui_text(prop, "Muted", "Disable F-Curve evaluation");
   RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, "rna_FCurve_update_eval");
+  RNA_def_property_ui_icon(prop, ICON_CHECKBOX_HLT, -1);
+
+  prop = RNA_def_property(srna, "use_modifiers", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FCURVE_MOD_OFF);
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_ui_text(
+      prop, "Use Modifiers", "Enable F-Curve modifier evaluation for the whole F-Curve");
+  RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, "rna_FCurve_update_eval");
+  RNA_def_property_ui_icon(prop, ICON_MODIFIER_ON, -1);
 
   prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FCURVE_VISIBLE);
   RNA_def_property_ui_text(
       prop, "Hide", "F-Curve and its keyframes are hidden in the Graph Editor graphs");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  RNA_def_property_ui_icon(prop, ICON_HIDE_ON, -1);
 
   prop = RNA_def_property(srna, "auto_smoothing", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, rna_enum_fcurve_auto_smoothing_items);

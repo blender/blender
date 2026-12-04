@@ -236,6 +236,12 @@ void AbstractViewItem::add_rename_button(Block &block)
   }
 }
 
+std::optional<uchar4> AbstractViewItem::get_background_color() const
+{
+  /* To override in specific implementations. */
+  return std::nullopt;
+}
+
 void AbstractViewItem::delete_item(bContext * /*C*/)
 {
   /* No deletion by default. Needs type specific implementation. */

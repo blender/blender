@@ -911,6 +911,7 @@ struct UserDef_Experimental {
   char use_extended_asset_browser = 0;
   char use_3d_texture_paint = 0;
   char use_shader_node_previews = 0;
+  char use_new_animfilter = 0;
   /**
    * As a temporary exception to the above sanitation rules, this flag is always ON. The work to
    * actually remove this flag is tracked in #158903.
@@ -918,7 +919,7 @@ struct UserDef_Experimental {
   char use_remote_asset_libraries = 1;
 
   char use_new_datablock_id_selector = 0;
-  char _pad[3] = {};
+  char _pad[2] = {};
 };
 
 #define USER_EXPERIMENTAL_TEST(userdef, member) (((userdef)->experimental).member)

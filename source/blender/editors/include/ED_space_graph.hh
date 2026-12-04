@@ -8,6 +8,8 @@
 
 #include "DNA_listBase.h"
 
+#include "ED_anim_filter.hh"
+
 namespace blender {
 
 struct bAnimContext;
@@ -19,6 +21,7 @@ struct SpaceGraph_Runtime {
   char flag = 0;
   /** Sampled snapshots of F-Curves used as in-session guides */
   ListBaseT<FCurve> ghost_curves = {nullptr, nullptr};
+  ed::animfilter::AnimfilterSpaceRuntime animfilter_runtime;
 };
 
 namespace ed::graph {
@@ -31,6 +34,8 @@ namespace ed::graph {
  * The listbase will have to be freed by the caller with ANIM_animdata_freelist;
  */
 ListBaseT<bAnimListElem> get_editable_fcurves(bAnimContext &ac);
+
+animfilter::ChannelArena &get_summary_tree(const bContext &C);
 
 }  // namespace ed::graph
 }  // namespace blender

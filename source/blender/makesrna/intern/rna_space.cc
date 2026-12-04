@@ -21,6 +21,7 @@
 
 #include "ED_asset.hh"
 #include "ED_buttons.hh"
+#include "ED_space_action.hh"
 #include "ED_space_graph.hh"
 #include "ED_spreadsheet.hh"
 #include "ED_userpref.hh"
@@ -2688,7 +2689,7 @@ static void rna_SpaceDopeSheetEditor_mode_update(bContext *C, PointerRNA *ptr)
   }
 
   /* recalculate extents of channel list */
-  saction->runtime.flag |= SACTION_RUNTIME_FLAG_NEED_CHAN_SYNC;
+  saction->runtime->flag |= SACTION_RUNTIME_FLAG_NEED_CHAN_SYNC;
 
   /* store current mode as "old mode",
    * so that returning from other editors doesn't always reset to "Action Editor" */

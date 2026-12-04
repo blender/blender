@@ -646,6 +646,12 @@ bAction *ANIM_active_action_from_area(const Main &bmain,
                                       const ScrArea *area,
                                       ID **r_action_user = nullptr);
 
+/**
+ * Return the markers relevant for the given context which is either the scene markers or the
+ * action markers when they are shown.
+ */
+ListBaseT<TimeMarker> *ANIM_marker_list_from_context(const bContext &C);
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -758,13 +764,21 @@ struct bAnimChannelType {
  * \{ */
 
 float ANIM_UI_get_keyframe_scale_factor();
+/* Returns the y-scale factor for animation channels. */
+float ANIM_UI_get_channel_scale_factor();
+float ANIM_UI_get_key_size();
 float ANIM_UI_get_channel_height();
 float ANIM_UI_get_channel_skip();
-float ANIM_UI_get_first_channel_top(View2D *v2d);
+float ANIM_UI_get_first_channel_top(const View2D *v2d);
 float ANIM_UI_get_channel_step();
 float ANIM_UI_get_channels_total_height(View2D *v2d, int item_count);
 float ANIM_UI_get_channel_name_width();
 float ANIM_UI_get_channel_button_width();
+/**
+ * Returns the index of the channel at the given `view_y`.
+ * \param view_y has to be in view coordinates. See ui::view2d_region_to_view_y.
+ */
+int ANIM_UI_get_channel_index(const View2D &v2d, const int view_y);
 
 /** \} */
 
@@ -1135,6 +1149,7 @@ enum eAnimUnitConv_Flags {
  * Get flags used for normalization in `ANIM_unit_mapping_get`.
  */
 short ANIM_get_normalization_flags(SpaceLink *space_link);
+short ANIM_get_normalization_flags(const SpaceGraph *space_graph);
 
 /**
  * Represents a linear polynomial function for the use in mapping data units to View2D units.
@@ -1275,12 +1290,10 @@ void ANIM_id_update(Main *bmain, ID *id);
  */
 void ANIM_list_elem_update(Main *bmain, Scene *scene, bAnimListElem *ale);
 
-/* data -> channels syncing */
-
 /**
- * Main call to be exported to animation editors.
+ * Synchronise data state to animation channels.
  */
-void ANIM_sync_animchannels_to_data(const bContext *C);
+void ANIM_sync_data_to_animchannels(const bContext *C);
 
 void ANIM_center_frame(bContext *C, int smooth_viewtx);
 

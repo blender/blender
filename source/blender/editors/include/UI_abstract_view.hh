@@ -403,6 +403,10 @@ class AbstractViewItem {
   void end_renaming();
   void rename_apply(const bContext &C);
 
+  /**
+   * Can return a background color for this view item.
+   */
+  virtual std::optional<uchar4> get_background_color() const;
   virtual void delete_item(bContext *C);
   virtual void on_filter();
 

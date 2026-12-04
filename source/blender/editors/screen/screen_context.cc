@@ -39,6 +39,7 @@
 #include "RNA_prototypes.hh"
 
 #include "ED_anim_api.hh"
+#include "ED_anim_filter.hh"
 #include "ED_armature.hh"
 #include "ED_clip.hh"
 #include "ED_gpencil_legacy.hh"
@@ -865,11 +866,85 @@ static eContextResult screen_ctx_active_operator(const bContext *C, bContextData
   }
   return CTX_RESULT_NO_DATA;
 }
+
+/**
+ * Get the active or selected Actions.
+ *
+ * \param set_active_only: only put the active Action in the result. If false, puts only the
+ * selected Actions in the result.
+ * \param use_editable_only: only produce the editable Actions. This is ignored when
+ * set_active_only=true.
+ */
 static eContextResult screen_ctx_sel_actions_impl(const bContext *C,
                                                   bContextDataResult *result,
-                                                  bool active_only,
-                                                  bool editable)
+                                                  const bool set_active_only,
+                                                  const bool use_editable_only)
 {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+
+    SpaceAction *saction = CTX_wm_space_action(C);
+    SpaceGraph *sgraph = CTX_wm_space_graph(C);
+
+    if (!saction && !sgraph) {
+      return CTX_RESULT_NO_DATA;
+    }
+
+    if (!set_active_only) {
+      CTX_data_type_set(result, ContextDataType::Collection);
+    }
+
+    /* In the Action and Shape Key editor always use the action field at the top. */
+    if (saction && ELEM(saction->mode, SACTCONT_ACTION, SACTCONT_SHAPEKEY)) {
+      bAction *active_action = ANIM_active_action_from_area(
+          *CTX_data_main(C), CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_area(C), nullptr);
+      ID *active_action_id = active_action ? &active_action->id : nullptr;
+
+      if (set_active_only) {
+        CTX_data_id_pointer_set(result, active_action_id);
+        return CTX_RESULT_OK;
+      }
+
+      if (active_action_id && (!use_editable_only || ID_IS_EDITABLE(active_action_id))) {
+        CTX_data_id_list_add(result, active_action_id);
+      }
+      return CTX_RESULT_OK;
+    }
+
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+
+    if (set_active_only) {
+      /* The active Action is defined as the Action related to the active animation channel. */
+      bAction *active_action = nullptr;
+      if (AnimationChannel *active_chan = arena->active_channel()) {
+        active_action = active_chan->tags().data_of_first_tag<bAction>(ChannelTagType::ACTION);
+      }
+      CTX_data_id_pointer_set(result, id_cast<ID *>(active_action));
+      return CTX_RESULT_OK;
+    }
+
+    /* Go over all data channels to find their action tags. */
+    Set<bAction *> seen_actions;
+    for (const DataChannel *data_channel : arena->data_channels) {
+      bAction *action = data_channel->tags().data_of_first_tag<bAction>(ChannelTagType::ACTION);
+      if (!action) {
+        continue;
+      }
+
+      if (use_editable_only && !ID_IS_EDITABLE(action)) {
+        continue;
+      }
+
+      /* Add the action to the output list if not already added. */
+      if (seen_actions.add(action)) {
+        CTX_data_id_list_add(result, &action->id);
+      }
+    }
+
+    return CTX_RESULT_OK;
+  }
+
+  /* Legacy implementation. */
   bAnimContext ac;
   if (!ANIM_animdata_get_context(C, &ac) || !ELEM(ac.spacetype, SPACE_ACTION, SPACE_GRAPH)) {
     return CTX_RESULT_NO_DATA;
@@ -882,11 +957,11 @@ static eContextResult screen_ctx_sel_actions_impl(const bContext *C,
     if (ELEM(saction->mode, SACTCONT_ACTION, SACTCONT_SHAPEKEY)) {
       ID *active_action_id = ac.active_action ? &ac.active_action->id : nullptr;
 
-      if (active_only) {
+      if (set_active_only) {
         CTX_data_id_pointer_set(result, active_action_id);
       }
       else {
-        if (active_action_id && !(editable && !ID_IS_EDITABLE(active_action_id))) {
+        if (active_action_id && !(use_editable_only && !ID_IS_EDITABLE(active_action_id))) {
           CTX_data_id_list_add(result, active_action_id);
         }
 
@@ -906,7 +981,7 @@ static eContextResult screen_ctx_sel_actions_impl(const bContext *C,
   switch (ac.spacetype) {
     case SPACE_GRAPH:
       filter |= ANIMFILTER_FCURVESONLY | ANIMFILTER_CURVE_VISIBLE |
-                (active_only ? ANIMFILTER_ACTIVE : ANIMFILTER_SEL);
+                (set_active_only ? ANIMFILTER_ACTIVE : ANIMFILTER_SEL);
       break;
 
     case SPACE_ACTION:
@@ -935,11 +1010,11 @@ static eContextResult screen_ctx_sel_actions_impl(const bContext *C,
       continue;
     }
 
-    if (active_only) {
+    if (set_active_only) {
       CTX_data_id_pointer_set(result, id_cast<ID *>(action));
       break;
     }
-    if (editable && !ID_IS_EDITABLE(action)) {
+    if (use_editable_only && !ID_IS_EDITABLE(action)) {
       continue;
     }
 
@@ -951,10 +1026,9 @@ static eContextResult screen_ctx_sel_actions_impl(const bContext *C,
 
   ANIM_animdata_freelist(&anim_data);
 
-  if (!active_only) {
+  if (!set_active_only) {
     CTX_data_type_set(result, ContextDataType::Collection);
   }
-
   return CTX_RESULT_OK;
 }
 static eContextResult screen_ctx_active_action(const bContext *C, bContextDataResult *result)
@@ -1022,6 +1096,21 @@ static eContextResult screen_ctx_selected_visible_fcurves(const bContext *C,
 static eContextResult screen_ctx_active_editable_fcurve(const bContext *C,
                                                         bContextDataResult *result)
 {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+
+    ChannelArenaMaybeOwner arena = get_summary_tree_for_context(*C);
+    AnimationChannel *active_chan = arena->active_channel();
+    if (!active_chan || !active_chan->source_is_type(RNA_FCurve)) {
+      return CTX_RESULT_NO_DATA;
+    }
+    if (!active_chan->is_source_editable()) {
+      return CTX_RESULT_NO_DATA;
+    }
+    CTX_data_pointer_set_ptr(result, active_chan->source_ptr());
+    return CTX_RESULT_OK;
+  }
+
   bAnimContext ac;
   if (ANIM_animdata_get_context(C, &ac) && ELEM(ac.spacetype, SPACE_GRAPH)) {
     ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
