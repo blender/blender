@@ -674,6 +674,9 @@ class IDPGroupSerializer : public IDPropertySerializer {
     for (IDProperty &sub_property : id_property->data.group) {
       const IDPropertySerializer &sub_property_serializer = serializer_for(
           static_cast<eIDPropertyType>(sub_property.type));
+      if (!sub_property_serializer.supports_serializing()) {
+        continue;
+      }
       array->append(sub_property_serializer.idprop_to_dictionary(&sub_property));
     }
 
@@ -785,7 +788,7 @@ static const IDPropertySerializer &serializer_for(eIDPropertyType property_type)
       return IDP_SERIALIZER_GROUP;
 
     default:
-      BLI_assert_msg(false, "Trying to convert an unsupported/unknown property type to a string");
+      /* Callers check #supports_serializing before serializing. */
       return IDP_SERIALIZER_UNKNOWN;
   }
 }
