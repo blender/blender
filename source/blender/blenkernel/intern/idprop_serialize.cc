@@ -535,8 +535,10 @@ class IDPArraySerializer : public IDPropertySerializer {
         break;
       }
       case IDP_GROUP: {
-        IDProperty *values = static_cast<IDProperty *>(IDP_array_voidp_get(id_property));
-        add_values(array, Span<IDProperty>(values, id_property->len));
+        /* Arrays of groups store pointers to the groups. */
+        const IDProperty *const *values = static_cast<const IDProperty *const *>(
+            IDP_array_voidp_get(id_property));
+        add_values(array, Span<const IDProperty *>(values, id_property->len));
         break;
       }
       default: {
@@ -584,15 +586,18 @@ class IDPArraySerializer : public IDPropertySerializer {
     }
   }
 
-  void add_values(ArrayValue &array, Span<IDProperty> values) const
+  void add_values(ArrayValue &array, Span<const IDProperty *> values) const
   {
-    for (const IDProperty &id_property : values) {
+    for (const IDProperty *id_property : values) {
+      if (id_property == nullptr) {
+        continue;
+      }
       const IDPropertySerializer &value_serializer = serializer_for(
-          static_cast<eIDPropertyType>(id_property.type));
+          static_cast<eIDPropertyType>(id_property->type));
       if (!value_serializer.supports_serializing()) {
         continue;
       }
-      array.append(value_serializer.idprop_to_dictionary(&id_property));
+      array.append(value_serializer.idprop_to_dictionary(id_property));
     }
   }
 
