@@ -1009,7 +1009,8 @@ Coordinates coordinate_impl(KernelGlobals &kg, const ShadingData &sd, float3 P, 
         coords.screen.xy = eevee::camera::uv_from_world(cam, P) * cam.uv_scale + cam.uv_bias;
       }
       else {
-        coords.screen.xy = view.point_world_to_screen(P + view.position()).xy;
+        /* Using P and N both works in this case. In world shader P==N. */
+        coords.screen.xy = view.point_view_to_screen(view.normal_world_to_view(N)).xy;
         coords.screen.xy = coords.screen.xy * cam.uv_scale + cam.uv_bias;
       }
     }
