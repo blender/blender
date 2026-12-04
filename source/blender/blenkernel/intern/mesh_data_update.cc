@@ -910,11 +910,26 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
 
   /* Add orco coordinates to final and deformed mesh if requested. */
   if (final_datamask.vmask & CD_MASK_ORCO) {
+    /* If the cage is the final mesh, the writable access below would copy it, which breaks the
+     * identity that the overlay and draw code rely on. See #167568. */
+    bool cage_was_final = false;
+    if (cage_mesh.get() == geometry_set.get_component(GeometryComponent::Type::Mesh)) {
+      const Mesh *mesh_final = geometry_set.get_mesh();
+      /* Subdivision wrappers can't be converted to mesh data in-place,
+       * keep the cage reference so the final mesh is copied instead. */
+      if (mesh_final && (mesh_final->runtime->wrapper_type != ME_WRAPPER_TYPE_SUBD)) {
+        cage_was_final = true;
+        cage_mesh.reset();
+      }
+    }
     /* FIXME(@ideasman42): avoid the need to convert to mesh data just to add an orco layer. */
     if (Mesh *mesh = geometry_set.get_mesh_for_write()) {
       BKE_mesh_wrapper_ensure_mdata(mesh);
 
       add_orco_mesh(ob, bm, *mesh, mesh_orco, CD_ORCO);
+    }
+    if (cage_was_final) {
+      cage_mesh = geometry_set.get_component_ptr(GeometryComponent::Type::Mesh);
     }
   }
 
