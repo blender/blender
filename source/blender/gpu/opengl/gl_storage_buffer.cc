@@ -115,8 +115,8 @@ void GLStorageBuf::bind(int slot)
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot_, ssbo_id_);
 
   /* Track the bound slots in all builds, the shared SSBO validation reads this mask. */
-  BLI_assert(slot < 16);
-  if (slot < 16) {
+  BLI_assert(slot < GPU_SSBO_TRACKING_MAX);
+  if (slot < GPU_SSBO_TRACKING_MAX) {
     GLContext::get()->bound_ssbo_slots |= 1 << slot;
   }
 }
@@ -135,7 +135,7 @@ void GLStorageBuf::unbind()
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot_, 0);
 #endif
   /* Hope that the context did not change. */
-  if (slot_ < 16) {
+  if (slot_ < GPU_SSBO_TRACKING_MAX) {
     GLContext::get()->bound_ssbo_slots &= ~(1 << slot_);
   }
   slot_ = 0;

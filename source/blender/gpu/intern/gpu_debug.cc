@@ -198,7 +198,7 @@ void debug_validate_binding_image_format()
 
   const auto &texture_formats_state = Context::get()->state_manager->image_formats;
   const auto &texture_formats_shader = Context::get()->shader->interface->image_formats_;
-  for (int image_unit = 0; image_unit < GPU_MAX_IMAGE; image_unit++) {
+  for (int image_unit = 0; image_unit < GPU_IMAGE_SLOT_MAX; image_unit++) {
     TextureWriteFormat format_state = texture_formats_state[image_unit];
     TextureWriteFormat format_shader = texture_formats_shader[image_unit];
     if (format_state != TextureWriteFormat::Invalid &&

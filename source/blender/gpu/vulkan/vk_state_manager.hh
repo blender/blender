@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "gpu_shader_interface.hh"
 #include "gpu_state_private.hh"
 
 #include "BLI_array.hh"
@@ -55,8 +56,8 @@ class BindSpaceUniformBuffers {
   {
     uint16_t mask = 0;
     for (int slot : IndexRange(bound_resources.size())) {
-      /* Skip slots that don't fit the 16-bit mask. */
-      if ((slot < 16) && bound_resources[slot] != nullptr) {
+      /* Skip slots that do not fit the UBO binding mask. */
+      if ((slot < GPU_UBO_TRACKING_MAX) && bound_resources[slot] != nullptr) {
         mask |= 1u << slot;
       }
     }
@@ -112,8 +113,8 @@ template<int Offset> class BindSpaceImages {
   {
     uint8_t mask = 0;
     for (int slot : IndexRange(bound_resources.size())) {
-      /* Skip slots that don't fit the 8-bit mask. */
-      if ((slot < 8) && bound_resources[slot] != nullptr) {
+      /* Skip slots that do not fit the image binding mask. */
+      if ((slot < GPU_IMAGE_SLOT_MAX) && bound_resources[slot] != nullptr) {
         mask |= 1u << slot;
       }
     }
@@ -173,8 +174,8 @@ class BindSpaceStorageBuffers {
   {
     uint16_t mask = 0;
     for (int slot : IndexRange(bound_resources.size())) {
-      /* Skip slots that don't fit the 16-bit mask. */
-      if ((slot < 16) && bound_resources[slot].resource != nullptr) {
+      /* Skip slots that do not fit the SSBO binding mask. */
+      if ((slot < GPU_SSBO_TRACKING_MAX) && bound_resources[slot].resource != nullptr) {
         mask |= 1u << slot;
       }
     }
@@ -238,8 +239,8 @@ class BindSpaceTextures {
   {
     uint64_t mask = 0;
     for (int slot : IndexRange(bound_resources.size())) {
-      /* Skip slots that don't fit the 64-bit mask. */
-      if ((slot < 64) && bound_resources[slot].resource != nullptr) {
+      /* Skip slots that do not fit the texture binding mask. */
+      if ((slot < GPU_TEXTURE_TRACKING_MAX) && bound_resources[slot].resource != nullptr) {
         mask |= 1ull << slot;
       }
     }

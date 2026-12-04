@@ -86,8 +86,8 @@ void GLVertBuf::bind_as_ssbo(uint binding)
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, vbo_id_);
 
   /* Track the bound slots in all builds, the shared SSBO validation reads this mask. */
-  BLI_assert(binding < 16);
-  if (binding < 16) {
+  BLI_assert(binding < GPU_SSBO_TRACKING_MAX);
+  if (binding < GPU_SSBO_TRACKING_MAX) {
     GLContext::get()->bound_ssbo_slots |= 1 << binding;
   }
 }

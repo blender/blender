@@ -98,7 +98,7 @@ enum GPUSamplerFormat {
 ENUM_OPERATORS(GPUSamplerFormat)
 
 /* Maximum number of image units. */
-#define GPU_MAX_IMAGE 8
+constexpr int GPU_IMAGE_SLOT_MAX = 8;
 
 /**
  * Implementation of Textures.

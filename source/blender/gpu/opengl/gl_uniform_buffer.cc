@@ -120,8 +120,8 @@ void GLUniformBuf::bind(int slot)
   glBindBufferBase(GL_UNIFORM_BUFFER, slot_, ubo_id_);
 
   /* Track the bound slots in all builds, the shared UBO validation reads this mask. */
-  BLI_assert(slot < 16);
-  if (slot < 16) {
+  BLI_assert(slot < GPU_UBO_TRACKING_MAX);
+  if (slot < GPU_UBO_TRACKING_MAX) {
     GLContext::get()->bound_ubo_slots |= 1 << slot;
   }
 }
@@ -139,8 +139,8 @@ void GLUniformBuf::bind_as_ssbo(int slot)
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, ubo_id_);
 
   /* Track the bound slots in all builds, the shared SSBO validation reads this mask. */
-  BLI_assert(slot < 16);
-  if (slot < 16) {
+  BLI_assert(slot < GPU_SSBO_TRACKING_MAX);
+  if (slot < GPU_SSBO_TRACKING_MAX) {
     GLContext::get()->bound_ssbo_slots |= 1 << slot;
   }
 }
@@ -152,7 +152,7 @@ void GLUniformBuf::unbind()
   glBindBufferBase(GL_UNIFORM_BUFFER, slot_, 0);
 #endif
   /* Hope that the context did not change. */
-  if (slot_ < 16) {
+  if (slot_ < GPU_UBO_TRACKING_MAX) {
     GLContext::get()->bound_ubo_slots &= ~(1 << slot_);
   }
   slot_ = 0;
