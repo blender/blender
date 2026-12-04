@@ -1699,6 +1699,11 @@ static const FCurve *pastebuf_find_matching_copybuf_item(const pastebuf_match_fu
   BLI_assert(ale_to_paste_into.datatype == ALE_FCURVE);
   const FCurve &fcurve_to_match = *static_cast<FCurve *>(ale_to_paste_into.data);
 
+  if (fcurve_to_match.bezt == nullptr) {
+    /* Pasting into sampled FCurves not supported. */
+    return nullptr;
+  }
+
   BLI_assert_msg(!(from_single && to_single),
                  "The from-single-to-single case is expected to be implemented as a special case "
                  "in `paste_animedit_keys()`");
@@ -2179,6 +2184,11 @@ eKeyPasteError paste_animedit_keys(bAnimContext *ac,
     /* 1:1 match, no tricky checking, just paste. */
     bAnimListElem *ale = anim_data->first();
     FCurve *fcu = static_cast<FCurve *>(ale->data); /* destination F-Curve */
+    if (fcu->bezt == nullptr) {
+      /* Pasting into sampled FCurves not supported. */
+      return KEYFRAME_PASTE_NOWHERE_TO_PASTE;
+    }
+
     const FCurve &fcurve_in_copy_buffer =
         *keyframe_copy_buffer->keyframe_data.channelbag(0)->fcurve(0);
 
