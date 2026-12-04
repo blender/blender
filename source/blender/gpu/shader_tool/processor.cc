@@ -576,9 +576,7 @@ string SourceProcessor::remove_comments(const string &str)
 {
   string out_str = str;
   /* Strip both comment styles in a single left-to-right pass, so that a comment opener found
-   * inside another comment is ignored. Stripping all multi-line comments before single-line ones
-   * made valid GLSL like `//* note` or `// textures/*.png` start a multi-line comment that never
-   * ends, which was reported as malformed (see #166395). */
+   * inside another comment is ignored. */
   size_t cursor = 0;
   while ((cursor = out_str.find('/', cursor)) != string::npos) {
     if (cursor + 1 >= out_str.size()) {
