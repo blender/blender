@@ -709,6 +709,24 @@ bool RNA_struct_override_matches(Main *bmain,
   PropertyRNA *iterprop;
   bool matching = true;
 
+  /* IDs refined into subtypes (e.g. light type) can differ from their reference when the property
+   * defining the subtype is overridden. Compare both as the local subtype (as they share the same
+   * ID DNA struct, this is safe), so that subtype specific properties can be overridden too. */
+  PointerRNA ptr_reference_local_type;
+  if ((ptr_local->type != ptr_reference->type) &&
+      (RNA_struct_is_ID(ptr_local->type) && RNA_struct_is_ID(ptr_reference->type)) &&
+      (ptr_local->owner_id && ptr_reference->owner_id) &&
+      (ptr_local->owner_id->id_type() == ptr_reference->owner_id->id_type()))
+  {
+    /* NOTES:
+     *   - Not #RNA_pointer_create_discrete, which would refine back to the reference subtype.
+     *   - Ancestors should be fine to ignore here, as IDs are top-level. Might not be true in the
+     *     future if e.g. some embedded IDs get various RNA 'subtypes' though? */
+    ptr_reference_local_type = PointerRNA{
+        ptr_reference->owner_id, ptr_local->type, ptr_reference->data};
+    ptr_reference = &ptr_reference_local_type;
+  }
+
   BLI_assert(rna_struct_override_type_matches(ptr_local->type, ptr_reference->type));
   BLI_assert(ptr_local->owner_id && ptr_reference->owner_id);
 
@@ -1683,6 +1701,17 @@ void RNA_struct_override_apply(Main *bmain,
 
       rnaapply_ctx.liboverride = liboverride;
       rnaapply_ctx.liboverride_property = &op;
+
+      /* Refine the RNA type of the destination ID again, as a previously applied operation may
+       * have changed its subtype (e.g. light type).
+       *
+       * NOTE: This assumes that type-changing data is overridden first, which should typically be
+       * the case.
+       * This is weak though (similar to other cases with some custom apply callbacks). At some
+       * point, we probably need to find a way to define/enforce order for some liboverride
+       * operations...
+       */
+      *id_ptr_dst = RNA_pointer_recast(id_ptr_dst);
 
       if (!(RNA_path_resolve_property_and_item_pointer(id_ptr_dst,
                                                        op.rna_path,

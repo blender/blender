@@ -1215,6 +1215,10 @@ enum eRNAOverrideApplyFlag {
  * Apply given \a override operations on \a id_ptr_dst, using \a id_ptr_src
  * (and \a id_ptr_storage for differential ops) as source.
  *
+ * \warning This function may recast `id_ptr_dst` (i.e. update its RNA type), e.g. if the
+ * underlying ID has some property overridden, that modifies its RNA subtype. This can happen e.g.
+ * with Light, when the light type is overridden to a different value.
+ *
  * \note Although in theory `id_ptr_dst` etc. could be any type of RNA structure, currently they
  * are always ID ones. In any case, they are the roots of the `rna_path` of all override properties
  * in the given `liboverride` data.
