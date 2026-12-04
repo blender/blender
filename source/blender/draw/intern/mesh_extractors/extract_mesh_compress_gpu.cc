@@ -41,6 +41,13 @@ void mesh_compress_normals(gpu::VertBuf &src, gpu::VertBuf &dst)
   }
   bool use_hq = (dst.format.stride == 8);
   gpu::Shader *shader = DRW_shader_mesh_compress_normals_get(use_hq);
+
+  /* Shader concurent usage is not thread-safe. */
+  /* TODO(fclem): Lock on the specific shader instead of have a global lock or duplicate shaders
+   * for every thread needing it. */
+  static std::mutex mutex;
+  std::scoped_lock lock(mutex);
+
   GPU_shader_bind(shader);
   GPU_vertbuf_bind_as_ssbo(&src, 0);
   GPU_vertbuf_bind_as_ssbo(&dst, 1);
