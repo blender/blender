@@ -34,9 +34,9 @@ enum eGPDbrush_Flag : int {
   GP_BRUSH_STABILIZE_MOUSE_TEMP = (1 << 9),
   /* deprecated, was default eraser brush for quick switch */
   GP_BRUSH_UNUSED_1 = (1 << 10),
-  /* settings group */
+  /* Post-Process settings group */
   GP_BRUSH_GROUP_SETTINGS = (1 << 11),
-  /* Random settings group */
+  /* Randomize settings group */
   GP_BRUSH_GROUP_RANDOM = (1 << 12),
   /* Keep material assigned to brush */
   GP_BRUSH_MATERIAL_PINNED = (1 << 13),
