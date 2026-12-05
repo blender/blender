@@ -564,6 +564,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_mesh_skin_root_vert.glsl
   engines/overlay/shaders/overlay_edit_particle_point_vert.glsl
   engines/overlay/shaders/overlay_edit_particle_strand_vert.glsl
+  engines/overlay/shaders/overlay_edit_particle.bsl.hh
   engines/overlay/shaders/overlay_edit_pointcloud_vert.glsl
   engines/overlay/shaders/overlay_edit_uv.bsl.hh
   engines/overlay/shaders/overlay_edit_uv_image_mask_frag.glsl

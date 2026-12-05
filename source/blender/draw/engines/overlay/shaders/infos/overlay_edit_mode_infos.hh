@@ -205,32 +205,6 @@ CREATE_INFO_VARIANT(overlay_edit_particle_strand_clipped,
                     overlay_edit_particle_strand,
                     drw_clipped)
 
-GPU_SHADER_CREATE_INFO(overlay_edit_particle_point)
-DO_STATIC_COMPILATION()
-VERTEX_IN(0, float3, pos)
-VERTEX_IN(1, float, selection)
-VERTEX_OUT(overlay_edit_flat_color_iface)
-SAMPLER(0, sampler1D, weight_tx)
-PUSH_CONSTANT(bool, use_weight)
-PUSH_CONSTANT(bool, use_grease_pencil)
-FRAGMENT_OUT(0, float4, frag_color)
-FRAGMENT_OUT(1, float4, line_output)
-DEFINE("LINE_OUTPUT")
-#if 1 /* TODO(fclem): Required for legacy gpencil overlay. To be moved to specialized shader. */
-TYPEDEF_SOURCE("gpencil_shader_shared.hh")
-TYPEDEF_SOURCE("overlay_shader_shared.hh")
-VERTEX_IN(3, uint, vflag)
-PUSH_CONSTANT(bool, do_stroke_endpoints)
-#endif
-VERTEX_SOURCE("overlay_edit_particle_point_vert.glsl")
-FRAGMENT_SOURCE("overlay_point_varying_color_frag.glsl")
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_modelmat)
-ADDITIONAL_INFO(draw_globals)
-GPU_SHADER_CREATE_END()
-
-CREATE_INFO_VARIANT(overlay_edit_particle_point_clipped, overlay_edit_particle_point, drw_clipped)
-
 /** \} */
 
 /* -------------------------------------------------------------------- */

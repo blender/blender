@@ -493,8 +493,8 @@ class ShaderModule {
   StaticShader paint_region_vert = shader_clippable("overlay_paint_point");
   StaticShader paint_texture = shader_clippable("overlay_paint_texture");
   StaticShader paint_weight = shader_clippable("overlay_paint_weight");
-  StaticShader particle_edit_vert = shader_clippable("overlay_edit_particle_point");
-  StaticShader particle_edit_edge = shader_clippable("overlay_edit_particle_strand");
+  StaticShader particle_edit_vert = shader_clippable("overlay_edit_particle_legacy_point");
+  StaticShader particle_edit_edge = shader_clippable("overlay_edit_particle_legacy_strand");
   StaticShader gsplat_points = shader_clippable("overlay_edit_gsplat");
   StaticShader pointcloud_points = shader_clippable("overlay_edit_pointcloud");
   StaticShader sculpt_curves = shader_clippable("overlay_sculpt_curves_selection");
