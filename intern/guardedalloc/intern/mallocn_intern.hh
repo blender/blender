@@ -16,6 +16,8 @@
 #  define UNUSED(x) UNUSED_##x
 #endif
 
+#include <cstdint>
+
 #undef HAVE_MALLOC_STATS
 #define USE_MALLOC_USABLE_SIZE /* internal, when we have malloc_usable_size() */
 
@@ -44,6 +46,15 @@ size_t malloc_usable_size(void *ptr);
 #define SIZET_ARG(a) (size_t(a))
 
 #define SIZET_ALIGN_4(len) ((len + 3) & ~size_t(3))
+
+/**
+ * Whether a block of \a len bytes still fits in #size_t after rounding it up with #SIZET_ALIGN_4
+ * and adding \a overhead bytes for the allocator's own data.
+ */
+inline bool MEM_size_fits_with_overhead(const size_t len, const size_t overhead)
+{
+  return len <= SIZE_MAX - 3 - overhead;
+}
 
 /* NOTE: prefer C++ `[[likely]]` / `[[unlikely]]` attribute.
  * Use the defines in contexts where attributes aren't supported (ternary operators for e.g.). */

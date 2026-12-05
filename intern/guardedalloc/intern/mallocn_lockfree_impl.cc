@@ -211,6 +211,15 @@ void *MEM_lockfree_callocN(size_t len, const char *str)
   PRF_scope(blender::ProfileCategory::Core);
   MemHead *memh;
 
+  if (!MEM_size_fits_with_overhead(len, sizeof(MemHead))) [[unlikely]] {
+    print_error("Calloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                memory_usage_current());
+    return nullptr;
+  }
+
   len = SIZET_ALIGN_4(len);
 
   memh = (MemHead *)calloc(1, len + sizeof(MemHead));
@@ -252,6 +261,15 @@ void *MEM_lockfree_mallocN(size_t len, const char *str)
 {
   PRF_scope(blender::ProfileCategory::Core);
   MemHead *memh;
+
+  if (!MEM_size_fits_with_overhead(len, sizeof(MemHead))) [[unlikely]] {
+    print_error("Malloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                memory_usage_current());
+    return nullptr;
+  }
 
 #ifdef WITH_MEM_VALGRIND
   const size_t len_unaligned = len;
@@ -333,6 +351,15 @@ void *MEM_lockfree_mallocN_aligned(size_t len,
    * order to save some bits in MemHead structure.
    */
   size_t extra_padding = MEMHEAD_ALIGN_PADDING(alignment);
+
+  if (!MEM_size_fits_with_overhead(len, extra_padding + sizeof(MemHeadAligned))) [[unlikely]] {
+    print_error("aligned_malloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                memory_usage_current());
+    return nullptr;
+  }
 
 #ifdef WITH_MEM_VALGRIND
   const size_t len_unaligned = len;
