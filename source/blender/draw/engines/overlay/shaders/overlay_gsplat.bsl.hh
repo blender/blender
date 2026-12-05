@@ -37,7 +37,7 @@ struct PipelineResources {
   [[compilation_constant]] bool selectable;
 };
 
-namespace viewer_attribute {
+namespace viewer_attribute::gsplat {
 
 struct Resources {
   [[uniform(OVERLAY_GLOBALS_SLOT)]] const UniformData &uniform_buf;
@@ -112,7 +112,7 @@ struct FragOut {
   f_out.line = float4(0.0f);
 }
 
-}  // namespace viewer_attribute
+}  // namespace viewer_attribute::gsplat
 
 namespace edit_vert {
 
@@ -387,8 +387,8 @@ struct FragOut {
 }  // namespace outline_prepass
 
 /* clang-format off */
-PipelineGraphic viewer_attribute_gsplat(viewer_attribute::vert, viewer_attribute::frag, ClippingConstant{.use_clipping = false}, PipelineResources{.selectable = false});
-PipelineGraphic viewer_attribute_gsplat_clipped(viewer_attribute::vert, viewer_attribute::frag, ClippingConstant{.use_clipping = true}, PipelineResources{.selectable = false});
+PipelineGraphic viewer_attribute_gsplat(viewer_attribute::gsplat::vert, viewer_attribute::gsplat::frag, ClippingConstant{.use_clipping = false}, PipelineResources{.selectable = false});
+PipelineGraphic viewer_attribute_gsplat_clipped(viewer_attribute::gsplat::vert, viewer_attribute::gsplat::frag, ClippingConstant{.use_clipping = true}, PipelineResources{.selectable = false});
 
 PipelineGraphic edit_gsplat(edit_vert::vert, edit_vert::frag, ClippingConstant{.use_clipping = false}, PipelineResources{.selectable = false});
 PipelineGraphic edit_gsplat_clipped(edit_vert::vert, edit_vert::frag, ClippingConstant{.use_clipping = true}, PipelineResources{.selectable = false}); /* So anyway. */

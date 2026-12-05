@@ -57,7 +57,8 @@ class AttributeViewer : Overlay {
     mesh_sub_ = create_sub("mesh", res.shaders->attribute_viewer_mesh.get());
     pointcloud_sub_ = create_sub("pointcloud", res.shaders->attribute_viewer_pointcloud.get());
     gsplat_sub_ = create_sub("gsplat", res.shaders->attribute_viewer_gsplat.get());
-    curve_sub_ = create_sub("curve", res.shaders->attribute_viewer_curve.get());
+    /* Note: Legacy curve uses the same shader as mesh. */
+    curve_sub_ = create_sub("curve", res.shaders->attribute_viewer_mesh.get());
     curves_sub_ = create_sub("curves", res.shaders->attribute_viewer_curves.get());
     instance_sub_ = create_sub("instance", res.shaders->uniform_color.get());
   }

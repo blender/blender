@@ -41,10 +41,6 @@ set(SRC_GLSL_VERT
   overlay_paint_point_vert.glsl
   overlay_paint_texture_vert.glsl
   overlay_paint_wire_vert.glsl
-  overlay_viewer_attribute_curve_vert.glsl
-  overlay_viewer_attribute_curves_vert.glsl
-  overlay_viewer_attribute_mesh_vert.glsl
-  overlay_viewer_attribute_pointcloud_vert.glsl
 )
 
 set(SRC_GLSL_FRAG
@@ -57,7 +53,6 @@ set(SRC_GLSL_FRAG
   overlay_uniform_color_frag.glsl
   # TODO(fclem): rename to overlay_varying_color_frag.glsl
   overlay_varying_color.glsl
-  overlay_viewer_attribute_frag.glsl
 )
 
 

@@ -451,7 +451,6 @@ class ShaderModule {
   StaticShader attribute_viewer_pointcloud = shader_clippable(
       "overlay_viewer_attribute_pointcloud");
   StaticShader attribute_viewer_gsplat = shader_clippable("overlay_viewer_attribute_gsplat");
-  StaticShader attribute_viewer_curve = shader_clippable("overlay_viewer_attribute_curve");
   StaticShader attribute_viewer_curves = shader_clippable("overlay_viewer_attribute_curves");
   StaticShader background_fill = {"overlay_background"};
   StaticShader background_clip_bound = {"overlay_clipbound"};
@@ -694,7 +693,6 @@ struct Resources : public select::SelectMap {
     shaders->armature_sphere_outline.ensure_compile_async();
     shaders->armature_stick.ensure_compile_async();
     shaders->armature_wire.ensure_compile_async();
-    shaders->attribute_viewer_curve.ensure_compile_async();
     shaders->attribute_viewer_curves.ensure_compile_async();
     shaders->attribute_viewer_mesh.ensure_compile_async();
     shaders->attribute_viewer_pointcloud.ensure_compile_async();

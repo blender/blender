@@ -547,7 +547,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/infos/overlay_grid_infos.hh
   engines/overlay/shaders/infos/overlay_outline_infos.hh
   engines/overlay/shaders/infos/overlay_paint_infos.hh
-  engines/overlay/shaders/infos/overlay_viewer_attribute_infos.hh
 
   engines/overlay/shaders/overlay_antialiasing.bsl.hh
   engines/overlay/shaders/overlay_armature.bsl.hh
@@ -596,11 +595,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_sculpt_mesh.bsl.hh
   engines/overlay/shaders/overlay_uniform_color_frag.glsl
   engines/overlay/shaders/overlay_varying_color.glsl
-  engines/overlay/shaders/overlay_viewer_attribute_curve_vert.glsl
-  engines/overlay/shaders/overlay_viewer_attribute_curves_vert.glsl
-  engines/overlay/shaders/overlay_viewer_attribute_frag.glsl
-  engines/overlay/shaders/overlay_viewer_attribute_mesh_vert.glsl
-  engines/overlay/shaders/overlay_viewer_attribute_pointcloud_vert.glsl
+  engines/overlay/shaders/overlay_viewer_attribute.bsl.hh
   engines/overlay/shaders/overlay_volume.bsl.hh
   engines/overlay/shaders/overlay_wireframe.bsl.hh
   engines/overlay/shaders/overlay_xray_fade.bsl.hh
