@@ -277,6 +277,7 @@ void RE_engine_gpu_context_destroy(struct RenderEngine *engine);
 bool RE_engine_gpu_context_enable(struct RenderEngine *engine);
 void RE_engine_gpu_context_disable(struct RenderEngine *engine);
 
+/** Lock for drawing engine GPU resources in another thread, exclusive with context enable. */
 void RE_engine_gpu_context_lock(struct RenderEngine *engine);
 void RE_engine_gpu_context_unlock(struct RenderEngine *engine);
 

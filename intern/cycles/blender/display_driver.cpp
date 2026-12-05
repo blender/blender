@@ -419,9 +419,8 @@ bool BlenderDisplayDriver::update_begin(const Params &params,
   /* Note that it's the responsibility of BlenderDisplayDriver to ensure updating and drawing
    * the texture does not happen at the same time. This is achieved indirectly.
    *
-   * When enabling the OpenGL/GPU context, it uses an internal mutex lock DST.gpu_context_lock.
-   * This same lock is also held when do_draw() is called, which together ensure mutual
-   * exclusion.
+   * Enabling the GPU context holds a render engine mutex until disabled. The same mutex is
+   * locked by gpu_context_lock() in draw(), which together ensure mutual exclusion.
    *
    * This locking is not performed on the Cycles side, because that would cause lock inversion. */
   if (!gpu_context_enable()) {

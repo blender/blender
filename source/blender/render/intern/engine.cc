@@ -1353,7 +1353,10 @@ bool RE_engine_gpu_context_enable(RenderEngine *engine)
 {
   engine->gpu_restore_context = false;
   if (engine->use_drw_render_context) {
+    /* Lock after enabling, since the draw manager lock is taken first by the main thread when
+     * using the main context workaround. */
     DRW_render_context_enable(engine->re);
+    BLI_mutex_lock(&engine->blender_gpu_context_mutex);
     return true;
   }
   if (engine->system_gpu_context) {
@@ -1376,6 +1379,7 @@ bool RE_engine_gpu_context_enable(RenderEngine *engine)
 void RE_engine_gpu_context_disable(RenderEngine *engine)
 {
   if (engine->use_drw_render_context) {
+    BLI_mutex_unlock(&engine->blender_gpu_context_mutex);
     DRW_render_context_disable(engine->re);
   }
   else {
@@ -1394,25 +1398,15 @@ void RE_engine_gpu_context_disable(RenderEngine *engine)
 
 void RE_engine_gpu_context_lock(RenderEngine *engine)
 {
-  if (engine->use_drw_render_context) {
-    /* Locking already handled by the draw manager. */
-  }
-  else {
-    if (engine->system_gpu_context) {
-      BLI_mutex_lock(&engine->blender_gpu_context_mutex);
-    }
+  if (engine->use_drw_render_context || engine->system_gpu_context) {
+    BLI_mutex_lock(&engine->blender_gpu_context_mutex);
   }
 }
 
 void RE_engine_gpu_context_unlock(RenderEngine *engine)
 {
-  if (engine->use_drw_render_context) {
-    /* Locking already handled by the draw manager. */
-  }
-  else {
-    if (engine->system_gpu_context) {
-      BLI_mutex_unlock(&engine->blender_gpu_context_mutex);
-    }
+  if (engine->use_drw_render_context || engine->system_gpu_context) {
+    BLI_mutex_unlock(&engine->blender_gpu_context_mutex);
   }
 }
 
