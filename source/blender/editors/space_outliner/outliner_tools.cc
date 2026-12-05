@@ -2232,7 +2232,11 @@ static bool outliner_liboverride_property_remove_do(bContext *C,
 
   /* The source (i.e. linked data) is required to restore values of deleted overrides. */
   PropertyRNA *reference_rna_prop;
-  PointerRNA id_refptr = RNA_id_pointer_create(current_id->override_library->reference);
+  /* Use the RNA subtype of the local ID (e.g. an overridden light type), so that subtype specific
+   * properties resolve. Similar logic as in #RNA_struct_override_matches and
+   * #RNA_struct_override_apply, see comments there for details. */
+  ID *reference_id = current_id->override_library->reference;
+  PointerRNA id_refptr{reference_id, RNA_id_pointer_create(current_id).type, reference_id};
   PointerRNA reference_rna_ptr;
   if (!RNA_path_resolve_property(
           &id_refptr, liboverride_property->rna_path, &reference_rna_ptr, &reference_rna_prop))
