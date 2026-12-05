@@ -421,7 +421,8 @@ static float3x3 calc_strip_transform_matrix(const Scene *scene,
                                             const int2 in_size,
                                             const int2 out_size,
                                             const float image_scale_factor,
-                                            const float preview_scale_factor)
+                                            const float preview_scale_factor,
+                                            float3x3 *r_centered_transform = nullptr)
 {
   /* Step 1: Convert image coordinates from (0,0) bottom-left to (0,0) image center. */
   const float3x3 center_image = math::from_location<float3x3>(-float2(in_size) / 2.0f);
@@ -440,6 +441,11 @@ static float3x3 calc_strip_transform_matrix(const Scene *scene,
 
   const float3x3 user_transforms = math::from_origin_transform(
       math::from_loc_rot_scale<float3x3>(translation, rotation, scale), origin_mapped);
+  const float3x3 centered_transform = user_transforms * resize;
+  if (r_centered_transform) {
+    /* Compositor results use centered coordinates. */
+    *r_centered_transform = centered_transform;
+  }
 
   /* Step 4: Map input image center to output canvas center, where (0,0) is canvas bottom-left. */
   /* TODO(@john): Existing tests expect no interpolation of untransformed images that cannot
@@ -452,7 +458,7 @@ static float3x3 calc_strip_transform_matrix(const Scene *scene,
       float2(in_size) / 2.0f + float2((out_size - in_size) / 2));
 
   /* Apply all the steps from right to left as matrix multiplication. */
-  return center_in_canvas * user_transforms * resize * center_image;
+  return center_in_canvas * centered_transform * center_image;
 }
 
 static void sequencer_image_crop_init(const Strip *strip,
@@ -702,17 +708,21 @@ static SeqResult input_preprocess(const RenderData *context,
 
   if (strip->modifiers.first_) {
     result.image = IMB_makeSingleUser(result.image);
-    float3x3 matrix = calc_strip_transform_matrix(scene,
-                                                  strip,
-                                                  int2(result.image->x, result.image->y),
-                                                  int2(context->rectx, context->recty),
-                                                  image_scale_factor,
-                                                  preview_scale_factor);
-    float3x3 matrix_comp = calc_strip_transform_matrix(
-        scene, strip, int2(0), int2(0), image_scale_factor, preview_scale_factor);
-    matrix_comp = math::invert(matrix_comp);
-    ModifierApplyContext mod_context(
-        *context, *state, *strip, matrix, matrix_comp, timeline_frame, result);
+    float3x3 centered_transform;
+    const float3x3 matrix = calc_strip_transform_matrix(scene,
+                                                        strip,
+                                                        int2(result.image->x, result.image->y),
+                                                        int2(context->rectx, context->recty),
+                                                        image_scale_factor,
+                                                        preview_scale_factor,
+                                                        &centered_transform);
+    ModifierApplyContext mod_context(*context,
+                                     *state,
+                                     *strip,
+                                     matrix,
+                                     math::invert(centered_transform),
+                                     timeline_frame,
+                                     result);
     modifier_apply_stack(mod_context);
   }
 
