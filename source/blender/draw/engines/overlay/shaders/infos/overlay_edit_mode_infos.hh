@@ -208,28 +208,6 @@ CREATE_INFO_VARIANT(overlay_edit_particle_strand_clipped,
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Edit PointCloud/GSplat
- * \{ */
-
-GPU_SHADER_CREATE_INFO(overlay_edit_pointcloud)
-VERTEX_IN(0, float4, pos_rad)
-VERTEX_OUT(overlay_edit_flat_color_iface)
-DEFINE("LINE_OUTPUT")
-FRAGMENT_OUT(0, float4, frag_color)
-FRAGMENT_OUT(1, float4, line_output)
-VERTEX_SOURCE("overlay_edit_pointcloud_vert.glsl")
-FRAGMENT_SOURCE("overlay_point_varying_color_frag.glsl")
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_globals)
-ADDITIONAL_INFO(draw_modelmat)
-DO_STATIC_COMPILATION()
-GPU_SHADER_CREATE_END()
-
-CREATE_INFO_VARIANT(overlay_edit_pointcloud_clipped, overlay_edit_pointcloud, drw_clipped)
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Uniform color
  * \{ */
 
