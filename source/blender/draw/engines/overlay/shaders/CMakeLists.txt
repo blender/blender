@@ -36,9 +36,6 @@ set(SRC_GLSL_VERT
   overlay_fullscreen_vert.glsl
   overlay_grid_vert.glsl
   overlay_image_vert.glsl
-  overlay_paint_face_vert.glsl
-  overlay_paint_point_vert.glsl
-  overlay_paint_wire_vert.glsl
 )
 
 set(SRC_GLSL_FRAG

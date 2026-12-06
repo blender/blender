@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/overlay_paint_infos.hh"
+#include "infos/overlay_grid_infos.hh"
 
-FRAGMENT_SHADER_CREATE_INFO(overlay_paint_face)
+FRAGMENT_SHADER_CREATE_INFO(overlay_grid_background)
 
 void main()
 {

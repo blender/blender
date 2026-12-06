@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/overlay_paint_infos.hh"
+#include "infos/overlay_edit_mode_infos.hh"
 
-FRAGMENT_SHADER_CREATE_INFO(overlay_paint_wire)
+FRAGMENT_SHADER_CREATE_INFO(overlay_edit_curves_handle)
 
 #include "overlay_common_lib.glsl"
 #include "select_lib.glsl"
