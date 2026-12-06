@@ -539,7 +539,6 @@ set(SHADER_SRC_EEVEE
 )
 
 set(SHADER_SRC_OVERLAY
-  engines/overlay/shaders/infos/overlay_armature_infos.hh
   engines/overlay/shaders/infos/overlay_common_infos.hh
   engines/overlay/shaders/infos/overlay_edit_mode_infos.hh
   engines/overlay/shaders/infos/overlay_extra_infos.hh
