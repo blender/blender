@@ -16,6 +16,7 @@
 #include "overlay_edit_lattice.bsl.hh"        /* IWYU pragma: export */
 #include "overlay_edit_mesh.bsl.hh"           /* IWYU pragma: export */
 #include "overlay_edit_mesh_normal.bsl.hh"    /* IWYU pragma: export */
+#include "overlay_edit_mesh_skin_root.bsl.hh" /* IWYU pragma: export */
 #include "overlay_edit_particle.bsl.hh"       /* IWYU pragma: export */
 #include "overlay_edit_pointcloud.bsl.hh"     /* IWYU pragma: export */
 #include "overlay_edit_uv.bsl.hh"             /* IWYU pragma: export */

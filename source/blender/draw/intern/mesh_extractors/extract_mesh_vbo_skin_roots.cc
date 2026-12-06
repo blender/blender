@@ -13,8 +13,10 @@
 namespace blender::draw {
 
 struct SkinRootData {
-  float size;
   float3 local_pos;
+  float size;
+
+  GPU_VERTEX_FORMAT_FUNC(SkinRootData, local_pos, size);
 };
 
 static void extract_skin_roots_bmesh(const MeshRenderData &mr, Vector<SkinRootData> &skin_roots)
@@ -33,7 +35,7 @@ static void extract_skin_roots_bmesh(const MeshRenderData &mr, Vector<SkinRootDa
     if (BM_ELEM_CD_GET_BOOL(vert, root_offset)) {
       const float2 *radius = static_cast<const float2 *>(
           BM_ELEM_CD_GET_VOID_P(vert, radius_offset));
-      skin_roots.append({((*radius)[0] + (*radius)[1]) * 0.5f, bm_vert_co_get(mr, vert)});
+      skin_roots.append({bm_vert_co_get(mr, vert), ((*radius)[0] + (*radius)[1]) * 0.5f});
     }
   }
 }
@@ -56,20 +58,13 @@ static void extract_skin_roots_mesh(const MeshRenderData &mr, Vector<SkinRootDat
     }
     if (root[vert_orig]) {
       skin_roots.append(
-          {(radius[vert_orig][0] + radius[vert_orig][1]) * 0.5f, mr.vert_positions[vert]});
+          {mr.vert_positions[vert], (radius[vert_orig][0] + radius[vert_orig][1]) * 0.5f});
     }
   }
 }
 
 gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
 {
-  static const GPUVertFormat format = []() {
-    GPUVertFormat format{};
-    GPU_vertformat_attr_add(&format, "size", gpu::VertAttrType::SFLOAT_32);
-    GPU_vertformat_attr_add(&format, "local_pos", gpu::VertAttrType::SFLOAT_32_32_32);
-    return format;
-  }();
-
   Vector<SkinRootData> skin_roots;
   if (mr.bm) {
     extract_skin_roots_bmesh(mr, skin_roots);
@@ -78,7 +73,7 @@ gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
     extract_skin_roots_mesh(mr, skin_roots);
   }
 
-  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(SkinRootData::format()));
   GPU_vertbuf_data_alloc(*vbo, skin_roots.size());
   vbo->data<SkinRootData>().copy_from(skin_roots);
   return vbo;
