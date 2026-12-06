@@ -541,7 +541,6 @@ set(SHADER_SRC_EEVEE
 set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/infos/overlay_common_infos.hh
   engines/overlay/shaders/infos/overlay_edit_mode_infos.hh
-  engines/overlay/shaders/infos/overlay_extra_infos.hh
   engines/overlay/shaders/infos/overlay_grid_infos.hh
 
   engines/overlay/shaders/overlay_antialiasing.bsl.hh
@@ -573,7 +572,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_grid_common_lib.glsl
   engines/overlay/shaders/overlay_gsplat.bsl.hh
   engines/overlay/shaders/overlay_image_frag.glsl
-  engines/overlay/shaders/overlay_image_vert.glsl
+  engines/overlay/shaders/overlay_image.bsl.hh
   engines/overlay/shaders/overlay_lightprobe_grid.bsl.hh
   engines/overlay/shaders/overlay_line_packing.bsl.hh
   engines/overlay/shaders/overlay_motion_path.bsl.hh

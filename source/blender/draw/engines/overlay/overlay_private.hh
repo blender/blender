@@ -536,8 +536,7 @@ class ShaderModule {
   StaticShader extra_points = shader_selectable("overlay_extra_point");
   StaticShader extra_grid = shader_selectable("overlay_extra_grid");
   StaticShader extra_ground_line = shader_selectable("overlay_extra_groundline");
-  StaticShader image_plane = shader_selectable("overlay_image");
-  StaticShader image_plane_depth_bias = shader_selectable("overlay_image_depth_bias");
+  StaticShader image_plane = shader_selectable("overlay_image_plane");
   StaticShader lattice = shader_selectable("overlay_lattice");
   StaticShader particle_dot = shader_selectable("overlay_particle_point_dot");
   StaticShader particle_shape = shader_selectable("overlay_particle_shape");
@@ -719,7 +718,6 @@ struct Resources : public select::SelectMap {
     shaders->fluid_velocity_streamline.ensure_compile_async();
     shaders->grid.ensure_compile_async();
     shaders->gsplat_points.ensure_compile_async();
-    shaders->image_plane_depth_bias.ensure_compile_async();
     shaders->lattice.ensure_compile_async();
     shaders->lattice_points.ensure_compile_async();
     shaders->lattice_wire.ensure_compile_async();

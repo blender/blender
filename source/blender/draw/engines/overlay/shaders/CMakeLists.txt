@@ -33,7 +33,6 @@ set(SRC_GLSL_VERT
   overlay_edit_uv_image_vert.glsl
   overlay_edit_uv_tiled_image_borders_vert.glsl
   overlay_grid_vert.glsl
-  overlay_image_vert.glsl
 )
 
 set(SRC_GLSL_FRAG
