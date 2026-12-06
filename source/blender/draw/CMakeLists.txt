@@ -543,9 +543,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/infos/overlay_common_infos.hh
   engines/overlay/shaders/infos/overlay_edit_mode_infos.hh
   engines/overlay/shaders/infos/overlay_extra_infos.hh
-  engines/overlay/shaders/infos/overlay_fullscreen_infos.hh
   engines/overlay/shaders/infos/overlay_grid_infos.hh
-  engines/overlay/shaders/infos/overlay_outline_infos.hh
 
   engines/overlay/shaders/overlay_antialiasing.bsl.hh
   engines/overlay/shaders/overlay_armature.bsl.hh
@@ -571,7 +569,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_uv_tiled_image_borders_vert.glsl
   engines/overlay/shaders/overlay_extra.bsl.hh
   engines/overlay/shaders/overlay_facing.bsl.hh
-  engines/overlay/shaders/overlay_fullscreen_vert.glsl
   engines/overlay/shaders/overlay_grid_frag.glsl
   engines/overlay/shaders/overlay_grid_vert.glsl
   engines/overlay/shaders/overlay_grid_common_lib.glsl
@@ -581,7 +578,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_lightprobe_grid.bsl.hh
   engines/overlay/shaders/overlay_line_packing.bsl.hh
   engines/overlay/shaders/overlay_motion_path.bsl.hh
-  engines/overlay/shaders/overlay_outline_detect_frag.glsl
+  engines/overlay/shaders/overlay_outline_detect.bsl.hh
   engines/overlay/shaders/overlay_outline_prepass.bsl.hh
   engines/overlay/shaders/overlay_paint.bsl.hh
   engines/overlay/shaders/overlay_paint_texture.bsl.hh

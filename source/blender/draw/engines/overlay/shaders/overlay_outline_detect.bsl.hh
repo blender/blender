@@ -2,57 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/overlay_outline_infos.hh"
+#pragma once
 
-FRAGMENT_SHADER_CREATE_INFO(overlay_outline_detect)
+#include "gpu_shader_fullscreen.bsl.hh"
+#include "overlay_common.bsl.hh"
 
-#include "draw_view_lib.glsl"
-#include "overlay_common_lib.glsl"
-
-#define XPOS (1 << 0)
-#define XNEG (1 << 1)
-#define YPOS (1 << 2)
-#define YNEG (1 << 3)
-
-#define ALL (XPOS | XNEG | YPOS | YNEG)
-#define NONE 0
-
-#define DIAG_XNEG_YPOS (XNEG | YPOS)
-#define DIAG_XPOS_YPOS (XPOS | YPOS)
-#define DIAG_XPOS_YNEG (XPOS | YNEG)
-#define DIAG_XNEG_YNEG (XNEG | YNEG)
-
-#define APEX_XPOS (ALL & (~XPOS))
-#define APEX_XNEG (ALL & (~XNEG))
-#define APEX_YPOS (ALL & (~YPOS))
-#define APEX_YNEG (ALL & (~YNEG))
-
-bool has_edge(uint id, float2 uv, uint ref, uint &ref_col, float2 &depth_uv)
-{
-  if (ref_col == 0u) {
-    /* Make outline bleed on the background. */
-    ref_col = id;
-    depth_uv = uv;
-  }
-  return (id != ref);
-}
-
-/* A gather4 + check against ref. */
-bool4 gather_edges(float2 uv, uint ref)
-{
-  uint4 ids;
-#ifdef GPU_ARB_texture_gather
-  ids = textureGather(outline_id_tx, uv);
-#else
-  float3 ofs = float3(0.5f, 0.5f, -0.5f) * uniform_buf.size_viewport_inv.xyy;
-  ids.x = textureLod(outline_id_tx, uv - ofs.xz, 0.0f).r;
-  ids.y = textureLod(outline_id_tx, uv + ofs.xy, 0.0f).r;
-  ids.z = textureLod(outline_id_tx, uv + ofs.xz, 0.0f).r;
-  ids.w = textureLod(outline_id_tx, uv - ofs.xy, 0.0f).r;
-#endif
-
-  return notEqual(ids, uint4(ref));
-}
+namespace overlay::outline {
 
 /* Clockwise */
 float2 rotate_90(float2 v)
@@ -80,6 +35,52 @@ bool4 rotate_180(bool4 v)
 bool4 rotate_270(bool4 v)
 {
   return v.wxyz;
+}
+
+static constexpr int XPOS = (1 << 0);
+static constexpr int XNEG = (1 << 1);
+static constexpr int YPOS = (1 << 2);
+static constexpr int YNEG = (1 << 3);
+
+static constexpr int ALL = (XPOS | XNEG | YPOS | YNEG);
+static constexpr int NONE = 0;
+
+static constexpr int DIAG_XNEG_YPOS = (XNEG | YPOS);
+static constexpr int DIAG_XPOS_YPOS = (XPOS | YPOS);
+static constexpr int DIAG_XPOS_YNEG = (XPOS | YNEG);
+static constexpr int DIAG_XNEG_YNEG = (XNEG | YNEG);
+
+static constexpr int APEX_XPOS = (ALL & (~XPOS));
+static constexpr int APEX_XNEG = (ALL & (~XNEG));
+static constexpr int APEX_YPOS = (ALL & (~YPOS));
+static constexpr int APEX_YNEG = (ALL & (~YNEG));
+
+struct Detect {
+  [[push_constant]] float alpha_occlu;
+  [[push_constant]] bool is_xray_wires;
+  [[push_constant]] bool do_anti_aliasing;
+  [[push_constant]] bool do_thick_outlines;
+
+  [[sampler(0)]] usampler2D outline_id_tx;
+  [[sampler(1)]] sampler2DDepth outline_depth_tx;
+  [[sampler(2)]] sampler2DDepth scene_depth_tx;
+
+  /* A gather4 + check against ref. */
+  bool4 gather_edges(float2 uv, uint ref) const
+  {
+    uint4 ids = textureGather(outline_id_tx, uv);
+    return notEqual(ids, uint4(ref));
+  }
+};
+
+bool has_edge(uint id, float2 uv, uint ref, uint &ref_col, float2 &depth_uv)
+{
+  if (ref_col == 0u) {
+    /* Make outline bleed on the background. */
+    ref_col = id;
+    depth_uv = uv;
+  }
+  return (id != ref);
 }
 
 /* Apply offset to line endpoint based on surrounding edges infos. */
@@ -162,97 +163,93 @@ void diag_dir(bool4 edges1, bool4 edges2, float2 &line_start, float2 &line_end)
   line_end += line_start;
 }
 
-void main()
+[[vertex]] void detect_vert([[vertex_id]] const int &vert_id, [[position]] float4 &position)
 {
-  float2 screen_uv = gl_FragCoord.xy / float2(textureSize(outline_id_tx, 0).xy);
-  uint ref = textureLod(outline_id_tx, screen_uv, 0.0f).r;
+  fullscreen_vertex(vert_id, position);
+}
+
+[[fragment]]
+void detect_frag([[resource_table]] const Detect &srt,
+                 [[resource_table]] const Uniform &uni,
+                 [[frag_coord]] const float4 &frag_co,
+                 [[out]] FragOut &frag_out)
+{
+  const float2 screen_uv = frag_co.xy / float2(textureSize(srt.outline_id_tx, 0).xy);
+  const uint ref = textureLod(srt.outline_id_tx, screen_uv, 0.0f).r;
   uint ref_col = ref;
 
-  float2 uvs = gl_FragCoord.xy * uniform_buf.size_viewport_inv;
-  float3 ofs = float3(uniform_buf.size_viewport_inv, 0.0f);
+  float2 uvs = frag_co.xy * uni.uniform_buf.size_viewport_inv;
+  const float3 ofs = float3(uni.uniform_buf.size_viewport_inv, 0.0f);
 
   float2 depth_uv = uvs;
 
   uint4 ids;
-#ifdef GPU_ARB_texture_gather
+  uint4 ids2;
   /* Reminder: Samples order is CW starting from top left. */
   uint2 tmp1, tmp2, tmp3, tmp4;
-  if (do_thick_outlines) {
-    tmp1 = textureGather(outline_id_tx, uvs + ofs.xy * float2(1.5f, -0.5f)).xy;
-    tmp2 = textureGather(outline_id_tx, uvs + ofs.xy * float2(-1.5f, -0.5f)).yx;
-    tmp3 = textureGather(outline_id_tx, uvs + ofs.xy * float2(0.5f, 1.5f)).wx;
-    tmp4 = textureGather(outline_id_tx, uvs + ofs.xy * float2(0.5f, -1.5f)).xw;
+  if (srt.do_thick_outlines) {
+    tmp1 = textureGather(srt.outline_id_tx, uvs + ofs.xy * float2(1.5f, -0.5f)).xy;
+    tmp2 = textureGather(srt.outline_id_tx, uvs + ofs.xy * float2(-1.5f, -0.5f)).yx;
+    tmp3 = textureGather(srt.outline_id_tx, uvs + ofs.xy * float2(0.5f, 1.5f)).wx;
+    tmp4 = textureGather(srt.outline_id_tx, uvs + ofs.xy * float2(0.5f, -1.5f)).xw;
     ids.x = tmp1.x;
     ids.y = tmp2.x;
     ids.z = tmp3.x;
     ids.w = tmp4.x;
+    ids2.x = tmp1.y;
+    ids2.y = tmp2.y;
+    ids2.z = tmp3.y;
+    ids2.w = tmp4.y;
   }
   else {
-    ids.xz = textureGather(outline_id_tx, uvs + ofs.xy * 0.5f).zx;
-    ids.yw = textureGather(outline_id_tx, uvs - ofs.xy * 0.5f).xz;
+    ids.xz = textureGather(srt.outline_id_tx, uvs + ofs.xy * 0.5f).zx;
+    ids.yw = textureGather(srt.outline_id_tx, uvs - ofs.xy * 0.5f).xz;
   }
-#else
-  ids.x = textureLod(outline_id_tx, uvs + ofs.xz, 0.0f).r;
-  ids.y = textureLod(outline_id_tx, uvs - ofs.xz, 0.0f).r;
-  ids.z = textureLod(outline_id_tx, uvs + ofs.zy, 0.0f).r;
-  ids.w = textureLod(outline_id_tx, uvs - ofs.zy, 0.0f).r;
-#endif
 
   bool has_edge_pos_x = has_edge(ids.x, uvs + ofs.xz, ref, ref_col, depth_uv);
   bool has_edge_neg_x = has_edge(ids.y, uvs - ofs.xz, ref, ref_col, depth_uv);
   bool has_edge_pos_y = has_edge(ids.z, uvs + ofs.zy, ref, ref_col, depth_uv);
   bool has_edge_neg_y = has_edge(ids.w, uvs - ofs.zy, ref, ref_col, depth_uv);
 
-  if (do_thick_outlines) {
+  if (srt.do_thick_outlines) {
     if (!any(bool4(has_edge_pos_x, has_edge_neg_x, has_edge_pos_y, has_edge_neg_y))) {
-#ifdef GPU_ARB_texture_gather
-      ids.x = tmp1.y;
-      ids.y = tmp2.y;
-      ids.z = tmp3.y;
-      ids.w = tmp4.y;
-#else
-      ids.x = textureLod(outline_id_tx, uvs + 2.0f * ofs.xz, 0.0f).r;
-      ids.y = textureLod(outline_id_tx, uvs - 2.0f * ofs.xz, 0.0f).r;
-      ids.z = textureLod(outline_id_tx, uvs + 2.0f * ofs.zy, 0.0f).r;
-      ids.w = textureLod(outline_id_tx, uvs - 2.0f * ofs.zy, 0.0f).r;
-#endif
-
-      has_edge_pos_x = has_edge(ids.x, uvs + 2.0f * ofs.xz, ref, ref_col, depth_uv);
-      has_edge_neg_x = has_edge(ids.y, uvs - 2.0f * ofs.xz, ref, ref_col, depth_uv);
-      has_edge_pos_y = has_edge(ids.z, uvs + 2.0f * ofs.zy, ref, ref_col, depth_uv);
-      has_edge_neg_y = has_edge(ids.w, uvs - 2.0f * ofs.zy, ref, ref_col, depth_uv);
+      has_edge_pos_x = has_edge(ids2.x, uvs + 2.0f * ofs.xz, ref, ref_col, depth_uv);
+      has_edge_neg_x = has_edge(ids2.y, uvs - 2.0f * ofs.xz, ref, ref_col, depth_uv);
+      has_edge_pos_y = has_edge(ids2.z, uvs + 2.0f * ofs.zy, ref, ref_col, depth_uv);
+      has_edge_neg_y = has_edge(ids2.w, uvs - 2.0f * ofs.zy, ref, ref_col, depth_uv);
     }
   }
 
-  if (is_xray_wires) {
+  if (srt.is_xray_wires) {
     /* Don't inflate the wire outlines too much. */
     has_edge_neg_x = has_edge_neg_y = false;
   }
 
+  const UniformData &theme = uni.uniform_buf;
   /* WATCH: Keep in sync with outline_id_tx of the pre-pass. */
   uint color_id = ref_col >> 14u;
   if (ref_col == 0u) {
-    frag_color = float4(0.0f);
+    frag_out.color = float4(0.0f);
   }
   else if (color_id == 1u) {
-    frag_color = theme.colors.object_select;
+    frag_out.color = theme.colors.object_select;
   }
   else if (color_id == 3u) {
-    frag_color = theme.colors.active_object;
+    frag_out.color = theme.colors.active_object;
   }
   else {
-    frag_color = theme.colors.transform;
+    frag_out.color = theme.colors.transform;
   }
 
-  float ref_depth = textureLod(outline_depth_tx, depth_uv, 0.0f).r;
-  float scene_depth = textureLod(scene_depth_tx, depth_uv, 0.0f).r;
+  const float ref_depth = textureLod(srt.outline_depth_tx, depth_uv, 0.0f).r;
+  const float scene_depth = textureLod(srt.scene_depth_tx, depth_uv, 0.0f).r;
 
   /* Avoid bad cases of Z-fighting for occlusion only. */
   constexpr float epsilon = 3.0f / 8388608.0f;
-  bool occluded = (ref_depth > scene_depth + epsilon);
+  const bool occluded = (ref_depth > scene_depth + epsilon);
 
   /* NOTE: We never set alpha to 1.0 to avoid Anti-aliasing destroying the line. */
-  frag_color *= (occluded ? alpha_occlu : 1.0f) * (254.0f / 255.0f);
+  frag_out.color *= (occluded ? srt.alpha_occlu : 1.0f) * (254.0f / 255.0f);
 
   int edge_case = 0;
   edge_case += int(has_edge_pos_x) * XPOS;
@@ -268,8 +265,8 @@ void main()
     return;
   }
 
-  if (!do_anti_aliasing) {
-    line_output = float4(0.0f);
+  if (!srt.do_anti_aliasing) {
+    frag_out.line_output = float4(0.0f);
     return;
   }
 
@@ -279,13 +276,13 @@ void main()
   switch (edge_case) {
       /* Straight lines. */
     case YPOS:
-      extra_edges = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(2.5f, 0.5f), ref);
-      extra_edges2 = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(-2.5f, 0.5f), ref);
+      extra_edges = srt.gather_edges(uvs + ofs.xy * float2(2.5f, 0.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs + ofs.xy * float2(-2.5f, 0.5f), ref);
       straight_line_dir(extra_edges, extra_edges2, line_start, line_end);
       break;
     case YNEG:
-      extra_edges = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(-2.5f, -0.5f), ref);
-      extra_edges2 = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(2.5f, -0.5f), ref);
+      extra_edges = srt.gather_edges(uvs + ofs.xy * float2(-2.5f, -0.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs + ofs.xy * float2(2.5f, -0.5f), ref);
       extra_edges = rotate_180(extra_edges);
       extra_edges2 = rotate_180(extra_edges2);
       straight_line_dir(extra_edges, extra_edges2, line_start, line_end);
@@ -293,8 +290,8 @@ void main()
       line_end = rotate_180(line_end);
       break;
     case XPOS:
-      extra_edges = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(0.5f, 2.5f), ref);
-      extra_edges2 = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(0.5f, -2.5f), ref);
+      extra_edges = srt.gather_edges(uvs + ofs.xy * float2(0.5f, 2.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs + ofs.xy * float2(0.5f, -2.5f), ref);
       extra_edges = rotate_90(extra_edges);
       extra_edges2 = rotate_90(extra_edges2);
       straight_line_dir(extra_edges, extra_edges2, line_start, line_end);
@@ -302,8 +299,8 @@ void main()
       line_end = rotate_90(line_end);
       break;
     case XNEG:
-      extra_edges = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(-0.5f, 2.5f), ref);
-      extra_edges2 = gather_edges(uvs + uniform_buf.size_viewport_inv * float2(-0.5f, -2.5f), ref);
+      extra_edges = srt.gather_edges(uvs + ofs.xy * float2(-0.5f, 2.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs + ofs.xy * float2(-0.5f, -2.5f), ref);
       extra_edges = rotate_270(extra_edges);
       extra_edges2 = rotate_270(extra_edges2);
       straight_line_dir(extra_edges, extra_edges2, line_start, line_end);
@@ -313,13 +310,13 @@ void main()
 
       /* Diagonal */
     case DIAG_XNEG_YPOS:
-      extra_edges = gather_edges(uvs + ofs.xy * float2(1.5f), ref);
-      extra_edges2 = gather_edges(uvs + ofs.xy * float2(-1.5f), ref);
+      extra_edges = srt.gather_edges(uvs + ofs.xy * float2(1.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs + ofs.xy * float2(-1.5f), ref);
       diag_dir(extra_edges, extra_edges2, line_start, line_end);
       break;
     case DIAG_XPOS_YNEG:
-      extra_edges = gather_edges(uvs - ofs.xy * float2(1.5f), ref);
-      extra_edges2 = gather_edges(uvs - ofs.xy * float2(-1.5f), ref);
+      extra_edges = srt.gather_edges(uvs - ofs.xy * float2(1.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs - ofs.xy * float2(-1.5f), ref);
       extra_edges = rotate_180(extra_edges);
       extra_edges2 = rotate_180(extra_edges2);
       diag_dir(extra_edges, extra_edges2, line_start, line_end);
@@ -327,8 +324,8 @@ void main()
       line_end = rotate_180(line_end);
       break;
     case DIAG_XPOS_YPOS:
-      extra_edges = gather_edges(uvs + ofs.xy * float2(1.5f, -1.5f), ref);
-      extra_edges2 = gather_edges(uvs - ofs.xy * float2(1.5f, -1.5f), ref);
+      extra_edges = srt.gather_edges(uvs + ofs.xy * float2(1.5f, -1.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs - ofs.xy * float2(1.5f, -1.5f), ref);
       extra_edges = rotate_90(extra_edges);
       extra_edges2 = rotate_90(extra_edges2);
       diag_dir(extra_edges, extra_edges2, line_start, line_end);
@@ -336,8 +333,8 @@ void main()
       line_end = rotate_90(line_end);
       break;
     case DIAG_XNEG_YNEG:
-      extra_edges = gather_edges(uvs - ofs.xy * float2(1.5f, -1.5f), ref);
-      extra_edges2 = gather_edges(uvs + ofs.xy * float2(1.5f, -1.5f), ref);
+      extra_edges = srt.gather_edges(uvs - ofs.xy * float2(1.5f, -1.5f), ref);
+      extra_edges2 = srt.gather_edges(uvs + ofs.xy * float2(1.5f, -1.5f), ref);
       extra_edges = rotate_270(extra_edges);
       extra_edges2 = rotate_270(extra_edges2);
       diag_dir(extra_edges, extra_edges2, line_start, line_end);
@@ -366,5 +363,9 @@ void main()
       break;
   }
 
-  line_output = pack_line_data(float2(0.0f), line_start, line_end);
+  frag_out.line_output = pack_line_data(float2(0.0f), line_start, line_end);
 }
+
+PipelineGraphic detect(overlay::outline::detect_vert, overlay::outline::detect_frag);
+
+}  // namespace overlay::outline
