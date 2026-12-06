@@ -260,7 +260,7 @@
   - backface False probe True shadow False
 
 ==== Actions: 1
-- Action 'Take 001' curverange:(1.0 .. 17.0) layers:1
+- Action 'Take 001' curverange:(1.0 .. 17.0) framerange:(1.0 .. 21.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:1
  - Channelbag slot 'OBRoot' curves:459

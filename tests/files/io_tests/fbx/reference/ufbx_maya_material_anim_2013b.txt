@@ -45,7 +45,7 @@
   - anim act:Take 001 slot:MAlambert1 blend:REPLACE drivers:0
 
 ==== Actions: 1
-- Action 'Take 001' curverange:(1.0 .. 7.0) layers:1
+- Action 'Take 001' curverange:(1.0 .. 7.0) framerange:(1.0 .. 21.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:2
  - Channelbag slot 'MAlambert1' curves:3

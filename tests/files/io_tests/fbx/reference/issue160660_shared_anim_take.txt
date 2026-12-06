@@ -284,7 +284,7 @@
   - backface False probe True shadow False
 
 ==== Actions: 1
-- Action 'Take 001' curverange:(1.0 .. 41.8) layers:1
+- Action 'Take 001' curverange:(1.0 .. 41.8) framerange:(1.0 .. 31.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:4
  - Channelbag slot 'OBcube2_text_target' curves:9

@@ -19,7 +19,7 @@
   - anim act:Take 001 slot:CACamera blend:REPLACE drivers:0
 
 ==== Actions: 1
-- Action 'Take 001' curverange:(1.0 .. 76.0) layers:1
+- Action 'Take 001' curverange:(1.0 .. 76.0) framerange:(1.0 .. 101.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:3
  - Channelbag slot 'CACamera' curves:1

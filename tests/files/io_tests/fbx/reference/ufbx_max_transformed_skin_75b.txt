@@ -74,7 +74,7 @@
   - props: int:MaxHandle=2
 
 ==== Actions: 1
-- Action 'Take 001' curverange:(1.0 .. 25.0) layers:1
+- Action 'Take 001' curverange:(1.0 .. 25.0) framerange:(1.0 .. 101.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:1
  - Channelbag slot 'OBArmature' curves:40

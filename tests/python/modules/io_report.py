@@ -819,8 +819,10 @@ integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw
                 desc.write(
                     f"- Action '{act.name}' "
                     f"curverange:({act.curve_frame_range[0]:.1f} .. {act.curve_frame_range[1]:.1f}) "
-                    f"layers:{len(layers)}\n"
                 )
+                if act.use_frame_range:
+                    desc.write(f"framerange:({act.frame_range[0]:.1f} .. {act.frame_range[1]:.1f}) ")
+                desc.write(f"layers:{len(layers)}\n")
                 for layer in layers:
                     desc.write(f"- ActionLayer {layer.name} strips:{len(layer.strips)}\n")
                     for strip in layer.strips:

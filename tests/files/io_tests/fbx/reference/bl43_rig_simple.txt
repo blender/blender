@@ -51,7 +51,7 @@
     - ARMATURE 'Armature'
 
 ==== Actions: 1
-- Action 'Armature|ArmatureAction' curverange:(1.0 .. 16.0) layers:1
+- Action 'Armature|ArmatureAction' curverange:(1.0 .. 16.0) framerange:(1.0 .. 20.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:1
  - Channelbag slot 'OBArmature' curves:169

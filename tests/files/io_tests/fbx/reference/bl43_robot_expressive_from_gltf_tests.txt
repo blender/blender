@@ -721,7 +721,7 @@
     - (77.000, -0.032) lh:(75.667, -0.032 AUTO_CLAMPED) rh:(78.333, -0.032 AUTO_CLAMPED)
     - (81.000, -0.032) lh:(79.667, -0.032 AUTO_CLAMPED) rh:(82.333, -0.032 AUTO_CLAMPED)
 
-- Action 'RobotArmature|Robot_Death' curverange:(1.0 .. 21.0) layers:1
+- Action 'RobotArmature|Robot_Death' curverange:(1.0 .. 21.0) framerange:(1.0 .. 24.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:2
  - Channelbag slot 'KEKey' curves:3
@@ -781,7 +781,7 @@
     - (1.000, -0.706) lh:(-5.667, -0.706 AUTO_CLAMPED) rh:(7.667, -0.706 AUTO_CLAMPED)
     - (21.000, -0.706) lh:(14.333, -0.706 AUTO_CLAMPED) rh:(27.667, -0.706 AUTO_CLAMPED)
 
-- Action 'RobotArmature|Robot_ThumbsUp' curverange:(1.0 .. 37.0) layers:1
+- Action 'RobotArmature|Robot_ThumbsUp' curverange:(1.0 .. 37.0) framerange:(1.0 .. 39.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:2
  - Channelbag slot 'KEKey' curves:3

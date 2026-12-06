@@ -814,6 +814,35 @@ static void create_property_curve(const PropertyCurve &prop_curve,
   finalize_curve(curve);
 }
 
+/* Use FBX animation stack time range as the action's manual frame range, when it differs
+ * from the keyframe range. */
+static void set_action_frame_range(animrig::Action &action,
+                                   const ufbx_anim_stack &fstack,
+                                   const double fps,
+                                   const float anim_offset)
+{
+  if (fstack.time_end <= fstack.time_begin) {
+    return;
+  }
+
+  const float2 key_range = action.get_frame_range_of_keys(false);
+  const float range_start = float(fstack.time_begin * fps + anim_offset);
+  const float range_end = float(fstack.time_end * fps + anim_offset);
+  /* Ignore ranges that do not overlap the keys at all. */
+  if (range_start > key_range[1] || range_end < key_range[0]) {
+    return;
+  }
+  constexpr float tolerance = 0.001f;
+  if (math::abs(range_start - key_range[0]) < tolerance &&
+      math::abs(range_end - key_range[1]) < tolerance)
+  {
+    return;
+  }
+  action.flag |= ACT_FRAME_RANGE;
+  action.frame_start = range_start;
+  action.frame_end = range_end;
+}
+
 void import_animations(Main &bmain,
                        const ufbx_scene &fbx,
                        const FbxElementMapping &mapping,
@@ -921,6 +950,8 @@ void import_animations(Main &bmain,
           }
         }
       }
+
+      set_action_frame_range(action, *fstack, fps, anim_offset);
     }
   }
 }
