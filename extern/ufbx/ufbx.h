@@ -267,7 +267,7 @@ struct ufbx_converter { };
 // `ufbx_source_version` contains the version of the corresponding source file.
 // HINT: The version can be compared numerically to the result of `ufbx_pack_version()`,
 // for example `#if UFBX_VERSION >= ufbx_pack_version(0, 12, 0)`.
-#define UFBX_HEADER_VERSION ufbx_pack_version(0, 23, 1)
+#define UFBX_HEADER_VERSION ufbx_pack_version(0, 24, 0)
 #define UFBX_VERSION UFBX_HEADER_VERSION
 
 // -- Basic types
@@ -1281,11 +1281,12 @@ struct ufbx_mesh {
 	size_t num_line_faces;  // < Number of faces with two vertices
 
 	// Faces and optional per-face extra data
-	ufbx_face_list faces;           // < Face index range
-	ufbx_bool_list face_smoothing;  // < Should the face have soft normals
-	ufbx_uint32_list face_material; // < Indices to `ufbx_mesh.materials[]` and `ufbx_node.materials[]`
-	ufbx_uint32_list face_group;    // < Face polygon group index, indices to `ufbx_mesh.face_groups[]`
-	ufbx_bool_list face_hole;       // < Should the face be hidden as a "hole"
+	ufbx_face_list faces;                 // < Face index range
+	ufbx_bool_list face_smoothing;        // < Should the face have soft normals. NOTE: Deprecated: Prefer using `face_smoothing_mask` for more accurate results
+	ufbx_uint32_list face_material;       // < Indices to `ufbx_mesh.materials[]` and `ufbx_node.materials[]`
+	ufbx_uint32_list face_group;          // < Face polygon group index, indices to `ufbx_mesh.face_groups[]`
+	ufbx_bool_list face_hole;             // < Should the face be hidden as a "hole"
+	ufbx_uint32_list face_smoothing_mask; // < Smoothing group bitmask per face. An edge is smooth if its two faces share a set bit
 
 	// Edges and optional per-edge extra data
 	ufbx_edge_list edges;           // < Edge index range

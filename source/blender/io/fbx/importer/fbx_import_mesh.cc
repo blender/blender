@@ -227,11 +227,12 @@ static void import_face_material_indices(const ufbx_mesh *fmesh,
 static void import_face_smoothing(const ufbx_mesh *fmesh,
                                   bke::MutableAttributeAccessor &attributes)
 {
-  if (fmesh->face_smoothing.count > 0 && fmesh->face_smoothing.count == fmesh->num_faces) {
+  if (fmesh->face_smoothing_mask.count > 0 && fmesh->face_smoothing_mask.count == fmesh->num_faces)
+  {
     bke::SpanAttributeWriter<bool> smooth = attributes.ensure_for_write_only_span<bool>(
         "sharp_face", bke::AttrDomain::Face);
     for (const int64_t i : smooth.span.index_range()) {
-      smooth.span[i] = !fmesh->face_smoothing[i];
+      smooth.span[i] = fmesh->face_smoothing_mask[i] == 0;
     }
     smooth.finish();
   }
