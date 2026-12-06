@@ -38,7 +38,6 @@ set(SRC_GLSL_VERT
   overlay_image_vert.glsl
   overlay_paint_face_vert.glsl
   overlay_paint_point_vert.glsl
-  overlay_paint_texture_vert.glsl
   overlay_paint_wire_vert.glsl
 )
 
@@ -47,7 +46,6 @@ set(SRC_GLSL_FRAG
   overlay_grid_frag.glsl
   overlay_image_frag.glsl
   overlay_outline_detect_frag.glsl
-  overlay_paint_texture_frag.glsl
   overlay_point_varying_color_frag.glsl
   overlay_uniform_color_frag.glsl
   # TODO(fclem): rename to overlay_varying_color_frag.glsl

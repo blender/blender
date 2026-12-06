@@ -36,15 +36,12 @@ struct Resources {
 };
 
 [[vertex]] void vert_main([[resource_table]] const Resources &srt,
-                          [[resource_table]] const Uniform &uni,
                           [[resource_table]] const draw::Resource &resources,
                           [[resource_table]] const draw::Model &models,
-                          [[resource_table]] const draw::Infos &infos,
                           [[resource_table]] const draw::View &views,
                           [[in]] const VertIn &v_in,
                           [[resource_table]] const Clipping &clip,
                           [[instance_index]] const int inst_index,
-                          [[vertex_id]] const int vert_id,
                           [[clip_distance, condition(use_clipping)]] float (&clip_distances)[6],
                           [[out]] VertOut &v_out,
                           [[position]] float4 &out_pos)

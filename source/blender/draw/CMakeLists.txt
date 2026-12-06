@@ -586,8 +586,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_outline_prepass.bsl.hh
   engines/overlay/shaders/overlay_paint_face_vert.glsl
   engines/overlay/shaders/overlay_paint_point_vert.glsl
-  engines/overlay/shaders/overlay_paint_texture_frag.glsl
-  engines/overlay/shaders/overlay_paint_texture_vert.glsl
+  engines/overlay/shaders/overlay_paint_texture.bsl.hh
   engines/overlay/shaders/overlay_paint_weight.bsl.hh
   engines/overlay/shaders/overlay_paint_wire_vert.glsl
   engines/overlay/shaders/overlay_particle.bsl.hh
