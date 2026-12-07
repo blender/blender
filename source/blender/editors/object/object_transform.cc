@@ -48,6 +48,7 @@
 #include "BKE_mesh.hh"
 #include "BKE_multires.hh"
 #include "BKE_object.hh"
+#include "BKE_pointcloud.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_tracking.hh"
@@ -1731,7 +1732,6 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
     }
     else if (ob->type == OB_POINTCLOUD) {
       PointCloud &pointcloud = *id_cast<PointCloud *>(ob->data);
-      MutableSpan<float3> positions = pointcloud.positions_for_write();
       if (ELEM(centermode, ORIGIN_TO_CENTER_OF_MASS_SURFACE, ORIGIN_TO_CENTER_OF_MASS_VOLUME) ||
           !ELEM(around, V3D_AROUND_CENTER_BOUNDS, V3D_AROUND_CENTER_MEDIAN))
       {
@@ -1750,12 +1750,11 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
         }
       }
       else if (around == V3D_AROUND_CENTER_MEDIAN) {
-        cent = arithmetic_mean(positions);
+        cent = arithmetic_mean(pointcloud.positions());
       }
 
       tot_change++;
-      math::translate_points(positions, -cent);
-      pointcloud.tag_positions_changed();
+      bke::pointcloud_translate(pointcloud, -cent);
       pointcloud.id.tag |= ID_TAG_DOIT;
       do_inverse_offset = true;
     }

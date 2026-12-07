@@ -52,6 +52,11 @@ struct PointCloudRuntime {
 
 PointCloud *pointcloud_new_no_attributes(PointCloudType type, int totpoint);
 
+/**
+ * Move all points by the same offset. Cached bounds are moved too, instead of being recomputed.
+ */
+void pointcloud_translate(PointCloud &pointcloud, const float3 &translation);
+
 }  // namespace bke
 
 PointCloud *BKE_pointcloud_add(Main *bmain, const char *name);
