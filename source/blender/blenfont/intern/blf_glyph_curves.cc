@@ -345,26 +345,30 @@ static FT_GlyphSlot blf_glyphslot_ensure_outline(FontBLF *font, uint charcode, b
     charcode = ' ';
   }
 
+  /* Loads metrics of the initial font. */
+  if (!blf_ensure_face(font)) {
+    return nullptr;
+  }
+
   /* Glyph might not come from the initial font. */
   FontBLF *font_with_glyph = font;
-  FT_UInt glyph_index = use_fallback ? blf_glyph_index_from_charcode(&font_with_glyph, charcode) :
-                                       blf_get_char_index(font_with_glyph, charcode);
+  FT_UInt glyph_index = blf_glyph_index_from_charcode(&font_with_glyph, charcode, use_fallback);
 
   if (!glyph_index) {
     return nullptr;
   }
 
-  if (!blf_ensure_face(font_with_glyph)) {
+  /* Outlines are unscaled, use the default style with a size for transforms like embolden. */
+  GlyphStyleBLF style;
+  style.size = 16.0f;
+  FT_GlyphSlot glyph = blf_glyph_render_outline(
+      font, style, font_with_glyph, glyph_index, charcode, 0);
+  if (!glyph) {
     return nullptr;
   }
 
-  FT_GlyphSlot glyph = blf_glyph_render_outline(font, font_with_glyph, glyph_index, charcode, 0);
-
   if (font != font_with_glyph) {
-    if (!blf_ensure_face(font)) {
-      return nullptr;
-    }
-    const FT_Long num = FT_Long(font->face->units_per_EM);
+    const FT_Long num = FT_Long(font->metrics.units_per_EM);
     const FT_Long den = FT_Long(font_with_glyph->face->units_per_EM);
     const double ratio = double(num) / double(den);
     const FT_Matrix transform = {to_16dot16(ratio), 0, 0, to_16dot16(ratio)};
@@ -384,8 +388,8 @@ bool blf_character_to_curves(FontBLF *font,
                              float *r_advance,
                              rctf *r_bounds)
 {
-  std::scoped_lock lock(ft_lib_mutex);
-
+  /* The glyph slot is owned by the face, keep it locked while in use. */
+  std::unique_lock lock = blf_ft_lock();
   FT_GlyphSlot glyph = blf_glyphslot_ensure_outline(font, unicode, use_fallback);
   if (!glyph) {
     *r_advance = 0.0f;

@@ -488,12 +488,6 @@ void get_color_blend_shade_3ubv(const unsigned char cp1[3],
                                 unsigned char r_col[3]);
 
 /**
- * Sets the font color
- * (for anything fancy use GetThemeColor[Fancy] then BLF_color).
- */
-void font_theme_color_set(int fontid, int colorid);
-
-/**
  * Clear the frame-buffer using the input colorid.
  */
 void frame_buffer_clear(int colorid);

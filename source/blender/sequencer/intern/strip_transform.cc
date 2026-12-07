@@ -24,8 +24,6 @@
 
 #include "BKE_scene.hh"
 
-#include "BLF_api.hh"
-
 #include "SEQ_animation.hh"
 #include "SEQ_channels.hh"
 #include "SEQ_edit.hh"
@@ -821,7 +819,6 @@ int2 image_transform_box_size_get(const Scene *scene, const Strip *strip)
     TextVars *data = static_cast<TextVars *>(strip->effectdata);
     std::scoped_lock runtime_lock(text_runtime_mutex_get());
     text_effect_update_runtime(nullptr, *data, source_size);
-    BLF_disable(data->runtime->font, BLF_BOLD | BLF_ITALIC);
     const int2 text_size(BLI_rcti_size_x(&data->runtime->text_boundbox),
                          BLI_rcti_size_y(&data->runtime->text_boundbox));
     return text_size;

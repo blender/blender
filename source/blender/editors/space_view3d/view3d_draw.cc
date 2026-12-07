@@ -630,12 +630,10 @@ static void drawviewborder(Scene *scene, Depsgraph *depsgraph, ARegion *region, 
 
   /* camera name - draw in highlighted text color */
   if (ca && ((v3d->overlay.flag & V3D_OVERLAY_HIDE_TEXT) == 0) && (ca->flag & CAM_SHOWNAME)) {
-    ui::theme::font_theme_color_set(BLF_default(), TH_TEXT_HI);
-    BLF_draw_default(x1i,
-                     y1i - (0.7f * U.widget_unit),
-                     0.0f,
-                     v3d->camera->id.name + 2,
-                     sizeof(v3d->camera->id.name) - 2);
+    BLFDrawParams params;
+    params.position = float3(x1i, y1i - (0.7f * U.widget_unit), 0.0f);
+    ui::theme::get_color_4fv(TH_TEXT_HI, params.color);
+    BLF_draw(BLF_default_style(), params, v3d->camera->id.name + 2);
   }
 
   if (roll != 0.0f || is_flipped_x) {
@@ -874,8 +872,10 @@ static void draw_view_axis(RegionView3D *rv3d, const rcti *rect)
     int i = axis_order[axis_i];
 
     const char axis_text[2] = {char('x' + i), '\0'};
-    BLF_color4fv(BLF_default(), axis_col[i]);
-    BLF_draw_default(axis_pos[i][0] + 2, axis_pos[i][1] + 2, 0.0f, axis_text, 1);
+    BLFDrawParams params;
+    params.position = float3(axis_pos[i][0] + 2, axis_pos[i][1] + 2, 0.0f);
+    params.color = float4(axis_col[i]);
+    BLF_draw(BLF_default_style(), params, axis_text);
   }
 }
 
@@ -1153,7 +1153,12 @@ static const char *view3d_get_name(View3D *v3d, RegionView3D *rv3d)
   return name;
 }
 
-static void draw_viewport_name(ARegion *region, View3D *v3d, int xoffset, int *yoffset)
+static void draw_viewport_name(ARegion *region,
+                               View3D *v3d,
+                               const BLFStyle &font_style,
+                               BLFDrawParams params,
+                               int xoffset,
+                               int *yoffset)
 {
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   /* Append text directly, the inline buffer avoids allocating in practice. */
@@ -1217,7 +1222,8 @@ static void draw_viewport_name(ARegion *region, View3D *v3d, int xoffset, int *y
   }
 
   *yoffset -= VIEW3D_OVERLAY_LINEHEIGHT;
-  BLF_draw_default(xoffset, *yoffset, 0.0f, name.data(), name.size());
+  params.position = float3(xoffset, *yoffset, 0.0f);
+  BLF_draw(font_style, params, StringRef(name.data(), name.size()));
 }
 
 static bool is_grease_pencil_with_layer_keyframe(const Object &ob)
@@ -1245,6 +1251,8 @@ static void draw_selected_name(const Main &bmain,
                                Scene *scene,
                                ViewLayer *view_layer,
                                Object *ob,
+                               const BLFStyle &font_style,
+                               BLFDrawParams params,
                                int xoffset,
                                int *yoffset)
 {
@@ -1253,8 +1261,6 @@ static void draw_selected_name(const Main &bmain,
   const char *msg_sep = " : ";
   /* Breadcrumbs separator (right angle chevron). */
   const char *msg_sep_ob = "  \u203A  ";
-
-  const int font_id = BLF_default();
 
   const char *info_array[16];
   int i = 0;
@@ -1341,13 +1347,13 @@ static void draw_selected_name(const Main &bmain,
 
     /* color depends on whether there is a keyframe */
     if (is_grease_pencil_with_layer_keyframe(*ob)) {
-      ui::theme::font_theme_color_set(font_id, TH_TIME_GP_KEYFRAME);
+      ui::theme::get_color_4fv(TH_TIME_GP_KEYFRAME, params.color);
     }
 
     if (animrig::id_frame_has_keyframe(id_cast<ID *>(ob),
                                        /* BKE_scene_ctime_get(scene) */ float(cfra)))
     {
-      ui::theme::font_theme_color_set(font_id, TH_KEYTYPE_KEYFRAME_SELECT);
+      ui::theme::get_color_4fv(TH_KEYTYPE_KEYFRAME_SELECT, params.color);
     }
   }
 
@@ -1367,7 +1373,8 @@ static void draw_selected_name(const Main &bmain,
   BLI_string_join_array(info, info_array, i);
 
   *yoffset -= VIEW3D_OVERLAY_LINEHEIGHT;
-  BLF_draw_default(xoffset, *yoffset, 0.0f, info, sizeof(info));
+  params.position = float3(xoffset, *yoffset, 0.0f);
+  BLF_draw(font_style, params, info);
 }
 
 static float4 get_low_fps_color()
@@ -1382,7 +1389,7 @@ static float4 get_low_fps_color()
   return col_alert;
 }
 
-static void get_fps_string(const Scene *scene, MutableCStr printable)
+static void get_fps_string(const Scene *scene, MutableCStr printable, BLFDrawParams &params)
 {
   SceneFPS_State state;
   if (!ED_scene_fps_average_calc(scene, &state)) {
@@ -1391,14 +1398,11 @@ static void get_fps_string(const Scene *scene, MutableCStr printable)
 
   bool show_fractional = state.fps_target_is_fractional;
 
-  const int font_id = BLF_default();
-
   /* Is this more than half a frame behind? */
   if (state.fps_average + 0.5f < state.fps_target) {
     /* Always show fractional when under performing. */
     show_fractional = true;
-    float4 alert_rgb = get_low_fps_color();
-    BLF_color4fv(font_id, alert_rgb);
+    params.color = get_low_fps_color();
   }
 
   if (show_fractional) {
@@ -1413,7 +1417,8 @@ static void get_fps_string(const Scene *scene, MutableCStr printable)
  * Draw animation related info:
  * frame-number, marker name (if any), active keying set (if any), and frames per second.
  */
-static void draw_frame_info(Scene *scene, int xoffset, int *yoffset)
+static void draw_frame_info(
+    Scene *scene, const BLFStyle &font_style, BLFDrawParams params, int xoffset, int *yoffset)
 {
   const int cfra = scene->r.cfra;
   const char *msg_sep = " | ";
@@ -1430,7 +1435,7 @@ static void draw_frame_info(Scene *scene, int xoffset, int *yoffset)
   /* 8 4-bytes chars (complex writing systems like Devanagari in UTF8 encoding) */
   char printable[32];
   printable[0] = '\0';
-  get_fps_string(scene, printable);
+  get_fps_string(scene, printable, params);
 
   if (U.uiflag & USER_SHOW_FPS && printable[0] != '\0') {
     info += msg_sep;
@@ -1455,11 +1460,17 @@ static void draw_frame_info(Scene *scene, int xoffset, int *yoffset)
   }
 
   *yoffset -= VIEW3D_OVERLAY_LINEHEIGHT;
-  BLF_draw_default(xoffset, *yoffset, 0.0f, info.c_str(), info.size());
+  params.position = float3(xoffset, *yoffset, 0.0f);
+  BLF_draw(font_style, params, info);
 }
 
-static void draw_grid_unit_name(
-    Scene *scene, ARegion *region, View3D *v3d, int xoffset, int *yoffset)
+static void draw_grid_unit_name(Scene *scene,
+                                ARegion *region,
+                                View3D *v3d,
+                                const BLFStyle &font_style,
+                                BLFDrawParams params,
+                                int xoffset,
+                                int *yoffset)
 {
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   if (!rv3d->is_persp && RV3D_VIEW_IS_AXIS(rv3d->view)) {
@@ -1474,7 +1485,8 @@ static void draw_grid_unit_name(
       }
 
       *yoffset -= VIEW3D_OVERLAY_LINEHEIGHT;
-      BLF_draw_default(xoffset, *yoffset, 0.0f, numstr[0] ? numstr : grid_unit, sizeof(numstr));
+      params.position = float3(xoffset, *yoffset, 0.0f);
+      BLF_draw(font_style, params, numstr[0] ? numstr : grid_unit);
     }
   }
 }
@@ -1482,7 +1494,8 @@ static void draw_grid_unit_name(
 static void draw_performance_stats(Depsgraph *depsgraph,
                                    Scene *scene,
                                    View3D *v3d,
-                                   const float text_color[4],
+                                   const BLFStyle &font_style,
+                                   BLFDrawParams params,
                                    const int xoffset,
                                    int *yoffset,
                                    const int line_height)
@@ -1502,28 +1515,28 @@ static void draw_performance_stats(Depsgraph *depsgraph,
   labels[SYNC_TIME] = IFACE_("Synchronization");
   labels[TOTAL] = IFACE_("Total");
 
-  const int font_id = BLF_default();
   float longest_label = 0;
   for (int i = 0; i < MAX_LABELS_COUNT; ++i) {
-    longest_label = std::max(longest_label,
-                             BLF_width(font_id, labels[i].c_str(), labels[i].size()));
+    longest_label = std::max(longest_label, BLF_width(font_style, labels[i]));
   }
 
   const int xoffset2 = xoffset + int(longest_label) + (0.5f * U.widget_unit);
+  const float4 text_color = params.color;
 
   const auto draw_time_stat = [&](const StringRef label, const std::optional<float> time_value) {
     *yoffset -= line_height;
-    BLF_draw_default(xoffset, *yoffset, 0.0f, label.data(), label.size());
+    params.position = float3(xoffset, *yoffset, 0.0f);
+    BLF_draw(font_style, params, label);
     if (time_value) {
       /* Draw time in red when its over the target time per frame. */
       if (*time_value > target_time) {
-        float4 alert_rgb = get_low_fps_color();
-        BLF_color4fv(font_id, alert_rgb);
+        params.color = get_low_fps_color();
       }
       std::string value_string = fmt::format("{:.2f} ms", *time_value * 1000.0f);
-      BLF_draw_default(xoffset2, *yoffset, 0.0f, value_string.c_str(), value_string.size());
+      params.position = float3(xoffset2, *yoffset, 0.0f);
+      BLF_draw(font_style, params, value_string);
       /* Reset the color. */
-      BLF_color4fv(font_id, text_color);
+      params.color = text_color;
     }
   };
 
@@ -1604,17 +1617,14 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
     int yoffset = rect->ymax - (0.1f * U.widget_unit);
 
     const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
-    ui::fontstyle_set(fstyle);
-    BLF_default_size(fstyle->points);
-    BLF_set_default();
+    BLFStyle font_style = BLF_default_style();
+    font_style.size = fstyle->points * UI_SCALE_FAC;
+    font_style.weight = fstyle->character_weight;
 
-    const int font_id = BLF_default();
-    float text_color[4], shadow_color[4];
-    ED_view3d_text_colors_get(scene, v3d, text_color, shadow_color);
-    BLF_color4fv(font_id, text_color);
-    BLF_enable(font_id, BLF_SHADOW);
-    BLF_shadow_offset(font_id, 0, 0);
-    BLF_shadow(font_id, FontShadowType::Outline, shadow_color);
+    BLFDrawParams params;
+    ED_view3d_text_colors_get(scene, v3d, params.color, params.shadow_color);
+    params.shadow = FontShadowType::Outline;
+    params.shadow_offset = int2(0, 0);
 
     /* If in Quad-view only draw on the top-left region. */
     bool region_ok = (region->alignment != RGN_ALIGN_QSPLIT ||
@@ -1622,46 +1632,47 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
 
     if ((v3d->overlay.flag & V3D_OVERLAY_HIDE_TEXT) == 0) {
       if (U.uiflag & USER_SHOW_VIEWPORTNAME) {
-        draw_viewport_name(region, v3d, xoffset, &yoffset);
+        draw_viewport_name(region, v3d, font_style, params, xoffset, &yoffset);
       }
 
       if (v3d->gridflag & (V3D_SHOW_FLOOR | V3D_SHOW_X | V3D_SHOW_Y | V3D_SHOW_Z) && region_ok) {
         /* Draw current unit scale below the viewport name. */
-        draw_grid_unit_name(scene, region, v3d, xoffset, &yoffset);
+        draw_grid_unit_name(scene, region, v3d, font_style, params, xoffset, &yoffset);
       }
 
       if (U.uiflag & USER_DRAWVIEWINFO && region_ok) {
         BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
         Object *ob = BKE_view_layer_active_object_get(view_layer);
-        draw_selected_name(*bmain, v3d, scene, view_layer, ob, xoffset, &yoffset);
-        BLF_color4fv(font_id, text_color);
+        draw_selected_name(
+            *bmain, v3d, scene, view_layer, ob, font_style, params, xoffset, &yoffset);
 
         /* Draw current frame, marker, and active keying set, if any. */
-        draw_frame_info(scene, xoffset, &yoffset);
-        BLF_color4fv(font_id, text_color);
+        draw_frame_info(scene, font_style, params, xoffset, &yoffset);
       }
 
       if (region_ok) {
-        DRW_draw_region_engine_info(xoffset, &yoffset, VIEW3D_OVERLAY_LINEHEIGHT);
+        DRW_draw_region_engine_info(
+            font_style, params, xoffset, &yoffset, VIEW3D_OVERLAY_LINEHEIGHT);
       }
     }
 
     if (v3d->overlay.flag & V3D_OVERLAY_PERFORMANCE && region_ok) {
       draw_performance_stats(
-          depsgraph, scene, v3d, text_color, xoffset, &yoffset, VIEW3D_OVERLAY_LINEHEIGHT);
+          depsgraph, scene, v3d, font_style, params, xoffset, &yoffset, VIEW3D_OVERLAY_LINEHEIGHT);
     }
 
     if (v3d->overlay.flag & V3D_OVERLAY_STATS && region_ok) {
       View3D *v3d_local = v3d->localvd ? v3d : nullptr;
-      ED_info_draw_stats(
-          bmain, scene, view_layer, v3d_local, xoffset, &yoffset, VIEW3D_OVERLAY_LINEHEIGHT);
+      ED_info_draw_stats(bmain,
+                         scene,
+                         view_layer,
+                         v3d_local,
+                         font_style,
+                         params,
+                         xoffset,
+                         &yoffset,
+                         VIEW3D_OVERLAY_LINEHEIGHT);
     }
-
-    /* Set the size back to the default hard-coded size. Otherwise anyone drawing after this,
-     * without setting explicit size, will draw with widget size. That is probably ideal,
-     * but size should be set at the calling site not just carried over from here. */
-    BLF_default_size(UI_DEFAULT_TEXT_POINTS);
-    BLF_disable(font_id, BLF_SHADOW);
   }
 
   BLF_batch_draw_end();
@@ -2798,12 +2809,18 @@ void ED_scene_draw_fps(const Scene *scene, int xoffset, int *yoffset)
     return;
   }
 
+  /* White text with outline shadow, red when the frame-rate is too low. */
+  BLFDrawParams params;
+  params.position = float3(xoffset, *yoffset, 0.0f);
+  params.shadow = FontShadowType::Outline;
+  params.shadow_color = float4(0.0f, 0.0f, 0.0f, 0.8f);
+
   /* 8 4-bytes chars (complex writing systems like Devanagari in UTF8 encoding) */
   char printable[32];
   printable[0] = '\0';
-  get_fps_string(scene, printable);
+  get_fps_string(scene, printable, params);
 
-  BLF_draw_default(xoffset, *yoffset, 0.0f, printable, sizeof(printable));
+  BLF_draw(BLF_default_style(), params, printable);
 }
 
 /** \} */

@@ -112,7 +112,7 @@ void textbox_textedit_set_cursor_pos(ButtonTextBox *textbox,
   uiFontStyle fstyle = style_get()->widget;
   const float aspect = textbox->block->aspect;
   fontscale(&fstyle.points, aspect);
-  fontstyle_set(&fstyle);
+  const BLFStyle style = fontstyle_blf(&fstyle);
   int line_under_mouse = textbox->line_scroll() +
                          (end.y - xy.y) / (end.y - start.y) * (textbox->visible_lines());
   line_under_mouse = std::clamp<int>(line_under_mouse,
@@ -126,8 +126,7 @@ void textbox_textedit_set_cursor_pos(ButtonTextBox *textbox,
   if (!(textbox->drawflag & BUT_NO_TEXT_PADDING)) {
     start.x += button_text_padding(textbox);
   }
-  const int offset = BLF_str_offset_from_cursor_position(
-      fstyle.uifont_id, line.data(), line.size(), int(xy.x - start.x));
+  const int offset = BLF_str_offset_from_cursor_position(style, line, int(xy.x - start.x));
   int position = line.begin() - lines[0].data() + offset;
 #ifdef WITH_INPUT_IME
   /* Text-box text wrap includes the IME composition string, remove the IME string pad from the
@@ -171,13 +170,9 @@ void textbox_jump_line(ButtonTextBox *textbox,
   const int line_cursor = textbox_wrapped_line_index_from_char_offset(lines, textbox->pos);
   uiFontStyle fstyle = style_get()->widget;
   fontscale(&fstyle.points, textbox->block->aspect);
-  fontstyle_set(&fstyle);
-  const int fontid = fstyle.uifont_id;
-  int offset = BLF_str_offset_to_cursor(fontid,
-                                        lines[line_cursor].begin(),
-                                        lines[line_cursor].size(),
-                                        textbox->pos - (lines[line_cursor].begin() - str),
-                                        0);
+  const BLFStyle style = fontstyle_blf(&fstyle);
+  int offset = BLF_str_offset_to_cursor(
+      style, lines[line_cursor], textbox->pos - (lines[line_cursor].begin() - str), 0);
   StringRef dest_line = nullptr;
   if (direction == STRCUR_DIR_NEXT) {
     if (line_cursor == lines.size() - 1) {
@@ -197,8 +192,7 @@ void textbox_jump_line(ButtonTextBox *textbox,
   }
   if (dest_line.data()) {
     textbox->pos = dest_line.begin() - str +
-                   BLF_str_offset_from_cursor_position(
-                       fontid, dest_line.data(), dest_line.size(), offset);
+                   BLF_str_offset_from_cursor_position(style, dest_line, offset);
   }
   if (!select) {
     textbox->selsta = textbox->selend = textbox->pos;
@@ -255,9 +249,8 @@ Vector<StringRef> textbox_wrap_lines(ButtonTextBox *textbox)
   cache.aspect = aspect;
 
   fontscale(&fstyle.points, aspect);
-  fontstyle_set(&fstyle);
   Vector<StringRef> lines = BLF_string_wrap(
-      fstyle.uifont_id, text, width, BLFWrapMode::HardLimit | BLFWrapMode::Typographical);
+      fontstyle_blf(&fstyle), text, width, BLFWrapMode::HardLimit | BLFWrapMode::Typographical);
   if (lines.is_empty()) {
     lines.append(text);
   }
@@ -303,10 +296,11 @@ Vector<StringRef> textbox_wrap_placeholder(ButtonTextBox *textbox)
   cache.aspect = aspect;
 
   fontscale(&fstyle.points, aspect);
-  fontstyle_set(&fstyle);
 
-  cache.wrapped_lines = BLF_string_wrap(
-      fstyle.uifont_id, cache.text, width, BLFWrapMode::HardLimit | BLFWrapMode::Typographical);
+  cache.wrapped_lines = BLF_string_wrap(fontstyle_blf(&fstyle),
+                                        cache.text,
+                                        width,
+                                        BLFWrapMode::HardLimit | BLFWrapMode::Typographical);
 
   return cache.wrapped_lines;
 }

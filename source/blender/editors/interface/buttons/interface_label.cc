@@ -64,9 +64,8 @@ void label_multiline_wrap_lines(ButtonLabel *button, int icon_pad)
   button->block->text_wrap_cache.append(button->wrap_cache);
   uiFontStyle fstyle = style_get()->widget;
   fontscale(&fstyle.points, aspect);
-  fontstyle_set(&fstyle);
   cache.wrapped_lines = BLF_string_wrap(
-      fstyle.uifont_id, cache.text, width, BLFWrapMode::HardLimit);
+      fontstyle_blf(&fstyle), cache.text, width, BLFWrapMode::HardLimit);
 }
 
 }  // namespace blender::ui

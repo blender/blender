@@ -147,4 +147,7 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
 
 void label_markdown_dev_config(Layout &layout);
 
+/** Discard cached layouts, for when interface fonts change. */
+void label_markdown_layout_invalidate();
+
 }  // namespace blender::ui

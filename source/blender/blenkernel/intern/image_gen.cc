@@ -294,20 +294,30 @@ static void checker_board_grid_fill(
 static void checker_board_text(
     uchar *rect, float *rect_float, int width, int height, int step, int outline)
 {
-  std::lock_guard lock(blf_mono_font_render_mutex);
   int x, y;
   int pen_x, pen_y;
   char text[3] = {'A', '1', '\0'};
-  const int mono = blf_mono_font_render;
 
-  BLF_size(mono, 54.0f); /* hard coded size! */
+  BLFStyle style;
+  style.fontid = BLF_builtin_mono_font();
+  style.size = 54.0f; /* hard coded size! */
 
   /* Using nullptr will assume the byte buffer has sRGB color-space, which currently
    * matches the default color-space of new images. */
-  BLF_buffer(mono, rect_float, rect, width, height, 4, nullptr);
+  BLFBuffer buffer;
+  buffer.float_data = rect_float;
+  buffer.byte_data = rect;
+  buffer.size = int2(width, height);
 
-  const float text_color[4] = {0.0, 0.0, 0.0, 1.0};
-  const float text_outline[4] = {1.0, 1.0, 1.0, 1.0};
+  const float4 text_color = {0.0, 0.0, 0.0, 1.0};
+  const float4 text_outline = {1.0, 1.0, 1.0, 1.0};
+
+  const auto draw_text = [&](const int text_x, const int text_y, const float4 &color) {
+    BLFDrawParams params;
+    params.position = float3(text_x, text_y, 0.0f);
+    params.color = color;
+    BLF_draw_buffer(style, params, buffer, StringRef(text, 2));
+  };
 
   const char char_array[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   /* Subtract one because of null termination. */
@@ -326,37 +336,22 @@ static void checker_board_text(
       pen_y = y + 44;
 
       /* terribly crappy outline font! */
-      BLF_buffer_col(mono, text_outline);
+      draw_text(pen_x - outline, pen_y, text_outline);
+      draw_text(pen_x + outline, pen_y, text_outline);
+      draw_text(pen_x, pen_y - outline, text_outline);
+      draw_text(pen_x, pen_y + outline, text_outline);
 
-      BLF_position(mono, pen_x - outline, pen_y, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x + outline, pen_y, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x, pen_y - outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x, pen_y + outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
+      draw_text(pen_x - outline, pen_y - outline, text_outline);
+      draw_text(pen_x + outline, pen_y + outline, text_outline);
+      draw_text(pen_x - outline, pen_y + outline, text_outline);
+      draw_text(pen_x + outline, pen_y - outline, text_outline);
 
-      BLF_position(mono, pen_x - outline, pen_y - outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x + outline, pen_y + outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x - outline, pen_y + outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-      BLF_position(mono, pen_x + outline, pen_y - outline, 0.0);
-      BLF_draw_buffer(mono, text, 2);
-
-      BLF_buffer_col(mono, text_color);
-      BLF_position(mono, pen_x, pen_y, 0.0);
-      BLF_draw_buffer(mono, text, 2);
+      draw_text(pen_x, pen_y, text_color);
 
       second_char_index = (second_char_index + 1) % char_num;
     }
     first_char_index = (first_char_index + 1) % char_num;
   }
-
-  /* cleanup the buffer. */
-  BLF_buffer(mono, nullptr, nullptr, 0, 0, 4, nullptr);
 }
 
 static void checker_board_color_prepare_slice(

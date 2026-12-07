@@ -7,6 +7,7 @@
  */
 
 #include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_types.hh"
@@ -708,9 +709,8 @@ static void gizmo_ruler_draw(const bContext *C, wmGizmo *gz)
   GPU_line_smooth(true);
   GPU_line_width(1.0f);
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, 14.0f * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = 14.0f * UI_SCALE_FAC;
 
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
   ui::theme::get_color_3ubv(TH_WIRE, color_wire);
@@ -912,7 +912,7 @@ static void gizmo_ruler_draw(const bContext *C, wmGizmo *gz)
 
     ruler_item_as_string(ruler_item, unit, numstr, prec);
 
-    BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+    BLF_width_and_height(font_style, numstr, &numstr_size[0], &numstr_size[1]);
 
     /* Center text. */
     posit[0] = co_ss[1][0] - (numstr_size[0] / 2.0f);
@@ -941,10 +941,10 @@ static void gizmo_ruler_draw(const bContext *C, wmGizmo *gz)
 
     /* draw text */
     if (proj_ok[1]) {
-      BLF_color3ubv(blf_mono_font, color_text);
-      BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-      BLF_rotation(blf_mono_font, 0.0f);
-      BLF_draw(blf_mono_font, numstr, sizeof(numstr));
+      BLFDrawParams params;
+      rgb_uchar_to_float(params.color, color_text);
+      params.position = float3(posit[0], posit[1], 0.0f);
+      BLF_draw(font_style, params, numstr);
     }
   }
   else {
@@ -992,7 +992,7 @@ static void gizmo_ruler_draw(const bContext *C, wmGizmo *gz)
 
     ruler_item_as_string(ruler_item, unit, numstr, prec);
 
-    BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+    BLF_width_and_height(font_style, numstr, &numstr_size[0], &numstr_size[1]);
 
     posit = (co_ss[0] + co_ss[2]) / 2.0f;
 
@@ -1030,15 +1030,14 @@ static void gizmo_ruler_draw(const bContext *C, wmGizmo *gz)
 
     /* draw text */
     if (proj_ok[0] && proj_ok[2]) {
-      BLF_color3ubv(blf_mono_font, color_text);
-      BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-      BLF_draw(blf_mono_font, numstr, sizeof(numstr));
+      BLFDrawParams params;
+      rgb_uchar_to_float(params.color, color_text);
+      params.position = float3(posit[0], posit[1], 0.0f);
+      BLF_draw(font_style, params, numstr);
     }
   }
 
   GPU_line_smooth(false);
-
-  BLF_disable(blf_mono_font, BLF_ROTATION);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();

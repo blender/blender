@@ -332,8 +332,9 @@ static void draw_horizontal_scale_indicators(const ARegion *region,
   GPU_matrix_push_projection();
   wmOrtho2_region_pixelspace(region);
 
-  const int font_id = BLF_set_default();
-  theme::font_theme_color_set(font_id, colorid);
+  const BLFStyle style = BLF_default_style();
+  BLFDrawParams params;
+  theme::get_color_4fv(colorid, params.color);
 
   BLF_batch_draw_begin();
 
@@ -343,8 +344,9 @@ static void draw_horizontal_scale_indicators(const ARegion *region,
     const float xpos_view = start_value + i * distance;
     const float xpos_region = view2d_view_to_region_x(v2d, xpos_view);
     to_string(scene, xpos_view, distance, MutableCStr(text));
-    const float text_width = BLF_width(font_id, text, strlen(text));
-    BLF_draw_default(xpos_region - std::trunc(text_width / 2.0f), ypos, 0.0f, text, sizeof(text));
+    const float text_width = BLF_width(style, text);
+    params.position = float3(xpos_region - std::trunc(text_width / 2.0f), ypos, 0.0f);
+    BLF_draw(style, params, text);
   }
 
   BLF_batch_draw_end();
@@ -379,22 +381,21 @@ static void draw_vertical_scale_indicators(const ARegion *region,
   GPU_matrix_push_projection();
   wmOrtho2_region_pixelspace(region);
 
-  const int font_id = BLF_set_default();
-  theme::font_theme_color_set(font_id, colorid);
+  const BLFStyle style = BLF_default_style();
+  BLFDrawParams params;
+  theme::get_color_4fv(colorid, params.color);
 
   BLF_batch_draw_begin();
 
-  BLF_enable(font_id, BLF_SHADOW);
-  float shadow_color[4];
-  theme::get_color_4fv(TH_BACK, shadow_color);
-  BLF_shadow_offset(font_id, 0, 0);
-  BLF_shadow(font_id, FontShadowType::Outline, shadow_color);
+  params.shadow = FontShadowType::Outline;
+  theme::get_color_4fv(TH_BACK, params.shadow_color);
+  params.shadow_offset = int2(0, 0);
 
   const float x_offset = 8.0f;
   const float xpos = (rect->xmin + x_offset) * UI_SCALE_FAC;
   const float ymin = rect->ymin;
   const float ymax = rect->ymax;
-  const float y_offset = (BLF_height(font_id, "0", 1) / 2.0f) - U.pixelsize;
+  const float y_offset = (BLF_height(style, "0") / 2.0f) - U.pixelsize;
 
   for (uint i = 0; i < steps; i++) {
     const float ypos_view = start + i * distance;
@@ -403,11 +404,10 @@ static void draw_vertical_scale_indicators(const ARegion *region,
     to_string(scene, ypos_view, distance, MutableCStr(text));
 
     if (ypos_region - y_offset >= ymin && ypos_region + y_offset <= ymax) {
-      BLF_draw_default(xpos, ypos_region - y_offset, 0.0f, text, sizeof(text));
+      params.position = float3(xpos, ypos_region - y_offset, 0.0f);
+      BLF_draw(style, params, text);
     }
   }
-
-  BLF_disable(font_id, BLF_SHADOW);
 
   BLF_batch_draw_end();
 
@@ -465,15 +465,15 @@ static float get_label_width(PositionToString to_string,
                              const Scene *scene,
                              const float2 data_bounds)
 {
-  const int font_id = BLF_set_default();
+  const BLFStyle style = BLF_default_style();
   char text[32];
   /* Using abs to remove the influence of the minus sign on the text width. The padding added
    * should make up for that. This avoids flickering when scrolling horizontally around the 0
    * point.  */
   to_string(scene, abs(data_bounds.x), 0, MutableCStr(text));
-  const float left_text_width = BLF_width(font_id, text, strlen(text));
+  const float left_text_width = BLF_width(style, text);
   to_string(scene, abs(data_bounds.y), 0, MutableCStr(text));
-  const float right_text_width = BLF_width(font_id, text, strlen(text));
+  const float right_text_width = BLF_width(style, text);
   const float max_text_width = max_ff(left_text_width, right_text_width);
 
   constexpr int text_padding = 6;

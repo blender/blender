@@ -984,8 +984,7 @@ FileAttributeColumnType file_attribute_column_type_find_isect(const View2D *v2d,
 float file_string_width(const char *str)
 {
   const uiStyle *style = ui::style_get();
-  ui::fontstyle_set(&style->widget);
-  return BLF_width(style->widget.uifont_id, str, BLF_DRAW_STR_DUMMY_MAX);
+  return BLF_width(ui::fontstyle_blf(&style->widget), str);
 }
 
 float file_font_pointsize()

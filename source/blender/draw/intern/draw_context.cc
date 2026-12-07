@@ -1435,8 +1435,13 @@ void DRWContext::engines_draw_scene()
   last_submission_time_ = float(BLI_time_now_seconds() - start_time);
 }
 
-void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
+void DRW_draw_region_engine_info(const BLFStyle &font_style,
+                                 const BLFDrawParams &draw_params,
+                                 int xoffset,
+                                 int *yoffset,
+                                 int line_height)
 {
+  BLFDrawParams params = draw_params;
   DRWContext &ctx = drw_get();
   ctx.view_data_active->foreach_enabled_engine([&](DrawEngine &instance) {
     if (instance.info[0] != '\0') {
@@ -1446,7 +1451,8 @@ void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
         buf_step = BLI_strchr_or_end(buf, '\n');
         const int buf_len = buf_step - buf;
         *yoffset -= line_height;
-        BLF_draw_default(xoffset, *yoffset, 0.0f, buf, buf_len);
+        params.position = float3(xoffset, *yoffset, 0.0f);
+        BLF_draw(font_style, params, StringRef(buf, buf_len));
       } while (*buf_step ? ((void)buf_step++, true) : false);
     }
   });

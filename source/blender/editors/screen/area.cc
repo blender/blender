@@ -358,10 +358,10 @@ static void region_draw_status_text(ScrArea * /*area*/, ARegion *region)
     ui::draw_roundbox_3fv_alpha(&rect, true, 0.0f, header_color, 1.0f);
   }
 
-  const int fontid = BLF_set_default();
+  const BLFStyle font_style = BLF_default_style();
   float x = 12.0f * UI_SCALE_FAC;
   const float y = 0.4f * UI_UNIT_Y;
-  const float width = BLF_width(fontid, region->runtime->headerstr, BLF_DRAW_STR_DUMMY_MAX);
+  const float width = BLF_width(font_style, region->runtime->headerstr);
   GPU_blend(GPU_BLEND_ALPHA);
 
   /* Center the text horizontally. */
@@ -380,9 +380,10 @@ static void region_draw_status_text(ScrArea * /*area*/, ARegion *region)
     ui::draw_roundbox_4fv(&rect, true, 4.0f * UI_SCALE_FAC, header_color);
   }
 
-  ui::theme::font_theme_color_set(fontid, TH_TEXT);
-  BLF_position(fontid, x, y, 0.0f);
-  BLF_draw(fontid, region->runtime->headerstr, BLF_DRAW_STR_DUMMY_MAX);
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT, params.color);
+  params.position = float3(x, y, 0.0f);
+  BLF_draw(font_style, params, region->runtime->headerstr);
 }
 
 /** \} */
@@ -4514,23 +4515,19 @@ void ED_region_info_draw_multiline(ARegion *region,
 {
   const int header_height = UI_UNIT_Y;
   const uiStyle *style = ui::style_get_dpi();
-  int fontid = style->widget.uifont_id;
+  const BLFStyle font_style = ui::fontstyle_blf(&style->widget);
   int scissor[4];
   int num_lines = 0;
 
   /* background box */
   rcti rect = *ED_region_visible_rect(region);
 
-  /* Needed in case scripts leave the font size at an unexpected value, see: #102213. */
-  BLF_size(fontid, style->widget.points * UI_SCALE_FAC);
-
   /* Box fill entire width or just around text. */
   if (!full_redraw) {
     const char **text = &text_array[0];
     while (*text) {
       rect.xmax = min_ii(rect.xmax,
-                         rect.xmin + BLF_width(fontid, *text, BLF_DRAW_STR_DUMMY_MAX) +
-                             1.2f * U.widget_unit);
+                         rect.xmin + BLF_width(font_style, *text) + 1.2f * U.widget_unit);
       text++;
       num_lines++;
     }
@@ -4560,24 +4557,21 @@ void ED_region_info_draw_multiline(ARegion *region,
   GPU_blend(GPU_BLEND_NONE);
 
   /* text */
-  ui::theme::font_theme_color_set(fontid, TH_TEXT_HI);
-  BLF_clipping(fontid, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
-  BLF_enable(fontid, BLF_CLIPPING);
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT_HI, params.color);
+  params.clip_rect = rect;
   int offset = num_lines - 1;
   {
     const char **text = &text_array[0];
     while (*text) {
-      BLF_position(fontid,
-                   rect.xmin + 0.6f * U.widget_unit,
-                   rect.ymin + 0.3f * U.widget_unit + offset * header_height,
-                   0.0f);
-      BLF_draw(fontid, *text, BLF_DRAW_STR_DUMMY_MAX);
+      params.position = float3(rect.xmin + 0.6f * U.widget_unit,
+                               rect.ymin + 0.3f * U.widget_unit + offset * header_height,
+                               0.0f);
+      BLF_draw(font_style, params, *text);
       text++;
       offset--;
     }
   }
-
-  BLF_disable(fontid, BLF_CLIPPING);
 
   /* restore scissor as it was before */
   GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
@@ -4803,15 +4797,15 @@ void ED_region_cache_draw_background(ARegion *region)
 void ED_region_cache_draw_curfra_label(const int framenr, const float x, const float y)
 {
   const uiStyle *style = ui::style_get();
-  int fontid = style->widget.uifont_id;
+  BLFStyle font_style = ui::fontstyle_blf(&style->widget);
 
   /* Format frame number. */
   char numstr[32];
-  BLF_size(fontid, 11.0f * UI_SCALE_FAC);
+  font_style.size = 11.0f * UI_SCALE_FAC;
   SNPRINTF_UTF8(numstr, "%d", framenr);
 
   float2 text_dims = {0.0f, 0.0f};
-  BLF_width_and_height(fontid, numstr, sizeof(numstr), &text_dims.x, &text_dims.y);
+  BLF_width_and_height(font_style, numstr, &text_dims.x, &text_dims.y);
   float padding = 3.0f * UI_SCALE_FAC;
 
   /* Rounded corner background box. */
@@ -4830,9 +4824,10 @@ void ED_region_cache_draw_curfra_label(const int framenr, const float x, const f
       &rect, bg_color, nullptr, 1.0f, outline_color, U.pixelsize, 3 * UI_SCALE_FAC);
 
   /* Text label. */
-  ui::theme::font_theme_color_set(fontid, TH_TEXT_HI);
-  BLF_position(fontid, x - text_dims.x * 0.5f, y + padding, 0.0f);
-  BLF_draw(fontid, numstr, sizeof(numstr));
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT_HI, params.color);
+  params.position = float3(x - text_dims.x * 0.5f, y + padding, 0.0f);
+  BLF_draw(font_style, params, numstr);
 }
 
 void ED_region_cache_draw_cached_segments(

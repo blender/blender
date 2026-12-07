@@ -321,7 +321,8 @@ static std::optional<rctf> speed_label_rect_get(const TimelineDrawContext &ctx,
   const float next_x = min_ff(strip_ctx.right_handle,
                               seq::retiming_key_frame_get(scene, strip_ctx.strip, key + 1));
 
-  const float label_width = ctx.pixelx * BLF_width(BLF_default(), label_str, label_len);
+  const BLFStyle font_style = BLF_default_style();
+  const float label_width = ctx.pixelx * BLF_width(font_style, StringRef(label_str, label_len));
 
   /* Available space for text is segment width minus two "half" keys (one key width in total). */
   const float available_width = (next_x - key_x) - (ctx.pixelx * retiming_key_size());
@@ -334,7 +335,7 @@ static std::optional<rctf> speed_label_rect_get(const TimelineDrawContext &ctx,
 
   const float x = 0.5f * (key_x + next_x - label_width); /* Left edge of centered label. */
   const float y = (strip_ctx.strip->channel + STRIP_OFSBOTTOM) + bottom_pad;
-  const float label_height = ctx.pixely * BLF_height(BLF_default(), label_str, label_len);
+  const float label_height = ctx.pixely * BLF_height(font_style, StringRef(label_str, label_len));
   return rctf{x, x + label_width, y, y + label_height};
 }
 

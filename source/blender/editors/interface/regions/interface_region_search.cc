@@ -182,11 +182,13 @@ static int searchbox_size_x_from_items(const SearchItems &items)
 {
   /* Compute the width of each item. */
   Array<int> item_widths(items.totitem);
+  /* Items are drawn with the widget style. */
+  const BLFStyle style = fontstyle_blf(&style_get()->widget);
   threading::parallel_for(item_widths.index_range(), 256, [&](const IndexRange range) {
     for (const int i : range) {
       const StringRefNull name = items.names[i];
       const int icon = items.icons ? items.icons[i] : ICON_NONE;
-      const float text_width = BLF_width(BLF_default(), name.c_str(), name.size(), nullptr);
+      const float text_width = BLF_width(style, name);
       const float icon_with_padding = icon == ICON_NONE ? 0.0f : UI_ICON_SIZE + UI_UNIT_X;
       const float padding = UI_UNIT_X;
       item_widths[i] = int(text_width + padding + icon_with_padding);
@@ -1020,7 +1022,6 @@ static ARegion *searchbox_create_generic_ex(bContext *C,
   /* Set font, get the bounding-box. */
   data->fstyle = style->widget; /* copy struct */
   fontscale(&data->fstyle.points, aspect);
-  fontstyle_set(&data->fstyle);
 
   region->regiondata = data;
 

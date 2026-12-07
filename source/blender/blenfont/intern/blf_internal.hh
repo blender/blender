@@ -8,11 +8,14 @@
 
 #pragma once
 
-#include <mutex>
+#include <atomic>
+
+#include "BLF_enums.hh"
 
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
 #include "BLI_function_ref.hh"
+#include "BLI_mutex.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
@@ -20,18 +23,23 @@
 
 namespace blender {
 
+struct BLFMetrics;
+struct BLFStyle;
+struct DrawBLF;
 struct FontBLF;
+enum FontPropertyFlagsBLF : int;
+struct FontBufInfoBLF;
 struct GlyphBLF;
 struct GlyphCacheBLF;
+struct GlyphStyleBLF;
 struct Nurb;
 struct ResultBLF;
 struct rcti;
 struct rctf;
-enum class BLFWrapMode;
 
 /**
- * Max number of FontBLFs in memory. Take care that every font has a glyph cache per size/dpi,
- * so we don't need load the same font with different size, just load one and call #BLF_size.
+ * Max number of FontBLFs in memory. Every font has a glyph cache per style,
+ * so the same font does not need to be loaded multiple times for different sizes.
  */
 #define BLF_MAX_FONT 64
 
@@ -70,18 +78,19 @@ enum class BLFWrapMode;
 extern FontBLF *global_font[BLF_MAX_FONT];
 
 /**
- * Global mutex lock for the freetype library. Functions like
- * `FTC_Manager_LookupSize` are not safe to call from multiple threads
- * and cache lookups can free the face or size of a different font.
- *
- * Recursive since locked functions call each other, for example glyph rendering
- * changing the size of a fallback font.
- *
- * Lock order: #FontBLF::glyph_cache_mutex before this, never the other way around.
+ * Fonts of the default stack used as fallback for missing glyphs, in load order and
+ * terminated by null. These keep a reference until #BLF_exit, so any thread can read
+ * them without locking.
  */
-extern std::recursive_mutex ft_lib_mutex;
+extern std::atomic<FontBLF *> global_fallback_font[BLF_MAX_FONT];
 
-void blf_batch_draw_begin(FontBLF *font);
+/**
+ * Lock for all access to the FreeType library, cache manager and font faces.
+ * When also locking #FontBLF::glyph_cache_mutex, that must be locked first.
+ */
+std::unique_lock<Mutex> blf_ft_lock();
+
+void blf_batch_draw_begin(FontBLF *font, const DrawBLF &draw);
 void blf_batch_draw();
 
 /**
@@ -94,38 +103,54 @@ int blf_font_init();
 void blf_font_exit();
 
 /**
- * Return glyph id from char-code.
+ * Return glyph id from char-code. Requires #blf_ft_lock.
  */
 uint blf_get_char_index(FontBLF *font, uint charcode);
 
 /**
- * Create an FT_Face for this font if not already existing.
+ * Create an FT_Face for this font if not already existing. Requires #blf_ft_lock.
  */
 bool blf_ensure_face(FontBLF *font);
-void blf_ensure_size(FontBLF *font);
-
-void blf_draw_buffer__start(FontBLF *font);
-void blf_draw_buffer__end();
-
-FontBLF *blf_font_new_from_filepath(const char *filepath);
-FontBLF *blf_font_new_from_mem(const char *mem_name, const unsigned char *mem, size_t mem_size);
-void blf_font_attach_from_mem(FontBLF *font, const unsigned char *mem, size_t mem_size);
 
 /**
- * Change font's output size. Returns true if successful in changing the size.
+ * Load a font like #BLF_load, with properties that are set when the font is newly created.
+ * An already loaded font keeps its properties, except that #BLF_DEFAULT always adds it to
+ * #global_fallback_font. That reference must then be kept until #BLF_exit.
  */
-bool blf_font_size(FontBLF *font, float size);
+int blf_load_ex(const char *filepath, FontPropertyFlagsBLF flags);
+/** Add a reference to a loaded font, released with #BLF_unload. */
+void blf_add_reference(int fontid);
 
-void blf_font_draw(FontBLF *font, const char *str, size_t str_len, ResultBLF *r_info);
-void blf_font_draw__wrap(FontBLF *font, const char *str, size_t str_len, ResultBLF *r_info);
+/** Clear references to the built-in fonts and default style, as all fonts are freed. */
+void blf_font_default_exit();
+void blf_default_style_exit();
+
+/** Round size to the 64ths of a pixel used by FreeType. */
+float blf_size_round(float size);
+GlyphStyleBLF blf_glyph_style(const FontBLF *font, const BLFStyle &style);
+
+/** Convert the sRGB #FontBufInfoBLF::col_init to the buffer color spaces. */
+void blf_buffer_color_init(FontBufInfoBLF &buf_info);
+
+FontBLF *blf_font_new_from_filepath(const char *filepath, FontPropertyFlagsBLF flags);
+FontBLF *blf_font_new_from_mem(const char *mem_name, const unsigned char *mem, size_t mem_size);
+
+/* Functions below with #BLF_WORD_WRAP support handle the wrapping internally. */
+
+void blf_font_draw(FontBLF *font,
+                   const BLFStyle &style,
+                   const DrawBLF &draw,
+                   const char *str,
+                   size_t str_len,
+                   ResultBLF *r_info);
 
 /**
  * \param outline_alpha: Alpha value between 0 and 1.
  */
 void blf_draw_svg_icon(FontBLF *font,
+                       const DrawBLF &draw,
                        uint icon_id,
                        float size,
-                       const float color[4] = nullptr,
                        float outline_alpha = 1.0f,
                        bool multicolor = false,
                        FunctionRef<void(std::string &)> edit_source_cb = nullptr);
@@ -138,46 +163,51 @@ Array<uchar> blf_svg_icon_bitmap(FontBLF *font,
                                  bool multicolor = false,
                                  FunctionRef<void(std::string &)> edit_source_cb = nullptr);
 
-Vector<StringRef> blf_font_string_wrap(FontBLF *font,
-                                       StringRef str,
-                                       int max_pixel_width,
-                                       BLFWrapMode mode);
+Vector<StringRef> blf_font_string_wrap(
+    FontBLF *font, const BLFStyle &style, StringRef str, int max_pixel_width, BLFWrapMode mode);
 
 /**
  * Use fixed column width, but an UTF8 character may occupy multiple columns.
  */
-int blf_font_draw_mono(
-    FontBLF *font, const char *str, size_t str_len, int char_width, int tab_columns);
-void blf_font_draw_buffer(FontBLF *font, const char *str, size_t str_len, ResultBLF *r_info);
-void blf_font_draw_buffer__wrap(FontBLF *font, const char *str, size_t str_len, ResultBLF *r_info);
-size_t blf_font_width_to_strlen(
-    FontBLF *font, const char *str, size_t str_len, int width, int *r_width);
-size_t blf_font_width_to_rstrlen(
-    FontBLF *font, const char *str, size_t str_len, int width, int *r_width);
-void blf_font_boundbox(
-    FontBLF *font, const char *str, size_t str_len, rcti *r_box, ResultBLF *r_info);
-void blf_font_boundbox__wrap(
-    FontBLF *font, const char *str, size_t str_len, rcti *r_box, ResultBLF *r_info);
-void blf_font_width_and_height(FontBLF *font,
-                               const char *str,
-                               size_t str_len,
-                               float *r_width,
-                               float *r_height,
-                               ResultBLF *r_info);
-float blf_font_width(FontBLF *font, const char *str, size_t str_len, ResultBLF *r_info);
-float blf_font_height(FontBLF *font, const char *str, size_t str_len, ResultBLF *r_info);
-float blf_font_fixed_width(FontBLF *font);
-int blf_font_glyph_advance(FontBLF *font, const char *str);
-int blf_font_height_max(FontBLF *font);
-int blf_font_width_max(FontBLF *font);
-int blf_font_descender(FontBLF *font);
-int blf_font_ascender(FontBLF *font);
-bool blf_font_bounds_max(FontBLF *font, rctf *r_bounds);
+int blf_font_draw_mono(FontBLF *font,
+                       const BLFStyle &style,
+                       const DrawBLF &draw,
+                       const char *str,
+                       size_t str_len,
+                       int char_width,
+                       int tab_columns);
+void blf_font_draw_buffer(FontBLF *font,
+                          const BLFStyle &style,
+                          const DrawBLF &draw,
+                          const FontBufInfoBLF &buf_info,
+                          const char *str,
+                          size_t str_len,
+                          ResultBLF *r_info);
+size_t blf_font_width_to_strlen(FontBLF *font,
+                                const BLFStyle &style,
+                                const char *str,
+                                size_t str_len,
+                                int width,
+                                int *r_width);
+size_t blf_font_width_to_rstrlen(FontBLF *font,
+                                 const BLFStyle &style,
+                                 const char *str,
+                                 size_t str_len,
+                                 int width,
+                                 int *r_width);
+void blf_font_boundbox(FontBLF *font,
+                       const BLFStyle &style,
+                       const char *str,
+                       size_t str_len,
+                       rcti *r_box,
+                       ResultBLF *r_info);
+BLFMetrics blf_font_metrics(FontBLF *font, const BLFStyle &style);
 
 [[nodiscard]] char *blf_display_name(FontBLF *font) ATTR_MALLOC;
 
 void blf_font_boundbox_foreach_glyph(
     FontBLF *font,
+    const BLFStyle &style,
     const char *str,
     size_t str_len,
     bool (*user_fn)(const char *str, size_t str_step_ofs, const rcti *bounds, void *user_data),
@@ -185,29 +215,37 @@ void blf_font_boundbox_foreach_glyph(
 
 void blf_font_info_foreach_glyph(
     FontBLF *font,
+    const BLFStyle &style,
     const char *str,
     size_t str_len,
     FunctionRef<void(int index, size_t byte_offset, int byte_len, int advance_x)> callback);
 
-size_t blf_str_offset_from_cursor_position(FontBLF *font,
-                                           const char *str,
-                                           size_t str_len,
-                                           int location_x);
+size_t blf_str_offset_from_cursor_position(
+    FontBLF *font, const BLFStyle &style, const char *str, size_t str_len, int location_x);
 
 void blf_str_offset_to_glyph_bounds(FontBLF *font,
+                                    const BLFStyle &style,
                                     const char *str,
                                     size_t str_offset,
                                     rcti *r_glyph_bounds);
 
-Vector<Bounds<int>> blf_str_selection_boxes(
-    FontBLF *font, const char *str, size_t str_len, size_t sel_start, size_t sel_length);
+Vector<Bounds<int>> blf_str_selection_boxes(FontBLF *font,
+                                            const BLFStyle &style,
+                                            const char *str,
+                                            size_t str_len,
+                                            size_t sel_start,
+                                            size_t sel_length);
 
-int blf_str_offset_to_cursor(
-    FontBLF *font, const char *str, size_t str_len, size_t str_offset, int cursor_width);
+int blf_str_offset_to_cursor(FontBLF *font,
+                             const BLFStyle &style,
+                             const char *str,
+                             size_t str_len,
+                             size_t str_offset,
+                             int cursor_width);
 
 void blf_font_free(FontBLF *font);
 
-GlyphCacheBLF *blf_glyph_cache_acquire(FontBLF *font);
+GlyphCacheBLF *blf_glyph_cache_acquire(FontBLF *font, const GlyphStyleBLF &style);
 void blf_glyph_cache_release(FontBLF *font);
 void blf_glyph_cache_clear(FontBLF *font);
 
@@ -226,11 +264,25 @@ GlyphBLF *blf_glyph_ensure_icon(GlyphCacheBLF *gc,
                                 FunctionRef<void(std::string &)> edit_source_cb = nullptr);
 
 /* blf_glyph.cc */
-void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, int x, int y);
+void blf_glyph_draw(
+    FontBLF *font, const DrawBLF &draw, GlyphCacheBLF *gc, GlyphBLF *g, int x, int y);
 
 #ifdef FT_FREETYPE_H
-FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode);
+/**
+ * Look up the FreeType size and make it active on the font face.
+ * Requires #blf_ft_lock and #blf_ensure_face.
+ */
+FT_Size blf_ensure_size(FontBLF *font, float size);
+
+/**
+ * Return a glyph index from `charcode`. Not found returns zero, which is a valid
+ * printable character (`.notdef` or `tofu`). With fallback, font is allowed to change.
+ * Requires #blf_ft_lock.
+ */
+FT_UInt blf_glyph_index_from_charcode(FontBLF **font, uint charcode, bool use_fallback);
+/** Requires #blf_ft_lock. */
 FT_GlyphSlot blf_glyph_render_outline(FontBLF *settings_font,
+                                      const GlyphStyleBLF &style,
                                       FontBLF *glyph_font,
                                       FT_UInt glyph_index,
                                       uint charcode,

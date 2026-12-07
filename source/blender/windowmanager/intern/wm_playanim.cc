@@ -702,7 +702,7 @@ static void draw_display_buffer(const PlayDisplayContext &display_ctx,
 
 /**
  * \param show_status: When true, show status text for the frame.
- * \param font_id: ID of the font to display.
+ * \param font_style: Font to display, no text is drawn when its font ID is -1.
  * \param frame_step: Frame step (may be used in text display).
  * \param draw_zoom: Default to 1.0 (no zoom).
  * \param draw_flip: X/Y flipping (ignored when null).
@@ -714,7 +714,7 @@ static void playanim_toscreen_ex(GhostData &ghost_data,
                                  const ImBuf *ibuf,
                                  /* Run-time drawing arguments (not used on-load). */
                                  const bool show_status,
-                                 const int font_id,
+                                 const BLFStyle &font_style,
                                  const int frame_step,
                                  const float draw_zoom,
                                  const bool draw_flip[2],
@@ -767,7 +767,7 @@ static void playanim_toscreen_ex(GhostData &ghost_data,
 
   pupdate_time();
 
-  if (show_status && (font_id != -1) && (picture != nullptr)) {
+  if (show_status && (font_style.fontid != -1) && (picture != nullptr)) {
     const int font_margin = int(10 * display_ctx.ui_scale);
     float fsizex_inv, fsizey_inv;
     char label[32 + FILE_MAX];
@@ -786,22 +786,22 @@ static void playanim_toscreen_ex(GhostData &ghost_data,
     fsizex_inv = 1.0f / window_size[0];
     fsizey_inv = 1.0f / window_size[1];
 
-    BLF_color4f(font_id, 1.0, 1.0, 1.0, 1.0);
+    BLFDrawParams params;
+    params.color = float4(1.0, 1.0, 1.0, 1.0);
 
     /* FIXME(@ideasman42): Font positioning doesn't work because the aspect causes the position
      * to be rounded to zero, investigate making BLF support this,
      * for now use GPU matrix API to adjust the text position. */
 #if 0
-    BLF_enable(font_id, BLF_ASPECT);
-    BLF_aspect(font_id, fsizex_inv, fsizey_inv, 1.0f);
-    BLF_position(font_id, font_margin * fsizex_inv, font_margin * fsizey_inv, 0.0f);
-    BLF_draw(font_id, label, sizeof(label));
+    params.aspect = float3(fsizex_inv, fsizey_inv, 1.0f);
+    params.position = float3(font_margin * fsizex_inv, font_margin * fsizey_inv, 0.0f);
+    BLF_draw(font_style, params, label);
 #else
     GPU_matrix_push();
     GPU_matrix_scale_2f(fsizex_inv, fsizey_inv);
     GPU_matrix_translate_2f(font_margin, font_margin);
-    BLF_position(font_id, 0, 0, 0.0f);
-    BLF_draw(font_id, label, sizeof(label));
+    params.position = float3(0, 0, 0.0f);
+    BLF_draw(font_style, params, label);
     GPU_matrix_pop();
 #endif
   }
@@ -851,7 +851,7 @@ static void playanim_toscreen_ex(GhostData &ghost_data,
                                      is_active,
                                      dpi,
                                      playanim_window_title,
-                                     font_id,
+                                     font_style.fontid,
                                      font_size,
                                      nullptr,
                                      text_color,
@@ -881,7 +881,7 @@ static void playanim_toscreen_on_load(GhostData &ghost_data,
                                       const ImBuf *ibuf)
 {
   const bool show_status = false;
-  const int font_id = -1; /* Don't draw text. */
+  const BLFStyle font_style; /* Don't draw text. */
   const int frame_step = -1;
   const float zoom = 1.0f;
   const float frame_indicator_factor = -1.0f;
@@ -892,7 +892,7 @@ static void playanim_toscreen_on_load(GhostData &ghost_data,
                        picture,
                        ibuf,
                        show_status,
-                       font_id,
+                       font_style,
                        frame_step,
                        zoom,
                        draw_flip,
@@ -920,13 +920,17 @@ static void playanim_toscreen(PlayState &ps, const PlayAnimPict *picture, const 
     show_status = true;
   }
 
+  BLFStyle font_style;
+  font_style.fontid = ps.font_id;
+  font_style.size = ps.font_size;
+
   BLI_assert(ps.loading == false);
   playanim_toscreen_ex(ps.ghost_data,
                        ps.display_ctx,
                        picture,
                        ibuf,
                        show_status,
-                       ps.font_id,
+                       font_style,
                        ps.frame_step,
                        ps.zoom,
                        ps.draw_flip,
@@ -1784,7 +1788,6 @@ static bool playanim_window_font_scale_from_dpi(PlayState &ps)
   const int font_size = int((font_size_base * scale) + 0.5f);
   bool changed = false;
   if (ps.font_size != font_size) {
-    BLF_size(ps.font_id, font_size);
     ps.font_size = font_size;
     changed = true;
   }
@@ -2024,7 +2027,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
 
   /* Initialize the font. */
   BLF_init();
-  ps.font_id = BLF_load_mono_default(false);
+  ps.font_id = BLF_load_mono_default();
 
   ps.font_size = -1; /* Force update. */
   playanim_window_font_scale_from_dpi(ps);

@@ -65,19 +65,23 @@ static FT_Library ft_lib = nullptr;
 static FTC_Manager ftc_manager = nullptr;
 static FTC_CMapCache ftc_charmap_cache = nullptr;
 
-std::recursive_mutex ft_lib_mutex;
+/* Lock for all FreeType access. The cache manager is not thread-safe, and any lookup in it can
+ * free faces and sizes of other fonts when the cache is full. */
+static Mutex ft_mutex;
 
 /* May be set to #widgetbase_draw_cache_flush. */
 static void (*blf_draw_cache_flush)() = nullptr;
-
-static ft_pix blf_font_height_max_ft_pix(FontBLF *font);
-static ft_pix blf_font_width_max_ft_pix(FontBLF *font);
 
 /* -------------------------------------------------------------------- */
 /** \name FreeType Caching
  * \{ */
 
-static bool blf_setup_face(FontBLF *font);
+std::unique_lock<Mutex> blf_ft_lock()
+{
+  return std::unique_lock<Mutex>(ft_mutex);
+}
+
+static void blf_setup_face(FontBLF *font);
 
 /**
  * Called when a face is removed by the cache. FreeType will call #FT_Done_Face.
@@ -90,7 +94,47 @@ static void blf_face_finalizer(void *object)
 }
 
 /**
- * Called in response to #FTC_Manager_LookupFace. Now add a face to our font.
+ * Validate a newly created face, and select its character map. Done for every
+ * face the cache creates, as not only #blf_ensure_face creates it, but any
+ * cache lookup could.
+ */
+static FT_Error blf_face_init(const FontBLF *font, FT_Face face)
+{
+  if (!(face->face_flags & FT_FACE_FLAG_SCALABLE)) {
+    return FT_Err_Unimplemented_Feature;
+  }
+
+  FT_Error err = FT_Select_Charmap(face, FT_ENCODING_UNICODE);
+  if (err) {
+    err = FT_Select_Charmap(face, FT_ENCODING_APPLE_ROMAN);
+  }
+  if (err && face->num_charmaps > 0) {
+    err = FT_Select_Charmap(face, face->charmaps[0]->encoding);
+  }
+  if (err) {
+    return FT_Err_Invalid_CharMap_Handle;
+  }
+
+  if (font->filepath) {
+    char *mfile = blf_dir_metrics_search(font->filepath);
+    if (mfile) {
+      err = FT_Attach_File(face, mfile);
+      if (err) {
+        fprintf(stderr,
+                "FT_Attach_File failed to load '%s' with error %d\n",
+                font->filepath,
+                int(err));
+      }
+      MEM_delete(mfile);
+    }
+  }
+
+  return FT_Err_Ok;
+}
+
+/**
+ * Called in response to #FTC_Manager_LookupFace, with #ft_mutex locked.
+ * Now add a face to our font.
  *
  * \note Unused arguments are kept to match #FTC_Face_Requester function signature.
  */
@@ -111,31 +155,24 @@ static FT_Error blf_cache_face_requester(FTC_FaceID faceID,
   }
 
   if (err == FT_Err_Ok) {
-    font->face = *face;
-    font->face->generic.data = font;
-    font->face->generic.finalizer = blf_face_finalizer;
-
-    /* More FontBLF setup now that we have a face. */
-    if (!blf_setup_face(font)) {
-      err = FT_Err_Cannot_Open_Resource;
+    err = blf_face_init(font, *face);
+    if (err != FT_Err_Ok) {
+      FT_Done_Face(*face);
     }
   }
-  else {
+  if (err != FT_Err_Ok) {
     /* Clear this on error to avoid exception in FTC_Manager_LookupFace. */
     *face = nullptr;
+    return err;
   }
 
-  return err;
-}
+  font->face = *face;
+  font->face->generic.data = font;
+  font->face->generic.finalizer = blf_face_finalizer;
 
-/**
- * Called when the FreeType cache is removing a font size.
- */
-static void blf_size_finalizer(void *object)
-{
-  FT_Size size = static_cast<FT_Size>(object);
-  FontBLF *font = static_cast<FontBLF *>(size->generic.data);
-  font->ft_size = nullptr;
+  /* More FontBLF setup now that we have a face. */
+  blf_setup_face(font);
+  return FT_Err_Ok;
 }
 
 /** \} */
@@ -150,18 +187,15 @@ uint blf_get_char_index(FontBLF *font, const uint charcode)
 }
 
 /* Convert a FreeType 26.6 value representing an unscaled design size to fractional pixels. */
-static ft_pix blf_unscaled_F26Dot6_to_pixels(FontBLF *font, const FT_Pos value)
+static ft_pix blf_unscaled_F26Dot6_to_pixels(const GlyphCacheBLF *gc, const FT_Pos value)
 {
-  std::scoped_lock lock(ft_lib_mutex);
-  blf_ensure_size(font);
-
   /* Scale value by font size using integer-optimized multiplication. */
-  FT_Long scaled = FT_MulFix(value, font->ft_size->metrics.x_scale);
+  FT_Long scaled = FT_MulFix(value, gc->size_metrics.x_scale);
 
   /* Copied from FreeType's FT_Get_Kerning (with FT_KERNING_DEFAULT), scaling down. */
   /* Kerning distances at small PPEM values so that they don't become too big. */
-  if (font->ft_size->metrics.x_ppem < 25) {
-    scaled = FT_MulDiv(scaled, font->ft_size->metrics.x_ppem, 25);
+  if (gc->size_metrics.x_ppem < 25) {
+    scaled = FT_MulDiv(scaled, gc->size_metrics.x_ppem, 25);
   }
 
   return ft_pix(scaled);
@@ -196,22 +230,22 @@ static void blf_batch_draw_exit()
   }
 }
 
-void blf_batch_draw_begin(FontBLF *font)
+void blf_batch_draw_begin(FontBLF *font, const DrawBLF &draw)
 {
   if (g_batch.batch == nullptr) {
     blf_batch_draw_init();
   }
 
   const bool font_changed = (g_batch.font != font);
-  const bool simple_shader = ((font->flags & (BLF_ROTATION | BLF_ASPECT)) == 0);
+  const bool simple_shader = ((draw.flags & (BLF_ROTATION | BLF_ASPECT)) == 0);
   const bool shader_changed = (simple_shader != g_batch.simple_shader);
 
   g_batch.active = g_batch.enabled && simple_shader;
 
   if (simple_shader) {
     /* Offset is applied to each glyph. */
-    g_batch.ofs[0] = font->pos[0];
-    g_batch.ofs[1] = font->pos[1];
+    g_batch.ofs[0] = draw.pos[0];
+    g_batch.ofs[1] = draw.pos[1];
   }
   else {
     /* Offset is baked in model-view matrix. */
@@ -352,14 +386,17 @@ void BLF_batch_discard()
 /** \name Glyph Stepping Utilities (Internal)
  * \{ */
 
-BLI_INLINE ft_pix blf_kerning(FontBLF *font, const GlyphBLF *g_prev, const GlyphBLF *g)
+BLI_INLINE ft_pix blf_kerning(FontBLF *font,
+                              const GlyphCacheBLF *gc,
+                              const GlyphBLF *g_prev,
+                              const GlyphBLF *g)
 {
   ft_pix adjustment = 0;
 
   /* Small adjust if there is hinting. */
   adjustment += g->lsb_delta - ((g_prev) ? g_prev->rsb_delta : 0);
 
-  if (FT_HAS_KERNING(font) && g_prev) {
+  if (FT_HAS_KERNING(font) && font->kerning_cache && g_prev) {
     FT_Vector delta = {KERNING_ENTRY_UNSET};
 
     /* Get unscaled kerning value from our cache if ASCII. */
@@ -369,13 +406,11 @@ BLI_INLINE ft_pix blf_kerning(FontBLF *font, const GlyphBLF *g_prev, const Glyph
 
     /* If not ASCII or not found in cache, ask FreeType for kerning. */
     if (delta.x == KERNING_ENTRY_UNSET) [[unlikely]] {
-      std::scoped_lock lock(ft_lib_mutex);
+      delta.x = 0;
+      std::unique_lock lock = blf_ft_lock();
       if (blf_ensure_face(font)) {
         /* Note that this function sets delta values to zero on any error. */
         FT_Get_Kerning(font->face, g_prev->idx, g->idx, FT_KERNING_UNSCALED, &delta);
-      }
-      else {
-        delta.x = 0;
       }
     }
 
@@ -386,7 +421,7 @@ BLI_INLINE ft_pix blf_kerning(FontBLF *font, const GlyphBLF *g_prev, const Glyph
 
     if (delta.x != 0) {
       /* Convert unscaled design units to pixels and move pen. */
-      adjustment += blf_unscaled_F26Dot6_to_pixels(font, delta.x);
+      adjustment += blf_unscaled_F26Dot6_to_pixels(gc, delta.x);
     }
   }
 
@@ -407,10 +442,10 @@ BLI_INLINE GlyphBLF *blf_glyph_from_utf8_and_step(FontBLF *font,
   BLI_assert(charcode != BLI_UTF8_ERR);
   GlyphBLF *g = blf_glyph_ensure(font, gc, charcode);
   if (g && pen_x && !(font->flags & BLF_MONOSPACED)) {
-    *pen_x += blf_kerning(font, g_prev, g);
+    *pen_x += blf_kerning(font, gc, g_prev, g);
 
 #ifdef BLF_SUBPIXEL_POSITION
-    if (!(font->flags & BLF_RENDER_SUBPIXELAA)) {
+    if (!(gc->style.flags & BLF_RENDER_SUBPIXELAA)) {
       *pen_x = FT_PIX_ROUND(*pen_x);
     }
 #else
@@ -512,7 +547,7 @@ BLI_INLINE bool blf_glyph_step(
         const ft_pix base_mid = (step.g_kerning->box_ymin + step.g_kerning->box_ymax) / 2;
         const ft_pix mark_mid = (mark_ymin + mark_ymax) / 2;
         /* Gap matches HarfBuzz `y_gap = font->y_scale / 16`. */
-        const ft_pix y_gap = ft_pix_from_float(gc->size) / 16;
+        const ft_pix y_gap = ft_pix_from_float(gc->style.size) / 16;
 
         if (mark_mid > base_mid) {
           /* Above mark. */
@@ -586,6 +621,7 @@ BLI_INLINE void blf_glyph_step_reset_for_newline(GlyphStepData &step)
  * \{ */
 
 static void blf_font_draw_ex(FontBLF *font,
+                             const DrawBLF &draw,
                              GlyphCacheBLF *gc,
                              const char *str,
                              const size_t str_len,
@@ -599,7 +635,7 @@ static void blf_font_draw_ex(FontBLF *font,
 
   GlyphStepData step = {};
 
-  blf_batch_draw_begin(font);
+  blf_batch_draw_begin(font, draw);
 
   while ((step.i < str_len) && str[step.i]) {
     if (!blf_glyph_step(font, gc, step, str, str_len)) {
@@ -607,6 +643,7 @@ static void blf_font_draw_ex(FontBLF *font,
     }
     /* Do not return this loop if clipped, we want every character tested. */
     blf_glyph_draw(font,
+                   draw,
                    gc,
                    step.g,
                    ft_pix_to_int_floor(step.pen_x),
@@ -620,14 +657,34 @@ static void blf_font_draw_ex(FontBLF *font,
     r_info->width = ft_pix_to_int(step.pen_x_right);
   }
 }
-void blf_font_draw(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
+
+static void blf_font_draw__wrap(FontBLF *font,
+                                const BLFStyle &style,
+                                const DrawBLF &draw,
+                                const char *str,
+                                size_t str_len,
+                                ResultBLF *r_info);
+
+void blf_font_draw(FontBLF *font,
+                   const BLFStyle &style,
+                   const DrawBLF &draw,
+                   const char *str,
+                   const size_t str_len,
+                   ResultBLF *r_info)
 {
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
-  blf_font_draw_ex(font, gc, str, str_len, r_info, 0);
+  if (style.flags & BLF_WORD_WRAP) {
+    blf_font_draw__wrap(font, style, draw, str, str_len, r_info);
+    return;
+  }
+
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
+  blf_font_draw_ex(font, draw, gc, str, str_len, r_info, 0);
   blf_glyph_cache_release(font);
 }
 
 int blf_font_draw_mono(FontBLF *font,
+                       const BLFStyle &style,
+                       const DrawBLF &draw,
                        const char *str,
                        const size_t str_len,
                        const int char_width,
@@ -640,9 +697,9 @@ int blf_font_draw_mono(FontBLF *font,
 
   size_t i = 0;
 
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
 
-  blf_batch_draw_begin(font);
+  blf_batch_draw_begin(font, draw);
 
   while ((i < str_len) && str[i]) {
     g = blf_glyph_from_utf8_and_step(font, gc, nullptr, str, str_len, &i, nullptr);
@@ -651,7 +708,7 @@ int blf_font_draw_mono(FontBLF *font,
       continue;
     }
     /* Do not return this loop if clipped, we want every character tested. */
-    blf_glyph_draw(font, gc, g, ft_pix_to_int_floor(pen_x), ft_pix_to_int_floor(pen_y));
+    blf_glyph_draw(font, draw, gc, g, ft_pix_to_int_floor(pen_x), ft_pix_to_int_floor(pen_y));
 
     const int col = UNLIKELY(g->c == '\t') ? (tab_columns - (columns % tab_columns)) :
                                              BLI_wcwidth_safe(char32_t(g->c));
@@ -667,41 +724,36 @@ int blf_font_draw_mono(FontBLF *font,
 
 #ifndef WITH_HEADLESS
 void blf_draw_svg_icon(FontBLF *font,
+                       const DrawBLF &draw,
                        const uint icon_id,
                        const float size,
-                       const float color[4],
                        const float outline_alpha,
                        const bool multicolor,
                        FunctionRef<void(std::string &)> edit_source_cb)
 {
   BLI_assert(outline_alpha <= 1.0f); /* Higher values overflow, caller must ensure. */
-  blf_font_size(font, size);
 
-  if (color != nullptr) {
-    rgba_float_to_uchar(font->color, color);
-  }
-
+  DrawBLF icon_draw = draw;
   if (outline_alpha > 0.0f) {
-    font->flags |= BLF_SHADOW;
-    font->shadow = FontShadowType::Outline;
-    font->shadow_x = 0;
-    font->shadow_y = 0;
-    font->shadow_color[0] = 0;
-    font->shadow_color[1] = 0;
-    font->shadow_color[2] = 0;
-    font->shadow_color[3] = char(outline_alpha * 255.0f);
+    icon_draw.flags |= BLF_SHADOW;
+    icon_draw.shadow = FontShadowType::Outline;
+    icon_draw.shadow_x = 0;
+    icon_draw.shadow_y = 0;
+    icon_draw.shadow_color[0] = 0;
+    icon_draw.shadow_color[1] = 0;
+    icon_draw.shadow_color[2] = 0;
+    icon_draw.shadow_color[3] = char(outline_alpha * 255.0f);
   }
 
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
-  blf_batch_draw_begin(font);
+  GlyphStyleBLF style;
+  style.size = blf_size_round(size);
+
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, style);
+  blf_batch_draw_begin(font, icon_draw);
 
   GlyphBLF *g = blf_glyph_ensure_icon(gc, icon_id, multicolor, edit_source_cb);
   if (g) {
-    blf_glyph_draw(font, gc, g, 0, 0);
-  }
-
-  if (outline_alpha > 0) {
-    font->flags &= ~BLF_SHADOW;
+    blf_glyph_draw(font, icon_draw, gc, g, 0, 0);
   }
 
   blf_batch_draw_end();
@@ -716,8 +768,10 @@ Array<uchar> blf_svg_icon_bitmap(FontBLF *font,
                                  const bool multicolor,
                                  FunctionRef<void(std::string &)> edit_source_cb)
 {
-  blf_font_size(font, size);
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  GlyphStyleBLF style;
+  style.size = blf_size_round(size);
+
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, style);
   GlyphBLF *g = blf_glyph_ensure_icon(gc, icon_id, multicolor, edit_source_cb);
 
   if (!g) {
@@ -759,7 +813,7 @@ Array<uchar> blf_svg_icon_bitmap(FontBLF *font,
 /**
  * Draw glyph `g` into `buf_info` pixels.
  */
-static void blf_glyph_draw_buffer(FontBufInfoBLF *buf_info,
+static void blf_glyph_draw_buffer(const FontBufInfoBLF *buf_info,
                                   GlyphBLF *g,
                                   const ft_pix pen_x,
                                   const ft_pix pen_y_basis)
@@ -895,6 +949,8 @@ static void blf_glyph_draw_buffer(FontBufInfoBLF *buf_info,
 
 /* Sanity checks are done by BLF_draw_buffer() */
 static void blf_font_draw_buffer_ex(FontBLF *font,
+                                    const DrawBLF &draw,
+                                    const FontBufInfoBLF &buf_info,
                                     GlyphCacheBLF *gc,
                                     const char *str,
                                     const size_t str_len,
@@ -904,11 +960,10 @@ static void blf_font_draw_buffer_ex(FontBLF *font,
   GlyphStepData step = {};
 
   /* Keep step coordinates in the same space as the GPU path (origin at 0).
-   * Apply font->pos as an offset when drawing, matching how the GPU path
+   * Apply the position as an offset when drawing, matching how the GPU path
    * applies it via a matrix translation. */
-  const ft_pix pos_x = ft_pix_from_int(font->pos[0]);
-  ft_pix pen_y_basis = ft_pix_from_int(font->pos[1]) + pen_y;
-  FontBufInfoBLF *buf_info = &font->buf_info;
+  const ft_pix pos_x = ft_pix_from_int(draw.pos[0]);
+  ft_pix pen_y_basis = ft_pix_from_int(draw.pos[1]) + pen_y;
 
   /* Another buffer specific call for color conversion. */
 
@@ -916,7 +971,7 @@ static void blf_font_draw_buffer_ex(FontBLF *font,
     if (!blf_glyph_step(font, gc, step, str, str_len)) {
       continue;
     }
-    blf_glyph_draw_buffer(buf_info, step.g, step.pen_x + pos_x, pen_y_basis + step.offset_y);
+    blf_glyph_draw_buffer(&buf_info, step.g, step.pen_x + pos_x, pen_y_basis + step.offset_y);
   }
 
   if (r_info) {
@@ -925,10 +980,29 @@ static void blf_font_draw_buffer_ex(FontBLF *font,
   }
 }
 
-void blf_font_draw_buffer(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
+static void blf_font_draw_buffer__wrap(FontBLF *font,
+                                       const BLFStyle &style,
+                                       const DrawBLF &draw,
+                                       const FontBufInfoBLF &buf_info,
+                                       const char *str,
+                                       size_t str_len,
+                                       ResultBLF *r_info);
+
+void blf_font_draw_buffer(FontBLF *font,
+                          const BLFStyle &style,
+                          const DrawBLF &draw,
+                          const FontBufInfoBLF &buf_info,
+                          const char *str,
+                          const size_t str_len,
+                          ResultBLF *r_info)
 {
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
-  blf_font_draw_buffer_ex(font, gc, str, str_len, 0, r_info);
+  if (style.flags & BLF_WORD_WRAP) {
+    blf_font_draw_buffer__wrap(font, style, draw, buf_info, str, str_len, r_info);
+    return;
+  }
+
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
+  blf_font_draw_buffer_ex(font, draw, buf_info, gc, str, str_len, 0, r_info);
   blf_glyph_cache_release(font);
 }
 
@@ -955,10 +1029,10 @@ static bool blf_font_width_to_strlen_glyph_process(FontBLF *font,
   }
 
   if (!(font->flags & BLF_MONOSPACED)) {
-    *pen_x += blf_kerning(font, g_prev, g);
+    *pen_x += blf_kerning(font, gc, g_prev, g);
 
 #ifdef BLF_SUBPIXEL_POSITION
-    if (!(font->flags & BLF_RENDER_SUBPIXELAA)) {
+    if (!(gc->style.flags & BLF_RENDER_SUBPIXELAA)) {
       *pen_x = FT_PIX_ROUND(*pen_x);
     }
 #else
@@ -976,14 +1050,18 @@ static bool blf_font_width_to_strlen_glyph_process(FontBLF *font,
   return (ft_pix_to_int(*pen_x) >= width_i);
 }
 
-size_t blf_font_width_to_strlen(
-    FontBLF *font, const char *str, const size_t str_len, int width, int *r_width)
+size_t blf_font_width_to_strlen(FontBLF *font,
+                                const BLFStyle &style,
+                                const char *str,
+                                const size_t str_len,
+                                int width,
+                                int *r_width)
 {
   GlyphStepData step = {};
   size_t i_prev = 0;
   ft_pix width_new = 0;
 
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
   const int width_i = width;
 
   while ((step.i < str_len) && str[step.i]) {
@@ -1005,8 +1083,12 @@ size_t blf_font_width_to_strlen(
   return i_prev;
 }
 
-size_t blf_font_width_to_rstrlen(
-    FontBLF *font, const char *str, const size_t str_len, int width, int *r_width)
+size_t blf_font_width_to_rstrlen(FontBLF *font,
+                                 const BLFStyle &style,
+                                 const char *str,
+                                 const size_t str_len,
+                                 int width,
+                                 int *r_width)
 {
   GlyphBLF *g, *g_prev;
   ft_pix pen_x, width_new;
@@ -1014,7 +1096,7 @@ size_t blf_font_width_to_rstrlen(
   std::optional<size_t> i_next = {};
   const char *s, *s_prev;
 
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
 #ifndef NDEBUG
   int is_utf8_valid = -1;
 #endif
@@ -1113,115 +1195,37 @@ static void blf_font_boundbox_ex(FontBLF *font,
     r_info->width = ft_pix_to_int(step.pen_x_right);
   }
 }
-void blf_font_boundbox(
-    FontBLF *font, const char *str, const size_t str_len, rcti *r_box, ResultBLF *r_info)
+static void blf_font_boundbox__wrap(FontBLF *font,
+                                    const BLFStyle &style,
+                                    const char *str,
+                                    size_t str_len,
+                                    rcti *r_box,
+                                    ResultBLF *r_info);
+
+void blf_font_boundbox(FontBLF *font,
+                       const BLFStyle &style,
+                       const char *str,
+                       const size_t str_len,
+                       rcti *r_box,
+                       ResultBLF *r_info)
 {
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  if (style.flags & BLF_WORD_WRAP) {
+    blf_font_boundbox__wrap(font, style, str, str_len, r_box, r_info);
+    return;
+  }
+
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
   blf_font_boundbox_ex(font, gc, str, str_len, r_box, r_info, 0);
   blf_glyph_cache_release(font);
 }
 
-void blf_font_width_and_height(FontBLF *font,
-                               const char *str,
-                               const size_t str_len,
-                               float *r_width,
-                               float *r_height,
-                               ResultBLF *r_info)
-{
-  float xa, ya;
-  rcti box;
-
-  if (font->flags & BLF_ASPECT) {
-    xa = font->aspect[0];
-    ya = font->aspect[1];
-  }
-  else {
-    xa = 1.0f;
-    ya = 1.0f;
-  }
-
-  if (font->flags & BLF_WORD_WRAP) {
-    blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
-  }
-  else {
-    blf_font_boundbox(font, str, str_len, &box, r_info);
-  }
-  *r_width = (float(BLI_rcti_size_x(&box)) * xa);
-  *r_height = (float(BLI_rcti_size_y(&box)) * ya);
-}
-
-float blf_font_width(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
-{
-  float xa;
-  rcti box;
-
-  if (font->flags & BLF_ASPECT) {
-    xa = font->aspect[0];
-  }
-  else {
-    xa = 1.0f;
-  }
-
-  if (font->flags & BLF_WORD_WRAP) {
-    blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
-  }
-  else {
-    blf_font_boundbox(font, str, str_len, &box, r_info);
-  }
-  return float(BLI_rcti_size_x(&box)) * xa;
-}
-
-float blf_font_height(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
-{
-  float ya;
-  rcti box;
-
-  if (font->flags & BLF_ASPECT) {
-    ya = font->aspect[1];
-  }
-  else {
-    ya = 1.0f;
-  }
-
-  if (font->flags & BLF_WORD_WRAP) {
-    blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
-  }
-  else {
-    blf_font_boundbox(font, str, str_len, &box, r_info);
-  }
-  return float(BLI_rcti_size_y(&box)) * ya;
-}
-
-float blf_font_fixed_width(FontBLF *font)
-{
-  const GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
-  float width = (gc) ? float(gc->fixed_width) : font->size / 2.0f;
-  blf_glyph_cache_release(font);
-  return width;
-}
-
-int blf_font_glyph_advance(FontBLF *font, const char *str)
-{
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
-  const uint charcode = BLI_str_utf8_as_unicode_safe(str);
-  const GlyphBLF *g = blf_glyph_ensure(font, gc, charcode);
-
-  if (g == nullptr) [[unlikely]] {
-    blf_glyph_cache_release(font);
-    return 0;
-  }
-
-  const int glyph_advance = ft_pix_to_int(g->advance_x);
-
-  blf_glyph_cache_release(font);
-  return glyph_advance;
-}
-
-void blf_font_boundbox_foreach_glyph(FontBLF *font,
-                                     const char *str,
-                                     const size_t str_len,
-                                     BLF_GlyphBoundsFn user_fn,
-                                     void *user_data)
+void blf_font_boundbox_foreach_glyph(
+    FontBLF *font,
+    const BLFStyle &style,
+    const char *str,
+    const size_t str_len,
+    bool (*user_fn)(const char *str, size_t str_step_ofs, const rcti *bounds, void *user_data),
+    void *user_data)
 {
   if (str_len == 0 || str[0] == 0) {
     /* Early exit. */
@@ -1230,7 +1234,7 @@ void blf_font_boundbox_foreach_glyph(FontBLF *font,
 
   GlyphStepData step = {};
 
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
 
   while ((step.i < str_len) && str[step.i]) {
     const size_t i_curr = step.i;
@@ -1257,25 +1261,30 @@ void blf_font_boundbox_foreach_glyph(FontBLF *font,
 
 void blf_font_info_foreach_glyph(
     FontBLF *font,
+    const BLFStyle &style,
     const char *str,
     size_t str_len,
     FunctionRef<void(int index, size_t byte_offset, int byte_len, int advance_x)> callback)
 {
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
 
   size_t byte_offset = 0;
   int index = 0;
   while (byte_offset <= str_len) {
-    const int char_byte_len = BLI_str_utf8_size_safe(str);
-    const uint charcode = BLI_str_utf8_as_unicode_safe(str);
+    /* After the last character, report the null terminator without reading past the string. */
+    uint charcode = 0;
+    size_t byte_offset_next = byte_offset + 1;
+    if (byte_offset < str_len) {
+      byte_offset_next = byte_offset;
+      charcode = BLI_str_utf8_as_unicode_step_safe(str, str_len, &byte_offset_next);
+    }
     const GlyphBLF *g = blf_glyph_ensure(font, gc, charcode);
     const int advance_x = g ? ft_pix_to_int(g->advance_x) : 0;
 
-    callback(index, byte_offset, char_byte_len, advance_x);
+    callback(index, byte_offset, int(byte_offset_next - byte_offset), advance_x);
 
     index++;
-    byte_offset += size_t(char_byte_len);
-    str += char_byte_len;
+    byte_offset = byte_offset_next;
   }
 
   blf_glyph_cache_release(font);
@@ -1302,10 +1311,8 @@ static bool blf_cursor_position_foreach_glyph(const char * /*str*/,
   return true;
 }
 
-size_t blf_str_offset_from_cursor_position(FontBLF *font,
-                                           const char *str,
-                                           size_t str_len,
-                                           int location_x)
+size_t blf_str_offset_from_cursor_position(
+    FontBLF *font, const BLFStyle &style, const char *str, size_t str_len, int location_x)
 {
   /* Do not early exit if location_x <= 0, as this can result in an incorrect
    * offset for RTL text. Instead of offset of character responsible for first
@@ -1318,7 +1325,8 @@ size_t blf_str_offset_from_cursor_position(FontBLF *font,
   data.location_x = location_x;
   data.r_offset = size_t(-1);
 
-  blf_font_boundbox_foreach_glyph(font, str, str_len, blf_cursor_position_foreach_glyph, &data);
+  blf_font_boundbox_foreach_glyph(
+      font, style, str, str_len, blf_cursor_position_foreach_glyph, &data);
 
   if (data.r_offset == size_t(-1)) {
     /* We are to the right of the string, so return position of null terminator. */
@@ -1352,20 +1360,20 @@ static bool blf_str_offset_foreach_glyph(const char * /*str*/,
   return true;
 }
 
-void blf_str_offset_to_glyph_bounds(FontBLF *font,
-                                    const char *str,
-                                    size_t str_offset,
-                                    rcti *r_glyph_bounds)
+void blf_str_offset_to_glyph_bounds(
+    FontBLF *font, const BLFStyle &style, const char *str, size_t str_offset, rcti *r_glyph_bounds)
 {
   StrOffsetToGlyphBounds_Data data{};
   data.str_offset = str_offset;
   data.bounds = {0};
 
-  blf_font_boundbox_foreach_glyph(font, str, str_offset + 1, blf_str_offset_foreach_glyph, &data);
+  blf_font_boundbox_foreach_glyph(
+      font, style, str, str_offset + 1, blf_str_offset_foreach_glyph, &data);
   *r_glyph_bounds = data.bounds;
 }
 
 int blf_str_offset_to_cursor(FontBLF *font,
+                             const BLFStyle &style,
                              const char *str,
                              const size_t str_len,
                              const size_t str_offset,
@@ -1378,13 +1386,13 @@ int blf_str_offset_to_cursor(FontBLF *font,
   /* Right edge of the previous character, if available. */
   rcti prev = {0};
   if (str_offset > 0) {
-    blf_str_offset_to_glyph_bounds(font, str, str_offset - 1, &prev);
+    blf_str_offset_to_glyph_bounds(font, style, str, str_offset - 1, &prev);
   }
 
   /* Left edge of the next character, if available. */
   rcti next = {0};
   if (str_offset < strlen(str)) {
-    blf_str_offset_to_glyph_bounds(font, str, str_offset, &next);
+    blf_str_offset_to_glyph_bounds(font, style, str, str_offset, &next);
   }
 
   if ((prev.xmax == prev.xmin) && next.xmax) {
@@ -1407,15 +1415,21 @@ int blf_str_offset_to_cursor(FontBLF *font,
     /* Start of string. */
     return 0 - cursor_width;
   }
-  return int(blf_font_width(font, str, str_len, nullptr));
+  rcti box;
+  blf_font_boundbox(font, style, str, str_len, &box, nullptr);
+  return BLI_rcti_size_x(&box);
 }
 
-Vector<Bounds<int>> blf_str_selection_boxes(
-    FontBLF *font, const char *str, size_t str_len, size_t sel_start, size_t sel_length)
+Vector<Bounds<int>> blf_str_selection_boxes(FontBLF *font,
+                                            const BLFStyle &style,
+                                            const char *str,
+                                            size_t str_len,
+                                            size_t sel_start,
+                                            size_t sel_length)
 {
   Vector<Bounds<int>> boxes;
-  const int start = blf_str_offset_to_cursor(font, str, str_len, sel_start, 0);
-  const int end = blf_str_offset_to_cursor(font, str, str_len, sel_start + sel_length, 0);
+  const int start = blf_str_offset_to_cursor(font, style, str, str_len, sel_start, 0);
+  const int end = blf_str_offset_to_cursor(font, style, str, str_len, sel_start + sel_length, 0);
   boxes.append(Bounds(start, end));
   return boxes;
 }
@@ -1436,6 +1450,7 @@ Vector<Bounds<int>> blf_str_selection_boxes(
  * (color, bold, switching fonts... etc).
  */
 static void blf_font_wrap_apply(FontBLF *font,
+                                const BLFStyle &style,
                                 const char *str,
                                 const size_t str_len,
                                 const int max_pixel_width,
@@ -1458,9 +1473,10 @@ static void blf_font_wrap_apply(FontBLF *font,
   /* Size of characters not shown at the end of the wrapped line. */
   size_t clip_bytes = 0;
 
-  ft_pix line_height = blf_font_height_max_ft_pix(font);
+  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
 
-  GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+  /* #Metrics::height is rounded to pixel. Force minimum of one pixel. */
+  const ft_pix line_height = std::max(ft_pix(gc->size_metrics.height), ft_pix_from_int(1));
 
   struct WordWrapVars {
     ft_pix wrap_width;
@@ -1602,26 +1618,39 @@ static void blf_font_wrap_apply(FontBLF *font,
   blf_glyph_cache_release(font);
 }
 
+struct DrawWrapData {
+  const DrawBLF *draw;
+  const FontBufInfoBLF *buf_info;
+};
+
 /** Utility for #blf_font_draw__wrap. */
 static void blf_font_draw__wrap_cb(FontBLF *font,
                                    GlyphCacheBLF *gc,
                                    const char *str,
                                    const size_t str_len,
                                    ft_pix pen_y,
-                                   void * /*userdata*/)
+                                   void *userdata)
 {
-  blf_font_draw_ex(font, gc, str, str_len, nullptr, pen_y);
+  const DrawWrapData *data = static_cast<const DrawWrapData *>(userdata);
+  blf_font_draw_ex(font, *data->draw, gc, str, str_len, nullptr, pen_y);
 }
-void blf_font_draw__wrap(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
+static void blf_font_draw__wrap(FontBLF *font,
+                                const BLFStyle &style,
+                                const DrawBLF &draw,
+                                const char *str,
+                                const size_t str_len,
+                                ResultBLF *r_info)
 {
+  DrawWrapData data = {&draw, nullptr};
   blf_font_wrap_apply(font,
+                      style,
                       str,
                       str_len,
-                      font->wrap_width,
-                      font->wrap_mode,
+                      style.wrap_width,
+                      style.wrap_mode,
                       r_info,
                       blf_font_draw__wrap_cb,
-                      nullptr);
+                      &data);
 }
 
 /** Utility for #blf_font_boundbox__wrap. */
@@ -1638,8 +1667,12 @@ static void blf_font_boundbox_wrap_cb(FontBLF *font,
   blf_font_boundbox_ex(font, gc, str, str_len, &box_single, nullptr, pen_y);
   BLI_rcti_union(box, &box_single);
 }
-void blf_font_boundbox__wrap(
-    FontBLF *font, const char *str, const size_t str_len, rcti *r_box, ResultBLF *r_info)
+static void blf_font_boundbox__wrap(FontBLF *font,
+                                    const BLFStyle &style,
+                                    const char *str,
+                                    const size_t str_len,
+                                    rcti *r_box,
+                                    ResultBLF *r_info)
 {
   r_box->xmin = 32000;
   r_box->xmax = -32000;
@@ -1647,10 +1680,11 @@ void blf_font_boundbox__wrap(
   r_box->ymax = -32000;
 
   blf_font_wrap_apply(font,
+                      style,
                       str,
                       str_len,
-                      font->wrap_width,
-                      font->wrap_mode,
+                      style.wrap_width,
+                      style.wrap_mode,
                       r_info,
                       blf_font_boundbox_wrap_cb,
                       r_box);
@@ -1663,29 +1697,35 @@ void blf_font_boundbox__wrap(
   }
 }
 
-/** Utility for  #blf_font_draw_buffer__wrap. */
+/** Utility for #blf_font_draw_buffer__wrap. */
 static void blf_font_draw_buffer__wrap_cb(FontBLF *font,
                                           GlyphCacheBLF *gc,
                                           const char *str,
                                           const size_t str_len,
                                           const ft_pix pen_y,
-                                          void * /*userdata*/)
+                                          void *userdata)
 {
-  blf_font_draw_buffer_ex(font, gc, str, str_len, pen_y, nullptr);
+  const DrawWrapData *data = static_cast<const DrawWrapData *>(userdata);
+  blf_font_draw_buffer_ex(font, *data->draw, *data->buf_info, gc, str, str_len, pen_y, nullptr);
 }
-void blf_font_draw_buffer__wrap(FontBLF *font,
-                                const char *str,
-                                const size_t str_len,
-                                ResultBLF *r_info)
+static void blf_font_draw_buffer__wrap(FontBLF *font,
+                                       const BLFStyle &style,
+                                       const DrawBLF &draw,
+                                       const FontBufInfoBLF &buf_info,
+                                       const char *str,
+                                       const size_t str_len,
+                                       ResultBLF *r_info)
 {
+  DrawWrapData data = {&draw, &buf_info};
   blf_font_wrap_apply(font,
+                      style,
                       str,
                       str_len,
-                      font->wrap_width,
-                      font->wrap_mode,
+                      style.wrap_width,
+                      style.wrap_mode,
                       r_info,
                       blf_font_draw_buffer__wrap_cb,
-                      nullptr);
+                      &data);
 }
 
 /** Wrap a StringRef. */
@@ -1701,13 +1741,12 @@ static void blf_font_string_wrap_cb(FontBLF * /*font*/,
   list->append(line);
 }
 
-Vector<StringRef> blf_font_string_wrap(FontBLF *font,
-                                       StringRef str,
-                                       int max_pixel_width,
-                                       BLFWrapMode mode)
+Vector<StringRef> blf_font_string_wrap(
+    FontBLF *font, const BLFStyle &style, StringRef str, int max_pixel_width, BLFWrapMode mode)
 {
   Vector<StringRef> list;
   blf_font_wrap_apply(font,
+                      style,
                       str.data(),
                       size_t(str.size()),
                       max_pixel_width,
@@ -1724,63 +1763,28 @@ Vector<StringRef> blf_font_string_wrap(FontBLF *font,
 /** \name Font Query: Attributes
  * \{ */
 
-static ft_pix blf_font_height_max_ft_pix(FontBLF *font)
+BLFMetrics blf_font_metrics(FontBLF *font, const BLFStyle &style)
 {
-  std::scoped_lock lock(ft_lib_mutex);
-  blf_ensure_size(font);
-  /* #Metrics::height is rounded to pixel. Force minimum of one pixel. */
-  return std::max(ft_pix(font->ft_size->metrics.height), ft_pix_from_int(1));
-}
+  const GlyphCacheBLF *gc = blf_glyph_cache_acquire(font, blf_glyph_style(font, style));
+  const FT_Size_Metrics &size_metrics = gc->size_metrics;
 
-int blf_font_height_max(FontBLF *font)
-{
-  return ft_pix_to_int(blf_font_height_max_ft_pix(font));
-}
+  BLFMetrics metrics;
+  metrics.ascender = ft_pix_to_int(ft_pix(size_metrics.ascender));
+  metrics.descender = ft_pix_to_int(ft_pix(size_metrics.descender));
+  /* Rounded to pixel by FreeType, force minimum of one pixel. */
+  metrics.line_height = ft_pix_to_int(std::max(ft_pix(size_metrics.height), ft_pix_from_int(1)));
+  metrics.max_advance = ft_pix_to_int(
+      std::max(ft_pix(size_metrics.max_advance), ft_pix_from_int(1)));
+  metrics.fixed_width = float(gc->fixed_width);
+  metrics.bounds = gc->bounds;
 
-static ft_pix blf_font_width_max_ft_pix(FontBLF *font)
-{
-  std::scoped_lock lock(ft_lib_mutex);
-  blf_ensure_size(font);
-  /* #Metrics::max_advance is rounded to pixel. Force minimum of one pixel. */
-  return std::max(ft_pix(font->ft_size->metrics.max_advance), ft_pix_from_int(1));
-}
-
-int blf_font_width_max(FontBLF *font)
-{
-  return ft_pix_to_int(blf_font_width_max_ft_pix(font));
-}
-
-int blf_font_descender(FontBLF *font)
-{
-  std::scoped_lock lock(ft_lib_mutex);
-  blf_ensure_size(font);
-  return ft_pix_to_int(ft_pix(font->ft_size->metrics.descender));
-}
-
-int blf_font_ascender(FontBLF *font)
-{
-  std::scoped_lock lock(ft_lib_mutex);
-  blf_ensure_size(font);
-  return ft_pix_to_int(ft_pix(font->ft_size->metrics.ascender));
-}
-
-bool blf_font_bounds_max(FontBLF *font, rctf *r_bounds)
-{
-  std::scoped_lock lock(ft_lib_mutex);
-  if (!blf_ensure_face(font)) {
-    return false;
-  }
-
-  r_bounds->xmin = float(font->face->bbox.xMin) / float(font->face->units_per_EM) * font->size;
-  r_bounds->xmax = float(font->face->bbox.xMax) / float(font->face->units_per_EM) * font->size;
-  r_bounds->ymin = float(font->face->bbox.yMin) / float(font->face->units_per_EM) * font->size;
-  r_bounds->ymax = float(font->face->bbox.yMax) / float(font->face->units_per_EM) * font->size;
-  return true;
+  blf_glyph_cache_release(font);
+  return metrics;
 }
 
 char *blf_display_name(FontBLF *font)
 {
-  std::scoped_lock lock(ft_lib_mutex);
+  std::unique_lock lock = blf_ft_lock();
   if (!blf_ensure_face(font) || !font->face->family_name) {
     return nullptr;
   }
@@ -1838,43 +1842,11 @@ void BLF_cache_flush_set_fn(void (*cache_flush_fn)())
 
 static void blf_font_fill(FontBLF *font)
 {
-  font->aspect[0] = 1.0f;
-  font->aspect[1] = 1.0f;
-  font->aspect[2] = 1.0f;
-  font->pos[0] = 0;
-  font->pos[1] = 0;
-  font->angle = 0.0f;
-
-  /* Use an easily identifiable bright color (yellow)
-   * so its clear when #BLF_color calls are missing. */
-  font->color[0] = 255;
-  font->color[1] = 255;
-  font->color[2] = 0;
-  font->color[3] = 255;
-
-  font->clip_rec.xmin = 0;
-  font->clip_rec.xmax = 0;
-  font->clip_rec.ymin = 0;
-  font->clip_rec.ymax = 0;
-  font->flags = BLF_NONE;
-  font->size = 0;
-  font->char_weight = 400;
-  font->char_slant = 0.0f;
-  font->char_width = 1.0f;
-  font->char_spacing = 0.0f;
-
+  font->flags = BLF_FONT_NONE;
+  font->bad_font = false;
+  font->default_weight = 0;
   font->kerning_cache = nullptr;
   font->tex_size_max = -1;
-
-  font->buf_info.fbuf = nullptr;
-  font->buf_info.cbuf = nullptr;
-  font->buf_info.dims[0] = 0;
-  font->buf_info.dims[1] = 0;
-  font->buf_info.channel_count = 4;
-  font->buf_info.col_init[0] = 0;
-  font->buf_info.col_init[1] = 0;
-  font->buf_info.col_init[2] = 0;
-  font->buf_info.col_init[3] = 0;
 }
 
 /**
@@ -2048,10 +2020,10 @@ static void blf_font_metrics(FT_Face face, FontMetrics *metrics)
 }
 
 /**
- * Extra FontBLF setup needed after it gets a Face. Called from
- * both blf_ensure_face and from the blf_cache_face_requester callback.
+ * Extra FontBLF setup needed after it gets a Face. Called from the blf_cache_face_requester
+ * callback.
  */
-static bool blf_setup_face(FontBLF *font)
+static void blf_setup_face(FontBLF *font)
 {
   font->face_flags = font->face->face_flags;
 
@@ -2061,14 +2033,6 @@ static bool blf_setup_face(FontBLF *font)
 
   if (!font->metrics.valid) {
     blf_font_metrics(font->face, &font->metrics);
-    font->char_weight = font->metrics.weight;
-    font->char_slant = font->metrics.slant;
-    font->char_width = font->metrics.width;
-    font->char_spacing = font->metrics.spacing;
-  }
-
-  if (FT_IS_FIXED_WIDTH(font)) {
-    font->flags |= BLF_MONOSPACED;
   }
 
   if (FT_HAS_KERNING(font) && !font->kerning_cache) {
@@ -2080,8 +2044,6 @@ static bool blf_setup_face(FontBLF *font)
       }
     }
   }
-
-  return true;
 }
 
 bool blf_ensure_face(FontBLF *font)
@@ -2090,7 +2052,7 @@ bool blf_ensure_face(FontBLF *font)
     return true;
   }
 
-  if (font->flags & BLF_BAD_FONT) {
+  if (font->bad_font) {
     return false;
   }
 
@@ -2100,47 +2062,17 @@ bool blf_ensure_face(FontBLF *font)
     if (ELEM(err, FT_Err_Unknown_File_Format, FT_Err_Unimplemented_Feature)) {
       printf("Format of this font file is not supported\n");
     }
+    else if (err == FT_Err_Invalid_CharMap_Handle) {
+      printf("Can't set a character map!\n");
+    }
     else {
       printf("Error encountered while opening font file\n");
     }
-    font->flags |= BLF_BAD_FONT;
+    font->bad_font = true;
     return false;
   }
 
-  if (font->face && !(font->face->face_flags & FT_FACE_FLAG_SCALABLE)) {
-    printf("Font is not scalable\n");
-    return false;
-  }
-
-  err = FT_Select_Charmap(font->face, FT_ENCODING_UNICODE);
-  if (err) {
-    err = FT_Select_Charmap(font->face, FT_ENCODING_APPLE_ROMAN);
-  }
-  if (err && font->face->num_charmaps > 0) {
-    err = FT_Select_Charmap(font->face, font->face->charmaps[0]->encoding);
-  }
-  if (err) {
-    printf("Can't set a character map!\n");
-    font->flags |= BLF_BAD_FONT;
-    return false;
-  }
-
-  if (font->filepath) {
-    char *mfile = blf_dir_metrics_search(font->filepath);
-    if (mfile) {
-      err = FT_Attach_File(font->face, mfile);
-      if (err) {
-        fprintf(stderr,
-                "FT_Attach_File failed to load '%s' with error %d\n",
-                font->filepath,
-                int(err));
-      }
-      MEM_delete(mfile);
-    }
-  }
-
-  /* Setup Font details that require having a Face. */
-  return blf_setup_face(font);
+  return true;
 }
 
 struct FaceDetails {
@@ -2151,7 +2083,8 @@ struct FaceDetails {
   uint coverage4;
 };
 
-/* Details about the fallback fonts we ship, so that we can load only when needed. */
+/* Details about the fallback fonts we ship, so that we can load only when needed.
+ * Fixed width fonts must not be listed, as that is detected when loading the face. */
 static const FaceDetails static_face_details[] = {
     {"Noto Sans CJK Regular.woff2",
      TT_UCR_HANGUL_JAMO,
@@ -2194,7 +2127,8 @@ static const FaceDetails static_face_details[] = {
 static FontBLF *blf_font_new_impl(const char *filepath,
                                   const char *mem_name,
                                   const uchar *mem,
-                                  const size_t mem_size)
+                                  const size_t mem_size,
+                                  const FontPropertyFlagsBLF flags)
 {
   FontBLF *font = MEM_new<FontBLF>(__func__);
 
@@ -2205,6 +2139,7 @@ static FontBLF *blf_font_new_impl(const char *filepath,
     font->mem_size = mem_size;
   }
   blf_font_fill(font);
+  font->flags = flags;
   font->ft_lib = ft_lib;
 
   /* If we have static details about this font file, we don't have to load the Face yet. */
@@ -2226,12 +2161,17 @@ static FontBLF *blf_font_new_impl(const char *filepath,
   }
 
   if (face_needed) {
-    std::unique_lock lock(ft_lib_mutex);
+    std::unique_lock lock = blf_ft_lock();
     if (!blf_ensure_face(font)) {
       lock.unlock();
       blf_font_free(font);
       return nullptr;
     }
+
+    if (FT_IS_FIXED_WIDTH(font)) {
+      font->flags |= BLF_MONOSPACED;
+    }
+    font->default_weight = font->metrics.weight;
 
     /* Save TrueType table with bits to quickly test most unicode block coverage. */
     const TT_OS2 *os2_table = static_cast<const TT_OS2 *>(
@@ -2254,45 +2194,30 @@ static FontBLF *blf_font_new_impl(const char *filepath,
   return font;
 }
 
-FontBLF *blf_font_new_from_filepath(const char *filepath)
+FontBLF *blf_font_new_from_filepath(const char *filepath, const FontPropertyFlagsBLF flags)
 {
-  return blf_font_new_impl(filepath, nullptr, nullptr, 0);
+  return blf_font_new_impl(filepath, nullptr, nullptr, 0, flags);
 }
 
 FontBLF *blf_font_new_from_mem(const char *mem_name, const uchar *mem, const size_t mem_size)
 {
-  return blf_font_new_impl(nullptr, mem_name, mem, mem_size);
-}
-
-void blf_font_attach_from_mem(FontBLF *font, const uchar *mem, const size_t mem_size)
-{
-  FT_Open_Args open;
-
-  open.flags = FT_OPEN_MEMORY;
-  open.memory_base = static_cast<const FT_Byte *>(mem);
-  open.memory_size = FT_Long(mem_size);
-
-  std::scoped_lock lock(ft_lib_mutex);
-  if (blf_ensure_face(font)) {
-    FT_Attach_Stream(font->face, &open);
-  }
+  return blf_font_new_impl(nullptr, mem_name, mem, mem_size, BLF_FONT_NONE);
 }
 
 void blf_font_free(FontBLF *font)
 {
   blf_glyph_cache_clear(font);
 
-  std::scoped_lock lock(ft_lib_mutex);
-
   if (font->kerning_cache) {
     MEM_delete(font->kerning_cache);
   }
 
-  if (font->variations) {
-    FT_Done_MM_Var(font->ft_lib, font->variations);
-  }
-
-  if (font->face) {
+  {
+    std::unique_lock lock = blf_ft_lock();
+    if (font->variations) {
+      FT_Done_MM_Var(font->ft_lib, font->variations);
+    }
+    /* Also when there is no face currently, as sizes may remain in the cache. */
     FTC_Manager_RemoveFaceID(ftc_manager, font);
     font->face = nullptr;
   }
@@ -2312,58 +2237,39 @@ void blf_font_free(FontBLF *font)
 /** \name Font Configure
  * \{ */
 
-void blf_ensure_size(FontBLF *font)
+float blf_size_round(const float size)
 {
-  if (font->ft_size) {
-    return;
-  }
+  /* FreeType uses fixed-point integers in 64ths. */
+  return float(round_fl_to_uint(size * 64.0f)) / 64.0f;
+}
 
+GlyphStyleBLF blf_glyph_style(const FontBLF *font, const BLFStyle &style)
+{
+  GlyphStyleBLF glyph_style;
+  glyph_style.size = blf_size_round(style.size);
+  /* Use the same glyph cache for the font's default weight, whether explicit or zero. */
+  glyph_style.weight = (style.weight == font->default_weight) ? 0 : style.weight;
+  glyph_style.flags = style.flags & BLF_GLYPH_STYLE_FLAGS;
+  return glyph_style;
+}
+
+FT_Size blf_ensure_size(FontBLF *font, const float size)
+{
   FTC_ScalerRec scaler = {nullptr};
   scaler.face_id = font;
   scaler.width = 0;
-  scaler.height = round_fl_to_uint(font->size * 64.0f);
+  scaler.height = round_fl_to_uint(size * 64.0f);
   scaler.pixel = 0;
   scaler.x_res = BLF_DPI;
   scaler.y_res = BLF_DPI;
-  if (FTC_Manager_LookupSize(ftc_manager, &scaler, &font->ft_size) == FT_Err_Ok) {
-    font->ft_size->generic.data = static_cast<void *>(font);
-    font->ft_size->generic.finalizer = blf_size_finalizer;
-    return;
+
+  /* Also makes the size active on the face. */
+  FT_Size ft_size = nullptr;
+  if (FTC_Manager_LookupSize(ftc_manager, &scaler, &ft_size) != FT_Err_Ok) {
+    BLI_assert_unreachable();
+    return nullptr;
   }
-
-  BLI_assert_unreachable();
-}
-
-bool blf_font_size(FontBLF *font, float size)
-{
-  std::scoped_lock lock(ft_lib_mutex);
-
-  if (!blf_ensure_face(font)) {
-    return false;
-  }
-
-  /* FreeType uses fixed-point integers in 64ths. */
-  FT_UInt ft_size = round_fl_to_uint(size * 64.0f);
-  /* Adjust our new size to be on even 64ths. */
-  size = float(ft_size) / 64.0f;
-
-  if (font->size != size) {
-    FTC_ScalerRec scaler = {nullptr};
-    scaler.face_id = font;
-    scaler.width = 0;
-    scaler.height = ft_size;
-    scaler.pixel = 0;
-    scaler.x_res = BLF_DPI;
-    scaler.y_res = BLF_DPI;
-    if (FTC_Manager_LookupSize(ftc_manager, &scaler, &font->ft_size) != FT_Err_Ok) {
-      return false;
-    }
-    font->ft_size->generic.data = static_cast<void *>(font);
-    font->ft_size->generic.finalizer = blf_size_finalizer;
-  }
-
-  font->size = size;
-  return true;
+  return ft_size;
 }
 
 /** \} */

@@ -26,8 +26,6 @@
 
 #include "BLO_userdef_default.h"
 
-#include "BLF_api.hh"
-
 #include "ED_screen.hh"
 
 #include "UI_interface_icons.hh"
@@ -1206,13 +1204,6 @@ void get_color_blend_4f(int colorid1, int colorid2, float fac, float r_col[4])
   r_col[1] = ((1.0f - fac) * cp1[1] + fac * cp2[1]) / 255.0f;
   r_col[2] = ((1.0f - fac) * cp1[2] + fac * cp2[2]) / 255.0f;
   r_col[3] = ((1.0f - fac) * cp1[3] + fac * cp2[3]) / 255.0f;
-}
-
-void font_theme_color_set(int fontid, int colorid)
-{
-  uchar color[4];
-  get_color_4ubv(colorid, color);
-  BLF_color4ubv(fontid, color);
 }
 
 float get_value_f(int colorid)

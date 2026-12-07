@@ -59,7 +59,9 @@ int ED_space_text_visible_lines_get(const SpaceText *st)
  * \{ */
 
 struct TextDrawContext {
-  int font_id;
+  BLFStyle font_style;
+  /** Current text color, set by #format_draw_color. */
+  float4 color;
   int char_width_px;
   int line_height_px;
   bool syntax_highlight;
@@ -67,25 +69,26 @@ struct TextDrawContext {
 
 static void space_text_draw_context_init(const SpaceText *st, TextDrawContext *tdc)
 {
-  tdc->font_id = blf_mono_font;
+  tdc->font_style = BLF_default_mono_style();
   tdc->char_width_px = 0;
   tdc->line_height_px = st->runtime->line_height_px;
   tdc->syntax_highlight = st->showsyntax && ED_text_is_syntax_highlight_supported(st->text);
 }
 
-static void text_font_begin(const TextDrawContext *tdc)
+static void text_font_begin(TextDrawContext *tdc)
 {
-  BLF_size(tdc->font_id, float(tdc->line_height_px));
+  tdc->font_style.size = float(tdc->line_height_px);
 }
 
 static void text_font_end(const TextDrawContext * /*tdc*/) {}
 
-static int text_font_draw(const TextDrawContext *tdc, int x, int y, const char *str)
+static int text_font_draw(const TextDrawContext *tdc, int x, int y, const StringRef str)
 {
   const char tab_columns = 1; /* Tab characters aren't used here. */
-  BLF_position(tdc->font_id, x, y, 0);
-  const int columns = BLF_draw_mono(
-      tdc->font_id, str, BLF_DRAW_STR_DUMMY_MAX, tdc->char_width_px, tab_columns);
+  BLFDrawParams params;
+  params.position = float3(x, y, 0);
+  params.color = tdc->color;
+  const int columns = BLF_draw_mono(tdc->font_style, params, str, tdc->char_width_px, tab_columns);
 
   return tdc->char_width_px * columns;
 }
@@ -93,8 +96,10 @@ static int text_font_draw(const TextDrawContext *tdc, int x, int y, const char *
 static int text_font_draw_character(const TextDrawContext *tdc, int x, int y, char c)
 {
   const char tab_columns = 1;
-  BLF_position(tdc->font_id, x, y, 0);
-  BLF_draw_mono(tdc->font_id, &c, 1, tdc->char_width_px, tab_columns);
+  BLFDrawParams params;
+  params.position = float3(x, y, 0);
+  params.color = tdc->color;
+  BLF_draw_mono(tdc->font_style, params, StringRef(&c, 1), tdc->char_width_px, tab_columns);
 
   return tdc->char_width_px;
 }
@@ -104,8 +109,11 @@ static int text_font_draw_character_utf8(
 {
   BLI_assert(c_len == BLI_str_utf8_size_safe(c));
   const char tab_columns = 1; /* Tab characters aren't used here. */
-  BLF_position(tdc->font_id, x, y, 0);
-  const int columns = BLF_draw_mono(tdc->font_id, c, c_len, tdc->char_width_px, tab_columns);
+  BLFDrawParams params;
+  params.position = float3(x, y, 0);
+  params.color = tdc->color;
+  const int columns = BLF_draw_mono(
+      tdc->font_style, params, StringRef(c, c_len), tdc->char_width_px, tab_columns);
 
   return tdc->char_width_px * columns;
 }
@@ -127,38 +135,38 @@ static void txt_format_text(SpaceText *st)
 #endif
 
 /** Sets the current drawing color based on the format character specified. */
-static void format_draw_color(const TextDrawContext *tdc, char formatchar)
+static void format_draw_color(TextDrawContext *tdc, char formatchar)
 {
   switch (formatchar) {
     case FMT_TYPE_WHITESPACE:
       break;
     case FMT_TYPE_SYMBOL:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_S);
+      ui::theme::get_color_4fv(TH_SYNTAX_S, tdc->color);
       break;
     case FMT_TYPE_COMMENT:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_C);
+      ui::theme::get_color_4fv(TH_SYNTAX_C, tdc->color);
       break;
     case FMT_TYPE_NUMERAL:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_N);
+      ui::theme::get_color_4fv(TH_SYNTAX_N, tdc->color);
       break;
     case FMT_TYPE_STRING:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_L);
+      ui::theme::get_color_4fv(TH_SYNTAX_L, tdc->color);
       break;
     case FMT_TYPE_DIRECTIVE:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_D);
+      ui::theme::get_color_4fv(TH_SYNTAX_D, tdc->color);
       break;
     case FMT_TYPE_SPECIAL:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_V);
+      ui::theme::get_color_4fv(TH_SYNTAX_V, tdc->color);
       break;
     case FMT_TYPE_RESERVED:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_R);
+      ui::theme::get_color_4fv(TH_SYNTAX_R, tdc->color);
       break;
     case FMT_TYPE_KEYWORD:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_SYNTAX_B);
+      ui::theme::get_color_4fv(TH_SYNTAX_B, tdc->color);
       break;
     case FMT_TYPE_DEFAULT:
     default:
-      ui::theme::font_theme_color_set(tdc->font_id, TH_TEXT);
+      ui::theme::get_color_4fv(TH_TEXT, tdc->color);
       break;
   }
 }
@@ -443,7 +451,7 @@ static const char *txt_utf8_forward_columns(const char *str, int columns, int *p
 }
 
 static int space_text_draw_wrapped(const SpaceText *st,
-                                   const TextDrawContext *tdc,
+                                   TextDrawContext *tdc,
                                    const char *str,
                                    int x,
                                    int y,
@@ -540,7 +548,7 @@ static int space_text_draw_wrapped(const SpaceText *st,
 }
 
 static void space_text_draw(const SpaceText *st,
-                            const TextDrawContext *tdc,
+                            TextDrawContext *tdc,
                             char *str,
                             int cshift,
                             int maxwidth,
@@ -597,7 +605,7 @@ static void space_text_draw(const SpaceText *st,
     }
   }
   else {
-    text_font_draw(tdc, x, y, in);
+    text_font_draw(tdc, x, y, StringRef(in, str));
   }
 
   flatten_string_free(&fs);
@@ -1060,7 +1068,7 @@ static void draw_textscroll(const SpaceText *st, const rcti *scroll, const rcti 
 /** \name Draw Suggestion List
  * \{ */
 
-static void draw_suggestion_list(const SpaceText *st, const TextDrawContext *tdc, ARegion *region)
+static void draw_suggestion_list(const SpaceText *st, TextDrawContext *tdc, ARegion *region)
 {
   SuggItem *item, *first, *last, *sel;
   char str[SUGG_LIST_WIDTH * BLI_UTF8_MAX + 1];
@@ -1346,7 +1354,7 @@ static void draw_text_decoration(SpaceText *st, ARegion *region)
 /** \name Draw Matching Brackets
  * \{ */
 
-static void draw_brackets(const SpaceText *st, const TextDrawContext *tdc, ARegion *region)
+static void draw_brackets(const SpaceText *st, TextDrawContext *tdc, ARegion *region)
 {
   TextLine *startl, *endl, *linep;
   Text *text = st->text;
@@ -1493,7 +1501,7 @@ static void draw_brackets(const SpaceText *st, const TextDrawContext *tdc, ARegi
     return;
   }
 
-  ui::theme::font_theme_color_set(tdc->font_id, TH_HILITE);
+  ui::theme::get_color_4fv(TH_HILITE, tdc->color);
   x = TXT_BODY_LEFT(st);
   y = region->winy - st->runtime->line_height_px;
   if (st->flags & ST_SCROLL_SELECT) {
@@ -1537,7 +1545,7 @@ static void draw_brackets(const SpaceText *st, const TextDrawContext *tdc, ARegi
 
 void draw_text_main(SpaceText *st, ARegion *region)
 {
-  TextDrawContext tdc = {0};
+  TextDrawContext tdc = {};
   Text *text = st->text;
   TextFormatType *tft;
   TextLine *tmp;
@@ -1605,9 +1613,10 @@ void draw_text_main(SpaceText *st, ARegion *region)
 
   text_font_begin(&tdc);
 
-  tdc.char_width_px = max_ii(int(BLF_fixed_width(tdc.font_id)), 1);
+  const BLFMetrics metrics = BLF_metrics(tdc.font_style);
+  tdc.char_width_px = max_ii(int(metrics.fixed_width), 1);
   st->runtime->char_width_px = tdc.char_width_px;
-  st->runtime->descender_px = BLF_descender(tdc.font_id);
+  st->runtime->descender_px = metrics.descender;
 
   /* Draw line numbers background. */
   if (st->showlinenrs) {
@@ -1635,7 +1644,7 @@ void draw_text_main(SpaceText *st, ARegion *region)
   draw_text_decoration(st, region);
 
   /* Draw the text. */
-  ui::theme::font_theme_color_set(tdc.font_id, TH_TEXT);
+  ui::theme::get_color_4fv(TH_TEXT, tdc.color);
 
   for (i = 0; y > clip_min_y && i < viewlines && tmp; i++, tmp = tmp->next) {
     if (tdc.syntax_highlight && !tmp->format) {
@@ -1644,12 +1653,11 @@ void draw_text_main(SpaceText *st, ARegion *region)
 
     if (st->showlinenrs && !wrap_skip) {
       /* Draw line number. */
-      ui::theme::font_theme_color_set(tdc.font_id,
-                                      (tmp == text->sell) ? TH_HILITE : TH_LINENUMBERS);
+      ui::theme::get_color_4fv((tmp == text->sell) ? TH_HILITE : TH_LINENUMBERS, tdc.color);
       SNPRINTF_UTF8(linenr, "%*d", st->runtime->line_number_display_digits, i + linecount + 1);
       text_font_draw(&tdc, TXT_NUMCOL_PAD * st->runtime->char_width_px, y, linenr);
       /* Change back to text color. */
-      ui::theme::font_theme_color_set(tdc.font_id, TH_TEXT);
+      ui::theme::get_color_4fv(TH_TEXT, tdc.color);
     }
 
     if (st->wordwrap) {
@@ -1708,12 +1716,12 @@ void draw_text_main(SpaceText *st, ARegion *region)
 
 void space_text_update_character_width(SpaceText *st)
 {
-  TextDrawContext tdc = {0};
+  TextDrawContext tdc = {};
 
   space_text_draw_context_init(st, &tdc);
 
   text_font_begin(&tdc);
-  st->runtime->char_width_px = BLF_fixed_width(tdc.font_id);
+  st->runtime->char_width_px = BLF_metrics(tdc.font_style).fixed_width;
   st->runtime->char_width_px = std::max(st->runtime->char_width_px, 1);
   text_font_end(&tdc);
 }

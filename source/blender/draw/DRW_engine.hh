@@ -15,6 +15,8 @@ class GHOST_IContext;
 namespace blender {
 
 struct ARegion;
+struct BLFDrawParams;
+struct BLFStyle;
 struct Depsgraph;
 struct DRWData;
 struct GPUMaterial;
@@ -62,7 +64,11 @@ void DRW_draw_view(const bContext *C);
 /**
  * Draw render engine info.
  */
-void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height);
+void DRW_draw_region_engine_info(const BLFStyle &font_style,
+                                 const BLFDrawParams &params,
+                                 int xoffset,
+                                 int *yoffset,
+                                 int line_height);
 
 /**
  * \param context: can be nullptr, optionally passed to the DRWContext for draw handlers/callbacks.

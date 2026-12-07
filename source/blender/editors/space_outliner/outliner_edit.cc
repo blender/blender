@@ -2552,15 +2552,13 @@ static int unused_message_popup_width_compute(bContext *C)
 
   std::string unused_message;
   const uiStyle *style = ui::style_get_dpi();
+  const BLFStyle font_style = ui::fontstyle_blf(&style->widget);
   unused_message_gen(unused_message, data.num_local);
-  float max_messages_width = BLF_width(
-      style->widget.uifont_id, unused_message.c_str(), BLF_DRAW_STR_DUMMY_MAX);
+  float max_messages_width = BLF_width(font_style, unused_message);
 
   unused_message = "";
   unused_message_gen(unused_message, data.num_linked);
-  max_messages_width = std::max(
-      max_messages_width,
-      BLF_width(style->widget.uifont_id, unused_message.c_str(), BLF_DRAW_STR_DUMMY_MAX));
+  max_messages_width = std::max(max_messages_width, BLF_width(font_style, unused_message));
 
   return int(std::max(max_messages_width, 300.0f));
 }

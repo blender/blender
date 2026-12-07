@@ -123,30 +123,24 @@ bool button_label_is_markdown(const Button *button)
          static_cast<const ButtonLabel *>(button)->label_type == ButtonLabelType::Markdown;
 }
 
-static void markdown_apply_font(const int fontid,
-                                const float size_px,
-                                const int weight,
-                                const bool italic)
+static BLFStyle markdown_font_style(const int fontid,
+                                    const float size_px,
+                                    const int weight,
+                                    const bool italic)
 {
-  BLF_disable(fontid, BLF_ASPECT);
-  BLF_size(fontid, size_px);
-  BLF_character_weight(fontid, weight);
+  BLFStyle style = BLF_default_style();
+  style.fontid = fontid;
+  style.size = size_px;
+  style.weight = weight;
   if (italic) {
-    BLF_enable(fontid, BLF_ITALIC);
+    style.flags |= BLF_ITALIC;
   }
-  else {
-    BLF_disable(fontid, BLF_ITALIC);
-  }
+  return style;
 }
 
-static void markdown_apply_item_font(const MarkdownItemText &item)
+static BLFStyle markdown_item_font_style(const MarkdownItemText &item)
 {
-  markdown_apply_font(item.fontid, item.size_px, item.weight, item.italic);
-}
-
-static void markdown_disable_item_font(const MarkdownItemText &item)
-{
-  BLF_disable(item.fontid, BLF_ITALIC);
+  return markdown_font_style(item.fontid, item.size_px, item.weight, item.italic);
 }
 
 /**
@@ -266,9 +260,9 @@ class MarkdownLayouter {
   {
     const uiFontStyle &widget_style = style_get()->widget;
     main_font_ = this->make_font_config(
-        widget_style.uifont_id, widget_style.points, widget_style.character_weight, 700);
+        BLF_default_style().fontid, widget_style.points, widget_style.character_weight, 700);
     mono_font_ = this->make_font_config(
-        blf_mono_font, widget_style.points, widget_style.character_weight, 700);
+        BLF_default_mono_style().fontid, widget_style.points, widget_style.character_weight, 700);
     x_ = 0.0f;
     y_ = 0.0f;
   }
@@ -283,8 +277,10 @@ class MarkdownLayouter {
     config.default_size = default_size;
     config.default_weight = default_weight;
     config.bold_weight = bold_weight;
-    markdown_apply_font(fontid, default_size * cache_.key.pixels_per_point, default_weight, false);
-    config.default_line_height_px = BLF_height_max(fontid);
+    config.default_line_height_px =
+        BLF_metrics(markdown_font_style(
+                        fontid, default_size * cache_.key.pixels_per_point, default_weight, false))
+            .line_height;
     return config;
   }
 
@@ -575,9 +571,7 @@ class MarkdownLayouter {
         item.text = unordered_bullet_for_level(std::max(unordered_list_level, 0));
       }
 
-      markdown_apply_item_font(item);
-      const float marker_width = BLF_width(item.fontid, item.text.data(), item.text.size());
-      markdown_disable_item_font(item);
+      const float marker_width = BLF_width(markdown_item_font_style(item), item.text);
 
       if (list_item->number) {
         /* Right-align the number towards the content. */
@@ -609,10 +603,9 @@ class MarkdownLayouter {
       return;
     }
 
-    markdown_apply_item_font(item);
-    const float top = item.y + BLF_ascender(item.fontid);
-    const float bottom = item.y + BLF_descender(item.fontid);
-    markdown_disable_item_font(item);
+    const BLFStyle style = markdown_item_font_style(item);
+    const float top = item.y + BLF_metrics(style).ascender;
+    const float bottom = item.y + BLF_metrics(style).descender;
 
     for (MdBlock &md_block : block_stack_) {
       if (auto *quote = std::get_if<QuoteBlock>(&md_block)) {
@@ -624,11 +617,10 @@ class MarkdownLayouter {
 
   void track_code_text_bounds(const MarkdownItemText &item)
   {
-    markdown_apply_item_font(item);
-    const float top = item.y + BLF_ascender(item.fontid);
-    const float bottom = item.y + BLF_descender(item.fontid);
-    const float right = item.x + BLF_width(item.fontid, item.text.data(), item.text.size());
-    markdown_disable_item_font(item);
+    const BLFStyle style = markdown_item_font_style(item);
+    const float top = item.y + BLF_metrics(style).ascender;
+    const float bottom = item.y + BLF_metrics(style).descender;
+    const float right = item.x + BLF_width(style, item.text);
 
     const rctf part{.xmin = item.x, .xmax = right, .ymin = bottom, .ymax = top};
 
@@ -860,11 +852,11 @@ class MarkdownLayouter {
     if (const auto *list_item = std::get_if<ListItemBlock>(&md_block);
         list_item && list_item->marker_pending)
     {
-      markdown_apply_font(main_font_.fontid,
-                          main_font_.default_size * cache_.key.pixels_per_point,
-                          main_font_.default_weight,
-                          false);
-      this->ensure_line_box(main_font_.fontid);
+      this->ensure_line_box(
+          markdown_font_style(main_font_.fontid,
+                              main_font_.default_size * cache_.key.pixels_per_point,
+                              main_font_.default_weight,
+                              false));
     }
     if (std::holds_alternative<HeaderBlock>(md_block) ||
         std::holds_alternative<ListItemBlock>(md_block) ||
@@ -1044,10 +1036,6 @@ class MarkdownLayouter {
   {
     const ContextFontSettings settings = this->get_context_font_settings();
     const float start_x = this->context_content_start_x();
-    markdown_apply_font(settings.fontid,
-                        settings.size * cache_.key.pixels_per_point,
-                        settings.weight,
-                        settings.italic);
     while (!text.is_empty()) {
       /* Literal newlines should be taken into account in code. */
       if (text[0] == '\n') {
@@ -1086,17 +1074,17 @@ class MarkdownLayouter {
     std::optional<StringRef> url;
   };
 
-  void ensure_line_box(const int fontid)
+  void ensure_line_box(const BLFStyle &style)
   {
     const float padding_y = this->has_code_span() ? this->code_span_padding_y_px() : 0.0f;
-    const float line_height = BLF_height_max(fontid) + 2.0f * padding_y;
+    const float line_height = BLF_metrics(style).line_height + 2.0f * padding_y;
     if (current_line_box_) {
       current_line_box_->height = std::max(current_line_box_->height, line_height);
       return;
     }
 
     current_line_box_ = LineBox{flow_bottom_.value_or(0.0f) - pending_spacing_, line_height};
-    y_ = current_line_box_->top - BLF_ascender(fontid) - padding_y;
+    y_ = current_line_box_->top - BLF_metrics(style).ascender - padding_y;
     pending_spacing_ = 0.0f;
     x_ = this->context_content_start_x();
     this->append_pending_list_marker();
@@ -1167,20 +1155,17 @@ class MarkdownLayouter {
                                           MarkdownItemText::CodeContext::None);
     item_template.url = url;
 
-    markdown_apply_item_font(item_template);
-    BLI_SCOPED_DEFER([&]() { markdown_disable_item_font(item_template); });
+    const BLFStyle style = markdown_item_font_style(item_template);
 
     while (!text.is_empty()) {
-      this->ensure_line_box(fontid);
+      this->ensure_line_box(style);
       if (item_template.code_context == MarkdownItemText::CodeContext::CodeSpan) {
         this->apply_code_span_left_padding();
       }
-      /* A list marker uses the body font and may have changed the active font settings. */
-      markdown_apply_item_font(item_template);
       const float remaining_width = this->context_content_end_x() - x_;
       float needed_width = 0.0f;
-      const int64_t last_fit_char_i = int64_t(BLF_width_to_strlen(
-          fontid, text.data(), size_t(text.size()), remaining_width, &needed_width));
+      const int64_t last_fit_char_i = int64_t(
+          BLF_width_to_strlen(style, text, remaining_width, &needed_width));
 
       /* Number of bytes that should be drawn in the current line. */
       int64_t draw_bytes = last_fit_char_i;
@@ -1196,7 +1181,7 @@ class MarkdownLayouter {
           draw_bytes = last_space;
           /* Skip the space. */
           drop_bytes = last_space + 1;
-          needed_width = BLF_width(fontid, text.data(), draw_bytes);
+          needed_width = BLF_width(style, text.substr(0, draw_bytes));
         }
         else if (x_ > start_x) {
           /* Line has already started and the current word does not fit on it; retry on the next
@@ -1209,7 +1194,7 @@ class MarkdownLayouter {
           /* Nothing fits on an empty line; advance one character to avoid an infinite loop. */
           draw_bytes = BLI_str_utf8_size_safe(text.data());
           drop_bytes = draw_bytes;
-          needed_width = BLF_width(fontid, text.data(), draw_bytes);
+          needed_width = BLF_width(style, text.substr(0, draw_bytes));
         }
       }
 
@@ -1282,13 +1267,13 @@ static void create_link_buttons_for_label(ButtonLabel *button)
     }
     const MarkdownItemText &text_item = *text_item_ptr;
 
-    markdown_apply_item_font(text_item);
+    const BLFStyle style = markdown_item_font_style(text_item);
 
     const StringRef text = text_item.text;
-    const float descender_px = BLF_descender(text_item.fontid);
-    const float ascender_px = BLF_ascender(text_item.fontid);
+    const float descender_px = BLF_metrics(style).descender;
+    const float ascender_px = BLF_metrics(style).ascender;
     const float font_height = (ascender_px - descender_px) * aspect;
-    const float width = BLF_width(text_item.fontid, text.data(), text.size()) * aspect;
+    const float width = BLF_width(style, text) * aspect;
 
     const float x = button->rect.xmin + text_item.x * aspect;
     const float y = button->rect.ymax + (text_item.y + descender_px) * aspect;
@@ -1327,8 +1312,6 @@ static void create_link_buttons_for_label(ButtonLabel *button)
         },
         nullptr,
         nullptr);
-
-    markdown_disable_item_font(text_item);
   }
 }
 
@@ -1530,37 +1513,36 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
 
   for (const MarkdownItem &item : cache.md_layout.items) {
     if (const auto *text_item = std::get_if<MarkdownItemText>(&item)) {
-      markdown_apply_item_font(*text_item);
+      BLFDrawParams params;
       if (text_item->url) {
         if (text_item->is_in_quote) {
-          BLF_color4ubv(text_item->fontid, colors.quote_dimmed_link);
+          rgba_uchar_to_float(params.color, colors.quote_dimmed_link);
         }
         else if (text_item->code_context == MarkdownItemText::CodeContext::CodeSpan) {
-          BLF_color4ubv(text_item->fontid, colors.code_span_link);
+          rgba_uchar_to_float(params.color, colors.code_span_link);
         }
         else {
-          BLF_color4ubv(text_item->fontid, colors.link);
+          rgba_uchar_to_float(params.color, colors.link);
         }
       }
       else {
         if (text_item->is_in_quote) {
-          BLF_color4ubv(text_item->fontid, colors.quote_dimmed);
+          rgba_uchar_to_float(params.color, colors.quote_dimmed);
         }
         else if (text_item->code_context == MarkdownItemText::CodeContext::CodeBlock) {
-          BLF_color4ubv(text_item->fontid, colors.code_box_text);
+          rgba_uchar_to_float(params.color, colors.code_box_text);
         }
         else if (text_item->code_context == MarkdownItemText::CodeContext::CodeSpan) {
-          BLF_color4ubv(text_item->fontid, colors.code_span_text);
+          rgba_uchar_to_float(params.color, colors.code_span_text);
         }
         else {
-          BLF_color4ubv(text_item->fontid, color);
+          rgba_uchar_to_float(params.color, color);
         }
       }
       const float x = rect->xmin + text_item->x;
       const float y = rect->ymax + text_item->y;
-      BLF_position(text_item->fontid, x, y, 0.0f);
-      BLF_draw(text_item->fontid, text_item->text.data(), text_item->text.size());
-      markdown_disable_item_font(*text_item);
+      params.position = float3(x, y, 0.0f);
+      BLF_draw(markdown_item_font_style(*text_item), params, text_item->text);
     }
     else if (const auto *rule_item = std::get_if<MarkdownItemHorizontalRule>(&item)) {
       const float y = rect->ymax + rule_item->y;
@@ -1593,9 +1575,14 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
   }
 }
 
-static void label_markdown_dev_config_update(bContext & /*C*/)
+void label_markdown_layout_invalidate()
 {
   markdown_layout_generation++;
+}
+
+static void label_markdown_dev_config_update(bContext & /*C*/)
+{
+  label_markdown_layout_invalidate();
   WM_main_add_notifier(NC_WINDOW, nullptr);
 }
 

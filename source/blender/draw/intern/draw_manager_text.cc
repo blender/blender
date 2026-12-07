@@ -131,17 +131,20 @@ static void drw_text_cache_draw_ex(DRWTextStore *dt, const ARegion *region)
   GPU_matrix_push();
   GPU_matrix_identity_set();
 
-  BLF_default_size(ui::style_get()->widget.points);
-  const int font_id = BLF_set_default();
+  BLFStyle font_style = BLF_default_style();
+  font_style.size = ui::style_get()->widget.points * UI_SCALE_FAC;
+  BLFDrawParams params;
+  /* Matches `col_pack_prev`. */
+  params.color = float4(0.0f);
 
-  float outline_dark_color[4] = {0, 0, 0, 0.8f};
-  float outline_light_color[4] = {1, 1, 1, 0.8f};
+  const float4 outline_dark_color = {0, 0, 0, 0.8f};
+  const float4 outline_light_color = {1, 1, 1, 0.8f};
   bool outline_is_dark = true;
 
   for (ViewCachedString &vos : dt->cache_strings) {
     if (vos.sco[0] != IS_CLIPPED) {
       if (col_pack_prev != vos.col.pack) {
-        BLF_color4ubv(font_id, vos.col.ub);
+        rgba_uchar_to_float(params.color, vos.col.ub);
         const uchar lightness = srgb_to_grayscale_byte(vos.col.ub);
         outline_is_dark = lightness > 96;
         col_pack_prev = vos.col.pack;
@@ -150,27 +153,21 @@ static void drw_text_cache_draw_ex(DRWTextStore *dt, const ARegion *region)
       if (vos.align_center) {
         /* Measure the size of the string, then offset to align to the vertex. */
         float width, height;
-        BLF_width_and_height(font_id, vos.str.data(), size_t(vos.str.size()), &width, &height);
+        BLF_width_and_height(font_style, vos.str, &width, &height);
         vos.xoffs -= short(width / 2.0f);
         vos.yoffs -= short(height / 2.0f);
       }
 
-      const int font_id = BLF_default();
       if (vos.shadow) {
-        BLF_enable(font_id, BLF_SHADOW);
-        BLF_shadow(font_id,
-                   FontShadowType::Outline,
-                   outline_is_dark ? outline_dark_color : outline_light_color);
-        BLF_shadow_offset(font_id, 0, 0);
+        params.shadow = FontShadowType::Outline;
+        params.shadow_color = outline_is_dark ? outline_dark_color : outline_light_color;
+        params.shadow_offset = int2(0, 0);
       }
       else {
-        BLF_disable(font_id, BLF_SHADOW);
+        params.shadow = FontShadowType::None;
       }
-      BLF_draw_default(float(vos.sco[0] + vos.xoffs),
-                       float(vos.sco[1] + vos.yoffs),
-                       2.0f,
-                       vos.str.data(),
-                       size_t(vos.str.size()));
+      params.position = float3(float(vos.sco[0] + vos.xoffs), float(vos.sco[1] + vos.yoffs), 2.0f);
+      BLF_draw(font_style, params, vos.str);
     }
   }
 

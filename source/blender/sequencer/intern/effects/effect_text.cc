@@ -58,111 +58,11 @@ std::recursive_mutex &text_runtime_mutex_get()
  *
  * Text strips can access and use fonts from a background thread
  * (when depsgraph evaluation copies the scene, or when prefetch renders
- * frames with text strips in a background thread).
+ * frames with text strips in a background thread). For this reason fonts
+ * are only used through the stateless BLF API, see #text_font_style.
  *
- * To not interfere with what might be happening on the main thread, all
- * fonts used by the sequencer are made unique via #BLF_load_unique
- * #BLF_load_mem_unique, and there's a mutex to guard against
- * sequencer itself possibly using the fonts from several threads.
+ * Fonts loaded by multiple strips are shared through BLF reference counting.
  */
-
-struct SeqFontMap {
-  /* File path -> font ID mapping for file-based fonts. */
-  Map<std::string, int> path_to_file_font_id;
-  /* Datablock name -> font ID mapping for memory (datablock) fonts. */
-  Map<std::string, int> name_to_mem_font_id;
-
-  /* Font access mutex. Recursive since it is locked from
-   * text strip rendering, which can call into loading from within. */
-  std::recursive_mutex mutex;
-};
-
-static SeqFontMap g_font_map;
-static int g_fallback_font_id = -1;
-
-void fontmap_clear()
-{
-  std::lock_guard lock(g_font_map.mutex);
-  for (const auto &item : g_font_map.path_to_file_font_id.items()) {
-    BLF_unload_id(item.value);
-  }
-  g_font_map.path_to_file_font_id.clear();
-  for (const auto &item : g_font_map.name_to_mem_font_id.items()) {
-    BLF_unload_id(item.value);
-  }
-  g_font_map.name_to_mem_font_id.clear();
-
-  if (g_fallback_font_id >= 0) {
-    BLF_unload_id(g_fallback_font_id);
-    g_fallback_font_id = -1;
-  }
-}
-
-static int strip_load_font_file(const std::string &path)
-{
-  std::lock_guard lock(g_font_map.mutex);
-  int fontid = g_font_map.path_to_file_font_id.add_or_modify(
-      path,
-      [&](int *fontid) {
-        /* New path: load font. */
-        *fontid = BLF_load_unique(path.c_str());
-        return *fontid;
-      },
-      [&](int *fontid) {
-        /* Path already in cache: add reference to already loaded font,
-         * or load a new one in case that
-         * font id was unloaded behind our backs. */
-        if (*fontid >= 0) {
-          if (BLF_is_loaded_id(*fontid)) {
-            BLF_addref_id(*fontid);
-          }
-          else {
-            *fontid = BLF_load_unique(path.c_str());
-          }
-        }
-        return *fontid;
-      });
-  return fontid;
-}
-
-static int strip_load_font_mem(const std::string &name, const uchar *data, int data_size)
-{
-  std::lock_guard lock(g_font_map.mutex);
-  int fontid = g_font_map.name_to_mem_font_id.add_or_modify(
-      name,
-      [&](int *fontid) {
-        /* New name: load font. */
-        *fontid = BLF_load_mem_unique(name.c_str(), data, data_size);
-        return *fontid;
-      },
-      [&](int *fontid) {
-        /* Name already in cache: add reference to already loaded font,
-         * or (if we're on the main thread) load a new one in case that
-         * font id was unloaded behind our backs. */
-        if (*fontid >= 0) {
-          if (BLF_is_loaded_id(*fontid)) {
-            BLF_addref_id(*fontid);
-          }
-          else {
-            *fontid = BLF_load_mem_unique(name.c_str(), data, data_size);
-          }
-        }
-        return *fontid;
-      });
-  return fontid;
-}
-
-static void strip_unload_font(int fontid)
-{
-  std::lock_guard lock(g_font_map.mutex);
-  bool unloaded = BLF_unload_id(fontid);
-  /* If that was the last usage of the font and it got unloaded: remove
-   * it from our maps. */
-  if (unloaded) {
-    g_font_map.path_to_file_font_id.remove_if([&](auto item) { return item.value == fontid; });
-    g_font_map.name_to_mem_font_id.remove_if([&](auto item) { return item.value == fontid; });
-  }
-}
 
 /* -------------------------------------------------------------------- */
 /** \name Text Effect
@@ -208,7 +108,7 @@ static void text_font_unload(TextVars *data, const bool do_id_user)
 
   /* Unload the font. */
   if (data->text_blf_id >= 0) {
-    strip_unload_font(data->text_blf_id);
+    BLF_unload(data->text_blf_id);
     data->text_blf_id = -1;
   }
 }
@@ -239,23 +139,18 @@ static void text_font_load(TextVars *data, const bool do_id_user)
 
   if (vfont->packedfile != nullptr) {
     PackedFile *pf = vfont->packedfile;
-    /* Create a name that's unique between library data-blocks to avoid loading
-     * a font per strip which will load fonts many times.
-     *
-     * WARNING: this isn't fool proof!
-     * The #VFont may be renamed which will cause this to load multiple times,
-     * in practice this isn't so likely though. */
+    /* Strips using the same packed font share it, as fonts are identified by memory pointer. */
     char name[MAX_ID_FULL_NAME];
     BKE_id_full_name_get(name, &vfont->id, 0);
 
-    data->text_blf_id = strip_load_font_mem(name, static_cast<const uchar *>(pf->data), pf->size);
+    data->text_blf_id = BLF_load_mem(name, static_cast<const uchar *>(pf->data), pf->size);
   }
   else {
     char filepath[FILE_MAX];
     STRNCPY(filepath, vfont->filepath);
 
     BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&vfont->id));
-    data->text_blf_id = strip_load_font_file(filepath);
+    data->text_blf_id = BLF_load(filepath);
   }
 }
 
@@ -542,23 +437,44 @@ static void jump_flooding_pass(Span<JFACoord> input,
   });
 }
 
-static void text_draw(const char *text_ptr, const TextVarsRuntime *runtime, float color[4])
+static BLFStyle text_font_style(const TextVars &text, const int font, const float font_size)
 {
-  const bool use_fallback = BLF_is_builtin(runtime->font);
-  if (!use_fallback) {
-    BLF_enable(runtime->font, BLF_NO_FALLBACK);
+  BLFStyle style;
+  style.fontid = font;
+  style.size = font_size;
+  if (text.flag & SEQ_TEXT_BOLD) {
+    style.flags |= BLF_BOLD;
   }
+  if (text.flag & SEQ_TEXT_ITALIC) {
+    style.flags |= BLF_ITALIC;
+  }
+  /* Only fall back to other fonts for the built-in font, so a specific font gives consistent
+   * results when the UI fonts change. */
+  if (text.text_blf_id >= 0 || font != BLF_builtin_mono_font()) {
+    style.flags |= BLF_NO_FALLBACK;
+  }
+  return style;
+}
 
-  for (const LineInfo &line : runtime->lines) {
+static BLFStyle text_font_style(const TextVars &text)
+{
+  return text_font_style(text, text.runtime->font, text.runtime->font_size);
+}
+
+static void text_draw(const TextVars &text, const BLFBuffer &buffer, const float4 &color)
+{
+  const BLFStyle style = text_font_style(text);
+  BLFDrawParams params;
+  params.color = color;
+
+  for (const LineInfo &line : text.runtime->lines) {
     for (const CharInfo &character : line.characters) {
-      BLF_position(runtime->font, character.position.x, character.position.y, 0.0f);
-      BLF_buffer_col(runtime->font, color);
-      BLF_draw_buffer(runtime->font, text_ptr + character.offset, character.byte_length);
+      params.position = float3(character.position, 0.0f);
+      BLF_draw_buffer(style,
+                      params,
+                      buffer,
+                      StringRef(text.text_ptr + character.offset, character.byte_length));
     }
-  }
-
-  if (!use_fallback) {
-    BLF_disable(runtime->font, BLF_NO_FALLBACK);
   }
 }
 
@@ -577,15 +493,12 @@ static rcti draw_text_outline(const RenderData *context, const TextVars *data, I
   /* Draw white text into temporary buffer. */
   const size_t pixel_count = size_t(size.x) * size.y;
   Array<uchar4> tmp_buf(pixel_count, uchar4(0));
-  BLF_buffer(data->runtime->font,
-             nullptr,
-             reinterpret_cast<uchar *>(tmp_buf.data()),
-             size.x,
-             size.y,
-             4,
-             out->byte_buffer.colorspace);
+  BLFBuffer tmp_buffer;
+  tmp_buffer.byte_data = reinterpret_cast<uchar *>(tmp_buf.data());
+  tmp_buffer.size = size;
+  tmp_buffer.colorspace = out->byte_buffer.colorspace;
 
-  text_draw(data->text_ptr, data->runtime, float4(1.0f));
+  text_draw(*data, tmp_buffer, float4(1.0f));
 
   rcti outline_rect = data->runtime->text_boundbox;
   BLI_rcti_pad(&outline_rect, outline_width + 1, outline_width + 1);
@@ -684,8 +597,6 @@ static rcti draw_text_outline(const RenderData *context, const TextVars *data, I
       }
     }
   });
-  BLF_buffer(
-      data->runtime->font, nullptr, byte_data, size.x, size.y, 4, out->byte_buffer.colorspace);
 
   return outline_rect;
 }
@@ -782,11 +693,6 @@ static int text_effect_line_size_get(const RenderData *context, const TextVars &
 int text_effect_font_get(TextVars &text)
 {
   int font = -1;
-  /* In case font got unloaded behind our backs: mark it as needing a load. */
-  if (text.text_blf_id >= 0 && !BLF_is_loaded_id(text.text_blf_id)) {
-    text.text_blf_id = STRIP_FONT_NOT_LOADED;
-  }
-
   if (text.text_blf_id == STRIP_FONT_NOT_LOADED) {
     text.text_blf_id = -1;
     text_font_load(&text, false);
@@ -797,40 +703,19 @@ int text_effect_font_get(TextVars &text)
   }
 
   if (font < 0) {
-    /* Try to fallback to the default Blender monospaced font. */
-    std::lock_guard lock(g_font_map.mutex);
-    if (g_fallback_font_id >= 0 && !BLF_is_loaded_id(g_fallback_font_id)) {
-      g_fallback_font_id = -1;
-    }
-    if (g_fallback_font_id < 0) {
-      g_fallback_font_id = BLF_load_mono_default(true);
-    }
-    font = g_fallback_font_id;
+    /* Fallback to the default Blender monospaced font. */
+    font = BLF_builtin_mono_font();
   }
   return font;
 }
 
-static int text_effect_font_init(const RenderData *context, TextVars &text, FontFlags font_flags)
-{
-  int font = text_effect_font_get(text);
-  BLF_size(font, text_effect_line_size_get(context, text));
-  BLF_enable(font, font_flags);
-  return font;
-}
-
-static Vector<CharInfo> build_character_info(const TextVars *data, int font)
+static Vector<CharInfo> build_character_info(const TextVars *data, const BLFStyle &style)
 {
   Vector<CharInfo> characters;
   characters.reserve(data->text_len_bytes / 2);
 
-  const bool use_fallback = BLF_is_builtin(font);
-  if (!use_fallback) {
-    BLF_enable(font, BLF_NO_FALLBACK);
-  }
-
-  BLF_info_foreach_glyph(font,
-                         data->text_ptr,
-                         data->text_len_bytes,
+  BLF_info_foreach_glyph(style,
+                         StringRef(data->text_ptr, data->text_len_bytes),
                          [&](int index, size_t byte_offset, int byte_len, int advance_x) {
                            CharInfo info;
                            info.index = index;
@@ -839,10 +724,6 @@ static Vector<CharInfo> build_character_info(const TextVars *data, int font)
                            info.advance_x = advance_x;
                            characters.append(info);
                          });
-
-  if (!use_fallback) {
-    BLF_disable(font, BLF_NO_FALLBACK);
-  }
 
   return characters;
 }
@@ -916,7 +797,8 @@ static void apply_word_wrapping(const TextVars *data,
         /* Note that we cannot only rely on `advance_x`, since e.g. italic fonts can extend further
          * than this, so calculate the last glyph width to get a correct result. See !145692. */
         const int glyph_width = math::ceil(
-            BLF_width(runtime->font, &data->text_ptr[last_char.offset], last_char.byte_length));
+            BLF_width(text_font_style(*data),
+                      StringRef(&data->text_ptr[last_char.offset], last_char.byte_length)));
         line.width = last_char.position.x + glyph_width;
       }
     }
@@ -990,9 +872,8 @@ static float2 anchor_offset_get(const TextVars *data, int width_max, int text_he
 
 static void calc_boundbox(const TextVars *data, TextVarsRuntime *runtime, const int2 image_size)
 {
-  /* `BLF_bounds_max()` is used, because some fonts have glyphs overlapping with lines above. */
-  rctf glyph_bounds_max;
-  BLF_bounds_max(runtime->font, &glyph_bounds_max);
+  /* Font bounds are used, because some fonts have glyphs overlapping with lines above. */
+  const rctf glyph_bounds_max = BLF_metrics(text_font_style(*data)).bounds;
   const float line_spacing = (data->flag & SEQ_TEXT_USE_ABSOLUTE_LINE_SPACING) ?
                                  data->abs_space_line :
                                  runtime->line_height * data->space_line;
@@ -1026,8 +907,7 @@ static void apply_text_alignment(const TextVars *data,
   const int box_height = runtime->line_height + (runtime->lines.size() - 1) * line_spacing;
 
   const float2 image_center{data->loc[0] * image_size.x, data->loc[1] * image_size.y};
-  const float2 line_height_offset{0.0f,
-                                  float(-runtime->line_height - BLF_descender(runtime->font))};
+  const float2 line_height_offset{0.0f, float(-runtime->line_height - runtime->font_descender)};
   const float2 anchor_offset = anchor_offset_get(data, box_width, box_height);
 
   for (LineInfo &line : runtime->lines) {
@@ -1048,18 +928,17 @@ void text_effect_update_runtime(const RenderData *context, TextVars &text, const
   }
   TextVarsRuntime &runtime = *text.runtime;
 
-  const FontFlags font_flags = ((text.flag & SEQ_TEXT_BOLD) ? BLF_BOLD : BLF_NONE) |
-                               ((text.flag & SEQ_TEXT_ITALIC) ? BLF_ITALIC : BLF_NONE);
+  runtime.font = text_effect_font_get(text);
+  runtime.font_size = text_effect_line_size_get(context, text);
+  const BLFStyle style = text_font_style(text);
 
-  const int font = text_effect_font_init(context, text, font_flags);
-
-  runtime.font = font;
   runtime.image_size = image_size;
-  runtime.line_height = BLF_height_max(font);
-  runtime.font_descender = BLF_descender(font);
+  const BLFMetrics metrics = BLF_metrics(style);
+  runtime.line_height = metrics.line_height;
+  runtime.font_descender = metrics.descender;
   runtime.character_count = BLI_strlen_utf8(text.text_ptr);
 
-  Vector<CharInfo> characters_temp = build_character_info(&text, font);
+  Vector<CharInfo> characters_temp = build_character_info(&text, style);
   apply_word_wrapping(&text, &runtime, image_size, characters_temp);
   apply_text_alignment(&text, &runtime, image_size);
   calc_boundbox(&text, &runtime, image_size);
@@ -1073,7 +952,6 @@ void text_effect_adjust_relative(TextVars &text, const int2 old_size, const int2
   /* Location is relative to image size. Shift so it sits at the origin, filling the new size. */
   std::scoped_lock runtime_lock(text_runtime_mutex_get());
   text_effect_update_runtime(nullptr, text, new_size);
-  BLF_disable(text.runtime->font, BLF_BOLD | BLF_ITALIC);
   text.loc[0] -= float(text.runtime->text_boundbox.xmin) / new_size.x;
   text.loc[1] -= float(text.runtime->text_boundbox.ymin) / new_size.y;
 }
@@ -1095,24 +973,18 @@ static SeqResult do_text_effect(const RenderData *context,
                                              IMB_colormanagement_srgb_colorspace_name_get());
   TextVars *data = static_cast<TextVars *>(strip->effectdata);
 
-  /* Guard against parallel accesses to the fonts map. */
+  /* Guard against parallel updates of the runtime data and font loading. */
   std::lock_guard text_runtime_lock(text_runtime_mutex);
-  std::lock_guard font_map_lock(g_font_map.mutex);
 
   text_effect_update_runtime(context, *data, {out.image->x, out.image->y});
-  const int font = data->runtime->font;
 
   rcti outline_rect = draw_text_outline(context, data, out.image);
-  BLF_buffer(font,
-             nullptr,
-             out.image->byte_data_for_write(),
-             out.image->x,
-             out.image->y,
-             4,
-             out.image->byte_buffer.colorspace);
-  text_draw(data->text_ptr, data->runtime, data->color);
-  BLF_buffer(font, nullptr, nullptr, 0, 0, 4, nullptr);
-  BLF_disable(font, BLF_BOLD | BLF_ITALIC);
+
+  BLFBuffer buffer;
+  buffer.byte_data = out.image->byte_data_for_write();
+  buffer.size = int2(out.image->x, out.image->y);
+  buffer.colorspace = out.image->byte_buffer.colorspace;
+  text_draw(*data, buffer, float4(data->color));
 
   /* Draw shadow. */
   if (data->flag & SEQ_TEXT_SHADOW) {

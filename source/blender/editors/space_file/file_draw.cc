@@ -625,15 +625,13 @@ static rcti file_measure_string_multiline(const StringRef string, const int wrap
   }
 
   const uiStyle *style = ui::style_get();
-  const int font_id = style->widget.uifont_id;
+  BLFStyle font_style = ui::fontstyle_blf(&style->widget);
 
   rcti textbox;
-  BLF_wordwrap(font_id,
-               wrap_width,
-               BLFWrapMode::Typographical | BLFWrapMode::Path | BLFWrapMode::HardLimit);
-  BLF_enable(font_id, BLF_WORD_WRAP);
-  BLF_boundbox(font_id, string.data(), string.size(), &textbox);
-  BLF_disable(font_id, BLF_WORD_WRAP);
+  font_style.wrap_width = wrap_width;
+  font_style.wrap_mode = BLFWrapMode::Typographical | BLFWrapMode::Path | BLFWrapMode::HardLimit;
+  font_style.flags |= BLF_WORD_WRAP;
+  BLF_boundbox(font_style, string, &textbox);
 
   return textbox;
 }
@@ -673,6 +671,9 @@ static void file_draw_string_multiline(int sx,
   ui::FontStyleDrawParams font_style_params{};
   font_style_params.align = ui::UI_STYLE_TEXT_LEFT;
   font_style_params.word_wrap = true;
+  font_style_params.wrap_width = wrap_width;
+  font_style_params.wrap_mode = BLFWrapMode::Typographical | BLFWrapMode::Path |
+                                BLFWrapMode::HardLimit;
 
   ResultBLF result;
   fontstyle_draw_ex(&style->widget,

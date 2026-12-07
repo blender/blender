@@ -368,9 +368,9 @@ const SpreadsheetTable *get_active_table(const SpaceSpreadsheet &sspreadsheet)
 
 static int get_index_column_width(const int tot_rows)
 {
-  const int fontid = BLF_default();
-  BLF_size(fontid, ui::style_get_dpi()->widget.points * UI_SCALE_FAC);
-  return std::to_string(std::max(0, tot_rows - 1)).size() * BLF_width(fontid, "0", 1) +
+  BLFStyle style = BLF_default_style();
+  style.size = ui::style_get_dpi()->widget.points * UI_SCALE_FAC;
+  return std::to_string(std::max(0, tot_rows - 1)).size() * BLF_width(style, "0") +
          UI_UNIT_X * 0.75;
 }
 

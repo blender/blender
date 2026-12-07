@@ -51,9 +51,9 @@ void wm_window_IME_region_preview_draw(const ARegion *region,
   /* NOTE(@ideasman42): the font is currently hard-coded & mono,
    * which matches the text editor & console but 3D text or text strips
    * could use custom fonts. Variable width support would be a little more involved here. */
-  const int font_id = blf_mono_font;
-  BLF_size(font_id, cursor.font_size);
-  const int char_width = std::max(int(BLF_fixed_width(font_id)), 1);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = cursor.font_size;
+  const int char_width = std::max(int(BLF_metrics(font_style).fixed_width), 1);
 
   auto column_from_byte_offset_fn = [&](const int64_t byte_offset) {
     return BLI_str_utf8_offset_to_column(str, size_t(str_len), int(byte_offset));
@@ -78,7 +78,7 @@ void wm_window_IME_region_preview_draw(const ARegion *region,
 
   /* Lift the baseline by the descender so glyphs fit the box, the underlines fill the gap
    * below. */
-  const int baseline_y = box.ymin - BLF_descender(font_id);
+  const int baseline_y = box.ymin - BLF_metrics(font_style).descender;
   const int underline_y = box.ymin;
 
   GPU_blend(GPU_BLEND_ALPHA);
@@ -93,9 +93,10 @@ void wm_window_IME_region_preview_draw(const ARegion *region,
   immRectf(pos, box.xmin, box.ymin, box.xmax, box.ymax);
   immUnbindProgram();
 
-  ui::theme::font_theme_color_set(font_id, TH_TEXT);
-  BLF_position(font_id, box.xmin, baseline_y, 0);
-  BLF_draw_mono(font_id, str, size_t(str_len), char_width, 1);
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT, params.color);
+  params.position = float3(box.xmin, baseline_y, 0);
+  BLF_draw_mono(font_style, params, StringRef(str, str_len), char_width, 1);
 
   pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);

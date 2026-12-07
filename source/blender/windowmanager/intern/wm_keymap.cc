@@ -1137,7 +1137,7 @@ const char *WM_key_event_string(const short type, const bool compact)
   if (compact) {
     /* String storing a single unicode character or nullptr. */
     const char *single_glyph = nullptr;
-    int font_id = BLF_default();
+    const int font_id = BLF_default_style().fontid;
     const enum {
       UNIX,
       MACOS,

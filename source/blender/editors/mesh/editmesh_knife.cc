@@ -460,10 +460,9 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
         numstr, cut_len, distance_precision, B_UNIT_LENGTH, unit, false, true);
   }
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, font_size * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = font_size * UI_SCALE_FAC;
+  BLF_width_and_height(font_style, numstr, &numstr_size[0], &numstr_size[1]);
 
   /* Center text. */
   mid_v2_v2v2(posit, kcd->prev.mval, kcd->curr.mval);
@@ -487,10 +486,10 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
   uchar color_text[3];
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
 
-  BLF_color3ubv(blf_mono_font, color_text);
-  BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-  BLF_draw(blf_mono_font, numstr, sizeof(numstr));
-  BLF_disable(blf_mono_font, BLF_ROTATION);
+  BLFDrawParams params;
+  rgb_uchar_to_float(params.color, color_text);
+  params.position = float3(posit[0], posit[1], 0.0f);
+  BLF_draw(font_style, params, numstr);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();
@@ -590,10 +589,9 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
         numstr, double(angle), angle_precision, B_UNIT_ROTATION, unit, false, true);
   }
 
-  BLF_enable(blf_mono_font, BLF_ROTATION);
-  BLF_size(blf_mono_font, font_size * UI_SCALE_FAC);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_width_and_height(blf_mono_font, numstr, sizeof(numstr), &numstr_size[0], &numstr_size[1]);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = font_size * UI_SCALE_FAC;
+  BLF_width_and_height(font_style, numstr, &numstr_size[0], &numstr_size[1]);
 
   posit[0] = mid_ss[0] + (cap_size * 2.0f);
   posit[1] = mid_ss[1] - (numstr_size[1] / 2.0f);
@@ -615,11 +613,10 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
   uchar color_text[3];
   ui::theme::get_color_3ubv(TH_TEXT, color_text);
 
-  BLF_color3ubv(blf_mono_font, color_text);
-  BLF_position(blf_mono_font, posit[0], posit[1], 0.0f);
-  BLF_rotation(blf_mono_font, 0.0f);
-  BLF_draw(blf_mono_font, numstr, sizeof(numstr));
-  BLF_disable(blf_mono_font, BLF_ROTATION);
+  BLFDrawParams params;
+  rgb_uchar_to_float(params.color, color_text);
+  params.position = float3(posit[0], posit[1], 0.0f);
+  BLF_draw(font_style, params, numstr);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();

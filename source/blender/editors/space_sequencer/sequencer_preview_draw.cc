@@ -422,7 +422,7 @@ static void draw_histogram(ARegion &region,
 
   /* Ensure font matches what view2d_text_cache_draw will use, so that text
    * measurements are accurate. */
-  const int font_id = BLF_set_default();
+  const BLFStyle font_style = BLF_default_style();
   float text_scale_x, text_scale_y;
   ui::view2d_pixel_size_get(&region.v2d, &text_scale_x, &text_scale_y);
 
@@ -432,7 +432,7 @@ static void draw_histogram(ARegion &region,
     const float x = area.xmin + w * graticule.value;
     const size_t buf_len = strlen(graticule.label);
     float text_width, text_height;
-    BLF_width_and_height(font_id, graticule.label, buf_len, &text_width, &text_height);
+    BLF_width_and_height(font_style, graticule.label, &text_width, &text_height);
     text_width *= text_scale_x;
     text_height *= text_scale_y;
     const float gap = text_height * 1.5f;
@@ -510,7 +510,7 @@ static void draw_waveform_graticule(ARegion *region,
   const float x1 = area.xmax;
   const float h = area.ymax - area.ymin;
 
-  const int font_id = BLF_set_default();
+  const BLFStyle font_style = BLF_default_style();
   float text_scale_x, text_scale_y;
   ui::view2d_pixel_size_get(&region->v2d, &text_scale_x, &text_scale_y);
 
@@ -520,7 +520,7 @@ static void draw_waveform_graticule(ARegion *region,
     const float y = area.ymin + h * graticule.value;
     const size_t buf_len = strlen(graticule.label);
     float text_width_px, text_height_px;
-    BLF_width_and_height(font_id, graticule.label, buf_len, &text_width_px, &text_height_px);
+    BLF_width_and_height(font_style, graticule.label, &text_width_px, &text_height_px);
     const float text_width = text_width_px * text_scale_x;
     const float text_height = text_height_px * text_scale_y;
     const float pad_x = text_height_px * text_scale_x;
@@ -673,7 +673,7 @@ static void draw_vectorscope_graticule(ARegion *region,
   float text_scale_x, text_scale_y;
   ui::view2d_pixel_size_get(&region->v2d, &text_scale_x, &text_scale_y);
   float text_width, text_height;
-  BLF_width_and_height(BLF_default(), buf, 1, &text_width, &text_height);
+  BLF_width_and_height(BLF_default_style(), StringRef(buf, 1), &text_width, &text_height);
   text_width *= text_scale_x;
   text_height *= text_scale_y;
 
@@ -1786,18 +1786,7 @@ static void sequencer_preview_draw_overlays(const bContext *C,
     int xoffset = rect->xmin + U.widget_unit;
     int yoffset = rect->ymax;
 
-    /* #ED_scene_draw_fps does not set text/shadow colors, except when frame-rate is too low, then
-     * it sets text color to red. Make sure the "normal case" also has legible colors. */
-    const int font_id = BLF_default();
-    float text_color[4] = {1, 1, 1, 1}, shadow_color[4] = {0, 0, 0, 0.8f};
-    BLF_color4fv(font_id, text_color);
-    BLF_enable(font_id, BLF_SHADOW);
-    BLF_shadow_offset(font_id, 0, 0);
-    BLF_shadow(font_id, FontShadowType::Outline, shadow_color);
-
     ED_scene_draw_fps(scene, xoffset, &yoffset);
-
-    BLF_disable(font_id, BLF_SHADOW);
   }
 }
 

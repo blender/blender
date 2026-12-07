@@ -100,8 +100,9 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
     /* Adapt width of the new node to its content. */
     const StringRef string = static_cast<NodeInputString *>(node.storage)->string;
     const uiFontStyle &fstyle = ui::style_get()->widget;
-    BLF_size(fstyle.uifont_id, fstyle.points);
-    const float width = BLF_width(fstyle.uifont_id, string.data(), string.size()) + 40.0f;
+    BLFStyle style = ui::fontstyle_blf(&fstyle);
+    style.size = fstyle.points;
+    const float width = BLF_width(style, string) + 40.0f;
     node.width = std::clamp(width, 140.0f, 1000.0f);
   });
 }

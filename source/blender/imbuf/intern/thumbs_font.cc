@@ -53,21 +53,23 @@ ImBuf *IMB_font_preview(const char *filepath,
                         const float color[4],
                         const char *sample_text)
 {
-  int font_id = (filepath[0] != '<') ? BLF_load(filepath) : 0;
+  /* The built-in font is always loaded, other fonts are loaded while in use. */
+  const bool is_builtin = (filepath[0] == '<');
+  const int font_id = is_builtin ? BLF_load_default() : BLF_load(filepath);
   if (font_id == -1) {
     return nullptr;
   }
   const char default_sample[] = "ABCDabefg&0123";
   const char *sample = sample_text ? sample_text : default_sample;
 
-  BLF_buffer_col(font_id, color);
-
-  BLF_size(font_id, 50.0f);
+  BLFStyle style;
+  style.fontid = font_id;
+  style.size = 50.0f;
   float name_w;
   float name_h;
-  BLF_width_and_height(font_id, sample, strlen(sample), &name_w, &name_h);
+  BLF_width_and_height(style, sample, &name_w, &name_h);
   const float scale = float(width) / name_w * 0.98f;
-  BLF_size(font_id, scale * 50.0f);
+  style.size = scale * 50.0f;
   name_w *= scale;
   name_h *= scale;
 
@@ -77,16 +79,16 @@ ImBuf *IMB_font_preview(const char *filepath,
   const float col[4] = {1.0f, 1.0f, 1.0f, 0.0f};
   IMB_rectfill(ibuf, col);
 
-  BLF_buffer(font_id, nullptr, ibuf->byte_data_for_write(), width, height, 4, nullptr);
+  BLFBuffer buffer;
+  buffer.byte_data = ibuf->byte_data_for_write();
+  buffer.size = int2(width, height);
 
-  BLF_position(font_id, 0.0f, height * 0.3f, 0.0f);
-  BLF_draw_buffer(font_id, sample, 1024);
+  BLFDrawParams params;
+  params.position = float3(0.0f, height * 0.3f, 0.0f);
+  params.color = float4(color);
+  BLF_draw_buffer(style, params, buffer, sample);
 
-  BLF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
-
-  if (font_id != 0) {
-    BLF_unload_id(font_id);
-  }
+  BLF_unload(font_id);
 
   return ibuf;
 }

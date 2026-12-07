@@ -319,16 +319,18 @@ static void screen_draw_area_drag_tip(
   rgba_uchar_to_float(col_bg, wcol->inner);
 
   float scale = fstyle->points * UI_SCALE_FAC / UI_DEFAULT_TOOLTIP_POINTS;
-  BLF_size(fstyle->uifont_id, UI_DEFAULT_TOOLTIP_POINTS * scale);
+  BLFStyle font_style = ui::fontstyle_blf(fstyle);
+  font_style.size = UI_DEFAULT_TOOLTIP_POINTS * scale;
 
   const float margin = scale * 4.0f;
   const float icon_width = (scale * ICON_DEFAULT_WIDTH / 1.4f);
   const float icon_gap = scale * 3.0f;
   const float line_gap = scale * 5.0f;
-  const int line_height = BLF_height_max(fstyle->uifont_id);
-  const int descent = BLF_descender(fstyle->uifont_id);
-  const float line1_len = BLF_width(fstyle->uifont_id, hint.c_str(), hint.size());
-  const float line2_len = BLF_width(fstyle->uifont_id, area_name, BLF_DRAW_STR_DUMMY_MAX);
+  const BLFMetrics metrics = BLF_metrics(font_style);
+  const int line_height = metrics.line_height;
+  const int descent = metrics.descender;
+  const float line1_len = BLF_width(font_style, hint);
+  const float line2_len = BLF_width(font_style, area_name);
   const float width = margin + std::max(line1_len, line2_len + icon_width + icon_gap) + margin;
   const float height = margin + line_height + line_gap + line_height + margin;
 
@@ -355,18 +357,15 @@ static void screen_draw_area_drag_tip(
                    true,
                    UI_NO_ICON_OVERLAY_TEXT);
 
-  BLF_size(fstyle->uifont_id, UI_DEFAULT_TOOLTIP_POINTS * scale);
-  BLF_color4fv(fstyle->uifont_id, col_fg);
+  BLFDrawParams params;
+  params.color = float4(col_fg);
 
-  BLF_position(
-      fstyle->uifont_id, left + margin, top - margin - line_height + (2.0f * scale), 0.0f);
-  BLF_draw(fstyle->uifont_id, hint.c_str(), hint.size());
+  params.position = float3(left + margin, top - margin - line_height + (2.0f * scale), 0.0f);
+  BLF_draw(font_style, params, hint);
 
-  BLF_position(fstyle->uifont_id,
-               left + margin + icon_width + icon_gap,
-               top - height + margin - descent,
-               0.0f);
-  BLF_draw(fstyle->uifont_id, area_name, BLF_DRAW_STR_DUMMY_MAX);
+  params.position = float3(
+      left + margin + icon_width + icon_gap, top - height + margin - descent, 0.0f);
+  BLF_draw(font_style, params, area_name);
 }
 
 static void screen_draw_area_closed(int xmin, int xmax, int ymin, int ymax, float anim_factor)

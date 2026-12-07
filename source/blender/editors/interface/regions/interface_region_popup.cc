@@ -1115,17 +1115,16 @@ static Block *alert_create(bContext *C, ARegion *region, void *user_data)
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
 
-  fontstyle_set(&style->widget);
+  const BLFStyle blf_style = fontstyle_blf(&style->widget);
   /* Width based on the text lengths. */
-  int text_width = BLF_width(style->widget.uifont_id, data->title.c_str(), data->title.size());
+  int text_width = BLF_width(blf_style, data->title);
 
   Vector<StringRef> messages = BLF_string_wrap(
-      fstyle->uifont_id, data->message, max_width, BLFWrapMode::Typographical);
+      fontstyle_blf(fstyle), data->message, max_width, BLFWrapMode::Typographical);
 
   for (auto &st_ref : messages) {
     const std::string &st = st_ref;
-    text_width = std::max(text_width,
-                          int(BLF_width(style->widget.uifont_id, st.c_str(), st.size())));
+    text_width = std::max(text_width, int(BLF_width(blf_style, st)));
   }
 
   int dialog_width = std::max(text_width + int(style->columnspace * 2.5), min_width);

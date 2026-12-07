@@ -18,6 +18,7 @@
 
 #include "BLI_link_utils.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_memarena.hh"
 #include "BLI_rect.hh"
@@ -2139,13 +2140,10 @@ void view2d_text_cache_add_rectf(
 void view2d_text_cache_draw(ARegion *region)
 {
   View2DString *v2s;
-  int col_pack_prev = 0;
 
-  /* investigate using BLF_ascender() */
-  const int font_id = BLF_default();
-
-  BLF_set_default();
-  const float default_height = g_v2d_strings ? BLF_height(font_id, "28", 3) : 0.0f;
+  /* investigate using the ascender of #BLF_metrics */
+  const BLFStyle style = BLF_default_style();
+  const float default_height = g_v2d_strings ? BLF_height(style, "28") : 0.0f;
 
   wmOrtho2_region_pixelspace(region);
 
@@ -2155,26 +2153,19 @@ void view2d_text_cache_draw(ARegion *region)
     yofs = ceil(0.5f * (BLI_rcti_size_y(&v2s->rect) - default_height));
     yofs = std::max(yofs, 1);
 
-    if (col_pack_prev != v2s->col.pack) {
-      BLF_color4ubv(font_id, v2s->col.ub);
-      col_pack_prev = v2s->col.pack;
-    }
+    BLFDrawParams params;
+    rgba_uchar_to_float(params.color, v2s->col.ub);
 
     /* Don't use clipping if `v2s->rect` is not set. */
     if (BLI_rcti_size_x(&v2s->rect) == 0 && BLI_rcti_size_y(&v2s->rect) == 0) {
-      BLF_draw_default(float(v2s->mval[0] + xofs),
-                       float(v2s->mval[1] + yofs),
-                       0.0,
-                       v2s->str,
-                       BLF_DRAW_STR_DUMMY_MAX);
+      params.position = float3(float(v2s->mval[0] + xofs), float(v2s->mval[1] + yofs), 0.0f);
+      BLF_draw(style, params, v2s->str);
     }
     else {
-      BLF_enable(font_id, BLF_CLIPPING);
-      BLF_clipping(
-          font_id, v2s->rect.xmin - 4, v2s->rect.ymin - 4, v2s->rect.xmax + 4, v2s->rect.ymax + 4);
-      BLF_draw_default(
-          v2s->rect.xmin + xofs, v2s->rect.ymin + yofs, 0.0f, v2s->str, BLF_DRAW_STR_DUMMY_MAX);
-      BLF_disable(font_id, BLF_CLIPPING);
+      params.clip_rect = rcti{
+          v2s->rect.xmin - 4, v2s->rect.xmax + 4, v2s->rect.ymin - 4, v2s->rect.ymax + 4};
+      params.position = float3(v2s->rect.xmin + xofs, v2s->rect.ymin + yofs, 0.0f);
+      BLF_draw(style, params, v2s->str);
     }
   }
   g_v2d_strings = nullptr;

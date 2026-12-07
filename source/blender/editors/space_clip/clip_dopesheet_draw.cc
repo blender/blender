@@ -284,7 +284,6 @@ void clip_draw_dopesheet_channels(const bContext *C, ARegion *region)
   View2D *v2d = &region->v2d;
   MovieClip *clip = ED_space_clip_get_clip(sc);
   const uiStyle *style = ui::style_get();
-  int fontid = style->widget.uifont_id;
 
   if (!clip) {
     return;
@@ -343,7 +342,8 @@ void clip_draw_dopesheet_channels(const bContext *C, ARegion *region)
   /* second pass: text */
   y = (CHANNEL_FIRST);
 
-  BLF_size(fontid, 11.0f * UI_SCALE_FAC);
+  BLFStyle font_style = ui::fontstyle_blf(&style->widget);
+  font_style.size = 11.0f * UI_SCALE_FAC;
 
   for (MovieTrackingDopesheetChannel &channel : dopesheet->channels) {
     float yminc = (y - CHANNEL_HEIGHT_HALF);
@@ -356,11 +356,12 @@ void clip_draw_dopesheet_channels(const bContext *C, ARegion *region)
       MovieTrackingTrack *track = channel.track;
       bool sel = (track->flag & TRACK_DOPE_SEL) != 0;
 
-      ui::theme::font_theme_color_set(fontid, sel ? TH_TEXT_HI : TH_TEXT);
+      BLFDrawParams params;
+      ui::theme::get_color_4fv(sel ? TH_TEXT_HI : TH_TEXT, params.color);
 
-      float font_height = BLF_height(fontid, channel.name, sizeof(channel.name));
-      BLF_position(fontid, v2d->cur.xmin + CHANNEL_PAD, y - font_height / 2.0f, 0.0f);
-      BLF_draw(fontid, channel.name, strlen(channel.name));
+      float font_height = BLF_height(font_style, channel.name);
+      params.position = float3(v2d->cur.xmin + CHANNEL_PAD, y - font_height / 2.0f, 0.0f);
+      BLF_draw(font_style, params, channel.name);
     }
 
     /* adjust y-position for next one */

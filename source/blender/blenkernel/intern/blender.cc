@@ -48,8 +48,6 @@
 
 #include "BLF_api.hh"
 
-#include "SEQ_utils.hh"
-
 #include "CLG_log.h"
 
 namespace blender {
@@ -85,7 +83,6 @@ void BKE_blender_free()
   BKE_callback_global_finalize();
 
   IMB_cache_destruct();
-  seq::fontmap_clear();
   MOV_exit();
 
   bke::node_system_exit();
@@ -355,10 +352,8 @@ void BKE_blender_userdef_data_free(UserDef *userdef, bool clear_fonts)
   userdef_free_addons(userdef);
 
   if (clear_fonts) {
-    for (uiFont &font : userdef->uifonts) {
-      BLF_unload_id(font.blf_id);
-    }
-    BLF_default_set(-1);
+    /* Releases the interface fonts. */
+    BLF_default_style_set(BLFStyle(), -1);
   }
 
   userdef->autoexec_paths.free_no_destruct();

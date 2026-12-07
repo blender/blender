@@ -22,8 +22,11 @@
 
 #include "BLI_fileops.hh"
 #include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_path_utils.hh"
+#include "BLI_rect.hh"
 #include "BLI_string.hh"
+#include "BLI_threads.hh"
 
 #include "BLF_api.hh"
 
@@ -44,16 +47,10 @@ namespace blender {
   ((void)0)
 
 FontBLF *global_font[BLF_MAX_FONT] = {nullptr};
+std::atomic<FontBLF *> global_fallback_font[BLF_MAX_FONT] = {};
 
-/* XXX: should these be made into global_font_'s too? */
-
-int blf_mono_font = -1;
-int blf_mono_font_render = -1;
-Mutex blf_mono_font_render_mutex;
-
+/** Lock for loading and unloading, and iterating over #global_font. */
 static Mutex g_blf_load_mutex;
-
-static void blf_font_unregister(int fontid);
 
 static FontBLF *blf_get(int fontid)
 {
@@ -74,6 +71,10 @@ int BLF_init()
 
 void BLF_exit()
 {
+  for (std::atomic<FontBLF *> &fallback_font : global_fallback_font) {
+    fallback_font.store(nullptr);
+  }
+
   for (int i = 0; i < BLF_MAX_FONT; i++) {
     FontBLF *font = global_font[i];
     if (font) {
@@ -82,26 +83,14 @@ void BLF_exit()
     }
   }
 
+  blf_font_default_exit();
+  blf_default_style_exit();
   blf_font_exit();
-}
-
-void BLF_reset_fonts()
-{
-  const int def_font = BLF_default();
-  for (int i = 0; i < BLF_MAX_FONT; i++) {
-    FontBLF *font = global_font[i];
-    if (font && !ELEM(i, def_font, blf_mono_font, blf_mono_font_render) &&
-        !(font->flags & BLF_DEFAULT))
-    {
-      /* Remove fonts that are not used in the UI or part of the stack. */
-      blf_font_unregister(i);
-      blf_font_free(font);
-    }
-  }
 }
 
 void BLF_cache_clear()
 {
+  std::lock_guard lock(g_blf_load_mutex);
   for (int i = 0; i < BLF_MAX_FONT; i++) {
     FontBLF *font = global_font[i];
     if (font) {
@@ -110,15 +99,12 @@ void BLF_cache_clear()
   }
 }
 
-static int blf_search_by_mem_name(const char *mem_name)
+/** Requires #g_blf_load_mutex. */
+static int blf_search_by_mem(const uchar *mem, const int mem_size)
 {
-  std::lock_guard lock(g_blf_load_mutex);
   for (int i = 0; i < BLF_MAX_FONT; i++) {
     const FontBLF *font = global_font[i];
-    if ((font == nullptr) || (font->mem_name == nullptr)) {
-      continue;
-    }
-    if (STREQ(font->mem_name, mem_name)) {
+    if (font && font->mem == mem && font->mem_size == size_t(mem_size)) {
       return i;
     }
   }
@@ -126,9 +112,9 @@ static int blf_search_by_mem_name(const char *mem_name)
   return -1;
 }
 
+/** Requires #g_blf_load_mutex. */
 static int blf_search_by_filepath(const char *filepath)
 {
-  std::lock_guard lock(g_blf_load_mutex);
   for (int i = 0; i < BLF_MAX_FONT; i++) {
     const FontBLF *font = global_font[i];
     if ((font == nullptr) || (font->filepath == nullptr)) {
@@ -142,16 +128,10 @@ static int blf_search_by_filepath(const char *filepath)
   return -1;
 }
 
-static void blf_font_unregister(const int fontid)
-{
-  /* Lock because fallback font detection iterates over this array. */
-  std::scoped_lock lock(ft_lib_mutex);
-  global_font[fontid] = nullptr;
-}
-
 static int blf_search_available()
 {
-  for (int i = 0; i < BLF_MAX_FONT; i++) {
+  /* ID 0 is never used, so the Python API can use it for the interface font. */
+  for (int i = 1; i < BLF_MAX_FONT; i++) {
     if (!global_font[i]) {
       return i;
     }
@@ -164,20 +144,10 @@ bool BLF_has_glyph(int fontid, uint unicode)
 {
   FontBLF *font = blf_get(fontid);
   if (font) {
-    std::scoped_lock lock(ft_lib_mutex);
+    std::unique_lock lock = blf_ft_lock();
     return blf_get_char_index(font, unicode) != FT_Err_Ok;
   }
   return false;
-}
-
-bool BLF_is_loaded(const char *filepath)
-{
-  return blf_search_by_filepath(filepath) >= 0;
-}
-
-bool BLF_is_loaded_mem(const char *name)
-{
-  return blf_search_by_mem_name(name) >= 0;
 }
 
 bool BLF_is_loaded_id(int fontid)
@@ -185,22 +155,9 @@ bool BLF_is_loaded_id(int fontid)
   return blf_get(fontid) != nullptr;
 }
 
-int BLF_load(const char *filepath)
+/** Requires #g_blf_load_mutex. */
+static int blf_load_new(const char *filepath, const FontPropertyFlagsBLF flags)
 {
-  /* check if we already load this font. */
-  int i = blf_search_by_filepath(filepath);
-  if (i >= 0) {
-    FontBLF *font = global_font[i];
-    font->reference_count++;
-    return i;
-  }
-
-  return BLF_load_unique(filepath);
-}
-
-int BLF_load_unique(const char *filepath)
-{
-  std::lock_guard lock(g_blf_load_mutex);
   int i = blf_search_available();
   if (i == -1) {
     printf("Too many fonts!!!\n");
@@ -214,7 +171,7 @@ int BLF_load_unique(const char *filepath)
     return -1;
   }
 
-  FontBLF *font = blf_font_new_from_filepath(filepath);
+  FontBLF *font = blf_font_new_from_filepath(filepath, flags);
 
   if (!font) {
     printf("Can't load font: %s\n", filepath);
@@ -226,27 +183,59 @@ int BLF_load_unique(const char *filepath)
   return i;
 }
 
-void BLF_metrics_attach(const int fontid, const uchar *mem, const int mem_size)
+/** Requires #g_blf_load_mutex. */
+static void blf_fallback_font_add(FontBLF *font)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    blf_font_attach_from_mem(font, mem, mem_size);
+  for (std::atomic<FontBLF *> &fallback_font : global_fallback_font) {
+    const FontBLF *existing = fallback_font.load(std::memory_order_relaxed);
+    if (existing == font) {
+      return;
+    }
+    if (existing == nullptr) {
+      /* Release so other threads see the fully constructed font. */
+      fallback_font.store(font, std::memory_order_release);
+      return;
+    }
   }
 }
 
-int BLF_load_mem(const char *name, const uchar *mem, int mem_size)
-{
-  int i = blf_search_by_mem_name(name);
-  if (i >= 0) {
-    return i;
-  }
-  return BLF_load_mem_unique(name, mem, mem_size);
-}
-
-int BLF_load_mem_unique(const char *name, const uchar *mem, int mem_size)
+int blf_load_ex(const char *filepath, const FontPropertyFlagsBLF flags)
 {
   std::lock_guard lock(g_blf_load_mutex);
+
+  /* Check if we already load this font. */
+  int i = blf_search_by_filepath(filepath);
+  if (i >= 0) {
+    global_font[i]->reference_count++;
+  }
+  else {
+    i = blf_load_new(filepath, flags);
+  }
+
+  /* Also for an already loaded font, for example a bundled font used as interface font. */
+  if (i >= 0 && (flags & BLF_DEFAULT)) {
+    blf_fallback_font_add(global_font[i]);
+  }
+  return i;
+}
+
+int BLF_load(const char *filepath)
+{
+  return blf_load_ex(filepath, BLF_FONT_NONE);
+}
+
+void blf_add_reference(const int fontid)
+{
+  std::lock_guard lock(g_blf_load_mutex);
+  FontBLF *font = blf_get(fontid);
+  if (font) {
+    font->reference_count++;
+  }
+}
+
+/** Requires #g_blf_load_mutex. */
+static int blf_load_mem_new(const char *name, const uchar *mem, int mem_size)
+{
   int i = blf_search_available();
   if (i == -1) {
     printf("Too many fonts!!!\n");
@@ -269,28 +258,22 @@ int BLF_load_mem_unique(const char *name, const uchar *mem, int mem_size)
   return i;
 }
 
-void BLF_unload(const char *filepath)
+int BLF_load_mem(const char *name, const uchar *mem, int mem_size)
 {
   std::lock_guard lock(g_blf_load_mutex);
-  for (int i = 0; i < BLF_MAX_FONT; i++) {
+
+  /* Check if we already load this font. */
+  const int i = blf_search_by_mem(mem, mem_size);
+  if (i >= 0) {
     FontBLF *font = global_font[i];
-    if (font == nullptr || font->filepath == nullptr) {
-      continue;
-    }
-
-    if (BLI_path_cmp(font->filepath, filepath) == 0) {
-      BLI_assert(font->reference_count > 0);
-      font->reference_count--;
-
-      if (font->reference_count == 0) {
-        blf_font_unregister(i);
-        blf_font_free(font);
-      }
-    }
+    font->reference_count++;
+    return i;
   }
+
+  return blf_load_mem_new(name, mem, mem_size);
 }
 
-bool BLF_unload_id(int fontid)
+bool BLF_unload(int fontid)
 {
   std::lock_guard lock(g_blf_load_mutex);
   FontBLF *font = blf_get(fontid);
@@ -299,70 +282,12 @@ bool BLF_unload_id(int fontid)
     font->reference_count--;
 
     if (font->reference_count == 0) {
-      blf_font_unregister(fontid);
       blf_font_free(font);
+      global_font[fontid] = nullptr;
       return true;
     }
   }
   return false;
-}
-
-void BLF_unload_all()
-{
-  for (int i = 0; i < BLF_MAX_FONT; i++) {
-    FontBLF *font = global_font[i];
-    if (font) {
-      blf_font_unregister(i);
-      blf_font_free(font);
-    }
-  }
-  blf_mono_font = -1;
-  blf_mono_font_render = -1;
-  BLF_default_set(-1);
-}
-
-void BLF_addref_id(int fontid)
-{
-  std::lock_guard lock(g_blf_load_mutex);
-  FontBLF *font = blf_get(fontid);
-  if (font) {
-    font->reference_count++;
-  }
-}
-
-void BLF_enable(int fontid, FontFlags flag)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->flags |= flag;
-  }
-}
-
-void BLF_disable(int fontid, FontFlags flag)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->flags &= ~flag;
-  }
-}
-
-bool BLF_is_builtin(int fontid)
-{
-  FontBLF *font = blf_get(fontid);
-  if (font) {
-    return font->flags & BLF_DEFAULT;
-  }
-  return false;
-}
-
-void BLF_character_weight(int fontid, int weight)
-{
-  FontBLF *font = blf_get(fontid);
-  if (font) {
-    font->char_weight = weight;
-  }
 }
 
 int BLF_default_weight(int fontid)
@@ -387,161 +312,25 @@ bool BLF_has_variable_weight(int fontid)
   return false;
 }
 
-void BLF_aspect(int fontid, float x, float y, float z)
+/**
+ * Round position to integer pixels, nudging away from half pixels.
+ * \param aspect: Scale of the nudge, may be null.
+ */
+static void blf_position_round(float3 pos, const float aspect[3], int r_pos[3])
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->aspect[0] = x;
-    font->aspect[1] = y;
-    font->aspect[2] = z;
-  }
-}
-
-void BLF_position(int fontid, float x, float y, float z)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    float xa, ya, za;
-    float remainder;
-
-    if (font->flags & BLF_ASPECT) {
-      xa = font->aspect[0];
-      ya = font->aspect[1];
-      za = font->aspect[2];
-    }
-    else {
-      xa = 1.0f;
-      ya = 1.0f;
-      za = 1.0f;
-    }
-
-    remainder = x - floorf(x);
+  for (int i = 0; i < 3; i++) {
+    const float a = aspect ? aspect[i] : 1.0f;
+    const float remainder = pos[i] - floorf(pos[i]);
     if (remainder > 0.4f && remainder < 0.6f) {
       if (remainder < 0.5f) {
-        x -= 0.1f * xa;
+        pos[i] -= 0.1f * a;
       }
       else {
-        x += 0.1f * xa;
+        pos[i] += 0.1f * a;
       }
     }
-
-    remainder = y - floorf(y);
-    if (remainder > 0.4f && remainder < 0.6f) {
-      if (remainder < 0.5f) {
-        y -= 0.1f * ya;
-      }
-      else {
-        y += 0.1f * ya;
-      }
-    }
-
-    remainder = z - floorf(z);
-    if (remainder > 0.4f && remainder < 0.6f) {
-      if (remainder < 0.5f) {
-        z -= 0.1f * za;
-      }
-      else {
-        z += 0.1f * za;
-      }
-    }
-
-    font->pos[0] = round_fl_to_int(x);
-    font->pos[1] = round_fl_to_int(y);
-    font->pos[2] = round_fl_to_int(z);
+    r_pos[i] = round_fl_to_int(pos[i]);
   }
-}
-
-void BLF_size(int fontid, float size)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    blf_font_size(font, size);
-  }
-}
-
-void BLF_color4ubv(int fontid, const uchar rgba[4])
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->color[0] = rgba[0];
-    font->color[1] = rgba[1];
-    font->color[2] = rgba[2];
-    font->color[3] = rgba[3];
-  }
-}
-
-void BLF_color3ubv_alpha(int fontid, const uchar rgb[3], uchar alpha)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->color[0] = rgb[0];
-    font->color[1] = rgb[1];
-    font->color[2] = rgb[2];
-    font->color[3] = alpha;
-  }
-}
-
-void BLF_color3ubv(int fontid, const uchar rgb[3])
-{
-  BLF_color3ubv_alpha(fontid, rgb, 255);
-}
-
-void BLF_color4ub(int fontid, uchar r, uchar g, uchar b, uchar alpha)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->color[0] = r;
-    font->color[1] = g;
-    font->color[2] = b;
-    font->color[3] = alpha;
-  }
-}
-
-void BLF_color3ub(int fontid, uchar r, uchar g, uchar b)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->color[0] = r;
-    font->color[1] = g;
-    font->color[2] = b;
-    font->color[3] = 255;
-  }
-}
-
-void BLF_color4fv(int fontid, const float rgba[4])
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    rgba_float_to_uchar(font->color, rgba);
-  }
-}
-
-void BLF_color4f(int fontid, float r, float g, float b, float a)
-{
-  const float rgba[4] = {r, g, b, a};
-  BLF_color4fv(fontid, rgba);
-}
-
-void BLF_color3fv_alpha(int fontid, const float rgb[3], float alpha)
-{
-  float rgba[4];
-  copy_v3_v3(rgba, rgb);
-  rgba[3] = alpha;
-  BLF_color4fv(fontid, rgba);
-}
-
-void BLF_color3f(int fontid, float r, float g, float b)
-{
-  const float rgba[4] = {r, g, b, 1.0f};
-  BLF_color4fv(fontid, rgba);
 }
 
 void BLF_batch_draw_begin()
@@ -564,75 +353,98 @@ void BLF_batch_draw_end()
   g_batch.enabled = false;
 }
 
-static void blf_draw_gpu__start(const FontBLF *font)
+static DrawBLF blf_draw_from_params(const BLFDrawParams &params)
 {
-  /*
-   * The pixmap alignment hack is handle
-   * in BLF_position (old ui_rasterpos_safe).
-   */
+  DrawBLF draw;
 
-  if ((font->flags & (BLF_ROTATION | BLF_ASPECT)) == 0) {
+  if (params.angle != 0.0f) {
+    draw.flags |= BLF_ROTATION;
+    draw.angle = params.angle;
+  }
+  if (params.aspect != float3(1.0f)) {
+    draw.flags |= BLF_ASPECT;
+    copy_v3_v3(draw.aspect, params.aspect);
+  }
+  if (params.clip_rect) {
+    draw.flags |= BLF_CLIPPING;
+    draw.clip_rec = *params.clip_rect;
+  }
+  if (params.shadow != FontShadowType::None) {
+    draw.flags |= BLF_SHADOW;
+    draw.shadow = params.shadow;
+    draw.shadow_x = params.shadow_offset.x;
+    draw.shadow_y = params.shadow_offset.y;
+    rgba_float_to_uchar(draw.shadow_color, params.shadow_color);
+  }
+
+  rgba_float_to_uchar(draw.color, params.color);
+  blf_position_round(params.position, (draw.flags & BLF_ASPECT) ? draw.aspect : nullptr, draw.pos);
+
+  return draw;
+}
+
+static void blf_draw_gpu__start(const DrawBLF &draw)
+{
+  BLI_assert(BLI_thread_is_main());
+
+  if ((draw.flags & (BLF_ROTATION | BLF_ASPECT)) == 0) {
     return; /* glyphs will be translated individually and batched. */
   }
 
   GPU_matrix_push();
 
-  GPU_matrix_translate_3f(font->pos[0], font->pos[1], font->pos[2]);
+  GPU_matrix_translate_3f(draw.pos[0], draw.pos[1], draw.pos[2]);
 
-  if (font->flags & BLF_ASPECT) {
-    GPU_matrix_scale_3fv(font->aspect);
+  if (draw.flags & BLF_ASPECT) {
+    GPU_matrix_scale_3fv(draw.aspect);
   }
 
-  if (font->flags & BLF_ROTATION) {
-    GPU_matrix_rotate_2d(RAD2DEG(font->angle));
+  if (draw.flags & BLF_ROTATION) {
+    GPU_matrix_rotate_2d(RAD2DEG(draw.angle));
   }
 }
 
-static void blf_draw_gpu__end(const FontBLF *font)
+static void blf_draw_gpu__end(const DrawBLF &draw)
 {
-  if ((font->flags & (BLF_ROTATION | BLF_ASPECT)) != 0) {
+  if ((draw.flags & (BLF_ROTATION | BLF_ASPECT)) != 0) {
     GPU_matrix_pop();
   }
 }
 
-void BLF_draw(int fontid, const char *str, const size_t str_len, ResultBLF *r_info)
+void BLF_draw(const BLFStyle &style,
+              const BLFDrawParams &params,
+              const StringRef str,
+              ResultBLF *r_info)
 {
   BLF_RESULT_CHECK_INIT(r_info);
 
-  if (str_len == 0 || str[0] == '\0') {
+  FontBLF *font = blf_get(style.fontid);
+  if (font == nullptr || str.is_empty() || str[0] == '\0') {
     return;
   }
 
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    blf_draw_gpu__start(font);
-    if (font->flags & BLF_WORD_WRAP) {
-      blf_font_draw__wrap(font, str, str_len, r_info);
-    }
-    else {
-      blf_font_draw(font, str, str_len, r_info);
-    }
-    blf_draw_gpu__end(font);
-  }
+  const DrawBLF draw = blf_draw_from_params(params);
+  blf_draw_gpu__start(draw);
+  blf_font_draw(font, style, draw, str.data(), str.size(), r_info);
+  blf_draw_gpu__end(draw);
 }
 
-int BLF_draw_mono(
-    int fontid, const char *str, const size_t str_len, int char_width, int tab_columns)
+int BLF_draw_mono(const BLFStyle &style,
+                  const BLFDrawParams &params,
+                  const StringRef str,
+                  const int char_width,
+                  const int tab_columns)
 {
-  if (str_len == 0 || str[0] == '\0') {
+  FontBLF *font = blf_get(style.fontid);
+  if (font == nullptr || str.is_empty() || str[0] == '\0') {
     return 0;
   }
 
-  FontBLF *font = blf_get(fontid);
-  int columns = 0;
-
-  if (font) {
-    blf_draw_gpu__start(font);
-    columns = blf_font_draw_mono(font, str, str_len, char_width, tab_columns);
-    blf_draw_gpu__end(font);
-  }
-
+  const DrawBLF draw = blf_draw_from_params(params);
+  blf_draw_gpu__start(draw);
+  const int columns = blf_font_draw_mono(
+      font, style, draw, str.data(), str.size(), char_width, tab_columns);
+  blf_draw_gpu__end(draw);
   return columns;
 }
 
@@ -646,29 +458,22 @@ void BLF_draw_svg_icon(uint icon_id,
                        FunctionRef<void(std::string &)> edit_source_cb)
 {
 #ifndef WITH_HEADLESS
-  FontBLF *font = global_font[0];
+  FontBLF *font = blf_get(BLF_default_style().fontid);
   if (font) {
-    font->pos[0] = x;
-    font->pos[1] = y;
-    font->pos[2] = 0;
+    BLI_assert(BLI_thread_is_main());
 
-    if (font->flags & (BLF_ROTATION | BLF_ASPECT)) {
-      GPU_matrix_push();
-
-      const float center = (font->flags & BLF_ROTATION) ? size / 2.0f : 0.0f;
-      GPU_matrix_translate_3f(font->pos[0] + center, font->pos[1] + center, font->pos[2]);
-      if (font->flags & BLF_ASPECT) {
-        GPU_matrix_scale_3fv(font->aspect);
-      }
-
-      if (font->flags & BLF_ROTATION) {
-        GPU_matrix_rotate_2d(RAD2DEG(font->angle));
-        GPU_matrix_translate_3f(-center, -center, 0);
-      }
+    DrawBLF draw;
+    draw.pos[0] = int(x);
+    draw.pos[1] = int(y);
+    draw.pos[2] = 0;
+    if (color != nullptr) {
+      rgba_float_to_uchar(draw.color, color);
+    }
+    else {
+      draw.color[0] = draw.color[1] = draw.color[2] = draw.color[3] = 255;
     }
 
-    blf_draw_svg_icon(font, icon_id, size, color, outline_alpha, multicolor, edit_source_cb);
-    blf_draw_gpu__end(font);
+    blf_draw_svg_icon(font, draw, icon_id, size, outline_alpha, multicolor, edit_source_cb);
   }
 #else
   UNUSED_VARS(icon_id, x, y, size, color, outline_alpha, multicolor, edit_source_cb);
@@ -683,7 +488,7 @@ Array<uchar> BLF_svg_icon_bitmap(uint icon_id,
                                  FunctionRef<void(std::string &)> edit_source_cb)
 {
 #ifndef WITH_HEADLESS
-  FontBLF *font = global_font[0];
+  FontBLF *font = blf_get(BLF_default_style().fontid);
   if (font) {
     return blf_svg_icon_bitmap(font, icon_id, size, r_width, r_height, multicolor, edit_source_cb);
   }
@@ -693,434 +498,201 @@ Array<uchar> BLF_svg_icon_bitmap(uint icon_id,
   return {};
 }
 
-void BLF_boundbox_foreach_glyph(
-    int fontid, const char *str, size_t str_len, BLF_GlyphBoundsFn user_fn, void *user_data)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    if (font->flags & BLF_WORD_WRAP) {
-      /* TODO: word-wrap support. */
-      BLI_assert(0);
-    }
-    else {
-      blf_font_boundbox_foreach_glyph(font, str, str_len, user_fn, user_data);
-    }
-  }
-}
-
 void BLF_info_foreach_glyph(
-    int fontid,
-    const char *str,
-    size_t str_len,
+    const BLFStyle &style,
+    const StringRef str,
     FunctionRef<void(int index, size_t byte_offset, int byte_len, int advance_x)> callback)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
   if (font != nullptr) {
-    blf_font_info_foreach_glyph(font, str, str_len, callback);
+    blf_font_info_foreach_glyph(font, style, str.data(), str.size(), callback);
   }
 }
 
-size_t BLF_str_offset_from_cursor_position(int fontid,
-                                           const char *str,
-                                           size_t str_len,
-                                           int location_x)
+size_t BLF_str_offset_from_cursor_position(const BLFStyle &style,
+                                           const StringRef str,
+                                           const int location_x)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
   if (font) {
-    return blf_str_offset_from_cursor_position(font, str, str_len, location_x);
+    return blf_str_offset_from_cursor_position(font, style, str.data(), str.size(), location_x);
   }
   return 0;
 }
 
-bool BLF_str_offset_to_glyph_bounds(int fontid,
+bool BLF_str_offset_to_glyph_bounds(const BLFStyle &style,
                                     const char *str,
-                                    size_t str_offset,
+                                    const size_t str_offset,
                                     rcti *r_glyph_bounds)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
   if (font) {
-    blf_str_offset_to_glyph_bounds(font, str, str_offset, r_glyph_bounds);
+    blf_str_offset_to_glyph_bounds(font, style, str, str_offset, r_glyph_bounds);
     return true;
   }
   return false;
 }
 
-int BLF_str_offset_to_cursor(int fontid,
-                             const char *str,
-                             const size_t str_len,
+int BLF_str_offset_to_cursor(const BLFStyle &style,
+                             const StringRef str,
                              const size_t str_offset,
                              const int cursor_width)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
   if (font) {
-    return blf_str_offset_to_cursor(font, str, str_len, str_offset, cursor_width);
+    return blf_str_offset_to_cursor(font, style, str.data(), str.size(), str_offset, cursor_width);
   }
   return 0;
 }
 
-Vector<Bounds<int>> BLF_str_selection_boxes(
-    int fontid, const char *str, size_t str_len, size_t sel_start, size_t sel_length)
+Vector<Bounds<int>> BLF_str_selection_boxes(const BLFStyle &style,
+                                            const StringRef str,
+                                            const size_t sel_start,
+                                            const size_t sel_length)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
   if (font) {
-    return blf_str_selection_boxes(font, str, str_len, sel_start, sel_length);
+    return blf_str_selection_boxes(font, style, str.data(), str.size(), sel_start, sel_length);
   }
   return {};
 }
 
-size_t BLF_width_to_strlen(
-    int fontid, const char *str, const size_t str_len, float width, float *r_width)
+size_t BLF_width_to_strlen(const BLFStyle &style,
+                           const StringRef str,
+                           const float width,
+                           float *r_width)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    const float xa = (font->flags & BLF_ASPECT) ? font->aspect[0] : 1.0f;
-    size_t ret;
-    int width_result;
-    ret = blf_font_width_to_strlen(font, str, str_len, width / xa, &width_result);
-    if (r_width) {
-      *r_width = float(width_result) * xa;
-    }
-    return ret;
-  }
-
+  FontBLF *font = blf_get(style.fontid);
+  int width_result = 0;
+  const size_t ret = font ? blf_font_width_to_strlen(
+                                font, style, str.data(), str.size(), int(width), &width_result) :
+                            0;
   if (r_width) {
-    *r_width = 0.0f;
+    *r_width = float(width_result);
   }
-  return 0;
+  return ret;
 }
 
-size_t BLF_width_to_rstrlen(
-    int fontid, const char *str, const size_t str_len, float width, float *r_width)
+size_t BLF_width_to_rstrlen(const BLFStyle &style,
+                            const StringRef str,
+                            const float width,
+                            float *r_width)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    const float xa = (font->flags & BLF_ASPECT) ? font->aspect[0] : 1.0f;
-    size_t ret;
-    int width_result;
-    ret = blf_font_width_to_rstrlen(font, str, str_len, width / xa, &width_result);
-    if (r_width) {
-      *r_width = float(width_result) * xa;
-    }
-    return ret;
-  }
-
+  FontBLF *font = blf_get(style.fontid);
+  int width_result = 0;
+  const size_t ret = font ? blf_font_width_to_rstrlen(
+                                font, style, str.data(), str.size(), int(width), &width_result) :
+                            0;
   if (r_width) {
-    *r_width = 0.0f;
+    *r_width = float(width_result);
   }
-  return 0;
+  return ret;
 }
 
-void BLF_boundbox(
-    int fontid, const char *str, const size_t str_len, rcti *r_box, ResultBLF *r_info)
+void BLF_boundbox(const BLFStyle &style, const StringRef str, rcti *r_box, ResultBLF *r_info)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
 
   BLF_RESULT_CHECK_INIT(r_info);
 
   if (font) {
-    if (font->flags & BLF_WORD_WRAP) {
-      blf_font_boundbox__wrap(font, str, str_len, r_box, r_info);
-    }
-    else {
-      blf_font_boundbox(font, str, str_len, r_box, r_info);
-    }
-  }
-}
-
-void BLF_width_and_height(
-    int fontid, const char *str, const size_t str_len, float *r_width, float *r_height)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    blf_font_width_and_height(font, str, str_len, r_width, r_height, nullptr);
+    blf_font_boundbox(font, style, str.data(), str.size(), r_box, r_info);
   }
   else {
-    *r_width = *r_height = 0.0f;
+    *r_box = {0, 0, 0, 0};
   }
 }
 
-float BLF_width(int fontid, const char *str, const size_t str_len, ResultBLF *r_info)
+/** Size of the string bounds. */
+static float2 blf_size_impl(const BLFStyle &style, const StringRef str, ResultBLF *r_info)
 {
-  FontBLF *font = blf_get(fontid);
-
-  BLF_RESULT_CHECK_INIT(r_info);
-
-  if (font) {
-    return blf_font_width(font, str, str_len, r_info);
-  }
-
-  return 0.0f;
+  rcti box;
+  BLF_boundbox(style, str, &box, r_info);
+  return float2(BLI_rcti_size_x(&box), BLI_rcti_size_y(&box));
 }
 
-float BLF_fixed_width(int fontid)
+void BLF_width_and_height(const BLFStyle &style,
+                          const StringRef str,
+                          float *r_width,
+                          float *r_height)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    return blf_font_fixed_width(font);
-  }
-
-  return 0.0f;
+  const float2 size = blf_size_impl(style, str, nullptr);
+  *r_width = size.x;
+  *r_height = size.y;
 }
 
-int BLF_glyph_advance(int fontid, const char *str)
+float BLF_width(const BLFStyle &style, const StringRef str, ResultBLF *r_info)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    return blf_font_glyph_advance(font, str);
-  }
-
-  return 0;
+  return blf_size_impl(style, str, r_info).x;
 }
 
-float BLF_height(int fontid, const char *str, const size_t str_len, ResultBLF *r_info)
+float BLF_height(const BLFStyle &style, const StringRef str, ResultBLF *r_info)
 {
-  FontBLF *font = blf_get(fontid);
-
-  BLF_RESULT_CHECK_INIT(r_info);
-
-  if (font) {
-    return blf_font_height(font, str, str_len, r_info);
-  }
-
-  return 0.0f;
+  return blf_size_impl(style, str, r_info).y;
 }
 
-int BLF_height_max(int fontid)
+BLFMetrics BLF_metrics(const BLFStyle &style)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    return blf_font_height_max(font);
-  }
-
-  return 0;
+  FontBLF *font = blf_get(style.fontid);
+  return font ? blf_font_metrics(font, style) : BLFMetrics();
 }
 
-int BLF_width_max(int fontid)
+void blf_buffer_color_init(FontBufInfoBLF &buf_info)
 {
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    return blf_font_width_max(font);
-  }
-
-  return 0;
-}
-
-int BLF_descender(int fontid)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    return blf_font_descender(font);
-  }
-
-  return 0;
-}
-
-int BLF_ascender(int fontid)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    return blf_font_ascender(font);
-  }
-
-  return 0.0f;
-}
-
-bool BLF_bounds_max(int fontid, rctf *r_bounds)
-{
-  FontBLF *font = blf_get(fontid);
-  if (font) {
-    return blf_font_bounds_max(font, r_bounds);
-  }
-  return false;
-}
-
-void BLF_rotation(int fontid, float angle)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->angle = angle;
-  }
-}
-
-void BLF_clipping(int fontid, int xmin, int ymin, int xmax, int ymax)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->clip_rec.xmin = xmin;
-    font->clip_rec.ymin = ymin;
-    font->clip_rec.xmax = xmax;
-    font->clip_rec.ymax = ymax;
-  }
-}
-
-void BLF_wordwrap(int fontid, int wrap_width, BLFWrapMode mode)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->wrap_width = wrap_width;
-    font->wrap_mode = mode;
-  }
-}
-
-void BLF_shadow(int fontid, FontShadowType type, const float rgba[4])
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->shadow = type;
-    if (rgba) {
-      rgba_float_to_uchar(font->shadow_color, rgba);
-    }
-  }
-}
-
-void BLF_shadow_offset(int fontid, int x, int y)
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->shadow_x = x;
-    font->shadow_y = y;
-  }
-}
-
-void BLF_buffer(int fontid,
-                float *fbuf,
-                uchar *cbuf,
-                int w,
-                int h,
-                int channel_count,
-                const ColorSpace *colorspace)
-{
-  BLI_assert(channel_count == 1 || channel_count == 4);
-
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    font->buf_info.fbuf = fbuf;
-    font->buf_info.cbuf = cbuf;
-    font->buf_info.dims[0] = w;
-    font->buf_info.dims[1] = h;
-    font->buf_info.channel_count = channel_count;
-    font->buf_info.colorspace = colorspace;
-  }
-}
-
-struct BLFBufferState {
-  int fontid;
-  /**
-   * This only exists to validate the font has not been freed since the state was created.
-   * Needed because the state can be used from Python.
-   */
-  const FontBLF *font;
-
-  FontBufInfoBLF buf_info;
-};
-
-BLFBufferState *BLF_buffer_state_push(int fontid)
-{
-  FontBLF *font = blf_get(fontid);
-  if (font) {
-    BLFBufferState *buffer_state = MEM_new<BLFBufferState>(__func__);
-    buffer_state->fontid = fontid;
-    buffer_state->font = font;
-    buffer_state->buf_info = font->buf_info;
-    return buffer_state;
-  }
-  return nullptr;
-}
-
-void BLF_buffer_state_pop(BLFBufferState *buffer_state)
-{
-  FontBLF *font = blf_get(buffer_state->fontid);
-  /* It's possible the font has been removed as this is called from Python. */
-  if (font == buffer_state->font) {
-    /* From the callers perspective, don't consider the color part of the buffer info.
-     *
-     * NOTE(@ideasman42) This is done because the color is not logically part of the image binding.
-     * It looks like we can refactor color out of #FontBufInfoBLF::col_init,
-     * and use #FontBLF::color instead. */
-    copy_v4_v4(buffer_state->buf_info.col_init, font->buf_info.col_init);
-
-    font->buf_info = buffer_state->buf_info;
-  }
-  BLF_buffer_state_free(buffer_state);
-}
-
-void BLF_buffer_state_free(BLFBufferState *buffer_state)
-{
-  MEM_delete(buffer_state);
-}
-
-void BLF_buffer_col(int fontid, const float srgb_color[4])
-{
-  FontBLF *font = blf_get(fontid);
-
-  if (font) {
-    copy_v4_v4(font->buf_info.col_init, srgb_color);
-  }
-}
-
-void blf_draw_buffer__start(FontBLF *font)
-{
-  FontBufInfoBLF *buf_info = &font->buf_info;
-
   /* This will be written to scene linear image buffer, so convert to that. */
-  IMB_colormanagement_srgb_to_scene_linear_v3(buf_info->col_float, buf_info->col_init);
-  buf_info->col_float[3] = buf_info->col_init[3];
+  IMB_colormanagement_srgb_to_scene_linear_v3(buf_info.col_float, buf_info.col_init);
+  buf_info.col_float[3] = buf_info.col_init[3];
 
   /* Convert to the colorspace of the byte image buffer, assumed sRGB if not specified. */
-  if (buf_info->colorspace) {
+  if (buf_info.colorspace) {
     float col_char[4];
-    copy_v4_v4(col_char, buf_info->col_float);
-    IMB_colormanagement_scene_linear_to_colorspace_v3(col_char, buf_info->colorspace);
-    rgba_float_to_uchar(buf_info->col_char, col_char);
+    copy_v4_v4(col_char, buf_info.col_float);
+    IMB_colormanagement_scene_linear_to_colorspace_v3(col_char, buf_info.colorspace);
+    rgba_float_to_uchar(buf_info.col_char, col_char);
   }
   else {
-    rgba_float_to_uchar(buf_info->col_char, buf_info->col_init);
+    rgba_float_to_uchar(buf_info.col_char, buf_info.col_init);
   }
 }
-void blf_draw_buffer__end() {}
 
-void BLF_draw_buffer(int fontid, const char *str, const size_t str_len, ResultBLF *r_info)
+void BLF_draw_buffer(const BLFStyle &style,
+                     const BLFDrawParams &params,
+                     const BLFBuffer &buffer,
+                     const StringRef str,
+                     ResultBLF *r_info)
 {
-  FontBLF *font = blf_get(fontid);
+  BLF_RESULT_CHECK_INIT(r_info);
+  BLI_assert(ELEM(buffer.channels, 1, 4));
 
-  if (font && (font->buf_info.fbuf || font->buf_info.cbuf)) {
-    blf_draw_buffer__start(font);
-    if (font->flags & BLF_WORD_WRAP) {
-      blf_font_draw_buffer__wrap(font, str, str_len, r_info);
-    }
-    else {
-      blf_font_draw_buffer(font, str, str_len, r_info);
-    }
-    blf_draw_buffer__end();
+  FontBLF *font = blf_get(style.fontid);
+  if (font == nullptr || (buffer.float_data == nullptr && buffer.byte_data == nullptr)) {
+    return;
   }
+
+  FontBufInfoBLF buf_info = {};
+  buf_info.fbuf = buffer.float_data;
+  buf_info.cbuf = buffer.byte_data;
+  buf_info.dims[0] = buffer.size.x;
+  buf_info.dims[1] = buffer.size.y;
+  buf_info.channel_count = buffer.channels;
+  buf_info.colorspace = buffer.colorspace;
+  copy_v4_v4(buf_info.col_init, params.color);
+  blf_buffer_color_init(buf_info);
+
+  const DrawBLF draw = blf_draw_from_params(params);
+  blf_font_draw_buffer(font, style, draw, buf_info, str.data(), str.size(), r_info);
 }
 
-Vector<StringRef> BLF_string_wrap(int fontid,
+Vector<StringRef> BLF_string_wrap(const BLFStyle &style,
                                   StringRef str,
                                   const int max_pixel_width,
                                   BLFWrapMode mode)
 {
-  FontBLF *font = blf_get(fontid);
+  FontBLF *font = blf_get(style.fontid);
   if (!font) {
     return {};
   }
-  return blf_font_string_wrap(font, str, max_pixel_width, mode);
+  return blf_font_string_wrap(font, style, str, max_pixel_width, mode);
 }
 
 char *BLF_display_name_from_file(const char *filepath)
@@ -1160,7 +732,7 @@ bool BLF_get_vfont_metrics(int fontid, float *ascend_ratio, float *em_ratio, flo
     return false;
   }
 
-  std::scoped_lock lock(ft_lib_mutex);
+  std::unique_lock lock = blf_ft_lock();
   if (!blf_ensure_face(font)) {
     return false;
   }
@@ -1212,28 +784,5 @@ bool BLF_character_to_curves(int fontid,
   return blf_character_to_curves(
       font, unicode, nurbsbase, scale, use_fallback, r_advance, r_bounds);
 }
-
-#ifndef NDEBUG
-void BLF_state_print(int fontid)
-{
-  FontBLF *font = blf_get(fontid);
-  if (font) {
-    printf("fontid %d %p\n", fontid, static_cast<void *>(font));
-    printf("  mem_name:    '%s'\n", font->mem_name ? font->mem_name : "<none>");
-    printf("  filepath:    '%s'\n", font->filepath ? font->filepath : "<none>");
-    printf("  size:     %f\n", font->size);
-    printf("  pos:      %d %d %d\n", UNPACK3(font->pos));
-    printf("  aspect:   (%d) %.6f %.6f %.6f\n",
-           (font->flags & BLF_ROTATION) != 0,
-           UNPACK3(font->aspect));
-    printf("  angle:    (%d) %.6f\n", (font->flags & BLF_ASPECT) != 0, font->angle);
-    printf("  flag:     %d\n", font->flags);
-  }
-  else {
-    printf("fontid %d (nullptr)\n", fontid);
-  }
-  fflush(stdout);
-}
-#endif
 
 }  // namespace blender

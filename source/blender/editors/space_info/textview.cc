@@ -29,17 +29,19 @@
 
 namespace blender {
 
-static void textview_font_begin(const int font_id, const int line_height)
+static BLFStyle textview_font_begin(const int line_height)
 {
   /* Font size in relation to line height.
    * Use whole numbers to avoid loading fractional sizes into memory,
    * when the input font size isn't fractional. */
+  BLFStyle style = BLF_default_mono_style();
   const int line_height_px = 0.8f * line_height;
-  BLF_size(font_id, line_height_px);
+  style.size = line_height_px;
+  return style;
 }
 
 struct TextViewDrawState {
-  int font_id;
+  BLFStyle font_style;
   int char_width;
   int line_height;
   /** Text vertical offset per line. */
@@ -264,13 +266,12 @@ static bool textview_draw_string(TextViewDrawState *tds,
     textview_draw_sel(s, pos, len, tds, bg_sel);
   }
 
-  BLF_position(tds->font_id, tds->xy[0], tds->lofs + line_bottom + tds->row_vpadding, 0);
-  BLF_color4ubv(tds->font_id, fg);
-  BLF_draw_mono(tds->font_id, s, len, tds->char_width, TVC_TAB_COLUMNS);
+  BLFDrawParams params;
+  params.position = float3(tds->xy[0], tds->lofs + line_bottom + tds->row_vpadding, 0);
+  rgba_uchar_to_float(params.color, fg);
+  BLF_draw_mono(tds->font_style, params, StringRef(s, len), tds->char_width, TVC_TAB_COLUMNS);
 
   tds->xy[1] += tds->line_height;
-
-  BLF_color4ubv(tds->font_id, fg);
 
   for (i = tot_lines - 1; i > 0; i--) {
     len = offsets[i] - offsets[i - 1];
@@ -281,8 +282,8 @@ static bool textview_draw_string(TextViewDrawState *tds,
       textview_draw_sel(s, tds->xy, len, tds, bg_sel);
     }
 
-    BLF_position(tds->font_id, tds->xy[0], tds->lofs + tds->xy[1], 0);
-    BLF_draw_mono(tds->font_id, s, len, tds->char_width, TVC_TAB_COLUMNS);
+    params.position = float3(tds->xy[0], tds->lofs + tds->xy[1], 0);
+    BLF_draw_mono(tds->font_style, params, StringRef(s, len), tds->char_width, TVC_TAB_COLUMNS);
 
     tds->xy[1] += tds->line_height;
 
@@ -308,7 +309,7 @@ int textview_draw(TextViewContext *tvc,
                   void **r_mval_pick_item,
                   int *r_mval_pick_offset)
 {
-  TextViewDrawState tds = {0};
+  TextViewDrawState tds = {};
 
   const int x_orig = tvc->draw_rect.xmin, y_orig = tvc->draw_rect.ymin;
   int xy[2];
@@ -316,9 +317,8 @@ int textview_draw(TextViewContext *tvc,
   int sel[2] = {-1, -1};
   uchar fg[4], bg[4], icon_fg[4], icon_bg[4];
   int icon = 0;
-  const int font_id = blf_mono_font;
 
-  textview_font_begin(font_id, tvc->line_height);
+  const BLFStyle font_style = textview_font_begin(tvc->line_height);
 
   xy[0] = x_orig;
   xy[1] = y_orig;
@@ -339,12 +339,13 @@ int textview_draw(TextViewContext *tvc,
   }
 
   /* Constants for the text-view context. */
-  tds.font_id = font_id;
-  tds.char_width = int(BLF_fixed_width(font_id));
+  tds.font_style = font_style;
+  const BLFMetrics metrics = BLF_metrics(font_style);
+  tds.char_width = int(metrics.fixed_width);
   BLI_assert(tds.char_width > 0);
   tds.line_height = tvc->line_height;
   tds.row_vpadding = tvc->row_vpadding;
-  tds.lofs = -BLF_descender(font_id);
+  tds.lofs = -metrics.descender;
   /* NOTE: scroll bar must be already subtracted. */
   tds.columns = (tvc->draw_rect.xmax - tvc->draw_rect.xmin) / tds.char_width;
   /* Avoid divide by zero on small windows. */

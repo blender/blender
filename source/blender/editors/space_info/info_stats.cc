@@ -846,7 +846,9 @@ const char *ED_info_statistics_string(Main *bmain, Scene *scene, ViewLayer *view
   return ED_info_statusbar_string_ex(bmain, scene, view_layer, statistics_status_bar_flag);
 }
 
-static void stats_row(int col1,
+static void stats_row(const BLFStyle &style,
+                      const BLFDrawParams &params,
+                      int col1,
                       const char *key,
                       int col2,
                       const char *value1,
@@ -855,14 +857,24 @@ static void stats_row(int col1,
                       int height)
 {
   *y -= height;
-  BLF_draw_default(col1, *y, 0.0f, key, 128);
+  BLFDrawParams row_params = params;
+  row_params.position = float3(col1, *y, 0.0f);
+  BLF_draw(style, row_params, key);
   char values[128];
   SNPRINTF_UTF8(values, (value2) ? "%s / %s" : "%s", value1, value2);
-  BLF_draw_default(col2, *y, 0.0f, values, sizeof(values));
+  row_params.position = float3(col2, *y, 0.0f);
+  BLF_draw(style, row_params, values);
 }
 
-void ED_info_draw_stats(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, View3D *v3d_local, int x, int *y, int height)
+void ED_info_draw_stats(Main *bmain,
+                        Scene *scene,
+                        ViewLayer *view_layer,
+                        View3D *v3d_local,
+                        const BLFStyle &style,
+                        const BLFDrawParams &params,
+                        int x,
+                        int *y,
+                        int height)
 {
   BLI_assert(v3d_local == nullptr || v3d_local->localvd != nullptr);
   SceneStatsFmt stats_fmt;
@@ -873,7 +885,6 @@ void ED_info_draw_stats(
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   Object *ob = BKE_view_layer_active_object_get(view_layer);
   eObjectMode object_mode = ob ? ob->mode : OB_MODE_OBJECT;
-  const int font_id = BLF_default();
 
   /* Translated labels for each stat row. */
   enum {
@@ -910,7 +921,7 @@ void ED_info_draw_stats(
 
   int longest_label = 0;
   for (int i = 0; i < MAX_LABELS_COUNT; ++i) {
-    longest_label = max_ii(longest_label, BLF_width(font_id, labels[i], sizeof(labels[i])));
+    longest_label = max_ii(longest_label, BLF_width(style, labels[i]));
   }
 
   int col1 = x;
@@ -923,76 +934,196 @@ void ED_info_draw_stats(
   bool any_selected = !STREQ(&stats_fmt.totobjsel[0], "0");
 
   if (any_selected) {
-    stats_row(col1, labels[OBJ], col2, stats_fmt.totobjsel, stats_fmt.totobj, y, height);
+    stats_row(
+        style, params, col1, labels[OBJ], col2, stats_fmt.totobjsel, stats_fmt.totobj, y, height);
   }
   else if (any_objects) {
-    stats_row(col1, labels[OBJ], col2, stats_fmt.totobj, nullptr, y, height);
+    stats_row(style, params, col1, labels[OBJ], col2, stats_fmt.totobj, nullptr, y, height);
     /* Show scene totals if nothing is selected. */
-    stats_row(col1, labels[VERTS], col2, stats_fmt.totvert, nullptr, y, height);
-    stats_row(col1, labels[EDGES], col2, stats_fmt.totedge, nullptr, y, height);
-    stats_row(col1, labels[FACES], col2, stats_fmt.totface, nullptr, y, height);
-    stats_row(col1, labels[TRIS], col2, stats_fmt.tottri, nullptr, y, height);
+    stats_row(style, params, col1, labels[VERTS], col2, stats_fmt.totvert, nullptr, y, height);
+    stats_row(style, params, col1, labels[EDGES], col2, stats_fmt.totedge, nullptr, y, height);
+    stats_row(style, params, col1, labels[FACES], col2, stats_fmt.totface, nullptr, y, height);
+    stats_row(style, params, col1, labels[TRIS], col2, stats_fmt.tottri, nullptr, y, height);
     return;
   }
   else if (object_mode != OB_MODE_SCULPT_CURVES && !BKE_object_use_sculptsession(object_mode)) {
     /* No objects in scene. */
-    stats_row(col1, labels[OBJ], col2, stats_fmt.totobj, nullptr, y, height);
+    stats_row(style, params, col1, labels[OBJ], col2, stats_fmt.totobj, nullptr, y, height);
     return;
   }
 
   if ((ob) && ob->type == OB_GREASE_PENCIL) {
-    stats_row(col1, labels[LAYERS], col2, stats_fmt.totgplayer, nullptr, y, height);
-    stats_row(col1, labels[FRAMES], col2, stats_fmt.totgpframe, nullptr, y, height);
-    stats_row(col1, labels[STROKES], col2, stats_fmt.totgpstroke, nullptr, y, height);
-    stats_row(col1, labels[POINTS], col2, stats_fmt.totpoints, nullptr, y, height);
+    stats_row(style, params, col1, labels[LAYERS], col2, stats_fmt.totgplayer, nullptr, y, height);
+    stats_row(style, params, col1, labels[FRAMES], col2, stats_fmt.totgpframe, nullptr, y, height);
+    stats_row(
+        style, params, col1, labels[STROKES], col2, stats_fmt.totgpstroke, nullptr, y, height);
+    stats_row(style, params, col1, labels[POINTS], col2, stats_fmt.totpoints, nullptr, y, height);
   }
   else if (ob && ob->mode == OB_MODE_EDIT) {
     if (ob->type == OB_MESH) {
-      stats_row(col1, labels[VERTS], col2, stats_fmt.totvertsel, stats_fmt.totvert, y, height);
-      stats_row(col1, labels[EDGES], col2, stats_fmt.totedgesel, stats_fmt.totedge, y, height);
-      stats_row(col1, labels[FACES], col2, stats_fmt.totfacesel, stats_fmt.totface, y, height);
-      stats_row(col1, labels[TRIS], col2, stats_fmt.tottri, nullptr, y, height);
+      stats_row(style,
+                params,
+                col1,
+                labels[VERTS],
+                col2,
+                stats_fmt.totvertsel,
+                stats_fmt.totvert,
+                y,
+                height);
+      stats_row(style,
+                params,
+                col1,
+                labels[EDGES],
+                col2,
+                stats_fmt.totedgesel,
+                stats_fmt.totedge,
+                y,
+                height);
+      stats_row(style,
+                params,
+                col1,
+                labels[FACES],
+                col2,
+                stats_fmt.totfacesel,
+                stats_fmt.totface,
+                y,
+                height);
+      stats_row(style, params, col1, labels[TRIS], col2, stats_fmt.tottri, nullptr, y, height);
     }
     else if (ob->type == OB_ARMATURE) {
-      stats_row(col1, labels[JOINTS], col2, stats_fmt.totvertsel, stats_fmt.totvert, y, height);
-      stats_row(col1, labels[BONES], col2, stats_fmt.totbonesel, stats_fmt.totbone, y, height);
+      stats_row(style,
+                params,
+                col1,
+                labels[JOINTS],
+                col2,
+                stats_fmt.totvertsel,
+                stats_fmt.totvert,
+                y,
+                height);
+      stats_row(style,
+                params,
+                col1,
+                labels[BONES],
+                col2,
+                stats_fmt.totbonesel,
+                stats_fmt.totbone,
+                y,
+                height);
     }
     else if (ob->type == OB_POINTCLOUD) {
-      stats_row(col1, labels[POINTS], col2, stats_fmt.totvertsel, stats_fmt.totpoints, y, height);
+      stats_row(style,
+                params,
+                col1,
+                labels[POINTS],
+                col2,
+                stats_fmt.totvertsel,
+                stats_fmt.totpoints,
+                y,
+                height);
     }
     else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF, OB_CURVES)) {
-      stats_row(col1, labels[POINTS], col2, stats_fmt.totpointsel, stats_fmt.totpoints, y, height);
-      stats_row(col1, labels[CURVES], col2, stats_fmt.totcurvesel, stats_fmt.totcurves, y, height);
+      stats_row(style,
+                params,
+                col1,
+                labels[POINTS],
+                col2,
+                stats_fmt.totpointsel,
+                stats_fmt.totpoints,
+                y,
+                height);
+      stats_row(style,
+                params,
+                col1,
+                labels[CURVES],
+                col2,
+                stats_fmt.totcurvesel,
+                stats_fmt.totcurves,
+                y,
+                height);
     }
     else if (ob->type != OB_FONT) {
-      stats_row(col1, labels[VERTS], col2, stats_fmt.totvertsel, stats_fmt.totvert, y, height);
+      stats_row(style,
+                params,
+                col1,
+                labels[VERTS],
+                col2,
+                stats_fmt.totvertsel,
+                stats_fmt.totvert,
+                y,
+                height);
     }
   }
   else if (ob && BKE_object_use_sculptsession(object_mode)) {
     if (stats_is_object_dynamic_topology_sculpt(ob)) {
-      stats_row(col1, labels[VERTS], col2, stats_fmt.totvertactive, nullptr, y, height);
-      stats_row(col1, labels[TRIS], col2, stats_fmt.tottriactive, nullptr, y, height);
+      stats_row(
+          style, params, col1, labels[VERTS], col2, stats_fmt.totvertactive, nullptr, y, height);
+      stats_row(
+          style, params, col1, labels[TRIS], col2, stats_fmt.tottriactive, nullptr, y, height);
     }
     else {
-      stats_row(col1, labels[VERTS], col2, stats_fmt.totvertactive, nullptr, y, height);
-      stats_row(col1, labels[FACES], col2, stats_fmt.totfaceactive, nullptr, y, height);
+      stats_row(
+          style, params, col1, labels[VERTS], col2, stats_fmt.totvertactive, nullptr, y, height);
+      stats_row(
+          style, params, col1, labels[FACES], col2, stats_fmt.totfaceactive, nullptr, y, height);
     }
   }
   else if (ob && (object_mode & OB_MODE_SCULPT_CURVES)) {
-    stats_row(col1, labels[VERTS], col2, stats_fmt.totvertactive, nullptr, y, height);
+    stats_row(
+        style, params, col1, labels[VERTS], col2, stats_fmt.totvertactive, nullptr, y, height);
   }
   else if (ob && (object_mode & OB_MODE_POSE)) {
-    stats_row(col1, labels[BONES], col2, stats_fmt.totbonesel, stats_fmt.totbone, y, height);
+    stats_row(style,
+              params,
+              col1,
+              labels[BONES],
+              col2,
+              stats_fmt.totbonesel,
+              stats_fmt.totbone,
+              y,
+              height);
   }
   else if ((ob) && (ob->type == OB_LAMP)) {
-    stats_row(col1, labels[LIGHTS], col2, stats_fmt.totlampsel, stats_fmt.totlamp, y, height);
+    stats_row(style,
+              params,
+              col1,
+              labels[LIGHTS],
+              col2,
+              stats_fmt.totlampsel,
+              stats_fmt.totlamp,
+              y,
+              height);
   }
   else if ((object_mode == OB_MODE_OBJECT) && ob && ELEM(ob->type, OB_MESH, OB_FONT)) {
     /* Object mode with the active object a mesh or text object. */
-    stats_row(col1, labels[VERTS], col2, stats_fmt.totvertsel, stats_fmt.totvert, y, height);
-    stats_row(col1, labels[EDGES], col2, stats_fmt.totedgesel, stats_fmt.totedge, y, height);
-    stats_row(col1, labels[FACES], col2, stats_fmt.totfacesel, stats_fmt.totface, y, height);
-    stats_row(col1, labels[TRIS], col2, stats_fmt.tottrisel, stats_fmt.tottri, y, height);
+    stats_row(style,
+              params,
+              col1,
+              labels[VERTS],
+              col2,
+              stats_fmt.totvertsel,
+              stats_fmt.totvert,
+              y,
+              height);
+    stats_row(style,
+              params,
+              col1,
+              labels[EDGES],
+              col2,
+              stats_fmt.totedgesel,
+              stats_fmt.totedge,
+              y,
+              height);
+    stats_row(style,
+              params,
+              col1,
+              labels[FACES],
+              col2,
+              stats_fmt.totfacesel,
+              stats_fmt.totface,
+              y,
+              height);
+    stats_row(
+        style, params, col1, labels[TRIS], col2, stats_fmt.tottrisel, stats_fmt.tottri, y, height);
   }
 }
 

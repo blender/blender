@@ -755,14 +755,20 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
   const int text_units = std::max(1, BLI_str_utf8_column_count(text, text_len));
   const bool text_to_draw = text_len != 0;
 
+  BLFStyle font_style = BLF_default_style();
+  font_style.fontid = font_id;
+  /* The weight is for the interface font, use the font's own design weight. */
+  font_style.weight = 0;
+
   for (int pass = 0; pass < 2; pass++) {
-    BLF_size(font_id, font_size);
+    font_style.size = font_size;
 
     /* Use fixed sizes instead of calculating the bounds of the text
      * because the text can jitter based on differences in the glyphs. */
-    font_dims[0] = BLF_fixed_width(font_id) * text_units;
-    font_dims[1] = BLF_height_max(font_id);
-    font_descender = -BLF_descender(font_id);
+    const BLFMetrics metrics = BLF_metrics(font_style);
+    font_dims[0] = metrics.fixed_width * text_units;
+    font_dims[1] = metrics.line_height;
+    font_descender = -metrics.descender;
 
     font_padding = font_size / 6;
     font_dims[0] += font_padding * 2;
@@ -793,12 +799,15 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
   std::fill_n(reinterpret_cast<uint32_t *>(bitmap_rgba), dest_size[0] * dest_size[1], 0xA0000000);
 
   if (text_to_draw) {
-    const float color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    BLF_buffer_col(font_id, color);
-    BLF_buffer(font_id, nullptr, bitmap_rgba, dest_size[0], dest_size[1], 4, nullptr);
-    BLF_position(font_id, font_padding, font_padding + font_descender, 0.0f);
-    BLF_draw_buffer(font_id, text, text_len);
-    BLF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
+    BLFBuffer buffer;
+    buffer.byte_data = bitmap_rgba;
+    buffer.size = int2(dest_size[0], dest_size[1]);
+    buffer.channels = 4;
+
+    BLFDrawParams params;
+    params.color = float4(1.0f, 1.0f, 1.0f, 1.0f);
+    params.position = float3(font_padding, font_padding + font_descender, 0.0f);
+    BLF_draw_buffer(font_style, params, buffer, StringRef(text, text_len));
 
     cursor_bitmap_rgba_flip_y(bitmap_rgba, dest_size);
   }
@@ -939,7 +948,7 @@ static void wm_cursor_number_impl(wmWindow *win, int nr, bool is_percentage)
     else {
       SNPRINTF_UTF8(text, "%u", nr_abs);
     }
-    wm_cursor_text(win, text, blf_mono_font);
+    wm_cursor_text(win, text, BLF_default_mono_style().fontid);
   }
   else if (wm_cursor_size(win) < 24 || !wm_cursor_time_large(win, nr_abs)) {
     wm_cursor_time_small(win, nr_abs);

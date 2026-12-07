@@ -67,8 +67,6 @@ void set_scale_to_fit(const Strip *strip,
  */
 void ensure_unique_name(Strip *strip, Scene *scene, const DriverMap &driver_map);
 
-void fontmap_clear();
-
 /**
  * Check whether a strip has missing media.
  * Results of the query for this strip will be cached into #MediaPresence cache. The cache

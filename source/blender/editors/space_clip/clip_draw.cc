@@ -43,6 +43,7 @@
 
 #include "WM_types.hh"
 
+#include "UI_interface.hh"
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
@@ -1053,27 +1054,28 @@ static void draw_marker_texts(SpaceClip *sc,
   char str[128] = {0}, state[64] = {0};
   float dx = 0.0f, dy = 0.0f, fontsize, pos[3];
   uiStyle *style = U.uistyles.first();
-  int fontid = style->widget.uifont_id;
+  BLFStyle font_style = ui::fontstyle_blf(&style->widget);
+  BLFDrawParams params;
 
   if (!TRACK_VIEW_SELECTED(sc, track)) {
     return;
   }
 
-  BLF_size(fontid, 11.0f * UI_SCALE_FAC);
-  fontsize = BLF_height_max(fontid);
+  font_style.size = 11.0f * UI_SCALE_FAC;
+  fontsize = BLF_metrics(font_style).line_height;
 
   if (marker->flag & MARKER_DISABLED) {
     if (act) {
-      ui::theme::font_theme_color_set(fontid, TH_ACT_MARKER);
+      ui::theme::get_color_4fv(TH_ACT_MARKER, params.color);
     }
     else {
       uchar color[4];
       ui::theme::get_color_shade_4ubv(TH_DIS_MARKER, 128, color);
-      BLF_color4ubv(fontid, color);
+      rgba_uchar_to_float(params.color, color);
     }
   }
   else {
-    ui::theme::font_theme_color_set(fontid, act ? TH_ACT_MARKER : TH_SEL_MARKER);
+    ui::theme::get_color_4fv(act ? TH_ACT_MARKER : TH_SEL_MARKER, params.color);
   }
 
   if ((sc->flag & SC_SHOW_MARKER_SEARCH) &&
@@ -1119,20 +1121,20 @@ static void draw_marker_texts(SpaceClip *sc,
     STRNCPY_UTF8(str, track->name);
   }
 
-  BLF_position(fontid, pos[0], pos[1], 0.0f);
-  BLF_draw(fontid, str, sizeof(str));
+  params.position = float3(pos[0], pos[1], 0.0f);
+  BLF_draw(font_style, params, str);
   pos[1] -= fontsize;
 
   if (track->flag & TRACK_HAS_BUNDLE) {
     SNPRINTF_UTF8(str, "Average error: %.2f px", track->error);
-    BLF_position(fontid, pos[0], pos[1], 0.0f);
-    BLF_draw(fontid, str, sizeof(str));
+    params.position = float3(pos[0], pos[1], 0.0f);
+    BLF_draw(font_style, params, str);
     pos[1] -= fontsize;
   }
 
   if (track->flag & TRACK_LOCKED) {
-    BLF_position(fontid, pos[0], pos[1], 0.0f);
-    BLF_draw(fontid, "locked", 6);
+    params.position = float3(pos[0], pos[1], 0.0f);
+    BLF_draw(font_style, params, "locked");
   }
 }
 

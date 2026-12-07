@@ -1602,11 +1602,9 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
 
   block_flag_enable(block, ui::BLOCK_KEEP_OPEN | ui::BLOCK_NUMSELECT | ui::BLOCK_POPUP);
 
-  ui::fontstyle_set(&style->widget);
+  const BLFStyle font_style = ui::fontstyle_blf(&style->widget);
   /* Width based on the text lengths. */
-  int text_width = std::max(
-      120 * UI_SCALE_FAC,
-      BLF_width(style->widget.uifont_id, data->title.c_str(), BLF_DRAW_STR_DUMMY_MAX));
+  int text_width = std::max(120 * UI_SCALE_FAC, BLF_width(font_style, data->title));
 
   /* Widen the dialog to fit message lines, wrapping lines that are longer than the maximum. */
   const std::string message = StringRef(data->message).trim();
@@ -1614,17 +1612,15 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
   std::istringstream message_stream(message);
   std::string line;
   while (std::getline(message_stream, line)) {
-    const int line_width = BLF_width(
-        style->widget.uifont_id, line.c_str(), BLF_DRAW_STR_DUMMY_MAX);
+    const int line_width = BLF_width(font_style, line);
     text_width = std::max(text_width, std::min(line_width, message_width_max));
   }
 
   int dialog_width = std::max(text_width + int(style->columnspace * 2.5), data->width);
 
   /* Adjust width if the button text is long. */
-  const int longest_button_text = std::max(
-      BLF_width(style->widget.uifont_id, data->confirm_text.c_str(), BLF_DRAW_STR_DUMMY_MAX),
-      BLF_width(style->widget.uifont_id, IFACE_("Cancel"), BLF_DRAW_STR_DUMMY_MAX));
+  const int longest_button_text = std::max(BLF_width(font_style, data->confirm_text),
+                                           BLF_width(font_style, IFACE_("Cancel")));
   dialog_width = std::max(dialog_width, 3 * longest_button_text);
 
   ui::Layout &layout = [&]() -> ui::Layout & {
@@ -2928,7 +2924,6 @@ static void radial_control_paint_cursor(bContext *C,
   RadialControl *rc = static_cast<RadialControl *>(customdata);
   const uiStyle *style = ui::style_get();
   const uiFontStyle *fstyle = &style->widget;
-  const int fontid = fstyle->uifont_id;
   short fstyle_points = fstyle->points;
   char str[WM_RADIAL_MAX_STR];
   short strdrawlen = 0;
@@ -3104,14 +3099,16 @@ static void radial_control_paint_cursor(bContext *C,
 
   immUnbindProgram();
 
-  BLF_size(fontid, 1.75f * fstyle_points * UI_SCALE_FAC);
+  BLFStyle font_style = ui::fontstyle_blf(fstyle);
+  font_style.size = 1.75f * fstyle_points * UI_SCALE_FAC;
   ui::theme::get_color_4fv(TH_TEXT_HI, text_color);
-  BLF_color4fv(fontid, text_color);
+  BLFDrawParams params;
+  params.color = float4(text_color);
 
   /* Draw value. */
-  BLF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
-  BLF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
-  BLF_draw(fontid, str, strdrawlen);
+  BLF_width_and_height(font_style, StringRef(str, strdrawlen), &strwidth, &strheight);
+  params.position = float3(-0.5f * strwidth, -0.5f * strheight, 0.0f);
+  BLF_draw(font_style, params, StringRef(str, strdrawlen));
 
   GPU_blend(GPU_BLEND_NONE);
   GPU_line_smooth(false);

@@ -372,7 +372,10 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
     const float x = margin;
     const float y = region->winy - UI_TIME_SCRUB_MARGIN_Y - margin;
     const std::string name = "Local View";
-    BLF_draw_default(x, y, 0.0f, name.c_str(), name.length());
+    BLFDrawParams params;
+    params.position = float3(x, y, 0.0f);
+    ui::theme::get_color_4fv(TH_TEXT_HI, params.color);
+    BLF_draw(BLF_default_style(), params, name);
   }
 
   /* time-scrubbing */
