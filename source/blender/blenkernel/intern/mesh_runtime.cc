@@ -236,26 +236,24 @@ namespace bke {
 
 void TrianglesCache::freeze()
 {
-  this->frozen = true;
-  this->dirty_while_frozen = false;
+  if (!this->frozen) {
+    /* Share the cache, so that it is computed only once if it isn't computed yet. Tagging #data
+     * dirty afterwards gives it a new cache rather than clearing the shared one. */
+    this->frozen = this->data;
+  }
 }
 
 void TrianglesCache::unfreeze()
 {
-  this->frozen = false;
-  if (this->dirty_while_frozen) {
-    this->data.tag_dirty();
-  }
-  this->dirty_while_frozen = false;
+  /* If #data wasn't tagged dirty while frozen, it still shares the frozen triangulation. */
+  this->frozen.reset();
 }
 
-void TrianglesCache::tag_dirty()
+void TrianglesCache::tag_topology_changed()
 {
+  this->data.tag_dirty();
   if (this->frozen) {
-    this->dirty_while_frozen = true;
-  }
-  else {
-    this->data.tag_dirty();
+    this->frozen = this->data;
   }
 }
 
@@ -263,7 +261,9 @@ void TrianglesCache::tag_dirty()
 
 Span<int3> Mesh::corner_tris() const
 {
-  this->runtime->corner_tris_cache.data.ensure([&](Array<int3> &r_data) {
+  bke::TrianglesCache &tris_cache = this->runtime->corner_tris_cache;
+  SharedCache<Array<int3>> &cache = tris_cache.frozen ? *tris_cache.frozen : tris_cache.data;
+  cache.ensure([&](Array<int3> &r_data) {
     const Span<float3> positions = this->vert_positions();
     const OffsetIndices faces = this->faces();
     const Span<int> corner_verts = this->corner_verts();
@@ -278,8 +278,7 @@ Span<int3> Mesh::corner_tris() const
           positions, faces, corner_verts, this->face_normals(), r_data);
     }
   });
-
-  return this->runtime->corner_tris_cache.data.data();
+  return cache.data();
 }
 
 Span<int> Mesh::corner_tri_faces() const
@@ -334,7 +333,7 @@ void BKE_mesh_runtime_clear_geometry(Mesh *mesh)
   mesh->runtime->loose_edges_cache.tag_dirty();
   mesh->runtime->loose_verts_cache.tag_dirty();
   mesh->runtime->verts_no_face_cache.tag_dirty();
-  mesh->runtime->corner_tris_cache.data.tag_dirty();
+  mesh->runtime->corner_tris_cache.tag_topology_changed();
   mesh->runtime->corner_tri_faces_cache.tag_dirty();
   mesh->runtime->shrinkwrap_boundary_cache.tag_dirty();
   mesh->runtime->max_material_index.tag_dirty();
@@ -420,7 +419,7 @@ void Mesh::tag_positions_changed()
 void Mesh::tag_positions_changed_no_normals()
 {
   free_bvh_caches(*this->runtime);
-  this->runtime->corner_tris_cache.tag_dirty();
+  this->runtime->corner_tris_cache.data.tag_dirty();
   this->runtime->bounds_cache.tag_dirty();
   this->runtime->shrinkwrap_boundary_cache.tag_dirty();
 }

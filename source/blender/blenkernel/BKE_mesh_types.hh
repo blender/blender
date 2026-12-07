@@ -9,6 +9,7 @@
  */
 
 #include <memory>
+#include <optional>
 #include <variant>
 
 #include "BLI_array.hh"
@@ -109,16 +110,17 @@ class NormalsCache {
 };
 
 struct TrianglesCache {
+  /** The triangulation for the current positions and topology. */
   SharedCache<Array<int3>> data;
-  bool frozen = false;
-  bool dirty_while_frozen = false;
+  /** The triangulation used instead of #data while frozen. */
+  std::optional<SharedCache<Array<int3>>> frozen;
 
   /** Delay applying dirty tags from #tag_dirty() until #unfreeze is called. */
   void freeze();
-  /** Apply dirty tags from after #freeze, and make future dirty tags apply immediately. */
+  /** Use the triangulation for the current positions again. */
   void unfreeze();
-  /** Call instead of `data.tag_dirty()`. */
-  void tag_dirty();
+  /** Discard the triangulation, even while frozen, because it doesn't match the topology. */
+  void tag_topology_changed();
 };
 
 struct MeshGroup {
