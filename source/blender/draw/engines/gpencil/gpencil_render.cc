@@ -154,7 +154,8 @@ static void render_init_buffers(const DRWContext *draw_ctx,
   MEM_SAFE_DELETE(pix_z);
 }
 
-static void render_result_z(const DRWContext *draw_ctx,
+static void render_result_z(RenderEngine *engine,
+                            const DRWContext *draw_ctx,
                             RenderLayer *rl,
                             const char *viewname,
                             Instance &instance,
@@ -170,6 +171,8 @@ static void render_result_z(const DRWContext *draw_ctx,
   }
 
   float *ro_buffer_data = rp->ibuf->float_data_for_write();
+
+  RE_AcquireResultWrite(engine->re);
 
   GPU_framebuffer_read_depth(instance.render_fb,
                              rect->xmin,
@@ -212,13 +215,19 @@ static void render_result_z(const DRWContext *draw_ctx,
   }
 
   IMB_partial_update_mark_full(rp->ibuf);
+  RE_ReleaseResult(engine->re);
 }
 
-static void render_result_color(ImBuf *ibuf, Instance &instance, const rcti *rect)
+static void render_result_color(RenderEngine *engine,
+                                ImBuf *ibuf,
+                                Instance &instance,
+                                const rcti *rect)
 {
   Framebuffer read_fb;
   read_fb.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(instance.accumulation_tx));
   GPU_framebuffer_bind(read_fb);
+
+  RE_AcquireResultWrite(engine->re);
   GPU_framebuffer_read_color(read_fb,
                              rect->xmin,
                              rect->ymin,
@@ -230,6 +239,7 @@ static void render_result_color(ImBuf *ibuf, Instance &instance, const rcti *rec
                              ibuf->float_data_for_write());
 
   IMB_partial_update_mark_full(ibuf);
+  RE_ReleaseResult(engine->re);
 }
 
 /* This is taken from eevee::Sampling::cdf_from_curvemapping. */
@@ -416,18 +426,18 @@ void Engine::render_to_image(RenderEngine *engine, RenderLayer *render_layer, co
 
   render_frame(engine, depsgraph, draw_ctx, render_layer, rect, inst, manager, false);
   ImBuf *combined_ibuf = RE_RenderLayerGetPassImBuf(render_layer, RE_PASSNAME_COMBINED, viewname);
-  render_result_color(combined_ibuf, inst, &rect);
+  render_result_color(engine, combined_ibuf, inst, &rect);
 
   ImBuf *gpencil_ibuf = RE_RenderLayerGetPassImBuf(
       render_layer, RE_PASSNAME_GREASE_PENCIL, viewname);
   if (gpencil_ibuf) {
     render_frame(engine, depsgraph, draw_ctx, render_layer, rect, inst, manager, true);
-    render_result_color(gpencil_ibuf, inst, &rect);
+    render_result_color(engine, gpencil_ibuf, inst, &rect);
   }
 
   /* Transfer depth in the last step, because if we need to render separate pass, we need original
    * untouched depth buffer. */
-  render_result_z(draw_ctx, render_layer, viewname, inst, &rect);
+  render_result_z(engine, draw_ctx, render_layer, viewname, inst, &rect);
 }
 
 }  // namespace blender::draw::gpencil

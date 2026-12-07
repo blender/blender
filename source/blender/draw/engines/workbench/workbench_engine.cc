@@ -669,13 +669,15 @@ static bool workbench_render_framebuffers_init(const DRWContext *draw_ctx)
          GPU_framebuffer_check_valid(dfbl->depth_only_fb, nullptr);
 }
 
-static void write_render_color_output(RenderLayer *layer,
+static void write_render_color_output(RenderEngine *engine,
+                                      RenderLayer *layer,
                                       const char *viewname,
                                       gpu::FrameBuffer *fb,
                                       const rcti *rect)
 {
   RenderPass *rp = RE_pass_find_by_name(layer, RE_PASSNAME_COMBINED, viewname);
   if (rp) {
+    RE_AcquireResultWrite(engine->re);
     GPU_framebuffer_bind(fb);
     GPU_framebuffer_read_color(fb,
                                rect->xmin,
@@ -686,10 +688,12 @@ static void write_render_color_output(RenderLayer *layer,
                                0,
                                GPU_DATA_FLOAT,
                                rp->ibuf->float_data_for_write());
+    RE_ReleaseResult(engine->re);
   }
 }
 
-static void write_render_z_output(RenderLayer *layer,
+static void write_render_z_output(RenderEngine *engine,
+                                  RenderLayer *layer,
                                   const char *viewname,
                                   gpu::FrameBuffer *fb,
                                   const rcti *rect,
@@ -697,6 +701,7 @@ static void write_render_z_output(RenderLayer *layer,
 {
   RenderPass *rp = RE_pass_find_by_name(layer, RE_PASSNAME_DEPTH, viewname);
   if (rp) {
+    RE_AcquireResultWrite(engine->re);
     GPU_framebuffer_bind(fb);
     GPU_framebuffer_read_depth(fb,
                                rect->xmin,
@@ -735,6 +740,7 @@ static void write_render_z_output(RenderLayer *layer,
         }
       }
     }
+    RE_ReleaseResult(engine->re);
   }
 }
 
@@ -793,8 +799,8 @@ static void workbench_render_to_image(RenderEngine *engine, RenderLayer *layer, 
 
   /* Write image */
   const char *viewname = RE_GetActiveRenderView(engine->re);
-  write_render_color_output(layer, viewname, dfbl->default_fb, &rect);
-  write_render_z_output(layer, viewname, dfbl->default_fb, &rect, winmat);
+  write_render_color_output(engine, layer, viewname, dfbl->default_fb, &rect);
+  write_render_z_output(engine, layer, viewname, dfbl->default_fb, &rect, winmat);
 }
 
 static void workbench_render_update_passes(RenderEngine *engine,
