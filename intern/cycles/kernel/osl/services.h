@@ -312,6 +312,12 @@ class OSLRenderServices : public OSL::RendererServices {
  private:
   ImageManager *image_manager_find(const OSL::ShadingContext *context);
 
+  bool get_texture_info_constant_fold(OSLUStringHash filename,
+                                      OSL::ShadingContext *context,
+                                      OSLUStringHash dataname,
+                                      TypeDesc datatype,
+                                      void *data);
+
   unordered_map<const OSL::ShadingContext *, ImageManager *> image_managers_;
   thread_mutex image_managers_mutex_;
 

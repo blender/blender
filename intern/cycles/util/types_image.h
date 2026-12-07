@@ -22,7 +22,7 @@ CCL_NAMESPACE_BEGIN
 
 /* Interpolation types for images. */
 enum InterpolationType {
-  INTERPOLATION_NONE = ~0,
+  INTERPOLATION_NONE = 255,
   INTERPOLATION_LINEAR = 0,
   INTERPOLATION_CLOSEST = 1,
   INTERPOLATION_CUBIC = 2,
@@ -54,6 +54,33 @@ enum ImageDataType {
 ccl_device_inline bool is_nanovdb_type(int type)
 {
   return (type >= IMAGE_DATA_TYPE_NANOVDB_FLOAT && type <= IMAGE_DATA_TYPE_NANOVDB_EMPTY);
+}
+
+ccl_device_inline int image_data_type_channels(const ImageDataType type)
+{
+  switch (type) {
+    case IMAGE_DATA_TYPE_FLOAT4:
+    case IMAGE_DATA_TYPE_BYTE4:
+    case IMAGE_DATA_TYPE_HALF4:
+    case IMAGE_DATA_TYPE_USHORT4:
+    case IMAGE_DATA_TYPE_NANOVDB_FLOAT4:
+      return 4;
+    case IMAGE_DATA_TYPE_NANOVDB_FLOAT3:
+      return 3;
+    case IMAGE_DATA_TYPE_FLOAT:
+    case IMAGE_DATA_TYPE_BYTE:
+    case IMAGE_DATA_TYPE_HALF:
+    case IMAGE_DATA_TYPE_USHORT:
+    case IMAGE_DATA_TYPE_NANOVDB_FLOAT:
+    case IMAGE_DATA_TYPE_NANOVDB_FPN:
+    case IMAGE_DATA_TYPE_NANOVDB_FP16:
+      return 1;
+    case IMAGE_DATA_TYPE_NANOVDB_EMPTY:
+      return 0;
+    case IMAGE_DATA_NUM_TYPES:
+      break;
+  }
+  return 4;
 }
 
 ccl_device_forceinline int image_dimension_at_mip_level(int size, int miplevel)
@@ -102,10 +129,11 @@ struct KernelImageInfo {
   /* Pointer, offset or image/texture object depending on device. */
   uint64_t data = 0;
   /* Data Type */
-  uint data_type = IMAGE_DATA_NUM_TYPES;
+  uint8_t data_type = IMAGE_DATA_NUM_TYPES;
   /* Interpolation and extension type. */
-  uint interpolation = INTERPOLATION_NONE;
-  uint extension = EXTENSION_REPEAT;
+  uint8_t interpolation = INTERPOLATION_NONE;
+  uint8_t extension = EXTENSION_REPEAT;
+  uint8_t pad;
   /* Dimensions. */
   uint width = 0;
   uint height = 0;
@@ -162,10 +190,12 @@ struct KernelImageTexture {
   int width = 0;
   int height = 0;
   /* Interpolation and extension type. */
-  uint interpolation = INTERPOLATION_NONE;
-  uint extension = EXTENSION_REPEAT;
+  uint8_t interpolation = INTERPOLATION_NONE;
+  uint8_t extension = EXTENSION_REPEAT;
   /* Transform for 3D textures. */
-  uint use_transform_3d = false;
+  uint8_t use_transform_3d = false;
+  /* Number of channels, also available when only some tiles are loaded. */
+  uint8_t channels = 0;
   Transform transform_3d = transform_zero();
   /* Fallback or fixed color. */
   float4 average_color = zero_float4();

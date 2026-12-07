@@ -498,6 +498,7 @@ void ImageManager::device_load_image(Device *device,
   tex.use_transform_3d = img->metadata.use_transform_3d;
   tex.transform_3d = img->metadata.transform_3d;
   tex.average_color = img->metadata.average_color;
+  tex.channels = image_data_type_channels(img->metadata.type);
 
   int max_dim = std::max(img->metadata.width, img->metadata.height);
 

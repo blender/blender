@@ -12,6 +12,7 @@
 #endif
 
 #include "util/log.h"
+#include "util/progress.h"
 #include "util/string.h"
 #include "util/types_image.h"
 
@@ -437,7 +438,19 @@ bool OSLRenderServices::get_texture_info(OSLUStringHash filename,
                                          void *data,
                                          OSLUStringHash * /*errormessage*/)
 {
+  ShaderGlobals *globals = reinterpret_cast<ShaderGlobals *>(sg);
+  const ThreadKernelGlobalsCPU *kg = globals->kg;
+
   if (texture_handle == nullptr) {
+    /* Constant folding during shader optimization, without kernel globals. */
+    if (kg == nullptr) {
+      return get_texture_info_constant_fold(filename,
+                                            static_cast<OSL::ShadingContext *>(globals->context),
+                                            dataname,
+                                            datatype,
+                                            data);
+    }
+
     if (texture_filenames_seen_.insert(filename).second) {
       LOG_WARNING << "Open Shading Language gettextureinfo call can not resolve "
                   << filename.c_str() << ", filename must be a constant";
@@ -445,11 +458,57 @@ bool OSLRenderServices::get_texture_info(OSLUStringHash filename,
     return false;
   }
 
-  ShaderGlobals *globals = reinterpret_cast<ShaderGlobals *>(sg);
-  const ThreadKernelGlobalsCPU *kg = globals->kg;
-
   return osl_shared_get_texture_info(
       kg, texture_handle, make_float2(0.0f, 0.0f), false, dataname, datatype, data);
+}
+
+bool OSLRenderServices::get_texture_info_constant_fold(OSLUStringHash filename,
+                                                       OSL::ShadingContext *context,
+                                                       OSLUStringHash dataname,
+                                                       const TypeDesc datatype,
+                                                       void *data)
+{
+  ImageManager *image_manager = image_manager_find(context);
+  if (image_manager == nullptr) {
+    return false;
+  }
+
+  TextureHandle *texture_handle = get_texture_handle(filename, context, nullptr);
+  if (texture_handle == nullptr ||
+      OSL_TEXTURE_HANDLE_TYPE(texture_handle) != OSLTextureHandleType::IMAGE)
+  {
+    return false;
+  }
+
+  OSLTextureHandle texture(OSLTextureHandleType::IMAGE);
+  if (!textures.retrieve({filename, image_manager}, texture)) {
+    return false;
+  }
+
+  /* UDIM tiles can only be resolved with texture coordinates. */
+  if (texture.handle.empty() || texture.handle.num_tiles() > 0) {
+    return false;
+  }
+
+  /* Image pixels are not loaded yet, but metadata is all that is needed. */
+  Progress progress;
+  const ImageMetaData metadata = texture.handle.metadata(progress);
+  if (metadata.width == 0 || metadata.height == 0) {
+    /* Image failed to load. */
+    if (dataname == DeviceStrings::u_exists && datatype == TypeInt) {
+      *static_cast<int *>(data) = 0;
+      return true;
+    }
+    return false;
+  }
+
+  return osl_shared_get_texture_info_values(int(metadata.width),
+                                            int(metadata.height),
+                                            image_data_type_channels(metadata.type),
+                                            metadata.average_color,
+                                            dataname,
+                                            datatype,
+                                            data);
 }
 
 bool OSLRenderServices::get_texture_info(OSLUStringHash filename,
