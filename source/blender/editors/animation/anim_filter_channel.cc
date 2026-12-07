@@ -1624,7 +1624,7 @@ const ChannelTag *ChannelTagStack::find_type(const ChannelTagType t) const
 
 Span<ChannelTag> ChannelTagStack::snapshot() const
 {
-  return {tags_};
+  return tags_.as_span();
 }
 
 /* ===== ChannelTagSet ======= */

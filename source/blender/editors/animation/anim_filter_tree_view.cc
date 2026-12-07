@@ -531,7 +531,8 @@ void ChannelItem::build_row_settings(const ChannelTreeView &tree_view, ui::Layou
       button_flag_enable(but, ui::BUT_INACTIVE);
     }
     /* Passing the int value as the void pointer. */
-    button_func_set(but, setting_button_pushed, reinterpret_cast<void *>(setting_int), nullptr);
+    button_func_set(
+        but, setting_button_pushed, reinterpret_cast<void *>(intptr_t(setting_int)), nullptr);
     button_func_pushed_state_set(
         but, [state](const ui::Button &) { return state.value == ChannelSettingValue::ON; });
   }
