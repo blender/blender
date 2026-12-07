@@ -18,6 +18,7 @@
 
 #include "BKE_bpath.hh"
 #include "BKE_global.hh"
+#include "BKE_idtype.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_lib_query.hh"
 #include "BKE_main.hh"
@@ -1033,6 +1034,15 @@ static PyObject *bpy_batch_remove(PyObject *self, PyObject *args, PyObject *kwds
     if (!pyrna_id_FromPyObject(*ids_array, &id)) {
       PyErr_Format(
           PyExc_TypeError, "Expected an ID type, not %.200s", Py_TYPE(*ids_array)->tp_name);
+      Py_DECREF(ids_fast);
+      return nullptr;
+    }
+
+    if ((id->tag & ID_TAG_NO_MAIN) || (id->flag & ID_FLAG_EMBEDDED_DATA)) {
+      PyErr_Format(PyExc_RuntimeError,
+                   "%s '%s' is outside of main database and cannot be removed from it",
+                   BKE_idtype_idcode_to_name(GS(id->name)),
+                   id->name + 2);
       Py_DECREF(ids_fast);
       return nullptr;
     }
