@@ -2541,7 +2541,7 @@ static void direct_link_layer_collections(BlendDataReader *reader,
   for (LayerCollection &lc : *lb) {
     /* Master collection is not a real data-block. */
     if (master) {
-      BLO_read_struct(reader, Collection, &lc.collection);
+      BLO_read_struct_multi_users(reader, Collection, &lc.collection);
     }
 
     if (&lc == view_layer->active_collection) {
@@ -2558,10 +2558,10 @@ void BKE_view_layer_blend_read_data(BlendDataReader *reader, ViewLayer *view_lay
   view_layer->runtime = MEM_new<ViewLayerRuntime>(__func__);
   view_layer->stats = nullptr;
   BLO_read_struct_list(reader, Base, &view_layer->object_bases);
-  BLO_read_struct(reader, Base, &view_layer->basact);
+  BLO_read_struct_multi_users(reader, Base, &view_layer->basact);
 
   bool active_collection_found = false;
-  BLO_read_struct(reader, LayerCollection, &view_layer->active_collection);
+  BLO_read_struct_multi_users(reader, LayerCollection, &view_layer->active_collection);
 
   direct_link_layer_collections(
       reader, view_layer, &view_layer->layer_collections, true, active_collection_found);
@@ -2580,10 +2580,10 @@ void BKE_view_layer_blend_read_data(BlendDataReader *reader, ViewLayer *view_lay
   BLO_read_struct_list(reader, FreestyleLineSet, &(view_layer->freestyle_config.linesets));
 
   BLO_read_struct_list(reader, ViewLayerAOV, &view_layer->aovs);
-  BLO_read_struct(reader, ViewLayerAOV, &view_layer->active_aov);
+  BLO_read_struct_multi_users(reader, ViewLayerAOV, &view_layer->active_aov);
 
   BLO_read_struct_list(reader, ViewLayerLightgroup, &view_layer->lightgroups);
-  BLO_read_struct(reader, ViewLayerLightgroup, &view_layer->active_lightgroup);
+  BLO_read_struct_multi_users(reader, ViewLayerLightgroup, &view_layer->active_lightgroup);
 }
 
 void BKE_view_layer_blend_read_after_liblink(BlendLibReader * /*reader*/,

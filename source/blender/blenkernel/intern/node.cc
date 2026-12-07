@@ -1958,7 +1958,7 @@ static void direct_link_node_socket(BlendDataReader *reader, const bNode *node, 
   BLO_read_struct(reader, IDProperty, &sock->prop);
   IDP_BlendDataRead(reader, &sock->prop);
 
-  BLO_read_struct(reader, bNodeLink, &sock->link);
+  BLO_read_struct_multi_users(reader, bNodeLink, &sock->link);
   sock->typeinfo = nullptr;
 
   direct_link_node_socket_storage(reader, node, sock);
@@ -2142,7 +2142,7 @@ void node_tree_blend_read_data(BlendDataReader *reader, bNodeTree *ntree)
 
   /* and we connect the rest */
   for (bNode &node : ntree->nodes) {
-    BLO_read_struct(reader, bNode, &node.parent);
+    BLO_read_struct_multi_users(reader, bNode, &node.parent);
 
     for (bNodeSocket &sock : node.inputs.items_mutable()) {
       direct_link_node_socket(reader, &node, &sock);
@@ -2165,10 +2165,10 @@ void node_tree_blend_read_data(BlendDataReader *reader, bNodeTree *ntree)
   ntree->tree_interface.read_data(reader);
 
   for (bNodeLink &link : ntree->links) {
-    BLO_read_struct(reader, bNode, &link.fromnode);
-    BLO_read_struct(reader, bNode, &link.tonode);
-    BLO_read_struct(reader, bNodeSocket, &link.fromsock);
-    BLO_read_struct(reader, bNodeSocket, &link.tosock);
+    BLO_read_struct_multi_users(reader, bNode, &link.fromnode);
+    BLO_read_struct_multi_users(reader, bNode, &link.tonode);
+    BLO_read_struct_multi_users(reader, bNodeSocket, &link.fromsock);
+    BLO_read_struct_multi_users(reader, bNodeSocket, &link.tosock);
   }
 
   for (bNode &node : ntree->nodes) {

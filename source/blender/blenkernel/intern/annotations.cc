@@ -225,7 +225,7 @@ void BKE_annotations_blend_read_data(BlendDataReader *reader, bGPdata *gpd)
     /* Relink frames. */
     BLO_read_struct_list(reader, bGPDframe, &gpl.frames);
 
-    BLO_read_struct(reader, bGPDframe, &gpl.actframe);
+    BLO_read_struct_multi_users(reader, bGPDframe, &gpl.actframe);
 
     gpl.runtime.icon_id = 0;
 

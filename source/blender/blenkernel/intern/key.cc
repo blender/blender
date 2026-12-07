@@ -146,7 +146,7 @@ static void shapekey_blend_read_data(BlendDataReader *reader, ID *id)
   Key *key = id_cast<Key *>(id);
   BLO_read_struct_list(reader, KeyBlock, &(key->block));
 
-  BLO_read_struct(reader, KeyBlock, &key->refkey);
+  BLO_read_struct_multi_users(reader, KeyBlock, &key->refkey);
 
   for (KeyBlock &kb : key->block) {
     BLO_read_array_and_validate_size(

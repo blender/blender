@@ -246,7 +246,7 @@ static void direct_link_moviePlaneTracks(BlendDataReader *reader,
     BLO_read_pointer_array_and_validate_size(
         reader, &plane_track.point_tracks, &plane_track.point_tracksnr);
     for (int i = 0; i < plane_track.point_tracksnr; i++) {
-      BLO_read_struct(reader, MovieTrackingTrack, &plane_track.point_tracks[i]);
+      BLO_read_struct_multi_users(reader, MovieTrackingTrack, &plane_track.point_tracks[i]);
     }
 
     BLO_read_array_and_validate_size(reader, &plane_track.markers, &plane_track.markersnr);
@@ -262,15 +262,17 @@ static void movieclip_blend_read_data(BlendDataReader *reader, ID *id)
   direct_link_moviePlaneTracks(reader, &tracking->plane_tracks_legacy);
   direct_link_movieReconstruction(reader, &tracking->reconstruction_legacy);
 
-  BLO_read_struct(reader, MovieTrackingTrack, &clip->tracking.act_track_legacy);
-  BLO_read_struct(reader, MovieTrackingPlaneTrack, &clip->tracking.act_plane_track_legacy);
+  BLO_read_struct_multi_users(reader, MovieTrackingTrack, &clip->tracking.act_track_legacy);
+  BLO_read_struct_multi_users(
+      reader, MovieTrackingPlaneTrack, &clip->tracking.act_plane_track_legacy);
 
   clip->anim = nullptr;
   clip->tracking_context = nullptr;
   clip->tracking.stats = nullptr;
 
   /* Needed for proper versioning, will be nullptr for all newer files anyway. */
-  BLO_read_struct(reader, MovieTrackingTrack, &clip->tracking.stabilization.rot_track_legacy);
+  BLO_read_struct_multi_users(
+      reader, MovieTrackingTrack, &clip->tracking.stabilization.rot_track_legacy);
 
   clip->tracking.dopesheet.ok = 0;
   clip->tracking.dopesheet.channels.clear_no_delete();
@@ -283,8 +285,8 @@ static void movieclip_blend_read_data(BlendDataReader *reader, ID *id)
     direct_link_moviePlaneTracks(reader, &object.plane_tracks);
     direct_link_movieReconstruction(reader, &object.reconstruction);
 
-    BLO_read_struct(reader, MovieTrackingTrack, &object.active_track);
-    BLO_read_struct(reader, MovieTrackingPlaneTrack, &object.active_plane_track);
+    BLO_read_struct_multi_users(reader, MovieTrackingTrack, &object.active_track);
+    BLO_read_struct_multi_users(reader, MovieTrackingPlaneTrack, &object.active_plane_track);
   }
 
   movie_clip_runtime_reset(clip);

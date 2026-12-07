@@ -280,3 +280,13 @@ A mesh vertex group layer with an out of range active layer offset (buffer overf
 --------------------------------------
 
 A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also handling of GLOB data.
+
+`invalid_shared_material_bits.blend`
+------------------------------------
+
+An object's material bits pointing to its animation data, freed twice (crash).
+
+`invalid_shared_socket_default_value.blend`
+-------------------------------------------
+
+A node socket's default value pointing to its node, freed twice (crash).

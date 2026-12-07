@@ -1333,8 +1333,8 @@ void BKE_animdata_blend_read_data(BlendDataReader *reader, ID *id)
    */
   /* TODO: it's not really nice that anyone should be able to save the file in this
    *       state, but it's going to be too hard to enforce this single case. */
-  BLO_read_struct(reader, NlaTrack, &adt->act_track);
-  BLO_read_struct(reader, NlaStrip, &adt->actstrip);
+  BLO_read_struct_multi_users(reader, NlaTrack, &adt->act_track);
+  BLO_read_struct_multi_users(reader, NlaStrip, &adt->actstrip);
 
   if (ID_IS_LINKED(id)) {
     /* Linked NLAs should never be in tweak mode, as you cannot exit that on linked data. */

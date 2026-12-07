@@ -3935,7 +3935,7 @@ void BKE_ptcache_blend_read_data(BlendDataReader *reader,
       }
     }
 
-    BLO_read_struct_nonnull(reader, PointCache, ocache);
+    BLO_read_struct_nonnull_multi_users(reader, PointCache, ocache);
   }
   else {
     /* old "single" caches need to be linked too */

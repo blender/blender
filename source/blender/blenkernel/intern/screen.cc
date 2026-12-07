@@ -1809,16 +1809,16 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
 
   area->actionzones.clear_no_delete();
 
-  BLO_read_struct(reader, ScrVert, &area->v1);
-  BLO_read_struct(reader, ScrVert, &area->v2);
-  BLO_read_struct(reader, ScrVert, &area->v3);
-  BLO_read_struct(reader, ScrVert, &area->v4);
+  BLO_read_struct_multi_users(reader, ScrVert, &area->v1);
+  BLO_read_struct_multi_users(reader, ScrVert, &area->v2);
+  BLO_read_struct_multi_users(reader, ScrVert, &area->v3);
+  BLO_read_struct_multi_users(reader, ScrVert, &area->v4);
 }
 
 bool BKE_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *area_map)
 {
-  BLO_read_struct_list(reader, ScrVert, &area_map->vertbase);
   BLO_read_struct_list(reader, ScrEdge, &area_map->edgebase);
+  BLO_read_struct_list(reader, ScrVert, &area_map->vertbase);
   BLO_read_struct_list(reader, ScrArea, &area_map->areabase);
   for (ScrArea &area : area_map->areabase) {
     direct_link_area(reader, &area);
@@ -1826,8 +1826,8 @@ bool BKE_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *ar
 
   /* edges */
   for (ScrEdge &se : area_map->edgebase) {
-    BLO_read_struct(reader, ScrVert, &se.v1);
-    BLO_read_struct(reader, ScrVert, &se.v2);
+    BLO_read_struct_multi_users(reader, ScrVert, &se.v1);
+    BLO_read_struct_multi_users(reader, ScrVert, &se.v2);
 
     if (se.v1 == nullptr || se.v2 == nullptr) {
       BLI_freelinkN(&area_map->edgebase, &se);

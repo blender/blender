@@ -156,14 +156,19 @@ static void workspace_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct_list(reader, wmOwnerID, &workspace->owner_ids);
   BLO_read_struct_list(reader, bToolRef, &workspace->tools);
 
-  for (WorkSpaceDataRelation &relation : workspace->hook_layout_relations) {
+  for (WorkSpaceDataRelation &relation : workspace->hook_layout_relations.items_mutable()) {
     /* Parent pointer does not belong to workspace data and is therefore restored in lib_link step
      * of window manager. */
-    /* FIXME: Should not use that untyped #BLO_read_raw_address call, especially since it's
-     * reference-counting the matching data in readfile code. Problem currently is that there is no
-     * type info available for this void pointer (_should_ be pointing to a #WorkSpaceLayout ?), so
-     * #BLO_read_struct_no_us cannot be used here. */
-    BLO_read_raw_address(reader, &relation.value);
+    /* FIXME: Should not use that untyped #BLO_read_raw_address_no_us call. Problem currently is
+     * that there is no type info available for this void pointer (_should_ be pointing to a
+     * #WorkSpaceLayout ?), so #BLO_read_struct_no_us cannot be used here. */
+    BLO_read_raw_address_no_us(reader, &relation.value);
+
+    /* Data not owned by #WorkSpace.layouts is freed after reading, don't keep dangling pointers
+     * to it. */
+    if (relation.value && BLI_findindex(&workspace->layouts, relation.value) == -1) {
+      BLI_freelinkN(&workspace->hook_layout_relations, &relation);
+    }
   }
 
   for (bToolRef &tref : workspace->tools) {

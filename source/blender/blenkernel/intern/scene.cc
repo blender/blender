@@ -1408,7 +1408,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct_list(reader, KeyingSet, &sce->keyingsets);
   BKE_keyingsets_blend_read_data(reader, &sce->keyingsets);
 
-  BLO_read_struct(reader, Base, &sce->basact);
+  BLO_read_struct_multi_users(reader, Base, &sce->basact);
 
   BLO_read_struct(reader, ToolSettings, &sce->toolsettings);
   /* Tool settings are required, except in old files where versioning adds them. */
@@ -1524,7 +1524,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
     BLO_read_struct_list(reader, MetaStack, &(ed->metastack));
 
     for (MetaStack &ms : ed->metastack) {
-      BLO_read_struct(reader, Strip, &ms.parent_strip);
+      BLO_read_struct_multi_users(reader, Strip, &ms.parent_strip);
 
       BLO_read_struct_no_us(reader, Strip, &ms.old_strip);
     }

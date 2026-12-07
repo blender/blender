@@ -186,7 +186,7 @@ static void mask_blend_read_data(BlendDataReader *reader, ID *id)
       }
     }
 
-    BLO_read_struct(reader, MaskSpline, &masklay.act_spline);
+    BLO_read_struct_multi_users(reader, MaskSpline, &masklay.act_spline);
     masklay.act_point = act_point_search;
   }
 

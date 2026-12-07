@@ -458,15 +458,18 @@ static void mesh_blend_read_data(BlendDataReader *reader, ID *id)
   /* Deprecated pointers to custom data layers are read here for backward compatibility
    * with files where these were owning pointers rather than a view into custom data.
    *
+   * NOTE: In files where they are a view into custom data, they alias the layer data read in
+   * #CustomData_blend_read, so read them as multi-users.
+   *
    * Ignore failure to read, these arrays are not further accessed here and blend file
    * read will abort before versioning runs. */
-  (void)BLO_read_array(reader, &mesh->mvert, mesh->verts_num);
-  (void)BLO_read_array(reader, &mesh->medge, mesh->edges_num);
-  (void)BLO_read_array(reader, &mesh->mface, mesh->totface_legacy);
-  (void)BLO_read_array(reader, &mesh->mtface, mesh->totface_legacy);
-  (void)BLO_read_array(reader, &mesh->dvert, mesh->verts_num);
-  (void)BLO_read_array(reader, &mesh->tface, mesh->totface_legacy);
-  (void)BLO_read_array(reader, &mesh->mcol, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->mvert, mesh->verts_num);
+  (void)BLO_read_array_multi_users(reader, &mesh->medge, mesh->edges_num);
+  (void)BLO_read_array_multi_users(reader, &mesh->mface, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->mtface, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->dvert, mesh->verts_num);
+  (void)BLO_read_array_multi_users(reader, &mesh->tface, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->mcol, mesh->totface_legacy);
 
   BLO_read_array_and_validate_size(reader, &mesh->mselect, &mesh->totselect);
 

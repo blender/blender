@@ -86,7 +86,7 @@ void regiondata_blend_read_data(BlendDataReader *reader, RegionAssetShelf **shel
     return;
   }
   if ((*shelf_regiondata)->active_shelf) {
-    BLO_read_struct_nonnull(reader, AssetShelf, &(*shelf_regiondata)->active_shelf);
+    BLO_read_struct_nonnull_multi_users(reader, AssetShelf, &(*shelf_regiondata)->active_shelf);
   }
 
   BLO_read_struct_list(reader, AssetShelf, &(*shelf_regiondata)->shelves);
