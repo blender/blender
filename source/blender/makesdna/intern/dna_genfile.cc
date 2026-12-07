@@ -419,6 +419,10 @@ static bool init_structDNA(SDNA *sdna, const char **r_error_message)
     {
       return false;
     }
+    if (*int_data > SHRT_MAX) {
+      *r_error_message = "Invalid member name count in SDNA file";
+      return false;
+    }
     sdna->members_num = *int_data;
     sdna->members.resize(sdna->members_num, nullptr);
   }
@@ -2064,8 +2068,11 @@ static bool DNA_sdna_patch_struct_member(SDNA *sdna,
    * Ensure they are never used or we get out of sync arrays. */
   BLI_assert(sdna->alias.members.is_empty());
   BLI_assert(!new_member_name.is_empty());
+  if (sdna->members_num > SHRT_MAX) {
+    return false;
+  }
   SDNA_Struct *struct_info = sdna->structs[struct_index];
-  for (int struct_member_index = struct_info->members_num; struct_member_index > 0;
+  for (int struct_member_index = struct_info->members_num - 1; struct_member_index >= 0;
        struct_member_index--)
   {
     SDNA_StructMember *member_info = &struct_info->members[struct_member_index];
