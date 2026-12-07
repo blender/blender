@@ -236,7 +236,9 @@ static int load_tex(Paint *paint, Brush *br, ViewContext *vc, float zoom, bool c
   if (refresh) {
     ImagePool *pool = nullptr;
     /* Stencil is rotated later. */
-    const float rotation = (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) ? -mtex->rot : 0.0f;
+    const float rotation = (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) ?
+                               -br->tip_settings.angle :
+                               0.0f;
     const float radius = BKE_brush_radius_get(paint, br) * zoom;
 
     make_tex_snap(target, vc, zoom);
@@ -500,8 +502,7 @@ static bool paint_draw_tex_overlay(Paint *paint,
 
       /* Brush rotation. */
       GPU_matrix_translate_2fv(center);
-      GPU_matrix_rotate_2d(
-          RAD2DEGF(primary ? paint_runtime->brush_rotation : paint_runtime->brush_rotation_sec));
+      GPU_matrix_rotate_2d(RAD2DEGF(paint_runtime->brush_rotation));
       GPU_matrix_translate_2f(-center[0], -center[1]);
 
       /* Scale based on tablet pressure. */
@@ -553,7 +554,7 @@ static bool paint_draw_tex_overlay(Paint *paint,
       else {
         GPU_matrix_translate_2fv(brush->mask_stencil_pos);
       }
-      GPU_matrix_rotate_2d(RAD2DEGF(mtex->rot));
+      GPU_matrix_rotate_2d(RAD2DEGF(mtex->stencil_angle));
     }
 
     /* Set quad color. Colored overlay does not get blending. */
@@ -1181,8 +1182,7 @@ static void paint_cursor_update_rake_rotation(PaintCursorOverlayContext &pcontex
   float2 mouse = {pcontext.translation.x - region->winrct.xmin,
                   pcontext.translation.y - region->winrct.ymin};
   if (!paint_runtime->stroke_active) {
-    BKE_paint_calculate_rake_rotation(
-        *pcontext.paint, *pcontext.brush, mouse, pcontext.mode, false, false);
+    BKE_paint_calculate_rake_rotation(*pcontext.paint, *pcontext.brush, mouse, false, false);
   }
 }
 

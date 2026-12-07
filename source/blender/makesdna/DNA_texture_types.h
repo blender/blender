@@ -289,7 +289,11 @@ enum eMTex_BrushMapMode : char {
   MTEX_MAP_MODE_STENCIL = 5,
 };
 
-/** #MTex::brush_angle_mode. */
+/**
+ * #MTex::brush_angle_mode_legacy.
+ *
+ * Deprecated, use BrushTipSettings.flags instead.
+ */
 enum eMTex_BrushAngleMode : char {
   MTEX_ANGLE_RANDOM = 1,
   MTEX_ANGLE_RAKE = 2,
@@ -315,7 +319,8 @@ struct MTex {
   eTex_Projection projx = PROJ_X, projy = PROJ_Y, projz = PROJ_Z;
   eMTex_Mapping mapping = MTEX_FLAT;
   eMTex_BrushMapMode brush_map_mode = MTEX_MAP_MODE_VIEW;
-  eMTex_BrushAngleMode brush_angle_mode = {};
+  /* Deprecated, use BrushTipSettings.flags instead. */
+  eMTex_BrushAngleMode brush_angle_mode_legacy = {};
 
   /**
    * Match against the texture node (#TEX_NODE_OUTPUT, #bNode::custom1 value).
@@ -325,7 +330,10 @@ struct MTex {
 
   float ofs[3] = {0.0f, 0.0f, 0.0f};
   float size[3] = {1.0f, 1.0f, 1.0f};
-  float rot = 0, random_angle = 2.0f * float(M_PI);
+  /* Deprecated, use BrushTipSettings.angle instead. */
+  float rot_legacy = 0;
+  /* Deprecated, use BrushTipSettings.random_angle instead. */
+  float random_angle_legacy = 2.0f * float(M_PI);
 
   float r = 1.0, g = 0.0, b = 1.0, k = 1.0;
   float def_var = 1.0;
@@ -339,6 +347,10 @@ struct MTex {
   float kinkfac = 1.0f, kinkampfac = 1.0f, roughfac = 1.0f, padensfac = 1.0f, gravityfac = 1.0f;
   float lifefac = 1.0f, sizefac = 1.0f, ivelfac = 1.0f, fieldfac = 1.0f;
   float twistfac = 1.0f;
+
+  /* Rotation of the stencil texture, in radians. */
+  float stencil_angle = 0.0f;
+  char _pad3[4] = {};
 };
 
 /** \} */

@@ -1023,12 +1023,12 @@ const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode pain
  * indicating that no further post-processing should happen.
  */
 static std::optional<float> brush_sample_tex(const Paint *paint,
+                                             const Brush *br,
                                              const MTex &mtex,
                                              const float3 &point,
                                              const float2 &stencil_pos,
                                              const float2 &stencil_dimension,
                                              const float2 &tex_mouse,
-                                             const float brush_rotation,
                                              const int thread,
                                              ImagePool *pool,
                                              bool &r_hasrgb,
@@ -1042,7 +1042,7 @@ static std::optional<float> brush_sample_tex(const Paint *paint,
     r_hasrgb = RE_texture_evaluate(&mtex, point, thread, pool, false, false, &intensity, r_rgba);
   }
   else if (mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -mtex.rot;
+    float rotation = -mtex.stencil_angle;
     const float2 point_2d = point.xy();
     float x, y;
 
@@ -1067,7 +1067,7 @@ static std::optional<float> brush_sample_tex(const Paint *paint,
     r_hasrgb = RE_texture_evaluate(&mtex, co, thread, pool, false, false, &intensity, r_rgba);
   }
   else {
-    float rotation = -mtex.rot;
+    float rotation = -br->tip_settings.angle;
     const float2 point_2d = point.xy();
     float x = 0.0f, y = 0.0f; /* Quite warnings */
     float invradius = 1.0f;   /* Quite warnings */
@@ -1075,7 +1075,7 @@ static std::optional<float> brush_sample_tex(const Paint *paint,
     if (mtex.brush_map_mode == MTEX_MAP_MODE_VIEW) {
       /* keep coordinates relative to mouse */
 
-      rotation -= brush_rotation;
+      rotation -= paint_runtime.brush_rotation;
 
       x = point_2d[0] - tex_mouse.x;
       y = point_2d[1] - tex_mouse.y;
@@ -1093,7 +1093,7 @@ static std::optional<float> brush_sample_tex(const Paint *paint,
       y = point_2d[1];
     }
     else if (mtex.brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= brush_rotation;
+      rotation -= paint_runtime.brush_rotation;
       /* these contain a random coordinate */
       x = point_2d[0] - tex_mouse.x;
       y = point_2d[1] - tex_mouse.y;
@@ -1139,12 +1139,12 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
   }
   else {
     std::optional<float> sample_intensity = brush_sample_tex(paint,
+                                                             br,
                                                              *mtex,
                                                              point,
                                                              br->stencil_pos,
                                                              br->stencil_dimension,
                                                              paint_runtime->tex_mouse,
-                                                             paint_runtime->brush_rotation,
                                                              thread,
                                                              pool,
                                                              hasrgb,
@@ -1190,12 +1190,12 @@ float BKE_brush_sample_masktex(const Paint *paint,
   bool dummy_hasrgb;
   float4 dummy_rgba;
   std::optional<float> sample_intensity = brush_sample_tex(paint,
+                                                           br,
                                                            *mtex,
                                                            float3(point.x, point.y, 0.0f),
                                                            br->mask_stencil_pos,
                                                            br->mask_stencil_dimension,
                                                            paint_runtime->mask_tex_mouse,
-                                                           paint_runtime->brush_rotation_sec,
                                                            thread,
                                                            pool,
                                                            dummy_hasrgb,
@@ -2194,7 +2194,8 @@ bool supports_tilt(const Brush &brush)
 }
 float tip_rotation_get(const Paint &paint, const Brush &brush)
 {
-  return supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
+  const float rake_rotation = supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
+  return brush.tip_settings.angle + rake_rotation;
 }
 }  // namespace bke::brush
 

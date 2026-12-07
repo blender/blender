@@ -759,8 +759,12 @@ static void brush_painter_2d_refresh_cache(ImagePaintState *s,
                              BRUSH_GRADIENT_SPACING_CLAMP) ||
                         (cache->last_pressure != pressure))) ||
                       BKE_brush_color_jitter_get_settings(painter->paint, brush);
-  float tex_rotation = -brush->mtex.rot;
-  float mask_rotation = -brush->mask_mtex.rot;
+  float tex_rotation = (brush->mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) ?
+                           -brush->mtex.stencil_angle :
+                           -brush->tip_settings.angle;
+  float mask_rotation = (brush->mask_mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) ?
+                            -brush->mask_mtex.stencil_angle :
+                            -brush->tip_settings.angle;
 
   painter->pool = BKE_image_pool_new();
 
@@ -785,7 +789,7 @@ static void brush_painter_2d_refresh_cache(ImagePaintState *s,
     bool do_partial_update_mask = false;
     /* invalidate case for all mapping modes */
     if (brush->mask_mtex.brush_map_mode == MTEX_MAP_MODE_VIEW) {
-      mask_rotation += paint_runtime->brush_rotation_sec;
+      mask_rotation += paint_runtime->brush_rotation;
     }
     else if (brush->mask_mtex.brush_map_mode == MTEX_MAP_MODE_RANDOM) {
       renew_maxmask = true;

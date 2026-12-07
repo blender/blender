@@ -789,6 +789,8 @@ class ShapePanel(BrushPanel):
                 )
             layout.separator()
 
+        brush_tip_orientation_settings(layout, mode, brush)
+
         layout.use_property_split = False
         col = layout.column(align=True)
         if context.region.type == 'TOOL_HEADER':
@@ -1776,24 +1778,7 @@ def brush_texture_settings(layout, brush, sculpt):
         if brush.texture and brush.texture.type == 'IMAGE':
             layout.operator("brush.stencil_fit_image_aspect").mask = False
         layout.operator("brush.stencil_reset_transform").mask = False
-
-    # angle and texture_angle_source
-    if tex_slot.has_texture_angle:
-        col = layout.column()
-        col.prop(tex_slot, "angle", text="Angle")
-        if tex_slot.has_texture_angle_source:
-            col.prop(tex_slot, "use_rake", text="Rake")
-
-            if brush.brush_capabilities.has_random_texture_angle and tex_slot.has_random_texture_angle:
-                if sculpt:
-                    if brush.sculpt_capabilities.has_random_texture_angle:
-                        col.prop(tex_slot, "use_random", text="Random")
-                        if tex_slot.use_random:
-                            col.prop(tex_slot, "random_angle", text="Random Angle")
-                else:
-                    col.prop(tex_slot, "use_random", text="Random")
-                    if tex_slot.use_random:
-                        col.prop(tex_slot, "random_angle", text="Random Angle")
+        layout.prop(tex_slot, "stencil_angle", text="Rotation")
 
     # scale and offset
     layout.prop(tex_slot, "offset")
@@ -1822,20 +1807,10 @@ def brush_mask_texture_settings(layout, brush):
         if brush.mask_texture and brush.mask_texture.type == 'IMAGE':
             layout.operator("brush.stencil_fit_image_aspect").mask = True
         layout.operator("brush.stencil_reset_transform").mask = True
+        layout.prop(mask_tex_slot, "stencil_angle", text="Rotation")
 
     col = layout.column()
     col.prop(brush, "use_pressure_masking", text="Pressure Masking")
-    # angle and texture_angle_source
-    if mask_tex_slot.has_texture_angle:
-        col = layout.column()
-        col.prop(mask_tex_slot, "angle", text="Angle")
-        if mask_tex_slot.has_texture_angle_source:
-            col.prop(mask_tex_slot, "use_rake", text="Rake")
-
-            if brush.brush_capabilities.has_random_texture_angle and mask_tex_slot.has_random_texture_angle:
-                col.prop(mask_tex_slot, "use_random", text="Random")
-                if mask_tex_slot.use_random:
-                    col.prop(mask_tex_slot, "random_angle", text="Random Angle")
 
     # scale and offset
     col.prop(mask_tex_slot, "offset")
@@ -2267,8 +2242,35 @@ def brush_basic_grease_pencil_vertex_settings(layout, context, brush, *, compact
             layout.prop(gp_settings, "vertex_mode", text="Stroke Mode")
 
 
+def supports_rake_controls(mode, brush):
+    return (mode in {'PAINT_VERTEX', 'PAINT_TEXTURE', 'PAINT_2D'} or
+            (mode == 'SCULPT' and brush.sculpt_capabilities.has_rake))
+
+
+def brush_tip_orientation_settings(layout, mode, brush):
+    """Used by ShapePanel to draw tip orientation settings."""
+    tip_settings = brush.tip_settings
+    has_rake = supports_rake_controls(mode, brush)
+
+    if has_rake:
+        layout.prop(tip_settings, "use_rake", text="Rake")
+
+    # Weight Paint has no tip roundness and no brush texture, so the tip
+    # angle has no effect.
+    if mode != 'PAINT_WEIGHT':
+        layout.prop(tip_settings, "angle", text="Angle")
+
+    if has_rake:
+        row = layout.row(heading="Random Angle")
+        row.prop(tip_settings, "use_random", text="")
+        sub = row.row()
+        sub.active = tip_settings.use_random
+        sub.prop(tip_settings, "random_angle", text="", slider=True)
+        layout.separator()
+
+
 def supports_shape_panel(mode):
-    return mode in {'SCULPT', 'PAINT_VERTEX', 'PAINT_WEIGHT', 'PAINT_TEXTURE'}
+    return mode in {'SCULPT', 'PAINT_VERTEX', 'PAINT_WEIGHT', 'PAINT_TEXTURE', 'PAINT_2D'}
 
 
 classes = (

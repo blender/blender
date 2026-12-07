@@ -516,6 +516,12 @@ static bool rna_BrushCapabilitiesSculpt_has_normal_weight_get(PointerRNA *ptr)
   return bke::brush::supports_normal_weight(*br);
 }
 
+static bool rna_BrushCapabilitiesSculpt_has_rake_get(PointerRNA *ptr)
+{
+  const Brush *br = static_cast<const Brush *>(ptr->data);
+  return bke::brush::supports_rake(*br);
+}
+
 static bool rna_BrushCapabilitiesSculpt_has_rake_factor_get(PointerRNA *ptr)
 {
   const Brush *br = static_cast<const Brush *>(ptr->data);
@@ -760,6 +766,25 @@ static void rna_Brush_secondary_tex_update(bContext *C, PointerRNA *ptr)
   rna_Brush_update(bmain, scene, ptr);
 }
 
+static void rna_BrushTipSettings_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+{
+  Brush *br = reinterpret_cast<Brush *>(ptr->owner_id);
+  BKE_brush_tag_unsaved_changes(br);
+  WM_main_add_notifier(NC_BRUSH | NA_EDITED, br);
+}
+
+static void rna_BrushTipSettings_angle_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  Brush *br = reinterpret_cast<Brush *>(ptr->owner_id);
+  if (br->mtex.tex && br->mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
+    bke::paint::invalidate_overlay_tex(*scene, br->mtex.tex);
+  }
+  if (br->mask_mtex.tex && br->mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
+    bke::paint::invalidate_overlay_tex(*scene, br->mask_mtex.tex);
+  }
+  rna_BrushTipSettings_update(bmain, scene, ptr);
+}
+
 static void rna_Brush_size_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   bke::paint::invalidate_overlay_all(*scene);
@@ -770,18 +795,6 @@ static void rna_Brush_stroke_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   WM_main_add_notifier(NC_SCENE | ND_TOOLSETTINGS, scene);
   rna_Brush_update(bmain, scene, ptr);
-}
-
-static void rna_TextureSlot_brush_angle_update(bContext *C, PointerRNA *ptr)
-{
-  Scene *scene = CTX_data_scene(C);
-  MTex *mtex = static_cast<MTex *>(ptr->data);
-  /* skip invalidation of overlay for stencil mode */
-  if (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) {
-    bke::paint::invalidate_overlay_tex(*scene, mtex->tex);
-  }
-
-  rna_TextureSlot_update(C, ptr);
 }
 
 static void rna_Brush_set_size(PointerRNA *ptr, int value)
@@ -1179,11 +1192,12 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-#  define TEXTURE_CAPABILITY(prop_name_, ui_name_) \
+#  define TEXTURE_CAPABILITY(prop_name_, ui_name_, deprecated_msg_) \
     prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
     RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
     RNA_def_property_boolean_funcs(prop, "rna_TextureCapabilities_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    RNA_def_property_ui_text(prop, ui_name_, nullptr); \
+    RNA_def_property_deprecated(prop, deprecated_msg_, 504, 600)
 
   srna = RNA_def_struct(brna, "BrushTextureSlot", "TextureSlot");
   RNA_def_struct_sdna(srna, "MTex");
@@ -1191,11 +1205,19 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
       srna, "Brush Texture Slot", "Texture slot for textures in a Brush data-block");
 
   prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rot");
+  RNA_def_property_float_sdna(prop, nullptr, "rot_legacy");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Angle", "Brush texture rotation");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_brush_angle_update");
+  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.angle", 504, 600);
+
+  prop = RNA_def_property(srna, "stencil_angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "stencil_angle");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(prop, "Stencil Rotation", "Rotation of the stencil texture");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
+  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
 
   prop = RNA_def_property(srna, "map_mode", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "brush_map_mode");
@@ -1213,28 +1235,75 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
 
   prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RAKE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RAKE);
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.use_rake", 504, 600);
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RANDOM);
+  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RANDOM);
   RNA_def_property_ui_text(prop, "Random", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.use_random", 504, 600);
 
   prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "random_angle_legacy");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Random Angle", "Brush texture random angle");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.random_angle", 504, 600);
 
-  TEXTURE_CAPABILITY(has_texture_angle_source, "Has Texture Angle Source");
-  TEXTURE_CAPABILITY(has_random_texture_angle, "Has Random Texture Angle");
-  TEXTURE_CAPABILITY(has_texture_angle, "Has Texture Angle Source");
+  TEXTURE_CAPABILITY(has_texture_angle_source,
+                     "Has Texture Angle Source",
+                     "Deprecated, use brush.tip_settings.use_rake instead. For Sculpt mode, check "
+                     "brush.sculpt_capabilities.has_rake");
+  TEXTURE_CAPABILITY(
+      has_random_texture_angle,
+      "Has Random Texture Angle",
+      "Deprecated, use brush.tip_settings.use_random instead. For Sculpt mode, check "
+      "brush.sculpt_capabilities.has_rake");
+  TEXTURE_CAPABILITY(has_texture_angle,
+                     "Has Texture Angle Source",
+                     "Deprecated, use brush.tip_settings.angle instead.");
 
 #  undef TEXTURE_CAPABILITY
+}
+
+static void rna_def_brush_tip_settings(BlenderRNA *brna)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  srna = RNA_def_struct(brna, "BrushTipSettings", nullptr);
+  RNA_def_struct_sdna(srna, "BrushTipSettings");
+  RNA_def_struct_ui_text(srna, "Brush Tip Settings", "Settings for the brush tip orientation");
+
+  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "angle");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(prop, "Angle", "Base rotation of the brush tip around its center");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_angle_update");
+
+  prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BRUSH_TIP_RAKE);
+  RNA_def_property_ui_text(
+      prop, "Rake", "Rotate the brush tip to follow the direction of the stroke");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
+
+  prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BRUSH_TIP_RANDOM_ANGLE);
+  RNA_def_property_ui_text(prop, "Random", "Randomly rotate the brush tip while painting");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
+
+  prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "random_angle");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(
+      prop, "Random Angle", "Range of the random rotation applied to the brush tip");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
 }
 
 static void rna_def_sculpt_capabilities(BlenderRNA *brna)
@@ -1268,6 +1337,7 @@ static void rna_def_sculpt_capabilities(BlenderRNA *brna)
   SCULPT_BRUSH_CAPABILITY(has_plane_height, "Has Plane Height");
   SCULPT_BRUSH_CAPABILITY(has_jitter, "Has Jitter");
   SCULPT_BRUSH_CAPABILITY(has_normal_weight, "Has Crease/Pinch Factor");
+  SCULPT_BRUSH_CAPABILITY(has_rake, "Has Rake");
   SCULPT_BRUSH_CAPABILITY(has_rake_factor, "Has Rake Factor");
   SCULPT_BRUSH_CAPABILITY(has_persistence, "Has Persistence");
   SCULPT_BRUSH_CAPABILITY(has_pinch_factor, "Has Pinch Factor");
@@ -4068,6 +4138,12 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Mask Texture Overlay Alpha", "");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
+  prop = RNA_def_property(srna, "tip_settings", PROP_POINTER, PROP_NONE);
+  RNA_def_property_struct_type(prop, "BrushTipSettings");
+  RNA_def_property_pointer_sdna(prop, nullptr, "tip_settings");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(prop, "Tip Settings", "Brush tip orientation settings");
+
   prop = RNA_def_property(srna, "cursor_overlay_alpha", PROP_INT, PROP_PERCENTAGE);
   RNA_def_property_int_sdna(prop, nullptr, "cursor_overlay_alpha");
   RNA_def_property_range(prop, 0, 100);
@@ -4250,6 +4326,7 @@ void RNA_def_brush(BlenderRNA *brna)
   rna_def_gpencil_options(brna);
   rna_def_curves_sculpt_options(brna);
   rna_def_brush_texture_slot(brna);
+  rna_def_brush_tip_settings(brna);
   rna_def_operator_stroke_element(brna);
 }
 

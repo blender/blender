@@ -2001,41 +2001,24 @@ static float paint_rake_rotation_spacing(const Paint & /*paint*/,
   }
 }
 
+static bool paint_rake_rotation_active(const Brush &brush)
+{
+  return bke::brush::supports_rake(brush) && (brush.tip_settings.flags & BRUSH_TIP_RAKE);
+}
+
 void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.brush_rotation = rotation;
-
-  if (brush.mask_mtex.brush_angle_mode & MTEX_ANGLE_RAKE) {
-    paint_runtime.brush_rotation_sec = rotation;
-  }
-  else {
-    paint_runtime.brush_rotation_sec = 0.0f;
-  }
+  paint_runtime.brush_rotation = paint_rake_rotation_active(brush) ? rotation : 0.0f;
 }
 
-static bool paint_rake_rotation_active(const MTex &mtex)
-{
-  return mtex.tex && mtex.brush_angle_mode & MTEX_ANGLE_RAKE;
-}
-
-static bool paint_rake_rotation_active(const Brush &brush, PaintMode paint_mode)
-{
-  return paint_rake_rotation_active(brush.mtex) || paint_rake_rotation_active(brush.mask_mtex) ||
-         BKE_brush_has_cube_tip(&brush, paint_mode);
-}
-
-bool BKE_paint_calculate_rake_rotation(Paint &paint,
-                                       const Brush &brush,
-                                       const float mouse_pos[2],
-                                       const PaintMode paint_mode,
-                                       bool in_stroke,
-                                       bool is_first_dab)
+bool BKE_paint_calculate_rake_rotation(
+    Paint &paint, const Brush &brush, const float mouse_pos[2], bool in_stroke, bool is_first_dab)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
 
   bool ok = false;
-  if (paint_rake_rotation_active(brush, paint_mode)) {
+  if (paint_rake_rotation_active(brush)) {
     const float r = paint_rake_rotation_spacing(paint, brush, in_stroke, is_first_dab);
     float rotation;
 
@@ -2061,7 +2044,7 @@ bool BKE_paint_calculate_rake_rotation(Paint &paint,
     }
   }
   else {
-    paint_runtime.brush_rotation = paint_runtime.brush_rotation_sec = 0.0f;
+    paint_runtime.brush_rotation = 0.0f;
     ok = true;
   }
   return ok;

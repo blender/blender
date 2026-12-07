@@ -166,6 +166,17 @@ struct BrushCurvesSculptSettings {
   struct CurveMapping *curve_parameter_falloff = nullptr;
 };
 
+/** Settings that control the brush tip orientation. */
+struct BrushTipSettings {
+  /** Flags controlling brush tip rotation behavior. */
+  eBrushTipFlags flags = BRUSH_TIP_RAKE;
+  char _pad[3] = {};
+  /** Maximum random rotation applied to the brush tip, in radians. */
+  float random_angle = 2.0f * float(M_PI);
+  /** Rotation applied to the brush tip, in radians. */
+  float angle = 0.0f;
+};
+
 /** Max number of propagation steps for automasking settings. */
 #define AUTOMASKING_BOUNDARY_EDGES_MAX_PROPAGATION_STEPS 20
 /**
@@ -458,9 +469,9 @@ struct Brush {
 
   DNA_DEPRECATED struct CurveMapping *automasking_cavity_curve = nullptr;
   struct MeshAutomaskingSettings *mesh_automasking_settings = nullptr;
+  struct BrushTipSettings tip_settings;
   eBrushUnifiedPaintFlags unified_paint_flags = BRUSH_USE_UNIFIED_PAINT_SIZE |
                                                 BRUSH_USE_UNIFIED_PAINT_COLOR;
-  char _pad3[4] = {};
 };
 
 struct PaletteColor {

@@ -258,6 +258,33 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 14)) {
+    /* The brush tip angle is now stored on the brush instead of the texture slots. */
+    for (Brush &brush : bmain->brushes) {
+      brush.tip_settings.flags |= BRUSH_TIP_RAKE;
+      brush.tip_settings.random_angle = 2.0f * float(M_PI);
+
+      float tip_angle = 0.0f;
+      if (brush.mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
+        tip_angle = brush.mtex.rot_legacy;
+      }
+      /* Only texture paint used the texture mask slot. */
+      if (tip_angle == 0.0f && brush.mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL &&
+          brush.ob_mode & OB_MODE_TEXTURE_PAINT)
+      {
+        tip_angle = brush.mask_mtex.rot_legacy;
+      }
+      brush.tip_settings.angle = tip_angle;
+
+      if (brush.mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) {
+        brush.mtex.stencil_angle = brush.mtex.rot_legacy;
+      }
+      if (brush.mask_mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) {
+        brush.mask_mtex.stencil_angle = brush.mask_mtex.rot_legacy;
+      }
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

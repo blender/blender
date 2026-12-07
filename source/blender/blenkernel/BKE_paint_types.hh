@@ -116,7 +116,6 @@ struct PaintRuntime : NonCopyable, NonMovable {
    * mouse curve, Bezier curve, etc.)
    */
   float brush_rotation = 0.0f;
-  float brush_rotation_sec = 0.0f;
 
   /*******************************************************************************
    * All data below are used to communicate with cursor drawing and tex sampling *
