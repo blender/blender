@@ -149,7 +149,6 @@ class GreasePencil : Overlay {
         auto &sub = pass.sub("Handles");
         sub.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_ALPHA, state.clipping_plane_count);
         sub.shader_set(res.shaders->curves_edit_handles.get());
-        sub.push_constant("show_curve_handles", handle_display != int(CURVE_HANDLE_NONE));
         sub.push_constant("curve_handle_display", handle_display);
         edit_handles_ = &sub;
       }
