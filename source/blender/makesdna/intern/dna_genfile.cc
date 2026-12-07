@@ -471,6 +471,10 @@ static bool init_structDNA(SDNA *sdna, bool do_endian_swap, const char **r_error
     if (do_endian_swap) {
       BLI_endian_switch_int32(&sdna->members_num);
     }
+    if (sdna->members_num > SHRT_MAX) {
+      *r_error_message = "Invalid member name count in SDNA file";
+      return false;
+    }
     if (!sdna_data_validate_array_size(
             sdna->members_num, int_buf, data_pointer_end, r_error_message))
     {
@@ -2046,8 +2050,11 @@ static bool DNA_sdna_patch_struct_member(SDNA *sdna,
   const int old_member_name_len = strlen(old_member_name);
   const int new_member_name_len = strlen(new_member_name);
   BLI_assert(new_member_name != nullptr);
+  if (sdna->members_num > SHRT_MAX) {
+    return false;
+  }
   SDNA_Struct *struct_info = sdna->structs[struct_index];
-  for (int struct_member_index = struct_info->members_num; struct_member_index > 0;
+  for (int struct_member_index = struct_info->members_num - 1; struct_member_index >= 0;
        struct_member_index--)
   {
     SDNA_StructMember *member_info = &struct_info->members[struct_member_index];
