@@ -14,6 +14,7 @@
 #include "BLI_array.hh"
 #include "BLI_bit_vector.hh"
 #include "BLI_bounds_types.hh"
+#include "BLI_cache_mutex.hh"
 #include "BLI_implicit_sharing.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_kdopbvh.hh"
@@ -201,6 +202,15 @@ struct MeshRuntime {
 
   SharedCache<std::optional<int>> max_material_index;
   SharedCache<VectorSet<int>> used_material_indices;
+
+  /**
+   * Material index caches read from the edit mode #BMesh, used instead of the caches above when
+   * #BKE_editmesh_bmesh_get gives as BMesh. They are not shared with copies.
+   */
+  std::optional<int> bmesh_max_material_index;
+  CacheMutex bmesh_max_material_index_mutex;
+  VectorSet<int> bmesh_used_material_indices;
+  CacheMutex bmesh_used_material_indices_mutex;
 
   /** Needed in case we need to lazily initialize the mesh. */
   CustomData_MeshMasks cd_mask_extra = {};

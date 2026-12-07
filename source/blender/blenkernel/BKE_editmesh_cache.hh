@@ -12,6 +12,7 @@
 
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
+#include "BLI_cache_mutex.hh"
 #include "BLI_math_vector_types.hh"
 
 namespace blender {
@@ -43,6 +44,13 @@ struct MeshWrapperCacheData {
    * Access via #BKE_editmesh_cache_ensure_face_centers instead of directly.
    */
   Array<float3> face_centers;
+
+  /** Bounds of the vertex positions, see #Mesh::bounds_min_max(). */
+  Bounds<float3> bounds;
+  CacheMutex bounds_mutex;
+
+  MeshWrapperCacheData() = default;
+  MeshWrapperCacheData(const MeshWrapperCacheData &other);
 };
 
 }  // namespace bke

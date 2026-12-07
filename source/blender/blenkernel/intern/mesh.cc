@@ -1961,101 +1961,115 @@ std::optional<Bounds<float3>> Mesh::bounds_min_max() const
   if (verts_num == 0) {
     return std::nullopt;
   }
-  this->runtime->bounds_cache.ensure([&](Bounds<float3> &r_bounds) {
-    switch (this->runtime->wrapper_type) {
-      case ME_WRAPPER_TYPE_BMESH:
-        r_bounds = *BKE_editmesh_cache_calc_minmax(
-            *const_cast<BMesh *>(BKE_editmesh_bmesh_get(this)),
-            *this->runtime->bmesh_wrapper_data);
-        break;
-      case ME_WRAPPER_TYPE_MDATA:
-      case ME_WRAPPER_TYPE_SUBD:
-        r_bounds = *bounds::min_max(this->vert_positions());
-        break;
-    }
-  });
+  if (this->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
+    bke::MeshWrapperCacheData &edit_data = *this->runtime->bmesh_wrapper_data;
+    edit_data.bounds_mutex.ensure([&]() {
+      edit_data.bounds = *BKE_editmesh_cache_calc_minmax(
+          *const_cast<BMesh *>(BKE_editmesh_bmesh_get(this)), edit_data);
+    });
+    return edit_data.bounds;
+  }
+  this->runtime->bounds_cache.ensure(
+      [&](Bounds<float3> &r_bounds) { r_bounds = *bounds::min_max(this->vert_positions()); });
   return this->runtime->bounds_cache.data();
 }
 
 void Mesh::bounds_set_eager(const Bounds<float3> &bounds)
 {
+  BLI_assert(this->runtime->wrapper_type != ME_WRAPPER_TYPE_BMESH);
   this->runtime->bounds_cache.ensure([&](Bounds<float3> &r_data) { r_data = bounds; });
+}
+
+static std::optional<int> material_index_max_calc(const Mesh &mesh)
+{
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    if (bm->totface == 0) {
+      return std::nullopt;
+    }
+    int max_material_index = 0;
+    BMFace *efa;
+    BMIter iter;
+    BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
+      max_material_index = std::max<int>(max_material_index, efa->mat_nr);
+    }
+    return max_material_index;
+  }
+  if (mesh.faces_num == 0) {
+    return std::nullopt;
+  }
+  const std::optional<int> value = bounds::max<int>(
+      *mesh.attributes().lookup_or_default<int>("material_index", bke::AttrDomain::Face, 0));
+  if (!value) {
+    return std::nullopt;
+  }
+  return std::clamp(*value, 0, MAXMAT);
 }
 
 std::optional<int> Mesh::material_index_max() const
 {
-  this->runtime->max_material_index.ensure([&](std::optional<int> &value) {
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(this)) {
-      if (bm->totface == 0) {
-        value = std::nullopt;
-        return;
-      }
-      int max_material_index = 0;
-      BMFace *efa;
-      BMIter iter;
-      BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
-        max_material_index = std::max<int>(max_material_index, efa->mat_nr);
-      }
-      value = max_material_index;
-      return;
-    }
-    if (this->faces_num == 0) {
-      value = std::nullopt;
-      return;
-    }
-    value = bounds::max<int>(
-        *this->attributes().lookup_or_default<int>("material_index", bke::AttrDomain::Face, 0));
-    if (value.has_value()) {
-      value = std::clamp(*value, 0, MAXMAT);
-    }
-  });
+  if (BKE_editmesh_bmesh_get(this)) {
+    this->runtime->bmesh_max_material_index_mutex.ensure(
+        [&]() { this->runtime->bmesh_max_material_index = material_index_max_calc(*this); });
+    return this->runtime->bmesh_max_material_index;
+  }
+  this->runtime->max_material_index.ensure(
+      [&](std::optional<int> &value) { value = material_index_max_calc(*this); });
   return this->runtime->max_material_index.data();
+}
+
+static void material_indices_used_calc(const Mesh &mesh, VectorSet<int> &r_data)
+{
+  const std::optional<int> max_material_index_opt = mesh.material_index_max();
+  r_data.clear();
+  if (!max_material_index_opt.has_value()) {
+    return;
+  }
+  const int max_material_index = *max_material_index_opt;
+  const auto clamp_material_index = [&](const int index) {
+    return std::clamp<int>(index, 0, max_material_index);
+  };
+
+  /* Find used indices in parallel and then create the vector set in the end. */
+  Array<bool> used_indices(max_material_index + 1, false);
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    BMFace *efa;
+    BMIter iter;
+    BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
+      used_indices[clamp_material_index(efa->mat_nr)] = true;
+    }
+  }
+  else if (const VArray<int> material_indices = *mesh.attributes().lookup_or_default<int>(
+               "material_index", bke::AttrDomain::Face, 0))
+  {
+    if (const std::optional<int> single_material_index = material_indices.get_if_single()) {
+      used_indices[clamp_material_index(*single_material_index)] = true;
+    }
+    else {
+      VArraySpan<int> material_indices_span = material_indices;
+      threading::parallel_for(
+          material_indices_span.index_range(), 8096, [&](const IndexRange range) {
+            for (const int i : range) {
+              used_indices[clamp_material_index(material_indices_span[i])] = true;
+            }
+          });
+    }
+  }
+  for (const int i : used_indices.index_range()) {
+    if (used_indices[i]) {
+      r_data.add_new(i);
+    }
+  }
 }
 
 const VectorSet<int> &Mesh::material_indices_used() const
 {
-  this->runtime->used_material_indices.ensure([&](VectorSet<int> &r_data) {
-    const std::optional<int> max_material_index_opt = this->material_index_max();
-    r_data.clear();
-    if (!max_material_index_opt.has_value()) {
-      return;
-    }
-    const int max_material_index = *max_material_index_opt;
-    const auto clamp_material_index = [&](const int index) {
-      return std::clamp<int>(index, 0, max_material_index);
-    };
-
-    /* Find used indices in parallel and then create the vector set in the end. */
-    Array<bool> used_indices(max_material_index + 1, false);
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(this)) {
-      BMFace *efa;
-      BMIter iter;
-      BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
-        used_indices[clamp_material_index(efa->mat_nr)] = true;
-      }
-    }
-    else if (const VArray<int> material_indices = *this->attributes().lookup_or_default<int>(
-                 "material_index", bke::AttrDomain::Face, 0))
-    {
-      if (const std::optional<int> single_material_index = material_indices.get_if_single()) {
-        used_indices[clamp_material_index(*single_material_index)] = true;
-      }
-      else {
-        VArraySpan<int> material_indices_span = material_indices;
-        threading::parallel_for(
-            material_indices_span.index_range(), 8096, [&](const IndexRange range) {
-              for (const int i : range) {
-                used_indices[clamp_material_index(material_indices_span[i])] = true;
-              }
-            });
-      }
-    }
-    for (const int i : used_indices.index_range()) {
-      if (used_indices[i]) {
-        r_data.add_new(i);
-      }
-    }
-  });
+  if (BKE_editmesh_bmesh_get(this)) {
+    this->runtime->bmesh_used_material_indices_mutex.ensure(
+        [&]() { material_indices_used_calc(*this, this->runtime->bmesh_used_material_indices); });
+    return this->runtime->bmesh_used_material_indices;
+  }
+  this->runtime->used_material_indices.ensure(
+      [&](VectorSet<int> &r_data) { material_indices_used_calc(*this, r_data); });
   return this->runtime->used_material_indices.data();
 }
 

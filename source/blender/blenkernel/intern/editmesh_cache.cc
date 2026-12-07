@@ -17,6 +17,21 @@
 
 namespace blender {
 
+namespace bke {
+
+MeshWrapperCacheData::MeshWrapperCacheData(const MeshWrapperCacheData &other)
+    : vert_positions(other.vert_positions),
+      vert_normals(other.vert_normals),
+      face_normals(other.face_normals),
+      face_centers(other.face_centers)
+{
+  if (other.bounds_mutex.is_cached()) {
+    this->bounds_mutex.ensure([&]() { this->bounds = other.bounds; });
+  }
+}
+
+}  // namespace bke
+
 /* -------------------------------------------------------------------- */
 /** \name Ensure Data (derived from coords)
  * \{ */

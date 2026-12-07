@@ -118,6 +118,23 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
         mesh->runtime->is_original_bmesh = false;
       }
 
+      /* The bounds and material indices are the same after the conversion. */
+      if (edit_data.bounds_mutex.is_cached()) {
+        mesh->runtime->bounds_cache.ensure(
+            [&](Bounds<float3> &r_bounds) { r_bounds = edit_data.bounds; });
+      }
+      if (mesh->runtime->bmesh_max_material_index_mutex.is_cached()) {
+        mesh->runtime->max_material_index.ensure([&](std::optional<int> &r_value) {
+          r_value = mesh->runtime->bmesh_max_material_index;
+        });
+      }
+      if (mesh->runtime->bmesh_used_material_indices_mutex.is_cached()) {
+        mesh->runtime->used_material_indices.ensure([&](VectorSet<int> &r_data) {
+          r_data = std::move(mesh->runtime->bmesh_used_material_indices);
+        });
+        mesh->runtime->bmesh_used_material_indices_mutex.tag_dirty();
+      }
+
       mesh->runtime->bmesh_wrapper_data.reset();
     }
     else if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_SUBD) {
@@ -169,6 +186,7 @@ void BKE_mesh_wrapper_tag_positions_changed(Mesh *mesh)
         edit_data->vert_normals = {};
         edit_data->face_centers = {};
         edit_data->face_normals = {};
+        edit_data->bounds_mutex.tag_dirty();
       }
       break;
     case ME_WRAPPER_TYPE_MDATA:
