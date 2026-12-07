@@ -2625,9 +2625,33 @@ void SCENE_OT_freestyle_stroke_material_create(wmOperatorType *ot)
 /** \name Texture Slot Move Operator
  * \{ */
 
+/** Texture slots are not overridable, so changes to library overrides would be lost on reload. */
+static bool texture_slot_owner_editable(const ID *id)
+{
+  return ID_IS_EDITABLE(id) && !ID_IS_OVERRIDE_LIBRARY(id);
+}
+
+static bool texture_slot_editable_poll(bContext *C)
+{
+  const ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
+  if (id && !texture_slot_owner_editable(id)) {
+    CTX_wm_operator_poll_msg_set(
+        C, "Cannot modify texture slots of library linked or overridden data");
+    return false;
+  }
+  return true;
+}
+
 static wmOperatorStatus texture_slot_move_exec(bContext *C, wmOperator *op)
 {
   ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
+  if (id && !texture_slot_owner_editable(id)) {
+    BKE_report(op->reports,
+               RPT_ERROR,
+               "Cannot modify texture slots of library linked or overridden data");
+    return OPERATOR_CANCELLED;
+  }
+
   if (id) {
     const DriverMap driver_map = BKE_animdata_build_driver_target_map(*CTX_data_main(C));
     MTex **mtex_ar, *mtexswap;
@@ -2715,6 +2739,7 @@ void TEXTURE_OT_slot_move(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = texture_slot_move_exec;
+  ot->poll = texture_slot_editable_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
@@ -3151,7 +3176,7 @@ void TEXTURE_OT_slot_copy(wmOperatorType *ot)
 /** \name Texture Slot Paste Operator
  * \{ */
 
-static wmOperatorStatus paste_mtex_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus paste_mtex_exec(bContext *C, wmOperator *op)
 {
   ID *id = CTX_data_pointer_get_type(C, "texture_slot", RNA_TextureSlot).owner_id;
 
@@ -3186,6 +3211,13 @@ static wmOperatorStatus paste_mtex_exec(bContext *C, wmOperator * /*op*/)
     }
   }
 
+  if (!texture_slot_owner_editable(id)) {
+    BKE_report(op->reports,
+               RPT_ERROR,
+               "Cannot modify texture slots of library linked or overridden data");
+    return OPERATOR_CANCELLED;
+  }
+
   paste_mtex_copybuf(id);
 
   WM_event_add_notifier(C, NC_TEXTURE | ND_SHADING_LINKS, nullptr);
@@ -3202,6 +3234,7 @@ void TEXTURE_OT_slot_paste(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = paste_mtex_exec;
+  ot->poll = texture_slot_editable_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
