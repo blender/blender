@@ -1036,6 +1036,13 @@ static void mark_nodes_requiring_derivatives(const SVMCompiler &compiler,
   }
 }
 
+/* Node may look up a texture tile that is not loaded yet, and abort shading. */
+static bool node_may_cache_miss(const ShaderNode *node)
+{
+  return node->special_type == SHADER_SPECIAL_TYPE_IMAGE_SLOT ||
+         node->type == SkyTextureNode::get_node_type();
+}
+
 void SVMCompiler::compile_type(Shader *shader, ShaderGraph *graph, ShaderType type)
 {
   /* Converting a shader graph into svm_nodes that can be executed
@@ -1153,16 +1160,23 @@ void SVMCompiler::compile_type(Shader *shader, ShaderGraph *graph, ShaderType ty
        * early if AOVs will not be written. */
       add_node(NODE_AOV_START);
 
-      /* Generate all AOV dependencies before any AOV output, so that a texture
+      /* Generate image lookups for AOVs before any AOV output, so that a texture
        * cache miss is detected before AOVs are written. Otherwise AOVs written
-       * before the miss would be written again when shading is retried. */
-      ShaderNodeSet aov_dependencies;
+       * before the miss would be written again when shading is retried. Other
+       * nodes are generated together with their AOV output, to keep their
+       * results from occupying stack space until all AOVs are written. */
+      ShaderNodeSet image_dependencies;
       for (ShaderNode *node : state.aov_nodes) {
-        if (node->special_type != SHADER_SPECIAL_TYPE_OUTPUT_AOV) {
-          aov_dependencies.insert(node);
+        if (node_may_cache_miss(node)) {
+          for (ShaderInput *in : node->inputs) {
+            find_dependencies(image_dependencies, state.nodes_done, in);
+          }
+          image_dependencies.insert(node);
         }
       }
-      generate_svm_nodes(aov_dependencies, &state);
+      if (!image_dependencies.empty()) {
+        generate_svm_nodes(image_dependencies, &state);
+      }
       generate_svm_nodes(state.aov_nodes, &state);
     }
   }
