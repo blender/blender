@@ -297,6 +297,10 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
   void delete_item(bContext *C) override
   {
+    if (!is_shapekey_editable(shape_key_.object)) {
+      return;
+    }
+
     Main *bmain = CTX_data_main(C);
     BKE_object_shapekey_remove(bmain, shape_key_.object, shape_key_.kb);
     DEG_id_tag_update(&shape_key_.object->id, ID_RECALC_GEOMETRY);
