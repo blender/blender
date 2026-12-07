@@ -938,6 +938,8 @@ static void item_enum_expand_elem_exec(Layout *layout,
   if (but_type == ButtonType::Tab) {
     but->flag |= BUT_DRAG_LOCK;
   }
+
+  button_enum_prop_value_set(but, item->value);
 }
 
 static void item_enum_expand_exec(Layout *layout,
@@ -2295,6 +2297,8 @@ void Layout::prop(PointerRNA *ptr,
       uiDefButR_prop(
           block, ButtonType::Row, name, 0, 0, w, h, ptr, prop, -1, 0, value, std::nullopt);
     }
+    Button *enum_but = block->last_but();
+    button_enum_prop_value_set(enum_but, value);
   }
   /* expanded enum */
   else if (type == PROP_ENUM && expand) {
