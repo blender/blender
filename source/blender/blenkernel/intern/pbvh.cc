@@ -922,7 +922,7 @@ static MutableSpan<float3> vert_positions_eval_for_write(Object &object_orig, Ob
     case PositionSource::Eval:
       return const_cast<Mesh *>(result.mesh_eval)->vert_positions_for_write();
     case PositionSource::RuntimeDeform:
-      return ss.deform_cos;
+      return BKE_sculptsession_deform_cos_for_write(ss);
     case PositionSource::Orig:
       return mesh_orig.vert_positions_for_write();
   }

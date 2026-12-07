@@ -15,6 +15,7 @@
 #include "BLI_array.hh"
 #include "BLI_bit_vector.hh"
 #include "BLI_enum_flags.hh"
+#include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
@@ -394,8 +395,13 @@ struct SculptSession : NonCopyable, NonMovable {
 
   /* Object is deformed with some modifiers. */
   bool deform_modifiers_active = false;
-  /* Coords of deformed mesh but without stroke displacement. */
-  Array<float3, 0> deform_cos;
+  /**
+   * Coords of deformed mesh but without stroke displacement. Often shared with the evaluated
+   * mesh. Use #BKE_sculptsession_deform_cos_set and #BKE_sculptsession_deform_cos_for_write to
+   * change them.
+   */
+  ImplicitSharingPtr<> deform_cos_sharing_info;
+  Span<float3> deform_cos;
   /* Crazy-space deformation matrices. */
   Array<float3x3, 0> deform_imats;
 
@@ -557,6 +563,16 @@ struct SculptSession : NonCopyable, NonMovable {
 
 void BKE_sculptsession_free(Object *ob);
 void BKE_sculptsession_free_deformMats(SculptSession *ss);
+/**
+ * Replace the deformed positions with an array owned by \a sharing_info. When the sharing info is
+ * null, the positions are copied.
+ */
+void BKE_sculptsession_deform_cos_set(SculptSession &ss,
+                                      ImplicitSharingPtr<> sharing_info,
+                                      Span<float3> positions);
+void BKE_sculptsession_deform_cos_set(SculptSession &ss, Array<float3, 0> positions);
+/** Access the deformed positions for modification, copying them first if they are shared. */
+MutableSpan<float3> BKE_sculptsession_deform_cos_for_write(SculptSession &ss);
 void BKE_sculptsession_free_pbvh(Object &object);
 void BKE_sculptsession_bm_to_me(Object *ob);
 
