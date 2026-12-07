@@ -20,6 +20,8 @@
 #include "util/types.h"
 #include "util/vector.h"
 
+#include <atomic>
+
 CCL_NAMESPACE_BEGIN
 
 class Device;
@@ -142,7 +144,8 @@ class Object : public Node {
 /* Object Manager */
 
 class ObjectManager {
-  uint32_t update_flags;
+  /* Parallel sync can set this from multiple threads. */
+  std::atomic<uint32_t> update_flags;
 
  public:
   enum : uint32_t {

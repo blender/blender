@@ -17,6 +17,8 @@
 #include "util/types.h"
 #include "util/vector.h"
 
+#include <atomic>
+
 CCL_NAMESPACE_BEGIN
 
 class BVH;
@@ -224,7 +226,8 @@ class Geometry : public Node {
 /* Geometry Manager */
 
 class GeometryManager {
-  uint32_t update_flags;
+  /* Parallel sync can set this from multiple threads. */
+  std::atomic<uint32_t> update_flags;
 
   /* Persistent task pool for BVH building, because the Embree scene creates its own
    * task group that has a parent pointer to this one. And if we create a task pool

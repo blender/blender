@@ -16,6 +16,8 @@
 #include "util/unique_ptr.h"
 #include "util/vector.h"
 
+#include <atomic>
+
 CCL_NAMESPACE_BEGIN
 
 class Device;
@@ -254,7 +256,8 @@ class LightManager {
   bool last_background_enabled;
   int last_background_resolution;
 
-  uint32_t update_flags;
+  /* Parallel sync can set this from multiple threads. */
+  std::atomic<uint32_t> update_flags;
 };
 
 CCL_NAMESPACE_END
