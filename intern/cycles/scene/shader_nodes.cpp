@@ -4,6 +4,7 @@
 
 #include "shader_nodes.h"
 
+#include "kernel/closure/volume_util.h"
 #include "kernel/svm/node_types.h"
 #include "kernel/svm/types.h"
 #include "kernel/types.h"
@@ -3005,10 +3006,10 @@ void OpenPBRBsdfNode::expand(ShaderGraph *graph)
   ShaderInput *depth_in = input("Transmission Depth");
   ShaderInput *color_in = input("Transmission Color");
 
-  ShaderOutput *color_out = nullptr;
   ShaderOutput *depth_out = nullptr;
+  ShaderOutput *scatter_out = nullptr;
 
-  /* Clamp input values to valid range. */
+  /* Clamp transmission depth to valid range. */
   if (!depth_in->link) {
     transmission_depth = max(transmission_depth, 0.0f);
   }
@@ -3021,119 +3022,57 @@ void OpenPBRBsdfNode::expand(ShaderGraph *graph)
     depth_out = max->output("Value");
   }
 
-  if (!scatter_in->link) {
-    transmission_scatter = saturate(transmission_scatter);
-  }
+  ShaderOutput *color_link = color_in->link;
 
-  if (!color_in->link) {
-    transmission_color = -log(clamp(transmission_color, make_float3(1e-5f), one_float3()));
-  }
-  else {
-    /* Clamp. */
-    VectorMathNode *min = graph->create_node<VectorMathNode>();
-    min->set_math_type(NODE_VECTOR_MATH_MINIMUM);
-    graph->connect(color_in->link, min->input("Vector1"));
-    graph->disconnect(color_in);
-    min->set_vector2(one_float3());
-
-    VectorMathNode *max = graph->create_node<VectorMathNode>();
-    max->set_math_type(NODE_VECTOR_MATH_MAXIMUM);
-    graph->connect(min->output("Vector"), max->input("Vector1"));
-    max->set_vector2(make_float3(1e-5f));
-
-    /* Log. */
-    VectorMathNode *log = graph->create_node<VectorMathNode>();
-    log->set_math_type(NODE_VECTOR_MATH_LOGARITHM);
-    graph->connect(max->output("Vector"), log->input("Vector1"));
-
-    VectorMathNode *neg = graph->create_node<VectorMathNode>();
-    neg->set_math_type(NODE_VECTOR_MATH_SUBTRACT);
-    graph->connect(log->output("Vector"), neg->input("Vector2"));
-    neg->set_vector1(zero_float3());
-
-    color_out = neg->output("Vector");
-  }
-
-  if (!(scatter_in->link || depth_out || color_out)) {
-    const float3 sigma_s = transmission_scatter / transmission_depth;
-    const float3 sigma_t = transmission_color / transmission_depth;
-    float3 sigma_a = sigma_t - sigma_s;
-    const float sigma_a_min = reduce_min(sigma_a);
-    if (sigma_a_min < 0.0f) {
-      sigma_a = sigma_a - sigma_a_min;
-    }
+  /* Scatter coefficients. */
+  float3 sigma_s = zero_float3();
+  if (!scatter_in->link && !depth_out) {
+    sigma_s = interior_volume_scatter(transmission_scatter, transmission_depth);
     volume->set_scatter_coeffs(sigma_s);
-    volume->set_absorption_coeffs(sigma_a);
   }
   else {
-    /* Scatter Coefficients. */
-    MixColorNode *sigma_s = graph->create_node<MixColorNode>();
-    sigma_s->set_blend_type(NODE_MIX_DIV);
-    sigma_s->set_use_clamp(true);
-    sigma_s->set_fac(1.0f);
-    graph->relink(scatter_in, sigma_s->input("A"));
-    if (depth_out) {
-      graph->connect(depth_out, sigma_s->input("B"));
-    }
-    else {
-      sigma_s->set_b(make_float3(transmission_depth));
-    }
-    graph->connect(sigma_s->output("Result"), volume->input("Scatter Coefficients"));
+    VectorMathNode *sigma_s = graph->create_node<VectorMathNode>();
+    sigma_s->set_math_type(NODE_VECTOR_MATH_INTERIOR_VOLUME_SCATTER);
+    graph->relink(scatter_in, sigma_s->input("Vector1"), false);
+    depth_out ? graph->connect(depth_out, sigma_s->input("Scale")) :
+                sigma_s->set_scale(transmission_depth);
+    scatter_out = sigma_s->output("Vector");
+    graph->connect(scatter_out, volume->input("Scatter Coefficients"));
+  }
 
-    /* Extinction Coefficients. */
-    VectorMathNode *sigma_t = graph->create_node<VectorMathNode>();
-    sigma_t->set_math_type(NODE_VECTOR_MATH_DIVIDE);
-
-    if (color_out) {
-      graph->connect(color_out, sigma_t->input("Vector1"));
-    }
-    else {
-      sigma_t->set_vector1(transmission_color);
-    }
-    if (depth_out) {
-      graph->connect(depth_out, sigma_t->input("Vector2"));
-    }
-    else {
-      sigma_t->set_vector2(make_float3(transmission_depth));
-    }
-
-    /* Absorption Coefficients. */
+  /* Absorption Coefficients. */
+  if (scatter_out || color_in->link) {
     VectorMathNode *sigma_a = graph->create_node<VectorMathNode>();
-    sigma_a->set_math_type(NODE_VECTOR_MATH_SUBTRACT);
-    graph->connect(sigma_t->output("Vector"), sigma_a->input("Vector1"));
-    graph->connect(sigma_s->output("Result"), sigma_a->input("Vector2"));
+    sigma_a->set_math_type(NODE_VECTOR_MATH_INTERIOR_VOLUME_ABSORPTION);
+    graph->relink(color_in, sigma_a->input("Vector1"), false);
+    scatter_out ? graph->connect(scatter_out, sigma_a->input("Vector2")) :
+                  sigma_a->set_vector2(sigma_s);
+    depth_out ? graph->connect(depth_out, sigma_a->input("Scale")) :
+                sigma_a->set_scale(transmission_depth);
+    graph->connect(sigma_a->output("Vector"), volume->input("Absorption Coefficients"));
+  }
+  else {
+    volume->set_absorption_coeffs(
+        interior_volume_absorption(transmission_color, sigma_s, transmission_depth));
+  }
 
-    /* Clamp */
-    SeparateXYZNode *xyz = graph->create_node<SeparateXYZNode>();
-    graph->connect(sigma_a->output("Vector"), xyz->input("Vector"));
+  if (depth_out) {
+    /* Check if the depth is zero, in which case transmission color acts as surface tint. */
+    MathNode *positive_depth = graph->create_node<MathNode>();
+    positive_depth->set_math_type(NODE_MATH_GREATER_THAN);
+    graph->connect(depth_out, positive_depth->input("Value1"));
+    positive_depth->set_value2(0.0f);
 
-    MathNode *min_temp = graph->create_node<MathNode>();
-    min_temp->set_math_type(NODE_MATH_MINIMUM);
-    graph->connect(xyz->output("X"), min_temp->input("Value1"));
-    graph->connect(xyz->output("Y"), min_temp->input("Value2"));
-
-    MathNode *sigma_a_min = graph->create_node<MathNode>();
-    sigma_a_min->set_math_type(NODE_MATH_MINIMUM);
-    graph->connect(xyz->output("Z"), sigma_a_min->input("Value1"));
-    graph->connect(min_temp->output("Value"), sigma_a_min->input("Value2"));
-
-    MathNode *neg = graph->create_node<MathNode>();
-    neg->set_math_type(NODE_MATH_SUBTRACT);
-    neg->set_value1(0.0f);
-    graph->connect(sigma_a_min->output("Value"), neg->input("Value2"));
-
-    MathNode *less_than = graph->create_node<MathNode>();
-    less_than->set_math_type(NODE_MATH_LESS_THAN);
-    graph->connect(sigma_a_min->output("Value"), less_than->input("Value1"));
-    less_than->set_value2(0.0f);
-
-    VectorMathNode *clamped_sigma_a = graph->create_node<VectorMathNode>();
-    clamped_sigma_a->set_math_type(NODE_VECTOR_MATH_MULTIPLY_ADD);
-    graph->connect(less_than->output("Value"), clamped_sigma_a->input("Vector1"));
-    graph->connect(neg->output("Value"), clamped_sigma_a->input("Vector2"));
-    graph->connect(sigma_a->output("Vector"), clamped_sigma_a->input("Vector3"));
-
-    graph->connect(clamped_sigma_a->output("Vector"), volume->input("Absorption Coefficients"));
+    MixColorNode *surface_tint = graph->create_node<MixColorNode>();
+    graph->connect(positive_depth->output("Value"), surface_tint->input("Factor"));
+    color_link ? graph->connect(color_link, surface_tint->input("A")) :
+                 surface_tint->set_a(transmission_color);
+    surface_tint->set_b(one_float3());
+    graph->connect(surface_tint->output("Result"), color_in);
+  }
+  else {
+    /* Clear transmission color, since it's handled by the volume. */
+    set_transmission_color(one_float3());
   }
 
   /* Copy mix weight. */
@@ -3173,9 +3112,6 @@ void OpenPBRBsdfNode::expand(ShaderGraph *graph)
   }
 
   graph->interior_medium_connected = true;
-
-  /* Clear transmission color. */
-  set_transmission_color(one_float3());
 }
 
 /* Disney principled BSDF Closure */
@@ -7718,7 +7654,8 @@ NODE_DEFINE(VectorMathNode)
   type_enum.insert("sine", NODE_VECTOR_MATH_SINE);
   type_enum.insert("cosine", NODE_VECTOR_MATH_COSINE);
   type_enum.insert("tangent", NODE_VECTOR_MATH_TANGENT);
-  type_enum.insert("logarithm", NODE_VECTOR_MATH_LOGARITHM);
+  type_enum.insert("sigma_a", NODE_VECTOR_MATH_INTERIOR_VOLUME_ABSORPTION);
+  type_enum.insert("sigma_s", NODE_VECTOR_MATH_INTERIOR_VOLUME_SCATTER);
   SOCKET_ENUM(math_type, "Type", type_enum, NODE_VECTOR_MATH_ADD);
 
   SOCKET_IN_VECTOR(vector1, "Vector1", zero_float3());

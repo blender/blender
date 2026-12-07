@@ -103,8 +103,22 @@ shader node_vector_math(string math_type = "add",
   else if (math_type == "tangent") {
     Vector = tan(Vector1);
   }
-  else if (math_type == "logarithm") {
-    Vector = log(Vector1);
+  else if (math_type == "sigma_s") {
+    Vector = Scale == 0.0 ? vector(0.0) : saturate(Vector1) / Scale;
+  }
+  else if (math_type == "sigma_a") {
+    if (Scale == 0.0) {
+      Vector = vector(0.0);
+    }
+    else {
+      vector sigma_t = -log(clamp(Vector1, vector(1e-5), vector(1.0))) / Scale;
+      vector sigma_a = sigma_t - Vector2;
+      float sigma_a_min = reduce_min(sigma_a);
+      if (sigma_a_min < 0.0) {
+        sigma_a = sigma_a - sigma_a_min;
+      }
+      Vector = sigma_a;
+    }
   }
   else {
     warning("%s", "Unknown vector math operator!");

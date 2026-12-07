@@ -315,14 +315,19 @@ void ShaderGraph::disconnect(ShaderInput *to)
   to->disconnect();
 }
 
-void ShaderGraph::relink(ShaderInput *from, ShaderInput *to)
+void ShaderGraph::relink(ShaderInput *from, ShaderInput *to, const bool copy)
 {
   ShaderOutput *out = from->link;
   if (out) {
     disconnect(from);
     connect(out, to);
   }
-  to->parent->copy_value(to->socket_type, *(from->parent), from->socket_type);
+  if (copy) {
+    to->parent->copy_value(to->socket_type, *(from->parent), from->socket_type);
+  }
+  else {
+    to->parent->set_value(to->socket_type, *(from->parent), from->socket_type);
+  }
 }
 
 void ShaderGraph::relink(ShaderOutput *from, ShaderOutput *to)

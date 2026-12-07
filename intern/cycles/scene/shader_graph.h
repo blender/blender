@@ -360,7 +360,7 @@ class ShaderGraph : public NodeOwner {
   void connect(ShaderOutput *from, ShaderInput *to);
   void disconnect(ShaderOutput *from);
   void disconnect(ShaderInput *to);
-  void relink(ShaderInput *from, ShaderInput *to);
+  void relink(ShaderInput *from, ShaderInput *to, const bool copy = true);
   void relink(ShaderOutput *from, ShaderOutput *to);
   void relink(ShaderNode *node, ShaderOutput *from, ShaderOutput *to);
 

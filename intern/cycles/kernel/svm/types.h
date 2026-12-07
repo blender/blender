@@ -288,7 +288,9 @@ enum NodeVectorMathType : uint {
   NODE_VECTOR_MATH_POWER,
   NODE_VECTOR_MATH_SIGN,
   NODE_VECTOR_MATH_ROUND,
-  NODE_VECTOR_MATH_LOGARITHM,
+  /* Coefficients for interior volume, internal use only. */
+  NODE_VECTOR_MATH_INTERIOR_VOLUME_SCATTER,
+  NODE_VECTOR_MATH_INTERIOR_VOLUME_ABSORPTION,
 };
 
 enum NodeClampType : uint {

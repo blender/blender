@@ -307,4 +307,51 @@ ccl_device void phase_mie_fitted_parameters(float d,
   }
 }
 
+/* Coefficients for interior volume, OpenPBR Surface specification v1.1, Eq. (50-53). */
+ccl_device_inline float3 interior_volume_scatter(const float3 transmission_scatter,
+                                                 const float transmission_depth)
+{
+  if (transmission_depth == 0.0f) {
+    return zero_float3();
+  }
+
+  return saturate(transmission_scatter) / transmission_depth;
+}
+
+ccl_device_inline dual3 interior_volume_scatter(const dual3 transmission_scatter,
+                                                const dual1 transmission_depth)
+{
+  /* Volume does not support derivatives. */
+  kernel_assert(false);
+  return dual3(interior_volume_scatter(transmission_scatter.val, transmission_depth.val));
+}
+
+ccl_device_inline float3 interior_volume_absorption(const float3 transmission_color,
+                                                    const float3 sigma_s,
+                                                    const float transmission_depth)
+{
+  if (transmission_depth == 0.0f) {
+    return zero_float3();
+  }
+
+  const float3 sigma_t = -log(clamp(transmission_color, make_float3(1e-5f), one_float3())) /
+                         transmission_depth;
+  float3 sigma_a = sigma_t - sigma_s;
+  const float sigma_a_min = reduce_min(sigma_a);
+  if (sigma_a_min < 0.0f) {
+    sigma_a = sigma_a - sigma_a_min;
+  }
+  return sigma_a;
+}
+
+ccl_device_inline dual3 interior_volume_absorption(const dual3 transmission_color,
+                                                   const dual3 sigma_s,
+                                                   const dual1 transmission_depth)
+{
+  /* Volume does not support derivatives. */
+  kernel_assert(false);
+  return dual3(
+      interior_volume_absorption(transmission_color.val, sigma_s.val, transmission_depth.val));
+}
+
 CCL_NAMESPACE_END
