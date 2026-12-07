@@ -620,6 +620,9 @@ template<typename T> inline void MEM_delete_void(T *ptr)
 {
   static_assert(std::is_void_v<T>,
                 "MEM_delete_void only supported for void pointer, use MEM_delete instead");
+  if (ptr == nullptr) {
+    return;
+  }
   mem_guarded::internal::mem_freeN_ex(const_cast<void *>(static_cast<const void *>(ptr)),
                                       mem_guarded::internal::DestructorType::Trivial);
 }
