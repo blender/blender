@@ -340,7 +340,9 @@ void AbstractTreeView::get_hierarchy_lines(const TreeViewOrItem &parent,
       }
     }
 
-    const int x = item->indent_width() + 0.5 * UI_CHEVRON_WIDTH + uiLayoutListItemPaddingWidth();
+    const int x = (item->indent_width() + 0.5f * UI_CHEVRON_WIDTH +
+                   uiLayoutListItemPaddingWidth()) /
+                  aspect;
     const int ymax = std::max(0, first_descendant_index - scroll_ofs) * padded_item_height() /
                      aspect;
     const int ymin = std::min(max_visible_row_count, last_descendant_index + 1 - scroll_ofs) *

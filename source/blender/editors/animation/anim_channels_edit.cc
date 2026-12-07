@@ -3721,8 +3721,11 @@ static void select_all_channels(const bContext &C,
   }
 
   const bool do_sync_to_secondary = do_sync_channel_selection_to_secondary(channels.filters);
-  /* This doesn't really matter because for the summary line `set_selected` is a no-op. */
-  const bool show_summary = false;
+  /* When the summary is shown, its collapsed state hides the other channels. Selecting the summary
+   * itself is a no-op. */
+  const SpaceAction *saction = CTX_wm_space_action(&C);
+  const bool show_summary = saction && (saction->ads.filterflag & ADS_FILTER_SUMMARY);
+
   foreach_expanded(
       *channels.root(), show_summary, [&](AnimationChannel &channel, int /* row_index */) {
         channel.set_selected(C, select, do_sync_to_secondary);
@@ -4012,7 +4015,7 @@ static wmOperatorStatus animchannels_box_select_exec(bContext *C, wmOperator *op
     foreach_expanded(*arena->root(), show_summary, [&](AnimationChannel &channel, int row_index) {
       const float row_top = first_channel - row_index * channel_step;
       if (v2d_y_start < row_top && v2d_y_end > row_top - channel_step) {
-        channel.set_selected(*C, true, do_selection_syncing);
+        channel.set_selected(*C, select, do_selection_syncing);
       }
     });
   }

@@ -204,6 +204,7 @@ static void graph_panel_fcurve_properties(const bContext *C, Panel *panel)
     fcu_ptr = active_chan->source();
     fcu = fcu_ptr.data_as<FCurve>();
     icon = active_chan->animated_property_icon();
+    fcu_label = active_chan->label();
   }
   else {
     /* Legacy code. */

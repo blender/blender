@@ -38,9 +38,6 @@ int foreach_expanded(AnimationChannel &root,
     return 0;
   }
   SummaryChannel &summary = static_cast<SummaryChannel &>(root);
-  if (summary.is_collapsed()) {
-    return 0;
-  }
   int row_index = 0;
   for (AnimationChannel *child : summary.children()) {
     row_index = foreach_expanded_recursive(*child, row_index, callback);

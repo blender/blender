@@ -752,7 +752,8 @@ static wmOperatorStatus graph_local_view_exec(bContext *C, wmOperator *op)
       if (channel->data_type() != DataChannelType::FCURVE) {
         continue;
       }
-      if (!channel->is_selected()) {
+      /* Ignore selection when exiting local view. */
+      if (enter_local_view && !channel->is_selected()) {
         continue;
       }
       fcurves.append(channel->get_source<FCurve>());

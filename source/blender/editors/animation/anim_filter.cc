@@ -213,6 +213,7 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
   /* Set the default filters. These can be overridden later. */
   ac->filters.flag = eDopeSheet_FilterFlag(ac->ads->filterflag);
   ac->filters.flag2 = eDopeSheet_FilterFlag2(ac->ads->filterflag2);
+  ac->filters.flag &= ~ADS_FILTER_ONLYDRIVERS;
 
   ac->active_action = ANIM_active_action_from_area(
       *ac->bmain, ac->scene, ac->view_layer, ac->area, &ac->active_action_user);
@@ -4338,7 +4339,7 @@ AnimationChannel *get_channel_by_index(const SummaryChannel *root,
     return nullptr;
   }
   int current_index = 0;
-  const AnimationChannel *channel;
+  const AnimationChannel *channel = nullptr;
   if (visit_root) {
     channel = get_channel_by_index_recursive(*root, current_index, search_index);
   }
