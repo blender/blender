@@ -1016,8 +1016,8 @@ void RNA_api_object(StructRNA *srna)
   RNA_def_function_ui_description(
       func,
       "Compute orientation mapping between vertices of an original object and object with shape "
-      "keys and deforming modifiers applied."
-      "The evaluation is to be freed with the crazyspace_eval_free function");
+      "keys and deforming modifiers applied. "
+      "The evaluation is to be freed with the crazyspace_eval_clear function");
   RNA_def_function_flag(func, FUNC_USE_REPORTS);
   parm = RNA_def_pointer(
       func, "depsgraph", "Depsgraph", "Dependency Graph", "Evaluated dependency graph");
