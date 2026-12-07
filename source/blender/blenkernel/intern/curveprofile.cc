@@ -1180,8 +1180,8 @@ void BKE_curveprofile_evaluate_length_portion(const CurveProfile *profile,
   printf("  next point(%f, %f)\n", double(profile->path[i + 1].x), double(profile->path[i + 1].y));
 #endif
 
-  *x_out = interpf(profile->table[i].x, profile->table[i + 1].x, lerp_factor);
-  *y_out = interpf(profile->table[i].y, profile->table[i + 1].y, lerp_factor);
+  *x_out = interpf(profile->table[i + 1].x, profile->table[i].x, lerp_factor);
+  *y_out = interpf(profile->table[i + 1].y, profile->table[i].y, lerp_factor);
 }
 
 static void *idp_struct_curveprofile_create()
