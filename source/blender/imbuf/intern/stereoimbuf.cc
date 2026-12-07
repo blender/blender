@@ -11,6 +11,7 @@
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
+#include "IMB_metadata.hh"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
@@ -648,6 +649,7 @@ ImBuf *IMB_stereo3d_ImBuf(const ImageFormatData *im_format, ImBuf *ibuf_left, Im
 
   ibuf_stereo->flags = ibuf_left->flags;
   ibuf_stereo->meta = ibuf_left->meta;
+  IMB_metadata_copy(ibuf_stereo, ibuf_left);
 
   imb_stereo3d_data_init(&s3d_data,
                          is_float,
@@ -1186,6 +1188,10 @@ void IMB_ImBufFromStereo3d(const Stereo3dFormat *s3d,
 
   ibuf_left->flags = ibuf_stereo3d->flags;
   ibuf_right->flags = ibuf_stereo3d->flags;
+  ibuf_left->meta = ibuf_stereo3d->meta;
+  ibuf_right->meta = ibuf_stereo3d->meta;
+  IMB_metadata_copy(ibuf_left, ibuf_stereo3d);
+  IMB_metadata_copy(ibuf_right, ibuf_stereo3d);
 
   /* we always work with unsqueezed formats */
   IMB_stereo3d_write_dimensions(s3d->display_mode,
