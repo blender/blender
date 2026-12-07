@@ -220,7 +220,11 @@ void Instance::antialiasing_accumulate(Manager &manager, const float alpha)
 
   accumulation_fb.ensure(size);
   GPU_framebuffer_bind(this->accumulation_fb);
+
+  /* Critical section. Potential gpu::Shader concurrent usage. */
+  DRW_submission_start();
   manager.submit(this->accumulate_ps);
+  DRW_submission_end();
 }
 
 }  // namespace blender::draw::gpencil
