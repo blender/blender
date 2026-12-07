@@ -111,10 +111,10 @@ void MetalDeviceQueue::setup_capture()
       captureDescriptor.destination = MTLCaptureDestinationGPUTraceDocument;
       captureDescriptor.outputURL = [NSURL fileURLWithPath:@(capture_url)];
 
-      NSError *error;
+      NSError *error = nil;
       if (![captureManager startCaptureWithDescriptor:captureDescriptor error:&error]) {
         NSString *err = [error localizedDescription];
-        printf("Start capture failed: %s\n", [err UTF8String]);
+        printf("Start capture failed: %s\n", err ? [err UTF8String] : "unknown");
       }
       else {
         printf("Capture started (URL: %s)\n", capture_url);

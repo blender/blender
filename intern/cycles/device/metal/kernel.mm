@@ -771,7 +771,7 @@ void MetalKernelPipeline::compile()
 
     if (creating_new_archive && pipeline) {
       /* Add pipeline into the new archive. */
-      NSError *error;
+      NSError *error = nil;
       if (![archive addComputePipelineFunctionsWithDescriptor:computePipelineStateDescriptor
                                                         error:&error])
       {
