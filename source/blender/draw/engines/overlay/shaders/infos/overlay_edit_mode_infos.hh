@@ -59,37 +59,6 @@ GPU_SHADER_INTERFACE_INFO(edit_uv_image_iface)
 SMOOTH(float2, uvs)
 GPU_SHADER_INTERFACE_END()
 
-GPU_SHADER_CREATE_INFO(overlay_edit_uv_stencil_image)
-DO_STATIC_COMPILATION()
-VERTEX_IN(0, float3, pos)
-VERTEX_OUT(edit_uv_image_iface)
-VERTEX_SOURCE("overlay_edit_uv_image_vert.glsl")
-SAMPLER(0, sampler2D, img_tx)
-PUSH_CONSTANT(bool, img_premultiplied)
-PUSH_CONSTANT(bool, img_alpha_blend)
-PUSH_CONSTANT(float4, ucolor)
-FRAGMENT_OUT(0, float4, frag_color)
-FRAGMENT_SOURCE("overlay_image_frag.glsl")
-PUSH_CONSTANT(float2, brush_offset)
-PUSH_CONSTANT(float2, brush_scale)
-ADDITIONAL_INFO(draw_view);
-GPU_SHADER_CREATE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_edit_uv_mask_image)
-DO_STATIC_COMPILATION()
-VERTEX_IN(0, float3, pos)
-VERTEX_OUT(edit_uv_image_iface)
-SAMPLER(0, sampler2D, img_tx)
-PUSH_CONSTANT(float4, color)
-PUSH_CONSTANT(float, opacity)
-FRAGMENT_OUT(0, float4, frag_color)
-VERTEX_SOURCE("overlay_edit_uv_image_vert.glsl")
-FRAGMENT_SOURCE("overlay_edit_uv_image_mask_frag.glsl")
-PUSH_CONSTANT(float2, brush_offset)
-PUSH_CONSTANT(float2, brush_scale)
-ADDITIONAL_INFO(draw_view)
-GPU_SHADER_CREATE_END()
-
 /** \} */
 
 /* -------------------------------------------------------------------- */

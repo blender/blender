@@ -30,15 +30,12 @@ set(SRC_GLSL_VERT
   overlay_edit_curves_handle_vert.glsl
   overlay_edit_particle_point_vert.glsl
   overlay_edit_particle_strand_vert.glsl
-  overlay_edit_uv_image_vert.glsl
   overlay_edit_uv_tiled_image_borders_vert.glsl
   overlay_grid_vert.glsl
 )
 
 set(SRC_GLSL_FRAG
-  overlay_edit_uv_image_mask_frag.glsl
   overlay_grid_frag.glsl
-  overlay_image_frag.glsl
   overlay_point_varying_color_frag.glsl
   overlay_uniform_color_frag.glsl
   # TODO(fclem): rename to overlay_varying_color_frag.glsl

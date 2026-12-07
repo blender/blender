@@ -1016,9 +1016,7 @@ class MeshUVs : Overlay {
 
         pass.shader_set(res.shaders->uv_brush_stencil.get());
         pass.bind_texture("img_tx", stencil_texture);
-        pass.push_constant("img_premultiplied", true);
-        pass.push_constant("img_alpha_blend", true);
-        pass.push_constant("ucolor", float4(1.0f, 1.0f, 1.0f, image_paint_settings.clone_alpha));
+        pass.push_constant("color", float4(1.0f, 1.0f, 1.0f, image_paint_settings.clone_alpha));
         pass.push_constant("brush_offset", float2(image_paint_settings.clone_offset));
         pass.push_constant("brush_scale", float2(stencil_texture.size().xy()) / size_image);
         pass.draw(res.shapes.quad_solid.get());

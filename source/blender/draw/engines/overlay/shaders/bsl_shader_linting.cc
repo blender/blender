@@ -20,6 +20,7 @@
 #include "overlay_edit_particle.bsl.hh"       /* IWYU pragma: export */
 #include "overlay_edit_pointcloud.bsl.hh"     /* IWYU pragma: export */
 #include "overlay_edit_uv.bsl.hh"             /* IWYU pragma: export */
+#include "overlay_edit_uv_image.bsl.hh"       /* IWYU pragma: export */
 #include "overlay_extra.bsl.hh"               /* IWYU pragma: export */
 #include "overlay_facing.bsl.hh"              /* IWYU pragma: export */
 #include "overlay_gsplat.bsl.hh"              /* IWYU pragma: export */
