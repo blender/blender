@@ -7,7 +7,7 @@
 /** \file
  * \ingroup RNA
  *
- * Builder API for defining RNA structs, functions and properties, wrapping #RNA_define.hh.
+ * Builder API for defining RNA structs, functions and properties.
  *
  * \code{.cc}
  * rna::StructBuilder srna = rna::add_struct(brna, "Lattice", "ID")
@@ -34,8 +34,16 @@
 #include "RNA_types.hh"
 
 namespace blender {
+
+struct Scene;
 template<typename T, int Size> struct VecBase;
-}
+
+using RNAPropertyUpdateFunc = void (*)(Main *, Scene *, PointerRNA *);
+using RNAPropertyUpdateFuncWithContextAndProperty = void (*)(bContext *C,
+                                                             PointerRNA *ptr,
+                                                             PropertyRNA *prop);
+
+}  // namespace blender
 
 namespace blender::rna {
 
@@ -59,6 +67,9 @@ class CollectionPropertyBuilder;
 class StructBuilder {
  private:
   StructRNA *srna_ = nullptr;
+
+  StructBuilder &flag(StructFlag flag);
+  StructBuilder &clear_flag(StructFlag flag);
 
  public:
   StructBuilder() = default;
@@ -86,8 +97,6 @@ class StructBuilder {
   StructBuilder &icon(int icon);
   StructBuilder &translation_context(const char *context);
 
-  StructBuilder &flag(StructFlag flag);
-  StructBuilder &clear_flag(StructFlag flag);
   /** Set or clear #STRUCT_ID, for the ID struct. */
   StructBuilder &id(bool value = true);
   /** Set or clear #STRUCT_ID_REFCOUNT. */
@@ -192,6 +201,8 @@ class FunctionBuilder {
  private:
   FunctionRNA *func_ = nullptr;
 
+  FunctionBuilder &flag(FunctionFlag flag);
+
  public:
   FunctionBuilder() = default;
   FunctionBuilder(FunctionRNA *func) : func_(func) {}
@@ -202,7 +213,6 @@ class FunctionBuilder {
   }
 
   FunctionBuilder &description(const char *description);
-  FunctionBuilder &flag(FunctionFlag flag);
   /** Pass a #ReportList argument to the C function (#FUNC_USE_REPORTS). */
   FunctionBuilder &use_reports();
   /** Pass the owner ID argument to the C function (#FUNC_USE_SELF_ID). */
@@ -295,6 +305,13 @@ template<typename Self> class PropertyBuilderBase {
     return static_cast<Self &>(*this);
   }
 
+  /* Implementation of the named setters. */
+  Self &flag(PropertyFlag flag);
+  Self &clear_flag(PropertyFlag flag);
+  Self &override_flag(PropertyOverrideFlag flag);
+  Self &clear_override_flag(PropertyOverrideFlag flag);
+  Self &parameter_flag(ParameterFlag flag);
+
  public:
   operator PropertyRNA *() const
   {
@@ -307,13 +324,6 @@ template<typename Self> class PropertyBuilderBase {
   Self &description(const char *description);
   Self &translation_context(const char *context);
   Self &icon(int icon, int consecutive = 0);
-
-  Self &flag(PropertyFlag flag);
-  Self &clear_flag(PropertyFlag flag);
-  Self &override_flag(PropertyOverrideFlag flag);
-  Self &clear_override_flag(PropertyOverrideFlag flag);
-  Self &parameter_flag(ParameterFlag flag);
-  Self &clear_parameter_flag(ParameterFlag flag);
 
   /** Set or clear #PROP_EDITABLE. */
   Self &editable(bool value = true);
@@ -459,11 +469,10 @@ template<typename Self> class BoolPropertyBuilderBase : public PropertyBuilderBa
  protected:
   using PropertyBuilderBase<Self>::prop_;
   using PropertyBuilderBase<Self>::self;
-
- public:
   using PropertyBuilderBase<Self>::flag;
   using PropertyBuilderBase<Self>::clear_flag;
 
+ public:
   Self &funcs(const char *get, const char *set = nullptr);
   Self &default_func(const char *get_default);
 };
@@ -567,11 +576,10 @@ template<typename Self> class IntPropertyBuilderBase : public PropertyBuilderBas
  protected:
   using PropertyBuilderBase<Self>::prop_;
   using PropertyBuilderBase<Self>::self;
-
- public:
   using PropertyBuilderBase<Self>::flag;
   using PropertyBuilderBase<Self>::clear_flag;
 
+ public:
   /** Hard range, also sets the soft range. */
   Self &range(int min, int max);
   /** Soft range for UI editing. */
@@ -671,11 +679,10 @@ template<typename Self> class FloatPropertyBuilderBase : public PropertyBuilderB
  protected:
   using PropertyBuilderBase<Self>::prop_;
   using PropertyBuilderBase<Self>::self;
-
- public:
   using PropertyBuilderBase<Self>::flag;
   using PropertyBuilderBase<Self>::clear_flag;
 
+ public:
   /** Hard range, also sets the soft range. */
   Self &range(float min, float max);
   /** Soft range for UI editing. */

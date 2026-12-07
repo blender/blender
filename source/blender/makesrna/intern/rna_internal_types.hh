@@ -51,10 +51,10 @@ enum PropertyFlagIntern : int16_t {
    */
   PROP_INTERN_PTR_OWNERSHIP_FORCED = (1 << 5),
   /**
-   * Indicates that #PROP_ID_REFCOUNT has been explicitly set (using `RNA_def_property_flag`) or
-   * cleared (using `RNA_def_property_clear_flag`) by property definition code, and should
-   * therefore not be automatically defined based on #STRUCT_ID_REFCOUNT of the property type (in
-   * #rna_auto_types or #RNA_def_property_struct_runtime).
+   * Indicates that #PROP_ID_REFCOUNT has been explicitly set (using builder `flag`) or cleared
+   * (using builder `clear_flag`) by property definition code, and should therefore not be
+   * automatically defined based on #STRUCT_ID_REFCOUNT of the property type (in #rna_auto_types
+   * or #rna::PointerPropertyBuilder::struct_type).
    */
   PROP_INTERN_PTR_ID_REFCOUNT_FORCED = (1 << 6),
   /**

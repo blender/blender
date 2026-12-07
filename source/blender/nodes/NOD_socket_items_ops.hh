@@ -291,13 +291,13 @@ inline void add_item(wmOperatorType *ot,
   srna.add_bool("show_dialog")
       .label("Show Dialog")
       .description("Show a dialog to edit the initial properties")
-      .flag(PROP_SKIP_SAVE);
+      .skip_save();
 
   srna.add_bool("init_from_active")
       .label("Init from Active")
       .description("Instead of using the provided name or type, copy the state of the active item")
       .default_value(true)
-      .flag(PROP_SKIP_SAVE);
+      .skip_save();
 
   if constexpr (Accessor::has_type) {
     srna.add_enum(socket_type_id)

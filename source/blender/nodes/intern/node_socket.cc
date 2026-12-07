@@ -852,10 +852,10 @@ static void make_common_type_prop(rna::StructBuilder srna,
                  .c_str())
       .items(items)
       .default_value(int(default_type))
-      .clear_flag(PROP_ANIMATABLE)
-      .flag(PROP_FORCE_GEOMETRY_EVAL)
+      .animatable(false)
+      .force_geometry_eval()
       .update(nodes::geometry_nodes_property_update)
-      .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+      .overridable_library();
 }
 static void make_common_type_prop(rna::StructBuilder srna,
                                   const bNodeTreeInterfaceSocket &socket,
@@ -868,7 +868,7 @@ static void make_common_type_prop(rna::StructBuilder srna,
                  .c_str())
       .items(items)
       .default_value(int(default_type))
-      .clear_flag(PROP_ANIMATABLE);
+      .animatable(false);
 }
 
 /* Find the strip that owns the compositor properties an input value belongs to. Works both
@@ -938,9 +938,9 @@ static void make_common_attribute_name_prop(rna::StructBuilder srna,
                  .c_str())
       .description(socket.description().c_str())
       .default_value(socket.default_attribute_name)
-      .flag(PROP_FORCE_GEOMETRY_EVAL)
+      .force_geometry_eval()
       .update(nodes::geometry_nodes_property_update)
-      .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+      .overridable_library();
 }
 
 static nodes::GeometryNodesInputType get_default_geometry_nodes_input_type__value_or_attribute(
@@ -992,12 +992,11 @@ static void data_block_pointer_update(Main *bmain, Scene * /*scene*/, PointerRNA
 
 static void set_scene_compositor_effect_property_common_properties(PropertyRNA *property)
 {
-  rna::PropertyBuilder(property)
-      .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY)
-      .update(NC_SCENE | ND_COMPO_RESULT,
-              [](Main * /*bmain*/, Scene *scene, PointerRNA * /*property_ptr*/) {
-                DEG_id_tag_update(&scene->id, ID_RECALC_COMPOSITOR);
-              });
+  rna::PropertyBuilder(property).overridable_library().update(
+      NC_SCENE | ND_COMPO_RESULT,
+      [](Main * /*bmain*/, Scene *scene, PointerRNA * /*property_ptr*/) {
+        DEG_id_tag_update(&scene->id, ID_RECALC_COMPOSITOR);
+      });
 }
 
 static nodes::GeometryNodesInputType get_geometry_nodes_input_type(
@@ -1167,9 +1166,9 @@ static bke::bNodeSocketType *make_socket_type_bool()
         .label(socket.name().c_str())
         .description(socket.description().c_str())
         .default_value(data->value)
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+        .overridable_library();
     make_common_type_prop(srna,
                           socket,
                           nodes::geometry_nodes_input_type_items_value_or_attribute_or_layer,
@@ -1181,9 +1180,9 @@ static bke::bNodeSocketType *make_socket_type_bool()
                    .add_value(fmt::format(fmt::runtime(TIP_("Layer for {}")), socket.name()))
                    .c_str())
         .description(socket.description().c_str())
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+        .overridable_library();
   };
   socktype->update_props_on_interface_change__geometry_nodes =
       [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
@@ -1287,9 +1286,9 @@ static bke::bNodeSocketType *make_socket_type_rotation()
         .description(socket.description().c_str())
         .default_value(data->value_euler)
         .range(-FLT_MAX, FLT_MAX)
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+        .overridable_library();
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->update_props_on_interface_change__geometry_nodes =
@@ -1503,9 +1502,9 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                .range(-FLT_MAX, FLT_MAX)
                .soft_range(data->min, data->max)
                .step(1)
-               .flag(PROP_FORCE_GEOMETRY_EVAL)
+               .force_geometry_eval()
                .update(nodes::geometry_nodes_property_update)
-               .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY)
+               .overridable_library()
                .subtype(PropertySubType(data->subtype));
     set_float_property_ui_range(*prop, *data);
     make_common_value_and_attribute_props(srna, socket, r_generated);
@@ -1606,9 +1605,9 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
         .default_value(data->value)
         .range(INT32_MIN, INT32_MAX)
         .soft_range(data->min, data->max)
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY)
+        .overridable_library()
         .subtype(PropertySubType(data->subtype));
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
@@ -1704,9 +1703,9 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
         .range(-FLT_MAX, FLT_MAX)
         .soft_range(data->min, data->max)
         .step(1)
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY)
+        .overridable_library()
         .subtype(PropertySubType(data->subtype));
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
@@ -1864,9 +1863,9 @@ static bke::bNodeSocketType *make_socket_type_rgba()
         .range(-FLT_MAX, FLT_MAX)
         .soft_range(0.0f, 1.0f)
         .step(1)
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+        .overridable_library();
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->update_props_on_interface_change__geometry_nodes =
@@ -1961,13 +1960,13 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
                .label(socket.name().c_str())
                .description(socket.description().c_str())
                .default_value(data->value[0] ? data->value : nullptr)
-               .flag(PROP_FORCE_GEOMETRY_EVAL)
+               .force_geometry_eval()
                .update(nodes::geometry_nodes_property_update)
-               .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+               .overridable_library();
     PropertySubType subtype = PropertySubType(data->subtype);
     rna::PropertyBuilder(prop).subtype(subtype);
     if (subtype == PROP_FILEPATH) {
-      rna::PropertyBuilder(prop).flag(PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+      rna::StringPropertyBuilder(prop).path_supports_blend_relative();
     }
     make_common_value_props(srna, socket, r_generated);
   };
@@ -1987,7 +1986,7 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
     PropertySubType subtype = PropertySubType(data->subtype);
     rna::PropertyBuilder(prop).subtype(subtype);
     if (subtype == PROP_FILEPATH) {
-      rna::PropertyBuilder(prop).flag(PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+      rna::StringPropertyBuilder(prop).path_supports_blend_relative();
     }
     make_common_type_prop(srna,
                           socket,
@@ -2008,7 +2007,7 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
         const PropertySubType subtype = PropertySubType(data->subtype);
         rna::PropertyBuilder(property).subtype(subtype);
         if (subtype == PROP_FILEPATH) {
-          rna::PropertyBuilder(property).flag(PROP_PATH_SUPPORTS_BLEND_RELATIVE);
+          rna::StringPropertyBuilder(property).path_supports_blend_relative();
         }
         set_scene_compositor_effect_property_common_properties(property);
       };
@@ -2093,9 +2092,9 @@ static bke::bNodeSocketType *make_socket_type_menu()
         .description(socket.description().c_str())
         .items(items)
         .default_value(default_value_found ? data->value : 0)
-        .flag(PROP_FORCE_GEOMETRY_EVAL)
+        .force_geometry_eval()
         .update(nodes::geometry_nodes_property_update)
-        .override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+        .overridable_library();
     make_common_value_props(srna, socket, r_generated);
   };
   socktype->update_props_on_interface_change__geometry_nodes =
@@ -2195,8 +2194,8 @@ static bke::bNodeSocketType *make_socket_type_object()
     if (default_value->value) {
       prop.default_session_uid(default_value->value->id.session_uid);
     }
-    prop.flag(PROP_FORCE_GEOMETRY_EVAL);
-    prop.override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    prop.force_geometry_eval();
+    prop.overridable_library();
     prop.update(data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
@@ -2308,8 +2307,8 @@ static bke::bNodeSocketType *make_socket_type_collection()
     if (default_value->value) {
       prop.default_session_uid(default_value->value->id.session_uid);
     }
-    prop.flag(PROP_FORCE_GEOMETRY_EVAL);
-    prop.override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    prop.force_geometry_eval();
+    prop.overridable_library();
     prop.update(data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
@@ -2371,8 +2370,8 @@ static bke::bNodeSocketType *make_socket_type_image()
     if (default_value->value) {
       prop.default_session_uid(default_value->value->id.session_uid);
     }
-    prop.flag(PROP_FORCE_GEOMETRY_EVAL);
-    prop.override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    prop.force_geometry_eval();
+    prop.overridable_library();
     prop.update(data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
@@ -2423,8 +2422,8 @@ static bke::bNodeSocketType *make_socket_type_material()
     if (default_value->value) {
       prop.default_session_uid(default_value->value->id.session_uid);
     }
-    prop.flag(PROP_FORCE_GEOMETRY_EVAL);
-    prop.override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    prop.force_geometry_eval();
+    prop.overridable_library();
     prop.update(data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
@@ -2476,8 +2475,8 @@ static bke::bNodeSocketType *make_socket_type_font()
     if (default_value->value) {
       prop.default_session_uid(default_value->value->id.session_uid);
     }
-    prop.flag(PROP_FORCE_GEOMETRY_EVAL);
-    prop.override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    prop.force_geometry_eval();
+    prop.overridable_library();
     prop.update(data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };
@@ -2607,8 +2606,8 @@ static bke::bNodeSocketType *make_socket_type_sound()
     if (default_value->value) {
       prop.default_session_uid(default_value->value->id.session_uid);
     }
-    prop.flag(PROP_FORCE_GEOMETRY_EVAL);
-    prop.override_flag(PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    prop.force_geometry_eval();
+    prop.overridable_library();
     prop.update(data_block_pointer_update);
     make_common_value_props(srna, socket, r_generated);
   };

@@ -48,7 +48,7 @@ rna::EnumPropertyBuilder RNA_def_node_enum(StructRNA *srna,
     prop.update(rna_Node_update);
   }
   else {
-    prop.clear_flag(PROP_ANIMATABLE).update(rna_Node_socket_update);
+    prop.animatable(false).update(rna_Node_socket_update);
   }
   prop.update(NC_NODE | NA_EDITED);
   return prop;
@@ -69,7 +69,7 @@ rna::BoolPropertyBuilder RNA_def_node_boolean(StructRNA *srna,
   }
   prop.label(ui_name).description(ui_description);
   if (!allow_animation) {
-    prop.clear_flag(PROP_ANIMATABLE);
+    prop.animatable(false);
   }
   prop.update(NC_NODE | NA_EDITED, rna_Node_socket_update);
   return prop;

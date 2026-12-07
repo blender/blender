@@ -142,7 +142,7 @@ struct BlenderDefRNA {
   ListBaseT<AllocDefRNA> allocs = {};
 
   struct {
-    /** #RNA_def_property_update */
+    /** #rna::PropertyBuilderBase::update */
     struct {
       int noteflag = 0;
       const char *updatefunc = nullptr;
@@ -262,7 +262,7 @@ void RNA_def_xr(BlenderRNA *brna);
 /**
  * Accessor to expose System IDProperties in structs that support it.
  *
- * See also #RNA_def_struct_system_idprops_func.
+ * See also #rna::StructBuilder::system_idprops_func.
  */
 IDPropertyGroup *rna_struct_system_properties_get_func(PointerRNA ptr, bool do_create);
 

@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <string>
+#include <type_traits>
 
 #include <Python.h>
 
@@ -444,27 +445,50 @@ static PyObject *pyrna_struct_as_instance(PointerRNA *ptr)
   return self;
 }
 
-static void bpy_prop_assign_flag(PropertyRNA *prop, int flag)
+/** Set flags from the `options` argument. Options that don't apply to the type are ignored. */
+template<typename Builder> static void bpy_prop_assign_flag(Builder &prop, const int flag)
 {
-  /* Map `READ_ONLY` to `EDITABLE`. */
-  flag ^= PROP_EDITABLE;
-
-  /* The default is editable. */
-  const int flag_mask_set = (flag & ~PROP_EDITABLE);
-  const int flag_mask_clear = ((PROP_ANIMATABLE | PROP_EDITABLE) & ~flag);
-
-  if (flag_mask_set) {
-    rna::PropertyBuilder(prop).flag(PropertyFlag(flag_mask_set));
+  /* `READ_ONLY` maps to clearing #PROP_EDITABLE. Not set otherwise, as pointers and collections
+   * are not editable by default. */
+  if (flag & PROP_EDITABLE) {
+    prop.editable(false);
   }
 
-  if (flag_mask_clear) {
-    rna::PropertyBuilder(prop).clear_flag(PropertyFlag(flag_mask_clear));
+  prop.animatable((flag & PROP_ANIMATABLE) != 0)
+      .hidden((flag & PROP_HIDDEN) != 0)
+      .skip_save((flag & PROP_SKIP_SAVE) != 0)
+      .skip_preset((flag & PROP_SKIP_PRESET) != 0)
+      .library_editable((flag & PROP_LIB_EXCEPTION) != 0);
+
+  if constexpr (std::is_same_v<Builder, rna::IntPropertyBuilder> ||
+                std::is_same_v<Builder, rna::IntArrayPropertyBuilder> ||
+                std::is_same_v<Builder, rna::FloatPropertyBuilder> ||
+                std::is_same_v<Builder, rna::FloatArrayPropertyBuilder>)
+  {
+    prop.proportional((flag & PROP_PROPORTIONAL) != 0)
+        .textedit_update((flag & PROP_TEXTEDIT_UPDATE) != 0);
   }
+
+  if constexpr (std::is_same_v<Builder, rna::StringPropertyBuilder>) {
+    prop.textedit_update((flag & PROP_TEXTEDIT_UPDATE) != 0)
+        .path_output((flag & PROP_PATH_OUTPUT) != 0)
+        .path_supports_blend_relative((flag & PROP_PATH_SUPPORTS_BLEND_RELATIVE) != 0)
+        .path_supports_templates((flag & PROP_PATH_SUPPORTS_TEMPLATES) != 0);
+  }
+
+  /* #PROP_ENUM_FLAG is set by #rna::StructBuilder::add_enum_flag. */
 }
 
-static void bpy_prop_assign_flag_override(PropertyRNA *prop, const int flag_override)
+/** Set override flags from the `override` argument. */
+template<typename Builder>
+static void bpy_prop_assign_flag_override(Builder &prop, const int flag_override)
 {
-  rna::PropertyBuilder(prop).override_flag(PropertyOverrideFlag(flag_override));
+  prop.overridable_library((flag_override & PROPOVERRIDE_OVERRIDABLE_LIBRARY) != 0);
+
+  if constexpr (std::is_same_v<Builder, rna::CollectionPropertyBuilder>) {
+    prop.override_no_prop_name((flag_override & PROPOVERRIDE_NO_PROP_NAME) != 0)
+        .override_library_insertion((flag_override & PROPOVERRIDE_LIBRARY_INSERTION) != 0);
+  }
 }
 
 /* These utility functions de-duplicate boiler plate code used by most property callbacks.
@@ -5393,11 +5417,10 @@ static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
   if (id_data.prop_free_handle != nullptr) {
     RNA_def_property_free_identifier_deferred_finish(srna, id_data.prop_free_handle);
   }
-  rna::EnumPropertyBuilder prop = rna::StructBuilder(srna).add_enum(id_data.value);
-  if (options_enum.value & PROP_ENUM_FLAG) {
-    /* Important to run before default set. */
-    prop.flag(PROP_ENUM_FLAG);
-  }
+  rna::StructBuilder srna_builder(srna);
+  rna::EnumPropertyBuilder prop = (options_enum.value & PROP_ENUM_FLAG) ?
+                                      srna_builder.add_enum_flag(id_data.value) :
+                                      srna_builder.add_enum(id_data.value);
   prop.items(eitems)
       .default_value(default_value)
       .label(name ? name : id_data.value)
@@ -5621,12 +5644,12 @@ PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
 
   if (RNA_struct_idprops_contains_datablock(ptype)) {
     if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
-      rna::StructBuilder(srna).flag(STRUCT_CONTAINS_DATABLOCK_IDPROPERTIES);
+      rna::StructBuilder(srna).contains_datablock_idproperties();
     }
   }
   if (RNA_struct_idprops_contains_struct(ptype)) {
     if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
-      rna::StructBuilder(srna).flag(STRUCT_CONTAINS_DNASTRUCT_IDPROPERTIES);
+      rna::StructBuilder(srna).contains_dnastruct_idproperties();
     }
   }
   bpy_prop_callback_assign_update(prop, update_fn);
@@ -5774,12 +5797,12 @@ PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
 
   if (RNA_struct_idprops_contains_datablock(ptype)) {
     if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
-      rna::StructBuilder(srna).flag(STRUCT_CONTAINS_DATABLOCK_IDPROPERTIES);
+      rna::StructBuilder(srna).contains_datablock_idproperties();
     }
   }
   if (RNA_struct_idprops_contains_struct(ptype)) {
     if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
-      rna::StructBuilder(srna).flag(STRUCT_CONTAINS_DNASTRUCT_IDPROPERTIES);
+      rna::StructBuilder(srna).contains_dnastruct_idproperties();
     }
   }
   RNA_def_property_duplicate_pointers(srna, prop);

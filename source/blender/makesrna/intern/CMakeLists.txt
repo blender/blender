@@ -21,7 +21,7 @@ if(CMAKE_GENERATOR MATCHES ".*Unix Makefiles")
   add_definitions(-DUSE_MAKEFILE_WORKAROUND)
 endif()
 
-# Files `rna_access.cc`, `rna_builder.cc`, `rna_define.cc`, `makesrna.cc` intentionally excluded.
+# Files `rna_access.cc`, `rna_define.cc`, `makesrna.cc` intentionally excluded.
 set(DEFSRC
   rna_ID.cc
   rna_action.cc
@@ -234,7 +234,6 @@ set(SRC_RNA_INC
 set(SRC
   makesrna.cc
   makesrna_utils.cc
-  rna_builder.cc
   rna_define.cc
   ${DEFSRC}
   ${APISRC}
@@ -445,7 +444,6 @@ add_custom_command(
 set(SRC
   rna_access.cc
   rna_access_compare_override.cc
-  rna_builder.cc
   rna_define.cc
   rna_path.cc
   ${GENSRC}

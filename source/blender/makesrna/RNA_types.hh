@@ -294,7 +294,7 @@ enum PropertySubType {
    * WARNING: Default generated RNA accessor code will treat the underlying data as a regular
    * C string (using `strlen` e.g. to get its length). If the bytes array may contain null chars,
    * the RNA property _must_ have custom accessors defined (through
-   * #RNA_def_property_string_funcs).
+   * #rna::StringPropertyBuilder::funcs).
    */
   PROP_BYTESTRING = 4,
   /* 5 was used by "PROP_TRANSLATE" sub-type, which is now a flag. */
