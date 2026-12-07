@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-04 01:08+0000\n"
 "Last-Translator: Damien Picard <dam.pic@free.fr>\n"
 "Language-Team: French <https://translate.blender.org/projects/blender-ui/ui/fr/>\n"
@@ -14041,10 +14041,6 @@ msgstr "La F-courbe et ses images clés sont cachées dans les graphes de l’é
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Vrai si la courbe n’apporte aucune animation car elle n’a pas d’images clés ou de modificateurs utiles, et devrait être supprimée"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Faux quand la F-courbe n’a pu être évaluée dans le passé, et ne devrait donc pas l’être à l’évaluation"
 
 
 msgid "Keyframes"
@@ -36621,12 +36617,40 @@ msgid "Editor menu containing buttons"
 msgstr "Menu d’éditeur contenant des boutons"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Metaball"
+msgstr "Métaballe"
+
+
+msgid "Instances"
+msgstr "Instances"
+
+
+msgid "Show/Hide"
+msgstr "Afficher/cacher"
+
+
+msgid "Read"
+msgstr "Lecture"
+
+
 msgid "Sample"
 msgstr "Échantillonner"
 
 
+msgid "Names"
+msgstr "Noms"
+
+
 msgid "Write"
 msgstr "Écriture"
+
+
+msgid "Bone Roll"
+msgstr "Roulis de l’os"
 
 
 msgid "Primitives"
@@ -36635,6 +36659,30 @@ msgstr "Primitives"
 
 msgid "Import"
 msgstr "Importer"
+
+
+msgid "Clean Up"
+msgstr "Nettoyer"
+
+
+msgid "Stroke"
+msgstr "Trait"
+
+
+msgid "Utilities"
+msgstr "Utilitaires"
+
+
+msgid "Deprecated"
+msgstr "Obsolète"
+
+
+msgid "Math"
+msgstr "Maths"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36653,6 +36701,10 @@ msgid "Mask Edit"
 msgstr "Édition du masque"
 
 
+msgid "Render Preview"
+msgstr "Rendu de prévisualisation"
+
+
 msgid "Automasking"
 msgstr "Masquage auto"
 
@@ -36661,32 +36713,8 @@ msgid "Face Sets Edit"
 msgstr "Édition des ensembles de faces"
 
 
-msgid "Utilities"
-msgstr "Utilitaires"
-
-
 msgid "Vertex Group Locks"
 msgstr "Verrouillages des groupes de sommets"
-
-
-msgid "Deprecated"
-msgstr "Obsolète"
-
-
-msgid "Math"
-msgstr "Maths"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lecture"
-
-
-msgid "Render Preview"
-msgstr "Rendu de prévisualisation"
 
 
 msgid "Mirror"
@@ -36741,14 +36769,6 @@ msgid "Select Loops"
 msgstr "Sélectionner les boucles"
 
 
-msgid "Stroke"
-msgstr "Trait"
-
-
-msgid "Assign Material"
-msgstr "Assigner un matériau"
-
-
 msgid "Linked"
 msgstr "Liés"
 
@@ -36757,8 +36777,20 @@ msgid "Layout"
 msgstr "Disposition"
 
 
-msgid "Metaball"
-msgstr "Métaballe"
+msgid "Assign Material"
+msgstr "Assigner un matériau"
+
+
+msgid "Adjust"
+msgstr "Ajuster"
+
+
+msgid "Keying"
+msgstr "Incrustation"
+
+
+msgid "Tracking"
+msgstr "Suivi"
 
 
 msgid "Light"
@@ -36769,8 +36801,8 @@ msgid "Light Probe"
 msgstr "Sonde d’éclairage"
 
 
-msgid "Adjust"
-msgstr "Ajuster"
+msgid "Creative"
+msgstr "Créatif"
 
 
 msgid "Add Image"
@@ -36779,14 +36811,6 @@ msgstr "Ajouter une image"
 
 msgid "Relations"
 msgstr "Relations"
-
-
-msgid "Keying"
-msgstr "Incrustation"
-
-
-msgid "Tracking"
-msgstr "Suivi"
 
 
 msgid "Rigid Body"
@@ -36803,18 +36827,6 @@ msgstr "Suivi"
 
 msgid "Quick Effects"
 msgstr "Effets rapides"
-
-
-msgid "Show/Hide"
-msgstr "Afficher/cacher"
-
-
-msgid "Clean Up"
-msgstr "Nettoyer"
-
-
-msgid "Creative"
-msgstr "Créatif"
 
 
 msgid "Asset"
@@ -36869,10 +36881,6 @@ msgid "Bone Collections"
 msgstr "Collections d’os"
 
 
-msgid "Names"
-msgstr "Noms"
-
-
 msgid "Toggle Bone Options"
 msgstr "(Dés)activer des options d’os"
 
@@ -36911,18 +36919,6 @@ msgstr "Caractères spéciaux"
 
 msgid "Kerning"
 msgstr "Approche"
-
-
-msgid "Bone Roll"
-msgstr "Roulis de l’os"
-
-
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "Instances"
 
 
 msgid "Keyframe Insert Pie"
@@ -93221,6 +93217,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Décalage à appliquer aux horodatages d’animations, en frames"
 
 
+msgid "Positive X axis"
+msgstr "Axe X positif"
+
+
+msgid "Positive Y axis"
+msgstr "Axe Y positif"
+
+
+msgid "Positive Z axis"
+msgstr "Axe Z positif"
+
+
+msgid "Negative X axis"
+msgstr "Axe X négatif"
+
+
+msgid "Negative Y axis"
+msgstr "Axe Y négatif"
+
+
+msgid "Negative Z axis"
+msgstr "Axe Z négatif"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Les couleurs de sommets dans le fichier sont dans l’espace de couleur sRGB"
 
@@ -93534,30 +93554,6 @@ msgstr "Exporter les groupes de sommets"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Exporter le nom du groupe de sommets d’une face. Il est approximé en choisissant le groupe de sommets qui compte le plus de sommets dans la face"
-
-
-msgid "Positive X axis"
-msgstr "Axe X positif"
-
-
-msgid "Positive Y axis"
-msgstr "Axe Y positif"
-
-
-msgid "Positive Z axis"
-msgstr "Axe Z positif"
-
-
-msgid "Negative X axis"
-msgstr "Axe X négatif"
-
-
-msgid "Negative Y axis"
-msgstr "Axe Y négatif"
-
-
-msgid "Negative Z axis"
-msgstr "Axe Z négatif"
 
 
 msgid "Write filename only"
@@ -96349,6 +96345,18 @@ msgid "Panel containing UI elements"
 msgstr "Panneau contenant des éléments d’interface"
 
 
+msgid "glTF Material Variants"
+msgstr "Variantes de matériaux glTF"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animations glTF"
+
+
 msgid "Active Tool"
 msgstr "Outil actif"
 
@@ -96471,18 +96479,6 @@ msgstr "Infos VR"
 
 msgid "glTF Variants"
 msgstr "Variantes glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variantes de matériaux glTF"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animations glTF"
 
 
 msgid "Import Settings"
@@ -102195,10 +102191,6 @@ msgid "Swedish - Svenska"
 msgstr "Suédois – Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "Identificateur de culture : sv_SE. Progrès de la traduction : 100%"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tamoul – தமிழ்"
 
@@ -102229,10 +102221,6 @@ msgstr "Identificateur de culture : uk_UA. Progrès de la traduction : 53%"
 
 msgid "Urdu - وُدرُا"
 msgstr "Ourdou – وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Identificateur de culture : ur. Progrès de la traduction : 80%"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -114957,6 +114945,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Multiplier l’intensité de chaque pixel"
 
 
+msgid "Release"
+msgstr "Relâcher"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Modificateur courbes RVB pour la bande de séquence"
 
@@ -121017,10 +121009,6 @@ msgstr "Pression"
 
 msgid "Apply haptics on button press"
 msgstr "Appliquer l’haptique lors de l’appui"
-
-
-msgid "Release"
-msgstr "Relâcher"
 
 
 msgid "Apply haptics on button release"
@@ -144316,6 +144304,10 @@ msgid "Modifier is disabled"
 msgstr "Le modificateur est désactivé"
 
 
+msgid "No frames to bake"
+msgstr "Aucune frame à précalculer"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Impossible d’ajouter de modificateurs à l’objet « %s »"
 
@@ -144890,10 +144882,6 @@ msgstr "Volume « %s » : impossible de charger %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Le volume « %s » contient des points, seules les grilles de voxels sont prises en charge"
-
-
-msgid "No frames to bake"
-msgstr "Aucune frame à précalculer"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

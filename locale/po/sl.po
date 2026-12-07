@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-08 07:21+0000\n"
 "Last-Translator: Gorazd Gorup <gorupgorazd@gmail.com>\n"
 "Language-Team: Slovenian <https://translate.blender.org/projects/blender-ui/ui/sl/>\n"
@@ -13706,10 +13706,6 @@ msgstr "F-krivulja in njeni ključni okvirji so skriti v grafih urejevalnika gra
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Drži, če krivulja ne prispeva k animaciji, ker nima ključnih okvirjev ali koristnih modifikatorjev, in bi jo bilo treba izbrisati"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Ne drži, ko F-krivulje v preteklosti ni bilo mogoče poračunati, zato naj se njeno računanje v bodoče preskoči"
 
 
 msgid "Keyframes"
@@ -27536,12 +27532,40 @@ msgid "Use Material Mask"
 msgstr "Uporabi masko materiala"
 
 
+msgid "Gizmo"
+msgstr "Manipulator"
+
+
+msgid "Metaball"
+msgstr "Metažoga"
+
+
+msgid "Instances"
+msgstr "Primerki"
+
+
+msgid "Show/Hide"
+msgstr "Pokaži / skrij"
+
+
+msgid "Read"
+msgstr "Branje"
+
+
 msgid "Sample"
 msgstr "Vzorčenje"
 
 
+msgid "Names"
+msgstr "Imena"
+
+
 msgid "Write"
 msgstr "Zapiši"
+
+
+msgid "Bone Roll"
+msgstr "Zasukaj kost"
 
 
 msgid "Primitives"
@@ -27552,24 +27576,12 @@ msgid "Import"
 msgstr "Uvozi"
 
 
-msgid "Pivot Point"
-msgstr "Osišče"
+msgid "Clean Up"
+msgstr "Počisti"
 
 
-msgid "Snap"
-msgstr "Pritrdi"
-
-
-msgid "Proportional Editing Falloff"
-msgstr "Slabljenje sorazmernega urejanja"
-
-
-msgid "Mask Edit"
-msgstr "Urejanje maske"
-
-
-msgid "Automasking"
-msgstr "Samodejno maskiranje"
+msgid "Stroke"
+msgstr "Poteza"
 
 
 msgid "Utilities"
@@ -27588,12 +27600,28 @@ msgid "UV"
 msgstr "UV"
 
 
-msgid "Read"
-msgstr "Branje"
+msgid "Pivot Point"
+msgstr "Osišče"
+
+
+msgid "Snap"
+msgstr "Pritrdi"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Slabljenje sorazmernega urejanja"
+
+
+msgid "Mask Edit"
+msgstr "Urejanje maske"
 
 
 msgid "Render Preview"
 msgstr "Predogled upodobitve"
+
+
+msgid "Automasking"
+msgstr "Samodejno maskiranje"
 
 
 msgid "Mirror"
@@ -27648,14 +27676,6 @@ msgid "Select Loops"
 msgstr "Izberi zanke"
 
 
-msgid "Stroke"
-msgstr "Poteza"
-
-
-msgid "Assign Material"
-msgstr "Dodeli material"
-
-
 msgid "Linked"
 msgstr "Povezano"
 
@@ -27664,8 +27684,20 @@ msgid "Layout"
 msgstr "Ureditev"
 
 
-msgid "Metaball"
-msgstr "Metažoga"
+msgid "Assign Material"
+msgstr "Dodeli material"
+
+
+msgid "Adjust"
+msgstr "Prilagoditev"
+
+
+msgid "Keying"
+msgstr "Ključenje"
+
+
+msgid "Tracking"
+msgstr "Sledenje"
 
 
 msgid "Light"
@@ -27676,8 +27708,8 @@ msgid "Light Probe"
 msgstr "Svetlobna sonda"
 
 
-msgid "Adjust"
-msgstr "Prilagoditev"
+msgid "Creative"
+msgstr "Ustvarjanje"
 
 
 msgid "Add Image"
@@ -27686,14 +27718,6 @@ msgstr "Dodaj sliko"
 
 msgid "Relations"
 msgstr "Razmerja"
-
-
-msgid "Keying"
-msgstr "Ključenje"
-
-
-msgid "Tracking"
-msgstr "Sledenje"
 
 
 msgid "Rigid Body"
@@ -27710,18 +27734,6 @@ msgstr "Obriši"
 
 msgid "Quick Effects"
 msgstr "Učinki na hitro"
-
-
-msgid "Show/Hide"
-msgstr "Pokaži / skrij"
-
-
-msgid "Clean Up"
-msgstr "Počisti"
-
-
-msgid "Creative"
-msgstr "Ustvarjanje"
 
 
 msgid "Asset"
@@ -27768,10 +27780,6 @@ msgid "Bone Collections"
 msgstr "Zbirke kosti"
 
 
-msgid "Names"
-msgstr "Imena"
-
-
 msgid "Face Data"
 msgstr "Podatki lic"
 
@@ -27794,18 +27802,6 @@ msgstr "Posebni znaki"
 
 msgid "Kerning"
 msgstr "Spodsekavanje"
-
-
-msgid "Bone Roll"
-msgstr "Zasukaj kost"
-
-
-msgid "Gizmo"
-msgstr "Manipulator"
-
-
-msgid "Instances"
-msgstr "Primerki"
 
 
 msgid "Animals"
@@ -53194,6 +53190,14 @@ msgid "Panel containing UI elements"
 msgstr "Plošča, ki vsebuje elemente uporabniškega vmesnika"
 
 
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animacije glTF"
+
+
 msgid "Active Tool"
 msgstr "Aktivno orodje"
 
@@ -53304,14 +53308,6 @@ msgstr "Informacije VR"
 
 msgid "glTF Variants"
 msgstr "Različice glTF"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animacije glTF"
 
 
 msgid "Import Settings"
@@ -56952,10 +56948,6 @@ msgid "Swedish - Svenska"
 msgstr "Švedščina - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "Območni identifikator: sv_SE. Napredek prevoda: 100 %"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tamilščina - தமிழ்"
 
@@ -56986,10 +56978,6 @@ msgstr "Območni identifikator: uk_UA. Napredek prevoda: 53 %"
 
 msgid "Urdu - وُدرُا"
 msgstr "Úrdu - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Območni identifikator: ur. Napredek prevoda: 80 %"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -62756,6 +62744,10 @@ msgid "Echo"
 msgstr "Odmev"
 
 
+msgid "Release"
+msgstr "Sprostitev"
+
+
 msgid "Mask modifier for sequence strip"
 msgstr "Modifikator maske za trak sekvence"
 
@@ -65034,10 +65026,6 @@ msgstr "Način tipnega zaznavanja"
 
 msgid "Press"
 msgstr "Pritisk"
-
-
-msgid "Release"
-msgstr "Sprostitev"
 
 
 msgid "Press Release"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2025-07-23 15:31+0000\n"
 "Last-Translator: VertexSelection <amacsizk2021@gmail.com>\n"
 "Language-Team: Turkish <https://translate.blender.org/projects/blender-ui/ui/tr/>\n"
@@ -28695,12 +28695,36 @@ msgid "Editor menu containing buttons"
 msgstr "Düğmeler içeren düzenleyici menüsü"
 
 
+msgid "Metaball"
+msgstr "Metabol"
+
+
+msgid "Instances"
+msgstr "Örnekler"
+
+
+msgid "Show/Hide"
+msgstr "Göster/Gizle"
+
+
+msgid "Read"
+msgstr "Okumak"
+
+
 msgid "Sample"
 msgstr "Örnek"
 
 
+msgid "Names"
+msgstr "Adlar"
+
+
 msgid "Write"
 msgstr "Yazmak"
+
+
+msgid "Bone Roll"
+msgstr "Kemik Rulosu"
 
 
 msgid "Primitives"
@@ -28709,6 +28733,30 @@ msgstr "İlkel"
 
 msgid "Import"
 msgstr "İçe Aktar"
+
+
+msgid "Clean Up"
+msgstr "Temizle"
+
+
+msgid "Stroke"
+msgstr "Vuruş"
+
+
+msgid "Utilities"
+msgstr "Kamu hizmetleri"
+
+
+msgid "Deprecated"
+msgstr "Kullanım dışı bırakıldı"
+
+
+msgid "Math"
+msgstr "Matematik"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -28735,28 +28783,8 @@ msgid "Face Sets Edit"
 msgstr "Yüz Setleri Düzenle"
 
 
-msgid "Utilities"
-msgstr "Kamu hizmetleri"
-
-
 msgid "Vertex Group Locks"
 msgstr "Vertex Grup Kilitleri"
-
-
-msgid "Deprecated"
-msgstr "Kullanım dışı bırakıldı"
-
-
-msgid "Math"
-msgstr "Matematik"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Okumak"
 
 
 msgid "Mirror"
@@ -28811,14 +28839,6 @@ msgid "Select Loops"
 msgstr "Döngüleri Seç"
 
 
-msgid "Stroke"
-msgstr "Vuruş"
-
-
-msgid "Assign Material"
-msgstr "Malzeme Atamak"
-
-
 msgid "Linked"
 msgstr "Bağlantılı"
 
@@ -28827,8 +28847,20 @@ msgid "Layout"
 msgstr "Yerleşim"
 
 
-msgid "Metaball"
-msgstr "Metabol"
+msgid "Assign Material"
+msgstr "Malzeme Atamak"
+
+
+msgid "Adjust"
+msgstr "Ayarlamak"
+
+
+msgid "Keying"
+msgstr "Anahtarlama"
+
+
+msgid "Tracking"
+msgstr "Takip"
 
 
 msgid "Light"
@@ -28839,24 +28871,12 @@ msgid "Light Probe"
 msgstr "Işık Sondası"
 
 
-msgid "Adjust"
-msgstr "Ayarlamak"
-
-
 msgid "Add Image"
 msgstr "Resim Ekle"
 
 
 msgid "Relations"
 msgstr "İlişkiler"
-
-
-msgid "Keying"
-msgstr "Anahtarlama"
-
-
-msgid "Tracking"
-msgstr "Takip"
 
 
 msgid "Rigid Body"
@@ -28873,14 +28893,6 @@ msgstr "İzlemek"
 
 msgid "Quick Effects"
 msgstr "Hızlı Etkiler"
-
-
-msgid "Show/Hide"
-msgstr "Göster/Gizle"
-
-
-msgid "Clean Up"
-msgstr "Temizle"
 
 
 msgid "Asset"
@@ -28935,10 +28947,6 @@ msgid "Bone Collections"
 msgstr "Kemik Koleksiyonları"
 
 
-msgid "Names"
-msgstr "Adlar"
-
-
 msgid "Toggle Bone Options"
 msgstr "Kemik Seçeneklerini Değiştir"
 
@@ -28977,14 +28985,6 @@ msgstr "Özel Karakterler"
 
 msgid "Kerning"
 msgstr "Harf aralığı"
-
-
-msgid "Bone Roll"
-msgstr "Kemik Rulosu"
-
-
-msgid "Instances"
-msgstr "Örnekler"
 
 
 msgid "Keyframe Insert Pie"
@@ -72984,6 +72984,30 @@ msgid "Operator that allows file handlers to receive file drops"
 msgstr "Dosya işleyicilerinin dosya düşüşlerini almasını sağlayan operatör"
 
 
+msgid "Positive X axis"
+msgstr "Pozitif X ekseni"
+
+
+msgid "Positive Y axis"
+msgstr "Pozitif Y ekseni"
+
+
+msgid "Positive Z axis"
+msgstr "Pozitif Z ekseni"
+
+
+msgid "Negative X axis"
+msgstr "Negatif X ekseni"
+
+
+msgid "Negative Y axis"
+msgstr "Negatif Y ekseni"
+
+
+msgid "Negative Z axis"
+msgstr "Negatif Z ekseni"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Dosyadaki köşe renkleri sRGB renk uzayındadır"
 
@@ -73217,30 +73241,6 @@ msgstr "UV'leri dışa aktar"
 
 msgid "Export Vertex Groups"
 msgstr "Vertex Gruplarını Dışa Aktar"
-
-
-msgid "Positive X axis"
-msgstr "Pozitif X ekseni"
-
-
-msgid "Positive Y axis"
-msgstr "Pozitif Y ekseni"
-
-
-msgid "Positive Z axis"
-msgstr "Pozitif Z ekseni"
-
-
-msgid "Negative X axis"
-msgstr "Negatif X ekseni"
-
-
-msgid "Negative Y axis"
-msgstr "Negatif Y ekseni"
-
-
-msgid "Negative Z axis"
-msgstr "Negatif Z ekseni"
 
 
 msgid "Write filename only"
@@ -75315,6 +75315,10 @@ msgid "Panel containing UI elements"
 msgstr "UI öğelerini içeren panel"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF Malzeme Varyantları"
+
+
 msgid "Active Tool"
 msgstr "Etkin Araç"
 
@@ -75429,10 +75433,6 @@ msgstr "VR Bilgisi"
 
 msgid "glTF Variants"
 msgstr "glTF Çeşitleri"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF Malzeme Varyantları"
 
 
 msgid "Chain Scaling"
@@ -89227,6 +89227,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Her pikselin yoğunluğunu çarpın"
 
 
+msgid "Release"
+msgstr "Serbest bırakmak"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Dizi şeridi için RGB eğrileri değiştiricisi"
 
@@ -94119,10 +94123,6 @@ msgstr "Basmak"
 
 msgid "Apply haptics on button press"
 msgstr "Düğmeye basıldığında dokunsal tepkileri uygula"
-
-
-msgid "Release"
-msgstr "Serbest bırakmak"
 
 
 msgid "Apply haptics on button release"
@@ -110199,6 +110199,10 @@ msgid "Modifier is disabled"
 msgstr "Değiştirici devre dışı bırakıldı"
 
 
+msgid "No frames to bake"
+msgstr "Pişirilecek çerçeve yok"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "'%s' nesnesine değiştiriciler eklenemez"
 
@@ -110645,10 +110649,6 @@ msgstr "\"%s\" birimi yüklenemedi: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "\"%s\" birimi noktalar içeriyor, yalnızca voksel ızgaraları destekleniyor"
-
-
-msgid "No frames to bake"
-msgstr "Pişirilecek çerçeve yok"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

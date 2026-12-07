@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-09-06 05:02+0000\n"
 "Last-Translator: Benjamin Anshin <benanshin@gmail.com>\n"
 "Language-Team: Korean <https://translate.blender.org/projects/blender-ui/ui/ko/>\n"
@@ -13086,10 +13086,6 @@ msgstr "F-커브과 키 프레임은 그래프 에디터 그래프에서 숨겨�
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "키 프레임이나 유용한 모디파이어가 없기 때문에 커브가 애니메이션에 영향을주지 않으며 삭제해야하는 경우 true입니다"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "과거에 F-커브를 평가할 수 없었던 경우 False이므로 평가시 건너 뜁니다"
 
 
 msgid "Keyframes"
@@ -34999,12 +34995,40 @@ msgid "Editor menu containing buttons"
 msgstr "버튼이 포함된 에디터 메뉴"
 
 
+msgid "Gizmo"
+msgstr "기즈모"
+
+
+msgid "Metaball"
+msgstr "메타볼"
+
+
+msgid "Instances"
+msgstr "인스턴스"
+
+
+msgid "Show/Hide"
+msgstr "표시/숨기기"
+
+
+msgid "Read"
+msgstr "읽기"
+
+
 msgid "Sample"
 msgstr "샘플"
 
 
+msgid "Names"
+msgstr "이름"
+
+
 msgid "Write"
 msgstr "쓰기"
+
+
+msgid "Bone Roll"
+msgstr "뼈대 롤"
 
 
 msgid "Primitives"
@@ -35013,6 +35037,30 @@ msgstr "프리미티브"
 
 msgid "Import"
 msgstr "가져오기"
+
+
+msgid "Clean Up"
+msgstr "정리"
+
+
+msgid "Stroke"
+msgstr "스트로크"
+
+
+msgid "Utilities"
+msgstr "유틸리티"
+
+
+msgid "Deprecated"
+msgstr "사용 중단"
+
+
+msgid "Math"
+msgstr "수학"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -35031,6 +35079,10 @@ msgid "Mask Edit"
 msgstr "마스크 편집"
 
 
+msgid "Render Preview"
+msgstr "렌더링 미리보기"
+
+
 msgid "Automasking"
 msgstr "오토마스킹"
 
@@ -35039,32 +35091,8 @@ msgid "Face Sets Edit"
 msgstr "페이스 세트 편집"
 
 
-msgid "Utilities"
-msgstr "유틸리티"
-
-
 msgid "Vertex Group Locks"
 msgstr "버텍스 그룹 잠금"
-
-
-msgid "Deprecated"
-msgstr "사용 중단"
-
-
-msgid "Math"
-msgstr "수학"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "읽기"
-
-
-msgid "Render Preview"
-msgstr "렌더링 미리보기"
 
 
 msgid "Mirror"
@@ -35119,14 +35147,6 @@ msgid "Select Loops"
 msgstr "루프를 선택"
 
 
-msgid "Stroke"
-msgstr "스트로크"
-
-
-msgid "Assign Material"
-msgstr "머티리얼을 할당"
-
-
 msgid "Linked"
 msgstr "연결됨"
 
@@ -35135,8 +35155,20 @@ msgid "Layout"
 msgstr "레이아웃"
 
 
-msgid "Metaball"
-msgstr "메타볼"
+msgid "Assign Material"
+msgstr "머티리얼을 할당"
+
+
+msgid "Adjust"
+msgstr "조정"
+
+
+msgid "Keying"
+msgstr "키잉"
+
+
+msgid "Tracking"
+msgstr "트래킹"
 
 
 msgid "Light"
@@ -35147,8 +35179,8 @@ msgid "Light Probe"
 msgstr "라이트 프로브"
 
 
-msgid "Adjust"
-msgstr "조정"
+msgid "Creative"
+msgstr "크리에이티브"
 
 
 msgid "Add Image"
@@ -35157,14 +35189,6 @@ msgstr "이미지를 추가"
 
 msgid "Relations"
 msgstr "관계"
-
-
-msgid "Keying"
-msgstr "키잉"
-
-
-msgid "Tracking"
-msgstr "트래킹"
 
 
 msgid "Rigid Body"
@@ -35181,18 +35205,6 @@ msgstr "트랙"
 
 msgid "Quick Effects"
 msgstr "빠른 이펙트"
-
-
-msgid "Show/Hide"
-msgstr "표시/숨기기"
-
-
-msgid "Clean Up"
-msgstr "정리"
-
-
-msgid "Creative"
-msgstr "크리에이티브"
 
 
 msgid "Asset"
@@ -35247,10 +35259,6 @@ msgid "Bone Collections"
 msgstr "뼈대 컬렉션"
 
 
-msgid "Names"
-msgstr "이름"
-
-
 msgid "Toggle Bone Options"
 msgstr "뼈대 옵션을 토글"
 
@@ -35289,18 +35297,6 @@ msgstr "특수 문자"
 
 msgid "Kerning"
 msgstr "자간"
-
-
-msgid "Bone Roll"
-msgstr "뼈대 롤"
-
-
-msgid "Gizmo"
-msgstr "기즈모"
-
-
-msgid "Instances"
-msgstr "인스턴스"
 
 
 msgid "Keyframe Insert Pie"
@@ -87443,6 +87439,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "애니메이션 타임스탬프에 적용할 오프셋, 프레임 단위"
 
 
+msgid "Positive X axis"
+msgstr "양의 X 축"
+
+
+msgid "Positive Y axis"
+msgstr "양의 Y 축"
+
+
+msgid "Positive Z axis"
+msgstr "양의 Z축"
+
+
+msgid "Negative X axis"
+msgstr "음의 X 축"
+
+
+msgid "Negative Y axis"
+msgstr "음의 Y 축"
+
+
+msgid "Negative Z axis"
+msgstr "음의 Z축"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "파일의 버텍스 색상은 sRGB 색상 공간에 있음"
 
@@ -87748,30 +87768,6 @@ msgstr "내보내기 버텍스 그룹"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "페이스의 버텍스 그룹 이름을 내보내기. 페이스의 정점 중 멤버가 가장 많은 버텍스 그룹을 선택하여 근사값을 구함"
-
-
-msgid "Positive X axis"
-msgstr "양의 X 축"
-
-
-msgid "Positive Y axis"
-msgstr "양의 Y 축"
-
-
-msgid "Positive Z axis"
-msgstr "양의 Z축"
-
-
-msgid "Negative X axis"
-msgstr "음의 X 축"
-
-
-msgid "Negative Y axis"
-msgstr "음의 Y 축"
-
-
-msgid "Negative Z axis"
-msgstr "음의 Z축"
 
 
 msgid "Write filename only"
@@ -90447,6 +90443,18 @@ msgid "Panel containing UI elements"
 msgstr "UI 요소가 포함된 패널"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF 머티리얼 배리언트"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF 애니메이션"
+
+
 msgid "Active Tool"
 msgstr "활성 도구"
 
@@ -90569,18 +90577,6 @@ msgstr "VR 정보"
 
 msgid "glTF Variants"
 msgstr "glTF 변형"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF 머티리얼 배리언트"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF 애니메이션"
 
 
 msgid "Import Settings"
@@ -107474,6 +107470,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "각 픽셀의 강도를 곱하기"
 
 
+msgid "Release"
+msgstr "릴리즈"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "시퀀스 스트립의 RGB커브 모디파이어"
 
@@ -113203,10 +113203,6 @@ msgstr "프레스"
 
 msgid "Apply haptics on button press"
 msgstr "버튼 누를 때 햅틱 적용"
-
-
-msgid "Release"
-msgstr "릴리즈"
 
 
 msgid "Apply haptics on button release"
@@ -133312,6 +133308,10 @@ msgid "Modifier is disabled"
 msgstr "모디파이어를 사용할 수 없음"
 
 
+msgid "No frames to bake"
+msgstr "베이크하는 프레임이 없음"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "오브젝트 '%s'에 모디파이어를 추가 할 수 없음"
 
@@ -133822,10 +133822,6 @@ msgstr "볼륨 \"%s\"을 로드하지 못했음: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "볼륨 \"%s\"에는 포인트가 포함되며, 복셀 그리드만 지원함"
-
-
-msgid "No frames to bake"
-msgstr "베이크하는 프레임이 없음"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

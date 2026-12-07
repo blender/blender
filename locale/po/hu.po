@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-03-19 19:12+0000\n"
 "Last-Translator: Tamás Máté <royalpython132@gmail.com>\n"
 "Language-Team: Hungarian <https://translate.blender.org/projects/blender-ui/ui/hu/>\n"
@@ -6582,8 +6582,20 @@ msgid "Use Material Mask"
 msgstr "Anyagmaszk használata"
 
 
+msgid "Metaball"
+msgstr "Meta test"
+
+
+msgid "Show/Hide"
+msgstr "Mutat/Rejt"
+
+
 msgid "Import"
 msgstr "Importálás"
+
+
+msgid "Clean Up"
+msgstr "Tisztítás"
 
 
 msgid "UV"
@@ -6606,8 +6618,12 @@ msgid "Align View"
 msgstr "Nézet igazítása"
 
 
-msgid "Metaball"
-msgstr "Meta test"
+msgid "Keying"
+msgstr "Kulcsozás"
+
+
+msgid "Tracking"
+msgstr "Követés"
 
 
 msgid "Light"
@@ -6616,14 +6632,6 @@ msgstr "Fényforrás"
 
 msgid "Relations"
 msgstr "Kapcsolatok"
-
-
-msgid "Keying"
-msgstr "Kulcsozás"
-
-
-msgid "Tracking"
-msgstr "Követés"
 
 
 msgid "Rigid Body"
@@ -6636,14 +6644,6 @@ msgstr "Elfogadás"
 
 msgid "Track"
 msgstr "Nyom"
-
-
-msgid "Show/Hide"
-msgstr "Mutat/Rejt"
-
-
-msgid "Clean Up"
-msgstr "Tisztítás"
 
 
 msgid "Merge"
@@ -14366,6 +14366,10 @@ msgid "Curves"
 msgstr "Görbék"
 
 
+msgid "Release"
+msgstr "Felengedés"
+
+
 msgid "Translate X"
 msgstr "Áthelyezés X (irányba)"
 
@@ -14820,10 +14824,6 @@ msgstr "Objektumok elnyelése a környezeti szín által, minnél távolabb vann
 
 msgid "Press"
 msgstr "Lenyomás"
-
-
-msgid "Release"
-msgstr "Felengedés"
 
 
 msgid "XR Data for Window Manager Event"

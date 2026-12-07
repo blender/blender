@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-10-15 14:12+0000\n"
 "Last-Translator: Fadhul Rahim <fadhulrahim@gmail.com>\n"
 "Language-Team: Indonesian <https://translate.blender.org/projects/blender-ui/ui/id/>\n"
@@ -11131,10 +11131,6 @@ msgid "F-Curve and its keyframes are hidden in the Graph Editor graphs"
 msgstr "F-Kurva dan keyframenya tersembunyi di grafik Editor Grafik"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Salah saat F-Kurva tidak dapat dievaluasi di masa lalu, jadi seharusnya dilewatkan saat evaluasi"
-
-
 msgid "Keyframes"
 msgstr "Keyframe"
 
@@ -17688,16 +17684,32 @@ msgid "Use Material Mask"
 msgstr "Gunakan Masker Bahan"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Metaball"
+msgstr "Metabola"
+
+
+msgid "Instances"
+msgstr "Contoh-contoh"
+
+
 msgid "Sample"
 msgstr "Sampel"
+
+
+msgid "Names"
+msgstr "Nama"
 
 
 msgid "Import"
 msgstr "Impor"
 
 
-msgid "Snap"
-msgstr "Jepret"
+msgid "Stroke"
+msgstr "Sapuan"
 
 
 msgid "Utilities"
@@ -17712,6 +17724,10 @@ msgid "UV"
 msgstr "UV"
 
 
+msgid "Snap"
+msgstr "Jepret"
+
+
 msgid "Mirror"
 msgstr "Cermin"
 
@@ -17724,14 +17740,6 @@ msgid "Select Linked"
 msgstr "Seleksi yang Terhubung"
 
 
-msgid "Stroke"
-msgstr "Sapuan"
-
-
-msgid "Assign Material"
-msgstr "Tugaskan Bahan"
-
-
 msgid "Linked"
 msgstr "Terkoleksi"
 
@@ -17740,8 +17748,12 @@ msgid "Layout"
 msgstr "Tata Letak"
 
 
-msgid "Metaball"
-msgstr "Metabola"
+msgid "Assign Material"
+msgstr "Tugaskan Bahan"
+
+
+msgid "Tracking"
+msgstr "Pelacakan"
 
 
 msgid "Light"
@@ -17754,10 +17766,6 @@ msgstr "Probe Cahaya"
 
 msgid "Add Image"
 msgstr "Tambah Gambar"
-
-
-msgid "Tracking"
-msgstr "Pelacakan"
 
 
 msgid "Apply"
@@ -17776,20 +17784,8 @@ msgid "Hooks"
 msgstr "Kait"
 
 
-msgid "Names"
-msgstr "Nama"
-
-
 msgid "Merge"
 msgstr "Menggabungkan"
-
-
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "Contoh-contoh"
 
 
 msgid "Animals"
@@ -29600,6 +29596,10 @@ msgid "White Balance"
 msgstr "Keseimbangan Putih"
 
 
+msgid "Release"
+msgstr "Lepas"
+
+
 msgid "Adaptation"
 msgstr "Adaptasi"
 
@@ -30061,10 +30061,6 @@ msgstr "Tinggi Lompatan"
 
 msgid "Press"
 msgstr "Pencet"
-
-
-msgid "Release"
-msgstr "Lepas"
 
 
 msgid "3D pose action, representing a controller's location and rotation"
@@ -34214,6 +34210,10 @@ msgid "Constructive modifier cannot be applied to multi-res data in sculpt mode"
 msgstr "Penyunting Teks"
 
 
+msgid "No frames to bake"
+msgstr "Modus Sunting"
+
+
 msgid "Active object has no modifiers"
 msgstr "Benda aktif tidak mempunyai pengubah"
 
@@ -34252,10 +34252,6 @@ msgstr "Tambah Gambar"
 
 msgid "Editmode lattice is not supported yet"
 msgstr "Tidak dapat membuka dokumen"
-
-
-msgid "No frames to bake"
-msgstr "Modus Sunting"
 
 
 msgid "Concrete"

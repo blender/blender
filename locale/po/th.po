@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-03-19 12:41+0000\n"
 "Last-Translator: Banditer1483 <pleum.wongvarit@gmail.com>\n"
 "Language-Team: Thai <https://translate.blender.org/projects/blender-ui/ui/th/>\n"
@@ -4893,8 +4893,24 @@ msgid "Mix Color"
 msgstr "ผสมสี"
 
 
+msgid "Metaball"
+msgstr "เมตาบอล"
+
+
+msgid "Names"
+msgstr "ชื่อ"
+
+
 msgid "Import"
 msgstr "นำเข้า"
+
+
+msgid "Math"
+msgstr "คณิตศาสตร์"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -4911,14 +4927,6 @@ msgstr "แก้ไข"
 
 msgid "Mask Edit"
 msgstr "การแก้ไขหน้ากาก"
-
-
-msgid "Math"
-msgstr "คณิตศาสตร์"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Mirror"
@@ -4953,8 +4961,8 @@ msgid "Layout"
 msgstr "เค้าโครง"
 
 
-msgid "Metaball"
-msgstr "เมตาบอล"
+msgid "Keying"
+msgstr "คีย์"
 
 
 msgid "Light"
@@ -4963,10 +4971,6 @@ msgstr "แสง"
 
 msgid "Add Image"
 msgstr "เพิ่มภาพ"
-
-
-msgid "Keying"
-msgstr "คีย์"
 
 
 msgid "Apply"
@@ -4979,10 +4983,6 @@ msgstr "แทร็ค"
 
 msgid "Hooks"
 msgstr "ตะขอ"
-
-
-msgid "Names"
-msgstr "ชื่อ"
 
 
 msgid "Face Data"
@@ -6671,6 +6671,10 @@ msgid "Text color"
 msgstr "สีข้อความ"
 
 
+msgid "Release"
+msgstr "ปล่อย"
+
+
 msgid "Text Style"
 msgstr "สไตล์ข้อความ"
 
@@ -6789,10 +6793,6 @@ msgstr "วิธีที่จะแสดง/แรเงาวัตถุ�
 
 msgid "Error Message"
 msgstr "ข้อความแสดงข้อผิดพลาด"
-
-
-msgid "Release"
-msgstr "ปล่อย"
 
 
 msgid "Cancel"

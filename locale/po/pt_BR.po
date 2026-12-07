@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: Leandro Paganelli <leandrobp@fastmail.com>\n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-10-20 16:12+0000\n"
 "Last-Translator: Gilberto Rodrigues <gilbertorodrigues@outlook.com>\n"
 "Language-Team: Portuguese (Brazil) <https://translate.blender.org/projects/blender-ui/ui/pt_BR/>\n"
@@ -8665,10 +8665,6 @@ msgstr "O gupo de ação ao qual esta curva-f pertence."
 
 msgid "F-Curve and its keyframes are hidden in the Graph Editor graphs"
 msgstr "A curva-f e seus quadros-chave são ocultados dentro dos gráficos do editor gráfico."
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Falso quando uma curva-f já não pôde ser avaliada no passado, portanto, a mesma poderá não ser usada nas procedências das avaliações."
 
 
 msgid "Keyframes"
@@ -21124,8 +21120,44 @@ msgid "Material slot name"
 msgstr "Nome do compartimento do material."
 
 
+msgid "Metaball"
+msgstr "Meta-esfera"
+
+
+msgid "Instances"
+msgstr "Instâncias"
+
+
+msgid "Show/Hide"
+msgstr "Mostrar ou ocultar"
+
+
+msgid "Names"
+msgstr "Nomes"
+
+
+msgid "Bone Roll"
+msgstr "Rolagem dos ossos"
+
+
 msgid "Import"
 msgstr "Importar"
+
+
+msgid "Clean Up"
+msgstr "Limpeza"
+
+
+msgid "Stroke"
+msgstr "Traços"
+
+
+msgid "Math"
+msgstr "Matemática"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -21138,14 +21170,6 @@ msgstr "Atrair"
 
 msgid "Proportional Editing Falloff"
 msgstr "Tipo de decaimento para edição proporcional"
-
-
-msgid "Math"
-msgstr "Matemática"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Mirror"
@@ -21200,10 +21224,6 @@ msgid "Select Loops"
 msgstr "Selecionar anéis"
 
 
-msgid "Stroke"
-msgstr "Traços"
-
-
 msgid "Linked"
 msgstr "Vinculando"
 
@@ -21212,8 +21232,12 @@ msgid "Layout"
 msgstr "Organizar"
 
 
-msgid "Metaball"
-msgstr "Meta-esfera"
+msgid "Keying"
+msgstr "Inserção de chaves"
+
+
+msgid "Tracking"
+msgstr "Rastreamento"
 
 
 msgid "Light"
@@ -21232,14 +21256,6 @@ msgid "Relations"
 msgstr "Relações"
 
 
-msgid "Keying"
-msgstr "Inserção de chaves"
-
-
-msgid "Tracking"
-msgstr "Rastreamento"
-
-
 msgid "Rigid Body"
 msgstr "Corpo rígido"
 
@@ -21254,14 +21270,6 @@ msgstr "Rastrear"
 
 msgid "Quick Effects"
 msgstr "Efeitos instantâneos"
-
-
-msgid "Show/Hide"
-msgstr "Mostrar ou ocultar"
-
-
-msgid "Clean Up"
-msgstr "Limpeza"
 
 
 msgid "Make Single User"
@@ -21292,10 +21300,6 @@ msgid "Propagate"
 msgstr "Propagar"
 
 
-msgid "Names"
-msgstr "Nomes"
-
-
 msgid "Toggle Bone Options"
 msgstr "Alternar opções de ossos"
 
@@ -21322,14 +21326,6 @@ msgstr "Fundir"
 
 msgid "Special Characters"
 msgstr "Caracteres especiais"
-
-
-msgid "Bone Roll"
-msgstr "Rolagem dos ossos"
-
-
-msgid "Instances"
-msgstr "Instâncias"
 
 
 msgid "Basic"
@@ -55950,6 +55946,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Multiplica a intensidade de cada pixel."
 
 
+msgid "Release"
+msgstr "Liberar"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Modificador de curvas de cores (RGB) para a faixa de sequência."
 
@@ -58185,10 +58185,6 @@ msgstr "Calcula a oclusão dos objetos com a cor do ambiente, como se eles estiv
 
 msgid "Press"
 msgstr "Pressionar"
-
-
-msgid "Release"
-msgstr "Liberar"
 
 
 msgid "Operator Properties"
@@ -63894,6 +63890,10 @@ msgid "Modifier is disabled"
 msgstr "O modificador está desabilitado."
 
 
+msgid "No frames to bake"
+msgstr "Sem quadros para gerar e gravar."
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Modificadores não podem ser adicionados ao objeto '%s'"
 
@@ -64028,10 +64028,6 @@ msgstr "%d vértices com limitação de pesos de influência."
 
 msgid "Vertex select needs to be enabled in weight paint mode"
 msgstr "A seleção de vértices necessita estar habilitada dentro do modo de pintura de pesos de influência."
-
-
-msgid "No frames to bake"
-msgstr "Sem quadros para gerar e gravar."
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

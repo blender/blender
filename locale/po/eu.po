@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2025-07-23 15:13+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Basque <https://translate.blender.org/projects/blender-ui/ui/eu/>\n"
@@ -549,24 +549,24 @@ msgid "Min Angle"
 msgstr "Angelu Minimoa"
 
 
+msgid "Show/Hide"
+msgstr "Erakutsi/Ezkutatu"
+
+
 msgid "Import"
 msgstr "Inportatu"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Stroke"
 msgstr "Trazua"
 
 
+msgid "UV"
+msgstr "UV"
+
+
 msgid "Relations"
 msgstr "Loturak"
-
-
-msgid "Show/Hide"
-msgstr "Erakutsi/Ezkutatu"
 
 
 msgid "Show/Hide Faces"

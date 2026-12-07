@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-09-15 16:12+0000\n"
 "Last-Translator: Isaac Gicheha <shwaky3@gmail.com>\n"
 "Language-Team: Swahili <https://translate.blender.org/projects/blender-ui/ui/sw/>\n"
@@ -10894,10 +10894,6 @@ msgstr "F-Curve na fremu zake muhimu zimefichwa kwenye grafu za Kihariri cha Gra
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Ni kweli ikiwa curve haichangii uhuishaji kwa sababu ya ukosefu wa fremu muhimu au virekebishaji muhimu, na inapaswa kufutwa."
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Si kweli wakati F-Curve haikuweza kutathminiwa hapo awali, kwa hivyo inafaa kurukwa wakati wa kutathmini"
 
 
 msgid "Keyframes"
@@ -28198,6 +28194,22 @@ msgid "Editor menu containing buttons"
 msgstr "Menyu ya mhariri iliyo na vitufe"
 
 
+msgid "Metaball"
+msgstr "Mpira wa miguu"
+
+
+msgid "Instances"
+msgstr "Matukio"
+
+
+msgid "Show/Hide"
+msgstr "Onyesha/Ficha"
+
+
+msgid "Read"
+msgstr "Soma"
+
+
 msgid "Sample"
 msgstr "Mfano"
 
@@ -28214,12 +28226,12 @@ msgid "Import"
 msgstr "Ingiza"
 
 
-msgid "Pivot Point"
-msgstr "Egemeo"
+msgid "Clean Up"
+msgstr "Safisha"
 
 
-msgid "Snap"
-msgstr "Picha"
+msgid "Stroke"
+msgstr "Kiharusi"
 
 
 msgid "Utilities"
@@ -28234,8 +28246,12 @@ msgid "Math"
 msgstr "Hisabati"
 
 
-msgid "Read"
-msgstr "Soma"
+msgid "Pivot Point"
+msgstr "Egemeo"
+
+
+msgid "Snap"
+msgstr "Picha"
 
 
 msgid "Mirror"
@@ -28250,28 +28266,12 @@ msgid "Select Linked"
 msgstr "Chagua Imeunganishwa"
 
 
-msgid "Stroke"
-msgstr "Kiharusi"
-
-
 msgid "Linked"
 msgstr "Imeunganishwa"
 
 
 msgid "Layout"
 msgstr "Mpangilio"
-
-
-msgid "Metaball"
-msgstr "Mpira wa miguu"
-
-
-msgid "Light"
-msgstr "Mwanga"
-
-
-msgid "Light Probe"
-msgstr "Uchunguzi wa Mwanga"
 
 
 msgid "Adjust"
@@ -28286,16 +28286,16 @@ msgid "Tracking"
 msgstr "Kufuatilia"
 
 
+msgid "Light"
+msgstr "Mwanga"
+
+
+msgid "Light Probe"
+msgstr "Uchunguzi wa Mwanga"
+
+
 msgid "Apply"
 msgstr "Tumia"
-
-
-msgid "Show/Hide"
-msgstr "Onyesha/Ficha"
-
-
-msgid "Clean Up"
-msgstr "Safisha"
 
 
 msgid "Asset"
@@ -28308,10 +28308,6 @@ msgstr "Mikusanyo ya Mifupa"
 
 msgid "Merge"
 msgstr "Unganisha"
-
-
-msgid "Instances"
-msgstr "Matukio"
 
 
 msgid "Keyframe Insert Pie"
@@ -70235,6 +70231,30 @@ msgid "Operator that allows file handlers to receive file drops"
 msgstr "Opereta ambayo inaruhusu vidhibiti vya faili kupokea matone ya faili"
 
 
+msgid "Positive X axis"
+msgstr "Mhimili wa X chanya"
+
+
+msgid "Positive Y axis"
+msgstr "Mhimili wa Y chanya"
+
+
+msgid "Positive Z axis"
+msgstr "Mhimili wa Z chanya"
+
+
+msgid "Negative X axis"
+msgstr "Mhimili wa X hasi"
+
+
+msgid "Negative Y axis"
+msgstr "Mhimili Y hasi"
+
+
+msgid "Negative Z axis"
+msgstr "Mhimili wa Z hasi"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Rangi za Vertex kwenye faili ziko kwenye nafasi ya rangi ya sRGB"
 
@@ -70479,30 +70499,6 @@ msgstr "Hamisha Vikundi vya Kipeo"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Hamisha jina la kikundi cha kipeo cha uso."
-
-
-msgid "Positive X axis"
-msgstr "Mhimili wa X chanya"
-
-
-msgid "Positive Y axis"
-msgstr "Mhimili wa Y chanya"
-
-
-msgid "Positive Z axis"
-msgstr "Mhimili wa Z chanya"
-
-
-msgid "Negative X axis"
-msgstr "Mhimili wa X hasi"
-
-
-msgid "Negative Y axis"
-msgstr "Mhimili Y hasi"
-
-
-msgid "Negative Z axis"
-msgstr "Mhimili wa Z hasi"
 
 
 msgid "Write filename only"
@@ -84433,6 +84429,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Zidisha ukubwa wa kila pikseli"
 
 
+msgid "Release"
+msgstr "Kutolewa"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Kirekebishaji cha mikondo ya RGB kwa ukanda wa mfuatano"
 
@@ -88959,10 +88959,6 @@ msgstr "Vyombo vya habari"
 
 msgid "Apply haptics on button press"
 msgstr "Weka haptics kwenye kubonyeza kitufe"
-
-
-msgid "Release"
-msgstr "Kutolewa"
 
 
 msgid "Apply haptics on button release"
@@ -102123,6 +102119,10 @@ msgid "Modifier is disabled"
 msgstr "Kirekebishaji kimezimwa"
 
 
+msgid "No frames to bake"
+msgstr "Hakuna fremu za kuoka"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Virekebishaji haviwezi kuongezwa kwa kitu '%s'"
 
@@ -102569,10 +102569,6 @@ msgstr "Volume \"%s\" imeshindwa kupakia: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Volume \"%s\" ina pointi, gridi za voxel pekee ndizo zinazotumika"
-
-
-msgid "No frames to bake"
-msgstr "Hakuna fremu za kuoka"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

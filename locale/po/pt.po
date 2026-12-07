@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: Ivan Paulos Tomé <ivan.paulos.tome@yandex.com>\n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
-"PO-Revision-Date: 2026-11-30 01:08+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-12-07 02:29+0000\n"
 "Last-Translator: Duarte Ramos <duarte@duarteramos.pt>\n"
 "Language-Team: Portuguese <https://translate.blender.org/projects/blender-ui/ui/pt/>\n"
 "Language: pt\n"
@@ -12,14 +12,14 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.6.1\n"
+"X-Generator: Weblate 2026.12\n"
 "X-Poedit-SourceCharset: utf-8\n"
 "X-Poedit-Language: Portuguese\n"
 "X-Poedit-Country: PORTUGAL"
 
 
 msgid "Shader AOV"
-msgstr "VAS de Sombreadores"
+msgstr "VAS de Sombreador"
 
 
 msgid "Valid"
@@ -1652,7 +1652,7 @@ msgstr "Editor para sombreamento embasado em nós e ferramentas de composição.
 
 
 msgid "Video Sequencer"
-msgstr "Sequenciador Vídeo"
+msgstr "Editor de Sequências de Vídeo"
 
 
 msgid "Non-linear editor for arranging and mixing scenes, video, audio, and effects"
@@ -14076,10 +14076,6 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "Verdadeiro se a curva não contribui nenhuma animação por falta de fotogramas-chave, ou modificadores úteis, e deve ser apagada"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Falso quando a curva-f não pôde ser avaliada no passado, portanto será desprezada nas procedências das avaliações."
-
-
 msgid "Keyframes"
 msgstr "Fotogramas chave"
 
@@ -14425,6 +14421,30 @@ msgid "A smaller Constant Rate Factor (CRF) results in better video quality but 
 msgstr "Um Factor de Taxa Constante (CRF) mais baixo resulta em melhor qualidade de vídeo mas um tamanho de ficheiro maior. O intervalo de valores (CRF) permitidos depende do codec."
 
 
+msgid "Encoder"
+msgstr "Codificador"
+
+
+msgid "Video encoding device"
+msgstr "Dispositivo de Codificação de Vídeo"
+
+
+msgid "Software"
+msgstr "Software"
+
+
+msgid "Encode video on the CPU. This is usually slowest, but can be better quality or smaller file size"
+msgstr "Codificar vídeo no CPU. Isto é geralmente geralmente o mais lento, mas pode ter melhor qualidade ou tamanho e ficheiro menor"
+
+
+msgid "Hardware"
+msgstr "Hardware"
+
+
+msgid "Encode video using hardware acceleration when available. This is usually faster, but can result in lower quality or larger file size"
+msgstr "Codificar vídeo usando aceleração por hardware quando disponível. Geralmente é mais rápido, mas pode resultar em menor qualidade ou tamanho de ficheiro maior"
+
+
 msgid "Encoding Speed"
 msgstr "Velocidade de Codificação"
 
@@ -14531,6 +14551,14 @@ msgstr "Intervalo de Fotogramas Chave"
 
 msgid "Distance between key frames, also known as GOP size; influences file size and seekability"
 msgstr "A distância entre os fotogramas chave, também conhecida como tamanho de grupo de figuras (GOP), influenciando o tamanho do ficheiro e seus espaçamentos de pontos de pesquisa."
+
+
+msgid "Hardware Encoder Available"
+msgstr "Codificador por Hardware Disponível"
+
+
+msgid "Whether hardware video encoding is likely to be available for the current codec, bit depth, quality and resolution settings"
+msgstr "Se codificador por hardware é provável que esteja disponível para o actual codec, profundidade de bits, e definições de qualidade e resolução"
 
 
 msgid "Max B-Frames"
@@ -30077,6 +30105,10 @@ msgid "Track Index"
 msgstr "Índice da Faixa"
 
 
+msgid "For files with several audio tracks, use the track with the given index"
+msgstr "Para ficheiros várias faixas de som, usar a faixa com o índice especificado"
+
+
 msgid "Caching"
 msgstr "Armazenar em cache"
 
@@ -36698,12 +36730,40 @@ msgid "Editor menu containing buttons"
 msgstr "Menu de editor contendo botões"
 
 
+msgid "Gizmo"
+msgstr "Manipulador"
+
+
+msgid "Metaball"
+msgstr "Esfera-meta"
+
+
+msgid "Instances"
+msgstr "Instâncias"
+
+
+msgid "Show/Hide"
+msgstr "Mostrar ou ocultar"
+
+
+msgid "Read"
+msgstr "Ler"
+
+
 msgid "Sample"
 msgstr "Amostrar"
 
 
+msgid "Names"
+msgstr "Nomes"
+
+
 msgid "Write"
 msgstr "Escrever"
+
+
+msgid "Bone Roll"
+msgstr "Rolagem do osso"
 
 
 msgid "Primitives"
@@ -36712,6 +36772,30 @@ msgstr "Primitivas"
 
 msgid "Import"
 msgstr "Importar"
+
+
+msgid "Clean Up"
+msgstr "Limpeza"
+
+
+msgid "Stroke"
+msgstr "Traços"
+
+
+msgid "Utilities"
+msgstr "Utilidades"
+
+
+msgid "Deprecated"
+msgstr "Obsoleto"
+
+
+msgid "Math"
+msgstr "Matemática"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36730,6 +36814,10 @@ msgid "Mask Edit"
 msgstr "Edição de Máscara"
 
 
+msgid "Render Preview"
+msgstr "Pré-Visualização da Render"
+
+
 msgid "Automasking"
 msgstr "Auto Máscara"
 
@@ -36738,32 +36826,8 @@ msgid "Face Sets Edit"
 msgstr "Edições de Conjuntos de Faces"
 
 
-msgid "Utilities"
-msgstr "Utilidades"
-
-
 msgid "Vertex Group Locks"
 msgstr "Bloqueios de Grupos de Vértices"
-
-
-msgid "Deprecated"
-msgstr "Obsoleto"
-
-
-msgid "Math"
-msgstr "Matemática"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Ler"
-
-
-msgid "Render Preview"
-msgstr "Pré-Visualização da Render"
 
 
 msgid "Mirror"
@@ -36818,14 +36882,6 @@ msgid "Select Loops"
 msgstr "Seleccionar Circuitos"
 
 
-msgid "Stroke"
-msgstr "Traços"
-
-
-msgid "Assign Material"
-msgstr "Aplicar Material"
-
-
 msgid "Linked"
 msgstr "Vinculando"
 
@@ -36834,8 +36890,20 @@ msgid "Layout"
 msgstr "Organizar"
 
 
-msgid "Metaball"
-msgstr "Esfera-meta"
+msgid "Assign Material"
+msgstr "Aplicar Material"
+
+
+msgid "Adjust"
+msgstr "Ajustar"
+
+
+msgid "Keying"
+msgstr "Inserção de chaves"
+
+
+msgid "Tracking"
+msgstr "Rastreamento"
 
 
 msgid "Light"
@@ -36846,8 +36914,8 @@ msgid "Light Probe"
 msgstr "Sonda de Luz"
 
 
-msgid "Adjust"
-msgstr "Ajustar"
+msgid "Creative"
+msgstr "Criativo"
 
 
 msgid "Add Image"
@@ -36856,14 +36924,6 @@ msgstr "Adicionar Imagem"
 
 msgid "Relations"
 msgstr "Relações"
-
-
-msgid "Keying"
-msgstr "Inserção de chaves"
-
-
-msgid "Tracking"
-msgstr "Rastreamento"
 
 
 msgid "Rigid Body"
@@ -36880,18 +36940,6 @@ msgstr "Rastrear"
 
 msgid "Quick Effects"
 msgstr "Efeitos instantâneos"
-
-
-msgid "Show/Hide"
-msgstr "Mostrar ou ocultar"
-
-
-msgid "Clean Up"
-msgstr "Limpeza"
-
-
-msgid "Creative"
-msgstr "Criativo"
 
 
 msgid "Asset"
@@ -36946,10 +36994,6 @@ msgid "Bone Collections"
 msgstr "Colecções de Ossos"
 
 
-msgid "Names"
-msgstr "Nomes"
-
-
 msgid "Toggle Bone Options"
 msgstr "Alternar opções de ossos"
 
@@ -36988,18 +37032,6 @@ msgstr "Caracteres especiais"
 
 msgid "Kerning"
 msgstr "Kerning"
-
-
-msgid "Bone Roll"
-msgstr "Rolagem do osso"
-
-
-msgid "Gizmo"
-msgstr "Manipulador"
-
-
-msgid "Instances"
-msgstr "Instâncias"
 
 
 msgid "Keyframe Insert Pie"
@@ -52270,6 +52302,14 @@ msgid "An approximation of the Fresnel conductor curve based on the colors at pe
 msgstr "Uma aproximação da curva do condutor Fresnel com base nas cores em ângulos perpendiculares e quase rasantes (aproximadamente 82°)"
 
 
+msgid "OpenPBR BSDF"
+msgstr "OpenPBR BSDF"
+
+
+msgid "OpenPBR Surface ueber-shader for general-purpose CG materials (spec v1.1.2)."
+msgstr "Super-sombreador OpenPBR para materiais CG de comuns (spec v1.1.2)."
+
+
 msgid "Principled BSDF"
 msgstr "BSDF - Pré-fundamentado"
 
@@ -65737,6 +65777,14 @@ msgid "Keep original textures files if possible. WARNING: if you use more than o
 msgstr "Manter ficheiros de textura originais se possível. AVISO: se usar mais do que uma textura, onde o standard pbr requer apenas uma, apenas uma textura será usada. Isto pode levar a resultados inesperados."
 
 
+msgid "KHR Node Visibility"
+msgstr "Visibilidade de Nó KHR"
+
+
+msgid "Export node visibility using KHR_node_visibility extension"
+msgstr "Exportar visibilidade de nós usando extensão KHR_node_visibility"
+
+
 msgid "Zstandard Compression Level"
 msgstr "Nível de Compressão Zstandard"
 
@@ -72357,6 +72405,22 @@ msgstr "Mover vértices apenas em direcção ao centro"
 
 msgid "Flatten the circle, instead of projecting it on the mesh"
 msgstr "Achatar círculo em vez de o projectar na malha"
+
+
+msgid "Inner Falloff"
+msgstr "Decaimento Interno"
+
+
+msgid "Falloff curve for inner edge loops based on distance to the center"
+msgstr "Curva de decaimento para circuitos de arestas internas com base na distância ao centro"
+
+
+msgid "Inner Strength"
+msgstr "Força Interior"
+
+
+msgid "Circularization factor for inner edge loops"
+msgstr "Factor de circularização para arestas interiores"
 
 
 msgid "Lock editing of the axis"
@@ -81159,12 +81223,24 @@ msgid "New Collection"
 msgstr "Nova Colecção"
 
 
+msgid "Add a new collection as a child of the active collection"
+msgstr "Adicionar nova colecção como descendente da colecção activa"
+
+
 msgid "Nested"
 msgstr "Contida"
 
 
+msgid "Add as child of the active collection"
+msgstr "Adicionar como descendente da colecção activa"
+
+
 msgid "Rename"
 msgstr "Renomear"
+
+
+msgid "Rename collection on creation"
+msgstr "Renomear colecção ao criar"
 
 
 msgctxt "Operator"
@@ -87678,6 +87754,38 @@ msgid "Play at normal speed regardless of scene FPS"
 msgstr "Reproduzir velocidade normal independentemente dos fotogramas por segundo da cena"
 
 
+msgid "Audio Track Index"
+msgstr "Índice da Faixa Áudio"
+
+
+msgid "Index of the audio track to add"
+msgstr "Índice da faixa áudio a adicionar"
+
+
+msgid "Audio Tracks"
+msgstr "Faixas Áudio"
+
+
+msgid "Which audio tracks to add from the movie"
+msgstr "Que faixa de áudio adicionar do filme"
+
+
+msgid "All Tracks"
+msgstr "Todas as Faixas"
+
+
+msgid "Add a sound strip for every audio track"
+msgstr "Adicionar uma faixa de som para cada faixa de áudio"
+
+
+msgid "Single Track"
+msgstr "Faixa Única"
+
+
+msgid "Only add the audio track with the given index"
+msgstr "Adicionar apenas a faixa com o índice especificado"
+
+
 msgid "Load sound with the movie"
 msgstr "Carrega o som junto com o filme."
 
@@ -93472,6 +93580,34 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Deslocamento a ser aplicado às marcas temporais da animação em fotogramas"
 
 
+msgid "Auto Bone Orientation"
+msgstr "Orientação Automática de Ossos"
+
+
+msgid "Positive X axis"
+msgstr "Eixo X positivo"
+
+
+msgid "Positive Y axis"
+msgstr "Eixo Y positivo"
+
+
+msgid "Positive Z axis"
+msgstr "Eixo Z positivo"
+
+
+msgid "Negative X axis"
+msgstr "Eixo X negativo"
+
+
+msgid "Negative Y axis"
+msgstr "Eixo Y negativo"
+
+
+msgid "Negative Z axis"
+msgstr "Eixo Z negativo"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Cores de vértices no ficheiro estão em espaço de cor sRGB"
 
@@ -93785,30 +93921,6 @@ msgstr "Exportar Grupos de Vértices"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Exportar o nome do grupo de vértices de uma face. É aproximado escolhendo o grupo de vértices com mais membros de entre os vértices de uma face"
-
-
-msgid "Positive X axis"
-msgstr "Eixo X positivo"
-
-
-msgid "Positive Y axis"
-msgstr "Eixo Y positivo"
-
-
-msgid "Positive Z axis"
-msgstr "Eixo Z positivo"
-
-
-msgid "Negative X axis"
-msgstr "Eixo X negativo"
-
-
-msgid "Negative Y axis"
-msgstr "Eixo Y negativo"
-
-
-msgid "Negative Z axis"
-msgstr "Eixo Z negativo"
 
 
 msgid "Write filename only"
@@ -95088,6 +95200,10 @@ msgstr "Esquema = Nenhum. Exportar malha subdividida"
 
 msgid "Best Match"
 msgstr "Melhor Correspondência"
+
+
+msgid "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"
+msgstr "Esquema = Catmull-Clark ou Bilinear, igualando o tipo de subdivisão, quando possível"
 
 
 msgid "Export Textures"
@@ -96613,6 +96729,18 @@ msgid "Panel containing UI elements"
 msgstr "Painel contendo elementos do Interface do Utilizador"
 
 
+msgid "glTF Material Variants"
+msgstr "Variantes de material glTF"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animações glTF"
+
+
 msgid "Active Tool"
 msgstr "Ferramenta Activa"
 
@@ -96735,18 +96863,6 @@ msgstr "Informação RV"
 
 msgid "glTF Variants"
 msgstr "Variantes glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variantes de material glTF"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animações glTF"
 
 
 msgid "Import Settings"
@@ -100437,6 +100553,14 @@ msgid "Enable additional features for the new curves data block"
 msgstr "Activar funcionalidades adicionais para novos blocos-de-dados de curvas"
 
 
+msgid "Use New Data-Block ID Selector"
+msgstr "Usar Novo Selector de ID de Bloco-de-Dados"
+
+
+msgid "Uses the new data-block ID selector that has a drop-down menu with extended options, but removes quick access buttons"
+msgstr "Usa o novo selector de ID de Bloco-de-Dados que tem um menu suspenso com opções expandidas, mas remove os botões de acesso rápido"
+
+
 msgid "Paint Debug"
 msgstr "Diagnostico de Pintura"
 
@@ -102175,10 +102299,6 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "Azerbaijano - Azərbaycan dili"
 
 
-msgid "Locale code: az. Translation progress: 100%"
-msgstr "Código de língua: az. Progresso de tradução: 100%"
-
-
 msgid "Basque - Euskara"
 msgstr "Basco - Euskara"
 
@@ -102263,6 +102383,10 @@ msgid "English (UK)"
 msgstr "Inglês (UK)"
 
 
+msgid "Locale code: en_GB. Translation progress: 91%"
+msgstr "Código de língua: en_GB. Progresso de tradução: 91%"
+
+
 msgid "English (US)"
 msgstr "Inglês (US)"
 
@@ -102283,12 +102407,12 @@ msgid "Finnish - Suomi"
 msgstr "Finlandês - Suomi"
 
 
+msgid "Locale code: fi_FI. Translation progress: 12%"
+msgstr "Código de língua: fi_FI. Progresso de tradução: 12%"
+
+
 msgid "French - Français"
 msgstr "Francês - Français"
-
-
-msgid "Locale code: fr_FR. Translation progress: 100%"
-msgstr "Código de língua: fr_FR. Progresso de tradução: 100%"
 
 
 msgid "Georgian - ქართული"
@@ -102359,10 +102483,6 @@ msgid "Japanese - 日本語"
 msgstr "Japonês - 日本語"
 
 
-msgid "Locale code: ja_JP. Translation progress: 100%"
-msgstr "Código de língua: ja_JP. Progresso de tradução: 100%"
-
-
 msgid "Korean - 한국어"
 msgstr "Coreano - 한국어"
 
@@ -102407,6 +102527,10 @@ msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Pérsico - ﯽﺳﺭﺎﻓ"
 
 
+msgid "Locale code: fa_IR. Translation progress: 100%"
+msgstr "Código de língua: fa_IR. Progresso de tradução: 100%"
+
+
 msgid "Polish - Polski"
 msgstr "Polaco - Polski"
 
@@ -102425,6 +102549,10 @@ msgstr "Código de língua: pt_BR. Progresso de tradução: 40%"
 
 msgid "Portuguese (Portugal) - Português europeu"
 msgstr "Português (Portugal) - Português Europeu"
+
+
+msgid "Locale code: pt_PT. Translation progress: 83%"
+msgstr "Código de língua: pt_PT. Progresso de tradução: 83%"
 
 
 msgid "Romanian - Român"
@@ -102495,10 +102623,6 @@ msgid "Swedish - Svenska"
 msgstr "Sueco - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "Código de língua: sv_SE. Progresso de tradução: 100%"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tamil - தமிழ்"
 
@@ -102533,10 +102657,6 @@ msgstr "Código de língua: uk_UA. Progresso de tradução: 53%"
 
 msgid "Urdu - وُدرُا"
 msgstr "Urdu - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Código de língua: ur. Progresso de tradução: 80%"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -103559,6 +103679,11 @@ msgstr "Frequência"
 
 
 msgctxt "Unit"
+msgid "Wavelength (um)"
+msgstr "Comprimento de Onda (um)"
+
+
+msgctxt "Unit"
 msgid "Linear Color"
 msgstr "Cor Linear"
 
@@ -103709,6 +103834,11 @@ msgstr "Rotação"
 msgctxt "Unit"
 msgid "Camera"
 msgstr "Câmara"
+
+
+msgctxt "Unit"
+msgid "Audio Level"
+msgstr "Nível Áudio"
 
 
 msgid "ID Property Group"
@@ -114125,6 +114255,10 @@ msgid "Content Duration"
 msgstr "Duração do Conteúdo"
 
 
+msgid "Number of timeline frames spanned by the underlying strip source, after adjusting for frame rate differences and retiming, excluding handles"
+msgstr "Número de fotogramas de linha de tempo ocupados pela fonte subjacente da faixa, após ajustes para diferenças na taxa de fotogramas e recronometragem, excluindo manípulos"
+
+
 msgid "Content End"
 msgstr "Fim do Conteúdo"
 
@@ -115285,6 +115419,10 @@ msgstr "Modificador de balanço de cor para faixa de sequência."
 
 msgid "Multiply the intensity of each pixel"
 msgstr "Multiplica a intensidade de cada pixel."
+
+
+msgid "Release"
+msgstr "Liberar"
 
 
 msgid "RGB curves modifier for sequence strip"
@@ -121389,10 +121527,6 @@ msgid "Apply haptics on button press"
 msgstr "Aplicar háptica no carregar do botão"
 
 
-msgid "Release"
-msgstr "Liberar"
-
-
 msgid "Apply haptics on button release"
 msgstr "Aplicar háptica no libertar do botão"
 
@@ -126723,6 +126857,10 @@ msgstr "Não é possível abrir ficheiro %r (%s)"
 
 msgid "Scene Graph"
 msgstr "Grafo de Cena"
+
+
+msgid "Scene Graph Extensions"
+msgstr "Extensões de Grafo de Cena"
 
 
 msgid "Draco Compression"
@@ -132403,6 +132541,11 @@ msgstr "pastas"
 
 
 msgctxt "Operator"
+msgid "Delete Invalid Bookmarks"
+msgstr "Apagar Favoritos Inválidos"
+
+
+msgctxt "Operator"
 msgid "Clear Recent Items"
 msgstr "Limpar itens Recentes"
 
@@ -132730,6 +132873,11 @@ msgid "Follow Active Quads..."
 msgstr "Seguir Quadriláteros Activos"
 
 
+msgctxt "Operator"
+msgid "Rip UVs and Move"
+msgstr "Rasgar UVs e Mover"
+
+
 msgid "Island"
 msgstr "Ilhas"
 
@@ -132760,6 +132908,11 @@ msgstr "Editar externamente"
 msgctxt "Operator"
 msgid "Save As..."
 msgstr "Guardar como..."
+
+
+msgctxt "Operator"
+msgid "Resize..."
+msgstr "Redimensionar..."
 
 
 msgctxt "Operator"
@@ -133029,6 +133182,11 @@ msgstr "Mover para baixo"
 
 
 msgctxt "Operator"
+msgid "Rename Active Strip..."
+msgstr "Renomear Faixa Activa..."
+
+
+msgctxt "Operator"
 msgid "Track Ordering"
 msgstr "Ordenamento de Faixas"
 
@@ -133064,8 +133222,71 @@ msgstr "Iniciar a edição da acção armazenada"
 
 
 msgctxt "Operator"
+msgid "Start Tweaking Strip Actions (Full Stack)"
+msgstr "Iniciar os Ajustes de Faixa de Acção (Pilha Completa)"
+
+
+msgctxt "Operator"
+msgid "Start Tweaking Strip Actions (Lower Stack)"
+msgstr "Iniciar os Ajustes de Faixa de Acção (Pilha Inferior)"
+
+
+msgctxt "Operator"
+msgid "Linked from"
+msgstr "Conectado de"
+
+
+msgctxt "Operator"
+msgid "Linked to"
+msgstr "Conectado a"
+
+
+msgctxt "Operator"
+msgid "Find Node..."
+msgstr "Encontrar Nó..."
+
+
+msgctxt "Operator"
+msgid "Join in New Frame"
+msgstr "Juntar em Nova Moldura"
+
+
+msgctxt "Operator"
 msgid "Remove from Frame"
 msgstr "Remover do fotograma"
+
+
+msgctxt "Operator"
+msgid "Join Group Inputs"
+msgstr "Juntar Entradas de Grupo"
+
+
+msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Renomear Nó Activo..."
+
+
+msgctxt "Operator"
+msgid "Mute"
+msgstr "Silenciar"
+
+
+msgctxt "Operator"
+msgid "Node Options"
+msgstr "Opções de Nó"
+
+
+msgctxt "Operator"
+msgid "Unconnected Sockets"
+msgstr "Conectores Desconectados"
+
+
+msgid "Custom Label"
+msgstr "Etiqueta Personalizada"
+
+
+msgid "Projection X"
+msgstr "Projecção X"
 
 
 msgctxt "Operator"
@@ -133073,8 +133294,34 @@ msgid "Fit"
 msgstr "Encaixar"
 
 
+msgid "Node Editor Overlays"
+msgstr "Sobreposições de Editor de Nós"
+
+
+msgid "Wire Colors"
+msgstr "Cor das Conexões"
+
+
 msgid "Reroute Auto Labels"
 msgstr "Legendas Automáticas Redireccionamento"
+
+
+msgid "Context Path"
+msgstr "Caminho de Contexto"
+
+
+msgid "Node Width"
+msgstr "Largura do Nó"
+
+
+msgctxt "Operator"
+msgid "Backdrop Move"
+msgstr "Mover Pano de Fundo"
+
+
+msgctxt "Operator"
+msgid "Fit Backdrop to Available Space"
+msgstr "Encaixar Pano de Fundo no Espaço Disponível"
 
 
 msgctxt "Operator"
@@ -133093,8 +133340,58 @@ msgstr "Criar e substituir vínculos"
 
 
 msgctxt "Operator"
+msgid "Insert Into Group"
+msgstr "Inserir no Grupo"
+
+
+msgid "Missing operator identifier"
+msgstr "Identificador de operador em falta"
+
+
+msgctxt "Operator"
+msgid "Node Preview"
+msgstr "Pré-Visualização de Nó"
+
+
+msgctxt "Operator"
+msgid "Select Grouped..."
+msgstr "Seleccionar Agrupados..."
+
+
+msgctxt "Operator"
+msgid "Find..."
+msgstr "Encontrar..."
+
+
+msgctxt "Operator"
+msgid "Link to Viewer"
+msgstr "Conectar a Visualizador"
+
+
+msgctxt "Operator"
 msgid "Online Manual"
 msgstr "Manual na internet"
+
+
+msgid "Adapt To Render Scale"
+msgstr "Adaptar à Escala do Render"
+
+
+msgid "Previews"
+msgstr "Pré Visualizações"
+
+
+msgid "Timings"
+msgstr "Temporizações"
+
+
+msgid "Named Attributes"
+msgstr "Atributos com Nome"
+
+
+msgctxt "Operator"
+msgid "Panel Toggle"
+msgstr "Alternador de Painel"
 
 
 msgctxt "Operator"
@@ -133107,9 +133404,107 @@ msgid "Backdrop Zoom Out"
 msgstr "Reduzir Pano de Fundo"
 
 
+msgid "Slot {:d}"
+msgstr "Compartimento {:d}"
+
+
+msgctxt "Operator"
+msgid "Clear Viewer"
+msgstr "Limpar Visualizador"
+
+
+msgctxt "Operator"
+msgid "Exit Group"
+msgstr "Sair de Grupo"
+
+
+msgid "Types"
+msgstr "Tipos"
+
+
+msgctxt "Operator"
+msgid "Show Object Hierarchy"
+msgstr "Mostrar Hierarquia de Objecto"
+
+
 msgctxt "Operator"
 msgid "Show One Level"
 msgstr "Mostrar um nível"
+
+
+msgctxt "Operator"
+msgid "Isolate"
+msgstr "Isolar"
+
+
+msgctxt "Operator"
+msgid "Show"
+msgstr "Mostrar"
+
+
+msgctxt "Operator"
+msgid "Show All Inside"
+msgstr "Mostrar Todos no Interior"
+
+
+msgctxt "Operator"
+msgid "Hide All Inside"
+msgstr "Esconder Todos no Interior"
+
+
+msgctxt "Operator"
+msgid "Enable in Viewports"
+msgstr "Activar nas Janelas de Visualização"
+
+
+msgctxt "Operator"
+msgid "Disable in Viewports"
+msgstr "Desactivar nas Janelas de Visualização"
+
+
+msgctxt "Operator"
+msgid "Enable in Render"
+msgstr "Activar nos Renders"
+
+
+msgctxt "Operator"
+msgid "Disable in Render"
+msgstr "Desactivar nos Renders"
+
+
+msgctxt "Collection"
+msgid "New"
+msgstr "Nova"
+
+
+msgctxt "Operator"
+msgid "Instance to Scene"
+msgstr "Instanciar na Cena"
+
+
+msgctxt "Operator"
+msgid "Paste Data-Blocks"
+msgstr "Colar Blocos-de-Dados"
+
+
+msgid "All View Layers"
+msgstr "Todas as Camadas de Visualização"
+
+
+msgid "Empties"
+msgstr "Vazios"
+
+
+msgid "Object Children"
+msgstr "Descendentes do Objecto"
+
+
+msgid "Object Contents"
+msgstr "Conteúdos do Objecto"
+
+
+msgid "Grease Pencil Effects"
+msgstr "Efeitos de Grease Pencil"
 
 
 msgctxt "Operator"
@@ -133118,13 +133513,175 @@ msgstr "Ocultar um nível"
 
 
 msgctxt "Operator"
+msgid "Relocate"
+msgstr "Reposicionar"
+
+
+msgctxt "Operator"
+msgid "Link to Scene"
+msgstr "Vincular a Cena"
+
+
+msgctxt "Operator"
 msgid "Make"
 msgstr "Criar"
 
 
 msgctxt "Operator"
+msgid "Troubleshoot"
+msgstr "Resolução de Problemas"
+
+
+msgid "Restriction Toggles"
+msgstr "Selector de Restrições"
+
+
+msgid "Sync Selection"
+msgstr "Sincronizar Selecção"
+
+
+msgid "System Overrides"
+msgstr "Revogações de Sistema"
+
+
+msgid "Others"
+msgstr "Outros"
+
+
+msgctxt "Operator"
+msgid "Purge"
+msgstr "Limpar"
+
+
+msgid "No Keying Set Active"
+msgstr "Nenhum Conjunto De Inserção De Chaves Activo"
+
+
+msgid "Auto-Save Project"
+msgstr "Guardar Projecto Automaticamente"
+
+
+msgctxt "Operator"
 msgid "Save Project"
 msgstr "Guardar Projecto"
+
+
+msgid "Artwork"
+msgstr "Obra de Arte"
+
+
+msgid "No active project."
+msgstr "Nenhum projecto activo"
+
+
+msgid "Create a new project, or open an existing project or a file inside of one."
+msgstr "Criar um novo projecto, ou abrir um projecto existente ou um ficheiro dentro de um."
+
+
+msgctxt "Operator"
+msgid "String"
+msgstr "Sequência de Texto"
+
+
+msgctxt "Operator"
+msgid "Filepath"
+msgstr "Caminho de Ficheiro"
+
+
+msgctxt "Operator"
+msgid "Integer"
+msgstr "Inteiro"
+
+
+msgctxt "Operator"
+msgid "Float"
+msgstr "Ponto Flutuante"
+
+
+msgctxt "Operator"
+msgid "Reload to Apply Changes"
+msgstr "Recarregar para Aplicar Alterações"
+
+
+msgid "{:.3f}"
+msgstr "{:.3f}"
+
+
+msgid "Overridden by the {} environment variable"
+msgstr "Revogado pela variável ambiente {}"
+
+
+msgid "Sync with Outliner"
+msgstr "Sincronizar com o Organizador"
+
+
+msgid "Visible Tabs"
+msgstr "Separadores Visíveis"
+
+
+msgid "No animatable data-block, please report as bug"
+msgstr "Nenhum bloco de dados animável, por favor reportar como um erro"
+
+
+msgid "Active Tools"
+msgstr "Ferramentas Activas"
+
+
+msgid "Animation Curves"
+msgstr "Curvas de Animação"
+
+
+msgid "Color Tags"
+msgstr "Etiquetas de Cor"
+
+
+msgid "Offsets"
+msgstr "Deslocamentos"
+
+
+msgctxt "Operator"
+msgid "Set Frame Range to Strips"
+msgstr "Ajustar Intervalo de Fotogramas às Faixas"
+
+
+msgctxt "Operator"
+msgid "Setup"
+msgstr "Configuração"
+
+
+msgctxt "Operator"
+msgid "Rebuild"
+msgstr "Reconstruir"
+
+
+msgctxt "Operator"
+msgid "Render Sequencer Animation"
+msgstr "Renderizar Animação do Editor de Sequências"
+
+
+msgctxt "Operator"
+msgid "Refresh All"
+msgstr "Actualizar Tudo"
+
+
+msgctxt "Operator"
+msgid "Render Sequence Preview"
+msgstr "Renderizar Pré Visualização do Editor de Sequências"
+
+
+msgctxt "Operator"
+msgid "Toggle Sequencer/Preview"
+msgstr "Alternar Pré Visualização/Editor de Sequências"
+
+
+msgctxt "Operator"
+msgid "Select All by Type"
+msgstr "Seleccionar Todos por Tipo"
+
+
+msgctxt "Operator"
+msgid "Path/Files"
+msgstr "Caminhos/Ficheiros"
 
 
 msgctxt "Operator"
@@ -133148,8 +133705,37 @@ msgstr "Saltar para a faixa posterior (centralizando-a)"
 
 
 msgctxt "Operator"
+msgid "Movie..."
+msgstr "Filme..."
+
+
+msgctxt "Operator"
+msgid "Sound..."
+msgstr "Som..."
+
+
+msgctxt "Operator"
+msgid "Image/Sequence..."
+msgstr "Imagem/Sequência"
+
+
+msgctxt "Operator"
 msgid "Text"
 msgstr "Texto"
+
+
+msgctxt "Operator"
+msgid "Fade"
+msgstr "Desvanecer"
+
+
+msgid "No Items Available"
+msgstr "Nenhuns Itens Disponíveis"
+
+
+msgctxt "Operator"
+msgid "Sound Crossfade"
+msgstr "Desvanecer Cruzado de Som"
 
 
 msgctxt "Operator"
@@ -133173,12 +133759,79 @@ msgstr "Espelhamento interativo"
 
 
 msgctxt "Operator"
+msgid "Change Path/Files..."
+msgstr "Alterar Caminhos/Ficheiros"
+
+
+msgctxt "Operator"
+msgid "Swap Data"
+msgstr "Trocar Dados"
+
+
+msgctxt "Operator"
+msgid "Copy to Selected Strips..."
+msgstr "Copiar para Faixas Seleccionadas..."
+
+
+msgctxt "Operator"
+msgid "Show Retiming Keys"
+msgstr "Mostrar Chaves de Recronometragem"
+
+
+msgctxt "Operator"
+msgid "Ripple Delete"
+msgstr "Rasgar Apagar"
+
+
+msgctxt "Operator"
 msgid "Rename..."
 msgstr "Renomear..."
 
 
+msgid "Raw"
+msgstr "Bruto"
+
+
 msgid "Storage"
 msgstr "Armazenamento"
+
+
+msgctxt "Operator"
+msgid "Set Overlay Region"
+msgstr "Definir Região de Sobreposição"
+
+
+msgid "Muted Strips"
+msgstr "Faixas Silenciadas"
+
+
+msgctxt "Operator"
+msgid "Set Preview Range to Strips"
+msgstr "Ajustar Intervalo de Pré-Visualização às Faixas"
+
+
+msgctxt "Operator"
+msgid "Render Sequencer Image"
+msgstr "Renderizar Imagem de Sequendiador"
+
+
+msgctxt "Operator"
+msgid "Fit Preview in Window"
+msgstr "Encaixar na Janela de Pré-Visualização"
+
+
+msgid "Auto Zoom"
+msgstr "Auto Ampliação"
+
+
+msgctxt "Operator"
+msgid "Render Still Preview"
+msgstr "Renderizar Pré-Visualização Estática"
+
+
+msgctxt "Operator"
+msgid "Both"
+msgstr "Ambos"
 
 
 msgctxt "Operator"
@@ -133192,6 +133845,35 @@ msgstr "Direita"
 
 
 msgctxt "Operator"
+msgid "Both Neighbors"
+msgstr "Ambos os Vizinhos"
+
+
+msgctxt "Operator"
+msgid "Left Neighbor"
+msgstr "Vizinho Esquerdo"
+
+
+msgctxt "Operator"
+msgid "Right Neighbor"
+msgstr "Vizinho Direito"
+
+
+msgctxt "Operator"
+msgid "Both Sides"
+msgstr "Ambos os Lados"
+
+
+msgctxt "Operator"
+msgid "Side of Frame"
+msgstr "Lado do Fotograma"
+
+
+msgid "Handle"
+msgstr "Manípulo"
+
+
+msgctxt "Operator"
 msgid "Color"
 msgstr "Cor"
 
@@ -133199,6 +133881,21 @@ msgstr "Cor"
 msgctxt "Operator"
 msgid "Adjustment Layer"
 msgstr "Camada de ajuste"
+
+
+msgctxt "Operator"
+msgid "Compositor"
+msgstr "Compositor"
+
+
+msgctxt "Operator"
+msgid "Crossfade"
+msgstr "Desvanecimento Cruzado"
+
+
+msgctxt "Operator"
+msgid "Gamma Crossfade"
+msgstr "Desvanecimento Cruzado de Gama"
 
 
 msgctxt "Operator"
@@ -133232,13 +133929,202 @@ msgstr "Deslizar os conteúdos da faixa"
 
 
 msgctxt "Operator"
+msgid "Show Hidden Strips"
+msgstr "Mostrar Faixas Ocultas"
+
+
+msgctxt "Operator"
+msgid "Insert Keyframe with Keying Set..."
+msgstr "Inserir Fotograma Chave com Agrupamento de Chaves..."
+
+
+msgctxt "Operator"
 msgid "Reload Strips and Adjust Length"
 msgstr "Recarregar as faixas e ajustar comprimento"
+
+
+msgctxt "Operator"
+msgid "Mute Unselected Strips"
+msgstr "Silenciar Faixas Não Seleccionadas"
+
+
+msgctxt "Operator"
+msgid "Unmute Deselected Strips"
+msgstr "Activar Faixas Não Seleccionadas"
+
+
+msgctxt "Operator"
+msgid "Subtract"
+msgstr "Subtrair"
+
+
+msgctxt "Operator"
+msgid "Multiply"
+msgstr "Multiplicar"
+
+
+msgctxt "Operator"
+msgid "Alpha Over"
+msgstr "Alfa Sobre"
+
+
+msgctxt "Operator"
+msgid "Alpha Under"
+msgstr "Alfa Sob"
+
+
+msgctxt "Operator"
+msgid "Color Mix"
+msgstr "Misturar Cor"
+
+
+msgctxt "Operator"
+msgid "Move Origin"
+msgstr "Mover Origem"
+
+
+msgctxt "Operator"
+msgid "All Transforms"
+msgstr "Todas as Transformações"
+
+
+msgctxt "Operator"
+msgid "Scale To Fit"
+msgstr "Redimensionar para Caber"
+
+
+msgctxt "Operator"
+msgid "Scale to Fill"
+msgstr "Redimensionar para Preencher"
+
+
+msgctxt "Operator"
+msgid "Stretch To Fill"
+msgstr "Esticar para Preencher"
+
+
+msgctxt "Sequence"
+msgid "Split"
+msgstr "Separar"
+
+
+msgctxt "Operator"
+msgid "Set Render Range to Selected"
+msgstr "Ajustar Intervalo de Renderização aos Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Clear Fade"
+msgstr "Limpar Desvanecimento"
+
+
+msgid "No active strip"
+msgstr "Nenhuma Faixa Activa"
+
+
+msgid "Current Cache Size"
+msgstr "Tamanho Actual de Armazenamento"
+
+
+msgid "Resolutions"
+msgstr "Resoluções"
+
+
+msgid "Workbench"
+msgstr "Workbench"
+
+
+msgid "Override Render Settings"
+msgstr "Revogar Definições de Renderização"
+
+
+msgid "Preview Zoom"
+msgstr "Ampliação da Pré Visualização"
+
+
+msgctxt "Operator"
+msgid "Change Scene..."
+msgstr "Alterar Cena..."
+
+
+msgctxt "Operator"
+msgid "Move/Extend from Current Frame"
+msgstr "Mover/Expandir a partir do fotograma actual"
+
+
+msgctxt "Operator"
+msgid "Ripple Trim Start"
+msgstr "Propagar Aparar Início"
+
+
+msgctxt "Operator"
+msgid "Ripple Trim End"
+msgstr "Propagar Aparar Fim"
+
+
+msgctxt "Operator"
+msgid "Remove Gaps (All)"
+msgstr "Remover Intervalos (Todos)"
+
+
+msgctxt "Sequence"
+msgid "Hard Split"
+msgstr "Corte Profundo"
+
+
+msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "Alternar Meta"
+
+
+msgctxt "Operator"
+msgid "Delete Strip & Data"
+msgstr "Apagar Faixa e Dados"
+
+
+msgid "Add Transition"
+msgstr "Adicionar Transição"
+
+
+msgid "Custom Proxy"
+msgstr "Representante Personalizado"
+
+
+msgid "{:d} MB"
+msgstr "{:d} MB"
+
+
+msgid "Internal Attributes"
+msgstr "Atributos Internos"
+
+
+msgid "Wrap Around"
+msgstr "Dar a Volta"
 
 
 msgctxt "Text"
 msgid "New"
 msgstr "Novo(a)"
+
+
+msgctxt "Operator"
+msgid "Word"
+msgstr "Ambiente"
+
+
+msgctxt "Operator"
+msgid "Find & Replace..."
+msgstr "Procurar e Substituir"
+
+
+msgctxt "Operator"
+msgid "Jump To..."
+msgstr "Saltar Para..."
+
+
+msgctxt "Operator"
+msgid "Replace All"
+msgstr "Substitui Todas"
 
 
 msgctxt "Operator"
@@ -133252,6 +134138,36 @@ msgstr "Base"
 
 
 msgctxt "Operator"
+msgid "Line Begin"
+msgstr "Começo de Linha"
+
+
+msgctxt "Operator"
+msgid "Line End"
+msgstr "Fim de Linha"
+
+
+msgctxt "Operator"
+msgid "Previous Line"
+msgstr "Linha Anterior"
+
+
+msgctxt "Operator"
+msgid "Next Line"
+msgstr "Próxima Linha"
+
+
+msgctxt "Operator"
+msgid "Previous Word"
+msgstr "Palavra Anterior"
+
+
+msgctxt "Operator"
+msgid "Next Word"
+msgstr "Próxima Palavra"
+
+
+msgctxt "Operator"
 msgid "One Object"
 msgstr "Um objecto"
 
@@ -133261,12 +134177,35 @@ msgid "One Object Per Line"
 msgstr "Um objecto por linha"
 
 
+msgctxt "Operator"
+msgid "Move Line(s) Up"
+msgstr "Mover Linhas Para Cima"
+
+
+msgctxt "Operator"
+msgid "Move Line(s) Down"
+msgstr "Mover Linhas Para Baixo"
+
+
 msgid "Text: External"
 msgstr "Texto: Externo"
 
 
 msgid "Text: Internal"
 msgstr "Texto: Interno"
+
+
+msgid "File: *{:s} (unsaved)"
+msgstr "Ficheiros: *{:s} (não guardados)"
+
+
+msgid "File: {:s}"
+msgstr "Ficheiro: {:s}"
+
+
+msgctxt "Operator"
+msgid "Move Marker"
+msgstr "Mover Marcador"
 
 
 msgctxt "Operator"
@@ -133294,9 +134233,183 @@ msgid "Duplicate Marker to Scene"
 msgstr "Duplicar marcador para a cena"
 
 
+msgid "New Keyframes"
+msgstr "Novos Fotograma Chave"
+
+
+msgid "Cycle Aware"
+msgstr "Contempla Ciclos"
+
+
+msgid "Only Active Keying Set"
+msgstr "Apenas Conjunto de Inserção de Chaves Activo"
+
+
+msgid "Wrap Timeline Navigation"
+msgstr "Navegação Cíclica na Linha Temporal"
+
+
+msgid "Jump Unit"
+msgstr "Unidade de Salto"
+
+
+msgid "Limit to Frame Range"
+msgstr "Limitar a Intervalo de Fotogramas"
+
+
+msgid "Follow Current Frame"
+msgstr "Seguir Fotograma Actual"
+
+
+msgid "Play In"
+msgstr "Reproduzir Em"
+
+
+msgid "Active Editor"
+msgstr "Editor Activo"
+
+
+msgid "Properties and Sidebars"
+msgstr "Propriedades e Barra Lateral"
+
+
+msgid "Layered Recording"
+msgstr "Gravação em Camadas"
+
+
+msgid "Use Scene Strip Range"
+msgstr "Usar Intervalo de Faixa de Cena"
+
+
+msgid "Unable to find toolbar group"
+msgstr "Impossível encontrar grupo de barra de ferramentas"
+
+
+msgid "Taper Start"
+msgstr "Início de Afunilamento"
+
+
+msgid "Box Blade"
+msgstr "Lâmina em Rectângulo"
+
+
+msgctxt "Curve"
+msgid "End"
+msgstr "Fim"
+
+
+msgid "Style Start"
+msgstr "Início do Estilo"
+
+
+msgid "Gizmos:"
+msgstr "Manipuladores:"
+
+
+msgid ""
+"{:s}\n"
+" • {:s} toggles snap while dragging\n"
+" • {:s} toggles dragging from the center\n"
+" • {:s} toggles fixed aspect"
+msgstr ""
+"{:s}\n"
+"• {:s} alterna atracção durante arraste.\n"
+"• {:s} alterna arrastar do centro.\n"
+"• {:s} alterna restrição de proporção"
+
+
+msgid "Miter Outer"
+msgstr "Esquina Exteriores"
+
+
+msgid "Intersections"
+msgstr "Intersecções"
+
+
+msgid "Snap Increment"
+msgstr "Incremento de Atracção"
+
+
+msgid ""
+"Measure distance and angles\n"
+" • {:s} anywhere for new measurement\n"
+" • Drag ruler segment to measure an angle\n"
+" • {:s} to remove the active ruler\n"
+" • Ctrl while dragging to snap\n"
+" • Shift while dragging to measure surface thickness"
+msgstr ""
+"Medir distâncias e ângulos.\n"
+"• {:s} em qualquer sítio para nova medição.\n"
+"• Arraste segmento da régua para medir ângulo.\n"
+"• {:s} para remover régua activa.\n"
+"• Ctrl enquanto arrasta para atrair.\n"
+"• Shift enquanto arrasta para medir espessura da superfície"
+
+
+msgid "Annotation:"
+msgstr "Anotação:"
+
+
+msgid ""
+"Use multiple operators in an interactive way to add, delete, or move geometry\n"
+" • {:s} - Add geometry by moving the cursor close to an element\n"
+" • {:s} - Extrude edges by moving the cursor\n"
+" • {:s} - Delete mesh element"
+msgstr ""
+"Usar multiplos operadores de forma interactiva para adicionar, apagar ou mover geometria\n"
+" • {:s} - Adicionar geometria movendo o cursor perto de um elemento\n"
+" • {:s} - Extrudir arestas movendo o cursor\n"
+" • {:s} - Apagar elemento da malha"
+
+
+msgid "Add cube to mesh interactively"
+msgstr "Adicionar cubo à malha interactivamente"
+
+
+msgid "Add cone to mesh interactively"
+msgstr "Adicionar cone à malha interactivamente"
+
+
+msgid "Add cylinder to mesh interactively"
+msgstr "Adicionar cilindro à malha interactivamente"
+
+
+msgid "Add sphere to mesh interactively"
+msgstr "Adicionar esfera à malha interactivamente"
+
+
+msgid "Weight: {:.3f}"
+msgstr "Peso: {:.3f}"
+
+
+msgctxt "Operator"
+msgid "Install Application Template..."
+msgstr "Instalar Modelo de Aplicação"
+
+
+msgctxt "Operator"
+msgid "Purge Unused Data..."
+msgstr "Limpar Dados Não Usados"
+
+
+msgctxt "Operator"
+msgid "Manage Unused Data..."
+msgstr "Gerir Dados Não Usados..."
+
+
+msgctxt "WindowManager"
+msgid "New"
+msgstr "Novo"
+
+
 msgctxt "Operator"
 msgid "Save Copy..."
 msgstr "Guardar cópia..."
+
+
+msgctxt "Operator"
+msgid "Save Incremental"
+msgstr "Guardar Incremental"
 
 
 msgctxt "Operator"
@@ -133305,8 +134418,122 @@ msgstr "Sair"
 
 
 msgctxt "Operator"
+msgid "Last Session"
+msgstr "Última Sessão"
+
+
+msgctxt "Operator"
+msgid "Auto Save..."
+msgstr "Guardar Automaticamente..."
+
+
+msgctxt "Operator"
+msgid "New..."
+msgstr "Novo..."
+
+
+msgctxt "Operator"
+msgid "Find Missing Files..."
+msgstr "Encontrar Ficheiros em Falta..."
+
+
+msgctxt "Operator"
+msgid "Batch-Generate Previews..."
+msgstr "Gerar Pré Visualizações em Massa..."
+
+
+msgctxt "Operator"
+msgid "Clear Data-Block Previews..."
+msgstr "Limpar Pré Visualizações de Blocos-de-Dados..."
+
+
+msgctxt "Operator"
+msgid "Batch-Clear Previews..."
+msgstr "Limpar Pré Visualizações em Massa..."
+
+
+msgctxt "Operator"
 msgid "Render Animation"
 msgstr "Renderizar animação"
+
+
+msgctxt "Operator"
+msgid "Render Audio..."
+msgstr "Renderizar Audio..."
+
+
+msgctxt "Operator"
+msgid "View Render"
+msgstr "Ver Renderização"
+
+
+msgctxt "Operator"
+msgid "View Animation"
+msgstr "Ver Animação"
+
+
+msgctxt "Operator"
+msgid "Adjust Last Operation..."
+msgstr "Ajustar Última Operação..."
+
+
+msgctxt "Operator"
+msgid "Repeat History..."
+msgstr "Repetir Histórico..."
+
+
+msgctxt "Operator"
+msgid "Menu Search..."
+msgstr "Pesquisar de Menu..."
+
+
+msgctxt "Operator"
+msgid "Rename Active Item..."
+msgstr "Renomear Item Activo..."
+
+
+msgctxt "Operator"
+msgid "Batch Rename..."
+msgstr "Renomear em Massa..."
+
+
+msgctxt "Operator"
+msgid "Preferences..."
+msgstr "Preferências..."
+
+
+msgctxt "Operator"
+msgid "Settings..."
+msgstr "Definições..."
+
+
+msgctxt "Operator"
+msgid "Save Screenshot..."
+msgstr "Guardar Captura de Ecrã..."
+
+
+msgctxt "Operator"
+msgid "Reorder to Front"
+msgstr "Reordenar para a Frente"
+
+
+msgctxt "Operator"
+msgid "Reorder to Back"
+msgstr "Reordenar para a Trás"
+
+
+msgctxt "Operator"
+msgid "Previous Workspace"
+msgstr "Espaço de Trabalho Anterior"
+
+
+msgctxt "Operator"
+msgid "Next Workspace"
+msgstr "Espaço de Trabalho Seguinte"
+
+
+msgid "Marker Name"
+msgstr "Nome do Marcador"
 
 
 msgctxt "Operator"
@@ -133315,8 +134542,83 @@ msgstr "Retornar ao anterior"
 
 
 msgctxt "Operator"
+msgid "General"
+msgstr "Geral"
+
+
+msgid "More..."
+msgstr "Mais..."
+
+
+msgctxt "Operator"
+msgid "Load Factory Blender Settings"
+msgstr "Carregar as Definições de Fábrica Blender"
+
+
+msgctxt "Operator"
+msgid "Clear Recent Projects List..."
+msgstr "Limpar Lista de Ficheiros Recentes..."
+
+
+msgid "No Recent Projects"
+msgstr "Nenhuns Projectos Recentes"
+
+
+msgctxt "Operator"
 msgid "Render Image"
 msgstr "Renderizar imagem"
+
+
+msgctxt "Operator"
+msgid "Operator Search..."
+msgstr "Pesquisa de Operador..."
+
+
+msgctxt "Operator"
+msgid "Save Screenshot (Editor)..."
+msgstr "Guardar Captura de Ecrã (Editor)..."
+
+
+msgctxt "Operator"
+msgid "Release Notes"
+msgstr "Notas de Lançamento"
+
+
+msgctxt "Operator"
+msgid "Reorder to Left"
+msgstr "Reordenar para a Esquerda"
+
+
+msgctxt "Operator"
+msgid "Reorder to Right"
+msgstr "Reordenar para a Direita"
+
+
+msgid "Sequence Strip Name"
+msgstr "Nome de Faixa do Editor de Sequências"
+
+
+msgid "No active item"
+msgstr "Nenhum item activo"
+
+
+msgid "No active marker"
+msgstr "Nenhuma marcador activo"
+
+
+msgctxt "Operator"
+msgid "Grease Pencil as SVG"
+msgstr "Grease Pencil como SVG"
+
+
+msgctxt "Operator"
+msgid "Grease Pencil as PDF"
+msgstr "Grease Pencil como PDF"
+
+
+msgctxt "Operator"
+msgid "Developer Documentation"
+msgstr "Documentação de Programadores"
 
 
 msgctxt "Operator"
@@ -133333,12 +134635,85 @@ msgid "Node Label"
 msgstr "Legenda de Nó"
 
 
+msgid "NLA Strip Name"
+msgstr "Nome de Faixa Editor Não Linear"
+
+
+msgctxt "Operator"
+msgid "Load Factory {:s} Settings"
+msgstr "Carregar Definições {:s} de Fábrica"
+
+
+msgid "Auto-Save Preferences"
+msgstr "Guardar Preferências Automaticamente"
+
+
+msgctxt "Operator"
+msgid "Revert to Saved Preferences"
+msgstr "Reverter para Preferências Guardadas"
+
+
+msgid "User Tooltips"
+msgstr "Dica do Utilizador"
+
+
+msgid "Sort by Most Recent"
+msgstr "Ordenar por Mais Recente"
+
+
+msgid "Subpixel Anti-Aliasing"
+msgstr "Suavização de Subpixels"
+
+
+msgid "Hinting"
+msgstr "Hinting"
+
+
+msgid "Panel Title Size"
+msgstr "Tamanho de Título do Painel"
+
+
+msgctxt "Text"
+msgid "Weight"
+msgstr "Peso"
+
+
+msgid "Widget Size"
+msgstr "Tamanho de Apetrecho"
+
+
+msgid "Tooltip Size"
+msgstr "Tamanho de Dica"
+
+
+msgctxt "Preferences"
+msgid "Translate"
+msgstr "Traduzir"
+
+
 msgid "New Data"
 msgstr "Novos dados"
 
 
+msgctxt "Preferences"
+msgid "Time"
+msgstr "Tempo"
+
+
+msgid "Numeric Input Arrows"
+msgstr "Setas de Introdução Numérica"
+
+
+msgid "Render In"
+msgstr "Renderizar Em"
+
+
 msgid "Scene Statistics"
 msgstr "Estatísticas da Cena"
+
+
+msgid "Scene Duration"
+msgstr "Duração de Cena"
 
 
 msgid "System Memory"
@@ -133349,6 +134724,10 @@ msgid "Video Memory"
 msgstr "Memória de Vídeo"
 
 
+msgid "Blender Version"
+msgstr "Versão do Blender"
+
+
 msgid "Top Level"
 msgstr "Nível superior"
 
@@ -133357,12 +134736,48 @@ msgid "Sub Level"
 msgstr "Nível inferior"
 
 
+msgid "Link Materials To"
+msgstr "Associar Materiais a"
+
+
+msgid "Align To"
+msgstr "Alinhar a"
+
+
+msgid "Instance Empty Size"
+msgstr "Tamanho de Vazio de Instâncias"
+
+
+msgid "Lock Adjust"
+msgstr "Bloquear Navegação"
+
+
 msgid "Default Color"
 msgstr "Cor padrão"
 
 
 msgid "Eraser Radius"
 msgstr "Raio do apagador"
+
+
+msgid "Custom Gradient"
+msgstr "Gradiente Personalizado"
+
+
+msgid "Auto-Offset"
+msgstr "Deslocamento Automático"
+
+
+msgid "Preview Resolution"
+msgstr "Resolução de Pré Visualização"
+
+
+msgid "Strip Length"
+msgstr "Comprimento de Faixa"
+
+
+msgid "Connect Movie Strips"
+msgstr "Conectar Faixas de Filme"
 
 
 msgid "Sculpt Overlay Color"
@@ -133377,12 +134792,44 @@ msgid "Only Insert Needed"
 msgstr "Inserir apenas o necessário"
 
 
+msgid "Auto-Keyframing"
+msgstr "Auto Inserção de Chaves"
+
+
+msgid "Enable in New Scenes"
+msgstr "Activar em Novas Cenas"
+
+
+msgid "Show Warning"
+msgstr "Mostrar Aviso"
+
+
 msgid "Only Insert Available"
 msgstr "Inserir apenas nas curvas disponíveis"
 
 
+msgid "Unselected Opacity"
+msgstr "Opacidade de Não Seleccionados"
+
+
+msgid "Default Smoothing Mode"
+msgstr "Modo de Suavização Pré Definido"
+
+
+msgid "Default Interpolation"
+msgstr "Interpolação Pré Definida"
+
+
+msgid "Default Handles"
+msgstr "Manípulos Pré Definidos"
+
+
 msgid "XYZ to RGB"
 msgstr "XYZ para RGB"
+
+
+msgid "Negative frames can cause issues with audio playback and exporters."
+msgstr "Fotogramas negativos podem causar problemas com reprodução e exportadores."
 
 
 msgid "Mixing Buffer"
@@ -133393,20 +134840,230 @@ msgid "Sample Format"
 msgstr "Formato de amostragem"
 
 
+msgid "Backend"
+msgstr "Backend"
+
+
+msgid "Time Out"
+msgstr "Limite de Tempo"
+
+
+msgid "Connection Limit"
+msgstr "Limite de Conexões"
+
+
+msgid "Undo Memory Limit"
+msgstr "Limite de Memória de Desfazer"
+
+
+msgid "Console Scrollback Lines"
+msgstr "Rolagem Para Trás Na Linha De Comando"
+
+
+msgid "Garbage Collection Rate"
+msgstr "Frequência de Colecta de Lixo"
+
+
+msgid "Text Info Overlay"
+msgstr "Sobreposição de Informação de Texto"
+
+
 msgid "View Name"
 msgstr "Visualizar nomes"
+
+
+msgid "Playback Frame Rate (FPS)"
+msgstr "Taxa de Fotogramas de Reprodução"
+
+
+msgid "3D Viewport Axes"
+msgstr "Eixos da Janela de Visualização 3D"
+
+
+msgid "Smooth Wires"
+msgstr "Linhas Suaves"
+
+
+msgid "Hardware Raytracing"
+msgstr "Raytracing por Hardware"
 
 
 msgid "Limit Size"
 msgstr "Limitar texturas"
 
 
+msgctxt "Operator"
+msgid "Install..."
+msgstr "Instalar..."
+
+
+msgid "Sub-Panel"
+msgstr "Sub-Painel"
+
+
+msgid "Panel/Menu Shadow"
+msgstr "Sombra dos Menus/Painéis"
+
+
+msgid "Shadow Width"
+msgstr "Largura da Sombra"
+
+
+msgid "Text Shadow"
+msgstr "Sombra do Texto"
+
+
+msgid "Axis X"
+msgstr "Eixo X"
+
+
 msgid "B"
 msgstr "B"
 
 
+msgid "View Align"
+msgstr "Alinhar com Vista"
+
+
+msgid "Toolbar Saturation"
+msgstr "Saturação da Barra de Ferramentas"
+
+
+msgid "Temporary Files"
+msgstr "Ficheiros Temporários"
+
+
+msgid "Render Output"
+msgstr "Saída de Renderização"
+
+
+msgid "Render Cache"
+msgstr "Armazenamento de Renderização"
+
+
+msgid "Program"
+msgstr "Programa"
+
+
+msgid "Arguments"
+msgstr "Argumentos"
+
+
+msgid "I18n Branches"
+msgstr "Ramos I18n"
+
+
+msgid "Excluded Paths"
+msgstr "Caminhos Excluídos"
+
+
+msgid "Auto-Save"
+msgstr "Guardar Automaticamente"
+
+
+msgid "Timer (Minutes)"
+msgstr "Temporizador (Minutos)"
+
+
+msgid "Default To"
+msgstr "Recair Para"
+
+
+msgid "Startup"
+msgstr "Arranque"
+
+
+msgid "Show Locations"
+msgstr "Mostrar Locais"
+
+
+msgid "Double Click Speed"
+msgstr "Velocidade do Duplo Clique"
+
+
 msgid "Zoom Method"
 msgstr "Método de Ampliação"
+
+
+msgid "Navigation Mode"
+msgstr "Modo de Navegação"
+
+
+msgctxt "Operator"
+msgid "Remove Repository"
+msgstr "Remover Repositório"
+
+
+msgid " Preferences"
+msgstr " Preferências"
+
+
+msgid "Internet Access Required"
+msgstr "Acesso à Internet Necessário"
+
+
+msgid "No custom MatCaps configured"
+msgstr "Nenhuns MatCaps personalizados configurados"
+
+
+msgid "No custom HDRIs configured"
+msgstr "Nenhuns HDRIs personalizados configurados"
+
+
+msgid "No custom Studio Lights configured"
+msgstr "Nenhumas Luzes de Estúdio personalizadas configuradas"
+
+
+msgid "Use Light"
+msgstr "Usar Luz"
+
+
+msgctxt "Operator"
+msgid "Save as Studio light"
+msgstr "Guardar com Luz de Estúdio"
+
+
+msgctxt "Operator"
+msgid "Load Factory Blender Preferences"
+msgstr "Carregar Preferências de Fábrica do Blender"
+
+
+msgid "Cycles is disabled in this build"
+msgstr "Cycles está desactivado nesta versão"
+
+
+msgid "A restart of Blender is required"
+msgstr "Reiniciar o Blender é necessário"
+
+
+msgid "Open blend files with this Blender version"
+msgstr "Abrir ficheiros blend com esta versão do Blender"
+
+
+msgctxt "Operator"
+msgid "Register"
+msgstr "Registar"
+
+
+msgctxt "Operator"
+msgid "Unregister"
+msgstr "Remover Registo"
+
+
+msgid "For All Users"
+msgstr "Para Todos os Utilizadores"
+
+
+msgid "Player"
+msgstr "Reprodutor"
+
+
+msgid "Opening blend files from the internet and other untrusted sources is unsafe with Auto-Run. Use with caution."
+msgstr "Abrir ficheiros blend da internet ou outras desconhecidas fontes é inseguro com Auto-Run. Usar com precaução."
+
+
+msgid "Wheel"
+msgstr "Roda"
 
 
 msgid "Invert Wheel Zoom Direction"
@@ -133417,8 +135074,93 @@ msgid "Lock Horizon"
 msgstr "Trancar no horizonte"
 
 
+msgid "Orbit Center"
+msgstr "Centro de Órbita"
+
+
+msgid "Orbit Axis"
+msgstr "Eixo de Órbita"
+
+
+msgid "Invert Pan"
+msgstr "Inverter Enquadramento"
+
+
+msgid "Invert Pan Axis"
+msgstr "Inverter Eixo de Enquadramento"
+
+
+msgctxt "Operator"
+msgid "Remove Repository & Files"
+msgstr "Remover Repositório e Ficheiros"
+
+
+msgid "Repository URL"
+msgstr "URL de Repositório"
+
+
+msgid "Internet access is required to browse and download online assets."
+msgstr "Acesso à internet é necessário para navegar e descarregar recursos na internet."
+
+
 msgid "Enable Cycles Render Engine add-on to use Cycles"
 msgstr "Activar adição do Motor de Renderização Cycles para utilizar o Cycles"
+
+
+msgid "Current Vulkan backend limitations:"
+msgstr "Limitações actuais do backend Vulkan:"
+
+
+msgid "• Windows on ARM requires driver 31.0.112.0 or higher"
+msgstr "• Windows em ARM necessita de driver 31.0.112.0 ou mais recente"
+
+
+msgid "Microsoft Store installation"
+msgstr "Instalação Loja Microsoft"
+
+
+msgid "Use Windows 'Default Apps' to associate with blend files"
+msgstr "Usar as 'Aplicações Pré Definidas' do Windows para associar com ficheiros blend"
+
+
+msgid "System Installation"
+msgstr "Instalação no Sistema"
+
+
+msgid "File association is handled by the package manager"
+msgstr "Associação de Ficheiros é gerida da pelo gestor de pacotes"
+
+
+msgid "Snap Package Installation"
+msgstr "Instalação de Pacotes Snap"
+
+
+msgid "Enabled on startup, overriding the preference."
+msgstr "Activado no arranque, revogando a preferência."
+
+
+msgid "Disabled on startup, overriding the preference."
+msgstr "Desactivado no arranque, revogando a preferência."
+
+
+msgid "Subprocesses"
+msgstr "Subprocesso"
+
+
+msgid "enabled on startup, overriding the preference"
+msgstr "activado no arranque, revogando a preferência."
+
+
+msgid "disabled on startup, overriding the preference"
+msgstr "desactivado no arranque, revogando a preferência."
+
+
+msgid "Invert Rotate"
+msgstr "Inverter Rodar"
+
+
+msgid "Authentication"
+msgstr "Autenticação"
 
 
 msgid "Error (see console)"
@@ -133429,8 +135171,28 @@ msgid "Missing script files"
 msgstr "Faltando ficheiros de script"
 
 
+msgid "No custom {:s} configured"
+msgstr "Nenhum {:s} personalizado configurado"
+
+
 msgid "Location:"
 msgstr "Localização:"
+
+
+msgid "User:"
+msgstr "Utilizador:"
+
+
+msgid "Load Factory {:s} Preferences"
+msgstr "Carregar as definições de fábrica {:s}"
+
+
+msgid "Color Set {:d}"
+msgstr "Conjunto de Cor {:d}"
+
+
+msgid "Color {:d}"
+msgstr "Cor {:d}"
 
 
 msgctxt "Operator"
@@ -133444,13 +135206,48 @@ msgstr "Cursor para o activo"
 
 
 msgctxt "Operator"
+msgid "Perspective/Orthographic"
+msgstr "Perspectiva/Ortográfica"
+
+
+msgctxt "Operator"
+msgid "Render Viewport Preview"
+msgstr "Renderizar Pré-Visualização da Janela de Visualização"
+
+
+msgctxt "Operator"
+msgid "Render Playblast on Keyframes"
+msgstr "Renderizar Playblast em Fotogramas Chave"
+
+
+msgctxt "Operator"
+msgid "Toggle Local View"
+msgstr "Alternar Vista Local"
+
+
+msgctxt "Operator"
 msgid "Active Camera"
 msgstr "Câmara activa"
+
+
+msgctxt "View3D"
+msgid "Camera"
+msgstr "Câmara"
 
 
 msgctxt "Operator"
 msgid "Orbit Opposite"
 msgstr "Órbita oposta"
+
+
+msgctxt "Operator"
+msgid "Reset Roll"
+msgstr "Repor Rolagem"
+
+
+msgctxt "Operator"
+msgid "Dolly View..."
+msgstr "Aproximar/Afastar Vista..."
 
 
 msgctxt "Operator"
@@ -133461,6 +135258,16 @@ msgstr "Alinhar câmara activa para a visualização"
 msgctxt "Operator"
 msgid "Align Active Camera to Selected"
 msgstr "Alinhar câmara activa aos seleccionados"
+
+
+msgctxt "Operator"
+msgid "Clipping Region..."
+msgstr "Região de Recorte..."
+
+
+msgctxt "Operator"
+msgid "Render Region..."
+msgstr "Região de Renderização..."
 
 
 msgctxt "Operator"
@@ -133479,8 +135286,41 @@ msgstr "Prolongar Descendentes"
 
 
 msgctxt "Operator"
+msgid "Select Active Camera"
+msgstr "Selecciona Câmara Activa"
+
+
+msgid "More/Less"
+msgstr "Mais/Menos"
+
+
+msgctxt "Operator"
 msgid "Select Pattern..."
 msgstr "Seleccionar por padrão de nomes"
+
+
+msgid "Bone Selection Set"
+msgstr "Conjunto de Selecção de Ossos"
+
+
+msgctxt "Operator"
+msgid "Constraint Targets"
+msgstr "Alvos de Restrições"
+
+
+msgctxt "Operator"
+msgid "Constraint Owners"
+msgstr "Donos de Restrições"
+
+
+msgctxt "Operator"
+msgid "Scaled"
+msgstr "Redimensionado"
+
+
+msgctxt "Operator"
+msgid "Deform"
+msgstr "Deformação"
 
 
 msgctxt "Operator"
@@ -133509,6 +135349,21 @@ msgstr "Faces interiores"
 
 
 msgctxt "Operator"
+msgid "Faces by Sides"
+msgstr "Faces pelos Lados"
+
+
+msgctxt "Operator"
+msgid "Poles by Count"
+msgstr "Pólos por Número"
+
+
+msgctxt "Operator"
+msgid "Ungrouped Vertices"
+msgstr "Vértices Desagrupados"
+
+
+msgctxt "Operator"
 msgid "Next Active"
 msgstr "Próximos pela referência activa"
 
@@ -133534,6 +135389,41 @@ msgstr "Aros de arestas"
 
 
 msgctxt "Operator"
+msgid "Boundary Loops"
+msgstr "Circuitos de Fronteira"
+
+
+msgctxt "Operator"
+msgid "Loop Inner-Region"
+msgstr "Região Internas dos Circuitos"
+
+
+msgctxt "Operator"
+msgid "Boundary of Selected"
+msgstr "Fronteira dos Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Bridge"
+msgstr "Ponte"
+
+
+msgctxt "Operator"
+msgid "Curve Between Selected"
+msgstr "Curvar Entre Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Space Evenly"
+msgstr "Espaçar Igualmente"
+
+
+msgctxt "Operator"
+msgid "Fit to Annotation"
+msgstr "Ajustar à Anotação"
+
+
+msgctxt "Operator"
 msgid "Sharp Edges"
 msgstr "Arestas Pontiagudas"
 
@@ -133541,6 +135431,40 @@ msgstr "Arestas Pontiagudas"
 msgctxt "Operator"
 msgid "Side of Active"
 msgstr "Laterais do activo"
+
+
+msgctxt "Operator"
+msgid "By Attribute"
+msgstr "Por Atributo"
+
+
+msgctxt "Operator"
+msgid "Control Point Row"
+msgstr "Linha de Pontos de Controlo"
+
+
+msgctxt "Operator"
+msgid "By Stroke Type"
+msgstr "Por Tipo de Traço"
+
+
+msgctxt "Operator"
+msgid "First"
+msgstr "Primeiro"
+
+
+msgctxt "Operator"
+msgid "Last"
+msgstr "Último"
+
+
+msgid "Scale Thickness"
+msgstr "Redimensionar Espessura"
+
+
+msgctxt "Operator"
+msgid "Set Color Attribute"
+msgstr "Definir Atributo de Cor"
 
 
 msgctxt "Operator"
@@ -133554,6 +135478,21 @@ msgstr "Tonalidade/Saturação/Valor"
 
 
 msgctxt "Operator"
+msgid "Brightness/Contrast"
+msgstr "Brilho/Contraste"
+
+
+msgctxt "Operator"
+msgid "Endpoints"
+msgstr "Pontas"
+
+
+msgctxt "Operator"
+msgid "Grow Selection"
+msgstr "Crescer Selecção"
+
+
+msgctxt "Operator"
 msgid "Plane"
 msgstr "Plano"
 
@@ -133561,6 +135500,11 @@ msgstr "Plano"
 msgctxt "Operator"
 msgid "Cube"
 msgstr "Cubo"
+
+
+msgctxt "Operator"
+msgid "Quad Sphere"
+msgstr "Esfera de Quadriláteros"
 
 
 msgctxt "Operator"
@@ -133609,6 +135553,16 @@ msgstr "Caminho"
 
 
 msgctxt "Operator"
+msgid "Empty Hair"
+msgstr "Cabelo Vazio"
+
+
+msgctxt "Operator"
+msgid "Fur"
+msgstr "Pêlo"
+
+
+msgctxt "Operator"
 msgid "Nurbs Surface"
 msgstr "Superfície Nurbs"
 
@@ -133638,9 +135592,24 @@ msgid "Camera"
 msgstr "Câmara"
 
 
+msgctxt "Operator"
+msgid "Import OpenVDB..."
+msgstr "Importar OpenVDB..."
+
+
 msgctxt "Volume"
 msgid "Empty"
 msgstr "Vazio"
+
+
+msgctxt "Operator"
+msgid "Lattice Deform Selected"
+msgstr "Deformar Seleccionados por Treliça"
+
+
+msgctxt "Operator"
+msgid "Point Cloud"
+msgstr "Nuvem de Pontos"
 
 
 msgctxt "Operator"
@@ -133649,13 +135618,28 @@ msgstr "Alto-falante"
 
 
 msgctxt "Operator"
+msgid "Mesh Plane..."
+msgstr "Plano de Malha"
+
+
+msgctxt "Operator"
 msgid "Bake Action..."
 msgstr "Gerar e gravar acção..."
 
 
 msgctxt "Operator"
+msgid "Bake Object Transform to Grease Pencil..."
+msgstr "Pré Calcular transformação do de Objectos em Grease Pencil..."
+
+
+msgctxt "Operator"
 msgid "Change Shape"
 msgstr "Alterar formatos"
+
+
+msgctxt "Operator"
+msgid "Calculate Mass..."
+msgstr "Calcular Massa..."
 
 
 msgctxt "Operator"
@@ -133679,12 +135663,26 @@ msgstr "Origem"
 
 
 msgctxt "Operator"
+msgid "Rename Active Object..."
+msgstr "Renomear Objecto Activo"
+
+
+msgctxt "Operator"
 msgid "Flat"
 msgstr "Achatar"
 
 
 msgid "Visual Transform"
 msgstr "Transformações visuais"
+
+
+msgid "Parent Inverse"
+msgstr "Ascendente Inverso"
+
+
+msgctxt "Operator"
+msgid "Remove Unused Material Slots"
+msgstr "Remover Compartimentos de Material Não Usados"
 
 
 msgctxt "Operator"
@@ -133698,8 +135696,63 @@ msgstr "Objecto e dados"
 
 
 msgctxt "Operator"
+msgid "Object & Data & Materials"
+msgstr "Objectos e Dados e Materiais"
+
+
+msgctxt "Operator"
+msgid "Materials"
+msgstr "Materiais"
+
+
+msgctxt "Operator"
 msgid "Object Animation"
 msgstr "Animação de objecto"
+
+
+msgctxt "Operator"
+msgid "Object Data Animation"
+msgstr "Animação de Dados de Objecto"
+
+
+msgctxt "Operator"
+msgid "Copy UV Maps"
+msgstr "Copiar Mapas UV"
+
+
+msgctxt "Operator"
+msgid "Add New Group"
+msgstr "Adicionar Novo Grupo"
+
+
+msgctxt "Operator"
+msgid "Lock Selected"
+msgstr "Trancar Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Lock Only Selected"
+msgstr "Trancar Apenas Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Lock Only Unselected"
+msgstr "Trancar Apenas Não Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Unlock Selected"
+msgstr "Destrancar Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Unlock Unselected"
+msgstr "Destrancar Não Seleccionados"
+
+
+msgctxt "Operator"
+msgid "Invert Locks"
+msgstr "Inverter Trancas"
 
 
 msgctxt "Operator"
@@ -133727,9 +135780,107 @@ msgid "Limit Total"
 msgstr "Limitar total"
 
 
+msgid "Locks"
+msgstr "Trancas"
+
+
+msgctxt "Operator"
+msgid "Toggle Visibility"
+msgstr "Alternar Visibilidade"
+
+
+msgctxt "Operator"
+msgid "Hide Active Face Set"
+msgstr "Esconder Conjunto de Faces Activo"
+
+
+msgctxt "Operator"
+msgid "Invert Visible"
+msgstr "Inverter Visível"
+
+
 msgctxt "Operator"
 msgid "Hide Masked"
 msgstr "Ocultar os que estão com máscara"
+
+
+msgctxt "Operator"
+msgid "Grow Visibility"
+msgstr "Crescer Visibilidade"
+
+
+msgctxt "Operator"
+msgid "Shrink Visibility"
+msgstr "Encolher Visibilidade"
+
+
+msgctxt "Operator"
+msgid "Fair Positions"
+msgstr "Nivelar Posições"
+
+
+msgctxt "Operator"
+msgid "Fair Tangency"
+msgstr "Nivelar Tangência"
+
+
+msgctxt "Operator"
+msgid "Set Vertex Color"
+msgstr "Definir Cor de Vértices"
+
+
+msgid "Set Pivot"
+msgstr "Posicionar Pivot"
+
+
+msgctxt "Operator"
+msgid "Dynamic Topology"
+msgstr "Topologia Dinâmica"
+
+
+msgctxt "Operator"
+msgid "Transfer Sculpt Mode"
+msgstr "Transferir Modo de Escultura"
+
+
+msgctxt "Operator"
+msgid "Box Show"
+msgstr "Mostrar em Rectângulo"
+
+
+msgctxt "Operator"
+msgid "Lasso Show"
+msgstr "Mostrar em Lasso"
+
+
+msgctxt "Operator"
+msgid "Line Show"
+msgstr "Mostrar em Linha"
+
+
+msgctxt "Operator"
+msgid "Polyline Show"
+msgstr "Mostrar em Polilinha"
+
+
+msgctxt "Operator"
+msgid "Box Add"
+msgstr "Adicionar em Rectângulo"
+
+
+msgctxt "Operator"
+msgid "Lasso Add"
+msgstr "Adicionar em Lasso"
+
+
+msgctxt "Operator"
+msgid "Polyline Add"
+msgstr "Adicionar em Polilinha"
+
+
+msgctxt "Operator"
+msgid "Convert to Particle System"
+msgstr "Converter em Sistema de Partículas"
 
 
 msgctxt "Operator"
@@ -133745,6 +135896,120 @@ msgstr "Limpar máscara"
 msgctxt "Operator"
 msgid "Invert Mask"
 msgstr "Inverter máscara"
+
+
+msgctxt "Operator"
+msgid "Smooth Mask"
+msgstr "Suavizar Máscara"
+
+
+msgctxt "Operator"
+msgid "Sharpen Mask"
+msgstr "Aumentar Nitidez de Máscara"
+
+
+msgctxt "Operator"
+msgid "Grow Mask"
+msgstr "Crescer Máscara"
+
+
+msgctxt "Operator"
+msgid "Shrink Mask"
+msgstr "Encolher Máscara"
+
+
+msgctxt "Operator"
+msgid "Increase Contrast"
+msgstr "Aumentar Contraste"
+
+
+msgctxt "Operator"
+msgid "Decrease Contrast"
+msgstr "Diminuir Contraste"
+
+
+msgctxt "Operator"
+msgid "Expand Mask by Topology"
+msgstr "Expandir Máscara por Topologia"
+
+
+msgctxt "Operator"
+msgid "Expand Mask by Normals"
+msgstr "Expandir Máscara por Normais"
+
+
+msgctxt "Operator"
+msgid "Mask Slice and Fill Holes"
+msgstr "Cortar Máscara e Preencher Aberturas"
+
+
+msgctxt "Operator"
+msgid "Mask Slice to New Object"
+msgstr "Cortar Máscara para Novo Objecto"
+
+
+msgctxt "Operator"
+msgid "Mask from Cavity"
+msgstr "Máscara a Partir de Cavidade"
+
+
+msgctxt "Operator"
+msgid "Mask from Mesh Boundary"
+msgstr "Máscara a Partir de Fronteiras da Malha"
+
+
+msgctxt "Operator"
+msgid "Mask from Face Sets Boundary"
+msgstr "Máscara a Partir de Fronteiras dos Conjuntos de Faces"
+
+
+msgctxt "Operator"
+msgid "Face Set from Masked"
+msgstr "Conjuntos de Faces a Partir de Máscara"
+
+
+msgctxt "Operator"
+msgid "Face Set from Visible"
+msgstr "Conjuntos de Faces a Partir de Visíveis"
+
+
+msgctxt "Operator"
+msgid "Face Set from Edit Mode Selection"
+msgstr "Conjuntos de Faces a Partir da Selecção em Modo de Edição"
+
+
+msgid "Initialize Face Sets"
+msgstr "Inicializar Conjuntos de Faces"
+
+
+msgctxt "Operator"
+msgid "Grow Face Set"
+msgstr "Crescer Conjuntos de Faces"
+
+
+msgctxt "Operator"
+msgid "Shrink Face Set"
+msgstr "Encolher Conjuntos de Faces"
+
+
+msgctxt "Operator"
+msgid "Expand Face Set by Topology"
+msgstr "Expandir Conjuntos de Faces por Topologia"
+
+
+msgctxt "Operator"
+msgid "Expand Active Face Set"
+msgstr "Expandir Conjuntos de Faces Activo"
+
+
+msgctxt "Operator"
+msgid "Extract Face Set"
+msgstr "Extrair Conjuntos de Faces"
+
+
+msgctxt "Operator"
+msgid "Randomize Colors"
+msgstr "Aleatorizar Cores"
 
 
 msgctxt "Operator"
@@ -136033,6 +138298,10 @@ msgid "Modifier is disabled"
 msgstr "O modificador está desactivado."
 
 
+msgid "No frames to bake"
+msgstr "Sem fotogramas para gerar e gravar."
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Modificadores não podem ser adicionados ao objecto '%s'"
 
@@ -136159,10 +138428,6 @@ msgstr "%d vértices com limitação de pesos de influência."
 
 msgid "Vertex select needs to be enabled in weight paint mode"
 msgstr "A selecção de vértices necessita estar activada dentro do modo de pintura de pesos de influência."
-
-
-msgid "No frames to bake"
-msgstr "Sem fotogramas para gerar e gravar."
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

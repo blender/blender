@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-08-25 20:13+0000\n"
 "Last-Translator: \"Mattis V.\" <mattis@users.noreply.translate.blender.org>\n"
 "Language-Team: German <https://translate.blender.org/projects/blender-ui/ui/de/>\n"
@@ -19276,8 +19276,28 @@ msgid "Material slot name"
 msgstr "Materialsteckplatzname"
 
 
+msgid "Metaball"
+msgstr "Metaball"
+
+
+msgid "Instances"
+msgstr "Instanzen"
+
+
+msgid "Show/Hide"
+msgstr "Zeigen/Verbergen"
+
+
+msgid "Read"
+msgstr "Lesen"
+
+
 msgid "Sample"
 msgstr "Beispiel"
+
+
+msgid "Names"
+msgstr "Namen"
 
 
 msgid "Write"
@@ -19290,6 +19310,22 @@ msgstr "Grundkörper"
 
 msgid "Import"
 msgstr "Importieren"
+
+
+msgid "Clean Up"
+msgstr "Aufräumen"
+
+
+msgid "Stroke"
+msgstr "Pinselstrich"
+
+
+msgid "Math"
+msgstr "Mathe"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -19310,18 +19346,6 @@ msgstr "Maskenbearbeitung"
 
 msgid "Vertex Group Locks"
 msgstr "Punktgruppen sperren"
-
-
-msgid "Math"
-msgstr "Mathe"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lesen"
 
 
 msgid "Mirror"
@@ -19372,14 +19396,6 @@ msgid "Select Loops"
 msgstr "Schleifen auswählen"
 
 
-msgid "Stroke"
-msgstr "Pinselstrich"
-
-
-msgid "Assign Material"
-msgstr "Material zuweisen"
-
-
 msgid "Linked"
 msgstr "Verknüpft"
 
@@ -19388,8 +19404,16 @@ msgid "Layout"
 msgstr "Layout"
 
 
-msgid "Metaball"
-msgstr "Metaball"
+msgid "Assign Material"
+msgstr "Material zuweisen"
+
+
+msgid "Keying"
+msgstr "Schlüsselbilder"
+
+
+msgid "Tracking"
+msgstr "Verfolgen"
 
 
 msgid "Light"
@@ -19408,14 +19432,6 @@ msgid "Relations"
 msgstr "Beziehungen"
 
 
-msgid "Keying"
-msgstr "Schlüsselbilder"
-
-
-msgid "Tracking"
-msgstr "Verfolgen"
-
-
 msgid "Rigid Body"
 msgstr "Rigid Body"
 
@@ -19430,14 +19446,6 @@ msgstr "Spur"
 
 msgid "Quick Effects"
 msgstr "Schnelle Effekte"
-
-
-msgid "Show/Hide"
-msgstr "Zeigen/Verbergen"
-
-
-msgid "Clean Up"
-msgstr "Aufräumen"
 
 
 msgid "Asset"
@@ -19466,10 +19474,6 @@ msgstr "Transformation löschen"
 
 msgid "In-Betweens"
 msgstr "Dazwischen"
-
-
-msgid "Names"
-msgstr "Namen"
 
 
 msgid "Toggle Bone Options"
@@ -19502,10 +19506,6 @@ msgstr "Sonderzeichen"
 
 msgid "Kerning"
 msgstr "Kerning"
-
-
-msgid "Instances"
-msgstr "Instanzen"
 
 
 msgid "Assets"
@@ -38462,6 +38462,30 @@ msgid "Allow .blend file to execute scripts automatically, default available fro
 msgstr "Automatische Ausführung von Skripten in .blend-Datei erlauben, Standard verfügbar in Systemeinstellungen"
 
 
+msgid "Positive X axis"
+msgstr "Positive X Achse"
+
+
+msgid "Positive Y axis"
+msgstr "Positive Y Achse"
+
+
+msgid "Positive Z axis"
+msgstr "Positive ZAchse"
+
+
+msgid "Negative X axis"
+msgstr "Negative X Achse"
+
+
+msgid "Negative Y axis"
+msgstr "Negative Y Achse"
+
+
+msgid "Negative Z axis"
+msgstr "Negative Z Achse"
+
+
 msgctxt "Operator"
 msgid "Export to PDF"
 msgstr "Export zu PDF"
@@ -38527,30 +38551,6 @@ msgstr "Materialien exportieren"
 
 msgid "Export UVs"
 msgstr "UVs exportieren"
-
-
-msgid "Positive X axis"
-msgstr "Positive X Achse"
-
-
-msgid "Positive Y axis"
-msgstr "Positive Y Achse"
-
-
-msgid "Positive Z axis"
-msgstr "Positive ZAchse"
-
-
-msgid "Negative X axis"
-msgstr "Negative X Achse"
-
-
-msgid "Negative Y axis"
-msgstr "Negative Y Achse"
-
-
-msgid "Negative Z axis"
-msgstr "Negative Z Achse"
 
 
 msgid "Import OBJ groups as vertex groups"
@@ -46183,6 +46183,10 @@ msgid "Color balance modifier for sequence strip"
 msgstr "Farbbalance-Modifikator für Sequenzstreifen"
 
 
+msgid "Release"
+msgstr "Loslassen"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "RGB-Kurven-Modifikator für Sequenzstreifen"
 
@@ -48154,10 +48158,6 @@ msgstr "Haptische Dauer"
 
 msgid "Press"
 msgstr "Drücken"
-
-
-msgid "Release"
-msgstr "Loslassen"
 
 
 msgid "Operator Mode"
@@ -55411,6 +55411,10 @@ msgid "Constructive modifier cannot be applied to multi-res data in sculpt mode"
 msgstr "Konstruktive Modifikatoren können nicht auf Mehrfach-Auflösungsdaten im Skulpturmodus angewandt werden"
 
 
+msgid "No frames to bake"
+msgstr "Keine Einzelbilder zum Backen"
+
+
 msgid "Modifier '%s' not in object '%s'"
 msgstr "Modifikator '%s' nicht in Objekt '%s'"
 
@@ -55513,10 +55517,6 @@ msgstr "Eckgruppe ist gesperrt"
 
 msgid "No active editable object"
 msgstr "Kein aktives editierbares Objekt"
-
-
-msgid "No frames to bake"
-msgstr "Keine Einzelbilder zum Backen"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-07-22 11:12+0000\n"
 "Last-Translator: Gamfid <gamfid@users.noreply.translate.blender.org>\n"
 "Language-Team: Ukrainian <https://translate.blender.org/projects/blender-ui/ui/uk/>\n"
@@ -9864,10 +9864,6 @@ msgstr "Ф-крива та її ключові кадри приховані в 
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Вірно, якщо крива не бере участь в анімації через відсутність ключкадрів або корисних модифікаторів, і повинна бути видалена"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Хибність, коли Ф-Крива не може бути розрахована у минулому, тому має бути пропущена при розрахунку"
 
 
 msgid "Keyframes"
@@ -26336,8 +26332,24 @@ msgid "Material slot name"
 msgstr "Назва гнізда матеріалу"
 
 
+msgid "Metaball"
+msgstr "Метакуля"
+
+
+msgid "Show/Hide"
+msgstr "Показати/приховати"
+
+
 msgid "Sample"
 msgstr "Вибірка"
+
+
+msgid "Names"
+msgstr "Назви"
+
+
+msgid "Bone Roll"
+msgstr "Прокручення Кістки"
 
 
 msgid "Primitives"
@@ -26346,6 +26358,26 @@ msgstr "Примітиви"
 
 msgid "Import"
 msgstr "Імпортувати"
+
+
+msgid "Clean Up"
+msgstr "Вичищення"
+
+
+msgid "Stroke"
+msgstr "Штрих"
+
+
+msgid "Utilities"
+msgstr "Утиліти"
+
+
+msgid "Math"
+msgstr "Математика"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -26372,20 +26404,8 @@ msgid "Face Sets Edit"
 msgstr "Редагування Наборів Граней"
 
 
-msgid "Utilities"
-msgstr "Утиліти"
-
-
 msgid "Vertex Group Locks"
 msgstr "Блокування Груп Вершин"
-
-
-msgid "Math"
-msgstr "Математика"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Mirror"
@@ -26440,14 +26460,6 @@ msgid "Select Loops"
 msgstr "Виділити петлі"
 
 
-msgid "Stroke"
-msgstr "Штрих"
-
-
-msgid "Assign Material"
-msgstr "Призначити Матеріал"
-
-
 msgid "Linked"
 msgstr "Пов'язане"
 
@@ -26456,8 +26468,16 @@ msgid "Layout"
 msgstr "Розстановка"
 
 
-msgid "Metaball"
-msgstr "Метакуля"
+msgid "Assign Material"
+msgstr "Призначити Матеріал"
+
+
+msgid "Keying"
+msgstr "Ключування"
+
+
+msgid "Tracking"
+msgstr "Стеження"
 
 
 msgid "Light"
@@ -26476,14 +26496,6 @@ msgid "Relations"
 msgstr "Зв'язки"
 
 
-msgid "Keying"
-msgstr "Ключування"
-
-
-msgid "Tracking"
-msgstr "Стеження"
-
-
 msgid "Rigid Body"
 msgstr "Тверде тіло"
 
@@ -26498,14 +26510,6 @@ msgstr "Стеження"
 
 msgid "Quick Effects"
 msgstr "Швидкі ефекти"
-
-
-msgid "Show/Hide"
-msgstr "Показати/приховати"
-
-
-msgid "Clean Up"
-msgstr "Вичищення"
 
 
 msgid "Asset"
@@ -26548,10 +26552,6 @@ msgid "Propagate"
 msgstr "Поширити"
 
 
-msgid "Names"
-msgstr "Назви"
-
-
 msgid "Toggle Bone Options"
 msgstr "Перемкнути параметри кісток"
 
@@ -26590,10 +26590,6 @@ msgstr "Спеціальні символи"
 
 msgid "Kerning"
 msgstr "Кернінг"
-
-
-msgid "Bone Roll"
-msgstr "Прокручення Кістки"
 
 
 msgid "Basic"
@@ -71330,6 +71326,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Помножити інтенсивність кожного пікселя"
 
 
+msgid "Release"
+msgstr "Відпущення"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Модифікатор RGB-кривих для смужки послідовності"
 
@@ -75181,10 +75181,6 @@ msgstr "Закрити об'єкти кольором навколишнього
 
 msgid "Press"
 msgstr "Натискання"
-
-
-msgid "Release"
-msgstr "Відпущення"
 
 
 msgid "Operator Properties"
@@ -83951,6 +83947,10 @@ msgid "Modifier is disabled"
 msgstr "Модифікатор вимкнено"
 
 
+msgid "No frames to bake"
+msgstr "Немає кадрів для запікання"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Неможливо додати модифікатори до об'єкта '%s'"
 
@@ -84193,10 +84193,6 @@ msgstr "Об'єм \"%s\" не вдалося завантажити: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Об'єм \"%s\" містить точки, лише сітки вокселів підтримуються"
-
-
-msgid "No frames to bake"
-msgstr "Немає кадрів для запікання"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
-"PO-Revision-Date: 2026-11-29 12:42+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-12-06 12:09+0000\n"
 "Last-Translator: Ye Gui <ziweidao@foxmail.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.blender.org/projects/blender-ui/ui/zh_Hans/>\n"
 "Language: zh_HANS\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.6.1\n"
+"X-Generator: Weblate 2026.12\n"
 "<<<<<< .minX-Generator: Poedit 1.6.9\n"
 "=====X-Generator: Poedit 1.6.9"
 
@@ -1731,7 +1731,7 @@ msgstr "大纲视图"
 
 
 msgid "Overview of scene graph and all available data-blocks"
-msgstr "场景图形及所有可用数据块总概览"
+msgstr "场景图及所有可用数据块总览"
 
 
 msgid "Properties"
@@ -14075,10 +14075,6 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "如果曲线由于缺少关键帧或有用的修改器而没有动画，则为真，否则会被删除"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "当函数曲线在过去无法被解算时设置为假, 因此会在解算时跳过"
-
-
 msgid "Keyframes"
 msgstr "关键帧"
 
@@ -14424,6 +14420,30 @@ msgid "A smaller Constant Rate Factor (CRF) results in better video quality but 
 msgstr "恒定速率系数 (CRF) 值越小, 视频画质越好, 但文件体积越大. 允许的 CRF 值范围取决于编解码器."
 
 
+msgid "Encoder"
+msgstr "编码器"
+
+
+msgid "Video encoding device"
+msgstr "视频编码设备"
+
+
+msgid "Software"
+msgstr "软件"
+
+
+msgid "Encode video on the CPU. This is usually slowest, but can be better quality or smaller file size"
+msgstr "在 CPU 上编码视频。通常最慢，但质量可能更好或文件更小"
+
+
+msgid "Hardware"
+msgstr "硬件"
+
+
+msgid "Encode video using hardware acceleration when available. This is usually faster, but can result in lower quality or larger file size"
+msgstr "可用时使用硬件加速编码视频。通常更快，但可能导致质量降低或文件更大"
+
+
 msgid "Encoding Speed"
 msgstr "编码速度"
 
@@ -14530,6 +14550,14 @@ msgstr "关键帧间隔"
 
 msgid "Distance between key frames, also known as GOP size; influences file size and seekability"
 msgstr "关键帧间的距离, 也称为 GOP 尺寸, 影响文件尺寸和可寻性"
+
+
+msgid "Hardware Encoder Available"
+msgstr "硬件编码器可用"
+
+
+msgid "Whether hardware video encoding is likely to be available for the current codec, bit depth, quality and resolution settings"
+msgstr "当前编解码器、位深、质量与分辨率设置下是否可能支持硬件视频编码"
 
 
 msgid "Max B-Frames"
@@ -30076,6 +30104,10 @@ msgid "Track Index"
 msgstr "轨道编号"
 
 
+msgid "For files with several audio tracks, use the track with the given index"
+msgstr "对于含多条音轨的文件，使用指定编号的音轨"
+
+
 msgid "Caching"
 msgstr "缓存"
 
@@ -36697,12 +36729,40 @@ msgid "Editor menu containing buttons"
 msgstr "包含按钮的编辑器菜单"
 
 
+msgid "Gizmo"
+msgstr "操控器"
+
+
+msgid "Metaball"
+msgstr "融球"
+
+
+msgid "Instances"
+msgstr "实例"
+
+
+msgid "Show/Hide"
+msgstr "显示 / 隐藏"
+
+
+msgid "Read"
+msgstr "读取"
+
+
 msgid "Sample"
 msgstr "采样"
 
 
+msgid "Names"
+msgstr "名称"
+
+
 msgid "Write"
 msgstr "写入"
+
+
+msgid "Bone Roll"
+msgstr "骨骼扭转"
 
 
 msgid "Primitives"
@@ -36711,6 +36771,30 @@ msgstr "基本体"
 
 msgid "Import"
 msgstr "导入"
+
+
+msgid "Clean Up"
+msgstr "清理"
+
+
+msgid "Stroke"
+msgstr "笔画"
+
+
+msgid "Utilities"
+msgstr "实用工具"
+
+
+msgid "Deprecated"
+msgstr "已弃用"
+
+
+msgid "Math"
+msgstr "运算"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36729,6 +36813,10 @@ msgid "Mask Edit"
 msgstr "遮罩编辑"
 
 
+msgid "Render Preview"
+msgstr "渲染预览"
+
+
 msgid "Automasking"
 msgstr "自动遮罩"
 
@@ -36737,32 +36825,8 @@ msgid "Face Sets Edit"
 msgstr "面组编辑"
 
 
-msgid "Utilities"
-msgstr "实用工具"
-
-
 msgid "Vertex Group Locks"
 msgstr "顶点组锁"
-
-
-msgid "Deprecated"
-msgstr "已弃用"
-
-
-msgid "Math"
-msgstr "运算"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "读取"
-
-
-msgid "Render Preview"
-msgstr "渲染预览"
 
 
 msgid "Mirror"
@@ -36817,14 +36881,6 @@ msgid "Select Loops"
 msgstr "选择循环"
 
 
-msgid "Stroke"
-msgstr "笔画"
-
-
-msgid "Assign Material"
-msgstr "指定材质"
-
-
 msgid "Linked"
 msgstr "关联"
 
@@ -36833,8 +36889,20 @@ msgid "Layout"
 msgstr "布局"
 
 
-msgid "Metaball"
-msgstr "融球"
+msgid "Assign Material"
+msgstr "指定材质"
+
+
+msgid "Adjust"
+msgstr "校正"
+
+
+msgid "Keying"
+msgstr "抠像"
+
+
+msgid "Tracking"
+msgstr "追踪"
 
 
 msgid "Light"
@@ -36845,8 +36913,8 @@ msgid "Light Probe"
 msgstr "光照探头"
 
 
-msgid "Adjust"
-msgstr "校正"
+msgid "Creative"
+msgstr "创意"
 
 
 msgid "Add Image"
@@ -36855,14 +36923,6 @@ msgstr "添加图像"
 
 msgid "Relations"
 msgstr "关系"
-
-
-msgid "Keying"
-msgstr "抠像"
-
-
-msgid "Tracking"
-msgstr "追踪"
 
 
 msgid "Rigid Body"
@@ -36879,18 +36939,6 @@ msgstr "追踪"
 
 msgid "Quick Effects"
 msgstr "快速效果"
-
-
-msgid "Show/Hide"
-msgstr "显示 / 隐藏"
-
-
-msgid "Clean Up"
-msgstr "清理"
-
-
-msgid "Creative"
-msgstr "创意"
 
 
 msgid "Asset"
@@ -36945,10 +36993,6 @@ msgid "Bone Collections"
 msgstr "骨骼集合"
 
 
-msgid "Names"
-msgstr "名称"
-
-
 msgid "Toggle Bone Options"
 msgstr "切换骨骼设置"
 
@@ -36987,18 +37031,6 @@ msgstr "特殊字符"
 
 msgid "Kerning"
 msgstr "字距"
-
-
-msgid "Bone Roll"
-msgstr "骨骼扭转"
-
-
-msgid "Gizmo"
-msgstr "操控器"
-
-
-msgid "Instances"
-msgstr "实例"
 
 
 msgid "Keyframe Insert Pie"
@@ -45348,7 +45380,7 @@ msgstr "轨迹"
 
 
 msgid "Collection of tracks in this tracking data object. Deprecated, use objects[name].tracks"
-msgstr "此跟踪数据物体中的轨迹集合。已弃用，请使用物体[名称].tracks"
+msgstr "此追踪数据物体中的轨迹集合。已弃用，请使用物体[名称].tracks"
 
 
 msgid "Movie tracking camera data"
@@ -45624,11 +45656,11 @@ msgstr "为当前帧禁用的标记"
 
 
 msgid "Pattern Bounding Box"
-msgstr "图案的边界框"
+msgstr "图块边界框"
 
 
 msgid "Pattern area bounding box in normalized coordinates"
-msgstr "规格化坐标中的图案区域边界框"
+msgstr "规格化坐标中的图块区域边界框"
 
 
 msgid "Pattern Corners"
@@ -45708,16 +45740,16 @@ msgstr "此追踪数据物体的轨迹集合"
 
 
 msgid "Collection of tracking plane tracks"
-msgstr "跟踪平面轨迹的集合"
+msgstr "追踪平面轨迹的集合"
 
 
 msgctxt "MovieClip"
 msgid "Active Track"
-msgstr "活动轨道"
+msgstr "活动轨迹"
 
 
 msgid "Active track in this tracking data object"
-msgstr "该追踪数据物体中的活动轨道"
+msgstr "该追踪数据物体中的活动轨迹"
 
 
 msgid "Movie Tracks"
@@ -45822,7 +45854,7 @@ msgstr "活动平面追踪"
 
 
 msgid "Active plane track in this tracking data object. Deprecated, use objects[name].plane_tracks.active"
-msgstr "此跟踪数据物体中的活动平面跟踪。已弃用，使用物体[名称].plane_tracks.active"
+msgstr "此追踪数据物体中的活动平面轨迹。已弃用，使用物体[名称].plane_tracks.active"
 
 
 msgid "Reconstructed Cameras"
@@ -46401,7 +46433,7 @@ msgstr "轨迹搜索区块已选中"
 
 
 msgid "Apply track's mask on displaying preview"
-msgstr "在显示预览时应用通道的遮罩"
+msgstr "在显示预览时应用轨迹的遮罩"
 
 
 msgid "Use a brute-force translation only pre-track before refinement"
@@ -46433,7 +46465,7 @@ msgstr "这条轨迹对二维稳像的影响"
 
 
 msgid "Active track in this tracking data object. Deprecated, use objects[name].tracks.active"
-msgstr "此跟踪数据物体中的活动跟踪。已弃用，请使用物体[名称].tracks.active"
+msgstr "此追踪数据物体中的活动轨迹。已弃用，请使用物体[名称].tracks.active"
 
 
 msgid "NDOF Motion Data"
@@ -52263,6 +52295,14 @@ msgstr "F82 色调"
 
 msgid "An approximation of the Fresnel conductor curve based on the colors at perpendicular and near-grazing (roughly 82°) angles"
 msgstr "基于垂直和近掠射角（约82°）颜色的菲涅尔导体曲线近似值"
+
+
+msgid "OpenPBR BSDF"
+msgstr "OpenPBR BSDF"
+
+
+msgid "OpenPBR Surface ueber-shader for general-purpose CG materials (spec v1.1.2)."
+msgstr "面向通用 CG 材质的 OpenPBR 表面超级着色器（规范 v1.1.2）。"
 
 
 msgid "Principled BSDF"
@@ -65399,11 +65439,11 @@ msgstr "颜色量化位"
 
 
 msgid "Quantization bits for color values (0 = no quantization)"
-msgstr "颜色值的量化位 (0 = 无量化)"
+msgstr "颜色值的量化位数 (0 = 无量化)"
 
 
 msgid "Generic Quantization Bits"
-msgstr "一般量化位"
+msgstr "通用量化位"
 
 
 msgid "Quantization bits for generic values like weights or joints (0 = no quantization)"
@@ -65431,7 +65471,7 @@ msgstr "法向量化位"
 
 
 msgid "Quantization bits for normal values (0 = no quantization)"
-msgstr "法向值的量化位 (0 = 无量化)"
+msgstr "法向值的量化位数 (0 = 无量化)"
 
 
 msgid "Position Quantization Bits"
@@ -65439,7 +65479,7 @@ msgstr "位置量化位"
 
 
 msgid "Quantization bits for position values (0 = no quantization)"
-msgstr "位置值的量化位 (0 = 无量化)"
+msgstr "位置值的量化位数 (0 = 无量化)"
 
 
 msgid "Texcoord Quantization Bits"
@@ -65447,7 +65487,7 @@ msgstr "纹理坐标量化位"
 
 
 msgid "Quantization bits for texture coordinate values (0 = no quantization)"
-msgstr "纹理坐标值的量化位 (0 = 无量化)"
+msgstr "纹理坐标值的量化位数 (0 = 无量化)"
 
 
 msgid "Prepare Extra Animations"
@@ -65547,7 +65587,7 @@ msgstr "顶点颜色量化"
 
 
 msgid "Use N-bit quantization for colors"
-msgstr "对颜色使用 N-bit 量化"
+msgstr "对颜色使用 N 位量化"
 
 
 msgid "Normal/Tangent Quantization"
@@ -65555,7 +65595,7 @@ msgstr "法向/切向量化"
 
 
 msgid "Use N-bit quantization for normals and tangents"
-msgstr "对法向和切向使用 N-bit 量化"
+msgstr "对法向和切向使用 N 位量化"
 
 
 msgid "Position Quantization"
@@ -65563,7 +65603,7 @@ msgstr "位置量化"
 
 
 msgid "Use N-bit quantization for positions"
-msgstr "对位置使用 N-bit 量化"
+msgstr "对位置使用 N 位量化"
 
 
 msgid "Vertex Position Attributes"
@@ -65591,7 +65631,7 @@ msgstr "纹理坐标量化"
 
 
 msgid "Use N-bit quantization for texture coordinates"
-msgstr "对纹理坐标使用 N-bit 量化"
+msgstr "对纹理坐标使用 N 位量化"
 
 
 msgid "Geometry Nodes Instances (Experimental)"
@@ -65728,6 +65768,14 @@ msgstr "保留原有"
 
 msgid "Keep original textures files if possible. WARNING: if you use more than one texture, where pbr standard requires only one, only one texture will be used. This can lead to unexpected results"
 msgstr "如果可能，保留原始纹理文件。警告：如果使用了多个纹理，而 pbr 标准仅需要一个，则只会使用其中一个纹理。这可能会导致意外的结果"
+
+
+msgid "KHR Node Visibility"
+msgstr "KHR 节点可见性"
+
+
+msgid "Export node visibility using KHR_node_visibility extension"
+msgstr "使用 KHR_node_visibility 扩展导出节点可见性"
 
 
 msgid "Zstandard Compression Level"
@@ -72350,6 +72398,22 @@ msgstr "仅将顶点朝中心移动"
 
 msgid "Flatten the circle, instead of projecting it on the mesh"
 msgstr "将圆压平，而不是将其投影到网格上"
+
+
+msgid "Inner Falloff"
+msgstr "内侧衰减"
+
+
+msgid "Falloff curve for inner edge loops based on distance to the center"
+msgstr "基于到中心距离的内侧循环边衰减曲线"
+
+
+msgid "Inner Strength"
+msgstr "内侧强度"
+
+
+msgid "Circularization factor for inner edge loops"
+msgstr "内侧循环边的圆形化系数"
 
 
 msgid "Lock editing of the axis"
@@ -80693,7 +80757,7 @@ msgstr "对所有顶点组的所有权重值执行规格化, 以使各个顶点�
 
 msgctxt "Operator"
 msgid "Quantize Vertex Weights"
-msgstr "整量化顶点权重"
+msgstr "量化顶点权重"
 
 
 msgid "Set weights to a fixed number of steps"
@@ -81152,12 +81216,24 @@ msgid "New Collection"
 msgstr "新建集合"
 
 
+msgid "Add a new collection as a child of the active collection"
+msgstr "添加新集合作为活动集合的子级"
+
+
 msgid "Nested"
 msgstr "嵌套"
 
 
+msgid "Add as child of the active collection"
+msgstr "添加为活动集合的子级"
+
+
 msgid "Rename"
 msgstr "重命名"
+
+
+msgid "Rename collection on creation"
+msgstr "创建时重命名集合"
 
 
 msgctxt "Operator"
@@ -87671,6 +87747,38 @@ msgid "Play at normal speed regardless of scene FPS"
 msgstr "以正常速度播放，无视场景FPS"
 
 
+msgid "Audio Track Index"
+msgstr "音轨编号"
+
+
+msgid "Index of the audio track to add"
+msgstr "要添加的音轨编号"
+
+
+msgid "Audio Tracks"
+msgstr "音轨"
+
+
+msgid "Which audio tracks to add from the movie"
+msgstr "从影片中添加哪些音轨"
+
+
+msgid "All Tracks"
+msgstr "所有音轨"
+
+
+msgid "Add a sound strip for every audio track"
+msgstr "为每条音轨添加声音片段"
+
+
+msgid "Single Track"
+msgstr "单条音轨"
+
+
+msgid "Only add the audio track with the given index"
+msgstr "仅添加指定编号的音轨"
+
+
 msgid "Load sound with the movie"
 msgstr "加载带声音的影片"
 
@@ -90769,7 +90877,7 @@ msgstr "裁剪至边界框"
 
 
 msgid "Clip UV coordinates to bounds after unwrapping"
-msgstr "展开后将 UV 裁剪至边界框"
+msgstr "展开后将 UV 坐标裁剪至边界内"
 
 
 msgid "Map UVs taking aspect ratio of the image associated with the material into account"
@@ -90789,7 +90897,7 @@ msgstr "缩放至边界框"
 
 
 msgid "Scale UV coordinates to bounds after unwrapping"
-msgstr "展开后将 UV 缩放至边界框的尺寸"
+msgstr "展开后将 UV 坐标缩放至边界内"
 
 
 msgctxt "Operator"
@@ -93465,6 +93573,34 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "应用于动画时间戳的偏移量（以帧为单位）"
 
 
+msgid "Auto Bone Orientation"
+msgstr "自动骨骼坐标系"
+
+
+msgid "Positive X axis"
+msgstr "正X轴"
+
+
+msgid "Positive Y axis"
+msgstr "正Y轴"
+
+
+msgid "Positive Z axis"
+msgstr "正Z轴"
+
+
+msgid "Negative X axis"
+msgstr "负X轴"
+
+
+msgid "Negative Y axis"
+msgstr "负Y轴"
+
+
+msgid "Negative Z axis"
+msgstr "负Z轴"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "文件中的顶点颜色基于 sRGB 色彩空间"
 
@@ -93778,30 +93914,6 @@ msgstr "导出顶点组"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "导出面的顶点组的名称。它是通过选择面顶点中成员最多的顶点组来近似的"
-
-
-msgid "Positive X axis"
-msgstr "正X轴"
-
-
-msgid "Positive Y axis"
-msgstr "正Y轴"
-
-
-msgid "Positive Z axis"
-msgstr "正Z轴"
-
-
-msgid "Negative X axis"
-msgstr "负X轴"
-
-
-msgid "Negative Y axis"
-msgstr "负Y轴"
-
-
-msgid "Negative Z axis"
-msgstr "负Z轴"
 
 
 msgid "Write filename only"
@@ -95083,6 +95195,10 @@ msgid "Best Match"
 msgstr "最佳匹配"
 
 
+msgid "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"
+msgstr "方案 = Catmull-Clark 或双线性，尽可能与细分类型匹配"
+
+
 msgid "Export Textures"
 msgstr "导出纹理"
 
@@ -95513,7 +95629,7 @@ msgstr "场景实例化"
 
 
 msgid "Import USD scene graph instances as collection instances"
-msgstr "导入USD场景图形实例为集合实例"
+msgstr "导入USD场景图实例为集合实例"
 
 
 msgid "File Name Collision"
@@ -96606,6 +96722,18 @@ msgid "Panel containing UI elements"
 msgstr "面板包含用户界面元素"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF 材质变体"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF 动画"
+
+
 msgid "Active Tool"
 msgstr "活动工具"
 
@@ -96730,18 +96858,6 @@ msgid "glTF Variants"
 msgstr "glTF 变体"
 
 
-msgid "glTF Material Variants"
-msgstr "glTF 材质变体"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF 动画"
-
-
 msgid "Import Settings"
 msgstr "导入设置"
 
@@ -96787,7 +96903,7 @@ msgstr "素材"
 
 
 msgid "Predefined tracking camera intrinsics"
-msgstr "预定义的轨迹摄像机内部参数"
+msgstr "预定义的追踪摄像机内部参数"
 
 
 msgid "Clip Display"
@@ -100430,6 +100546,14 @@ msgid "Enable additional features for the new curves data block"
 msgstr "为新曲线数据块启用其他功能"
 
 
+msgid "Use New Data-Block ID Selector"
+msgstr "使用新的数据块 ID 选择器"
+
+
+msgid "Uses the new data-block ID selector that has a drop-down menu with extended options, but removes quick access buttons"
+msgstr "使用带下拉菜单与更多选项的新数据块 ID 选择器，但会移除快捷访问按钮"
+
+
 msgid "Paint Debug"
 msgstr "绘画调试"
 
@@ -102168,10 +102292,6 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "阿塞拜疆语 - Azərbaycan dili"
 
 
-msgid "Locale code: az. Translation progress: 100%"
-msgstr "区域代码: az. 翻译进度: 100%"
-
-
 msgid "Basque - Euskara"
 msgstr "巴斯克语 - Euskara"
 
@@ -102256,6 +102376,10 @@ msgid "English (UK)"
 msgstr "英语 (英国) - English (UK)"
 
 
+msgid "Locale code: en_GB. Translation progress: 91%"
+msgstr "区域代码: en_GB. 翻译进度: 91%"
+
+
 msgid "English (US)"
 msgstr "英语 (美国) - English (US)"
 
@@ -102276,12 +102400,12 @@ msgid "Finnish - Suomi"
 msgstr "芬兰语 - Suomi"
 
 
+msgid "Locale code: fi_FI. Translation progress: 12%"
+msgstr "区域代码: fi_FI. 翻译进度: 12%"
+
+
 msgid "French - Français"
 msgstr "法语 - Français"
-
-
-msgid "Locale code: fr_FR. Translation progress: 100%"
-msgstr "区域代码: fr_FR. 翻译进度: 100%"
 
 
 msgid "Georgian - ქართული"
@@ -102352,10 +102476,6 @@ msgid "Japanese - 日本語"
 msgstr "日语 - 日本語"
 
 
-msgid "Locale code: ja_JP. Translation progress: 100%"
-msgstr "区域代码: ja_JP. 翻译进度: 100%"
-
-
 msgid "Korean - 한국어"
 msgstr "韩语 - 한국어"
 
@@ -102400,6 +102520,10 @@ msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "波斯语 - ﯽﺳﺭﺎﻓ"
 
 
+msgid "Locale code: fa_IR. Translation progress: 100%"
+msgstr "区域代码: fa_IR. 翻译进度: 100%"
+
+
 msgid "Polish - Polski"
 msgstr "波兰语 - Polski"
 
@@ -102418,6 +102542,10 @@ msgstr "区域代码: pt_BR. 翻译进度: 40%"
 
 msgid "Portuguese (Portugal) - Português europeu"
 msgstr "葡萄牙语 (葡萄牙) - Português europeu"
+
+
+msgid "Locale code: pt_PT. Translation progress: 83%"
+msgstr "区域代码: pt_PT. 翻译进度: 83%"
 
 
 msgid "Romanian - Român"
@@ -102488,10 +102616,6 @@ msgid "Swedish - Svenska"
 msgstr "瑞典语 - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "区域代码: sv_SE. 翻译进度: 100%"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "泰米尔语 - தமிழ்"
 
@@ -102526,10 +102650,6 @@ msgstr "区域代码: uk_UA. 翻译进度: 53%"
 
 msgid "Urdu - وُدرُا"
 msgstr "乌尔都语 - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "区域代码: ur. 翻译进度: 80%"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -103554,6 +103674,11 @@ msgstr "频率"
 
 
 msgctxt "Unit"
+msgid "Wavelength (um)"
+msgstr "波长（um）"
+
+
+msgctxt "Unit"
 msgid "Linear Color"
 msgstr "线性颜色"
 
@@ -103704,6 +103829,11 @@ msgstr "旋转"
 msgctxt "Unit"
 msgid "Camera"
 msgstr "摄像机"
+
+
+msgctxt "Unit"
+msgid "Audio Level"
+msgstr "音频电平"
 
 
 msgid "ID Property Group"
@@ -114120,6 +114250,10 @@ msgid "Content Duration"
 msgstr "内容持续时间"
 
 
+msgid "Number of timeline frames spanned by the underlying strip source, after adjusting for frame rate differences and retiming, excluding handles"
+msgstr "底层片段源跨越的时间轴帧数，已按帧率差异与重定时调整，不含控制柄"
+
+
 msgid "Content End"
 msgstr "内容结束"
 
@@ -115280,6 +115414,10 @@ msgstr "序列片段的色彩平衡修改器"
 
 msgid "Multiply the intensity of each pixel"
 msgstr "将每一像素的强度相乘"
+
+
+msgid "Release"
+msgstr "松开"
 
 
 msgid "RGB curves modifier for sequence strip"
@@ -121384,10 +121522,6 @@ msgid "Apply haptics on button press"
 msgstr "在按下按钮时应用触觉"
 
 
-msgid "Release"
-msgstr "松开"
-
-
 msgid "Apply haptics on button release"
 msgstr "在松开按钮时应用触觉"
 
@@ -126719,7 +126853,11 @@ msgstr "打开 %r (%s) 文件失败"
 
 
 msgid "Scene Graph"
-msgstr "场景结构"
+msgstr "场景图"
+
+
+msgid "Scene Graph Extensions"
+msgstr "场景图扩展"
 
 
 msgid "Draco Compression"
@@ -132400,6 +132538,11 @@ msgstr "文件夹"
 
 
 msgctxt "Operator"
+msgid "Delete Invalid Bookmarks"
+msgstr "删除无效书签"
+
+
+msgctxt "Operator"
 msgid "Clear Recent Items"
 msgstr "清除近期项目"
 
@@ -132727,6 +132870,11 @@ msgid "Follow Active Quads..."
 msgstr "沿活动四边面展开..."
 
 
+msgctxt "Operator"
+msgid "Rip UVs and Move"
+msgstr "断离 UV 并移动"
+
+
 msgid "Island"
 msgstr "孤岛"
 
@@ -132757,6 +132905,11 @@ msgstr "外部编辑"
 msgctxt "Operator"
 msgid "Save As..."
 msgstr "另存为..."
+
+
+msgctxt "Operator"
+msgid "Resize..."
+msgstr "缩放..."
 
 
 msgctxt "Operator"
@@ -133600,6 +133753,11 @@ msgstr "清除关键帧..."
 msgctxt "Operator"
 msgid "Interactive Mirror"
 msgstr "交互镜像"
+
+
+msgctxt "Operator"
+msgid "Change Path/Files..."
+msgstr "更改路径/文件..."
 
 
 msgctxt "Operator"
@@ -135243,6 +135401,26 @@ msgstr "选中项的边界"
 
 
 msgctxt "Operator"
+msgid "Bridge"
+msgstr "桥接"
+
+
+msgctxt "Operator"
+msgid "Curve Between Selected"
+msgstr "在选中项间曲线化"
+
+
+msgctxt "Operator"
+msgid "Space Evenly"
+msgstr "均匀间隔"
+
+
+msgctxt "Operator"
+msgid "Fit to Annotation"
+msgstr "拟合到标注"
+
+
+msgctxt "Operator"
 msgid "Sharp Edges"
 msgstr "锐边"
 
@@ -135591,7 +135769,7 @@ msgstr "清理"
 
 msgctxt "Operator"
 msgid "Quantize"
-msgstr "数值化"
+msgstr "量化"
 
 
 msgctxt "Operator"
@@ -136093,6 +136271,11 @@ msgstr "平滑面"
 msgctxt "Operator"
 msgid "Flat Faces"
 msgstr "平直面"
+
+
+msgctxt "Operator"
+msgid "Duplicate and Rename..."
+msgstr "复制并重命名..."
 
 
 msgctxt "Operator"
@@ -136665,6 +136848,16 @@ msgstr "仅填充"
 
 
 msgctxt "Operator"
+msgid "Delete Segments"
+msgstr "删除片段"
+
+
+msgctxt "Operator"
+msgid "Delete Points"
+msgstr "删除点"
+
+
+msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "版权符号 ©"
 
@@ -137141,6 +137334,11 @@ msgstr "摄像机焦距: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "摄像机焦距: %.1f°"
+
+
+msgctxt "Operator"
+msgid "Pick DOF Distance"
+msgstr "拾取景深距离"
 
 
 msgctxt "Operator"
@@ -137836,6 +138034,10 @@ msgid "Appended Data"
 msgstr "追加的数据"
 
 
+msgid "ID '%s' from library '%s' usage of the local ID '%s' has been cleared"
+msgstr "ID '%s'（来自库 '%s'）对本地 ID '%s' 的使用已清除"
+
+
 msgid "Linking or appending from a very old .blend file format (%d.%d), no animation conversion will be done! You may want to re-save your lib file with current Blender"
 msgstr "关联或追加自一个非常旧的 .blend 文件格式 (%d.%d), 不会进行动画转换! 您可能希望使用当前版本的 Blender 重新保存库文件"
 
@@ -138287,6 +138489,10 @@ msgstr "库重写模板已被移除：从数据块 '%s' 移除所有重写数据
 
 msgid "Data corruption: data-block '%s' is using itself as library override reference, removing all override data"
 msgstr "数据损坏: 数据块 '%s' 正在将自身用作库重写引用, 移除所有重写数据"
+
+
+msgid "Library override '%s' referencing data in current Blendfile, removing all override data"
+msgstr "库重写 '%s' 引用了当前 Blend 文件中的数据，正在移除全部重写数据"
 
 
 msgid "Data corruption: data-block '%s' is using another local data-block ('%s') as library override reference, removing all override data"
@@ -138998,6 +139204,10 @@ msgid "Kilohertz"
 msgstr "千赫"
 
 
+msgid "Decibels"
+msgstr "分贝"
+
+
 msgid "fonts"
 msgstr "字体"
 
@@ -139102,12 +139312,20 @@ msgid "Unable to open"
 msgstr "无法打开"
 
 
+msgid "Data-block '%s' had an invalid embedded %s, which has not been read"
+msgstr "数据块 '%s' 含无效的嵌入式 %s，未被读取"
+
+
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
 msgstr "'%s', '%s' 库拥有多个实例, 保存并重新加载!"
 
 
 msgid "Library '%s' ('%s') is an archive storage for packed data, but has no real library parent."
 msgstr "库 '%s' ('%s') 是打包数据的归档存储，但没有实际的父级库。"
+
+
+msgid "LIB: Data referring to main .blend file was not found in current Main: '%s' from %s"
+msgstr "库：当前 Main 中未找到指向主 .blend 文件的数据：'%s'，来自 %s"
 
 
 msgid "LIB: Data refers to main .blend file: '%s' from %s"
@@ -141907,6 +142125,14 @@ msgid "Autocomplete"
 msgstr "自动补全"
 
 
+msgid "Edit Color"
+msgstr "编辑颜色"
+
+
+msgid "Add Stop"
+msgstr "添加断点"
+
+
 msgid "Expected an array of numbers: [n, n, ...]"
 msgstr "需要一个数字数组: [n, n, ...]"
 
@@ -142556,8 +142782,20 @@ msgid "Delete Grease Pencil Group"
 msgstr "删除蜡笔组"
 
 
+msgid "Unlink All Users"
+msgstr "取消关联所有用户"
+
+
 msgid "ID-Block:"
 msgstr "ID 块:"
+
+
+msgid "Make a copy of the Data-block"
+msgstr "制作数据块副本"
+
+
+msgid "Unlink data-block"
+msgstr "取消关联数据块"
 
 
 msgid "Packed library data-block, click to unpack and make local"
@@ -142724,6 +142962,34 @@ msgid "Browse ID data to be linked"
 msgstr "浏览要关联的 ID 数据"
 
 
+msgid "This property is not editable"
+msgstr "此属性不可编辑"
+
+
+msgid "Data-block already has a single user"
+msgstr "数据块已是单用户"
+
+
+msgid "Data-block has zero users. Purge unused data or save and reload the file to remove it completely"
+msgstr "数据块无用户。清理未使用数据或保存并重载文件以彻底移除"
+
+
+msgid "This property can't be unset"
+msgstr "此属性无法取消设置"
+
+
+msgid "Data-block has zero users"
+msgstr "数据块无用户"
+
+
+msgid "This ID can't be unlinked"
+msgstr "此 ID 无法取消关联"
+
+
+msgid "ID menu"
+msgstr "ID 菜单"
+
+
 msgid "Material is assigned to the object data, which is linked/packed and therefore not editable. Change to link this material slot to the object instead, or make the object data local."
 msgstr "材质已指定给物体数据，该数据已关联/打包，因此不可编辑。请改为将此材质槽关联至物体，或使物体数据本地化。"
 
@@ -142743,6 +143009,10 @@ msgstr "数据块 %s 的类型尚未实现"
 
 msgid "The data-block %s could not be overridden"
 msgstr "数据块 %s 无法重写"
+
+
+msgid "template_id_unlinkop"
+msgstr "template_id_unlinkop"
 
 
 msgctxt "Action"
@@ -144861,6 +145131,10 @@ msgid "Modifier is disabled"
 msgstr "已禁用修改器"
 
 
+msgid "No frames to bake"
+msgstr "无可供烘焙的帧"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "无法为物体 '%s' 添加修改器"
 
@@ -145437,10 +145711,6 @@ msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "体积 \"%s\" 包含点, 仅支持体素栅格"
 
 
-msgid "No frames to bake"
-msgstr "无可供烘焙的帧"
-
-
 msgid "Bake failed: no Dynamic Paint modifier found"
 msgstr "烘焙失败: 未找到动态绘画修改器"
 
@@ -145979,6 +146249,10 @@ msgstr "已将材质复制到内部剪贴板"
 
 msgid "Cannot paste without a material"
 msgstr "无材质的情况下无法粘贴"
+
+
+msgid "Cannot paste into a library linked or non-editable override material"
+msgstr "无法粘贴到已关联库或不可编辑的重写材质"
 
 
 msgid "Internal clipboard is not from a material"
@@ -147191,7 +147465,7 @@ msgstr "特征探测需要有效的剪辑帧"
 
 
 msgid "At least one track with bundle should be selected to define origin position"
-msgstr "至少需要选取一个带点束的通道来定义原始位置"
+msgstr "至少需要选取一个带点束的轨迹来定义原始位置"
 
 
 msgid "No object to apply orientation on"
@@ -147969,7 +148243,7 @@ msgstr "没有图像被更改"
 
 
 msgid "Images cannot be copied while rendering"
-msgstr "渲染时图像不能拷贝"
+msgstr "渲染时图像不能复制"
 
 
 msgid "Unpacking movies or image sequences not supported"
@@ -148835,6 +149109,10 @@ msgstr "添加组输入（按住 Ctrl 键以包含面板开关下的接口）"
 
 msgid "Add Group Input"
 msgstr "添加组输入"
+
+
+msgid "Add a new collection as a child of the scene collection"
+msgstr "添加新集合作为场景集合的子级"
 
 
 msgid "Remove Color Tag"
@@ -149868,6 +150146,10 @@ msgstr "片段类型未设置。"
 
 msgid "Filename '%s' too long (max length %zu, was %zu)"
 msgstr "文件名 '%s' 太长 (最大长度 %zu, 原长 %zu)"
+
+
+msgid "File '%s' has no audio track with index %d"
+msgstr "文件 '%s' 没有编号为 %d 的音轨"
 
 
 msgid "File '%s' has no streams to load"
@@ -151666,6 +151948,10 @@ msgstr "图像格式不是影片格式"
 
 msgid "Error writing video frame: %s"
 msgstr "写入视频帧出错：%s"
+
+
+msgid "Hardware video encoding is not available (%s), using software encoding"
+msgstr "硬件视频编码不可用（%s），改用软件编码"
 
 
 msgid "Audio sample format unsupported"
@@ -154036,11 +154322,11 @@ msgstr "未初始化的文件列表"
 
 
 msgid "Track '%s' is not found in the tracking object %s"
-msgstr "轨迹 '%s' 未在跟踪物体 %s 中找到"
+msgstr "轨迹 '%s' 未在追踪物体 %s 中找到"
 
 
 msgid "Plane track '%s' is not found in the tracking object %s"
-msgstr "平面轨迹 '%s' 未在跟踪物体 %s 中找到"
+msgstr "平面轨迹 '%s' 未在追踪物体 %s 中找到"
 
 
 msgid "MovieTracking '%s' cannot be removed"
@@ -156198,6 +156484,10 @@ msgstr "调整眩光的亮度"
 
 msgid "Adjusts the saturation of the glare"
 msgstr "调整眩光的饱和度"
+
+
+msgid "Tints the glare. Consider desaturating the glare for more accurate tinting"
+msgstr "为眩光着色。考虑降低眩光的饱和度，以获得更准确的着色"
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -161649,12 +161939,48 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "反射的各向异性量，较高的值会沿切线方向产生细长的高光"
 
 
+msgid "Base Weight"
+msgstr "基础权重"
+
+
+msgid "Base Metalness"
+msgstr "基础金属度"
+
+
+msgid "Base Diffuse Roughness"
+msgstr "基础漫射糙度"
+
+
+msgid "Specular Weight"
+msgstr "高光权重"
+
+
+msgid "Specular Roughness"
+msgstr "高光糙度"
+
+
+msgid "Specular Roughness Anisotropy"
+msgstr "高光糙度各向异性"
+
+
+msgid "Specular IOR"
+msgstr "高光折射率(IOR)"
+
+
 msgid "Transmission Weight"
 msgstr "透射权重"
 
 
 msgid "Transmission Depth"
 msgstr "透射深度"
+
+
+msgid "Transmission Scatter"
+msgstr "透射散射"
+
+
+msgid "Transmission Scatter Anisotropy"
+msgstr "透射散射各向异性"
 
 
 msgid "Transmission Dispersion Scale"
@@ -161673,32 +161999,292 @@ msgid "Subsurface Radius"
 msgstr "次表面半径"
 
 
+msgid "Subsurface Radius Scale"
+msgstr "次表面半径缩放"
+
+
+msgid "Subsurface Scatter Anisotropy"
+msgstr "次表面散射各向异性"
+
+
 msgid "Coat Weight"
 msgstr "涂层权重"
+
+
+msgid "Coat Color"
+msgstr "涂层颜色"
 
 
 msgid "Coat Roughness"
 msgstr "涂层糙度"
 
 
+msgid "Coat Roughness Anisotropy"
+msgstr "涂层糙度各向异性"
+
+
 msgid "Coat IOR"
 msgstr "涂层折射率(IOR)"
+
+
+msgid "Coat Darkening"
+msgstr "涂层暗化"
+
+
+msgid "Fuzz Weight"
+msgstr "绒面权重"
+
+
+msgid "Fuzz Color"
+msgstr "绒面颜色"
+
+
+msgid "Fuzz Roughness"
+msgstr "绒面糙度"
+
+
+msgid "Emission Luminance"
+msgstr "自发光亮度"
 
 
 msgid "Emission Color"
 msgstr "自发光颜色"
 
 
+msgid "Thin Film Weight"
+msgstr "薄膜权重"
+
+
+msgid "Geometry Opacity"
+msgstr "几何不透明度"
+
+
+msgid "Geometry Thin Walled"
+msgstr "几何薄壁"
+
+
+msgid "Geometry Normal"
+msgstr "几何法向"
+
+
+msgid "Geometry Tangent"
+msgstr "几何切向"
+
+
+msgid "Geometry Coat Normal"
+msgstr "几何涂层法向"
+
+
+msgid "Geometry Coat Tangent"
+msgstr "几何涂层切向"
+
+
+msgid "The bulk material structure, consisting of a mix of metal and dielectric components"
+msgstr "材质的主体结构，由金属与介电成分混合构成"
+
+
+msgid "Scalar multiplier of the Base Color"
+msgstr "基础色的标量乘数"
+
+
+msgid "Color of the diffuse component, and the metallic reflection at normal incidence"
+msgstr "漫射成分的颜色，以及法向入射时的金属反射颜色"
+
+
+msgid "Blends between dielectric and metallic components. At 0.0 the material is fully dielectric, at 1.0 it is fully metallic"
+msgstr "在介电与金属成分之间混合。0.0 时材质完全为介电体，1.0 时完全为金属"
+
+
+msgid "Roughness of the diffuse component. 0.0 is perfect Lambertian reflection, 1.0 is fully Oren-Nayar"
+msgstr "漫射成分的糙度。0.0 为理想 Lambertian 反射，1.0 为完全 Oren-Nayar 反射"
+
+
+msgid "Controls the primary specular reflection component of the base dielectric"
+msgstr "控制基底介电体的主高光反射成分"
+
+
+msgid "Modulates the dielectric reflectivity at normal incidence, and the metallic reflection. When it is 0.0, the specular reflection disappears entirely; when above 1.0, the reflectivity is increased above the level specified by Specular IOR"
+msgstr "调制法向入射时的介电反射率与金属反射。为 0.0 时高光反射完全消失；大于 1.0 时反射率提高到高光折射率 (IOR) 所指定水平之上"
+
+
+msgid "Tints the metallic reflection at near-grazing incidence, and the whole dielectric reflection"
+msgstr "为掠射角附近的金属反射以及整个介电反射着色"
+
+
+msgid "Specifies microfacet roughness for both dielectric and metallic components. 0.0 is perfect mirror reflection, 1.0 is completely rough"
+msgstr "指定介电与金属成分的微表面糙度。0.0 为完美镜面反射，1.0 为完全粗糙"
+
+
+msgid "Amount of anisotropy for glossy, transmission and metallic components. Higher values give elongated highlights along the tangent direction"
+msgstr "光泽、透射与金属成分的各向异性量。数值越高，沿切向产生越细长的高光"
+
+
+msgid "Controls the refractive index of the dielectric. For most materials, the IOR is between 1.0 (vacuum and air) and 4.0 (germanium). The default value of 1.5 is a good approximation for glass"
+msgstr "控制介电体的折射率。多数材质的 IOR 介于 1.0（真空与空气）与 4.0（锗）之间。默认值 1.5 可较好地近似玻璃"
+
+
+msgid "For modeling materials that transmit and refract light into the object interior, ranging from clear or colored glass and liquids to translucent materials with significant scattering such as fruit juice, murky water, and opalescent glass"
+msgstr "用于建模让光线透射并折射进入物体内部的材质，从透明或有色的玻璃与液体，到具有明显散射的半透明材质（例如果汁、浑浊的水、乳白玻璃）"
+
+
+msgid "Blends between transmission and other opaque components (glossy-diffuse and subsurface)"
+msgstr "在透射与其他不透明成分（光泽-漫射与次表面）之间混合"
+
+
+msgid "Tint the dielectric refraction"
+msgstr "为介电折射着色"
+
+
+msgid "Controls the depth into the medium at which the transmission color is realized; if zero, interior medium is absent, and transmission color acts as a constant (on-surface) transmission tint"
+msgstr "控制透射颜色在介质内部显现的深度；为零时不存在内部介质，透射颜色作为恒定的（表面）透射着色"
+
+
+msgid "Scattering coefficient of the interior medium"
+msgstr "内部介质的散射系数"
+
+
+msgid "Directionality of the scattering of the interior medium. Zero is isotropic, negative is backward, positive is forward"
+msgstr "内部介质散射的方向性。零为各向同性，负值为向后，正值为向前"
+
+
+msgid "Scales the amount of dispersion"
+msgstr "缩放色散量"
+
+
 msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
 msgstr "基底介电介质的阿贝数。数值越小，色散越强"
+
+
+msgid "Generates a soft appearance due to light scattering under the surface. Used to render materials such as skin, milk and wax"
+msgstr "通过表面下的光散射产生柔和外观。用于渲染皮肤、牛奶、蜡等材质"
+
+
+msgid "Blends between diffuse-glossy and subsurface components"
+msgstr "在漫射-光泽与次表面成分之间混合"
+
+
+msgid "The observed reflection albedo color of the subsurface"
+msgstr "次表面可观测到的反射反照率颜色"
+
+
+msgid "The average distance that a ray travels through the medium before being absorbed or scattered. Together with Subsurface Radius Scale, this controls the apparent density of the medium"
+msgstr "光线在介质中被吸收或散射前穿行的平均距离。与次表面半径缩放共同控制介质的表观密度"
+
+
+msgid "Multiplier to Subsurface Radius per color channel. The default value approximates Rayleigh scattering"
+msgstr "各颜色通道对次表面半径的乘数。默认值近似瑞利散射"
+
+
+msgid "Directionality of scattering within the subsurface medium. Zero scatters uniformly in all directions, positive values scatter more in the forward direction, and negative values scatter more backwards. For example, skin has been measured to have an anisotropy of 0.8"
+msgstr "次表面介质内散射的方向性。零值向各方向均匀散射，正值更多向前散射，负值更多向后散射。例如实测皮肤的各向异性约为 0.8"
+
+
+msgid "A layer of coat on top of the material that transmits and possibly absorbs light, to simulate the appearance of objects with colored varnish or lacquer"
+msgstr "材质表面的一层涂层，可透射并可能吸收光线，用于模拟有色清漆或亮漆物体的外观"
+
+
+msgid "Coverage weight of the coat layer"
+msgstr "涂层的覆盖权重"
+
+
+msgid "Observed tint color of the underlying base at normal incidence due to absorption in the coat"
+msgstr "因涂层吸收，法向入射时底层基材呈现的着色颜色"
+
+
+msgid "Roughness of the coat layer"
+msgstr "涂层糙度"
+
+
+msgid "Anisotropy of the coat layer"
+msgstr "涂层的各向异性"
+
+
+msgid "Refractive index of the coat layer"
+msgstr "涂层的折射率"
+
+
+msgid "Default to 1 for physically correct darkening effect due to internal reflections in the coat. When set to 0, the base albedo is boosted so that the observed coated color matches the specified base layer color"
+msgstr "默认为 1，以呈现涂层内部反射造成的物理正确暗化效果。设为 0 时会提升基础反照率，使观测到的涂层颜色与指定的基础层颜色一致"
+
+
+msgid "The topmost scattering layer simulating fuzzy or dusty appearance, producing a specular highlight at grazing angles"
+msgstr "最上层的散射层，模拟起绒或积灰外观，在掠射角产生高光"
+
+
+msgid "Coverage weight of the fuzz layer"
+msgstr "绒面层的覆盖权重"
+
+
+msgid "Color of the fuzz reflection"
+msgstr "绒面反射的颜色"
+
+
+msgid "Controls how fiber-like the fuzz layer is. At low roughness the fuzz produces a high-sheen fabric appearance, while at high roughness it produces a dusty appearance"
+msgstr "控制绒面层的纤维感。低糙度时呈现高光泽织物外观，高糙度时呈现积灰外观"
+
+
+msgid "Light emission from the base layer"
+msgstr "基础层的自发光"
+
+
+msgid "Emission luminance"
+msgstr "自发光亮度"
 
 
 msgid "Color of light emission from the surface"
 msgstr "表面发射光的颜色"
 
 
+msgid "Simulates the effect of rainbow-like color fringes due to interference of a thin film sitting on top of the material"
+msgstr "模拟材质表面薄膜干涉产生的彩虹状彩色边缘效果"
+
+
+msgid "Coverage weight of the thin film"
+msgstr "薄膜的覆盖权重"
+
+
+msgid "Thickness of the thin film in micrometers"
+msgstr "薄膜厚度（微米）"
+
+
+msgid "Refractive index of the thin film"
+msgstr "薄膜的折射率"
+
+
+msgid "Geometry-related properties"
+msgstr "几何相关属性"
+
+
+msgid "Controls the transparency of the material, at 0.0 it is fully transparent, and at 1.0 fully opaque"
+msgstr "控制材质的透明度：0.0 时完全透明，1.0 时完全不透明"
+
+
+msgid "When enabled, the geometry becomes a thin structure with the same material on both sides. Useful for modeling thin objects such as window, papers and leaves"
+msgstr "启用后，几何体变为两面材质相同的薄壁结构。适用于建模窗户、纸张、树叶等薄物体"
+
+
+msgid "Shading normal of the base layer"
+msgstr "基础层的着色法向"
+
+
+msgid "Tangent direction of the anisotropy on the base layer"
+msgstr "基础层各向异性的切向方向"
+
+
+msgid "Shading normal of the coat layer"
+msgstr "涂层的着色法向"
+
+
+msgid "Tangent direction of the anisotropy on the coat layer"
+msgstr "涂层各向异性的切向方向"
+
+
 msgid "Subsurface"
 msgstr "次表面"
+
+
+msgid "Fuzz"
+msgstr "绒面"
 
 
 msgid "Thin Wall"
@@ -161782,7 +162368,7 @@ msgstr "一种两面材质相同的薄型结构，适用于建模窗户、纸张
 
 
 msgid "Specifies microfacet roughness of the diffuse base (0.0 is perfect lambertian reflection, 1.0 is completely rough)"
-msgstr "指定漫反射基底的微平面粗糙度（0.0表示完美lambertian反射，1.0表示完全粗糙）"
+msgstr "指定漫反射基底的微平面粗糙度（0.0 为理想 lambertian 反射，1.0 为完全粗糙）"
 
 
 msgid "Blend between diffuse surface and subsurface scattering. Typically should be zero or one (either fully diffuse or subsurface)"
@@ -162811,6 +163397,14 @@ msgstr "被移动片段是提供复合片段的父级"
 
 msgid "Cannot move strip to different scene"
 msgstr "无法将片段移动到不同的场景"
+
+
+msgid "Effect chain of moved strip includes provided meta strip or its parent"
+msgstr "被移动片段的效果链包含所给复合片段或其父级"
+
+
+msgid "Effect chain of moved strip is not in the same meta strip"
+msgstr "被移动片段的效果链不在同一复合片段内"
 
 
 msgid "Recursion detected in video sequencer. Strip %s at frame %d will not be rendered"

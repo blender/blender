@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-14 18:34+0000\n"
 "Last-Translator: Daniel Nylander <blender@danielnylander.se>\n"
 "Language-Team: Swedish <https://translate.blender.org/projects/blender-ui/ui/sv/>\n"
@@ -14041,10 +14041,6 @@ msgstr "F-kurvan och dess nyckelbildrutor är dolda i graferna i grafredigeraren
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Sant om kurvan inte bidrar med någon animation på grund av avsaknad av nyckelbildrutor eller användbara modifierare och därför bör tas bort"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Falskt när F-kurvan inte kunde utvärderas tidigare och därför bör hoppas över vid utvärdering"
 
 
 msgid "Keyframes"
@@ -36621,12 +36617,40 @@ msgid "Editor menu containing buttons"
 msgstr "Redigerarmeny som innehåller knappar"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Metaball"
+msgstr "Metaklot"
+
+
+msgid "Instances"
+msgstr "Instanser"
+
+
+msgid "Show/Hide"
+msgstr "Visa/Dölj"
+
+
+msgid "Read"
+msgstr "Läs"
+
+
 msgid "Sample"
 msgstr "Prov"
 
 
+msgid "Names"
+msgstr "Namn"
+
+
 msgid "Write"
 msgstr "Skriv"
+
+
+msgid "Bone Roll"
+msgstr "Benrullning"
 
 
 msgid "Primitives"
@@ -36635,6 +36659,30 @@ msgstr "Primitiv"
 
 msgid "Import"
 msgstr "Importera"
+
+
+msgid "Clean Up"
+msgstr "Rensa"
+
+
+msgid "Stroke"
+msgstr "Streck"
+
+
+msgid "Utilities"
+msgstr "Verktyg"
+
+
+msgid "Deprecated"
+msgstr "Föråldrad"
+
+
+msgid "Math"
+msgstr "Matematik"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36653,6 +36701,10 @@ msgid "Mask Edit"
 msgstr "Maskredigering"
 
 
+msgid "Render Preview"
+msgstr "Renderingsförhandsgranskning"
+
+
 msgid "Automasking"
 msgstr "Automatisk maskning"
 
@@ -36661,32 +36713,8 @@ msgid "Face Sets Edit"
 msgstr "Redigera ytuppsättningar"
 
 
-msgid "Utilities"
-msgstr "Verktyg"
-
-
 msgid "Vertex Group Locks"
 msgstr "Lås för hörnpunktsgrupper"
-
-
-msgid "Deprecated"
-msgstr "Föråldrad"
-
-
-msgid "Math"
-msgstr "Matematik"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Läs"
-
-
-msgid "Render Preview"
-msgstr "Renderingsförhandsgranskning"
 
 
 msgid "Mirror"
@@ -36741,14 +36769,6 @@ msgid "Select Loops"
 msgstr "Välj slingor"
 
 
-msgid "Stroke"
-msgstr "Streck"
-
-
-msgid "Assign Material"
-msgstr "Tilldela material"
-
-
 msgid "Linked"
 msgstr "Länkad"
 
@@ -36757,8 +36777,20 @@ msgid "Layout"
 msgstr "Layout"
 
 
-msgid "Metaball"
-msgstr "Metaklot"
+msgid "Assign Material"
+msgstr "Tilldela material"
+
+
+msgid "Adjust"
+msgstr "Justera"
+
+
+msgid "Keying"
+msgstr "Nyckling"
+
+
+msgid "Tracking"
+msgstr "Spårning"
 
 
 msgid "Light"
@@ -36769,8 +36801,8 @@ msgid "Light Probe"
 msgstr "Ljussond"
 
 
-msgid "Adjust"
-msgstr "Justera"
+msgid "Creative"
+msgstr "Kreativ"
 
 
 msgid "Add Image"
@@ -36779,14 +36811,6 @@ msgstr "Lägg till bild"
 
 msgid "Relations"
 msgstr "Relationer"
-
-
-msgid "Keying"
-msgstr "Nyckling"
-
-
-msgid "Tracking"
-msgstr "Spårning"
 
 
 msgid "Rigid Body"
@@ -36803,18 +36827,6 @@ msgstr "Spår"
 
 msgid "Quick Effects"
 msgstr "Snabba effekter"
-
-
-msgid "Show/Hide"
-msgstr "Visa/Dölj"
-
-
-msgid "Clean Up"
-msgstr "Rensa"
-
-
-msgid "Creative"
-msgstr "Kreativ"
 
 
 msgid "Asset"
@@ -36869,10 +36881,6 @@ msgid "Bone Collections"
 msgstr "Bensamlingar"
 
 
-msgid "Names"
-msgstr "Namn"
-
-
 msgid "Toggle Bone Options"
 msgstr "Växla mellan benalternativ"
 
@@ -36911,18 +36919,6 @@ msgstr "Specialtecken"
 
 msgid "Kerning"
 msgstr "Kerning"
-
-
-msgid "Bone Roll"
-msgstr "Benrullning"
-
-
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "Instanser"
 
 
 msgid "Keyframe Insert Pie"
@@ -93222,6 +93218,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Förskjutning som ska tillämpas på animationens tidsstämplar, i bildrutor"
 
 
+msgid "Positive X axis"
+msgstr "Positiv X-axel"
+
+
+msgid "Positive Y axis"
+msgstr "Positiv Y-axel"
+
+
+msgid "Positive Z axis"
+msgstr "Positiv Z-axel"
+
+
+msgid "Negative X axis"
+msgstr "Negativ X-axel"
+
+
+msgid "Negative Y axis"
+msgstr "Negativ Y-axel"
+
+
+msgid "Negative Z axis"
+msgstr "Negativ Z-axel"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Hörnpunktsfärgerna i filen är i sRGB-färgrymd"
 
@@ -93535,30 +93555,6 @@ msgstr "Exportera hörnpunktsgrupper"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Exportera namnet på en ytas hörnpunktsgrupp. Det approximeras genom att välja den hörnpunktsgrupp som har flest medlemmar bland ytans hörnpunkter"
-
-
-msgid "Positive X axis"
-msgstr "Positiv X-axel"
-
-
-msgid "Positive Y axis"
-msgstr "Positiv Y-axel"
-
-
-msgid "Positive Z axis"
-msgstr "Positiv Z-axel"
-
-
-msgid "Negative X axis"
-msgstr "Negativ X-axel"
-
-
-msgid "Negative Y axis"
-msgstr "Negativ Y-axel"
-
-
-msgid "Negative Z axis"
-msgstr "Negativ Z-axel"
 
 
 msgid "Write filename only"
@@ -96350,6 +96346,18 @@ msgid "Panel containing UI elements"
 msgstr "Panel med gränssnittselement"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF-materialvarianter"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF-animationer"
+
+
 msgid "Active Tool"
 msgstr "Aktivt verktyg"
 
@@ -96472,18 +96480,6 @@ msgstr "VR-information"
 
 msgid "glTF Variants"
 msgstr "glTF-varianter"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF-materialvarianter"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF-animationer"
 
 
 msgid "Import Settings"
@@ -102016,10 +102012,6 @@ msgid "French - Français"
 msgstr "Franska - Français"
 
 
-msgid "Locale code: fr_FR. Translation progress: 100%"
-msgstr "Lokalkod: fr_FR. Översättningsförlopp: 100 %"
-
-
 msgid "Georgian - ქართული"
 msgstr "Georgiska - ქართული"
 
@@ -102078,10 +102070,6 @@ msgstr "Lokalkod: it_IT. Översättningsförlopp: 41 %"
 
 msgid "Japanese - 日本語"
 msgstr "Japanska - 日本語"
-
-
-msgid "Locale code: ja_JP. Translation progress: 100%"
-msgstr "Lokalkod: ja_JP. Översättningsförlopp: 100 %"
 
 
 msgid "Korean - 한국어"
@@ -102212,10 +102200,6 @@ msgid "Swedish - Svenska"
 msgstr "Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "Lokalkod: sv_SE. Översättningsförlopp: 100 %"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tamil - தமிழ்"
 
@@ -102246,10 +102230,6 @@ msgstr "Lokalkod: uk_UA. Översättningsförlopp: 53 %"
 
 msgid "Urdu - وُدرُا"
 msgstr "Urdu - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Lokalkod: ur. Översättningsförlopp: 80 %"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -114978,6 +114958,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Multiplicera intensiteten för varje pixel"
 
 
+msgid "Release"
+msgstr "Släppning"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "RGB-kurvmodifierare för sekvensremsa"
 
@@ -121038,10 +121022,6 @@ msgstr "Nedtryckning"
 
 msgid "Apply haptics on button press"
 msgstr "Tillämpa haptik vid knapptryckning"
-
-
-msgid "Release"
-msgstr "Släppning"
 
 
 msgid "Apply haptics on button release"
@@ -144393,6 +144373,10 @@ msgid "Modifier is disabled"
 msgstr "Modifieraren är inaktiverad"
 
 
+msgid "No frames to bake"
+msgstr "Inga bildrutor att baka"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Modifierare kan inte läggas till i objektet ”%s”"
 
@@ -144967,10 +144951,6 @@ msgstr "Volymen ”%s” kunde inte läsas in: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Volymen ”%s” innehåller punkter, endast voxelrutnät stöds"
-
-
-msgid "No frames to bake"
-msgstr "Inga bildrutor att baka"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2025-07-23 15:12+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Urdu <https://translate.blender.org/projects/blender-ui/ui/ur/>\n"
@@ -11869,10 +11869,6 @@ msgstr "ﮟﯿﮨ ﮦﺪﯿﺷﻮﭘ ﮟﯿﻣ ﺲﻓﺍﺮﮔ ﺮﭩﯾﮉﯾ�
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "ﮯﯿﮨﺎﭼ ﺎﻨﯾﺩ ﺮﮐ ﻑﺬﺣ ﮯﺳﺍ ﺭﻭﺍ ،ﮯﮨ ﺎﺗﺮﮐ ﮟﯿﮩﻧ ﯼﺮﯾﺬﭘ ﺖﮐﺮﺣ ﯽﺋﻮﮐ ﮯﺳ ﮧﺟﻭ ﯽﮐ ﯽﻤﮐ ﯽﮐ ﮞﻭﺭﺎﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﺪﯿﻔﻣ ﺎﯾ ﮞﻮﻤﯾﺮﻓ ﯼﺪﯿﻠﮐ ﻞﺑ ﺮﮔﺍ ﮯﮨ ﺖﺳﺭﺩ"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "ﮯﺌﮨﺎﭼ ﺎﻧﺎﺟ ﺎﯾﺩ ﮌﻮﮭﭼ ﮯﺳﺍ ﺖﻗﻭ ﮯﺗﺮﮐ ﺺﯿﺨﺸﺗ ﺍﺬﮩﻟ ،ﺎﮭﺗ ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﮟﯿﮩﻧ ﮦﺯﺍﺪﻧﺍ ﺎﮐ  ﻢﺧ-ﻒﯾﺎںﯿﻣ ﯽﺿﺎﻣ ﺐﺟ ﮯﮨ ﻂﻠﻏ"
 
 
 msgid "Keyframes"
@@ -32255,12 +32251,40 @@ msgid "Editor menu containing buttons"
 msgstr "ﻮﻨﯿﻣ ﺮﭩﯾﮉﯾﺍ ﻞﻤﺘﺸﻣ ﺮﭘ ﮞﻮﻨﭩﺑ"
 
 
+msgid "Gizmo"
+msgstr "ﻮﻣﺰﯿﮔ"
+
+
+msgid "Metaball"
+msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
+
+
+msgid "Instances"
+msgstr "ﮟﯿﻟﺎﺜﻣ"
+
+
+msgid "Show/Hide"
+msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
+
+
+msgid "Read"
+msgstr "ﮟﯿﮬﮍﭘ"
+
+
 msgid "Sample"
 msgstr "ﮧﻧﻮﻤﻧ"
 
 
+msgid "Names"
+msgstr "ﻡﺎﻧ"
+
+
 msgid "Write"
 msgstr "ﮟﯿﮭﮑﻟ"
+
+
+msgid "Bone Roll"
+msgstr "ﻝﻭﺭ ﻥﻮﺑ"
 
 
 msgid "Primitives"
@@ -32269,6 +32293,30 @@ msgstr "ﻢﯾﺪﻗ"
 
 msgid "Import"
 msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺭﺩ"
+
+
+msgid "Clean Up"
+msgstr "ﯽﺋﺎﻔﺻ"
+
+
+msgid "Stroke"
+msgstr "ﮎﻭﺮﭩﺳﺍ"
+
+
+msgid "Utilities"
+msgstr "ﺖﯾﺩﺎﻓﺍ"
+
+
+msgid "Deprecated"
+msgstr "ﮦﺩﻮﺳﺮﻓ"
+
+
+msgid "Math"
+msgstr "ﯽﺿﺎﯾﺭ"
+
+
+msgid "UV"
+msgstr "ﯼﻭﻮﯾ"
 
 
 msgid "Pivot Point"
@@ -32295,28 +32343,8 @@ msgid "Face Sets Edit"
 msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﭧﯿﺳ ﮯﮐ ﮮﺮﮩﭼ"
 
 
-msgid "Utilities"
-msgstr "ﺖﯾﺩﺎﻓﺍ"
-
-
 msgid "Vertex Group Locks"
 msgstr "ﮎﻻ﻿ ﮦﻭﺮﮔ ﺲﮑﯿﭨﺭﻭ"
-
-
-msgid "Deprecated"
-msgstr "ﮦﺩﻮﺳﺮﻓ"
-
-
-msgid "Math"
-msgstr "ﯽﺿﺎﯾﺭ"
-
-
-msgid "UV"
-msgstr "ﯼﻭﻮﯾ"
-
-
-msgid "Read"
-msgstr "ﮟﯿﮬﮍﭘ"
 
 
 msgid "Mirror"
@@ -32371,14 +32399,6 @@ msgid "Select Loops"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﺲﭘﻮﻟ"
 
 
-msgid "Stroke"
-msgstr "ﮎﻭﺮﭩﺳﺍ"
-
-
-msgid "Assign Material"
-msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺩﺍﻮﻣ"
-
-
 msgid "Linked"
 msgstr "ﮏﻠﺴﻨﻣ"
 
@@ -32387,8 +32407,20 @@ msgid "Layout"
 msgstr "ﭦﺅﺁ ﮯﻟ"
 
 
-msgid "Metaball"
-msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
+msgid "Assign Material"
+msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺩﺍﻮﻣ"
+
+
+msgid "Adjust"
+msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
+
+
+msgid "Keying"
+msgstr "ﮓﻨﯿﻠﮐ"
+
+
+msgid "Tracking"
+msgstr "ﮓﻨﮑﯾﺮﭨ"
 
 
 msgid "Light"
@@ -32399,24 +32431,12 @@ msgid "Light Probe"
 msgstr "ﺏﻭﺮﭘ ﭧﺋﻻ﻿"
 
 
-msgid "Adjust"
-msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
-
-
 msgid "Add Image"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﺮﯾﻮﺼﺗ"
 
 
 msgid "Relations"
 msgstr "ﮯﺘﺷﺭ"
-
-
-msgid "Keying"
-msgstr "ﮓﻨﯿﻠﮐ"
-
-
-msgid "Tracking"
-msgstr "ﮓﻨﮑﯾﺮﭨ"
 
 
 msgid "Rigid Body"
@@ -32433,14 +32453,6 @@ msgstr "ﮏﯾﺮﭨ"
 
 msgid "Quick Effects"
 msgstr "ﺕﺍﺮﺛﺍ ﯼﺭﻮﻓ"
-
-
-msgid "Show/Hide"
-msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
-
-
-msgid "Clean Up"
-msgstr "ﯽﺋﺎﻔﺻ"
 
 
 msgid "Asset"
@@ -32495,10 +32507,6 @@ msgid "Bone Collections"
 msgstr "ﮧﻋﻮﻤﺠﻣ ﺎﮐ ﮞﻮﯾﮉﮨ"
 
 
-msgid "Names"
-msgstr "ﻡﺎﻧ"
-
-
 msgid "Toggle Bone Options"
 msgstr "ﮟﯾﺮﮐ ﻞﮔﻮﭨ ﻮﮐ ﺕﺍﺭﺎﯿﺘﺧﺍ ﮯﮐ ﯼﮉﮨ"
 
@@ -32537,18 +32545,6 @@ msgstr "ﺭﺍﺩﺮﮐ ﯽﺻﻮﺼﺧ"
 
 msgid "Kerning"
 msgstr "ﮓﻨﻧﺮﮐ"
-
-
-msgid "Bone Roll"
-msgstr "ﻝﻭﺭ ﻥﻮﺑ"
-
-
-msgid "Gizmo"
-msgstr "ﻮﻣﺰﯿﮔ"
-
-
-msgid "Instances"
-msgstr "ﮟﯿﻟﺎﺜﻣ"
 
 
 msgid "Keyframe Insert Pie"
@@ -80376,6 +80372,30 @@ msgid "Operator that allows file handlers to receive file drops"
 msgstr "ﮯﮨ ﺎﺘﯾﺩ ﺕﺯﺎﺟﺍ ﯽﮐ ﮯﻧﺮﮐ ﻝﻮﺻﻭ ﺲﭘﺍﺭﮈ ﻞﺋﺎﻓ ﻮﮐ ﺯﺮﻟﮉﻨﯿﮨ ﻞﺋﺎﻓ ﻮﺟ ﺮﭩﯾﺮﭘﺁ"
 
 
+msgid "Positive X axis"
+msgstr "ﺭﻮﺤﻣ ﺲﮑﯾﺍ ﺖﺒﺜﻣ"
+
+
+msgid "Positive Y axis"
+msgstr "ﺭﻮﺤﻣ Y ﺖﺒﺜﻣ"
+
+
+msgid "Positive Z axis"
+msgstr "ﺭﻮﺤﻣ Z ﺖﺒﺜﻣ"
+
+
+msgid "Negative X axis"
+msgstr "ﺭﻮﺤﻣ ﺲﮑﯾﺍ ﯽﻔﻨﻣ"
+
+
+msgid "Negative Y axis"
+msgstr "ﺭﻮﺤﻣ Y ﯽﻔﻨﻣ"
+
+
+msgid "Negative Z axis"
+msgstr "ﺭﻮﺤﻣ Z ﯽﻔﻨﻣ"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "ﮟﯿﮨ ﮟﯿﻣ ﮧﮕﺟ ﯽﮐ ﮓﻧﺭ sRGB ﮓﻧﺭ ﯼﺩﻮﻤﻋ ﮟﯿﻣ ﻞﺋﺎﻓ"
 
@@ -80637,30 +80657,6 @@ msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ ﮦﻭﺮﮔ ﺲﮑﯿﭨﺭﻭ"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "ﮯﮨ ﺎﺗﺎﺟ ﺎﯾﺎﮕﻟ ﮧﻨﯿﻤﺨﺗ ﺎﮐ ﺱﺍ ﮯﮐﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﮦﻭﺮﮔ ﯼﺩﻮﻤﻋ ﮫﺗﺎﺳ ﮯﮐ ﮞﻭﺮﺒﻤﻣ ﮦﺩﺎﯾﺯ ﮯﺳ ﺐﺳ ﮟﯿﻣ ﮞﻮﺼﺣ ﯼﺩﻮﻤﻋ ﮯﮐ ﮮﺮﮩﭼ ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ ﻡﺎﻧ ﺎﮐ ﮦﻭﺮﮔ ﯼﺩﻮﻤﻋ ﮯﮐ ﮮﺮﮩﭼ"
-
-
-msgid "Positive X axis"
-msgstr "ﺭﻮﺤﻣ ﺲﮑﯾﺍ ﺖﺒﺜﻣ"
-
-
-msgid "Positive Y axis"
-msgstr "ﺭﻮﺤﻣ Y ﺖﺒﺜﻣ"
-
-
-msgid "Positive Z axis"
-msgstr "ﺭﻮﺤﻣ Z ﺖﺒﺜﻣ"
-
-
-msgid "Negative X axis"
-msgstr "ﺭﻮﺤﻣ ﺲﮑﯾﺍ ﯽﻔﻨﻣ"
-
-
-msgid "Negative Y axis"
-msgstr "ﺭﻮﺤﻣ Y ﯽﻔﻨﻣ"
-
-
-msgid "Negative Z axis"
-msgstr "ﺭﻮﺤﻣ Z ﯽﻔﻨﻣ"
 
 
 msgid "Write filename only"
@@ -82959,6 +82955,14 @@ msgid "Panel containing UI elements"
 msgstr "UI ﻞﻨﯿﭘ ﻞﻤﺘﺸﻣ ﺮﭘ ﺮﺻﺎﻨﻋ"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
+
+
+msgid "glTF Animations"
+msgstr "glTF ﺮﯾﻭﺎﺼﺗ ﮎﺮﺤﺘﻣ"
+
+
 msgid "Active Tool"
 msgstr "ﻝﻮﭨ ﻝﺎﻌﻓ"
 
@@ -83069,14 +83073,6 @@ msgstr "ﺭﺁ ﯼﻭ"
 
 msgid "VR Info"
 msgstr "VR ﺕﺎﻣﻮﻠﻌﻣ"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
-
-
-msgid "glTF Animations"
-msgstr "glTF ﺮﯾﻭﺎﺼﺗ ﮎﺮﺤﺘﻣ"
 
 
 msgid "Chain Scaling"
@@ -98243,6 +98239,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "ﮟﯾﺩ ﺏﺮﺿ ﻮﮐ ﺕﺪﺷ ﯽﮐ ﻞﺴﮑﭘ ﺮﮨ"
 
 
+msgid "Release"
+msgstr "ﯽﺋﺎﮨﺭ"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "ﺮﺋﺎﻔﯾﮈﻮﻣ  ﮟﯿﻤﺧ ﯽﺑ ﯽﺟ ﺭﺁ ﮯﯿﻟ ﮯﮐ ﯽﭩﭘ ﯽﮐ ﺐﯿﺗﺮﺗ"
 
@@ -103356,10 +103356,6 @@ msgstr "ﮟﯿﺋﺎﺑﺩ"
 
 msgid "Apply haptics on button press"
 msgstr "ﮟﯿﺋﺎﮕﻟ ﺲﮑﭩﭙﯿﮨ ﺮﭘ ﮯﻧﺎﺑﺩ ﻦﭩﺑ"
-
-
-msgid "Release"
-msgstr "ﯽﺋﺎﮨﺭ"
 
 
 msgid "Apply haptics on button release"
@@ -120694,6 +120690,10 @@ msgid "Modifier is disabled"
 msgstr "ﮯﮨ ﻝﺎﻌﻓ ﺮﯿﻏ ﮦﺪﻨﻨﮐ ﻢﯿﻣﺮﺗ"
 
 
+msgid "No frames to bake"
+msgstr "ﮟﯿﮩﻧ ﻢﯾﺮﻓ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﮑﭘ"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﮟﯿﮩﻧ ﻞﻣﺎﺷ ﮟﯿﻣ '%s'‬‪ ﮯﺷ ﻮﮐ ﮞﻮﻟﺍﻭ ﮯﻧﺮﮐ ﻢﯿﻣﺮﺗ"
 
@@ -121176,10 +121176,6 @@ msgstr "ﻡﺎﮐﺎﻧ ﮟﯿﻣ ﮯﻧﺮﮐ ﮈﻮﻟ %s‬: ‪'%s'‬‪\" 
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "ﮟﯿﮨ ﭦﺭﻮﭙﺳ ﮈﺮﮔ ﻞﯿﺴﮐﻭﻭ ﻑﺮﺻ ،ﮯﮨ ﻞﻤﺘﺸﻣ ﺮﭘ ﺲﭩﻨﺋﺍﻮﭘ %s‬‪ ﻡﻮﯿﻟﺍﻭ"
-
-
-msgid "No frames to bake"
-msgstr "ﮟﯿﮩﻧ ﻢﯾﺮﻓ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﮑﭘ"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

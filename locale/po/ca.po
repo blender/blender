@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
-"PO-Revision-Date: 2026-11-29 16:20+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-12-07 09:48+0000\n"
 "Last-Translator: Joan Pujolar <joan.pujolar@gmail.com>\n"
 "Language-Team: Catalan <https://translate.blender.org/projects/blender-ui/ui/ca/>\n"
 "Language: ca\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.6.1"
+"X-Generator: Weblate 2026.12"
 
 
 msgid "Shader AOV"
@@ -14073,10 +14073,6 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "VER en cas que la corba no aporti cap animació a causa de la manca de fotofites o de modificadors útils, i s'hauria d'eliminar"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Fals en cas que Corba-F no s'hagi pogut avaluar anteriorment, de manera que s'ha d'ometre en avaluar"
-
-
 msgid "Keyframes"
 msgstr "Fotofites"
 
@@ -14422,6 +14418,30 @@ msgid "A smaller Constant Rate Factor (CRF) results in better video quality but 
 msgstr "[CRF]: Un Factor de ràtio constant (FRC) dona millor qualitat de vídeo però una mida més gran als documents. L'interval de valors d'FRC depèn del còdec."
 
 
+msgid "Encoder"
+msgstr "Codificador"
+
+
+msgid "Video encoding device"
+msgstr "[Encoder]: Dispositiu de codificació de vídeo"
+
+
+msgid "Software"
+msgstr "Programari"
+
+
+msgid "Encode video on the CPU. This is usually slowest, but can be better quality or smaller file size"
+msgstr "[Software]: Codifica el vídeo des de la CPU. Sol ser la manera més lenta, però sol donar millor qualitat i documents de menys volum"
+
+
+msgid "Hardware"
+msgstr "Maquinari"
+
+
+msgid "Encode video using hardware acceleration when available. This is usually faster, but can result in lower quality or larger file size"
+msgstr "[Hardware]: Codifica el vídeo servint-se de l'acceleració per programari quan està disponible. Sol anar més ràpid, però pot donar menys qualitat i documents més voluminosos"
+
+
 msgid "Encoding Speed"
 msgstr "Rapidesa de codificació"
 
@@ -14528,6 +14548,14 @@ msgstr "Interval de fotofita"
 
 msgid "Distance between key frames, also known as GOP size; influences file size and seekability"
 msgstr "[Keyframe Interval]: Distància entre fotofites, també coneguda com a mida GOP; impacta la mida dels documents i la cercabilitat"
+
+
+msgid "Hardware Encoder Available"
+msgstr "Disponible el codificador per programari"
+
+
+msgid "Whether hardware video encoding is likely to be available for the current codec, bit depth, quality and resolution settings"
+msgstr "[Hardware Encoder Available ]: Si es preveu que un codificador de programari estarà segurament disponible per als presents paràmetres de còdec, profunditat de bits, qualitat i resolució"
 
 
 msgid "Max B-Frames"
@@ -30074,6 +30102,10 @@ msgid "Track Index"
 msgstr "Índex de pista"
 
 
+msgid "For files with several audio tracks, use the track with the given index"
+msgstr "[Track Index]: En documents amb diverses pistes de so, agafa la pista de l'índex indicat"
+
+
 msgid "Caching"
 msgstr "Memòria cau"
 
@@ -36695,12 +36727,40 @@ msgid "Editor menu containing buttons"
 msgstr "El menú d'edició que conté els botons"
 
 
+msgid "Gizmo"
+msgstr "Flòstic"
+
+
+msgid "Metaball"
+msgstr "Metabola"
+
+
+msgid "Instances"
+msgstr "Instàncies"
+
+
+msgid "Show/Hide"
+msgstr "Mostrar/ocultar"
+
+
+msgid "Read"
+msgstr "Lectura"
+
+
 msgid "Sample"
 msgstr "Mostreig"
 
 
+msgid "Names"
+msgstr "Noms"
+
+
 msgid "Write"
 msgstr "Escriptura"
+
+
+msgid "Bone Roll"
+msgstr "Girar os"
 
 
 msgid "Primitives"
@@ -36709,6 +36769,30 @@ msgstr "Primitius"
 
 msgid "Import"
 msgstr "Importar"
+
+
+msgid "Clean Up"
+msgstr "Netejar"
+
+
+msgid "Stroke"
+msgstr "Traç"
+
+
+msgid "Utilities"
+msgstr "Utensilis"
+
+
+msgid "Deprecated"
+msgstr "Obsolet"
+
+
+msgid "Math"
+msgstr "Matemàtica"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36727,6 +36811,10 @@ msgid "Mask Edit"
 msgstr "Edició de màscares"
 
 
+msgid "Render Preview"
+msgstr "Previsionat de revelat"
+
+
 msgid "Automasking"
 msgstr "Autoemmascarament"
 
@@ -36735,32 +36823,8 @@ msgid "Face Sets Edit"
 msgstr "Edició de jocs de cares"
 
 
-msgid "Utilities"
-msgstr "Utensilis"
-
-
 msgid "Vertex Group Locks"
 msgstr "Blocatges de grup de vèrtexs"
-
-
-msgid "Deprecated"
-msgstr "Obsolet"
-
-
-msgid "Math"
-msgstr "Matemàtica"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lectura"
-
-
-msgid "Render Preview"
-msgstr "Previsionat de revelat"
 
 
 msgid "Mirror"
@@ -36815,14 +36879,6 @@ msgid "Select Loops"
 msgstr "Seleccionar bucles"
 
 
-msgid "Stroke"
-msgstr "Traç"
-
-
-msgid "Assign Material"
-msgstr "Assignar material"
-
-
 msgid "Linked"
 msgstr "Vinculat"
 
@@ -36831,8 +36887,20 @@ msgid "Layout"
 msgstr "Disposició"
 
 
-msgid "Metaball"
-msgstr "Metabola"
+msgid "Assign Material"
+msgstr "Assignar material"
+
+
+msgid "Adjust"
+msgstr "Ajustament"
+
+
+msgid "Keying"
+msgstr "Croma"
+
+
+msgid "Tracking"
+msgstr "Trajectòria"
 
 
 msgid "Light"
@@ -36843,8 +36911,8 @@ msgid "Light Probe"
 msgstr "Sonda de llum"
 
 
-msgid "Adjust"
-msgstr "Ajustament"
+msgid "Creative"
+msgstr "Creatiu"
 
 
 msgid "Add Image"
@@ -36853,14 +36921,6 @@ msgstr "Afegir imatge"
 
 msgid "Relations"
 msgstr "Relacions"
-
-
-msgid "Keying"
-msgstr "Croma"
-
-
-msgid "Tracking"
-msgstr "Trajectòria"
 
 
 msgid "Rigid Body"
@@ -36877,18 +36937,6 @@ msgstr "Rastrejar"
 
 msgid "Quick Effects"
 msgstr "Efectes ràpids"
-
-
-msgid "Show/Hide"
-msgstr "Mostrar/ocultar"
-
-
-msgid "Clean Up"
-msgstr "Netejar"
-
-
-msgid "Creative"
-msgstr "Creatiu"
 
 
 msgid "Asset"
@@ -36943,10 +36991,6 @@ msgid "Bone Collections"
 msgstr "Col·leccions d'ossos"
 
 
-msgid "Names"
-msgstr "Noms"
-
-
 msgid "Toggle Bone Options"
 msgstr "Permutar opcions d'os"
 
@@ -36985,18 +37029,6 @@ msgstr "Caràcters especials"
 
 msgid "Kerning"
 msgstr "Interlletratge"
-
-
-msgid "Bone Roll"
-msgstr "Girar os"
-
-
-msgid "Gizmo"
-msgstr "Flòstic"
-
-
-msgid "Instances"
-msgstr "Instàncies"
 
 
 msgid "Keyframe Insert Pie"
@@ -52263,6 +52295,14 @@ msgid "An approximation of the Fresnel conductor curve based on the colors at pe
 msgstr "Una aproximació a la corba de conductor de Fresnel basada en els colors a angles perpendiculars o quasi-rasants (aprox 82º)"
 
 
+msgid "OpenPBR BSDF"
+msgstr "FDDB OpenPBR"
+
+
+msgid "OpenPBR Surface ueber-shader for general-purpose CG materials (spec v1.1.2)."
+msgstr "[OpenPBR BSDF]: Aspector-über de Superfície OpenPBR per a ús generic en materials CG (spec v1.1.2)."
+
+
 msgid "Principled BSDF"
 msgstr "FDDB postulada"
 
@@ -65728,6 +65768,14 @@ msgid "Keep original textures files if possible. WARNING: if you use more than o
 msgstr "Si és possible, manté els documents de textures originals. AVÍS: si uses més d'una textura, on l'estàndard pbr en requereix només una, només se n'usarà una. Això pot comportar resultats inesperats"
 
 
+msgid "KHR Node Visibility"
+msgstr "Node de visibilitat KHR"
+
+
+msgid "Export node visibility using KHR_node_visibility extension"
+msgstr "[KHR Node Visibility]: Exporta el node de visibilitat amb l'extensió KHR_node_visibility"
+
+
 msgid "Zstandard Compression Level"
 msgstr "Nivell de compressió Estàndard Z"
 
@@ -72348,6 +72396,22 @@ msgstr "[Interior Fit]: Mou els vèrtexs sols cap al centre"
 
 msgid "Flatten the circle, instead of projecting it on the mesh"
 msgstr "Aplana el cercle en lloc de projectar-lo sobre la malla"
+
+
+msgid "Inner Falloff"
+msgstr "Decaïment intern"
+
+
+msgid "Falloff curve for inner edge loops based on distance to the center"
+msgstr "[Inner Falloff]: Corba de decaïment dels bucles d'aresta interiors basada en la distància al centre"
+
+
+msgid "Inner Strength"
+msgstr "Potència interior"
+
+
+msgid "Circularization factor for inner edge loops"
+msgstr "[Strength]: Factor de la circularització dels bucles d'aresta interiors"
 
 
 msgid "Lock editing of the axis"
@@ -81150,12 +81214,24 @@ msgid "New Collection"
 msgstr "Nova col·lecció"
 
 
+msgid "Add a new collection as a child of the active collection"
+msgstr "Afegeix una nova col·lecció com a filla de la col·lecció activa"
+
+
 msgid "Nested"
 msgstr "Aniuat"
 
 
+msgid "Add as child of the active collection"
+msgstr "Afegeix com a filla de la col·lecció activa"
+
+
 msgid "Rename"
 msgstr "Reanomenar"
+
+
+msgid "Rename collection on creation"
+msgstr "Reanomenar col·lecció en crear-la"
 
 
 msgctxt "Operator"
@@ -87669,6 +87745,38 @@ msgid "Play at normal speed regardless of scene FPS"
 msgstr "Reproduir a velocitat normal independentment dels FPS de l'escena"
 
 
+msgid "Audio Track Index"
+msgstr "Índex de la pista d'àudio"
+
+
+msgid "Index of the audio track to add"
+msgstr "[Audio Track Index]: L'índex de la pista d'àudio que es vol afegir"
+
+
+msgid "Audio Tracks"
+msgstr "Pistes d'àudio"
+
+
+msgid "Which audio tracks to add from the movie"
+msgstr "[Audio Tracks]: Quines pistes d'àudio es vol afegir de la filmació"
+
+
+msgid "All Tracks"
+msgstr "Totes les pistes"
+
+
+msgid "Add a sound strip for every audio track"
+msgstr "[All Tracks]: Afegeix un segment de so per cada pista d'àudio"
+
+
+msgid "Single Track"
+msgstr "Pista única"
+
+
+msgid "Only add the audio track with the given index"
+msgstr "[Single Track]: Afegeix la pista d'àudio de l'índex donat"
+
+
 msgid "Load sound with the movie"
 msgstr "[Add Movie Strip]: Carrega el so amb la filmació"
 
@@ -93463,6 +93571,34 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "[Animation Offset]: Retard a aplicar a les llegendes de temps de l'animació, en fotogrames"
 
 
+msgid "Auto Bone Orientation"
+msgstr "Autoorientació dels ossos"
+
+
+msgid "Positive X axis"
+msgstr "Eix X positiu"
+
+
+msgid "Positive Y axis"
+msgstr "Eix Y positiu"
+
+
+msgid "Positive Z axis"
+msgstr "Eix Z positiu"
+
+
+msgid "Negative X axis"
+msgstr "Eix X negatiu"
+
+
+msgid "Negative Y axis"
+msgstr "Eix Y negatiu"
+
+
+msgid "Negative Z axis"
+msgstr "Eix Z negatiu"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Els colors de vèrtex del document són en espai cromàtic sRGB"
 
@@ -93776,30 +93912,6 @@ msgstr "Exportar grups de vèrtexs"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Exporta el nom del grup de vèrtexs d'una cara. Es fa l'aproximació escollint el grup de vèrtexs amb més membres d'entre els vèrtexs d'una cara"
-
-
-msgid "Positive X axis"
-msgstr "Eix X positiu"
-
-
-msgid "Positive Y axis"
-msgstr "Eix Y positiu"
-
-
-msgid "Positive Z axis"
-msgstr "Eix Z positiu"
-
-
-msgid "Negative X axis"
-msgstr "Eix X negatiu"
-
-
-msgid "Negative Y axis"
-msgstr "Eix Y negatiu"
-
-
-msgid "Negative Z axis"
-msgstr "Eix Z negatiu"
 
 
 msgid "Write filename only"
@@ -95079,6 +95191,10 @@ msgstr "Esquema = No-cap. Exporta la malla subdividida"
 
 msgid "Best Match"
 msgstr "Millor correspondència"
+
+
+msgid "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"
+msgstr "Esquema = Catmull-Clark o Bilineal, coincidint amb el tipus de subdivisió, quan sigui possible"
 
 
 msgid "Export Textures"
@@ -96604,6 +96720,18 @@ msgid "Panel containing UI elements"
 msgstr "Plafó que conté elements de la IU"
 
 
+msgid "glTF Material Variants"
+msgstr "Variants de material gITF"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animacions glTF"
+
+
 msgid "Active Tool"
 msgstr "Eina activa"
 
@@ -96726,18 +96854,6 @@ msgstr "Info RV"
 
 msgid "glTF Variants"
 msgstr "Variants glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variants de material gITF"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animacions glTF"
 
 
 msgid "Import Settings"
@@ -100428,6 +100544,14 @@ msgid "Enable additional features for the new curves data block"
 msgstr "Habilita característiques addicionals per al bloc de dades de corbes noves"
 
 
+msgid "Use New Data-Block ID Selector"
+msgstr "Agafar nou selector d'IDs de blocs de dades"
+
+
+msgid "Uses the new data-block ID selector that has a drop-down menu with extended options, but removes quick access buttons"
+msgstr "[Use New Data-Block ID Selector]: Per fer servir el nou selector d'IDs de blocs de dades que té un desplegable amb opcions addicionals però no té els botons d'accés ràpid"
+
+
 msgid "Paint Debug"
 msgstr "Depuració de pintat"
 
@@ -102166,10 +102290,6 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "Àzeri - Azərbaycan dili"
 
 
-msgid "Locale code: az. Translation progress: 100%"
-msgstr "Codi de localització: az. Progrés de la traducció: 100%"
-
-
 msgid "Basque - Euskara"
 msgstr "Basc - Euskara"
 
@@ -102254,6 +102374,10 @@ msgid "English (UK)"
 msgstr "Anglès (RU)"
 
 
+msgid "Locale code: en_GB. Translation progress: 91%"
+msgstr "Codi de localització: en_GB. Progrés de la traducció: 91%"
+
+
 msgid "English (US)"
 msgstr "Anglès (EUA)"
 
@@ -102274,12 +102398,12 @@ msgid "Finnish - Suomi"
 msgstr "Finès - Suomi"
 
 
+msgid "Locale code: fi_FI. Translation progress: 12%"
+msgstr "Codi de localització: fi_FI. Progrés de la traducció: 12%"
+
+
 msgid "French - Français"
 msgstr "Francès - Français"
-
-
-msgid "Locale code: fr_FR. Translation progress: 100%"
-msgstr "Codi de localització: fr_FR. Progrés de la traducció: 100%"
 
 
 msgid "Georgian - ქართული"
@@ -102350,10 +102474,6 @@ msgid "Japanese - 日本語"
 msgstr "Japonès - 日本語"
 
 
-msgid "Locale code: ja_JP. Translation progress: 100%"
-msgstr "Codi de localització: ja_JP. Progrés de la traducció: 100%"
-
-
 msgid "Korean - 한국어"
 msgstr "Coreà - 한국어"
 
@@ -102398,6 +102518,10 @@ msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Persa - ﯽﺳﺭﺎﻓ"
 
 
+msgid "Locale code: fa_IR. Translation progress: 100%"
+msgstr "Codi de localització: fa_IR. Progrés de la traducció: 100%"
+
+
 msgid "Polish - Polski"
 msgstr "Polonès - Polski"
 
@@ -102416,6 +102540,10 @@ msgstr "Codi de localització: pt_BR. Progrés de la traducció: 40%"
 
 msgid "Portuguese (Portugal) - Português europeu"
 msgstr "Portuguès (Portugal) - Portuguès europeu"
+
+
+msgid "Locale code: pt_PT. Translation progress: 83%"
+msgstr "Codi de localització: pt_PT. Progrés de la traducció: 83%"
 
 
 msgid "Romanian - Român"
@@ -102486,10 +102614,6 @@ msgid "Swedish - Svenska"
 msgstr "Suec - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "Codi de localització: sv_SE. Progrés de la traducció: 100%"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tàmil - தமிழ்"
 
@@ -102524,10 +102648,6 @@ msgstr "Codi de localització: uk_UA. Progrés de la traducció: 53%"
 
 msgid "Urdu - وُدرُا"
 msgstr "Urdú - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Codi de localització: ur. Progrés de la traducció: 80%"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -103552,6 +103672,11 @@ msgstr "Freqüència"
 
 
 msgctxt "Unit"
+msgid "Wavelength (um)"
+msgstr "Longitud d'ona (um)"
+
+
+msgctxt "Unit"
 msgid "Linear Color"
 msgstr "Color lineal"
 
@@ -103702,6 +103827,11 @@ msgstr "Rotació"
 msgctxt "Unit"
 msgid "Camera"
 msgstr "Càmera"
+
+
+msgctxt "Unit"
+msgid "Audio Level"
+msgstr "Nivell de l'àudio"
 
 
 msgid "ID Property Group"
@@ -114118,6 +114248,10 @@ msgid "Content Duration"
 msgstr "Duració del contingut"
 
 
+msgid "Number of timeline frames spanned by the underlying strip source, after adjusting for frame rate differences and retiming, excluding handles"
+msgstr "Nombre de fotogrames al cronograma que abasta la font del segment subjacent, després d'ajustar per diferències de ràtio de fotogrames i resincronitzat, excloent-ne les nanses"
+
+
 msgid "Content End"
 msgstr "Fi de contingut"
 
@@ -115278,6 +115412,10 @@ msgstr "Modificador d'Equilibri de color per al segment de seqüència"
 
 msgid "Multiply the intensity of each pixel"
 msgstr "Multiplicar la intensitat de cada píxel"
+
+
+msgid "Release"
+msgstr "Amollar"
 
 
 msgid "RGB curves modifier for sequence strip"
@@ -121382,10 +121520,6 @@ msgid "Apply haptics on button press"
 msgstr "Aplicar hàptica en pitjar el botó"
 
 
-msgid "Release"
-msgstr "Amollar"
-
-
 msgid "Apply haptics on button release"
 msgstr "Aplicar hàptica en amollar el botó"
 
@@ -126718,6 +126852,10 @@ msgstr "No s'ha pogut obrir el document %r (%s)"
 
 msgid "Scene Graph"
 msgstr "Gràfica d'escena"
+
+
+msgid "Scene Graph Extensions"
+msgstr "Extensions de gràfiques d'escena"
 
 
 msgid "Draco Compression"
@@ -132398,6 +132536,11 @@ msgstr "Carpetes"
 
 
 msgctxt "Operator"
+msgid "Delete Invalid Bookmarks"
+msgstr "Eliminar dreceres invàlides"
+
+
+msgctxt "Operator"
 msgid "Clear Recent Items"
 msgstr "Retirar elements recents"
 
@@ -132725,6 +132868,11 @@ msgid "Follow Active Quads..."
 msgstr "Seguir quads actius..."
 
 
+msgctxt "Operator"
+msgid "Rip UVs and Move"
+msgstr "Arrencar UVs i moure"
+
+
 msgid "Island"
 msgstr "Illa"
 
@@ -132755,6 +132903,11 @@ msgstr "Editar externament"
 msgctxt "Operator"
 msgid "Save As..."
 msgstr "Anomenar i desar..."
+
+
+msgctxt "Operator"
+msgid "Resize..."
+msgstr "Redimensionar..."
 
 
 msgctxt "Operator"
@@ -133598,6 +133751,11 @@ msgstr "Retirar fotofites..."
 msgctxt "Operator"
 msgid "Interactive Mirror"
 msgstr "Emmirallat interactiu"
+
+
+msgctxt "Operator"
+msgid "Change Path/Files..."
+msgstr "Canviar ruta/documents..."
 
 
 msgctxt "Operator"
@@ -135241,6 +135399,26 @@ msgstr "Contorn de selecció"
 
 
 msgctxt "Operator"
+msgid "Bridge"
+msgstr "Pontar"
+
+
+msgctxt "Operator"
+msgid "Curve Between Selected"
+msgstr "Corba entre seleccionats"
+
+
+msgctxt "Operator"
+msgid "Space Evenly"
+msgstr "Espaiar uniforme"
+
+
+msgctxt "Operator"
+msgid "Fit to Annotation"
+msgstr "Encabir a anotació"
+
+
+msgctxt "Operator"
 msgid "Sharp Edges"
 msgstr "Cantells aguts"
 
@@ -136094,6 +136272,11 @@ msgstr "Aplanar cares"
 
 
 msgctxt "Operator"
+msgid "Duplicate and Rename..."
+msgstr "Duplicar i reanomenar..."
+
+
+msgctxt "Operator"
 msgid "Move to Bone Collection"
 msgstr "Moure a col·lecció d'ossos"
 
@@ -136663,6 +136846,16 @@ msgstr "Només emplenats"
 
 
 msgctxt "Operator"
+msgid "Delete Segments"
+msgstr "Eliminar segments"
+
+
+msgctxt "Operator"
+msgid "Delete Points"
+msgstr "Eliminar punts"
+
+
+msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Copyright ©"
 
@@ -137139,6 +137332,11 @@ msgstr "Longitud focal de càmera: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Longitud focal de càmera: %.1f°"
+
+
+msgctxt "Operator"
+msgid "Pick DOF Distance"
+msgstr "Piscar distància de PdC"
 
 
 msgctxt "Operator"
@@ -137834,6 +138032,10 @@ msgid "Appended Data"
 msgstr "Dades incorporades"
 
 
+msgid "ID '%s' from library '%s' usage of the local ID '%s' has been cleared"
+msgstr "S'ha retirat l'ID '%s' de l'ID local '%s' provinent de l'ús de la biblioteca '%s'"
+
+
 msgid "Linking or appending from a very old .blend file format (%d.%d), no animation conversion will be done! You may want to re-save your lib file with current Blender"
 msgstr "En vincular o incorporar des d'un format de document .blend molt antic (%d.%d), no es farà cap conversió d'animació! És possible que vulguis desar de nou el document lib amb el Blender actual"
 
@@ -138285,6 +138487,10 @@ msgstr "S'han eliminat les plantilles de sobreseïment de biblioteca: s'estan el
 
 msgid "Data corruption: data-block '%s' is using itself as library override reference, removing all override data"
 msgstr "Corrupció de dades: el bloc de dades '%s' s'està utilitzant a si mateix com a referència de sobreseïment de biblioteca, s'estant eliminant totes les dades de sobreseïment"
+
+
+msgid "Library override '%s' referencing data in current Blendfile, removing all override data"
+msgstr "El sobreseïment de biblioteca '%s' referencia dades del document blend actual, se suprimeixen totes les dades de sobreseïment"
 
 
 msgid "Data corruption: data-block '%s' is using another local data-block ('%s') as library override reference, removing all override data"
@@ -138996,6 +139202,10 @@ msgid "Kilohertz"
 msgstr "Kilohertz"
 
 
+msgid "Decibels"
+msgstr "Decibels"
+
+
 msgid "fonts"
 msgstr "fonts"
 
@@ -139100,12 +139310,20 @@ msgid "Unable to open"
 msgstr "No es pot obrir"
 
 
+msgid "Data-block '%s' had an invalid embedded %s, which has not been read"
+msgstr "El bloc de dades '%s' té un '%s' incrustat no vàlid que no s'ha llegit"
+
+
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
 msgstr "Biblioteca '%s', '%s' tenia diverses instàncies, deseu-les i torna a carregar!"
 
 
 msgid "Library '%s' ('%s') is an archive storage for packed data, but has no real library parent."
 msgstr "La biblioteca '%s' ('%s') és un emmagatzematge arxivístic de dades empaquetades, però no té realment cap llibreria pare."
+
+
+msgid "LIB: Data referring to main .blend file was not found in current Main: '%s' from %s"
+msgstr "LIB: No s'han trobat les dades referents al document .blend principal al Principal actual: '%s' de %s"
 
 
 msgid "LIB: Data refers to main .blend file: '%s' from %s"
@@ -141905,6 +142123,14 @@ msgid "Autocomplete"
 msgstr "Autocompletar"
 
 
+msgid "Edit Color"
+msgstr "Editar color"
+
+
+msgid "Add Stop"
+msgstr "Afegir parada"
+
+
 msgid "Expected an array of numbers: [n, n, ...]"
 msgstr "Corrua de números esperada: [n, n, ...]"
 
@@ -142554,8 +142780,20 @@ msgid "Delete Grease Pencil Group"
 msgstr "Eliminar grup de Llapis de greix"
 
 
+msgid "Unlink All Users"
+msgstr "Desvincular tots els usadors"
+
+
 msgid "ID-Block:"
 msgstr "Bloc d'IDs:"
+
+
+msgid "Make a copy of the Data-block"
+msgstr "[Unlink All Users]: Fa una còpia del bloc de dades"
+
+
+msgid "Unlink data-block"
+msgstr "Desvincular bloc de dades"
 
 
 msgid "Packed library data-block, click to unpack and make local"
@@ -142722,6 +142960,34 @@ msgid "Browse ID data to be linked"
 msgstr "Explora les dades d'ID a vincular"
 
 
+msgid "This property is not editable"
+msgstr "És una propietat no editable"
+
+
+msgid "Data-block already has a single user"
+msgstr "El bloc de dades ja té un sol usador"
+
+
+msgid "Data-block has zero users. Purge unused data or save and reload the file to remove it completely"
+msgstr "El bloc de dades té zero usadors. Porgueu les dades en desús o deseu i recarregueu el document perquè s'esborri"
+
+
+msgid "This property can't be unset"
+msgstr "Aquesta propietat no es pot desactivar"
+
+
+msgid "Data-block has zero users"
+msgstr "El bloc de dades té zero usadors"
+
+
+msgid "This ID can't be unlinked"
+msgstr "Aquest ID no es pot desvincular"
+
+
+msgid "ID menu"
+msgstr "Menú d'IDs"
+
+
 msgid "Material is assigned to the object data, which is linked/packed and therefore not editable. Change to link this material slot to the object instead, or make the object data local."
 msgstr "El material s'assigna a les dades d'objecte, que està connectat/empaquetat i per tant no és editable. Canvieu per connectar en el seu lloc aquest epígraf de material a l'objecte o feu que les dades de l'objecte siguin locals."
 
@@ -142741,6 +143007,10 @@ msgstr "Aquest tipus de bloca de dades %s encara no està implantat"
 
 msgid "The data-block %s could not be overridden"
 msgstr "El bloc de dades %s no s'ha pogut sobreseure"
+
+
+msgid "template_id_unlinkop"
+msgstr "plantilla_id_desvincop"
 
 
 msgctxt "Action"
@@ -144859,6 +145129,10 @@ msgid "Modifier is disabled"
 msgstr "El modificador està deshabilitat"
 
 
+msgid "No frames to bake"
+msgstr "Sense fotogrames per precuinar"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "No es poden afegir modificadors a l'objecte '%s'"
 
@@ -145435,10 +145709,6 @@ msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "El volum \"%s\" conté punts, només s'admeten cubícules de vòxel"
 
 
-msgid "No frames to bake"
-msgstr "Sense fotogrames per precuinar"
-
-
 msgid "Bake failed: no Dynamic Paint modifier found"
 msgstr "Precuinat fallit: no s'ha trobat cap modificador de Pintat dinàmic"
 
@@ -145977,6 +146247,10 @@ msgstr "Material copiat a porta-retalls intern"
 
 msgid "Cannot paste without a material"
 msgstr "No es pot enganxar sense un material"
+
+
+msgid "Cannot paste into a library linked or non-editable override material"
+msgstr "No es pot enganxar a una biblioteca vinculada o material de sobreseïment no editable"
 
 
 msgid "Internal clipboard is not from a material"
@@ -148835,6 +149109,10 @@ msgid "Add Group Input"
 msgstr "Afegir entrada de grup"
 
 
+msgid "Add a new collection as a child of the scene collection"
+msgstr "Afegeix una nova col·lecció com a filla de la col·lecció de l'escena"
+
+
 msgid "Remove Color Tag"
 msgstr "Suprimir etiqueta de color"
 
@@ -149866,6 +150144,10 @@ msgstr "No s'ha consignat el tipus de segment."
 
 msgid "Filename '%s' too long (max length %zu, was %zu)"
 msgstr "El nom de document '%s' massa llarg (longitud màxima %zu, era de %zu)"
+
+
+msgid "File '%s' has no audio track with index %d"
+msgstr "El document '%s' no té cap pista d'àudio and un índex %d"
 
 
 msgid "File '%s' has no streams to load"
@@ -151664,6 +151946,10 @@ msgstr "El format d'imatge no és un format de vídeo"
 
 msgid "Error writing video frame: %s"
 msgstr "Error en escriure fotograma: %s"
+
+
+msgid "Hardware video encoding is not available (%s), using software encoding"
+msgstr "No està disponible la codificació de vídeo per maquinari (%s), es recorre a la de programari"
 
 
 msgid "Audio sample format unsupported"
@@ -156196,6 +156482,10 @@ msgstr "[Brightness]: Ajusta la brillantor de la resplendor"
 
 msgid "Adjusts the saturation of the glare"
 msgstr "Ajustar la saturació de la resplendor"
+
+
+msgid "Tints the glare. Consider desaturating the glare for more accurate tinting"
+msgstr "Tenyeix la resplendor. Plantegeu-vos de dessaturar la resplendor per aconseguir a un tenyit més precís"
 
 
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
@@ -161647,12 +161937,48 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "[Anisotropy]: Quantitat d'anisotropia per al reflex. Els valors més alts donen ressaltats allargats seguint la direcció de tangent"
 
 
+msgid "Base Weight"
+msgstr "Pes base"
+
+
+msgid "Base Metalness"
+msgstr "Metal·litzat base"
+
+
+msgid "Base Diffuse Roughness"
+msgstr "Rugositat difusiva base"
+
+
+msgid "Specular Weight"
+msgstr "Pes especular"
+
+
+msgid "Specular Roughness"
+msgstr "Rugositat especular"
+
+
+msgid "Specular Roughness Anisotropy"
+msgstr "Anisotropia de rugositat especular"
+
+
+msgid "Specular IOR"
+msgstr "IDR especular"
+
+
 msgid "Transmission Weight"
 msgstr "Pes de transmissió"
 
 
 msgid "Transmission Depth"
 msgstr "Profunditat de transmissió"
+
+
+msgid "Transmission Scatter"
+msgstr "Dispersió de transmissió"
+
+
+msgid "Transmission Scatter Anisotropy"
+msgstr "Anisotropia de dispersió de transmissió"
 
 
 msgid "Transmission Dispersion Scale"
@@ -161669,6 +161995,14 @@ msgstr "Pes de sotsuperfície"
 
 msgid "Subsurface Radius"
 msgstr "Radi subsuperfície"
+
+
+msgid "Subsurface Radius Scale"
+msgstr "Escala del radi subsuperfície"
+
+
+msgid "Subsurface Scatter Anisotropy"
+msgstr "Anisotropia de dispersió de subsuperfície"
 
 
 msgid "Coat Weight"

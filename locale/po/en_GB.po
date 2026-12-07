@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-14 15:13+0000\n"
 "Last-Translator: Deniz Jones <sdfoakes@gmail.com>\n"
 "Language-Team: English (United Kingdom) <https://translate.blender.org/projects/blender-ui/ui/en_GB/>\n"
@@ -12816,10 +12816,6 @@ msgstr "F-Curve and its keyframes are hidden in the Graph Editor graphs"
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
 
 
 msgid "Keyframes"
@@ -34666,12 +34662,40 @@ msgid "Editor menu containing buttons"
 msgstr "Editor menu containing buttons"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Metaball"
+msgstr "Metaball"
+
+
+msgid "Instances"
+msgstr "Instances"
+
+
+msgid "Show/Hide"
+msgstr "Show/Hide"
+
+
+msgid "Read"
+msgstr "Read"
+
+
 msgid "Sample"
 msgstr "Sample"
 
 
+msgid "Names"
+msgstr "Names"
+
+
 msgid "Write"
 msgstr "Write"
+
+
+msgid "Bone Roll"
+msgstr "Bone Roll"
 
 
 msgid "Primitives"
@@ -34680,6 +34704,30 @@ msgstr "Primitives"
 
 msgid "Import"
 msgstr "Import"
+
+
+msgid "Clean Up"
+msgstr "Clean Up"
+
+
+msgid "Stroke"
+msgstr "Stroke"
+
+
+msgid "Utilities"
+msgstr "Utilities"
+
+
+msgid "Deprecated"
+msgstr "Deprecated"
+
+
+msgid "Math"
+msgstr "Maths"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -34698,6 +34746,10 @@ msgid "Mask Edit"
 msgstr "Mask Edit"
 
 
+msgid "Render Preview"
+msgstr "Render Preview"
+
+
 msgid "Automasking"
 msgstr "Automasking"
 
@@ -34706,32 +34758,8 @@ msgid "Face Sets Edit"
 msgstr "Face Sets Edit"
 
 
-msgid "Utilities"
-msgstr "Utilities"
-
-
 msgid "Vertex Group Locks"
 msgstr "Vertex Group Locks"
-
-
-msgid "Deprecated"
-msgstr "Deprecated"
-
-
-msgid "Math"
-msgstr "Maths"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Read"
-
-
-msgid "Render Preview"
-msgstr "Render Preview"
 
 
 msgid "Mirror"
@@ -34786,14 +34814,6 @@ msgid "Select Loops"
 msgstr "Select Loops"
 
 
-msgid "Stroke"
-msgstr "Stroke"
-
-
-msgid "Assign Material"
-msgstr "Assign Material"
-
-
 msgid "Linked"
 msgstr "Linked"
 
@@ -34802,8 +34822,20 @@ msgid "Layout"
 msgstr "Layout"
 
 
-msgid "Metaball"
-msgstr "Metaball"
+msgid "Assign Material"
+msgstr "Assign Material"
+
+
+msgid "Adjust"
+msgstr "Adjust"
+
+
+msgid "Keying"
+msgstr "Keying"
+
+
+msgid "Tracking"
+msgstr "Tracking"
 
 
 msgid "Light"
@@ -34814,8 +34846,8 @@ msgid "Light Probe"
 msgstr "Light Probe"
 
 
-msgid "Adjust"
-msgstr "Adjust"
+msgid "Creative"
+msgstr "Creative"
 
 
 msgid "Add Image"
@@ -34824,14 +34856,6 @@ msgstr "Add Image"
 
 msgid "Relations"
 msgstr "Relations"
-
-
-msgid "Keying"
-msgstr "Keying"
-
-
-msgid "Tracking"
-msgstr "Tracking"
 
 
 msgid "Rigid Body"
@@ -34848,18 +34872,6 @@ msgstr "Track"
 
 msgid "Quick Effects"
 msgstr "Quick Effects"
-
-
-msgid "Show/Hide"
-msgstr "Show/Hide"
-
-
-msgid "Clean Up"
-msgstr "Clean Up"
-
-
-msgid "Creative"
-msgstr "Creative"
 
 
 msgid "Asset"
@@ -34914,10 +34926,6 @@ msgid "Bone Collections"
 msgstr "Bone Collections"
 
 
-msgid "Names"
-msgstr "Names"
-
-
 msgid "Toggle Bone Options"
 msgstr "Toggle Bone Options"
 
@@ -34956,18 +34964,6 @@ msgstr "Special Characters"
 
 msgid "Kerning"
 msgstr "Kerning"
-
-
-msgid "Bone Roll"
-msgstr "Bone Roll"
-
-
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "Instances"
 
 
 msgid "Keyframe Insert Pie"
@@ -87751,6 +87747,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Offset to apply to animation timestamps, in frames"
 
 
+msgid "Positive X axis"
+msgstr "Positive X axis"
+
+
+msgid "Positive Y axis"
+msgstr "Positive Y axis"
+
+
+msgid "Positive Z axis"
+msgstr "Positive Z axis"
+
+
+msgid "Negative X axis"
+msgstr "Negative X axis"
+
+
+msgid "Negative Y axis"
+msgstr "Negative Y axis"
+
+
+msgid "Negative Z axis"
+msgstr "Negative Z axis"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Vertex colours in the file are in sRGB colour space"
 
@@ -88056,30 +88076,6 @@ msgstr "Export Vertex Groups"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
-
-
-msgid "Positive X axis"
-msgstr "Positive X axis"
-
-
-msgid "Positive Y axis"
-msgstr "Positive Y axis"
-
-
-msgid "Positive Z axis"
-msgstr "Positive Z axis"
-
-
-msgid "Negative X axis"
-msgstr "Negative X axis"
-
-
-msgid "Negative Y axis"
-msgstr "Negative Y axis"
-
-
-msgid "Negative Z axis"
-msgstr "Negative Z axis"
 
 
 msgid "Write filename only"
@@ -90791,6 +90787,18 @@ msgid "Panel containing UI elements"
 msgstr "Panel containing UI elements"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF Material Variants"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF Animations"
+
+
 msgid "Active Tool"
 msgstr "Active Tool"
 
@@ -90913,18 +90921,6 @@ msgstr "VR Info"
 
 msgid "glTF Variants"
 msgstr "glTF Variants"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF Material Variants"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF Animations"
 
 
 msgid "Import Settings"
@@ -108034,6 +108030,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Multiply the intensity of each pixel"
 
 
+msgid "Release"
+msgstr "Release"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "RGB curves modifier for sequence strip"
 
@@ -113893,10 +113893,6 @@ msgstr "Press"
 
 msgid "Apply haptics on button press"
 msgstr "Apply haptics on button press"
-
-
-msgid "Release"
-msgstr "Release"
 
 
 msgid "Apply haptics on button release"
@@ -134630,6 +134626,10 @@ msgid "Modifier is disabled"
 msgstr "Modifier is disabled"
 
 
+msgid "No frames to bake"
+msgstr "No frames to bake"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Modifiers cannot be added to object '%s'"
 
@@ -135164,10 +135164,6 @@ msgstr "Volume \"%s\" failed to load: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Volume \"%s\" contains points, only voxel grids are supported"
-
-
-msgid "No frames to bake"
-msgstr "No frames to bake"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

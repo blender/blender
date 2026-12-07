@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-02-24 05:12+0000\n"
 "Last-Translator: தமிழ்நேரம் <anishprabu.t@gmail.com>\n"
 "Language-Team: Tamil <https://translate.blender.org/projects/blender-ui/ui/ta/>\n"
@@ -12854,10 +12854,6 @@ msgstr "எஃப்-வளைவு மற்றும் அதன் கீ�
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "கீஃப்ரேம்கள் அல்லது பயனுள்ள மாற்றியமைப்பாளர்கள் இல்லாததால் வளைவு எந்த அனிமேசனையும் பங்களிக்கவில்லை என்றால் உண்மை, நீக்கப்பட வேண்டும்"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "கடந்த காலங்களில் எஃப்-வளைவை மதிப்பீடு செய்ய முடியாதபோது தவறு, எனவே மதிப்பீடு செய்யும் போது தவிர்க்கப்பட வேண்டும்"
 
 
 msgid "Keyframes"
@@ -34788,12 +34784,40 @@ msgid "Editor menu containing buttons"
 msgstr "பொத்தான்களைக் கொண்ட திருத்தி பட்டியல்"
 
 
+msgid "Gizmo"
+msgstr "கிச்மோ"
+
+
+msgid "Metaball"
+msgstr "வளர்சிதை மாற்ற"
+
+
+msgid "Instances"
+msgstr "நிகழ்வுகள்"
+
+
+msgid "Show/Hide"
+msgstr "காட்டு/மறைக்க"
+
+
+msgid "Read"
+msgstr "படி"
+
+
 msgid "Sample"
 msgstr "மாதிரி"
 
 
+msgid "Names"
+msgstr "பெயர்கள்"
+
+
 msgid "Write"
 msgstr "எழுதுங்கள்"
+
+
+msgid "Bone Roll"
+msgstr "எலும்பு ரோல்"
 
 
 msgid "Primitives"
@@ -34802,6 +34826,30 @@ msgstr "ப்ரைமிடிவ்ச்"
 
 msgid "Import"
 msgstr "இறக்குமதி"
+
+
+msgid "Clean Up"
+msgstr "தூய்மை செய்"
+
+
+msgid "Stroke"
+msgstr "வீச்சு"
+
+
+msgid "Utilities"
+msgstr "பயன்பாடுகள்"
+
+
+msgid "Deprecated"
+msgstr "மதிப்பிடப்பட்டது"
+
+
+msgid "Math"
+msgstr "கணிதம்"
+
+
+msgid "UV"
+msgstr "புறஊதா"
 
 
 msgid "Pivot Point"
@@ -34820,6 +34868,10 @@ msgid "Mask Edit"
 msgstr "முகமூடி திருத்து"
 
 
+msgid "Render Preview"
+msgstr "வழங்குதல் முன்னோட்டம்"
+
+
 msgid "Automasking"
 msgstr "ஆட்டோமேச்கிங்"
 
@@ -34828,32 +34880,8 @@ msgid "Face Sets Edit"
 msgstr "முகம் தொகுப்புகள் திருத்து"
 
 
-msgid "Utilities"
-msgstr "பயன்பாடுகள்"
-
-
 msgid "Vertex Group Locks"
 msgstr "வெர்டெக்ச் குழு பூட்டுகள்"
-
-
-msgid "Deprecated"
-msgstr "மதிப்பிடப்பட்டது"
-
-
-msgid "Math"
-msgstr "கணிதம்"
-
-
-msgid "UV"
-msgstr "புறஊதா"
-
-
-msgid "Read"
-msgstr "படி"
-
-
-msgid "Render Preview"
-msgstr "வழங்குதல் முன்னோட்டம்"
 
 
 msgid "Mirror"
@@ -34908,14 +34936,6 @@ msgid "Select Loops"
 msgstr "சுழல்களைத் தேர்ந்தெடுக்கவும்"
 
 
-msgid "Stroke"
-msgstr "வீச்சு"
-
-
-msgid "Assign Material"
-msgstr "மூலப்பொருள் ஒதுக்க"
-
-
 msgid "Linked"
 msgstr "இணைக்கப்பட்ட"
 
@@ -34924,8 +34944,20 @@ msgid "Layout"
 msgstr "தளவமைப்பு"
 
 
-msgid "Metaball"
-msgstr "வளர்சிதை மாற்ற"
+msgid "Assign Material"
+msgstr "மூலப்பொருள் ஒதுக்க"
+
+
+msgid "Adjust"
+msgstr "சரிசெய்யவும்"
+
+
+msgid "Keying"
+msgstr "கீயிங்"
+
+
+msgid "Tracking"
+msgstr "கண்காணிப்பு"
 
 
 msgid "Light"
@@ -34936,8 +34968,8 @@ msgid "Light Probe"
 msgstr "ஒளி ஆய்வு"
 
 
-msgid "Adjust"
-msgstr "சரிசெய்யவும்"
+msgid "Creative"
+msgstr "படைப்பாற்றல்"
 
 
 msgid "Add Image"
@@ -34946,14 +34978,6 @@ msgstr "படத்தைச் சேர்க்கவும்"
 
 msgid "Relations"
 msgstr "உறவுகள்"
-
-
-msgid "Keying"
-msgstr "கீயிங்"
-
-
-msgid "Tracking"
-msgstr "கண்காணிப்பு"
 
 
 msgid "Rigid Body"
@@ -34970,18 +34994,6 @@ msgstr "டிராக்"
 
 msgid "Quick Effects"
 msgstr "விரைவான விளைவுகள்"
-
-
-msgid "Show/Hide"
-msgstr "காட்டு/மறைக்க"
-
-
-msgid "Clean Up"
-msgstr "தூய்மை செய்"
-
-
-msgid "Creative"
-msgstr "படைப்பாற்றல்"
 
 
 msgid "Asset"
@@ -35036,10 +35048,6 @@ msgid "Bone Collections"
 msgstr "எலும்பு வசூல்"
 
 
-msgid "Names"
-msgstr "பெயர்கள்"
-
-
 msgid "Toggle Bone Options"
 msgstr "எலும்பு விருப்பங்களை மாற்றவும்"
 
@@ -35078,18 +35086,6 @@ msgstr "சிறப்பு எழுத்துக்கள்"
 
 msgid "Kerning"
 msgstr "கெர்னிங்"
-
-
-msgid "Bone Roll"
-msgstr "எலும்பு ரோல்"
-
-
-msgid "Gizmo"
-msgstr "கிச்மோ"
-
-
-msgid "Instances"
-msgstr "நிகழ்வுகள்"
 
 
 msgid "Keyframe Insert Pie"
@@ -88474,6 +88470,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "அனிமேசன் நேர முத்திரைகளுக்கு, பிரேம்களில் விண்ணப்பிக்க ஆஃப்செட்"
 
 
+msgid "Positive X axis"
+msgstr "நேர்மறை ஃச் அச்சு"
+
+
+msgid "Positive Y axis"
+msgstr "நேர்மறை ஒய் அச்சு"
+
+
+msgid "Positive Z axis"
+msgstr "நேர்மறை சட் அச்சு"
+
+
+msgid "Negative X axis"
+msgstr "எதிர்மறை ஃச் அச்சு"
+
+
+msgid "Negative Y axis"
+msgstr "எதிர்மறை ஒய் அச்சு"
+
+
+msgid "Negative Z axis"
+msgstr "எதிர்மறை சட் அச்சு"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "கோப்பில் உள்ள வெர்டெக்ச் வண்ணங்கள் srgb வண்ண இடத்தில் உள்ளன"
 
@@ -88779,30 +88799,6 @@ msgstr "வெர்டெக்ச் குழுக்களை ஏற்ற�
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "ஒரு முகத்தின் வெர்டெக்ச் குழுவின் பெயரை ஏற்றுமதி செய்யுங்கள். இது ஒரு முகத்தின் செங்குத்துகளில் அதிக உறுப்பினர்களைக் கொண்ட வெர்டெக்ச் குழுவைத் தேர்ந்தெடுப்பதன் மூலம் தோராயமாக மதிப்பிடப்படுகிறது"
-
-
-msgid "Positive X axis"
-msgstr "நேர்மறை ஃச் அச்சு"
-
-
-msgid "Positive Y axis"
-msgstr "நேர்மறை ஒய் அச்சு"
-
-
-msgid "Positive Z axis"
-msgstr "நேர்மறை சட் அச்சு"
-
-
-msgid "Negative X axis"
-msgstr "எதிர்மறை ஃச் அச்சு"
-
-
-msgid "Negative Y axis"
-msgstr "எதிர்மறை ஒய் அச்சு"
-
-
-msgid "Negative Z axis"
-msgstr "எதிர்மறை சட் அச்சு"
 
 
 msgid "Write filename only"
@@ -91518,6 +91514,18 @@ msgid "Panel containing UI elements"
 msgstr "இடைமுகம் கூறுகளைக் கொண்ட குழு"
 
 
+msgid "glTF Material Variants"
+msgstr "GLTF பொருள் மாறுபாடுகள்"
+
+
+msgid "glTF"
+msgstr "gltf"
+
+
+msgid "glTF Animations"
+msgstr "GLTF அனிமேசன்கள்"
+
+
 msgid "Active Tool"
 msgstr "செயலில் உள்ள கருவி"
 
@@ -91640,18 +91648,6 @@ msgstr "வி.ஆர் செய்தி"
 
 msgid "glTF Variants"
 msgstr "gltf வகைகள்"
-
-
-msgid "glTF Material Variants"
-msgstr "GLTF பொருள் மாறுபாடுகள்"
-
-
-msgid "glTF"
-msgstr "gltf"
-
-
-msgid "glTF Animations"
-msgstr "GLTF அனிமேசன்கள்"
 
 
 msgid "Import Settings"
@@ -108847,6 +108843,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "ஒவ்வொரு பிக்சலின் தீவிரத்தையும் பெருக்கவும்"
 
 
+msgid "Release"
+msgstr "வெளியீடு"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "வரிசை துண்டுக்கான rgb வளைவுகள் மாற்றியமைப்பாளர்"
 
@@ -114738,10 +114738,6 @@ msgstr "அச்சகம்"
 
 msgid "Apply haptics on button press"
 msgstr "பொத்தானை அழுத்தவும்"
-
-
-msgid "Release"
-msgstr "வெளியீடு"
 
 
 msgid "Apply haptics on button release"
@@ -135563,6 +135559,10 @@ msgid "Modifier is disabled"
 msgstr "மாற்றியமைப்பாளர் முடக்கப்பட்டுள்ளது"
 
 
+msgid "No frames to bake"
+msgstr "சுட பிரேம்கள் இல்லை"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "மாற்றியமைப்பாளர்களை பொருள் '%s' இல் சேர்க்க முடியாது"
 
@@ -136109,10 +136109,6 @@ msgstr "தொகுதி \" %s\" ஏற்றுவதில் தோல்�
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "\"%s\" தொகுதி புள்ளிகளைக் கொண்டுள்ளது, வோக்சல் கட்டங்கள் மட்டுமே ஆதரிக்கப்படுகின்றன"
-
-
-msgid "No frames to bake"
-msgstr "சுட பிரேம்கள் இல்லை"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

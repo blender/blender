@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-28 12:21+0000\n"
 "Last-Translator: sentrygunlv3 <sentrygunlvthree@gmail.com>\n"
 "Language-Team: Finnish <https://translate.blender.org/projects/blender-ui/ui/fi/>\n"
@@ -9002,12 +9002,40 @@ msgid "Stroke Style"
 msgstr "Vedon tyyli"
 
 
+msgid "Gizmo"
+msgstr "Vempain"
+
+
+msgid "Metaball"
+msgstr "Metapallo"
+
+
+msgid "Instances"
+msgstr "Instanssit"
+
+
+msgid "Show/Hide"
+msgstr "Näytä/Piilota"
+
+
+msgid "Read"
+msgstr "Lue"
+
+
+msgid "Names"
+msgstr "Nimet"
+
+
 msgid "Write"
 msgstr "Kirjoita"
 
 
 msgid "Import"
 msgstr "Tuo"
+
+
+msgid "Stroke"
+msgstr "Piirto"
 
 
 msgid "Utilities"
@@ -9020,10 +9048,6 @@ msgstr "Matematiikka"
 
 msgid "UV"
 msgstr "UV"
-
-
-msgid "Read"
-msgstr "Lue"
 
 
 msgid "Render Preview"
@@ -9050,16 +9074,8 @@ msgid "Select Loops"
 msgstr "Valitse silmukat"
 
 
-msgid "Stroke"
-msgstr "Piirto"
-
-
 msgid "Linked"
 msgstr "Linkitetyt"
-
-
-msgid "Metaball"
-msgstr "Metapallo"
 
 
 msgid "Light"
@@ -9070,20 +9086,16 @@ msgid "Light Probe"
 msgstr "Valoluotain"
 
 
+msgid "Creative"
+msgstr "Luova"
+
+
 msgid "Add Image"
 msgstr "Lisää kuva"
 
 
 msgid "Track"
 msgstr "Raide"
-
-
-msgid "Show/Hide"
-msgstr "Näytä/Piilota"
-
-
-msgid "Creative"
-msgstr "Luova"
 
 
 msgid "Hooks"
@@ -9098,20 +9110,8 @@ msgid "Bone Collections"
 msgstr "luukokoelma"
 
 
-msgid "Names"
-msgstr "Nimet"
-
-
 msgid "Mesh Select Mode"
 msgstr "Tahkosto valintatila"
-
-
-msgid "Gizmo"
-msgstr "Vempain"
-
-
-msgid "Instances"
-msgstr "Instanssit"
 
 
 msgid "Basic"
@@ -17748,6 +17748,10 @@ msgid "Modifier is disabled"
 msgstr "Muunnin on poistettu käytöstä"
 
 
+msgid "No frames to bake"
+msgstr "Ei kehyksiä, joita paistaa"
+
+
 msgid "Set Parent To"
 msgstr "Aseta isäntä"
 
@@ -17758,10 +17762,6 @@ msgstr "Silmukka isännissä"
 
 msgid "No active bone"
 msgstr "Ei aktiivista luuta"
-
-
-msgid "No frames to bake"
-msgstr "Ei kehyksiä, joita paistaa"
 
 
 msgid "Acrylic"

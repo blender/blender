@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-09 06:20+0000\n"
 "Last-Translator: Satoshi Yamasaki <yamyam@yo.rim.or.jp>\n"
 "Language-Team: Japanese <https://translate.blender.org/projects/blender-ui/ui/ja/>\n"
@@ -14246,10 +14246,6 @@ msgstr "グラフエディター内のFカーブとそのキーフレームを�
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "キーフレームや有効なモディファイアーが存在せず，そのカーブが何のアニメーションにも寄与しないため，削除すべき場合に True"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "以前に F カーブが評価できず，評価時にスキップされたと思われる場合に False"
 
 
 msgid "Keyframes"
@@ -37210,12 +37206,40 @@ msgid "Editor menu containing buttons"
 msgstr "ボタンを含むエディターメニュー"
 
 
+msgid "Gizmo"
+msgstr "ギズモ"
+
+
+msgid "Metaball"
+msgstr "メタボール"
+
+
+msgid "Instances"
+msgstr "インスタンス"
+
+
+msgid "Show/Hide"
+msgstr "表示/隠す"
+
+
+msgid "Read"
+msgstr "読込"
+
+
 msgid "Sample"
 msgstr "サンプル"
 
 
+msgid "Names"
+msgstr "名前"
+
+
 msgid "Write"
 msgstr "書込"
+
+
+msgid "Bone Roll"
+msgstr "ボーンロール"
 
 
 msgid "Primitives"
@@ -37224,6 +37248,30 @@ msgstr "プリミティブ"
 
 msgid "Import"
 msgstr "インポート"
+
+
+msgid "Clean Up"
+msgstr "クリーンアップ"
+
+
+msgid "Stroke"
+msgstr "ストローク"
+
+
+msgid "Utilities"
+msgstr "ユーティリティ"
+
+
+msgid "Deprecated"
+msgstr "廃止予定"
+
+
+msgid "Math"
+msgstr "数式"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -37242,6 +37290,10 @@ msgid "Mask Edit"
 msgstr "マスク編集"
 
 
+msgid "Render Preview"
+msgstr "レンダープレビュー"
+
+
 msgid "Automasking"
 msgstr "自動マスク"
 
@@ -37250,32 +37302,8 @@ msgid "Face Sets Edit"
 msgstr "面セット編集"
 
 
-msgid "Utilities"
-msgstr "ユーティリティ"
-
-
 msgid "Vertex Group Locks"
 msgstr "頂点グループのロック"
-
-
-msgid "Deprecated"
-msgstr "廃止予定"
-
-
-msgid "Math"
-msgstr "数式"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "読込"
-
-
-msgid "Render Preview"
-msgstr "レンダープレビュー"
 
 
 msgid "Mirror"
@@ -37330,14 +37358,6 @@ msgid "Select Loops"
 msgstr "ループ選択"
 
 
-msgid "Stroke"
-msgstr "ストローク"
-
-
-msgid "Assign Material"
-msgstr "マテリアルを割り当て"
-
-
 msgid "Linked"
 msgstr "リンク"
 
@@ -37346,8 +37366,20 @@ msgid "Layout"
 msgstr "レイアウト"
 
 
-msgid "Metaball"
-msgstr "メタボール"
+msgid "Assign Material"
+msgstr "マテリアルを割り当て"
+
+
+msgid "Adjust"
+msgstr "調整"
+
+
+msgid "Keying"
+msgstr "キーイング"
+
+
+msgid "Tracking"
+msgstr "トラッキング"
 
 
 msgid "Light"
@@ -37358,8 +37390,8 @@ msgid "Light Probe"
 msgstr "ライトプローブ"
 
 
-msgid "Adjust"
-msgstr "調整"
+msgid "Creative"
+msgstr "クリエイティブ"
 
 
 msgid "Add Image"
@@ -37368,14 +37400,6 @@ msgstr "画像を追加"
 
 msgid "Relations"
 msgstr "関係"
-
-
-msgid "Keying"
-msgstr "キーイング"
-
-
-msgid "Tracking"
-msgstr "トラッキング"
 
 
 msgid "Rigid Body"
@@ -37392,18 +37416,6 @@ msgstr "トラック"
 
 msgid "Quick Effects"
 msgstr "クイックエフェクト"
-
-
-msgid "Show/Hide"
-msgstr "表示/隠す"
-
-
-msgid "Clean Up"
-msgstr "クリーンアップ"
-
-
-msgid "Creative"
-msgstr "クリエイティブ"
 
 
 msgid "Asset"
@@ -37458,10 +37470,6 @@ msgid "Bone Collections"
 msgstr "ボーンコレクション"
 
 
-msgid "Names"
-msgstr "名前"
-
-
 msgid "Toggle Bone Options"
 msgstr "ボーンオプションを切り替え"
 
@@ -37500,18 +37508,6 @@ msgstr "特殊文字"
 
 msgid "Kerning"
 msgstr "カーニング"
-
-
-msgid "Bone Roll"
-msgstr "ボーンロール"
-
-
-msgid "Gizmo"
-msgstr "ギズモ"
-
-
-msgid "Instances"
-msgstr "インスタンス"
 
 
 msgid "Keyframe Insert Pie"
@@ -94437,6 +94433,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "アニメーションタイムスタンプに適用するオフセット（フレーム数）"
 
 
+msgid "Positive X axis"
+msgstr "正の X 軸"
+
+
+msgid "Positive Y axis"
+msgstr "正の Y 軸"
+
+
+msgid "Positive Z axis"
+msgstr "正の Z 軸"
+
+
+msgid "Negative X axis"
+msgstr "負の X 軸"
+
+
+msgid "Negative Y axis"
+msgstr "負の Y 軸"
+
+
+msgid "Negative Z axis"
+msgstr "負の Z 軸"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "ファイル内の頂点カラーは sRGB 色空間"
 
@@ -94756,30 +94776,6 @@ msgstr "頂点グループをエクスポート"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "面の頂点グループ名をエクスポートします．一つの面の頂点群の中で一番メンバーが多い頂点グループを選びます"
-
-
-msgid "Positive X axis"
-msgstr "正の X 軸"
-
-
-msgid "Positive Y axis"
-msgstr "正の Y 軸"
-
-
-msgid "Positive Z axis"
-msgstr "正の Z 軸"
-
-
-msgid "Negative X axis"
-msgstr "負の X 軸"
-
-
-msgid "Negative Y axis"
-msgstr "負の Y 軸"
-
-
-msgid "Negative Z axis"
-msgstr "負の Z 軸"
 
 
 msgid "Write filename only"
@@ -97658,6 +97654,18 @@ msgid "Panel containing UI elements"
 msgstr "UIの要素を含むパネル"
 
 
+msgid "glTF Material Variants"
+msgstr "glTFマテリアルバリアント"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTFアニメーション"
+
+
 msgid "Active Tool"
 msgstr "アクティブツール"
 
@@ -97780,18 +97788,6 @@ msgstr "VR情報"
 
 msgid "glTF Variants"
 msgstr "glTFバリアント"
-
-
-msgid "glTF Material Variants"
-msgstr "glTFマテリアルバリアント"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTFアニメーション"
 
 
 msgid "Import Settings"
@@ -103631,10 +103627,6 @@ msgid "Swedish - Svenska"
 msgstr "スウェーデン語 - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "ロケールコード：sv_SE．翻訳の進行状況: 100％"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "タミル語 - தமிழ்"
 
@@ -103665,10 +103657,6 @@ msgstr "ロケールコード：uk_UA．翻訳の進行状況: 53％"
 
 msgid "Urdu - وُدرُا"
 msgstr "ウルドゥー語 - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "ロケールコード：ur．翻訳の進行状況: 80％"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -116700,6 +116688,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "各ピクセルの明るさに乗算します"
 
 
+msgid "Release"
+msgstr "リリース"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "シーケンスストリップ用の RGB カーブモディファイアー"
 
@@ -122802,10 +122794,6 @@ msgstr "押下"
 
 msgid "Apply haptics on button press"
 msgstr "ボタン押下にハプティックを適用します"
-
-
-msgid "Release"
-msgstr "リリース"
 
 
 msgid "Apply haptics on button release"
@@ -146197,6 +146185,10 @@ msgid "Modifier is disabled"
 msgstr "モディファイアーは無効です"
 
 
+msgid "No frames to bake"
+msgstr "ベイクするフレームがありません"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "オブジェクト「%s」にモディファイアーは追加できません"
 
@@ -146771,10 +146763,6 @@ msgstr "ボリューム「%s」の読み込みに失敗：%s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "ボリューム「%s」にポイントがあります．対応はボクセルグリッドのみです"
-
-
-msgid "No frames to bake"
-msgstr "ベイクするフレームがありません"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

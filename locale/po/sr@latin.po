@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-26 23:21+0000\n"
 "Last-Translator: Domspodar <domjotebit@gmail.com>\n"
 "Language-Team: Serbian (Latin script) <https://translate.blender.org/projects/blender-ui/ui/sr_Latn/>\n"
@@ -8470,12 +8470,28 @@ msgid "Material slot name"
 msgstr "Naziv slota materijala"
 
 
+msgid "Metaball"
+msgstr "Meta lopta"
+
+
+msgid "Show/Hide"
+msgstr "Prikaži/sakrij"
+
+
+msgid "Names"
+msgstr "Imena"
+
+
+msgid "Bone Roll"
+msgstr "Rolna kostiju"
+
+
 msgid "Import"
 msgstr "Uvoz"
 
 
-msgid "Snap"
-msgstr "Lepljenje"
+msgid "Stroke"
+msgstr "Potez"
 
 
 msgid "Math"
@@ -8484,6 +8500,10 @@ msgstr "Matematika"
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Snap"
+msgstr "Lepljenje"
 
 
 msgid "Mirror"
@@ -8510,24 +8530,8 @@ msgid "Select Linked"
 msgstr "Izaberi povezano"
 
 
-msgid "Stroke"
-msgstr "Potez"
-
-
 msgid "Linked"
 msgstr "Povezano"
-
-
-msgid "Metaball"
-msgstr "Meta lopta"
-
-
-msgid "Light"
-msgstr "Svetlost"
-
-
-msgid "Relations"
-msgstr "Odnosi"
 
 
 msgid "Keying"
@@ -8536,6 +8540,14 @@ msgstr "Zbirka tastera"
 
 msgid "Tracking"
 msgstr "Praćenje"
+
+
+msgid "Light"
+msgstr "Svetlost"
+
+
+msgid "Relations"
+msgstr "Odnosi"
 
 
 msgid "Rigid Body"
@@ -8554,10 +8566,6 @@ msgid "Quick Effects"
 msgstr "Brzi efekti"
 
 
-msgid "Show/Hide"
-msgstr "Prikaži/sakrij"
-
-
 msgid "Hooks"
 msgstr "Udice"
 
@@ -8572,10 +8580,6 @@ msgstr "U međuvremenu"
 
 msgid "Propagate"
 msgstr "Prenesi"
-
-
-msgid "Names"
-msgstr "Imena"
 
 
 msgid "Toggle Bone Options"
@@ -8600,10 +8604,6 @@ msgstr "Sjedini"
 
 msgid "Special Characters"
 msgstr "Specijalni znaci"
-
-
-msgid "Bone Roll"
-msgstr "Rolna kostiju"
 
 
 msgid "Basic"
@@ -21461,6 +21461,10 @@ msgid "Curves"
 msgstr "Krive"
 
 
+msgid "Release"
+msgstr "Otpuštanje"
+
+
 msgid "Adaptation"
 msgstr "Adaptacija"
 
@@ -22235,10 +22239,6 @@ msgstr "Koristi maglu"
 
 msgid "Press"
 msgstr "Pritisak"
-
-
-msgid "Release"
-msgstr "Otpuštanje"
 
 
 msgid "Operator Properties"
@@ -24293,6 +24293,10 @@ msgid "No active mesh object"
 msgstr "Bez aktivnog meš objekta"
 
 
+msgid "No frames to bake"
+msgstr "Bez kadrova za pečenje"
+
+
 msgid "Object (Keep Transform)"
 msgstr "Objekat (zadrži transformaciju)"
 
@@ -24303,10 +24307,6 @@ msgstr "Bez aktivne kosti"
 
 msgid "Vertex group is locked"
 msgstr "Grupa temena je zaključana"
-
-
-msgid "No frames to bake"
-msgstr "Bez kadrova za pečenje"
 
 
 msgid "Acrylic"

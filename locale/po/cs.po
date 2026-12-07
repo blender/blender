@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2025-12-01 09:17+0000\n"
 "Last-Translator: Matt Mitacek <mattmitacek@gmail.com>\n"
 "Language-Team: Czech <https://translate.blender.org/projects/blender-ui/ui/cs/>\n"
@@ -13783,8 +13783,44 @@ msgid "Material slot name"
 msgstr "Název okénka materiálu"
 
 
+msgid "Metaball"
+msgstr "Meta objekt"
+
+
+msgid "Instances"
+msgstr "Instance"
+
+
+msgid "Show/Hide"
+msgstr "Zobrazit/skrýt"
+
+
+msgid "Names"
+msgstr "Názvy"
+
+
+msgid "Bone Roll"
+msgstr "Kost"
+
+
 msgid "Import"
 msgstr "Importovat"
+
+
+msgid "Clean Up"
+msgstr "Vyčistit"
+
+
+msgid "Stroke"
+msgstr "Tah"
+
+
+msgid "Utilities"
+msgstr "Nástroje"
+
+
+msgid "Math"
+msgstr "Matematika"
 
 
 msgid "Pivot Point"
@@ -13797,14 +13833,6 @@ msgstr "Přichytit"
 
 msgid "Proportional Editing Falloff"
 msgstr "Způsob útlumu"
-
-
-msgid "Utilities"
-msgstr "Nástroje"
-
-
-msgid "Math"
-msgstr "Matematika"
 
 
 msgid "Mirror"
@@ -13831,14 +13859,6 @@ msgid "Select Linked"
 msgstr "Vybrat Propojené"
 
 
-msgid "Stroke"
-msgstr "Tah"
-
-
-msgid "Assign Material"
-msgstr "Přiřadit Materiál"
-
-
 msgid "Linked"
 msgstr "Propojené"
 
@@ -13847,16 +13867,8 @@ msgid "Layout"
 msgstr "Rozložení"
 
 
-msgid "Metaball"
-msgstr "Meta objekt"
-
-
-msgid "Light"
-msgstr "Světlo"
-
-
-msgid "Relations"
-msgstr "Vztahy"
+msgid "Assign Material"
+msgstr "Přiřadit Materiál"
 
 
 msgid "Keying"
@@ -13865,6 +13877,14 @@ msgstr "Klíčovací sestava"
 
 msgid "Tracking"
 msgstr "Sledování"
+
+
+msgid "Light"
+msgstr "Světlo"
+
+
+msgid "Relations"
+msgstr "Vztahy"
 
 
 msgid "Rigid Body"
@@ -13883,14 +13903,6 @@ msgid "Quick Effects"
 msgstr "Rychlé Efekty"
 
 
-msgid "Show/Hide"
-msgstr "Zobrazit/skrýt"
-
-
-msgid "Clean Up"
-msgstr "Vyčistit"
-
-
 msgid "Make Single User"
 msgstr "Přivlastnit"
 
@@ -13907,10 +13919,6 @@ msgid "Propagate"
 msgstr "Vložit"
 
 
-msgid "Names"
-msgstr "Názvy"
-
-
 msgid "Mesh Select Mode"
 msgstr "Síťový mód výběru"
 
@@ -13925,14 +13933,6 @@ msgstr "Sloučit"
 
 msgid "Special Characters"
 msgstr "Speciální Znaky"
-
-
-msgid "Bone Roll"
-msgstr "Kost"
-
-
-msgid "Instances"
-msgstr "Instance"
 
 
 msgid "Basic"
@@ -35165,6 +35165,10 @@ msgid "Color balance modifier for sequence strip"
 msgstr "První frame animace"
 
 
+msgid "Release"
+msgstr "Pustit"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "První frame animace"
 
@@ -36555,10 +36559,6 @@ msgstr "Limity"
 
 msgid "Press"
 msgstr "Stisknout"
-
-
-msgid "Release"
-msgstr "Pustit"
 
 
 msgid "Operator Properties"
@@ -41210,6 +41210,10 @@ msgid "Modifier is disabled"
 msgstr "Modifikátor je zakázán"
 
 
+msgid "No frames to bake"
+msgstr "Klíčové snímky"
+
+
 msgid "Modifier '%s' not in object '%s'"
 msgstr "Modifikátor %s není v objektu %s."
 
@@ -41304,10 +41308,6 @@ msgstr "Všechny skupiny jsou uzamčeny"
 
 msgid "No active editable object"
 msgstr "Žádný aktivní upravitelný objekt"
-
-
-msgid "No frames to bake"
-msgstr "Klíčové snímky"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

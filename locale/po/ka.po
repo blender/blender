@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
-"PO-Revision-Date: 2026-11-08 18:20+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-12-06 19:29+0000\n"
 "Last-Translator: Tamar <TamMebonia@gmail.com>\n"
 "Language-Team: Georgian <https://translate.blender.org/projects/blender-ui/ui/ka/>\n"
 "Language: ka\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.6.1"
+"X-Generator: Weblate 2026.12"
 
 
 msgid "Shader AOV"
@@ -4021,12 +4021,27 @@ msgid "File path or URI of the OpenColorIO configuration currently in use"
 msgstr "ამჟამად გამოყენებაში მყოფი OpenColorIO-ს კონფიგურაციის ფაილის მისამართი, ან URI"
 
 
+msgctxt "Preferences"
+msgid "OpenColorIO Configuration Source"
+msgstr "OpenColorIO-ს კონფიგურაციის წყარო"
+
+
 msgid "Where the OpenColorIO configuration came from"
 msgstr "საიდან მოვიდა OpenColorIO-ს კონფიგურაცია"
 
 
+msgctxt "Preferences"
+msgid "BLENDER_OCIO environment variable"
+msgstr "BLENDER_OCIO-ს გარემოს ცვლადი"
+
+
 msgid "The BLENDER_OCIO environment variable"
 msgstr "BLENDER_OCIO გარემოს ცვლადი"
+
+
+msgctxt "Preferences"
+msgid "OCIO environment variable"
+msgstr "OCIO-ს გარემოს ცვლადი"
 
 
 msgid "The OCIO environment variable"
@@ -4037,8 +4052,18 @@ msgid "The active project's OpenColorIO configuration setting"
 msgstr "აქტიური პროექტის OpenColorIO-ს კონფიგურაციის ანაწყობი"
 
 
+msgctxt "Preferences"
+msgid "Blender"
+msgstr "Blender"
+
+
 msgid "The OpenColorIO configuration bundled with Blender"
 msgstr "OpenColorIO-ს ანაწყობი, რომელიც Blender-ს მოჰყვება"
+
+
+msgctxt "Preferences"
+msgid "Fallback"
+msgstr "სათადარიგო"
 
 
 msgid "The built-in fallback configuration, if loading other configurations failed"
@@ -6662,6 +6687,11 @@ msgstr "წვეროს ფერის კოეფიციენტი"
 
 msgid "Factor used to mix vertex color to get final color"
 msgstr "საბოლოო ფერის მისაღებად წვეროს ფერის შერევისთვის გამოყენებული კოეფიციენტი"
+
+
+msgctxt "GPencil"
+msgid "Mode Type"
+msgstr "რეჟიმის ტიპი"
 
 
 msgid "Defines how vertex color affect to the strokes"
@@ -14035,10 +14065,6 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "ჭეშმარიტია, თუ წირს არანაირი წვლილი არ შეაქვს ანიმაციაში საკვანძო ფაზებისა და სასარგებლო მოდიფიკატორების არ ქონის გამო და უნდა წაიშალოს"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "მცდარია, როცა F-წირის შეფასება წარსულში ვერ მოხერხდა, ასე რომ, შეფასებისას გამოტოვებული უნდა იქნას"
-
-
 msgid "Keyframes"
 msgstr "საკვანძო ფაზები"
 
@@ -14382,6 +14408,14 @@ msgstr "CRF"
 
 msgid "A smaller Constant Rate Factor (CRF) results in better video quality but larger file size. The range of allowed CRF values is dependent on the codec."
 msgstr "მცირე მუდმივი სიხშირის კოეფიციენტი (CRF) უკეთესი ხარისხის ვიდეოს და უფრო დიდ ფაილს იძლევა. დასაშვები CRF მნიშვნელობების დიაპაზონი კოდეკზეა დამოკიდებული."
+
+
+msgid "Software"
+msgstr "პროგრამული"
+
+
+msgid "Hardware"
+msgstr "აპარატურული"
 
 
 msgid "Encoding Speed"
@@ -15613,6 +15647,10 @@ msgstr "ფაილის დამმუშავებლის ტიპი"
 
 msgid "Extends functionality to operators that manages files, such as adding drag and drop support"
 msgstr "ავრცელებს ფუნქციონალურობას ოპერატორებზე, რომლებიც ფაილთა მენეჯმენტს აწარმოებს, როგორიცაა გათრევისა და დაგდების მხარდაჭერის დამატება"
+
+
+msgid "Collection Import Enabled"
+msgstr "კოლექციის იმპორტი ჩართულია"
 
 
 msgid "Operator"
@@ -26574,6 +26612,10 @@ msgid "Vertex selection masking for painting"
 msgstr "წვეროთა მონიშვნის შენიღბვა ხატვისთვის"
 
 
+msgid "Radial Symmetry"
+msgstr "რადიალური სიმეტრია"
+
+
 msgid "Fix Poles"
 msgstr "პოლუსების შესწორება"
 
@@ -36565,12 +36607,40 @@ msgid "Editor menu containing buttons"
 msgstr "რედაქტორის მენიუ, რომელიც ღილაკებს შეიცავს"
 
 
+msgid "Gizmo"
+msgstr "გიზმო"
+
+
+msgid "Metaball"
+msgstr "მეტაბურთი"
+
+
+msgid "Instances"
+msgstr "ინსტანციები"
+
+
+msgid "Show/Hide"
+msgstr "ჩვენება/დამალვა"
+
+
+msgid "Read"
+msgstr "წაკითხვა"
+
+
 msgid "Sample"
 msgstr "ნიმუშის აღება"
 
 
+msgid "Names"
+msgstr "სახელები"
+
+
 msgid "Write"
 msgstr "წერა"
+
+
+msgid "Bone Roll"
+msgstr "ძვლის ტრიალი"
 
 
 msgid "Primitives"
@@ -36579,6 +36649,30 @@ msgstr "პრიმიტივები"
 
 msgid "Import"
 msgstr "იმპორტი"
+
+
+msgid "Clean Up"
+msgstr "გასუფთავება"
+
+
+msgid "Stroke"
+msgstr "მონასმი"
+
+
+msgid "Utilities"
+msgstr "უტილიტები"
+
+
+msgid "Deprecated"
+msgstr "არარეკომენდირებული"
+
+
+msgid "Math"
+msgstr "მათემატიკა"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36597,6 +36691,10 @@ msgid "Mask Edit"
 msgstr "ნიღბის რედაქტირება"
 
 
+msgid "Render Preview"
+msgstr "რენდერის გადახედვა"
+
+
 msgid "Automasking"
 msgstr "ავტომატური შენიღბვა"
 
@@ -36605,32 +36703,8 @@ msgid "Face Sets Edit"
 msgstr "წახნაგების ნაკრებთა რედაქტირება"
 
 
-msgid "Utilities"
-msgstr "უტილიტები"
-
-
 msgid "Vertex Group Locks"
 msgstr "წვეროთა ჯგუფების ბლოკები"
-
-
-msgid "Deprecated"
-msgstr "არარეკომენდირებული"
-
-
-msgid "Math"
-msgstr "მათემატიკა"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "წაკითხვა"
-
-
-msgid "Render Preview"
-msgstr "რენდერის გადახედვა"
 
 
 msgid "Mirror"
@@ -36685,14 +36759,6 @@ msgid "Select Loops"
 msgstr "მარყუჟების მონიშვნა"
 
 
-msgid "Stroke"
-msgstr "მონასმი"
-
-
-msgid "Assign Material"
-msgstr "მასალის მიკუთვნება"
-
-
 msgid "Linked"
 msgstr "დაკავშირებული"
 
@@ -36701,8 +36767,20 @@ msgid "Layout"
 msgstr "განლაგება"
 
 
-msgid "Metaball"
-msgstr "მეტაბურთი"
+msgid "Assign Material"
+msgstr "მასალის მიკუთვნება"
+
+
+msgid "Adjust"
+msgstr "რეგულირება"
+
+
+msgid "Keying"
+msgstr "ამოჭრა"
+
+
+msgid "Tracking"
+msgstr "თვალის დევნება"
 
 
 msgid "Light"
@@ -36713,8 +36791,8 @@ msgid "Light Probe"
 msgstr "სინათლის ზონდი"
 
 
-msgid "Adjust"
-msgstr "რეგულირება"
+msgid "Creative"
+msgstr "კრეატიული"
 
 
 msgid "Add Image"
@@ -36723,14 +36801,6 @@ msgstr "გამოსახულების დამატება"
 
 msgid "Relations"
 msgstr "ურთიერთდამოკიდებულებები"
-
-
-msgid "Keying"
-msgstr "ამოჭრა"
-
-
-msgid "Tracking"
-msgstr "თვალის დევნება"
 
 
 msgid "Rigid Body"
@@ -36747,18 +36817,6 @@ msgstr "თვალის დევნება"
 
 msgid "Quick Effects"
 msgstr "სწრაფი ეფექტები"
-
-
-msgid "Show/Hide"
-msgstr "ჩვენება/დამალვა"
-
-
-msgid "Clean Up"
-msgstr "გასუფთავება"
-
-
-msgid "Creative"
-msgstr "კრეატიული"
 
 
 msgid "Asset"
@@ -36813,10 +36871,6 @@ msgid "Bone Collections"
 msgstr "ძვლების კოლექციები"
 
 
-msgid "Names"
-msgstr "სახელები"
-
-
 msgid "Toggle Bone Options"
 msgstr "ძვლის პარამეტრების ვარიანტები"
 
@@ -36855,18 +36909,6 @@ msgstr "სპეციალური ასონიშნები"
 
 msgid "Kerning"
 msgstr "ასოთშორისი ინტერვალი"
-
-
-msgid "Bone Roll"
-msgstr "ძვლის ტრიალი"
-
-
-msgid "Gizmo"
-msgstr "გიზმო"
-
-
-msgid "Instances"
-msgstr "ინსტანციები"
 
 
 msgid "Keyframe Insert Pie"
@@ -92835,6 +92877,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "ანიმაციის დროის შტამპებზე გამოსაყენებელი აცდენა კადრებში"
 
 
+msgid "Positive X axis"
+msgstr "დადებითი X ღერძი"
+
+
+msgid "Positive Y axis"
+msgstr "დადებითი Y ღერძი"
+
+
+msgid "Positive Z axis"
+msgstr "დადებითი Z ღერძი"
+
+
+msgid "Negative X axis"
+msgstr "უარყოფითი X ღერძი"
+
+
+msgid "Negative Y axis"
+msgstr "უარყოფითი Y ღერძი"
+
+
+msgid "Negative Z axis"
+msgstr "უარყოფითი Z ღერძი"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "წვეროთა ფერები ფაილში sRGB ფერით სივრცეშია"
 
@@ -93148,30 +93214,6 @@ msgstr "წვეროთა ჯგუფების ექსპორტი"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "დააექსპორტირე წახნაგის წვეროთა ჯგუფის სახელი. მისი აპროქსიმაცია ხდება წახნაგის წვეროთა შორის ყველაზე მეტი წევრის მქონე წვეროთა ჯგუფის არჩევით"
-
-
-msgid "Positive X axis"
-msgstr "დადებითი X ღერძი"
-
-
-msgid "Positive Y axis"
-msgstr "დადებითი Y ღერძი"
-
-
-msgid "Positive Z axis"
-msgstr "დადებითი Z ღერძი"
-
-
-msgid "Negative X axis"
-msgstr "უარყოფითი X ღერძი"
-
-
-msgid "Negative Y axis"
-msgstr "უარყოფითი Y ღერძი"
-
-
-msgid "Negative Z axis"
-msgstr "უარყოფითი Z ღერძი"
 
 
 msgid "Write filename only"
@@ -95928,6 +95970,18 @@ msgid "Panel containing UI elements"
 msgstr "პანელი, რომელიც UI-ს ელემენტებს შეიცავს"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF მასალის ნაირსახეობები"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF ანიმაციები"
+
+
 msgid "Active Tool"
 msgstr "აქტიური ხელსაწყო"
 
@@ -96050,18 +96104,6 @@ msgstr "ვ.რ.-ის ინფო"
 
 msgid "glTF Variants"
 msgstr "glTF ნაირსახეობები"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF მასალის ნაირსახეობები"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF ანიმაციები"
 
 
 msgid "Import Settings"
@@ -101079,6 +101121,14 @@ msgstr "VBO ტაიმაუტი"
 
 msgid "Time since last access of a GL vertex buffer object in seconds after which it is freed (set to 0 to keep VBO allocated)"
 msgstr "დრო წამებში GL წვეროს ბუფერის ობიექტის ბოლო წვდომის შემდეგ, რის შემდეგაც იგი გამოთავისუფლდება (დააყენე 0-ზე VBO ალოკაციის შესანარჩუნებლად)"
+
+
+msgid "VideoToolbox"
+msgstr "VideoToolbox"
+
+
+msgid "Direct3D 11"
+msgstr "Direct3D 11"
 
 
 msgid "CUDA"
@@ -114034,6 +114084,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "გაამრავლე თითოეული პიქსელის ინტენსიურობა"
 
 
+msgid "Release"
+msgstr "აშვება"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "RGB წირების მოდიფიკატორი თანამიომდევრობის ლენტისთვის"
 
@@ -120046,10 +120100,6 @@ msgstr "დაჭერა"
 
 msgid "Apply haptics on button press"
 msgstr "გამოიყენე ჰაპტიკურები ღილაკის დაჭერაზე"
-
-
-msgid "Release"
-msgstr "აშვება"
 
 
 msgid "Apply haptics on button release"
@@ -126502,6 +126552,10 @@ msgid "Stop VR Session"
 msgstr "ვ. რ. სესის შეჩერება"
 
 
+msgid "Connected:"
+msgstr "დაკავშირებული:"
+
+
 msgid "* Missing Paths *"
 msgstr "* დაკარგული მისამართები *"
 
@@ -130883,6 +130937,11 @@ msgstr "შენახვა, როგორც..."
 
 
 msgctxt "Operator"
+msgid "Resize..."
+msgstr "ზომის შეცვლა..."
+
+
+msgctxt "Operator"
 msgid "Extract Palette"
 msgstr "პალიტრის ამოღება"
 
@@ -131678,6 +131737,11 @@ msgstr "საკვანძო ფაზების გასუფთავ�
 msgctxt "Operator"
 msgid "Interactive Mirror"
 msgstr "ინტერაქტიული სარკე"
+
+
+msgctxt "Operator"
+msgid "Change Path/Files..."
+msgstr "მისამართის/ფაილების შეცვლა..."
 
 
 msgctxt "Operator"
@@ -133213,6 +133277,11 @@ msgstr "მონიშნულის ზღუდე"
 
 
 msgctxt "Operator"
+msgid "Bridge"
+msgstr "გადახიდვა"
+
+
+msgctxt "Operator"
 msgid "Sharp Edges"
 msgstr "მახვილი წიბოები"
 
@@ -134058,6 +134127,11 @@ msgstr "გლუვი წახნაგები"
 msgctxt "Operator"
 msgid "Flat Faces"
 msgstr "ბრტყელი წახნაგები"
+
+
+msgctxt "Operator"
+msgid "Duplicate and Rename..."
+msgstr "დუბლირება და გადარქმევა..."
 
 
 msgctxt "Operator"
@@ -142315,6 +142389,10 @@ msgid "Modifier is disabled"
 msgstr "მოდიფიკატორი გათიშულია"
 
 
+msgid "No frames to bake"
+msgstr "გამოსაცხობი კადრები არ არის"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "ობიექტს '%s' მოდიფიკატორები ვერ დაემატება"
 
@@ -142885,10 +142963,6 @@ msgstr "მოცულობა \"%s\" ვერ ჩაიტვირთა: %
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "მოცულობა \"%s\" შეიცავს წერტილებს, მხარდაჭერა მხოლოდ ვოქსელურ ბადეებს აქვს"
-
-
-msgid "No frames to bake"
-msgstr "გამოსაცხობი კადრები არ არის"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -149135,6 +149209,10 @@ msgstr "SPZ-ს კითხვა: შეცდომა ფაილის წ
 
 msgid "SPZ Read: Error reading magic value from file"
 msgstr "SPZ-ს კითხვა: შეცდომა ფაილიდან სიგნატურის კითხვისას"
+
+
+msgid "SPZ Read: Unrecognized file format"
+msgstr "SPZ-ს კითხვა: ფაილის უცნობი ფორმატი"
 
 
 msgid "SPZ Read: Error initializing Zlib decompression"

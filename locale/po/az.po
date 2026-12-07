@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-07 23:26+0000\n"
 "Last-Translator: Ramal Rahimov <jhonaluman@gmail.com>\n"
 "Language-Team: Azerbaijani <https://translate.blender.org/projects/blender-ui/ui/az/>\n"
@@ -14041,10 +14041,6 @@ msgstr "F-Əyri və onun açar kadrları Grafik Redaktoru qrafiklərində gizlid
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Açar kadrların və ya faydalı modifikatorların olmaması səbəbindən əyri animasiyaya töhfə vermirsə və silinməlidirsə, doğrudur"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "F-əyrisi keçmişdə qiymətləndirilə bilmədikdə yanlış (False); buna görə qiymətləndirərkən ötürülməlidir"
 
 
 msgid "Keyframes"
@@ -36621,12 +36617,40 @@ msgid "Editor menu containing buttons"
 msgstr "Düymələri ehtiva edən redaktor menyusu"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Metaball"
+msgstr "Metabol"
+
+
+msgid "Instances"
+msgstr "Nüsxələr"
+
+
+msgid "Show/Hide"
+msgstr "Göstər/Gizlət"
+
+
+msgid "Read"
+msgstr "Oxu"
+
+
 msgid "Sample"
 msgstr "Nümunə"
 
 
+msgid "Names"
+msgstr "Adlar"
+
+
 msgid "Write"
 msgstr "Yaz"
+
+
+msgid "Bone Roll"
+msgstr "Sümük rulosu"
 
 
 msgid "Primitives"
@@ -36635,6 +36659,30 @@ msgstr "İlkellər"
 
 msgid "Import"
 msgstr "İdxal"
+
+
+msgid "Clean Up"
+msgstr "Təmizlə"
+
+
+msgid "Stroke"
+msgstr "Cizgi"
+
+
+msgid "Utilities"
+msgstr "Köməkçi"
+
+
+msgid "Deprecated"
+msgstr "Köhnəlmiş"
+
+
+msgid "Math"
+msgstr "Riyaziyyat"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36653,6 +36701,10 @@ msgid "Mask Edit"
 msgstr "Maska redaktəsi"
 
 
+msgid "Render Preview"
+msgstr "Render önbaxışı"
+
+
 msgid "Automasking"
 msgstr "Avtomatik maskalama"
 
@@ -36661,32 +36713,8 @@ msgid "Face Sets Edit"
 msgstr "Üz dəstlərini redaktə et"
 
 
-msgid "Utilities"
-msgstr "Köməkçi"
-
-
 msgid "Vertex Group Locks"
 msgstr "Təpə qrupu kilidləri"
-
-
-msgid "Deprecated"
-msgstr "Köhnəlmiş"
-
-
-msgid "Math"
-msgstr "Riyaziyyat"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "Oxu"
-
-
-msgid "Render Preview"
-msgstr "Render önbaxışı"
 
 
 msgid "Mirror"
@@ -36741,14 +36769,6 @@ msgid "Select Loops"
 msgstr "Döngüləri seç"
 
 
-msgid "Stroke"
-msgstr "Cizgi"
-
-
-msgid "Assign Material"
-msgstr "Material təyin et"
-
-
 msgid "Linked"
 msgstr "Bağlı"
 
@@ -36757,8 +36777,20 @@ msgid "Layout"
 msgstr "Tərtibat"
 
 
-msgid "Metaball"
-msgstr "Metabol"
+msgid "Assign Material"
+msgstr "Material təyin et"
+
+
+msgid "Adjust"
+msgstr "Tənzimlə"
+
+
+msgid "Keying"
+msgstr "Açarlama"
+
+
+msgid "Tracking"
+msgstr "İzləmə"
 
 
 msgid "Light"
@@ -36769,8 +36801,8 @@ msgid "Light Probe"
 msgstr "İşıq zondu"
 
 
-msgid "Adjust"
-msgstr "Tənzimlə"
+msgid "Creative"
+msgstr "Yaradıcı"
 
 
 msgid "Add Image"
@@ -36779,14 +36811,6 @@ msgstr "Şəkil əlavə et"
 
 msgid "Relations"
 msgstr "Əlaqələr"
-
-
-msgid "Keying"
-msgstr "Açarlama"
-
-
-msgid "Tracking"
-msgstr "İzləmə"
 
 
 msgid "Rigid Body"
@@ -36803,18 +36827,6 @@ msgstr "İzləmə"
 
 msgid "Quick Effects"
 msgstr "Sürətli effektlər"
-
-
-msgid "Show/Hide"
-msgstr "Göstər/Gizlət"
-
-
-msgid "Clean Up"
-msgstr "Təmizlə"
-
-
-msgid "Creative"
-msgstr "Yaradıcı"
 
 
 msgid "Asset"
@@ -36869,10 +36881,6 @@ msgid "Bone Collections"
 msgstr "Sümük kolleksiyaları"
 
 
-msgid "Names"
-msgstr "Adlar"
-
-
 msgid "Toggle Bone Options"
 msgstr "Sümük seçimlərini dəyiş"
 
@@ -36911,18 +36919,6 @@ msgstr "Xüsusi simvollar"
 
 msgid "Kerning"
 msgstr "Hərf aralığı"
-
-
-msgid "Bone Roll"
-msgstr "Sümük rulosu"
-
-
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "Nüsxələr"
 
 
 msgid "Keyframe Insert Pie"
@@ -93218,6 +93214,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Animasiya vaxt damğalarına tətbiq olunacaq sürüşmə, kadrlarla"
 
 
+msgid "Positive X axis"
+msgstr "Müsbət X oxu"
+
+
+msgid "Positive Y axis"
+msgstr "Müsbət Y oxu"
+
+
+msgid "Positive Z axis"
+msgstr "Müsbət Z oxu"
+
+
+msgid "Negative X axis"
+msgstr "Mənfi X oxu"
+
+
+msgid "Negative Y axis"
+msgstr "Mənfi Y oxu"
+
+
+msgid "Negative Z axis"
+msgstr "Mənfi Z oxu"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "Fayldakı təpə rəngləri sRGB rəng fəzasındadır"
 
@@ -93531,30 +93551,6 @@ msgstr "Təpə qruplarını ixrac et"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Üzün vertex qrupunun adını ixrac edir. Bu, üzün təpələri arasında ən çox üzvü olan vertex qrupunu seçməklə təxmin edilir"
-
-
-msgid "Positive X axis"
-msgstr "Müsbət X oxu"
-
-
-msgid "Positive Y axis"
-msgstr "Müsbət Y oxu"
-
-
-msgid "Positive Z axis"
-msgstr "Müsbət Z oxu"
-
-
-msgid "Negative X axis"
-msgstr "Mənfi X oxu"
-
-
-msgid "Negative Y axis"
-msgstr "Mənfi Y oxu"
-
-
-msgid "Negative Z axis"
-msgstr "Mənfi Z oxu"
 
 
 msgid "Write filename only"
@@ -96346,6 +96342,18 @@ msgid "Panel containing UI elements"
 msgstr "UI elementlərini ehtiva edən panel"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF material variantları"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF animasiyaları"
+
+
 msgid "Active Tool"
 msgstr "Aktiv alət"
 
@@ -96468,18 +96476,6 @@ msgstr "VR məlumatı"
 
 msgid "glTF Variants"
 msgstr "glTF variantları"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF material variantları"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF animasiyaları"
 
 
 msgid "Import Settings"
@@ -102192,10 +102188,6 @@ msgid "Swedish - Svenska"
 msgstr "İsveç - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "Lokal kod: sv_SE. Tərcümə tamamlanması: 100%"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tamil - தமிழ்"
 
@@ -102226,10 +102218,6 @@ msgstr "Lokal kodu: uk_UA. Tərcümə irəliləyişi: 53%"
 
 msgid "Urdu - وُدرُا"
 msgstr "Urdu - وُدرُا"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Lokal kodu: ur. Tərcümə irəliləyişi: 80%"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -114954,6 +114942,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Hər pikselin intensivliyini vurur."
 
 
+msgid "Release"
+msgstr "Buraxılma"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Ardıcıllıq zolağı üçün RGB əyriləri modifikatoru"
 
@@ -121014,10 +121006,6 @@ msgstr "Basma"
 
 msgid "Apply haptics on button press"
 msgstr "Düymə basıldıqda haptik reaksiyanı tətbiq et"
-
-
-msgid "Release"
-msgstr "Buraxılma"
 
 
 msgid "Apply haptics on button release"
@@ -144341,6 +144329,10 @@ msgid "Modifier is disabled"
 msgstr "Modifikator söndürülüb"
 
 
+msgid "No frames to bake"
+msgstr "Bişiriləcək kadr yoxdur"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "'%s' obyektinə modifikatorlar əlavə edilə bilməz"
 
@@ -144915,10 +144907,6 @@ msgstr "\"%s\" həcmi yüklənə bilmədi: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Həcm \"%s\" nöqtələr ehtiva edir, yalnız voksel şəbəkələri dəstəklənir"
-
-
-msgid "No frames to bake"
-msgstr "Bişiriləcək kadr yoxdur"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"

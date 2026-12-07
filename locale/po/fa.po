@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.4.0 Alpha (b'62e45a516c66')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:37+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-11-17 15:25+0000\n"
 "Last-Translator: Danial Shirali <danialshirali16@gmail.com>\n"
 "Language-Team: Persian <https://translate.blender.org/projects/blender-ui/ui/fa/>\n"
@@ -14070,10 +14070,6 @@ msgstr "ﺪﻧﺍ‌ﻥﺎﻬﻨﭘ ﺭﺍﺩﻮﻤﻧ ﺮﮕﺸﯾﺍﺮﯾﻭ 
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "ﺖﺳﺍ ﺖﺳﺭﺩ ،ﺩﻮﺷ ﻑﺬﺣ ﺪﯾﺎﺑ ﻭ ﺪﻨﮐ‌ﯽﻤﻧ ﺩﺎﺠﯾﺍ ﯼﺍ‌ﯽﯾﺎﻤﻧﺎﯾﻮﭘ ﭻﯿﻫ ﺮﺛﺆﻣ ﻩٔﺪﻨﻫﺩﺮﯿﯿﻐﺗ ﺎﯾ ﻢﯾﺮﻓ‌ﯽﮐ ﻦﺘﺷﺍﺪﻧ ﻞﯿﻟﺩ‌ﻪﺑ ﯽﻨﺤﻨﻣ ﺮﮔﺍ"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "ﺩﻮﺷ ﻪﺘﻓﺮﮔ ﻩﺪﯾﺩﺎﻧ ﺪﯾﺎﺑ ﯽﺑﺎﯾﺯﺭﺍ ﻡﺎﮕﻨﻫ ﻪﺠﯿﺘﻧ ﺭﺩ ؛ﺖﺳﺍ ﺖﺳﺭﺩﺎﻧ ،ﻩﺩﻮﺒﻧ ﯽﺑﺎﯾﺯﺭﺍ ﻞﺑﺎﻗ ﺮﺗ‌ﺶﯿﭘ F ﯽﻨﺤﻨﻣ ﺮﮔﺍ"
 
 
 msgid "Keyframes"
@@ -36694,12 +36690,40 @@ msgid "Editor menu containing buttons"
 msgstr "ﺎﻫ‌ﻪﻤﮐﺩ ﻞﻣﺎﺷ ﺮﮕﺸﯾﺍﺮﯾﻭ ﯼﻮﻨﻣ"
 
 
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Metaball"
+msgstr "ﻝﺎﺑﺎﺘﻣ"
+
+
+msgid "Instances"
+msgstr "ﺎﻫ‌ﻪﻧﻮﻤﻧ"
+
+
+msgid "Show/Hide"
+msgstr "ﯼﺯﺎﺳ‌ﻥﺎﻬﻨﭘ/ﺶﯾﺎﻤﻧ"
+
+
+msgid "Read"
+msgstr "ﻥﺪﻧﺍﻮﺧ"
+
+
 msgid "Sample"
 msgstr "ﯼﺭﺍﺩﺮﺑ‌ﻪﻧﻮﻤﻧ"
 
 
+msgid "Names"
+msgstr "ﺎﻫ‌ﻡﺎﻧ"
+
+
 msgid "Write"
 msgstr "ﻦﺘﺷﻮﻧ"
+
+
+msgid "Bone Roll"
+msgstr "ﻥﺍﻮﺨﺘﺳﺍ ﻝﻭﺭ"
 
 
 msgid "Primitives"
@@ -36708,6 +36732,30 @@ msgstr "ﻪﯾﺎﭘ ﻝﺎﮑﺷﺍ"
 
 msgid "Import"
 msgstr "ﻥﺩﺮﮐ ﺩﺭﺍﻭ"
+
+
+msgid "Clean Up"
+msgstr "ﯼﺯﺎﺳ‌ﮎﺎﭘ"
+
+
+msgid "Stroke"
+msgstr "ﻪﺑﺮﺿ‌ﻢﻠﻗ"
+
+
+msgid "Utilities"
+msgstr "ﯽﮑﻤﮐ ﯼﺎﻫﺭﺍﺰﺑﺍ"
+
+
+msgid "Deprecated"
+msgstr "ﻩﺪﺷ‌ﺥﻮﺴﻨﻣ"
+
+
+msgid "Math"
+msgstr "ﯽﺿﺎﯾﺭ"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36726,6 +36774,10 @@ msgid "Mask Edit"
 msgstr "ﮏﺳﺎﻣ ﺶﯾﺍﺮﯾﻭ"
 
 
+msgid "Render Preview"
+msgstr "ﺭﺪﻧﺭ ﺶﯾﺎﻤﻧ‌ﺶﯿﭘ"
+
+
 msgid "Automasking"
 msgstr "ﺭﺎﮐﺩﻮﺧ ﯼﺭﺍﺬﮔ‌ﮏﺳﺎﻣ"
 
@@ -36734,32 +36786,8 @@ msgid "Face Sets Edit"
 msgstr "ﺎﻫ‌ﻪﺟﻭ‌ﻪﻋﻮﻤﺠﻣ ﺶﯾﺍﺮﯾﻭ"
 
 
-msgid "Utilities"
-msgstr "ﯽﮑﻤﮐ ﯼﺎﻫﺭﺍﺰﺑﺍ"
-
-
 msgid "Vertex Group Locks"
 msgstr "ﺱﺃﺭ ﻩﻭﺮﮔ ﯼﺎﻫ‌ﻞﻔﻗ"
-
-
-msgid "Deprecated"
-msgstr "ﻩﺪﺷ‌ﺥﻮﺴﻨﻣ"
-
-
-msgid "Math"
-msgstr "ﯽﺿﺎﯾﺭ"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Read"
-msgstr "ﻥﺪﻧﺍﻮﺧ"
-
-
-msgid "Render Preview"
-msgstr "ﺭﺪﻧﺭ ﺶﯾﺎﻤﻧ‌ﺶﯿﭘ"
 
 
 msgid "Mirror"
@@ -36814,14 +36842,6 @@ msgid "Select Loops"
 msgstr "ﺎﻫ‌ﻪﻘﻠﺣ ﺏﺎﺨﺘﻧﺍ"
 
 
-msgid "Stroke"
-msgstr "ﻪﺑﺮﺿ‌ﻢﻠﻗ"
-
-
-msgid "Assign Material"
-msgstr "ﻝﺎﯾﺮﺘﻣ ﺹﺎﺼﺘﺧﺍ"
-
-
 msgid "Linked"
 msgstr "ﻂﺒﺗﺮﻣ"
 
@@ -36830,8 +36850,20 @@ msgid "Layout"
 msgstr "ﺡﺮﻃ"
 
 
-msgid "Metaball"
-msgstr "ﻝﺎﺑﺎﺘﻣ"
+msgid "Assign Material"
+msgstr "ﻝﺎﯾﺮﺘﻣ ﺹﺎﺼﺘﺧﺍ"
+
+
+msgid "Adjust"
+msgstr "ﻢﯿﻈﻨﺗ"
+
+
+msgid "Keying"
+msgstr "ﯼﺭﺍﺬﮔﺪﯿﻠﮐ"
+
+
+msgid "Tracking"
+msgstr "ﯽﺑﺎﯾﺩﺭ"
 
 
 msgid "Light"
@@ -36842,8 +36874,8 @@ msgid "Light Probe"
 msgstr "ﻍﺍﺮﭼ ﺭﺍﺩﺮﺑ ﻪﻧﻮﻤﻧ"
 
 
-msgid "Adjust"
-msgstr "ﻢﯿﻈﻨﺗ"
+msgid "Creative"
+msgstr "ﻪﻧﺎﻗﻼ﻿ﺧ"
 
 
 msgid "Add Image"
@@ -36852,14 +36884,6 @@ msgstr "ﺮﯾﻮﺼﺗ ﻥﺩﺮﮐ‌ﻪﻓﺎﺿﺍ"
 
 msgid "Relations"
 msgstr "ﻂﺑﺍﻭﺭ"
-
-
-msgid "Keying"
-msgstr "ﯼﺭﺍﺬﮔﺪﯿﻠﮐ"
-
-
-msgid "Tracking"
-msgstr "ﯽﺑﺎﯾﺩﺭ"
 
 
 msgid "Rigid Body"
@@ -36876,18 +36900,6 @@ msgstr "ﯽﺑﺎﯾﺩﺭ"
 
 msgid "Quick Effects"
 msgstr "ﻊﯾﺮﺳ ﯼﺎﻫ‌ﻩﻮﻠﺟ"
-
-
-msgid "Show/Hide"
-msgstr "ﯼﺯﺎﺳ‌ﻥﺎﻬﻨﭘ/ﺶﯾﺎﻤﻧ"
-
-
-msgid "Clean Up"
-msgstr "ﯼﺯﺎﺳ‌ﮎﺎﭘ"
-
-
-msgid "Creative"
-msgstr "ﻪﻧﺎﻗﻼ﻿ﺧ"
 
 
 msgid "Asset"
@@ -36942,10 +36954,6 @@ msgid "Bone Collections"
 msgstr "ﻥﺍﻮﺨﺘﺳﺍ ﯼﺎﻫ‌ﻪﻋﻮﻤﺠﻣ"
 
 
-msgid "Names"
-msgstr "ﺎﻫ‌ﻡﺎﻧ"
-
-
 msgid "Toggle Bone Options"
 msgstr "ﻥﺍﻮﺨﺘﺳﺍ ﯼﺎﻫ‌ﻪﻨﯾﺰﮔ ﺖﯿﻌﺿﻭ ﺮﯿﯿﻐﺗ"
 
@@ -36984,18 +36992,6 @@ msgstr "ﻩﮋﯾﻭ ﯼﺎﻫ‌ﻪﺴﯾﻮﻧ"
 
 msgid "Kerning"
 msgstr "ﮓﻨﯿﻧﺮﮐ"
-
-
-msgid "Bone Roll"
-msgstr "ﻥﺍﻮﺨﺘﺳﺍ ﻝﻭﺭ"
-
-
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "ﺎﻫ‌ﻪﻧﻮﻤﻧ"
 
 
 msgid "Keyframe Insert Pie"
@@ -93445,6 +93441,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "ﻢﯾﺮﻓ ﺐﺴﺣ ﺮﺑ ،ﯽﯾﺎﻤﻧﺎﯾﻮﭘ ﯼﺎﻫﺮﻬﻣُ‌ﻥﺎﻣﺯ ﯼﻭﺭ ﻝﺎﻤﻋﺍ ﯼﺍﺮﺑ ﯽﯾﺎﺟ‌ﻪﺑﺎﺟ"
 
 
+msgid "Positive X axis"
+msgstr "ﺖﺒﺜﻣ X ﺭﻮﺤﻣ"
+
+
+msgid "Positive Y axis"
+msgstr "ﺖﺒﺜﻣ Y ﺭﻮﺤﻣ"
+
+
+msgid "Positive Z axis"
+msgstr "ﺖﺒﺜﻣ Z ﺭﻮﺤﻣ"
+
+
+msgid "Negative X axis"
+msgstr "ﯽﻔﻨﻣ X ﺭﻮﺤﻣ"
+
+
+msgid "Negative Y axis"
+msgstr "ﯽﻔﻨﻣ Y ﺭﻮﺤﻣ"
+
+
+msgid "Negative Z axis"
+msgstr "ﯽﻔﻨﻣ Z ﺭﻮﺤﻣ"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "ﺪﻨﺘﺴﻫ sRGB ﯽﮕﻧﺭ ﯼﺎﻀﻓ ﺭﺩ ﻞﯾﺎﻓ ﺭﺩ ﺱﺃﺭ ﯼﺎﻫ‌ﮓﻧﺭ"
 
@@ -93758,30 +93778,6 @@ msgstr "ﺱﺃﺭ ﯼﺎﻫ‌ﻩﻭﺮﮔ ﯼﺮﺑ‌ﻥﻭﺮﺑ"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "ﺩﻮﺷ‌ﯽﻣ ﻩﺩﺯ ﻦﯿﻤﺨﺗ ،ﺩﺭﺍﺩ ﻪﺟﻭ ﯼﺎﻫ‌ﺱﺃﺭ ﻥﺎﯿﻣ ﺍﺭ ﻮﻀﻋ ﻦﯾﺮﺘﺸﯿﺑ ﻪﮐ ﯽﺳﺃﺭ ﻩﻭﺮﮔ ﺏﺎﺨﺘﻧﺍ ﺎﺑ ﻡﺎﻧ ﻦﯾﺍ .ﻪﺟﻭ ﺮﻫ ﺱﺃﺭ ﻩﻭﺮﮔ ﻡﺎﻧ ﯼﺮﺑ‌ﻥﻭﺮﺑ"
-
-
-msgid "Positive X axis"
-msgstr "ﺖﺒﺜﻣ X ﺭﻮﺤﻣ"
-
-
-msgid "Positive Y axis"
-msgstr "ﺖﺒﺜﻣ Y ﺭﻮﺤﻣ"
-
-
-msgid "Positive Z axis"
-msgstr "ﺖﺒﺜﻣ Z ﺭﻮﺤﻣ"
-
-
-msgid "Negative X axis"
-msgstr "ﯽﻔﻨﻣ X ﺭﻮﺤﻣ"
-
-
-msgid "Negative Y axis"
-msgstr "ﯽﻔﻨﻣ Y ﺭﻮﺤﻣ"
-
-
-msgid "Negative Z axis"
-msgstr "ﯽﻔﻨﻣ Z ﺭﻮﺤﻣ"
 
 
 msgid "Write filename only"
@@ -96586,6 +96582,18 @@ msgid "Panel containing UI elements"
 msgstr "ﯼﺮﺑﺭﺎﮐ ﻂﺑﺍﺭ ﺮﺻﺎﻨﻋ ﯼﻭﺎﺣ ﻞﻨﭘ"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF ﻩٔﺩﺎﻣ ﯼﺎﻫ‌ﻪﻧﻮﮔ"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF ﯼﺎﻫ‌ﯽﯾﺎﻤﻧﺎﯾﻮﭘ"
+
+
 msgid "Active Tool"
 msgstr "ﻝﺎﻌﻓ ﺭﺍﺰﺑﺍ"
 
@@ -96708,18 +96716,6 @@ msgstr "ﯼﺯﺎﺠﻣ ﺖﯿﻌﻗﺍﻭ ﺕﺎﻋﻼ﻿ﻃﺍ"
 
 msgid "glTF Variants"
 msgstr "glTF ﯼﺎﻫ‌ﻪﻧﻮﮔ"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF ﻩٔﺩﺎﻣ ﯼﺎﻫ‌ﻪﻧﻮﮔ"
-
-
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF ﯼﺎﻫ‌ﯽﯾﺎﻤﻧﺎﯾﻮﭘ"
 
 
 msgid "Import Settings"
@@ -102143,10 +102139,6 @@ msgid "Azerbaijani - Azərbaycan dili"
 msgstr "Azərbaycan dili - ﯽﻧﺎﺠﯾﺎﺑﺭﺫﺁ"
 
 
-msgid "Locale code: az. Translation progress: 100%"
-msgstr "٪۱۰۰ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .az :ﯽﻠﺤﻣ ﺪﮐ"
-
-
 msgid "Basque - Euskara"
 msgstr "Euskara - ﯽﮑﺳﺎﺑ"
 
@@ -102255,10 +102247,6 @@ msgid "French - Français"
 msgstr "Français - ﯼﻮﺴﻧﺍﺮﻓ"
 
 
-msgid "Locale code: fr_FR. Translation progress: 100%"
-msgstr "٪۱۰۰ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .fr_FR :ﯽﻠﺤﻣ ﺪﮐ"
-
-
 msgid "Georgian - ქართული"
 msgstr "ქართული - ﯽﺟﺮﮔ"
 
@@ -102317,10 +102305,6 @@ msgstr "٪۴۱ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .it_IT :ﯽﻠﺤﻣ ﺪﮐ"
 
 msgid "Japanese - 日本語"
 msgstr "日本語 - ﯽﻨﭘﺍﮊ"
-
-
-msgid "Locale code: ja_JP. Translation progress: 100%"
-msgstr "٪۱۰۰ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .ja_JP :ﯽﻠﺤﻣ ﺪﮐ"
 
 
 msgid "Korean - 한국어"
@@ -102451,10 +102435,6 @@ msgid "Swedish - Svenska"
 msgstr "Svenska - ﯼﺪﺋﻮﺳ"
 
 
-msgid "Locale code: sv_SE. Translation progress: 100%"
-msgstr "٪۱۰۰ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .sv_SE :ﯽﻠﺤﻣ ﺪﮐ"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "தமிழ் - ﯽﻠﯿﻣﺎﺗ"
 
@@ -102485,10 +102465,6 @@ msgstr "٪۵۳ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .uk_UA :ﯽﻠﺤﻣ ﺪﮐ"
 
 msgid "Urdu - وُدرُا"
 msgstr "ﺍﺭُﺩﻭُ - ﻭﺩﺭﺍ"
-
-
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "٪۸۰ :ﻪﻤﺟﺮﺗ ﺖﻓﺮﺸﯿﭘ .ur :ﯽﻠﺤﻣ ﺪﮐ"
 
 
 msgid "Vietnamese - Tiếng Việt"
@@ -115241,6 +115217,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "ﻞﺴﮑﯿﭘ ﺮﻫ ﺕﺪﺷ ﺏﺮﺿ"
 
 
+msgid "Release"
+msgstr "ﻥﺩﺮﮐﺎﻫﺭ"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "ﻪﻟﺎﺒﻧﺩ ﺭﺍﻮﻧ ﯼﺍﺮﺑ RGB ﯼﺎﻫ‌ﯽﻨﺤﻨﻣ ﺮﮔ‌ﺡﻼ﻿ﺻﺍ"
 
@@ -121341,10 +121321,6 @@ msgstr "ﻥﺩﺮﺸﻓ"
 
 msgid "Apply haptics on button press"
 msgstr "ﻪﻤﮐﺩ ﻥﺩﺮﺸﻓ ﻡﺎﮕﻨﻫ ﯽﺴﻤﻟ ﺩﺭﻮﺧﺯﺎﺑ ﻝﺎﻤﻋﺍ"
-
-
-msgid "Release"
-msgstr "ﻥﺩﺮﮐﺎﻫﺭ"
 
 
 msgid "Apply haptics on button release"
@@ -144795,6 +144771,10 @@ msgid "Modifier is disabled"
 msgstr "ﺖﺳﺍ ﻝﺎﻌﻓﺮﯿﻏ ﺮﮔ‌ﻞﯾﺪﻌﺗ"
 
 
+msgid "No frames to bake"
+msgstr "ﺩﺭﺍﺪﻧ ﺩﻮﺟﻭ ﺖﺨﭘ ﯼﺍﺮﺑ ﯽﻤﯾﺮﻓ"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "ﺩﻭﺰﻓﺍ '%s'‬‪ ءﯽﺷ ﻪﺑ ﺮﮔ‌ﻞﯾﺪﻌﺗ ﻥﺍﻮﺗ‌ﯽﻤﻧ"
 
@@ -145369,10 +145349,6 @@ msgstr "‬%s‪ :ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ «%s‬‪» ﻢﺠﺣ ﯼﺭﺍ�
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "ﺪﻧﻮﺷ‌ﯽﻣ ﯽﻧﺎﺒﯿﺘﺸﭘ ﻞﺴﮐﻭ ﯼﺎﻫ‌ﻪﮑﺒﺷ ﻂﻘﻓ ؛ﺖﺳﺍ ﻪﻄﻘﻧ ﯼﺍﺭﺍﺩ «%s‬‪» ﻢﺠﺣ"
-
-
-msgid "No frames to bake"
-msgstr "ﺩﺭﺍﺪﻧ ﺩﻮﺟﻭ ﺖﺨﭘ ﯼﺍﺮﺑ ﯽﻤﯾﺮﻓ"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
