@@ -3476,9 +3476,9 @@ static void interp_bpoint(BPoint *bp_target,
                           const float factor)
 {
   interp_v4_v4v4(bp_target->vec, bp_a->vec, bp_b->vec, factor);
-  bp_target->tilt = interpf(bp_a->tilt, bp_b->tilt, factor);
-  bp_target->weight = interpf(bp_a->weight, bp_b->weight, factor);
-  bp_target->radius = interpf(bp_a->radius, bp_b->radius, factor);
+  bp_target->tilt = interpf(bp_b->tilt, bp_a->tilt, factor);
+  bp_target->weight = interpf(bp_b->weight, bp_a->weight, factor);
+  bp_target->radius = interpf(bp_b->radius, bp_a->radius, factor);
 }
 
 /**
