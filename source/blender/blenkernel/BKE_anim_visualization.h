@@ -47,20 +47,6 @@ struct Runtime {
   gpu::VertBuf *vbo_preview = nullptr;
 };
 
-/* The following functions have to use C-style float3 because the file is still a C header and the
- * functions are added for fix. Once converted to C++ this can be updated. */
-
-/**
- * Sets a world space location to which a line will be drawn from the current frames motion path
- * point. See motionpath::Runtime::preview_location for more info.
- */
-void set_preview_location(bMotionPath &mpath, const float location[3]);
-/**
- * Remove the edit preview from the motionpath. See motionpath::Runtime::preview_location for more
- * info.
- */
-void clear_preview_location(bMotionPath &mpath);
-
 /**
  * Make a copy of motion-path data, so that viewing with copy on write works.
  */

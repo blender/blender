@@ -340,19 +340,42 @@ static bMotionPath *get_evaluated_motion_path(Depsgraph &depsgraph, const MPathT
   return ob_eval->mpath;
 }
 
+/**
+ * Sets a world space location to which a line will be drawn from the current frames motion path
+ * point. See motionpath::Runtime::preview_location for more info.
+ */
+static void set_preview_location(bMotionPath &mpath, const float3 location)
+{
+  copy_v3_v3(mpath.runtime->preview_location, location);
+  mpath.runtime->show_preview = true;
+  GPU_VERTBUF_DISCARD_SAFE(mpath.runtime->vbo_preview);
+  GPU_BATCH_DISCARD_SAFE(mpath.runtime->batch_preview);
+}
+
+/**
+ * Remove the edit preview from the motionpath. See motionpath::Runtime::preview_location for more
+ * info.
+ */
+static void clear_preview_location(bMotionPath &mpath)
+{
+  mpath.runtime->show_preview = false;
+  GPU_VERTBUF_DISCARD_SAFE(mpath.runtime->vbo_preview);
+  GPU_BATCH_DISCARD_SAFE(mpath.runtime->batch_preview);
+}
+
 void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> targets)
 {
   for (const MPathTarget &mpt : targets) {
     /* Since this is just a temporary visualization we always want the world space here. */
     const float3 point = get_evaluated_point_for_target(mpt, depsgraph, /* camera= */ nullptr);
-    bke::motionpath::set_preview_location(*mpt.mpath, point);
+    set_preview_location(*mpt.mpath, point);
     /* Annoying but we have to write to the evaluated copy, otherwise the drawing would lag 1 frame
      * behind. Since at the point of calling this function the depsgraph is already evaluated the
      * motion path has already been copied (for CoW). It would only receive the new value after the
      * next evaluation. */
     bMotionPath *eval = get_evaluated_motion_path(depsgraph, mpt);
     if (eval) {
-      bke::motionpath::set_preview_location(*eval, point);
+      set_preview_location(*eval, point);
     }
   }
 }
@@ -360,7 +383,7 @@ void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> t
 void animviz_clear_motionpath_preview(Span<MPathTarget> targets)
 {
   for (const MPathTarget &mpt : targets) {
-    bke::motionpath::clear_preview_location(*mpt.mpath);
+    clear_preview_location(*mpt.mpath);
   }
 }
 

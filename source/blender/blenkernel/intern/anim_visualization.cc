@@ -54,23 +54,6 @@ void settings_init(bAnimVizSettings *avs)
 
 namespace motionpath {
 
-void set_preview_location(bMotionPath &mpath, const float location[3])
-{
-  copy_v3_v3(mpath.runtime->preview_location, location);
-  mpath.runtime->show_preview = true;
-  GPU_VERTBUF_DISCARD_SAFE(mpath.runtime->vbo_preview);
-  GPU_BATCH_DISCARD_SAFE(mpath.runtime->batch_preview);
-}
-
-void clear_preview_location(bMotionPath &mpath)
-{
-  mpath.runtime->show_preview = false;
-  GPU_VERTBUF_DISCARD_SAFE(mpath.runtime->vbo_preview);
-  GPU_BATCH_DISCARD_SAFE(mpath.runtime->batch_preview);
-}
-
-/* ------------------- */
-
 void free_cache(bMotionPath *mpath)
 {
   if (mpath == nullptr) {
