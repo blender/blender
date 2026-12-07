@@ -460,11 +460,14 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
   if (image->source != IMA_SRC_TILED) {
     return;
   }
-  ImBuf *atlas_ibuf = image_udim_gpu_ibuf_get(image, ImageUDIMTexture::Atlas);
+  ImBuf *atlas_ibuf;
+  {
+    std::scoped_lock lock(image->runtime->cache_mutex);
+    atlas_ibuf = image_udim_gpu_ibuf_get(image, ImageUDIMTexture::Atlas);
+  }
   if (atlas_ibuf == nullptr) {
     return;
   }
-  gpu::Texture *atlas_tex = atlas_ibuf->gpu.texture;
 
   /* A resized tile invalidates the atlas packing and forces a rebuild of all tiles. */
   bool need_full_rebuild = false;
@@ -494,7 +497,10 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
         case Changes::Kind::Full:
           changes.set_all_chunks_modified();
           [[fallthrough]];
-        case Changes::Kind::Partial:
+        case Changes::Kind::Partial: {
+          std::scoped_lock gpu_lock(atlas_ibuf->gpu.mutex);
+          gpu::Texture *atlas_tex = atlas_ibuf->gpu.texture;
+
           if (atlas_tex != nullptr) {
             const bool store_premultiplied = BKE_image_has_gpu_texture_premultiplied_alpha(image,
                                                                                            ibuf);
@@ -507,6 +513,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
                                                  int2(tile.runtime.tilearray_size));
           }
           break;
+        }
         case Changes::Kind::None:
           break;
       }
