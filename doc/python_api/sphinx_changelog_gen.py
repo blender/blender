@@ -97,6 +97,8 @@ class JSONEncoderAPIDump(json.JSONEncoder):
             return "..."
         if isinstance(o, set):
             return tuple(o)
+        if isinstance(o, bytes):
+            return repr(o)
         return json.JSONEncoder.default(self, o)
 
 
