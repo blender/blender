@@ -2930,10 +2930,9 @@ static void handle_curves_knot_mode(bContext *C, void * /*arg1*/, void * /*arg2*
       [](const CurvesDataPanelState &modified_state,
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
-        const OffsetIndices<int> src_custom_knots_by_curve = curves.nurbs_custom_knots_by_curve();
-        /* Ensure `src_custom_knots_by_curve` will not get deleted. */
-        const SharedCache<Vector<int>> custom_knot_offsets_cache =
-            curves.runtime->custom_knot_offsets_cache;
+        /* Copy the offsets, because modifying the curves invalidates them. */
+        const Array<int> src_custom_knot_offsets(curves.nurbs_custom_knots_by_curve().data());
+        const OffsetIndices<int> src_custom_knots_by_curve(src_custom_knot_offsets);
         const Span<float> src_custom_knots = curves.nurbs_custom_knots();
         const ImplicitSharingInfo *knots_sharing_info = curves.runtime->custom_knots_sharing_info;
         if (knots_sharing_info != nullptr) {
@@ -2974,10 +2973,9 @@ static void handle_curves_order(bContext *C, void * /*arg1*/, void * /*arg2*/)
         const MutableSpan<int8_t> nurbs_knot_modes = curves.nurbs_knots_modes_for_write();
         const MutableSpan<int8_t> orders = curves.nurbs_orders_for_write();
 
-        const OffsetIndices<int> src_custom_knots_by_curve = curves.nurbs_custom_knots_by_curve();
-        /* Ensure `src_custom_knots_by_curve` will not get deleted. */
-        const SharedCache<Vector<int>> custom_knot_offsets_cache =
-            curves.runtime->custom_knot_offsets_cache;
+        /* Copy the offsets, because modifying the curves invalidates them. */
+        const Array<int> src_custom_knot_offsets(curves.nurbs_custom_knots_by_curve().data());
+        const OffsetIndices<int> src_custom_knots_by_curve(src_custom_knot_offsets);
         const Span<float> src_custom_knots = curves.nurbs_custom_knots();
         const ImplicitSharingInfo *knots_sharing_info = curves.runtime->custom_knots_sharing_info;
         if (knots_sharing_info != nullptr) {
