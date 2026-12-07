@@ -65,6 +65,8 @@ static void ensure_dependency_data(MeshRenderData &mr,
                                ibo_requests.contains(IBOType::LinesPaintMask) ||
                                ibo_requests.contains(IBOType::Points) ||
                                vbo_requests.contains(VBOType::Position) ||
+                               vbo_requests.contains(VBOType::CornerNormal) ||
+                               vbo_requests.contains(VBOType::PaintOverlayFlag) ||
                                vbo_requests.contains(VBOType::EditData) ||
                                vbo_requests.contains(VBOType::VertexNormal) ||
                                vbo_requests.contains(VBOType::IndexVert) ||
