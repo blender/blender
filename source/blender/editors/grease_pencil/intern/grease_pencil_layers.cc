@@ -126,6 +126,8 @@ static wmOperatorStatus grease_pencil_layer_add_exec(bContext *C, wmOperator *op
 
   std::string new_layer_name = RNA_string_get(op->ptr, "new_layer_name");
   Layer &new_layer = grease_pencil.add_layer(new_layer_name);
+  /* Show the actual unique name in the redo panel. */
+  RNA_string_set(op->ptr, "new_layer_name", new_layer.name().c_str());
   WM_msg_publish_rna_prop(
       CTX_wm_message_bus(C), &grease_pencil.id, &grease_pencil, GreasePencil, layers);
 
@@ -177,7 +179,7 @@ static void GREASE_PENCIL_OT_layer_add(wmOperatorType *ot)
   ot->exec = grease_pencil_layer_add_exec;
   ot->poll = grease_pencil_context_poll;
 
-  ot->flag = OPTYPE_UNDO;
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   PropertyRNA *prop = RNA_def_string(
       ot->srna, "new_layer_name", "Layer", INT16_MAX, "Name", "Name of the new layer");
