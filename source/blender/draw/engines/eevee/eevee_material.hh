@@ -356,8 +356,16 @@ class MaterialModule {
  public:
   blender::Material *diffuse_mat;
   blender::Material *metallic_mat;
+
+  /* Default, always ready materials. */
   blender::Material *default_surface;
   blender::Material *default_volume;
+  blender::Material *default_gsplat;
+
+  /* Fallback materials if material slot is empty. */
+  blender::Material *fallback_surface;
+  blender::Material *fallback_volume;
+  blender::Material *fallback_gsplat;
 
   blender::Material *material_override = nullptr;
 

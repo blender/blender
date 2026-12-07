@@ -77,6 +77,16 @@ MaterialModule::MaterialModule(Instance &inst) : inst_(inst)
         nullptr, &BKE_material_default_surface()->id, nullptr, LIB_ID_COPY_LOCALIZE));
     default_volume = reinterpret_cast<blender::Material *>(BKE_id_copy_ex(
         nullptr, &BKE_material_default_volume()->id, nullptr, LIB_ID_COPY_LOCALIZE));
+    default_gsplat = reinterpret_cast<blender::Material *>(BKE_id_copy_ex(
+        nullptr, &BKE_material_default_gsplat()->id, nullptr, LIB_ID_COPY_LOCALIZE));
+
+    /* Make copy for thread safety. */
+    fallback_surface = reinterpret_cast<blender::Material *>(BKE_id_copy_ex(
+        nullptr, &BKE_material_default_surface()->id, nullptr, LIB_ID_COPY_LOCALIZE));
+    fallback_volume = reinterpret_cast<blender::Material *>(BKE_id_copy_ex(
+        nullptr, &BKE_material_default_volume()->id, nullptr, LIB_ID_COPY_LOCALIZE));
+    fallback_gsplat = reinterpret_cast<blender::Material *>(BKE_id_copy_ex(
+        nullptr, &BKE_material_default_gsplat()->id, nullptr, LIB_ID_COPY_LOCALIZE));
   }
   {
     error_mat_ = BKE_id_new_nomain<blender::Material>("EEVEE default error");
@@ -107,6 +117,10 @@ MaterialModule::~MaterialModule()
   BKE_id_free(nullptr, diffuse_mat);
   BKE_id_free(nullptr, default_surface);
   BKE_id_free(nullptr, default_volume);
+  BKE_id_free(nullptr, default_gsplat);
+  BKE_id_free(nullptr, fallback_surface);
+  BKE_id_free(nullptr, fallback_volume);
+  BKE_id_free(nullptr, fallback_gsplat);
   BKE_id_free(nullptr, error_mat_);
 }
 
@@ -352,15 +366,15 @@ blender::Material *MaterialModule::material_from_slot(Object *ob, int slot)
   blender::Material *ma = BKE_object_material_get_eval(ob, slot + 1);
   if (ma == nullptr) {
     if (ob->type == OB_VOLUME) {
-      return BKE_material_default_volume();
+      return fallback_volume;
     }
     if (ob->type == OB_POINTCLOUD) {
       PointCloud &pointcloud = DRW_object_get_data_for_drawing<PointCloud>(*ob);
       if (pointcloud.type == PointCloudType::GSplat) {
-        return BKE_material_default_gsplat();
+        return fallback_gsplat;
       }
     }
-    return BKE_material_default_surface();
+    return fallback_surface;
   }
   return ma;
 }
