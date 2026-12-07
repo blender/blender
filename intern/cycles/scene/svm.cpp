@@ -1152,6 +1152,17 @@ void SVMCompiler::compile_type(Shader *shader, ShaderGraph *graph, ShaderType ty
        * generated which tells the kernel that it can stop evaluation
        * early if AOVs will not be written. */
       add_node(NODE_AOV_START);
+
+      /* Generate all AOV dependencies before any AOV output, so that a texture
+       * cache miss is detected before AOVs are written. Otherwise AOVs written
+       * before the miss would be written again when shading is retried. */
+      ShaderNodeSet aov_dependencies;
+      for (ShaderNode *node : state.aov_nodes) {
+        if (node->special_type != SHADER_SPECIAL_TYPE_OUTPUT_AOV) {
+          aov_dependencies.insert(node);
+        }
+      }
+      generate_svm_nodes(aov_dependencies, &state);
       generate_svm_nodes(state.aov_nodes, &state);
     }
   }
