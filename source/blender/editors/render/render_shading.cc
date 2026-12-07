@@ -2865,6 +2865,23 @@ static int paste_material_nodetree_ids_relink_or_clear(LibraryIDLinkCallbackData
   return IDWALK_RET_NOP;
 }
 
+static bool paste_material_poll(bContext *C)
+{
+  if (!object_materials_supported_poll(C)) {
+    return false;
+  }
+
+  const Material *ma = static_cast<const Material *>(
+      CTX_data_pointer_get_type(C, "material", RNA_Material).data);
+  if (ma && !BKE_id_is_editable(CTX_data_main(C), &ma->id)) {
+    CTX_wm_operator_poll_msg_set(
+        C, "Cannot paste into a library linked or non-editable override material");
+    return false;
+  }
+
+  return true;
+}
+
 static wmOperatorStatus paste_material_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
@@ -3029,7 +3046,7 @@ void MATERIAL_OT_paste(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = paste_material_exec;
-  ot->poll = object_materials_supported_poll;
+  ot->poll = paste_material_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
