@@ -225,7 +225,8 @@ bke::CurvesGeometry curves_merge_by_distance(const bke::CurvesGeometry &src_curv
   }
   const OffsetIndices<int> points_by_curve = src_curves.points_by_curve();
   const VArray<bool> cyclic = src_curves.cyclic();
-  src_curves.ensure_evaluated_lengths();
+  const OffsetIndices<int> evaluated_points_by_curve = src_curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = src_curves.evaluated_lengths();
 
   bke::CurvesGeometry dst_curves = bke::curves::copy_only_curve_domain(src_curves);
 
@@ -242,7 +243,8 @@ bke::CurvesGeometry curves_merge_by_distance(const bke::CurvesGeometry &src_curv
 
       Array<float> distances_along_curve(points.size() + int(cyclic[curve_i]));
       distances_along_curve.first() = 0.0f;
-      const Span<float> lengths = src_curves.evaluated_lengths_for_curve(curve_i, cyclic[curve_i]);
+      const Span<float> lengths = bke::curves::evaluated_lengths_for_curve(
+          evaluated_lengths, evaluated_points_by_curve, curve_i, cyclic[curve_i]);
       distances_along_curve.as_mutable_span().drop_front(1).copy_from(lengths);
 
       MutableSpan<int> merge_indices = merge_indices_per_curve[curve_i].as_mutable_span();

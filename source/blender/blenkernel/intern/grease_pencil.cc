@@ -4140,7 +4140,6 @@ std::optional<Bounds<float3>> GreasePencil::bounds_min_max(const int frame,
       bounds = bounds::merge(bounds, drawing_bounds);
       continue;
     }
-    curves.ensure_can_interpolate_to_evaluated();
     Array<float> radii_eval(curves.evaluated_points_num());
     curves.interpolate_to_evaluated(radius_span, radii_eval.as_mutable_span());
     const Bounds<float3> drawing_bounds = *bounds::min_max_with_radii(positions_world.as_span(),

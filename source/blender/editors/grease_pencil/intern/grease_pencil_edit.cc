@@ -943,7 +943,8 @@ static bke::CurvesGeometry subdivide_last_segment(const bke::CurvesGeometry &cur
 {
   const VArray<bool> cyclic = curves.cyclic();
   const Span<float3> positions = curves.positions();
-  curves.ensure_evaluated_lengths();
+  const OffsetIndices evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
   Array<int> use_cuts(curves.points_num(), 0);
   const OffsetIndices points_by_curve = curves.points_by_curve();
@@ -956,8 +957,10 @@ static bke::CurvesGeometry subdivide_last_segment(const bke::CurvesGeometry &cur
                                                     positions[points.last()]);
 
           /* Because the curve is already cyclical the last segment has to be subtracted. */
-          const float curve_length = curves.evaluated_length_total_for_curve(curve_i, true) -
-                                     end_distance;
+          const float curve_length =
+              bke::curves::evaluated_length_total_for_curve(
+                  evaluated_lengths, evaluated_points_by_curve, curve_i, true) -
+              end_distance;
 
           /* Calculate cuts to match the average density. */
           const float point_density = float(points.size()) / curve_length;

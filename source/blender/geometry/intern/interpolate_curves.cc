@@ -402,6 +402,12 @@ static void sample_curve_attribute(const bke::CurvesGeometry &src_curves,
   const OffsetIndices<int> src_evaluated_points_by_curve = src_curves.evaluated_points_by_curve();
   const VArray<int8_t> curve_types = src_curves.curve_types();
   const VArray<int> resolutions = src_curves.resolution();
+  const Span<int> src_bezier_offsets = src_curves.bezier_evaluated_offsets();
+  const Span<bke::curves::nurbs::BasisCache> src_nurbs_basis_caches =
+      src_curves.nurbs_basis_caches();
+  const VArray<bool> src_cyclic = src_curves.cyclic();
+  const VArray<int8_t> src_nurbs_orders = src_curves.nurbs_orders();
+  const std::optional<Span<float>> src_nurbs_weights = src_curves.nurbs_weights();
 
 #ifndef NDEBUG
   const int dst_points_num = dst_data.size();
@@ -433,14 +439,24 @@ static void sample_curve_attribute(const bke::CurvesGeometry &src_curves,
         else {
           const IndexRange src_evaluated_points = src_evaluated_points_by_curve[i_src_curve];
           evaluated_data.reinitialize(src_evaluated_points.size());
-          src_curves.interpolate_to_evaluated(
-              i_src_curve, src.slice(src_points), evaluated_data.as_mutable_span());
+          bke::curves::interpolate_to_evaluated(src_points_by_curve,
+                                                curve_types,
+                                                src_cyclic,
+                                                resolutions,
+                                                src_bezier_offsets,
+                                                src_nurbs_basis_caches,
+                                                src_nurbs_orders,
+                                                src_nurbs_weights,
+                                                i_src_curve,
+                                                src.slice(src_points),
+                                                evaluated_data.as_mutable_span());
 
           Array<int> dst_sample_indices_eval(dst_points.size());
           Array<float> dst_sample_factors_eval(dst_points.size());
 
           if (curve_types[i_src_curve] == CURVE_TYPE_BEZIER) {
-            const Span<int> offsets = src_curves.bezier_evaluated_offsets_for_curve(i_src_curve);
+            const Span<int> offsets = bke::curves::bezier::evaluated_offsets_for_curve(
+                src_bezier_offsets, src_points_by_curve, i_src_curve);
 
             for (const int i : dst_points.index_range()) {
               const int dst_i = dst_points[i];
@@ -1030,9 +1046,6 @@ void interpolate_curves_with_samples(const CurvesGeometry &from_curves,
     return;
   }
 
-  from_curves.ensure_can_interpolate_to_evaluated();
-  to_curves.ensure_can_interpolate_to_evaluated();
-
   mix_curve_type(from_curve_indices,
                  to_curve_indices,
                  from_curves.curve_types(),
@@ -1269,14 +1282,12 @@ void interpolate_curves_with_samples(const CurvesGeometry &from_curves,
   dst_curves.tag_topology_changed();
 }
 
-static void sample_curve_uniform(const bke::CurvesGeometry &curves,
-                                 const int curve_index,
+static void sample_curve_uniform(const Span<float> segment_lengths,
                                  const bool cyclic,
                                  const bool reverse,
                                  MutableSpan<int> r_segment_indices,
                                  MutableSpan<float> r_factors)
 {
-  const Span<float> segment_lengths = curves.evaluated_lengths_for_curve(curve_index, cyclic);
   if (segment_lengths.is_empty()) {
     /* Handle curves with only one evaluated point. */
     r_segment_indices.fill(0);
@@ -1317,8 +1328,10 @@ void interpolate_curves(const CurvesGeometry &from_curves,
   Array<float> from_sample_factors(dst_curves.points_num());
   Array<float> to_sample_factors(dst_curves.points_num());
 
-  from_curves.ensure_evaluated_lengths();
-  to_curves.ensure_evaluated_lengths();
+  const OffsetIndices from_evaluated_points_by_curve = from_curves.evaluated_points_by_curve();
+  const OffsetIndices to_evaluated_points_by_curve = to_curves.evaluated_points_by_curve();
+  const Span<float> from_evaluated_lengths = from_curves.evaluated_lengths();
+  const Span<float> to_evaluated_lengths = to_curves.evaluated_lengths();
 
   /* Gather uniform samples based on the accumulated lengths of the original curve. */
   dst_curve_mask.foreach_index(
@@ -1328,18 +1341,22 @@ void interpolate_curves(const CurvesGeometry &from_curves,
 
         const IndexRange dst_points = dst_points_by_curve[i_dst_curve];
         /* First curve is sampled in forward direction, second curve may be reversed. */
-        sample_curve_uniform(from_curves,
-                             i_from_curve,
-                             from_curves_cyclic[i_from_curve],
-                             false,
-                             from_sample_indices.as_mutable_span().slice(dst_points),
-                             from_sample_factors.as_mutable_span().slice(dst_points));
-        sample_curve_uniform(to_curves,
-                             i_to_curve,
-                             to_curves_cyclic[i_to_curve],
-                             dst_curve_flip_direction[i_dst_curve],
-                             to_sample_indices.as_mutable_span().slice(dst_points),
-                             to_sample_factors.as_mutable_span().slice(dst_points));
+        const bool from_cyclic = from_curves_cyclic[i_from_curve];
+        const bool to_cyclic = to_curves_cyclic[i_to_curve];
+        sample_curve_uniform(
+            bke::curves::evaluated_lengths_for_curve(
+                from_evaluated_lengths, from_evaluated_points_by_curve, i_from_curve, from_cyclic),
+            from_cyclic,
+            false,
+            from_sample_indices.as_mutable_span().slice(dst_points),
+            from_sample_factors.as_mutable_span().slice(dst_points));
+        sample_curve_uniform(
+            bke::curves::evaluated_lengths_for_curve(
+                to_evaluated_lengths, to_evaluated_points_by_curve, i_to_curve, to_cyclic),
+            to_cyclic,
+            dst_curve_flip_direction[i_dst_curve],
+            to_sample_indices.as_mutable_span().slice(dst_points),
+            to_sample_factors.as_mutable_span().slice(dst_points));
       },
       exec_mode::grain_size(32));
 

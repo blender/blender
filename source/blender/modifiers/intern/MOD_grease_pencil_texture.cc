@@ -90,13 +90,15 @@ static void write_stroke_transforms(bke::greasepencil::Drawing &drawing,
   bke::SpanAttributeWriter<float> u_scales = attributes.ensure_for_write_span<float>(
       "u_scale", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f));
 
-  curves.ensure_evaluated_lengths();
+  const OffsetIndices<int> evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
   curves_mask.foreach_index(
       [&](int64_t curve_i) {
         const IndexRange points = points_by_curve[curve_i];
         const bool is_cyclic = cyclic[curve_i];
-        const Span<float> lengths = curves.evaluated_lengths_for_curve(curve_i, is_cyclic);
+        const Span<float> lengths = bke::curves::evaluated_lengths_for_curve(
+            evaluated_lengths, evaluated_points_by_curve, curve_i, is_cyclic);
         const float norm = normalize_u ? math::safe_rcp(lengths.last()) : 1.0f;
 
         u_translations.span[curve_i] += offset;

@@ -312,7 +312,12 @@ static void resample_to_uniform(const CurvesGeometry &src_curves,
   AttributesForResample attributes;
   gather_point_attributes_to_interpolate(src_curves, dst_curves, attributes, output_ids);
 
-  src_curves.ensure_evaluated_lengths();
+  const Span<float> evaluated_lengths = src_curves.evaluated_lengths();
+  const Span<int> bezier_offsets = src_curves.bezier_evaluated_offsets();
+  const Span<bke::curves::nurbs::BasisCache> nurbs_basis_caches = src_curves.nurbs_basis_caches();
+  const VArray<int> resolution = src_curves.resolution();
+  const VArray<int8_t> nurbs_orders = src_curves.nurbs_orders();
+  const std::optional<Span<float>> nurbs_weights = src_curves.nurbs_weights();
 
   /* Sampling arbitrary attributes works by first interpolating them to the curve's standard
    * "evaluated points" and then interpolating that result with the uniform samples. This is
@@ -335,7 +340,8 @@ static void resample_to_uniform(const CurvesGeometry &src_curves,
         for (const int i_curve : selection_segment) {
           const bool cyclic = curves_cyclic[i_curve];
           const IndexRange dst_points = dst_points_by_curve[i_curve];
-          const Span<float> lengths = src_curves.evaluated_lengths_for_curve(i_curve, cyclic);
+          const Span<float> lengths = bke::curves::evaluated_lengths_for_curve(
+              evaluated_lengths, evaluated_points_by_curve, i_curve, cyclic);
           if (lengths.is_empty()) {
             /* Handle curves with only one evaluated point. */
             sample_indices.as_mutable_span().slice(dst_points).fill(0);
@@ -372,7 +378,17 @@ static void resample_to_uniform(const CurvesGeometry &src_curves,
                 else {
                   MutableSpan evaluated = evaluated_buffer.resize<T>(
                       evaluated_points_by_curve[i_curve].size());
-                  src_curves.interpolate_to_evaluated(i_curve, src.slice(src_points), evaluated);
+                  bke::curves::interpolate_to_evaluated(src_points_by_curve,
+                                                        curve_types,
+                                                        curves_cyclic,
+                                                        resolution,
+                                                        bezier_offsets,
+                                                        nurbs_basis_caches,
+                                                        nurbs_orders,
+                                                        nurbs_weights,
+                                                        i_curve,
+                                                        src.slice(src_points),
+                                                        evaluated);
 
                   length_parameterize::interpolate(evaluated.as_span(),
                                                    sample_indices.as_span().slice(dst_points),
@@ -530,11 +546,12 @@ CurvesGeometry resample_to_length(const CurvesGeometry &src_curves,
   BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
   MutableSpan<int> dst_offsets = dst_curves.offsets_for_write();
 
-  src_curves.ensure_evaluated_lengths();
+  const OffsetIndices src_evaluated_points_by_curve = src_curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = src_curves.evaluated_lengths();
   selection.foreach_index(
       [&](const int curve_i) {
-        const float curve_length = src_curves.evaluated_length_total_for_curve(
-            curve_i, curves_cyclic[curve_i]);
+        const float curve_length = bke::curves::evaluated_length_total_for_curve(
+            evaluated_lengths, src_evaluated_points_by_curve, curve_i, curves_cyclic[curve_i]);
         dst_offsets[curve_i] = get_count_from_length(
             curve_length, sample_lengths[curve_i], keep_last_segment);
       },
@@ -599,7 +616,13 @@ CurvesGeometry resample_to_evaluated(const CurvesGeometry &src_curves,
   AttributesForResample attributes;
   gather_point_attributes_to_interpolate(src_curves, dst_curves, attributes, output_ids);
 
-  src_curves.ensure_can_interpolate_to_evaluated();
+  const VArray<int8_t> curve_types = src_curves.curve_types();
+  const VArray<bool> cyclic = src_curves.cyclic();
+  const VArray<int> resolution = src_curves.resolution();
+  const Span<int> bezier_offsets = src_curves.bezier_evaluated_offsets();
+  const Span<bke::curves::nurbs::BasisCache> nurbs_basis_caches = src_curves.nurbs_basis_caches();
+  const VArray<int8_t> nurbs_orders = src_curves.nurbs_orders();
+  const std::optional<Span<float>> nurbs_weights = src_curves.nurbs_weights();
   selection.foreach_segment(
       [&](const IndexMaskSegment selection_segment) {
         /* Evaluate generic point attributes directly to the result attributes. */
@@ -607,9 +630,17 @@ CurvesGeometry resample_to_evaluated(const CurvesGeometry &src_curves,
           for (const int i_curve : selection_segment) {
             const IndexRange src_points = src_points_by_curve[i_curve];
             const IndexRange dst_points = dst_points_by_curve[i_curve];
-            src_curves.interpolate_to_evaluated(i_curve,
-                                                attributes.src[i_attribute].slice(src_points),
-                                                attributes.dst[i_attribute].slice(dst_points));
+            bke::curves::interpolate_to_evaluated(src_points_by_curve,
+                                                  curve_types,
+                                                  cyclic,
+                                                  resolution,
+                                                  bezier_offsets,
+                                                  nurbs_basis_caches,
+                                                  nurbs_orders,
+                                                  nurbs_weights,
+                                                  i_curve,
+                                                  attributes.src[i_attribute].slice(src_points),
+                                                  attributes.dst[i_attribute].slice(dst_points));
           }
         }
 

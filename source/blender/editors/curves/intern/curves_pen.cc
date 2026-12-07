@@ -229,6 +229,7 @@ static void pen_find_closest_edge_point(const PenToolOperation &ptd,
   const OffsetIndices<int> evaluated_points_by_curve = curves.evaluated_points_by_curve();
   const Span<float3> positions = curves.positions();
   const Span<float3> evaluated_positions = curves.evaluated_positions();
+  const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
   const VArray<bool> cyclic = curves.cyclic();
   const VArray<int8_t> types = curves.curve_types();
 
@@ -262,7 +263,8 @@ static void pen_find_closest_edge_point(const PenToolOperation &ptd,
         }
       }
       else {
-        const Span<int> offsets = curves.bezier_evaluated_offsets_for_curve(curve_i);
+        const Span<int> offsets = bke::curves::bezier::evaluated_offsets_for_curve(
+            bezier_offsets, points_by_curve, curve_i);
         const IndexRange eval_range = IndexRange::from_begin_end_inclusive(offsets[src_i],
                                                                            offsets[src_i + 1])
                                           .shift(eval_points.first());

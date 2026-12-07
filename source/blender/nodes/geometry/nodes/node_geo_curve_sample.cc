@@ -287,7 +287,13 @@ class SampleCurveFunction : public mf::MultiFunction {
       return_default();
       return;
     }
-    curves.ensure_can_interpolate_to_evaluated();
+    const Span<float> evaluated_lengths = curves.evaluated_lengths();
+    const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
+    const Span<bke::curves::nurbs::BasisCache> nurbs_basis_caches = curves.nurbs_basis_caches();
+    const VArray<int8_t> curve_types = curves.curve_types();
+    const VArray<int> resolution = curves.resolution();
+    const VArray<int8_t> nurbs_orders = curves.nurbs_orders();
+    const std::optional<Span<float>> nurbs_weights = curves.nurbs_weights();
     Span<float3> evaluated_positions = curves.evaluated_positions();
     Span<float3> evaluated_tangents;
     Span<float3> evaluated_normals;
@@ -349,8 +355,8 @@ class SampleCurveFunction : public mf::MultiFunction {
         return;
       }
 
-      const Span<float> accumulated_lengths = curves.evaluated_lengths_for_curve(curve_i,
-                                                                                 cyclic[curve_i]);
+      const Span<float> accumulated_lengths = bke::curves::evaluated_lengths_for_curve(
+          evaluated_lengths, evaluated_points_by_curve, curve_i, cyclic[curve_i]);
       if (accumulated_lengths.is_empty()) {
         /* Sanity check in case of invalid evaluation (for example NURBS with invalid order). */
         fill_invalid(mask);
@@ -389,7 +395,17 @@ class SampleCurveFunction : public mf::MultiFunction {
         src_original_values.reinitialize(points.size());
         source_data_->materialize_compressed_to_uninitialized(points, src_original_values.data());
         src_evaluated_values.reinitialize(evaluated_points.size());
-        curves.interpolate_to_evaluated(curve_i, src_original_values, src_evaluated_values);
+        bke::curves::interpolate_to_evaluated(points_by_curve,
+                                              curve_types,
+                                              cyclic,
+                                              resolution,
+                                              bezier_offsets,
+                                              nurbs_basis_caches,
+                                              nurbs_orders,
+                                              nurbs_weights,
+                                              curve_i,
+                                              src_original_values,
+                                              src_evaluated_values);
         bke::attribute_math::to_static_type(source_data_->type(), [&]<typename T>() {
           if constexpr (!std::is_same_v<T, std::string>) {
             const Span<T> src_evaluated_values_typed = src_evaluated_values.as_span().typed<T>();
@@ -451,12 +467,15 @@ class SampleCurveFunction : public mf::MultiFunction {
 
 static Array<float> curve_accumulated_lengths(const bke::CurvesGeometry &curves)
 {
+  const OffsetIndices evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
   Array<float> curve_lengths(curves.curves_num());
   const VArray<bool> cyclic = curves.cyclic();
   float length = 0.0f;
   for (const int i : curves.curves_range()) {
-    length += curves.evaluated_length_total_for_curve(i, cyclic[i]);
+    length += bke::curves::evaluated_length_total_for_curve(
+        evaluated_lengths, evaluated_points_by_curve, i, cyclic[i]);
     curve_lengths[i] = length;
   }
   return curve_lengths;
@@ -476,8 +495,6 @@ static void node_geo_exec(GeoNodeExecParams params)
     params.set_default_remaining_outputs();
     return;
   }
-
-  curves.ensure_evaluated_lengths();
 
   const NodeGeometryCurveSample &storage = node_storage(params.node());
   const GeometryNodeCurveSampleMode mode = GeometryNodeCurveSampleMode(storage.mode);

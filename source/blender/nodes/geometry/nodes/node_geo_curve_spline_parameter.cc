@@ -35,14 +35,16 @@ static void node_declare(NodeDeclarationBuilder &b)
  */
 static Array<float> accumulated_lengths_curve_domain(const bke::CurvesGeometry &curves)
 {
-  curves.ensure_evaluated_lengths();
+  const OffsetIndices evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
   Array<float> lengths(curves.curves_num());
   const VArray<bool> cyclic = curves.cyclic();
   float length = 0.0f;
   for (const int i : curves.curves_range()) {
     lengths[i] = length;
-    length += curves.evaluated_length_total_for_curve(i, cyclic[i]);
+    length += bke::curves::evaluated_length_total_for_curve(
+        evaluated_lengths, evaluated_points_by_curve, i, cyclic[i]);
   }
 
   return lengths;
@@ -54,8 +56,11 @@ static Array<float> calculate_curve_parameters(const bke::CurvesGeometry &curves
   Array<float> lengths = accumulated_lengths_curve_domain(curves);
 
   const int last_index = curves.curves_num() - 1;
-  const float total_length = lengths.last() + curves.evaluated_length_total_for_curve(
-                                                  last_index, cyclic[last_index]);
+  const float total_length = lengths.last() + bke::curves::evaluated_length_total_for_curve(
+                                                  curves.evaluated_lengths(),
+                                                  curves.evaluated_points_by_curve(),
+                                                  last_index,
+                                                  cyclic[last_index]);
   if (total_length > 0.0f) {
     const float factor = 1.0f / total_length;
     for (float &value : lengths) {
@@ -87,8 +92,10 @@ static Array<float> calculate_point_lengths(
     const bke::CurvesGeometry &curves,
     const FunctionRef<void(MutableSpan<float>, float)> postprocess_lengths_for_curve)
 {
-  curves.ensure_evaluated_lengths();
   const OffsetIndices points_by_curve = curves.points_by_curve();
+  const OffsetIndices evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> all_evaluated_lengths = curves.evaluated_lengths();
+  const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
   const VArray<int8_t> types = curves.curve_types();
   const VArray<int> resolutions = curves.resolution();
   const VArray<bool> cyclic = curves.cyclic();
@@ -99,7 +106,8 @@ static Array<float> calculate_point_lengths(
     for (const int i_curve : range) {
       const IndexRange points = points_by_curve[i_curve];
       const bool is_cyclic = cyclic[i_curve];
-      const Span<float> evaluated_lengths = curves.evaluated_lengths_for_curve(i_curve, is_cyclic);
+      const Span<float> evaluated_lengths = bke::curves::evaluated_lengths_for_curve(
+          all_evaluated_lengths, evaluated_points_by_curve, i_curve, is_cyclic);
       MutableSpan<float> lengths = result.as_mutable_span().slice(points);
       lengths.first() = 0.0f;
       const float last_evaluated_length = evaluated_lengths.is_empty() ? 0.0f :
@@ -120,7 +128,8 @@ static Array<float> calculate_point_lengths(
           total = last_evaluated_length;
           break;
         case CURVE_TYPE_BEZIER: {
-          const Span<int> offsets = curves.bezier_evaluated_offsets_for_curve(i_curve);
+          const Span<int> offsets = bke::curves::bezier::evaluated_offsets_for_curve(
+              bezier_offsets, points_by_curve, i_curve);
           for (const int i : IndexRange(points.size()).drop_back(1)) {
             lengths[i + 1] = evaluated_lengths[offsets[i + 1] - 1];
           }

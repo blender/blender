@@ -871,12 +871,14 @@ static void write_sharp_bezier_edges(const CurvesInfo &curves_info,
 
   const OffsetIndices profile_points_by_curve = profile.points_by_curve();
   const VArray<int8_t> types = profile.curve_types();
+  const Span<int> bezier_offsets = profile.bezier_evaluated_offsets();
   foreach_curve_combination(curves_info, offsets, [&](const CombinationInfo &info) {
     if (types[info.i_profile] == CURVE_TYPE_BEZIER) {
       const IndexRange points = profile_points_by_curve[info.i_profile];
       mark_bezier_vector_edges_sharp(points.size(),
                                      info.main_segment_num,
-                                     profile.bezier_evaluated_offsets_for_curve(info.i_profile),
+                                     bke::curves::bezier::evaluated_offsets_for_curve(
+                                         bezier_offsets, profile_points_by_curve, info.i_profile),
                                      handle_types_left.slice(points),
                                      handle_types_right.slice(points),
                                      sharp_edges.span.slice(info.edge_range));
@@ -955,9 +957,6 @@ Mesh *curve_to_mesh_sweep(const CurvesGeometry &main,
 
   Vector<std::byte> eval_buffer;
 
-  /* Make sure curve attributes can be interpolated. */
-  main.ensure_can_interpolate_to_evaluated();
-
   build_mesh_positions(curves_info, offsets, scales, miter_scale_limit, eval_buffer, *mesh);
 
   mesh->tag_overlapping_none();
@@ -1030,9 +1029,6 @@ Mesh *curve_to_mesh_sweep(const CurvesGeometry &main,
       dst.finish();
     }
   });
-
-  /* Make sure profile attributes can be interpolated. */
-  profile.ensure_can_interpolate_to_evaluated();
 
   const AttributeAccessor profile_attributes = profile.attributes();
   profile_attributes.foreach_attribute([&](const AttributeIter &iter) {

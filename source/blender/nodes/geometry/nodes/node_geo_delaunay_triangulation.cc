@@ -755,7 +755,6 @@ static GVArray src_component_attribute(const Mesh *mesh,
     src.get_internal_single(value);
     return GVArray::from_single(src.type(), curves->evaluated_points_num(), value);
   }
-  curves->ensure_can_interpolate_to_evaluated();
   GArray<> evaluated(src.type(), curves->evaluated_points_num());
   curves->interpolate_to_evaluated(GVArraySpan(src), evaluated.as_mutable_span());
   return GVArray::from_garray(std::move(evaluated));

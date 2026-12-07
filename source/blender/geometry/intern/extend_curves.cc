@@ -229,12 +229,14 @@ bke::CurvesGeometry extend_curves(bke::CurvesGeometry &src_curves,
 
   const OffsetIndices<int> points_by_curve = src_curves.points_by_curve();
 
-  src_curves.ensure_evaluated_lengths();
+  const OffsetIndices<int> evaluated_points_by_curve = src_curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = src_curves.evaluated_lengths();
   selection.foreach_index([&](const int curve) {
     use_start_lengths[curve] = start_lengths[curve];
     use_end_lengths[curve] = end_lengths[curve];
     if (sample_mode == GEO_NODE_CURVE_SAMPLE_FACTOR) {
-      float total_length = src_curves.evaluated_length_total_for_curve(curve, false);
+      float total_length = bke::curves::evaluated_length_total_for_curve(
+          evaluated_lengths, evaluated_points_by_curve, curve, false);
       use_start_lengths[curve] *= total_length;
       use_end_lengths[curve] *= total_length;
     }

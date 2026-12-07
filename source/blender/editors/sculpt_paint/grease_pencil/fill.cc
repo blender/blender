@@ -1388,7 +1388,6 @@ static std::optional<meshintersect::CDT_input<double>> get_input_from_drawings(
 
       Array<float> opacities_array(curves.points_num());
       array_utils::copy(opacities, opacities_array.as_mutable_span());
-      curves.ensure_can_interpolate_to_evaluated();
 
       Array<float> eval_opacities(eval_points_by_curve.total_size());
       curves.interpolate_to_evaluated(opacities_array.as_span(), eval_opacities.as_mutable_span());

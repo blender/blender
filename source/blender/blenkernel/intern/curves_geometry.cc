@@ -804,11 +804,17 @@ Array<int> CurvesGeometry::point_to_curve_map() const
   return map;
 }
 
-void CurvesGeometry::ensure_nurbs_basis_cache() const
+Span<int> CurvesGeometry::bezier_evaluated_offsets() const
+{
+  this->evaluated_points_by_curve();
+  return this->runtime->evaluated_offsets_cache.data().all_bezier_offsets;
+}
+
+Span<curves::nurbs::BasisCache> CurvesGeometry::nurbs_basis_caches() const
 {
   const CurvesGeometryRuntime &runtime = *this->runtime;
   runtime.nurbs_basis_cache.ensure([&](Vector<curves::nurbs::BasisCache> &r_data) {
-    PRF_scope_with_name("CurvesGeometry::ensure_nurbs_basis_cache", ProfileCategory::Default);
+    PRF_scope_with_name("CurvesGeometry::nurbs_basis_caches", ProfileCategory::Default);
     IndexMaskMemory memory;
     const IndexMask nurbs_mask = this->indices_for_curve_type(CURVE_TYPE_NURBS, memory);
     if (nurbs_mask.is_empty()) {
@@ -867,6 +873,7 @@ void CurvesGeometry::ensure_nurbs_basis_cache() const
         },
         exec_mode::grain_size(64));
   });
+  return runtime.nurbs_basis_cache.data();
 }
 
 Span<float3> CurvesGeometry::evaluated_positions() const
@@ -877,7 +884,6 @@ Span<float3> CurvesGeometry::evaluated_positions() const
         [&](Vector<float3> &r_data) { r_data.clear_and_shrink(); });
     return this->positions();
   }
-  this->ensure_nurbs_basis_cache();
   runtime.evaluated_position_cache.ensure([&](Vector<float3> &r_data) {
     PRF_scope_with_name("CurvesGeometry::evaluated_positions", ProfileCategory::Default);
     r_data.resize(this->evaluated_points_num());
@@ -913,8 +919,7 @@ Span<float3> CurvesGeometry::evaluated_positions() const
         curves::fill_points(evaluated_points_by_curve, selection, float3(0), evaluated_positions);
         return;
       }
-      const Span<int> all_bezier_offsets =
-          runtime.evaluated_offsets_cache.data().all_bezier_offsets;
+      const Span<int> all_bezier_offsets = this->bezier_evaluated_offsets();
       selection.foreach_index(
           [&](const int curve_index) {
             const IndexRange points = points_by_curve[curve_index];
@@ -930,10 +935,9 @@ Span<float3> CurvesGeometry::evaluated_positions() const
           exec_mode::grain_size(128));
     };
     auto evaluate_nurbs = [&](const IndexMask &selection) {
-      this->ensure_nurbs_basis_cache();
       const VArray<int8_t> nurbs_orders = this->nurbs_orders();
       const std::optional<Span<float>> nurbs_weights = this->nurbs_weights();
-      const Span<curves::nurbs::BasisCache> nurbs_basis_cache = runtime.nurbs_basis_cache.data();
+      const Span<curves::nurbs::BasisCache> nurbs_basis_cache = this->nurbs_basis_caches();
       selection.foreach_index(
           [&](const int curve_index) {
             const IndexRange points = points_by_curve[curve_index];
@@ -1084,7 +1088,6 @@ static void evaluate_generic_data_for_curve(const EvalData &eval_data,
 Span<float3> CurvesGeometry::evaluated_normals() const
 {
   const CurvesGeometryRuntime &runtime = *this->runtime;
-  this->ensure_nurbs_basis_cache();
   runtime.evaluated_normal_cache.ensure([&](Vector<float3> &r_data) {
     const OffsetIndices<int> points_by_curve = this->points_by_curve();
     const OffsetIndices<int> evaluated_points_by_curve = this->evaluated_points_by_curve();
@@ -1098,8 +1101,8 @@ Span<float3> CurvesGeometry::evaluated_normals() const
         types,
         cyclic,
         this->resolution(),
-        runtime.evaluated_offsets_cache.data().all_bezier_offsets,
-        runtime.nurbs_basis_cache.data(),
+        this->bezier_evaluated_offsets(),
+        this->nurbs_basis_caches(),
         this->nurbs_orders(),
         this->nurbs_weights(),
     };
@@ -1176,37 +1179,46 @@ Span<float3> CurvesGeometry::evaluated_normals() const
   return this->runtime->evaluated_normal_cache.data();
 }
 
-void CurvesGeometry::interpolate_to_evaluated(const int curve_index,
-                                              const GSpan src,
-                                              GMutableSpan dst) const
+namespace curves {
+
+void interpolate_to_evaluated(const OffsetIndices<int> points_by_curve,
+                              const VArray<int8_t> &types,
+                              const VArray<bool> &cyclic,
+                              const VArray<int> &resolution,
+                              const Span<int> bezier_evaluated_offsets,
+                              const Span<nurbs::BasisCache> nurbs_basis_caches,
+                              const VArray<int8_t> &nurbs_orders,
+                              const std::optional<Span<float>> nurbs_weights,
+                              const int curve_index,
+                              const GSpan src,
+                              GMutableSpan dst)
 {
-  const CurvesGeometryRuntime &runtime = *this->runtime;
   const EvalData eval_data{
-      this->points_by_curve(),
-      this->curve_types(),
-      this->cyclic(),
-      this->resolution(),
-      runtime.evaluated_offsets_cache.data().all_bezier_offsets,
-      runtime.nurbs_basis_cache.data(),
-      this->nurbs_orders(),
-      this->nurbs_weights(),
+      points_by_curve,
+      types,
+      cyclic,
+      resolution,
+      bezier_evaluated_offsets,
+      nurbs_basis_caches,
+      nurbs_orders,
+      nurbs_weights,
   };
-  BLI_assert(src.size() == this->points_by_curve()[curve_index].size());
-  BLI_assert(dst.size() == this->evaluated_points_by_curve()[curve_index].size());
+  BLI_assert(src.size() == points_by_curve[curve_index].size());
   evaluate_generic_data_for_curve(eval_data, curve_index, src, dst);
 }
 
+}  // namespace curves
+
 void CurvesGeometry::interpolate_to_evaluated(const GSpan src, GMutableSpan dst) const
 {
-  const CurvesGeometryRuntime &runtime = *this->runtime;
   const OffsetIndices points_by_curve = this->points_by_curve();
   const EvalData eval_data{
       points_by_curve,
       this->curve_types(),
       this->cyclic(),
       this->resolution(),
-      runtime.evaluated_offsets_cache.data().all_bezier_offsets,
-      runtime.nurbs_basis_cache.data(),
+      this->bezier_evaluated_offsets(),
+      this->nurbs_basis_caches(),
       this->nurbs_orders(),
       this->nurbs_weights(),
   };
@@ -1223,11 +1235,11 @@ void CurvesGeometry::interpolate_to_evaluated(const GSpan src, GMutableSpan dst)
   });
 }
 
-void CurvesGeometry::ensure_evaluated_lengths() const
+Span<float> CurvesGeometry::evaluated_lengths() const
 {
   const CurvesGeometryRuntime &runtime = *this->runtime;
   runtime.evaluated_length_cache.ensure([&](Vector<float> &r_data) {
-    PRF_scope_with_name("CurvesGeometry::ensure_evaluated_lengths", ProfileCategory::Default);
+    PRF_scope_with_name("CurvesGeometry::evaluated_lengths", ProfileCategory::Default);
     /* Use an extra length value for the final cyclic segment for a consistent size
      * (see comment on #evaluated_length_cache). */
     const int total_num = this->evaluated_points_num() + this->curves_num();
@@ -1242,19 +1254,15 @@ void CurvesGeometry::ensure_evaluated_lengths() const
       for (const int curve_index : curves_range) {
         const bool cyclic = curves_cyclic[curve_index];
         const IndexRange evaluated_points = evaluated_points_by_curve[curve_index];
-        const IndexRange lengths_range = this->lengths_range_for_curve(curve_index, cyclic);
+        const IndexRange lengths_range(evaluated_points.start() + curve_index,
+                                       curves::segments_num(evaluated_points.size(), cyclic));
         length_parameterize::accumulate_lengths(evaluated_positions.slice(evaluated_points),
                                                 cyclic,
                                                 evaluated_lengths.slice(lengths_range));
       }
     });
   });
-}
-
-void CurvesGeometry::ensure_can_interpolate_to_evaluated() const
-{
-  this->evaluated_points_by_curve();
-  this->ensure_nurbs_basis_cache();
+  return runtime.evaluated_length_cache.data();
 }
 
 /** \} */
@@ -1437,7 +1445,6 @@ std::optional<Bounds<float3>> CurvesGeometry::bounds_min_max(const bool use_radi
         return;
       }
       Array<float> radii_eval(this->evaluated_points_num());
-      this->ensure_can_interpolate_to_evaluated();
       this->interpolate_to_evaluated(radius_span, radii_eval.as_mutable_span());
       r_bounds = *bounds::min_max_with_radii(this->evaluated_positions(), radii_eval.as_span());
     });

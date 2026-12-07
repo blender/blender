@@ -759,8 +759,7 @@ void CurvesEvalCache::ensure_bezier(const bke::CurvesGeometry &curves)
   const Span<float3> right = curves.handle_positions_right().value_or(curves.positions());
   this->handles_positions_left_buf = gpu::VertBuf::from_span(left);
   this->handles_positions_right_buf = gpu::VertBuf::from_span(right);
-  this->bezier_offsets_buf = gpu::VertBuf::from_span(
-      curves.runtime->evaluated_offsets_cache.data().all_bezier_offsets.as_span());
+  this->bezier_offsets_buf = gpu::VertBuf::from_span(curves.bezier_evaluated_offsets());
 }
 
 void CurvesEvalCache::ensure_nurbs(const bke::CurvesGeometry &curves)
@@ -777,9 +776,7 @@ void CurvesEvalCache::ensure_nurbs(const bke::CurvesGeometry &curves)
     this->control_weights_buf = gpu::VertBuf::from_span(curves.nurbs_weights().value());
   }
 
-  curves.ensure_can_interpolate_to_evaluated();
-
-  const Span<BasisCache> nurbs_basis_cache = curves.runtime->nurbs_basis_cache.data();
+  const Span<BasisCache> nurbs_basis_cache = curves.nurbs_basis_caches();
 
   Vector<int> basis_cache_offset;
   Vector<uint32_t> basis_cache_packed;
