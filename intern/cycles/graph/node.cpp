@@ -393,9 +393,10 @@ void Node::copy_value(const SocketType &socket, const Node &other, const SocketT
 
 void Node::set_value(const SocketType &socket, const Node &other, const SocketType &other_socket)
 {
-  assert(socket.type == other_socket.type);
-
   if (socket.is_array()) {
+    assert((socket.type == other_socket.type) ||
+           (is_socket_array_float3(socket) && is_socket_array_float3(other_socket)));
+
     switch (socket.type) {
       case SocketType::BOOLEAN_ARRAY:
         set(socket, get_socket_value<array<bool>>(&other, other_socket));
@@ -432,40 +433,40 @@ void Node::set_value(const SocketType &socket, const Node &other, const SocketTy
   else {
     switch (socket.type) {
       case SocketType::BOOLEAN:
-        set(socket, get_socket_value<bool>(&other, other_socket));
+        set(socket, other.get_bool(other_socket));
         break;
       case SocketType::FLOAT:
-        set(socket, get_socket_value<float>(&other, other_socket));
+        set(socket, other.get_float(other_socket));
         break;
       case SocketType::INT:
-        set(socket, get_socket_value<int>(&other, other_socket));
+        set(socket, other.get_int(other_socket));
         break;
       case SocketType::UINT:
-        set(socket, get_socket_value<uint>(&other, other_socket));
+        set(socket, other.get_uint(other_socket));
         break;
       case SocketType::UINT64:
-        set(socket, get_socket_value<uint64_t>(&other, other_socket));
+        set(socket, other.get_uint64(other_socket));
         break;
       case SocketType::COLOR:
       case SocketType::VECTOR:
       case SocketType::POINT:
       case SocketType::NORMAL:
-        set(socket, get_socket_value<float3>(&other, other_socket));
+        set(socket, other.get_float3(other_socket));
         break;
       case SocketType::POINT2:
-        set(socket, get_socket_value<float2>(&other, other_socket));
+        set(socket, other.get_float2(other_socket));
         break;
       case SocketType::STRING:
-        set(socket, get_socket_value<ustring>(&other, other_socket));
+        set(socket, other.get_string(other_socket));
         break;
       case SocketType::ENUM:
-        set(socket, get_socket_value<int>(&other, other_socket));
+        set(socket, other.get_int(other_socket));
         break;
       case SocketType::TRANSFORM:
-        set(socket, get_socket_value<Transform>(&other, other_socket));
+        set(socket, other.get_transform(other_socket));
         break;
       case SocketType::NODE:
-        set(socket, get_socket_value<Node *>(&other, other_socket));
+        set(socket, other.get_node(other_socket));
         break;
       default:
         assert(0);

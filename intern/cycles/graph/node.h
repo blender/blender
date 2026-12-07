@@ -115,8 +115,8 @@ struct Node {
     set(input, static_cast<int>(value));
   }
 
-  /* set array values. the memory from the input array will taken over
-   * by the node and the input array will be empty after return */
+  /* Set array values. The memory from the input array will be taken over by the node, afterwards
+   * the input array will be empty, hence not `const` for arrays. */
   void set(const SocketType &input, array<bool> &value);
   void set(const SocketType &input, array<int> &value);
   void set(const SocketType &input, array<float> &value);
