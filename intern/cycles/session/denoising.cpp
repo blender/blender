@@ -430,8 +430,11 @@ void DenoiseImage::read_pixels(const DenoiseImageLayer &layer,
     for (int j = 0; j < 4; ++j) {
       const int offset = params.get_pass_offset(PASS_MOTION);
       const int image_channel = input_to_image_channel[INPUT_MOTION + j];
+      /* OIIO reads images top-down, whereas Blender's Vector pass stores +Y pointing up.
+       * Negate the Y components so motion vectors match the top-down image layout. */
+      const float sign = (j == 1 || j == 3) ? -1.0f : 1.0f;
       input_pixels[i * params.pass_stride + offset + j] =
-          pixels[((size_t)i) * num_channels + image_channel];
+          sign * pixels[((size_t)i) * num_channels + image_channel];
     }
   }
 }

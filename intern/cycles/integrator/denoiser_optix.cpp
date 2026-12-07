@@ -264,6 +264,9 @@ bool OptiXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePass
 
   /* Finally run denoising. */
   OptixDenoiserParams params = {}; /* All parameters are disabled/zero. */
+  /* Temporal models only use previousOutput (and flow) when told the previous layers are valid,
+   * which is the case for every frame after the first one of a sequence. */
+  params.temporalModeUsePreviousLayers = (use_pass_motion_ && prev_output_layer.data != 0) ? 1 : 0;
 
   optix_device_assert(denoiser_device_,
                       optixUtilDenoiserInvokeTiled(
