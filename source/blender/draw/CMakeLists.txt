@@ -563,7 +563,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_pointcloud.bsl.hh
   engines/overlay/shaders/overlay_edit_uv.bsl.hh
   engines/overlay/shaders/overlay_edit_uv_image.bsl.hh
-  engines/overlay/shaders/overlay_edit_uv_tiled_image_borders_vert.glsl
   engines/overlay/shaders/overlay_extra.bsl.hh
   engines/overlay/shaders/overlay_facing.bsl.hh
   engines/overlay/shaders/overlay_grid_frag.glsl
@@ -571,6 +570,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_grid_common_lib.glsl
   engines/overlay/shaders/overlay_gsplat.bsl.hh
   engines/overlay/shaders/overlay_image.bsl.hh
+  engines/overlay/shaders/overlay_image_border.bsl.hh
   engines/overlay/shaders/overlay_lightprobe_grid.bsl.hh
   engines/overlay/shaders/overlay_line_packing.bsl.hh
   engines/overlay/shaders/overlay_motion_path.bsl.hh

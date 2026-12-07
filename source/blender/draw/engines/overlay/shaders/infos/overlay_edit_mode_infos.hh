@@ -40,28 +40,6 @@ NO_PERSPECTIVE(float4, final_color)
 GPU_SHADER_INTERFACE_END()
 
 /* -------------------------------------------------------------------- */
-/** \name Edit UV
- * \{ */
-
-GPU_SHADER_CREATE_INFO(overlay_edit_uv_tiled_image_borders)
-DO_STATIC_COMPILATION()
-VERTEX_IN(0, float3, pos)
-PUSH_CONSTANT(float4, ucolor)
-FRAGMENT_OUT(0, float4, frag_color)
-VERTEX_SOURCE("overlay_edit_uv_tiled_image_borders_vert.glsl")
-FRAGMENT_SOURCE("overlay_uniform_color_frag.glsl")
-PUSH_CONSTANT(float3, tile_pos)
-DEFINE_VALUE("tile_scale", "float3(1.0f)")
-ADDITIONAL_INFO(draw_view)
-GPU_SHADER_CREATE_END()
-
-GPU_SHADER_INTERFACE_INFO(edit_uv_image_iface)
-SMOOTH(float2, uvs)
-GPU_SHADER_INTERFACE_END()
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Edit Curves
  * \{ */
 

@@ -30,7 +30,6 @@ set(SRC_GLSL_VERT
   overlay_edit_curves_handle_vert.glsl
   overlay_edit_particle_point_vert.glsl
   overlay_edit_particle_strand_vert.glsl
-  overlay_edit_uv_tiled_image_borders_vert.glsl
   overlay_grid_vert.glsl
 )
 

@@ -956,13 +956,15 @@ class MeshUVs : Overlay {
       pass.init();
       pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_ALWAYS);
       pass.shader_set(res.shaders->uv_image_borders.get());
+      pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
 
       auto draw_tile = [&](const ImageTile *tile, const bool is_active) {
         const int tile_x = ((tile->tile_number - 1001) % 10);
         const int tile_y = ((tile->tile_number - 1001) / 10);
         const float3 tile_location(tile_x, tile_y, 0.0f);
+        pass.push_constant("tile_scale", float3(1.0f));
         pass.push_constant("tile_pos", tile_location);
-        pass.push_constant("ucolor", is_active ? selected_color : theme_color);
+        pass.push_constant("color", is_active ? selected_color : theme_color);
         pass.draw(res.shapes.quad_wire.get());
 
         /* Note: don't draw label twice for active tile. */

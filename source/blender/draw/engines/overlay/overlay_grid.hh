@@ -34,7 +34,6 @@ class Grid : Overlay {
   /* Shader data */
   PassSimple grid_ps_ = {"grid_ps_"};
   UniformBuffer<OVERLAY_GridData> grid_ubo_;
-  StorageVectorBuffer<float4> tile_pos_buf_;
 
   /* Config data */
   int grid_flag_ = 0;
@@ -64,10 +63,11 @@ class Grid : Overlay {
           res.theme.colors.background, res.theme.colors.grid, 0.5f);
 
       auto &sub = grid_ps_.sub("grid_background");
-      sub.shader_set(res.shaders->grid_background.get());
+      sub.shader_set(res.shaders->uv_image_borders.get());
       sub.state_set(ps_draw_state | DRW_STATE_DEPTH_LESS_EQUAL);
-      sub.push_constant("ucolor", color_back);
+      sub.push_constant("color", color_back);
       sub.push_constant("tile_scale", tile_scale);
+      sub.push_constant("tile_pos", float3(0.0f, 0.0f, 1.0f)); /* Background is placed at z=1. */
       sub.draw(res.shapes.quad_solid.get());
     }
 
@@ -107,15 +107,24 @@ class Grid : Overlay {
 
     /* Outline draw in UV/Image editors. */
     if (state.is_space_image()) {
+      const SpaceImage *sima = (const SpaceImage *)state.space_data;
+
       float4 theme_color;
       ui::theme::get_color_shade_4fv(TH_BACK, 60, theme_color);
       srgb_to_linearrgb_v4(theme_color, theme_color);
 
       auto &sub = grid_ps_.sub("wire_border");
-      sub.shader_set(res.shaders->grid_image.get());
-      sub.push_constant("ucolor", theme_color);
-      sub.bind_ssbo("tile_pos_buf", &tile_pos_buf_);
-      sub.draw(res.shapes.quad_wire.get(), tile_pos_buf_.size());
+      sub.shader_set(res.shaders->uv_image_borders.get());
+      sub.push_constant("color", theme_color);
+      sub.push_constant("tile_scale", float3(1.0f));
+      /* Outline draws lines around tile grid */
+      for (const int x : IndexRange(sima->tile_grid_shape[0])) {
+        for (const int y : IndexRange(sima->tile_grid_shape[1])) {
+          sub.push_constant("tile_pos", float3(x, y, 0.0f));
+          /* Tile position is passed through push constants, draw a single instance. */
+          sub.draw(res.shapes.quad_wire.get());
+        }
+      }
     }
   }
 
@@ -179,14 +188,6 @@ class Grid : Overlay {
     /* Clip rectangle can be specified in UV editor view. */
     grid_ubo_.clip_rect.x = float(sima->tile_grid_shape[0]);
     grid_ubo_.clip_rect.y = float(sima->tile_grid_shape[1]);
-    /* Outline draws lines around tile grid */
-    tile_pos_buf_.clear();
-    for (const int x : IndexRange(sima->tile_grid_shape[0])) {
-      for (const int y : IndexRange(sima->tile_grid_shape[1])) {
-        tile_pos_buf_.append(float4(x, y, 0.0f, 0.0f));
-      }
-    }
-    tile_pos_buf_.push_update();
 
     /* Align the grid to the camera center. */
     grid_ubo_.offset.x = 0.5f * (v2d->cur.xmax + v2d->cur.xmin);

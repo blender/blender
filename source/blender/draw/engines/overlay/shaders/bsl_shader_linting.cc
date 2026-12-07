@@ -24,6 +24,8 @@
 #include "overlay_extra.bsl.hh"               /* IWYU pragma: export */
 #include "overlay_facing.bsl.hh"              /* IWYU pragma: export */
 #include "overlay_gsplat.bsl.hh"              /* IWYU pragma: export */
+#include "overlay_image.bsl.hh"               /* IWYU pragma: export */
+#include "overlay_image_border.bsl.hh"        /* IWYU pragma: export */
 #include "overlay_lightprobe_grid.bsl.hh"     /* IWYU pragma: export */
 #include "overlay_motion_path.bsl.hh"         /* IWYU pragma: export */
 #include "overlay_outline_detect.bsl.hh"      /* IWYU pragma: export */
