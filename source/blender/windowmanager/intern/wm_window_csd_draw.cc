@@ -123,6 +123,7 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
         color[1] = text_color[1] / 2;
         color[2] = text_color[2] / 2;
       }
+      color[3] = uchar(255 * alpha);
     }
     else {
       ARRAY_SET_ITEMS(color, UNPACK3(text_color), uchar(255 * alpha));
