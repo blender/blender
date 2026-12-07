@@ -6895,8 +6895,10 @@ void init()
 
 void init_userdef()
 {
-  /* Initialize UI variables from values set in the preferences. */
+  /* Initialize UI variables from values set in the preferences. Fonts may
+   * have been reloaded, so cached layouts using them are invalidated. */
   style_init();
+  label_markdown_layout_invalidate();
 }
 
 void reinit_font()
