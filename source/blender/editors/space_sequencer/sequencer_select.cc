@@ -1646,7 +1646,6 @@ static const EnumPropertyItem prop_select_handles_side_types[] = {
     {SEQ_SELECT_HANDLES_SIDE_LEFT_NEIGHBOR, "LEFT_NEIGHBOR", 0, "Left Neighbor", ""},
     {SEQ_SELECT_HANDLES_SIDE_RIGHT_NEIGHBOR, "RIGHT_NEIGHBOR", 0, "Right Neighbor", ""},
     {SEQ_SELECT_HANDLES_SIDE_BOTH_NEIGHBORS, "BOTH_NEIGHBORS", 0, "Both Neighbors", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus sequencer_select_handles_exec(bContext *C, wmOperator *op)
@@ -1791,7 +1790,6 @@ void SEQUENCER_OT_select_side_of_frame(wmOperatorType *ot)
       {-1, "LEFT", 0, "Left", "Select to the left of the current frame"},
       {1, "RIGHT", 0, "Right", "Select to the right of the current frame"},
       {2, "CURRENT", 0, "Current Frame", "Select intersecting with the current frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */
@@ -2496,7 +2494,6 @@ static const EnumPropertyItem sequencer_prop_select_grouped_types[] = {
      "Visual Overlap",
      "Select strips on channels below the active strip's channel whose time range overlaps, plus "
      "their full effect chains"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* TODO(john): We can't use `all_strips_from_context` because it checks for a `RGN_TYPE_PREVIEW`,
@@ -2779,7 +2776,6 @@ static const EnumPropertyItem sequencer_prop_select_by_type_items[] = {
      "Visual",
      "All strips that can produce an image in the preview, which includes everything but sound "
      "strips"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus sequencer_select_by_type_exec(bContext *C, wmOperator *op)

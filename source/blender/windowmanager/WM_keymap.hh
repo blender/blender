@@ -187,7 +187,9 @@ std::optional<std::string> WM_modalkeymap_operator_items_to_string(wmOperatorTyp
 
 wmKeyMap *WM_modalkeymap_ensure(wmKeyConfig *keyconf,
                                 const char *idname,
-                                const EnumPropertyItem *items);
+                                Span<EnumPropertyItem> items = {});
+/** Items of a modal keymap. */
+Span<EnumPropertyItem> WM_modalkeymap_items(const wmKeyMap *km);
 wmKeyMap *WM_modalkeymap_find(wmKeyConfig *keyconf, const char *idname);
 wmKeyMapItem *WM_modalkeymap_add_item(wmKeyMap *km, const KeyMapItem_Params *params, int value);
 wmKeyMapItem *WM_modalkeymap_add_item_str(wmKeyMap *km,

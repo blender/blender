@@ -553,14 +553,12 @@ static wmOperatorStatus insert_key_menu_invoke(bContext *C,
    * prefer `ANIM_OT_keyframe_insert_by_name` so users can bind keys to specific
    * keying sets by name in the key-map instead of the index which isn't stable. */
   PropertyRNA *prop = RNA_struct_find_property(op->ptr, "type");
-  const EnumPropertyItem *item_array = nullptr;
-  int totitem;
-  bool free;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item_array = RNA_property_enum_items_gettexted(
+      C, op->ptr, prop, items_buffer);
 
-  RNA_property_enum_items_gettexted(C, op->ptr, prop, &item_array, &totitem, &free);
-
-  for (int i = 0; i < totitem; i++) {
-    const EnumPropertyItem *item = &item_array[i];
+  for (const EnumPropertyItem &item_ref : item_array) {
+    const EnumPropertyItem *item = &item_ref;
     if (item->identifier[0] != '\0') {
       PointerRNA op_ptr = layout.op("ANIM_OT_keyframe_insert_by_name", item->name, item->icon);
       RNA_string_set(&op_ptr, "type", item->identifier);
@@ -572,10 +570,6 @@ static wmOperatorStatus insert_key_menu_invoke(bContext *C,
       BLI_assert(item->name == nullptr);
       layout.separator();
     }
-  }
-
-  if (free) {
-    MEM_delete(item_array);
   }
 
   popup_menu_end(C, pup);

@@ -681,7 +681,6 @@ static const EnumPropertyItem select_similar_mode_items[] = {
     {int(SelectSimilarMode::VERTEX_COLOR), "VERTEX_COLOR", 0, "Vertex Color", ""},
     {int(SelectSimilarMode::RADIUS), "RADIUS", 0, "Radius", ""},
     {int(SelectSimilarMode::OPACITY), "OPACITY", 0, "Opacity", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 template<typename T>
@@ -1371,7 +1370,6 @@ static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wm
 static const EnumPropertyItem select_by_stroke_type_items[] = {
     {int(bke::greasepencil::StrokeType::Stroke), "STROKE", 0, "Stroke", ""},
     {int(bke::greasepencil::StrokeType::Fill), "FILL", 0, "Fill", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void GREASE_PENCIL_OT_select_by_stroke_type(wmOperatorType *ot)

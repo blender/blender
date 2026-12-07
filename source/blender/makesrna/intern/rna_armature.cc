@@ -51,7 +51,6 @@ const EnumPropertyItem rna_enum_color_palettes_items[] = {
     {19, "THEME19", ICON_COLORSET_19_VEC, "19 - Theme Color Set", ""},
     {20, "THEME20", ICON_COLORSET_20_VEC, "20 - Theme Color Set", ""},
     {-1, "CUSTOM", 0, "Custom Color Set", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #ifdef RNA_RUNTIME
 constexpr int COLOR_SETS_MAX_THEMED_INDEX = 20;
@@ -1337,7 +1336,6 @@ static void rna_def_bone_common(rna::StructBuilder srna, int editbone)
        0,
        "Tangent",
        "Use the orientation of the specified bone to compute the handle, ignoring the location"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_bbone_mapping_mode[] = {
@@ -1353,7 +1351,6 @@ static void rna_def_bone_common(rna::StructBuilder srna, int editbone)
        "Curved",
        "Slower mapping that gives better deformation for B-Bones that are sharply "
        "curved in rest pose"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_inherit_scale_mode[] = {
@@ -1381,7 +1378,6 @@ static void rna_def_bone_common(rna::StructBuilder srna, int editbone)
        "None (Legacy)",
        "Ignore parent scaling without compensating for parent shear. "
        "Replicates the effect of disabling the original Inherit Scale checkbox."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_drawtype_items[] = {
@@ -1407,7 +1403,6 @@ static void rna_def_bone_common(rna::StructBuilder srna, int editbone)
        0,
        "Wire",
        "Display bones as thin wires, showing subdivision and B-Splines"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* strings */
@@ -2136,7 +2131,6 @@ static void rna_def_armature(BlenderRNA *brna)
        0,
        "Wire",
        "Display bones as thin wires, showing subdivision and B-Splines"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_pose_position_items[] = {
@@ -2146,12 +2140,10 @@ static void rna_def_armature(BlenderRNA *brna)
        0,
        "Rest Position",
        "Show Armature in binding pose state (no posing possible)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem prop_relation_lines_items[] = {
       {0, "TAIL", 0, "Tail", "Draw the relationship line from the parent tail to the child head"},
       {1, "HEAD", 0, "Head", "Draw the relationship line from the parent head to the child head"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Armature", "ID");

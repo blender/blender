@@ -439,8 +439,10 @@ struct wmKeyMap {
   bool (*poll)(struct bContext *);
   bool (*poll_modal_item)(const struct wmOperator *op, int value) = {};
 
-  /** For modal, #EnumPropertyItem for now. */
+  /** For modal, #EnumPropertyItem array, see #WM_modalkeymap_items. */
   const void *modal_items = nullptr;
+  int modal_items_num = 0;
+  char _pad1[4] = {};
 };
 
 /**

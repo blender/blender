@@ -15,7 +15,7 @@ namespace blender::nodes::node_geo_curve_fillet_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryCurveFillet)
 
-static EnumPropertyItem mode_items[] = {
+static const EnumPropertyItem mode_items[] = {
     {GEO_NODE_CURVE_FILLET_BEZIER,
      "BEZIER",
      0,
@@ -26,7 +26,6 @@ static EnumPropertyItem mode_items[] = {
      0,
      N_("Poly"),
      N_("Add control points along a circular arc (handle type is vector if Bézier Spline)")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

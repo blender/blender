@@ -25,7 +25,6 @@ static const EnumPropertyItem mode_items[] = {
      0,
      N_("From End"),
      N_("Find the last occurrence of the string")},
-    {},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

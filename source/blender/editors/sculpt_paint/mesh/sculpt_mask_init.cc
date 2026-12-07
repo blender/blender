@@ -293,11 +293,10 @@ void SCULPT_OT_mask_init(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  static EnumPropertyItem modes[] = {
+  static const EnumPropertyItem modes[] = {
       {int(InitMode::Random), "RANDOM_PER_VERTEX", 0, "Random per Vertex", ""},
       {int(InitMode::FaceSet), "RANDOM_PER_FACE_SET", 0, "Random per Face Set", ""},
       {int(InitMode::Island), "RANDOM_PER_LOOSE_PART", 0, "Random per Loose Part", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode").label("Mode").items(modes).default_value(int(InitMode::Random));

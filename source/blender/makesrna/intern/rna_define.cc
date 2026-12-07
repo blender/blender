@@ -1171,7 +1171,8 @@ rna::StructBuilder &rna::StructBuilder::no_context_without_owner_id(const bool v
                  clear_flag(STRUCT_NO_CONTEXT_WITHOUT_OWNER_ID);
 }
 
-rna::StructBuilder &rna::StructBuilder::property_tags(const EnumPropertyItem *prop_tag_defines)
+rna::StructBuilder &rna::StructBuilder::property_tags(
+    const Span<EnumPropertyItem> prop_tag_defines)
 {
   srna_->prop_tag_defines = prop_tag_defines;
   return *this;
@@ -1847,7 +1848,7 @@ template<typename Self> Self &rna::PropertyBuilderBase<Self>::flag(const Propert
       /* In some cases the flag will have been set, ignore that case. */
       if ((flag & PROP_ENUM_FLAG) && (prop_->flag & PROP_ENUM_FLAG) == 0) {
         EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
-        if (eprop->item) {
+        if (!eprop->items.is_empty()) {
           StructRNA *srna = DefRNA.laststruct;
           CLOG_ERROR(&LOG,
                      "\"%s.%s\", PROP_ENUM_FLAG must be set before setting items",
@@ -2580,7 +2581,7 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::native_type(const char *nati
   return *this;
 }
 
-rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const EnumPropertyItem *item)
+rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const Span<EnumPropertyItem> items)
 {
   int i, defaultfound = 0, defaultflag = 0;
 
@@ -2622,15 +2623,12 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const EnumPropertyItem
 #endif
 
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
-  eprop->item = const_cast<EnumPropertyItem *>(item);
-  eprop->totitem = 0;
-  for (i = 0; item[i].identifier; i++) {
-    eprop->totitem++;
-
-    if (item[i].identifier[0]) {
+  eprop->items = items;
+  for (i = 0; i < items.size(); i++) {
+    if (items[i].identifier[0]) {
 #ifndef RNA_RUNTIME
       /* Don't allow spaces in internal enum items (it's fine for Python ones). */
-      if (strstr(item[i].identifier, " ")) {
+      if (strstr(items[i].identifier, " ")) {
         CLOG_ERROR(&LOG,
                    "\"%s.%s\", enum identifiers must not contain spaces.",
                    srna->identifier.c_str(),
@@ -2650,12 +2648,12 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const EnumPropertyItem
             enum_type_mask = 0xffff;
           }
           if (enum_type_mask != 0) {
-            if (uint32_t(item[i].value) != (uint32_t(item[i].value) & enum_type_mask)) {
+            if (uint32_t(items[i].value) != (uint32_t(items[i].value) & enum_type_mask)) {
               CLOG_ERROR(&LOG,
                          "\"%s.%s\", enum value for '%s' does not fit into %d byte(s).",
                          srna->identifier.c_str(),
                          prop_->identifier.c_str(),
-                         item[i].identifier,
+                         items[i].identifier,
                          enum_dna_size);
               DefRNA.error = true;
               break;
@@ -2664,12 +2662,12 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const EnumPropertyItem
         }
         else {
           if (ELEM(enum_dna_size, 1, 2)) {
-            if ((item[i].value < enum_dna_value_min) || (item[i].value > enum_dna_value_max)) {
+            if ((items[i].value < enum_dna_value_min) || (items[i].value > enum_dna_value_max)) {
               CLOG_ERROR(&LOG,
                          "\"%s.%s\", enum value for '%s' is outside of range [%d - %d].",
                          srna->identifier.c_str(),
                          prop_->identifier.c_str(),
-                         item[i].identifier,
+                         items[i].identifier,
                          enum_dna_value_min,
                          enum_dna_value_max);
               DefRNA.error = true;
@@ -2681,10 +2679,10 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const EnumPropertyItem
 #endif
 
       if (prop_->flag & PROP_ENUM_FLAG) {
-        defaultflag |= item[i].value;
+        defaultflag |= items[i].value;
       }
       else {
-        if (item[i].value == eprop->defaultvalue) {
+        if (items[i].value == eprop->defaultvalue) {
           defaultfound = 1;
         }
       }
@@ -2699,9 +2697,9 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::items(const EnumPropertyItem
   }
   else {
     if (!defaultfound) {
-      for (i = 0; item[i].identifier; i++) {
-        if (item[i].identifier[0]) {
-          eprop->defaultvalue = item[i].value;
+      for (i = 0; i < items.size(); i++) {
+        if (items[i].identifier[0]) {
+          eprop->defaultvalue = items[i].value;
           break;
         }
       }
@@ -2889,7 +2887,7 @@ rna::StringPropertyBuilder &rna::StringPropertyBuilder::default_value(const char
 rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::default_value(const int value)
 {
   StructRNA *srna = DefRNA.laststruct;
-  int i, defaultfound = 0;
+  int defaultfound = 0;
 
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop_);
   eprop->defaultvalue = value;
@@ -2897,9 +2895,9 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::default_value(const int valu
   if (prop_->flag & PROP_ENUM_FLAG) {
     /* check all bits are accounted for */
     int totflag = 0;
-    for (i = 0; i < eprop->totitem; i++) {
-      if (eprop->item[i].identifier[0]) {
-        totflag |= eprop->item[i].value;
+    for (const EnumPropertyItem &item : eprop->items) {
+      if (item.identifier[0]) {
+        totflag |= item.value;
       }
     }
 
@@ -2913,15 +2911,15 @@ rna::EnumPropertyBuilder &rna::EnumPropertyBuilder::default_value(const int valu
     }
   }
   else {
-    for (i = 0; i < eprop->totitem; i++) {
-      if (eprop->item[i].identifier[0] && eprop->item[i].value == eprop->defaultvalue) {
+    for (const EnumPropertyItem &item : eprop->items) {
+      if (item.identifier[0] && item.value == eprop->defaultvalue) {
         defaultfound = 1;
       }
     }
 
-    if (!defaultfound && eprop->totitem) {
+    if (!defaultfound && !eprop->items.is_empty()) {
       if (value == 0) {
-        eprop->defaultvalue = eprop->item[0].value;
+        eprop->defaultvalue = eprop->items[0].value;
       }
       else {
         CLOG_ERROR(&LOG,
@@ -4767,64 +4765,23 @@ int rna_parameter_size_pad(const int size)
 
 /* Dynamic Enums */
 
-void RNA_enum_item_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item)
+void RNA_enum_item_add_separator(Vector<EnumPropertyItem> &items)
 {
-  int tot = *totitem;
-
-  if (tot == 0) {
-    *items = MEM_new_array_zeroed<EnumPropertyItem>(8, __func__);
-/* Ensure we get crashes on missing calls to #RNA_enum_item_end, see #74227. */
-#ifndef NDEBUG
-    memset(*items, 0xff, sizeof(EnumPropertyItem[8]));
-#endif
-  }
-  else if (tot >= 8 && (tot & (tot - 1)) == 0) {
-    /* Power of two > 8. */
-    EnumPropertyItem *new_items = MEM_new_array_zeroed<EnumPropertyItem>(tot * 2, __func__);
-    std::copy_n(*items, tot, new_items);
-    MEM_delete(*items);
-    *items = new_items;
-#ifndef NDEBUG
-    memset((*items) + tot, 0xff, sizeof(EnumPropertyItem) * tot);
-#endif
-  }
-
-  (*items)[tot] = *item;
-  *totitem = tot + 1;
+  items.append(RNA_ENUM_ITEM_SEPR);
 }
 
-void RNA_enum_item_add_separator(EnumPropertyItem **items, int *totitem)
+void RNA_enum_items_add_value(Vector<EnumPropertyItem> &items,
+                              const Span<EnumPropertyItem> src_items,
+                              const int value)
 {
-  static const EnumPropertyItem sepr = RNA_ENUM_ITEM_SEPR;
-  RNA_enum_item_add(items, totitem, &sepr);
-}
-
-void RNA_enum_items_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item)
-{
-  for (; item->identifier; item++) {
-    RNA_enum_item_add(items, totitem, item);
-  }
-}
-
-void RNA_enum_items_add_value(EnumPropertyItem **items,
-                              int *totitem,
-                              const EnumPropertyItem *item,
-                              int value)
-{
-  for (; item->identifier; item++) {
-    if (item->value == value) {
-      RNA_enum_item_add(items, totitem, item);
+  for (const EnumPropertyItem &item : src_items) {
+    if (item.value == value) {
+      items.append(item);
       /* Break on first match - does this break anything?
        * (is quick hack to get `object->parent_type` working ok for armature/lattice). */
       break;
     }
   }
-}
-
-void RNA_enum_item_end(EnumPropertyItem **items, int *totitem)
-{
-  static const EnumPropertyItem empty = {0, nullptr, 0, nullptr, nullptr};
-  RNA_enum_item_add(items, totitem, &empty);
 }
 
 /* Memory management */
@@ -4923,13 +4880,14 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
     case PROP_ENUM: {
       EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
 
-      if (eprop->item) {
+      if (!eprop->items.is_empty()) {
+        const int64_t items_num = eprop->items.size();
         EnumPropertyItem *array = MEM_new_array_uninitialized<EnumPropertyItem>(
-            size_t(eprop->totitem) + 1, "RNA_def_property_store");
-        memcpy(array, eprop->item, sizeof(*array) * (eprop->totitem + 1));
-        eprop->item = array;
+            size_t(items_num), "RNA_def_property_store");
+        memcpy(array, eprop->items.data(), sizeof(*array) * items_num);
+        eprop->items = Span(array, items_num);
 
-        for (a = 0; a < eprop->totitem; a++) {
+        for (a = 0; a < items_num; a++) {
           if (array[a].identifier) {
             array[a].identifier = BLI_strdup(array[a].identifier);
           }
@@ -4984,8 +4942,6 @@ void RNA_def_property_free_pointers_set_py_data_callback(
 void RNA_def_property_free_pointers(PropertyRNA *prop)
 {
   if (prop->flag_internal & PROP_INTERN_FREE_POINTERS) {
-    int a;
-
     if (g_py_data_clear_fn) {
       g_py_data_clear_fn(prop);
     }
@@ -5028,20 +4984,20 @@ void RNA_def_property_free_pointers(PropertyRNA *prop)
       case PROP_ENUM: {
         EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
 
-        for (a = 0; a < eprop->totitem; a++) {
-          if (eprop->item[a].identifier) {
-            MEM_delete(eprop->item[a].identifier);
+        for (const EnumPropertyItem &item : eprop->items) {
+          if (item.identifier) {
+            MEM_delete(item.identifier);
           }
-          if (eprop->item[a].name) {
-            MEM_delete(eprop->item[a].name);
+          if (item.name) {
+            MEM_delete(item.name);
           }
-          if (eprop->item[a].description) {
-            MEM_delete(eprop->item[a].description);
+          if (item.description) {
+            MEM_delete(item.description);
           }
         }
 
-        if (eprop->item) {
-          MEM_delete(eprop->item);
+        if (!eprop->items.is_empty()) {
+          MEM_delete(eprop->items.data());
         }
         break;
       }

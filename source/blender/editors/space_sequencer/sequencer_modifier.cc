@@ -101,10 +101,11 @@ static wmOperatorStatus strip_modifier_add_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static const EnumPropertyItem *filter_modifiers_by_sequence_type_itemf(bContext *C,
-                                                                       PointerRNA * /*ptr*/,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool * /*r_free*/)
+static Span<EnumPropertyItem> filter_modifiers_by_sequence_type_itemf(
+    bContext *C,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   if (C == nullptr) {
     return rna_enum_strip_modifier_type_items;
@@ -259,7 +260,6 @@ void SEQUENCER_OT_strip_modifier_move(wmOperatorType *ot)
   static const EnumPropertyItem direction_items[] = {
       {SEQ_MODIFIER_MOVE_UP, "UP", 0, "Up", "Move modifier up in the stack"},
       {SEQ_MODIFIER_MOVE_DOWN, "DOWN", 0, "Down", "Move modifier down in the stack"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -384,7 +384,6 @@ void SEQUENCER_OT_strip_modifier_copy(wmOperatorType *ot)
        0,
        "Append",
        "Append active modifiers to selected strips"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -522,7 +521,6 @@ void SEQUENCER_OT_strip_modifier_equalizer_redefine(wmOperatorType *ot)
       {1, "SIMPLE", 0, "Unique", "One unique graphical definition"},
       {2, "DOUBLE", 0, "Double", "Graphical definition in 2 sections"},
       {3, "TRIPLE", 0, "Triplet", "Graphical definition in 3 sections"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   PropertyRNA *prop;
 

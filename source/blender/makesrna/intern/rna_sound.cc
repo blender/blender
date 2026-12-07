@@ -30,7 +30,6 @@ static const EnumPropertyItem rna_enum_audio_channels_items[] = {
     {SOUND_CHANNELS_SURROUND51, "SURROUND_51", ICON_NONE, "5.1 Surround", "5.1 Surround"},
     {SOUND_CHANNELS_SURROUND61, "SURROUND_61", ICON_NONE, "6.1 Surround", "6.1 Surround"},
     {SOUND_CHANNELS_SURROUND71, "SURROUND_71", ICON_NONE, "7.1 Surround", "7.1 Surround"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender

@@ -22,7 +22,6 @@ static const EnumPropertyItem operation_items[] = {
     {CMP_NODE_MASKTYPE_SUBTRACT, "SUBTRACT", 0, N_("Subtract"), ""},
     {CMP_NODE_MASKTYPE_MULTIPLY, "MULTIPLY", 0, N_("Multiply"), ""},
     {CMP_NODE_MASKTYPE_NOT, "NOT", 0, N_("Not"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

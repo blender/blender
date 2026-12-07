@@ -599,7 +599,6 @@ static const EnumPropertyItem prop_lib_op_selection_set[] = {
      0,
      "Selected & Content",
      "Apply the operation over selected data-blocks and all their dependencies"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool outliner_do_libdata_operation_selection_set_element(
@@ -707,7 +706,6 @@ enum eOutliner_PropSceneOps {
 
 static const EnumPropertyItem prop_scene_op_types[] = {
     {OL_SCENE_OP_DELETE, "DELETE", ICON_X, "Delete", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool outliner_do_scene_operation(
@@ -1877,7 +1875,6 @@ static const EnumPropertyItem prop_liboverride_op_types[] = {
      "Clear",
      "Delete the selected local overrides and relink their usages to the linked data-blocks if "
      "possible, else reset them and mark them as non editable"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem prop_liboverride_troubleshoot_op_types[] = {
@@ -1901,7 +1898,6 @@ static const EnumPropertyItem prop_liboverride_troubleshoot_op_types[] = {
      "Delete",
      "Delete the selected local overrides (including their hierarchies of override dependencies) "
      "and relink their usages to the linked data-blocks"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool outliner_liboverride_operation_poll(bContext *C)
@@ -2779,7 +2775,6 @@ static const EnumPropertyItem prop_object_op_types[] = {
      "Remap Users",
      "Make all users of selected data-blocks to use instead a new chosen one"},
     {OL_OP_RENAME, "RENAME", 0, "Rename", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus outliner_object_operation_exec(bContext *C, wmOperator *op)
@@ -3148,7 +3143,6 @@ static const EnumPropertyItem prop_id_op_types[] = {
     {OUTLINER_IDOP_RENAME, "RENAME", 0, "Rename", ""},
     {OUTLINER_IDOP_SELECT_LINKED, "SELECT_LINKED", 0, "Select Linked", ""},
     {OUTLINER_IDOP_PACK, "PACK", ICON_PACKAGE, "Pack", "Embed data-blocks into the .blend file"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool outliner_id_operation_item_poll(bContext *C,
@@ -3180,22 +3174,19 @@ static bool outliner_id_operation_item_poll(bContext *C,
   return true;
 }
 
-static const EnumPropertyItem *outliner_id_operation_itemf(bContext *C,
-                                                           PointerRNA *ptr,
-                                                           PropertyRNA *prop,
-                                                           bool *r_free)
+static Span<EnumPropertyItem> outliner_id_operation_itemf(bContext *C,
+                                                          PointerRNA *ptr,
+                                                          PropertyRNA *prop,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
   if ((C == nullptr) || (ED_operator_outliner_active(C) == false)) {
     return prop_id_op_types;
   }
-  for (const EnumPropertyItem *it = prop_id_op_types; it->identifier != nullptr; it++) {
-    if (!outliner_id_operation_item_poll(C, ptr, prop, it->value)) {
+  for (const EnumPropertyItem &it : prop_id_op_types) {
+    if (!outliner_id_operation_item_poll(C, ptr, prop, it.value)) {
       continue;
     }
-    if (it->value == OUTLINER_IDOP_PACK) {
+    if (it.value == OUTLINER_IDOP_PACK) {
       /* Include Pack operation in context menu just for tree elements that represent image IDs. */
       const SpaceOutliner *space_outliner = CTX_wm_space_outliner(C);
       const TreeElement *te = get_target_element(space_outliner);
@@ -3204,12 +3195,10 @@ static const EnumPropertyItem *outliner_id_operation_itemf(bContext *C,
         continue;
       }
     }
-    RNA_enum_item_add(&items, &totitem, it);
+    r_items.append(it);
   }
-  RNA_enum_item_end(&items, &totitem);
-  *r_free = true;
 
-  return items;
+  return r_items;
 }
 
 static wmOperatorStatus outliner_id_operation_exec(bContext *C, wmOperator *op)
@@ -3440,7 +3429,6 @@ static const EnumPropertyItem outliner_lib_op_type_items[] = {
      "Relocate",
      "Select a new path for this library, and reload all its data"},
     {OL_LIB_RELOAD, "RELOAD", ICON_FILE_REFRESH, "Reload", "Reload all data from this library"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus outliner_lib_operation_exec(bContext *C, wmOperator *op)
@@ -3644,7 +3632,6 @@ static const EnumPropertyItem prop_animdata_op_types[] = {
     {OUTLINER_ANIMOP_CLEAR_ACT, "CLEAR_ACT", 0, "Unlink Action", ""},
     {OUTLINER_ANIMOP_REFRESH_DRV, "REFRESH_DRIVERS", 0, "Refresh Drivers", ""},
     {OUTLINER_ANIMOP_CLEAR_DRV, "CLEAR_DRIVERS", 0, "Clear Drivers", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus outliner_animdata_operation_exec(bContext *C, wmOperator *op)
@@ -3740,7 +3727,6 @@ static const EnumPropertyItem prop_constraint_op_types[] = {
     {OL_CONSTRAINTOP_ENABLE, "ENABLE", ICON_HIDE_OFF, "Enable", ""},
     {OL_CONSTRAINTOP_DISABLE, "DISABLE", ICON_HIDE_ON, "Disable", ""},
     {OL_CONSTRAINTOP_DELETE, "DELETE", ICON_X, "Delete", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus outliner_constraint_operation_exec(bContext *C, wmOperator *op)
@@ -3788,7 +3774,6 @@ static const EnumPropertyItem prop_modifier_op_types[] = {
     RNA_ENUM_ITEM_SEPR,
     {OL_MODIFIER_OP_TOGVIS, "TOGVIS", ICON_RESTRICT_VIEW_OFF, "Toggle Viewport Use", ""},
     {OL_MODIFIER_OP_TOGREN, "TOGREN", ICON_RESTRICT_RENDER_OFF, "Toggle Render Use", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus outliner_modifier_operation_exec(bContext *C, wmOperator *op)
@@ -3919,10 +3904,11 @@ static wmOperatorStatus outliner_data_operation_exec(bContext *C, wmOperator *op
 }
 
 /* Dynamically populate an enum of Keying Sets */
-static const EnumPropertyItem *outliner_data_op_sets_enum_item_fn(bContext *C,
-                                                                  PointerRNA * /*ptr*/,
-                                                                  PropertyRNA * /*prop*/,
-                                                                  bool * /*r_free*/)
+static Span<EnumPropertyItem> outliner_data_op_sets_enum_item_fn(
+    bContext *C,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   /* Check for invalid states. */
   if (C == nullptr) {
@@ -3945,12 +3931,10 @@ static const EnumPropertyItem *outliner_data_op_sets_enum_item_fn(bContext *C,
       {OL_DOP_SELECT, "SELECT", 0, "Select", ""},
       {OL_DOP_DESELECT, "DESELECT", 0, "Deselect", ""},
       {OL_DOP_HIDE, "HIDE", 0, "Hide", ""},
-      {OL_DOP_UNHIDE, "UNHIDE", 0, "Unhide", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {OL_DOP_UNHIDE, "UNHIDE", 0, "Unhide", ""}};
 
   static const EnumPropertyItem optype_sel_linked[] = {
-      {OL_DOP_SELECT_LINKED, "SELECT_LINKED", 0, "Select Linked", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {OL_DOP_SELECT_LINKED, "SELECT_LINKED", 0, "Select Linked", ""}};
 
   if (tselem->type == TSE_RNA_STRUCT) {
     return optype_sel_linked;

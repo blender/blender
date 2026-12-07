@@ -59,19 +59,17 @@
 
 namespace blender::ed::animrig {
 
-static const EnumPropertyItem *rna_asset_library_reference_itemf(bContext * /*C*/,
-                                                                 PointerRNA * /*ptr*/,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_asset_library_reference_itemf(bContext * /*C*/,
+                                                                PointerRNA * /*ptr*/,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *items = ed::asset::library_reference_to_rna_enum_itemf(
+  return ed::asset::library_reference_to_rna_enum_itemf(
       /*include_readonly=*/false,
       /*include_current_file=*/true,
       /*include_remote_libraries=*/false,
-      /*include_separate_online_essentials=*/false);
-  *r_free = true;
-  BLI_assert(items != nullptr);
-  return items;
+      /*include_separate_online_essentials=*/false,
+      r_items);
 }
 
 static Vector<RNAPath> construct_pose_rna_paths(const PointerRNA &bone_pointer)
@@ -507,7 +505,6 @@ static const EnumPropertyItem prop_asset_overwrite_modes[] = {
      0,
      "Remove Selected Bones",
      "Remove channels of the selection from the pose asset"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**

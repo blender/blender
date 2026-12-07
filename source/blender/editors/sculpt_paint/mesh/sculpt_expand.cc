@@ -3117,7 +3117,6 @@ void modal_keymap(wmKeyConfig *keyconf)
        0,
        "Texture Distortion Decrease",
        ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const char *name = "Sculpt Expand Modal";
@@ -3145,7 +3144,7 @@ void SCULPT_OT_expand(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  static EnumPropertyItem prop_sculpt_expand_falloff_type_items[] = {
+  static const EnumPropertyItem prop_sculpt_expand_falloff_type_items[] = {
       {int(FalloffType::Geodesic), "GEODESIC", 0, "Geodesic", ""},
       {int(FalloffType::Topology), "TOPOLOGY", 0, "Topology", ""},
       {int(FalloffType::TopologyNormals), "TOPOLOGY_DIAGONALS", 0, "Topology Diagonals", ""},
@@ -3154,14 +3153,12 @@ void SCULPT_OT_expand(wmOperatorType *ot)
       {int(FalloffType::BoundaryTopology), "BOUNDARY_TOPOLOGY", 0, "Boundary Topology", ""},
       {int(FalloffType::BoundaryFaceSet), "BOUNDARY_FACE_SET", 0, "Boundary Face Set", ""},
       {int(FalloffType::ActiveFaceSet), "ACTIVE_FACE_SET", 0, "Active Face Set", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_sculpt_expand_target_type_items[] = {
+  static const EnumPropertyItem prop_sculpt_expand_target_type_items[] = {
       {int(TargetType::Mask), "MASK", 0, "Mask", ""},
       {int(TargetType::FaceSets), "FACE_SETS", 0, "Face Sets", ""},
       {int(TargetType::Colors), "COLOR", 0, "Color", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

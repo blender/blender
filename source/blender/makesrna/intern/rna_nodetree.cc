@@ -30,11 +30,13 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_node_socket_in_out_items[] = {{SOCK_IN, "IN", 0, "Input", ""},
-                                                              {SOCK_OUT, "OUT", 0, "Output", ""},
-                                                              {0, nullptr, 0, nullptr, nullptr}};
+static const EnumPropertyItem rna_enum_node_socket_in_out_items_data[] = {
+    {SOCK_IN, "IN", 0, "Input", ""}, {SOCK_OUT, "OUT", 0, "Output", ""}};
 
-const EnumPropertyItem rna_enum_node_socket_data_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_socket_in_out_items =
+    rna_enum_node_socket_in_out_items_data;
+
+static const EnumPropertyItem rna_enum_node_socket_data_type_items_data[] = {
     {SOCK_FLOAT, "FLOAT", ICON_NODE_SOCKET_FLOAT, "Float", ""},
     {SOCK_INT, "INT", ICON_NODE_SOCKET_INT, "Integer", ""},
     {SOCK_BOOLEAN, "BOOLEAN", ICON_NODE_SOCKET_BOOLEAN, "Boolean", ""},
@@ -60,8 +62,10 @@ const EnumPropertyItem rna_enum_node_socket_data_type_items[] = {
     {SOCK_SOUND, "SOUND", ICON_NODE_SOCKET_SOUND, "Sound", ""},
     {SOCK_INT_VECTOR, "INT_VECTOR", ICON_NODE_SOCKET_INT_VECTOR, "Integer Vector", ""},
     {SOCK_DYNAMIC, "DYNAMIC", ICON_NODE_SOCKET_DYNAMIC, "Dynamic", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_node_socket_data_type_items =
+    rna_enum_node_socket_data_type_items_data;
 
 const EnumPropertyItem rna_enum_node_color_tag_items[] = {
     {int(bke::NodeColorTag::None),
@@ -85,10 +89,9 @@ const EnumPropertyItem rna_enum_node_color_tag_items[] = {
     {int(bke::NodeColorTag::Pattern), "PATTERN", 0, "Pattern", ""},
     {int(bke::NodeColorTag::Interface), "INTERFACE", 0, "Interface", ""},
     {int(bke::NodeColorTag::Group), "GROUP", 0, "Group", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_math_items[] = {
+static const EnumPropertyItem rna_enum_node_math_items_data[] = {
     RNA_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Functions"), nullptr),
     {NODE_MATH_ADD, "ADD", 0, "Add", "A + B"},
     {NODE_MATH_SUBTRACT, "SUBTRACT", 0, "Subtract", "A - B"},
@@ -163,10 +166,11 @@ const EnumPropertyItem rna_enum_node_math_items[] = {
     RNA_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Conversion"), nullptr),
     {NODE_MATH_RADIANS, "RADIANS", 0, "To Radians", "Convert from degrees to radians"},
     {NODE_MATH_DEGREES, "DEGREES", 0, "To Degrees", "Convert from radians to degrees"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_boolean_math_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_math_items = rna_enum_node_math_items_data;
+
+static const EnumPropertyItem rna_enum_node_boolean_math_items_data[] = {
     {NODE_BOOLEAN_MATH_AND, "AND", 0, "And", "True when both inputs are true"},
     {NODE_BOOLEAN_MATH_OR, "OR", 0, "Or", "True when at least one input is true"},
     {NODE_BOOLEAN_MATH_NOT, "NOT", 0, "Not", "Opposite of the input"},
@@ -194,10 +198,12 @@ const EnumPropertyItem rna_enum_node_boolean_math_items[] = {
      0,
      "Subtract",
      "True when the first input is true and the second is false (not imply)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_integer_math_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_boolean_math_items =
+    rna_enum_node_boolean_math_items_data;
+
+static const EnumPropertyItem rna_enum_node_integer_math_items_data[] = {
     RNA_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_NODETREE, "Functions"), nullptr),
     {NODE_INTEGER_MATH_ADD, "ADD", 0, "Add", "A + B"},
     {NODE_INTEGER_MATH_SUBTRACT, "SUBTRACT", 0, "Subtract", "A - B"},
@@ -255,10 +261,12 @@ const EnumPropertyItem rna_enum_node_integer_math_items[] = {
      0,
      "Least Common Multiple",
      "The smallest positive integer that is divisible by both A and B, e.g. LCM(6,10) = 30"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_compare_operation_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_integer_math_items =
+    rna_enum_node_integer_math_items_data;
+
+static const EnumPropertyItem rna_enum_node_compare_operation_items_data[] = {
     {NODE_COMPARE_LESS_THAN,
      "LESS_THAN",
      0,
@@ -291,10 +299,12 @@ const EnumPropertyItem rna_enum_node_compare_operation_items[] = {
      "Brighter",
      "True when the first input is brighter"},
     {NODE_COMPARE_COLOR_DARKER, "DARKER", 0, "Darker", "True when the first input is darker"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_combsep_color_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_compare_operation_items =
+    rna_enum_node_compare_operation_items_data;
+
+static const EnumPropertyItem rna_enum_node_combsep_color_items_data[] = {
     {NODE_COMBSEP_COLOR_RGB,
      "RGB",
      ICON_NONE,
@@ -310,33 +320,41 @@ const EnumPropertyItem rna_enum_node_combsep_color_items[] = {
      ICON_NONE,
      "HSL",
      "Use HSL (Hue, Saturation, Lightness) color processing"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_geometry_mesh_circle_fill_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_combsep_color_items =
+    rna_enum_node_combsep_color_items_data;
+
+static const EnumPropertyItem rna_enum_node_geometry_mesh_circle_fill_type_items_data[] = {
     {GEO_NODE_MESH_CIRCLE_FILL_NONE, "NONE", 0, "None", ""},
     {GEO_NODE_MESH_CIRCLE_FILL_NGON, "NGON", 0, "N-Gon", ""},
     {GEO_NODE_MESH_CIRCLE_FILL_TRIANGLE_FAN, "TRIANGLE_FAN", 0, "Triangles", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_geometry_nodes_gizmo_color_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_geometry_mesh_circle_fill_type_items =
+    rna_enum_node_geometry_mesh_circle_fill_type_items_data;
+
+static const EnumPropertyItem rna_enum_geometry_nodes_gizmo_color_items_data[] = {
     {GEO_NODE_GIZMO_COLOR_PRIMARY, "PRIMARY", 0, "Primary", ""},
     {GEO_NODE_GIZMO_COLOR_SECONDARY, "SECONDARY", 0, "Secondary", ""},
     {GEO_NODE_GIZMO_COLOR_X, "X", 0, "X", ""},
     {GEO_NODE_GIZMO_COLOR_Y, "Y", 0, "Y", ""},
     {GEO_NODE_GIZMO_COLOR_Z, "Z", 0, "Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_geometry_nodes_linear_gizmo_draw_style_items[] = {
+const Span<EnumPropertyItem> rna_enum_geometry_nodes_gizmo_color_items =
+    rna_enum_geometry_nodes_gizmo_color_items_data;
+
+static const EnumPropertyItem rna_enum_geometry_nodes_linear_gizmo_draw_style_items_data[] = {
     {GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_ARROW, "ARROW", 0, "Arrow", ""},
     {GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_CROSS, "CROSS", 0, "Cross", ""},
     {GEO_NODE_LINEAR_GIZMO_DRAW_STYLE_BOX, "BOX", 0, "Box", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_compositor_extension_items[] = {
+const Span<EnumPropertyItem> rna_enum_geometry_nodes_linear_gizmo_draw_style_items =
+    rna_enum_geometry_nodes_linear_gizmo_draw_style_items_data;
+
+static const EnumPropertyItem rna_enum_node_compositor_extension_items_data[] = {
     {CMP_NODE_EXTENSION_MODE_CLIP,
      "CLIP",
      0,
@@ -352,10 +370,12 @@ const EnumPropertyItem rna_enum_node_compositor_extension_items[] = {
      0,
      N_("Repeat"),
      N_("Areas outside of the image are filled with repetitions of the image")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_compositor_interpolation_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_compositor_extension_items =
+    rna_enum_node_compositor_extension_items_data;
+
+static const EnumPropertyItem rna_enum_node_compositor_interpolation_items_data[] = {
     {CMP_NODE_INTERPOLATION_NEAREST, "NEAREST", 0, N_("Nearest"), N_("Use Nearest interpolation")},
     {CMP_NODE_INTERPOLATION_BILINEAR,
      "BILINEAR",
@@ -372,12 +392,14 @@ const EnumPropertyItem rna_enum_node_compositor_interpolation_items[] = {
      0,
      N_("Anisotropic"),
      N_("Use Anisotropic interpolation")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_node_compositor_interpolation_items =
+    rna_enum_node_compositor_interpolation_items_data;
 
 #ifndef RNA_RUNTIME
 
-const EnumPropertyItem prop_shader_output_target_items[] = {
+static const EnumPropertyItem prop_shader_output_target_items_data[] = {
     {SHD_OUTPUT_ALL,
      "ALL",
      0,
@@ -385,8 +407,10 @@ const EnumPropertyItem prop_shader_output_target_items[] = {
      "Use shaders for all renderers and viewports, unless there exists a more specific output"},
     {SHD_OUTPUT_EEVEE, "EEVEE", 0, "EEVEE", "Use shaders for EEVEE renderer"},
     {SHD_OUTPUT_CYCLES, "CYCLES", 0, "Cycles", "Use shaders for Cycles renderer"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> prop_shader_output_target_items =
+    prop_shader_output_target_items_data;
 
 #endif /* !RNA_RUNTIME */
 
@@ -459,13 +483,11 @@ bke::bNodeTreeType *rna_node_tree_type_from_enum(int value)
   return types.index_range().contains(value) ? types[value] : nullptr;
 }
 
-const EnumPropertyItem *rna_node_tree_type_itemf(void *data,
-                                                 bool (*poll)(void *data, bke::bNodeTreeType *),
-                                                 bool *r_free)
+Span<EnumPropertyItem> rna_node_tree_type_itemf(void *data,
+                                                bool (*poll)(void *data, bke::bNodeTreeType *),
+                                                Vector<EnumPropertyItem> &r_items)
 {
   EnumPropertyItem tmp = {0};
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   const Span<bke::bNodeTreeType *> types = bke::node_tree_types_get();
   for (const int i : types.index_range()) {
@@ -480,18 +502,10 @@ const EnumPropertyItem *rna_node_tree_type_itemf(void *data,
     tmp.name = nt->ui_name.c_str();
     tmp.description = nt->ui_description.c_str();
 
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  if (totitem == 0) {
-    *r_free = false;
-    return rna_enum_dummy_NULL_items;
-  }
-
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 int rna_node_socket_idname_to_enum(const char *idname)
@@ -521,12 +535,11 @@ bke::bNodeSocketType *rna_node_socket_type_from_enum(int value)
   return types.index_range().contains(value) ? types[value] : nullptr;
 }
 
-const EnumPropertyItem *rna_node_socket_type_itemf(
-    void *data, bool (*poll)(void *data, bke::bNodeSocketType *), bool *r_free)
+Span<EnumPropertyItem> rna_node_socket_type_itemf(void *data,
+                                                  bool (*poll)(void *data, bke::bNodeSocketType *),
+                                                  Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0};
-  int totitem = 0;
   StructRNA *srna;
 
   const Span<bke::bNodeSocketType *> types = bke::node_socket_types_get();
@@ -543,18 +556,10 @@ const EnumPropertyItem *rna_node_socket_type_itemf(
     tmp.name = bke::node_socket_type_label(*stype).c_str();
     tmp.description = RNA_struct_ui_description(srna);
 
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  if (totitem == 0) {
-    *r_free = false;
-    return rna_enum_dummy_NULL_items;
-  }
-
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static const char *get_legacy_node_type(const PointerRNA *ptr)
@@ -925,29 +930,26 @@ static void rna_NodeTree_update_asset(Main *bmain, Scene *scene, PointerRNA *ptr
   bke::node_update_asset_metadata(*reinterpret_cast<bNodeTree *>(ptr->owner_id));
 }
 
-static const EnumPropertyItem *rna_NodeTree_color_tag_itemf(bContext * /*C*/,
-                                                            PointerRNA *ptr,
-                                                            PropertyRNA * /*prop*/,
-                                                            bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTree_color_tag_itemf(bContext * /*C*/,
+                                                           PointerRNA *ptr,
+                                                           PropertyRNA * /*prop*/,
+                                                           Vector<EnumPropertyItem> &r_items)
 {
   const bNodeTree &ntree = *reinterpret_cast<const bNodeTree *>(ptr->owner_id);
 
-  EnumPropertyItem *items = nullptr;
-  int items_num = 0;
-
-  for (const EnumPropertyItem *item = rna_enum_node_color_tag_items; item->identifier; item++) {
-    switch (bke::NodeColorTag(item->value)) {
+  for (const EnumPropertyItem &item : rna_enum_node_color_tag_items) {
+    switch (bke::NodeColorTag(item.value)) {
       case bke::NodeColorTag::Attribute:
       case bke::NodeColorTag::Geometry: {
         if (ntree.type == NTREE_GEOMETRY) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       case bke::NodeColorTag::Shader:
       case bke::NodeColorTag::Script: {
         if (ntree.type == NTREE_SHADER) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
@@ -955,7 +957,7 @@ static const EnumPropertyItem *rna_NodeTree_color_tag_itemf(bContext * /*C*/,
       case bke::NodeColorTag::Filter:
       case bke::NodeColorTag::Matte: {
         if (ntree.type == NTREE_COMPOSIT) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
@@ -965,16 +967,13 @@ static const EnumPropertyItem *rna_NodeTree_color_tag_itemf(bContext * /*C*/,
         break;
       }
       default: {
-        RNA_enum_item_add(&items, &items_num, item);
+        r_items.append(item);
         break;
       }
     }
   }
 
-  RNA_enum_item_end(&items, &items_num);
-
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static bNode *rna_NodeTree_node_new(bNodeTree *ntree,
@@ -1913,21 +1912,17 @@ static void rna_CompositorNodeTree_allow_usage_in_scene_compositor_effect_set(Po
   compositor_node_asset_trait_flag_set(ptr, COMPOSIT_NODE_ASSET_SCENE_EFFECT, value);
 }
 
-const EnumPropertyItem *itemf_function_check(
-    const EnumPropertyItem *original_item_array,
-    FunctionRef<bool(const EnumPropertyItem *item)> value_supported)
+Span<EnumPropertyItem> itemf_function_check(
+    const Span<EnumPropertyItem> original_items,
+    FunctionRef<bool(const EnumPropertyItem *item)> value_supported,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item_array = nullptr;
-  int items_len = 0;
-
-  for (const EnumPropertyItem *item = original_item_array; item->identifier != nullptr; item++) {
-    if (value_supported(item)) {
-      RNA_enum_item_add(&item_array, &items_len, item);
+  for (const EnumPropertyItem &item : original_items) {
+    if (value_supported(&item)) {
+      r_items.append(item);
     }
   }
-
-  RNA_enum_item_end(&item_array, &items_len);
-  return item_array;
+  return r_items;
 }
 
 static bool geometry_node_asset_trait_flag_get(PointerRNA *ptr,
@@ -3083,15 +3078,13 @@ static void rna_NodeImplicitConversion_data_type_set(PointerRNA *ptr, const int 
   }
 }
 
-static const EnumPropertyItem *rna_NodeImplicitConversion_data_type_itemf(bContext * /*C*/,
-                                                                          PointerRNA *ptr,
-                                                                          PropertyRNA * /*prop*/,
-                                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_NodeImplicitConversion_data_type_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
   return itemf_function_check(
-      rna_enum_node_socket_data_type_items, [&](const EnumPropertyItem *item) {
+      rna_enum_node_socket_data_type_items,
+      [&](const EnumPropertyItem *item) {
         bke::bNodeSocketType *socket_type = bke::node_socket_type_find_static(item->value);
         if (!socket_type) {
           return false;
@@ -3102,7 +3095,8 @@ static const EnumPropertyItem *rna_NodeImplicitConversion_data_type_itemf(bConte
           return false;
         }
         return true;
-      });
+      },
+      r_items);
 }
 
 }  // namespace blender
@@ -3111,7 +3105,7 @@ static const EnumPropertyItem *rna_NodeImplicitConversion_data_type_itemf(bConte
 
 namespace blender {
 
-const EnumPropertyItem prop_image_extension[] = {
+static const EnumPropertyItem prop_image_extension_data[] = {
     {SHD_IMAGE_EXTENSION_REPEAT,
      "REPEAT",
      0,
@@ -3132,8 +3126,9 @@ const EnumPropertyItem prop_image_extension[] = {
      0,
      "Mirror",
      "Repeatedly flip the image horizontally and vertically"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> prop_image_extension = prop_image_extension_data;
 
 void rna_def_node_item_array_socket_item_common(rna::StructBuilder srna,
                                                 const char *accessor,
@@ -4029,7 +4024,6 @@ static void rna_def_node(BlenderRNA *brna)
        "Errors",
        "Propagate only error messages upstream"},
       {NODE_WARNING_PROPAGATION_NONE, "NONE", 0, "None", "Do not propagate any messages upstream"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Node");
@@ -4628,7 +4622,6 @@ static void rna_def_nodetree(BlenderRNA *brna)
       {NTREE_TEXTURE, "TEXTURE", ICON_TEXTURE, "Texture", "Texture nodes"},
       {NTREE_COMPOSIT, "COMPOSITING", ICON_RENDERLAYERS, "Compositing", "Compositing nodes"},
       {NTREE_GEOMETRY, "GEOMETRY", ICON_GEOMETRY_NODES, "Geometry", "Geometry nodes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "NodeTree", "ID");

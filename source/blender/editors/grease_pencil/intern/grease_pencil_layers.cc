@@ -233,7 +233,6 @@ enum class LayerMoveDirection : int8_t { Up = -1, Down = 1 };
 static const EnumPropertyItem enum_layer_move_direction[] = {
     {int(LayerMoveDirection::Up), "UP", 0, "Up", ""},
     {int(LayerMoveDirection::Down), "DOWN", 0, "Down", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool grease_pencil_layer_move_poll(bContext *C)
@@ -876,7 +875,6 @@ static void GREASE_PENCIL_OT_layer_merge(wmOperatorType *ot)
        "Group",
        "Combine layers in the active group into a single layer"},
       {int(MergeMode::All), "ALL", 0, "All", "Combine all layers into a single layer"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Merge";
@@ -1080,7 +1078,6 @@ const EnumPropertyItem enum_layergroup_color_items[] = {
     {LAYERGROUP_COLOR_06, "COLOR6", ICON_LAYERGROUP_COLOR_06, "Color tag 6", ""},
     {LAYERGROUP_COLOR_07, "COLOR7", ICON_LAYERGROUP_COLOR_07, "Color tag 7", ""},
     {LAYERGROUP_COLOR_08, "COLOR8", ICON_LAYERGROUP_COLOR_08, "Color tag 8", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus grease_pencil_layer_group_color_tag_exec(bContext *C, wmOperator *op)
@@ -1221,7 +1218,6 @@ static void GREASE_PENCIL_OT_layer_duplicate_object(wmOperatorType *ot)
   static const EnumPropertyItem copy_mode[] = {
       {int(DuplicateCopyMode::All), "ALL", 0, "All Frames", ""},
       {int(DuplicateCopyMode::Active), "ACTIVE", 0, "Active Frame", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->prop = srna.add_enum("mode").label("Mode").items(copy_mode);

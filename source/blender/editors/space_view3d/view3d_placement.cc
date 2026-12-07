@@ -977,7 +977,6 @@ void viewplace_modal_keymap(wmKeyConfig *keyconf)
       {PLACE_MODAL_FIXED_ASPECT_OFF, "FIXED_ASPECT_OFF", 0, "Fixed Aspect Off", ""},
       {PLACE_MODAL_PIVOT_CENTER_ON, "PIVOT_CENTER_ON", 0, "Center Pivot On", ""},
       {PLACE_MODAL_PIVOT_CENTER_OFF, "PIVOT_CENTER_OFF", 0, "Center Pivot Off", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   const char *keymap_name = "View3D Placement Modal";
@@ -1340,7 +1339,6 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
       {PLACE_PRIMITIVE_TYPE_SPHERE_UV, "SPHERE_UV", 0, "UV Sphere", ""},
       {PLACE_PRIMITIVE_TYPE_SPHERE_ICO, "SPHERE_ICO", 0, "ICO Sphere", ""},
       {PLACE_PRIMITIVE_TYPE_SPHERE_QUAD, "SPHERE_QUAD", 0, "Quad Sphere", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -1350,7 +1348,6 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
     static const EnumPropertyItem items[] = {
         {PLACE_ORIGIN_BASE, "EDGE", 0, "Edge", "Start placing the edge position"},
         {PLACE_ORIGIN_CENTER, "CENTER", 0, "Center", "Start placing the center position"},
-        {0, nullptr, 0, nullptr, nullptr},
     };
     const char *identifiers[2] = {"plane_origin_base", "plane_origin_depth"};
     for (int i = 0; i < 2; i++) {
@@ -1367,7 +1364,6 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
     static const EnumPropertyItem items[] = {
         {PLACE_ASPECT_FREE, "FREE", 0, "Free", "Use an unconstrained aspect"},
         {PLACE_ASPECT_FIXED, "FIXED", 0, "Fixed", "Use a fixed 1:1 aspect"},
-        {0, nullptr, 0, nullptr, nullptr},
     };
     const char *identifiers[2] = {"plane_aspect_base", "plane_aspect_depth"};
     for (int i = 0; i < 2; i++) {

@@ -1893,13 +1893,11 @@ void OBJECT_OT_origin_set(wmOperatorType *ot)
        "Origin to Center of Mass (Volume)",
        "Calculate the center of mass from the volume (must be manifold geometry with consistent "
        "normals)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_set_bounds_types[] = {
       {V3D_AROUND_CENTER_MEDIAN, "MEDIAN", 0, "Median Center", ""},
       {V3D_AROUND_CENTER_BOUNDS, "BOUNDS", 0, "Bounds Center", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -2117,7 +2115,6 @@ void object_transform_axis_target_modal_keymap(wmKeyConfig *keyconf)
       {AXIS_TARGET_MODAL_CANCEL, "CANCEL", 0, "Cancel", ""},
       {AXIS_TARGET_MODAL_TRANSLATE_ENABLE, "TRANSLATE_ENABLE", 0, "Translate On", ""},
       {AXIS_TARGET_MODAL_TRANSLATE_DISABLE, "TRANSLATE_DISABLE", 0, "Translate Off", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_ensure(

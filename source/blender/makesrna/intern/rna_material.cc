@@ -30,7 +30,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_ramp_blend_items[] = {
+static const EnumPropertyItem rna_enum_ramp_blend_items_data[] = {
     {MA_RAMP_BLEND, "MIX", 0, "Mix", ""},
     RNA_ENUM_ITEM_SEPR,
     {MA_RAMP_DARK, "DARKEN", 0, "Darken", ""},
@@ -55,10 +55,11 @@ const EnumPropertyItem rna_enum_ramp_blend_items[] = {
     {MA_RAMP_SAT, "SATURATION", 0, "Saturation", ""},
     {MA_RAMP_COLOR, "COLOR", 0, "Color", ""},
     {MA_RAMP_VAL, "VALUE", 0, "Value", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_ramp_blend_items = rna_enum_ramp_blend_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 
@@ -577,14 +578,12 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
       {GP_MATERIAL_MODE_LINE, "LINE", 0, "Line", "Draw strokes using a continuous line"},
       {GP_MATERIAL_MODE_DOT, "DOTS", 0, "Dots", "Draw strokes using separated dots"},
       {GP_MATERIAL_MODE_SQUARE, "BOX", 0, "Squares", "Draw strokes using separated squares"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* stroke styles */
   static const EnumPropertyItem stroke_style_items[] = {
       {GP_MATERIAL_STROKE_STYLE_SOLID, "SOLID", 0, "Solid", "Draw strokes with solid color"},
       {GP_MATERIAL_STROKE_STYLE_TEXTURE, "TEXTURE", 0, "Texture", "Draw strokes using texture"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* fill styles */
@@ -596,13 +595,11 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
        "Gradient",
        "Fill area with gradient color"},
       {GP_MATERIAL_FILL_STYLE_TEXTURE, "TEXTURE", 0, "Texture", "Fill area with image texture"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem fill_gradient_items[] = {
       {GP_MATERIAL_GRADIENT_LINEAR, "LINEAR", 0, "Linear", "Fill area with gradient color"},
       {GP_MATERIAL_GRADIENT_RADIAL, "RADIAL", 0, "Radial", "Fill area with radial gradient"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem alignment_draw_items[] = {
@@ -617,10 +614,9 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
        0,
        "Fixed",
        "Do not follow drawing path or object rotation and keeps aligned with viewport"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem placement_mode_items[] = {
+  static const EnumPropertyItem placement_mode_items[] = {
       {GP_MATERIAL_PLACEMENT_COUNT,
        "COUNT",
        0,
@@ -636,7 +632,6 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
        0,
        "Density",
        "Place dots evenly along the length of the stroke"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MaterialGPencilStyle");
@@ -1074,7 +1069,6 @@ void RNA_def_material(BlenderRNA *brna)
       {MA_SHADERBALL, "SHADERBALL", ICON_MATSHADERBALL, "Shader Ball", "Shader ball"},
       {MA_CLOTH, "CLOTH", ICON_MATCLOTH, "Cloth", "Cloth"},
       {MA_FLUID, "FLUID", ICON_MATFLUID, "Fluid", "Fluid"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_eevee_volume_isect_method_items[] = {
@@ -1091,7 +1085,6 @@ void RNA_def_material(BlenderRNA *brna)
        "Faces are considered as medium interface only when they have different consecutive "
        "facing. Gives correct results as long as the max ray depth is not exceeded. Have "
        "significant memory overhead compared to the fast method."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_eevee_thickness_method_items[] = {
@@ -1106,7 +1099,6 @@ void RNA_def_material(BlenderRNA *brna)
        0,
        "Slab",
        "Approximate the object as an infinite slab of thickness defined by the node tree"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
 #  if 1 /* Delete this section once we remove old eevee. */
@@ -1127,7 +1119,6 @@ void RNA_def_material(BlenderRNA *brna)
        0,
        "Alpha Blend",
        "Render polygon transparent, depending on alpha channel of the texture"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif
 
@@ -1144,7 +1135,6 @@ void RNA_def_material(BlenderRNA *brna)
        "Blended",
        "Allows for colored transparency, but incompatible with render passes and raytracing. Also "
        "known as forward rendering."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_displacement_method_items[] = {
@@ -1163,7 +1153,6 @@ void RNA_def_material(BlenderRNA *brna)
        0,
        "Displacement and Bump",
        "Combination of true displacement and bump mapping for finer detail"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "Material", "ID");

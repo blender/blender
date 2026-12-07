@@ -145,7 +145,6 @@ static const EnumPropertyItem prop_mesh_cornervert_types[] = {
     {SUBD_CORNER_PATH, "PATH", 0, "Path", ""},
     {SUBD_CORNER_STRAIGHT_CUT, "STRAIGHT_CUT", 0, "Straight Cut", ""},
     {SUBD_CORNER_FAN, "FAN", 0, "Fan", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void MESH_OT_subdivide(wmOperatorType *ot)
@@ -238,7 +237,6 @@ static void mesh_operator_edgering_props(wmOperatorType *ot,
       {SUBD_RING_INTERP_LINEAR, "LINEAR", 0, "Linear", ""},
       {SUBD_RING_INTERP_PATH, "PATH", 0, "Blend Path", ""},
       {SUBD_RING_INTERP_SURF, "SURFACE", 0, "Blend Surface", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -539,7 +537,6 @@ void MESH_OT_delete(wmOperatorType *ot)
       {MESH_DELETE_FACE, "FACE", 0, "Faces", ""},
       {MESH_DELETE_EDGE_FACE, "EDGE_FACE", 0, "Only Edges & Faces", ""},
       {MESH_DELETE_ONLY_FACE, "ONLY_FACE", 0, "Only Faces", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -2044,7 +2041,6 @@ void MESH_OT_edge_split(wmOperatorType *ot)
        0,
        "Faces & Edges by Vertices",
        "Split faces and edges connected to selected vertices"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -3581,13 +3577,12 @@ static const EnumPropertyItem merge_type_items[] = {
     {MESH_MERGE_COLLAPSE, "COLLAPSE", 0, "Collapse", ""},
     {MESH_MERGE_FIRST, "FIRST", 0, "At First", ""},
     {MESH_MERGE_LAST, "LAST", 0, "At Last", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static const EnumPropertyItem *merge_type_itemf(bContext *C,
-                                                PointerRNA * /*ptr*/,
-                                                PropertyRNA * /*prop*/,
-                                                bool *r_free)
+static Span<EnumPropertyItem> merge_type_itemf(bContext *C,
+                                               PointerRNA * /*ptr*/,
+                                               PropertyRNA * /*prop*/,
+                                               Vector<EnumPropertyItem> &r_items)
 {
   if (!C) { /* needed for docs */
     return merge_type_items;
@@ -3595,15 +3590,13 @@ static const EnumPropertyItem *merge_type_itemf(bContext *C,
 
   Object *obedit = CTX_data_edit_object(C);
   if (obedit && obedit->type == OB_MESH) {
-    EnumPropertyItem *item = nullptr;
-    int totitem = 0;
     EditMesh *em = BKE_editmesh_from_object(obedit);
     BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
 
     /* Keep these first so that their automatic shortcuts don't change. */
-    RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_CENTER);
-    RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_CURSOR);
-    RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_COLLAPSE);
+    RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_CENTER);
+    RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_CURSOR);
+    RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_COLLAPSE);
 
     /* Only active object supported:
      * In practice it doesn't make sense to run this operation on non-active meshes
@@ -3613,22 +3606,18 @@ static const EnumPropertyItem *merge_type_itemf(bContext *C,
       if (bm->selected.first() && bm->selected.last() &&
           (bm->selected.first())->htype == BM_VERT && (bm->selected.last())->htype == BM_VERT)
       {
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_FIRST);
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_LAST);
+        RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_FIRST);
+        RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_LAST);
       }
       else if (bm->selected.first() && (bm->selected.first())->htype == BM_VERT) {
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_FIRST);
+        RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_FIRST);
       }
       else if (bm->selected.last() && (bm->selected.last())->htype == BM_VERT) {
-        RNA_enum_items_add_value(&item, &totitem, merge_type_items, MESH_MERGE_LAST);
+        RNA_enum_items_add_value(r_items, merge_type_items, MESH_MERGE_LAST);
       }
     }
 
-    RNA_enum_item_end(&item, &totitem);
-
-    *r_free = true;
-
-    return item;
+    return r_items;
   }
 
   /* Get all items e.g. when creating keymap item. */
@@ -4047,15 +4036,13 @@ static wmOperatorStatus edbm_blend_from_shape_exec(bContext *C, wmOperator *op)
   return tot_selected_verts_objects ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
 }
 
-static const EnumPropertyItem *shape_itemf(bContext *C,
-                                           PointerRNA * /*ptr*/,
-                                           PropertyRNA * /*prop*/,
-                                           bool *r_free)
+static Span<EnumPropertyItem> shape_itemf(bContext *C,
+                                          PointerRNA * /*ptr*/,
+                                          PropertyRNA * /*prop*/,
+                                          Vector<EnumPropertyItem> &r_items)
 {
   Object *obedit = (C) ? CTX_data_edit_object(C) : nullptr;
   const BMesh *bm;
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   if ((obedit && obedit->type == OB_MESH) && (bm = BKE_editmesh_bmesh_ensure(obedit)) &&
       CustomData_has_layer(&bm->vdata, CD_SHAPEKEY))
@@ -4068,18 +4055,14 @@ static const EnumPropertyItem *shape_itemf(bContext *C,
         continue;
       }
 
-      tmp.value = totitem;
+      tmp.value = int(r_items.size());
       tmp.identifier = bm->vdata.layers[a].name;
       tmp.name = bm->vdata.layers[a].name;
-      /* RNA_enum_item_add sets totitem itself! */
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      r_items.append(tmp);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void edbm_blend_from_shape_ui(bContext *C, wmOperator *op)
@@ -4678,7 +4661,6 @@ void MESH_OT_separate(wmOperatorType *ot)
       {MESH_SEPARATE_SELECTED, "SELECTED", 0, "Selection", ""},
       {MESH_SEPARATE_MATERIAL, "MATERIAL", 0, "By Material", ""},
       {MESH_SEPARATE_LOOSE, "LOOSE", 0, "By Loose Parts", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -5496,7 +5478,6 @@ void MESH_OT_poke(wmOperatorType *ot)
        "Weighted median face center"},
       {BMOP_POKE_MEDIAN, "MEDIAN", 0, "Median", "Median face center"},
       {BMOP_POKE_BOUNDS, "BOUNDS", 0, "Bounds", "Face bounds center"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -7333,14 +7314,12 @@ void MESH_OT_sort_elements(wmOperatorType *ot)
        "Warning: This will affect unselected elements' indices as well"},
       {SRT_RANDOMIZE, "RANDOMIZE", 0, "Randomize", "Randomize order of selected elements"},
       {SRT_REVERSE, "REVERSE", 0, "Reverse", "Reverse current order of selected elements"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem elem_items[] = {
       {BM_VERT, "VERT", 0, "Vertices", ""},
       {BM_EDGE, "EDGE", 0, "Edges", ""},
       {BM_FACE, "FACE", 0, "Faces", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -7599,7 +7578,6 @@ void MESH_OT_bridge_edge_loops(wmOperatorType *ot)
       {MESH_BRIDGELOOP_SINGLE, "SINGLE", 0, "Open Loop", ""},
       {MESH_BRIDGELOOP_CLOSED, "CLOSED", 0, "Closed Loop", ""},
       {MESH_BRIDGELOOP_PAIRS, "PAIRS", 0, "Loop Pairs", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -8470,7 +8448,6 @@ wmKeyMap *point_normals_modal_keymap(wmKeyConfig *keyconf)
        0,
        "Select and Use Mesh Item",
        "Select new active mesh element and use its location"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const char *keymap_name = "Custom Normals Modal Map";
 
@@ -8501,14 +8478,13 @@ enum {
   EDBM_CLNOR_POINTTO_MODE_MOUSE = 2,
 };
 
-static EnumPropertyItem clnors_pointto_mode_items[] = {
+static const EnumPropertyItem clnors_pointto_mode_items[] = {
     {EDBM_CLNOR_POINTTO_MODE_COORDINATES,
      "COORDINATES",
      0,
      "Coordinates",
      "Use static coordinates (defined by various means)"},
     {EDBM_CLNOR_POINTTO_MODE_MOUSE, "MOUSE", 0, "Mouse", "Follow mouse cursor"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* Initialize loop normal data */
@@ -9221,7 +9197,7 @@ enum {
   EDBM_CLNOR_AVERAGE_ANGLE = 3,
 };
 
-static EnumPropertyItem average_method_items[] = {
+static const EnumPropertyItem average_method_items[] = {
     {EDBM_CLNOR_AVERAGE_LOOP,
      "CUSTOM_NORMAL",
      0,
@@ -9237,7 +9213,6 @@ static EnumPropertyItem average_method_items[] = {
      0,
      "Corner Angle",
      "Set all vertex normals by corner angle"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus edbm_average_normals_exec(bContext *C, wmOperator *op)
@@ -9478,7 +9453,7 @@ enum {
   EDBM_CLNOR_TOOLS_RESET = 5,
 };
 
-static EnumPropertyItem normal_vector_tool_items[] = {
+static const EnumPropertyItem normal_vector_tool_items[] = {
     {EDBM_CLNOR_TOOLS_COPY, "COPY", 0, "Copy Normal", "Copy normal to the internal clipboard"},
     {EDBM_CLNOR_TOOLS_PASTE,
      "PASTE",
@@ -9496,7 +9471,6 @@ static EnumPropertyItem normal_vector_tool_items[] = {
      0,
      "Reset Normal",
      "Reset the internal clipboard and/or normal of selected element"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus edbm_normals_tools_exec(bContext *C, wmOperator *op)
@@ -10018,7 +9992,6 @@ static const EnumPropertyItem prop_mesh_face_strength_types[] = {
     {FACE_STRENGTH_WEAK, "WEAK", 0, "Weak", ""},
     {FACE_STRENGTH_MEDIUM, "MEDIUM", 0, "Medium", ""},
     {FACE_STRENGTH_STRONG, "STRONG", 0, "Strong", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void MESH_OT_mod_weighted_strength(wmOperatorType *ot)

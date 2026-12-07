@@ -24,7 +24,6 @@ namespace blender {
 const EnumPropertyItem rna_enum_tree_node_move_type_items[] = {
     {-1, "DOWN", 0, "Down", ""},
     {1, "UP", 0, "Up", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }
@@ -912,7 +911,6 @@ void RNA_api_grease_pencil_drawing(rna::StructBuilder srna)
       {WEIGHT_REPLACE, "REPLACE", 0, "Replace", "Replace"},
       {WEIGHT_ADD, "ADD", 0, "Add", "Add"},
       {WEIGHT_SUBTRACT, "SUBTRACT", 0, "Subtract", "Subtract"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   func = srna.add_function("set_vertex_weights", "rna_GreasePencilDrawing_set_vertex_weights");
   func.description("Set the weights of vertices in a grease pencil drawing")

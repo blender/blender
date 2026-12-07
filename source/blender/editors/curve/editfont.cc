@@ -960,7 +960,6 @@ static const EnumPropertyItem style_items[] = {
     {CU_CHINFO_ITALIC, "ITALIC", 0, "Italic", ""},
     {CU_CHINFO_UNDERLINE, "UNDERLINE", 0, "Underline", ""},
     {CU_CHINFO_SMALLCAPS, "SMALL_CAPS", 0, "Small Caps", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus set_style(bContext *C, const eCharInfoFlag style, const bool clear)
@@ -1329,7 +1328,6 @@ static const EnumPropertyItem move_type_items[] = {
     {NEXT_LINE, "NEXT_LINE", 0, "Next Line", ""},
     {PREV_PAGE, "PREVIOUS_PAGE", 0, "Previous Page", ""},
     {NEXT_PAGE, "NEXT_PAGE", 0, "Next Page", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**
@@ -1729,7 +1727,6 @@ static const EnumPropertyItem delete_type_items[] = {
     {DEL_SELECTION, "SELECTION", 0, "Selection", ""},
     {DEL_NEXT_SEL, "NEXT_OR_SELECTION", 0, "Next or Selection", ""},
     {DEL_PREV_SEL, "PREVIOUS_OR_SELECTION", 0, "Previous or Selection", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus delete_exec(bContext *C, wmOperator *op)
@@ -2352,7 +2349,6 @@ void ED_curve_editfont_free(Object *obedit)
 static const EnumPropertyItem case_items[] = {
     {CASE_LOWER, "LOWER", 0, "Lower", ""},
     {CASE_UPPER, "UPPER", 0, "Upper", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus set_case(bContext *C, int ccase)

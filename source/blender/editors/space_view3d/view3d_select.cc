@@ -1590,13 +1590,12 @@ struct SelMenuItemF {
 static SelMenuItemF object_mouse_select_menu_data[SEL_MENU_SIZE];
 
 /* special (crappy) operator only for menu select */
-static const EnumPropertyItem *object_select_menu_enum_itemf(bContext *C,
-                                                             PointerRNA * /*ptr*/,
-                                                             PropertyRNA * /*prop*/,
-                                                             bool *r_free)
+static Span<EnumPropertyItem> object_select_menu_enum_itemf(bContext *C,
+                                                            PointerRNA * /*ptr*/,
+                                                            PropertyRNA * /*prop*/,
+                                                            Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr, item_tmp = {0};
-  int totitem = 0;
+  EnumPropertyItem item_tmp = {0};
   int i = 0;
 
   /* Don't need context but avoid API doc-generation using this. */
@@ -1609,13 +1608,10 @@ static const EnumPropertyItem *object_select_menu_enum_itemf(bContext *C,
     item_tmp.identifier = object_mouse_select_menu_data[i].idname;
     item_tmp.value = i;
     item_tmp.icon = object_mouse_select_menu_data[i].icon;
-    RNA_enum_item_add(&item, &totitem, &item_tmp);
+    r_items.append(item_tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static wmOperatorStatus object_select_menu_exec(bContext *C, wmOperator *op)

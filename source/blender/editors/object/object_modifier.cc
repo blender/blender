@@ -1440,10 +1440,10 @@ static wmOperatorStatus modifier_add_invoke(bContext *C, wmOperator *op, const w
   return modifier_add_exec(C, op);
 }
 
-static const EnumPropertyItem *modifier_add_itemf(bContext *C,
-                                                  PointerRNA * /*ptr*/,
-                                                  PropertyRNA * /*prop*/,
-                                                  bool *r_free)
+static Span<EnumPropertyItem> modifier_add_itemf(bContext *C,
+                                                 PointerRNA * /*ptr*/,
+                                                 PropertyRNA * /*prop*/,
+                                                 Vector<EnumPropertyItem> &r_items)
 {
   Object *ob = (C) ? context_active_object(C) : nullptr;
 
@@ -1451,11 +1451,8 @@ static const EnumPropertyItem *modifier_add_itemf(bContext *C,
     return rna_enum_object_modifier_type_items;
   }
 
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
   const EnumPropertyItem *group_item = nullptr;
-  for (int a = 0; rna_enum_object_modifier_type_items[a].identifier; a++) {
+  for (int a = 0; a < rna_enum_object_modifier_type_items.size(); a++) {
     const EnumPropertyItem *md_item = &rna_enum_object_modifier_type_items[a];
 
     if (md_item->identifier[0]) {
@@ -1475,17 +1472,14 @@ static const EnumPropertyItem *modifier_add_itemf(bContext *C,
     }
 
     if (group_item) {
-      RNA_enum_item_add(&items, &totitem, group_item);
+      r_items.append(*group_item);
       group_item = nullptr;
     }
 
-    RNA_enum_item_add(&items, &totitem, md_item);
+    r_items.append(*md_item);
   }
 
-  RNA_enum_item_end(&items, &totitem);
-  *r_free = true;
-
-  return items;
+  return r_items;
 }
 
 void OBJECT_OT_modifier_add(wmOperatorType *ot)
@@ -2710,7 +2704,6 @@ void OBJECT_OT_skin_loose_mark_clear(wmOperatorType *ot)
   static const EnumPropertyItem action_items[] = {
       {SKIN_LOOSE_MARK, "MARK", 0, "Mark", "Mark selected vertices as loose"},
       {SKIN_LOOSE_CLEAR, "CLEAR", 0, "Clear", "Set selected vertices as not loose"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Skin Mark/Clear Loose";
@@ -3864,7 +3857,6 @@ void OBJECT_OT_grease_pencil_dash_modifier_segment_move(wmOperatorType *ot)
   static const EnumPropertyItem segment_move[] = {
       {int(DashSegmentMoveDirection::Up), "UP", 0, "Up", ""},
       {int(DashSegmentMoveDirection::Down), "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -4102,7 +4094,6 @@ void OBJECT_OT_grease_pencil_time_modifier_segment_move(wmOperatorType *ot)
   static const EnumPropertyItem segment_move[] = {
       {int(TimeSegmentMoveDirection::Up), "UP", 0, "Up", ""},
       {int(TimeSegmentMoveDirection::Down), "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

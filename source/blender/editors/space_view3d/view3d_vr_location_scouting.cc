@@ -75,8 +75,6 @@ void vr_location_scouting_capture_review_modal_keymap(wmKeyConfig *keyconf)
        0,
        "Add Marker",
        "Add Marker from current capture"},
-
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf,

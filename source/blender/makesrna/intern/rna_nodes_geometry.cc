@@ -40,15 +40,16 @@ static const EnumPropertyItem rna_node_geometry_curve_handle_type_items[] = {
      "ALIGN",
      ICON_HANDLE_ALIGNED,
      "Align",
-     "The location is constrained to point in the opposite direction as the other handle"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "The location is constrained to point in the opposite direction as the other handle"}};
 
-const EnumPropertyItem rna_enum_node_geometry_curve_handle_side_items[] = {
+static const EnumPropertyItem rna_enum_node_geometry_curve_handle_side_items_data[] = {
     {GEO_NODE_CURVE_HANDLE_LEFT, "LEFT", ICON_NONE, "Left", "Use the left handles"},
-    {GEO_NODE_CURVE_HANDLE_RIGHT, "RIGHT", ICON_NONE, "Right", "Use the right handles"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {GEO_NODE_CURVE_HANDLE_RIGHT, "RIGHT", ICON_NONE, "Right", "Use the right handles"}};
 
-const EnumPropertyItem rna_enum_node_grease_pencil_merge_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_geometry_curve_handle_side_items =
+    rna_enum_node_geometry_curve_handle_side_items_data;
+
+static const EnumPropertyItem rna_enum_node_grease_pencil_merge_mode_items_data[] = {
     {GEO_NODE_MERGE_LAYERS_BY_NAME,
      "MERGE_BY_NAME",
      0,
@@ -60,10 +61,12 @@ const EnumPropertyItem rna_enum_node_grease_pencil_merge_mode_items[] = {
      "By Group ID",
      "Provide a custom group ID for each layer and all layers with the same ID will be merged "
      "into one"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_grease_pencil_stroke_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_grease_pencil_merge_mode_items =
+    rna_enum_node_grease_pencil_merge_mode_items_data;
+
+static const EnumPropertyItem rna_enum_node_grease_pencil_stroke_type_items_data[] = {
     {GEO_NODE_GREASE_PENCIL_STROKE,
      "STROKE",
      ICON_GP_DRAW_STROKE,
@@ -79,8 +82,10 @@ const EnumPropertyItem rna_enum_node_grease_pencil_stroke_type_items[] = {
      ICON_GP_DRAW_BOTH,
      "Both",
      "Set the color and opacity for stroke points and fills together"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_node_grease_pencil_stroke_type_items =
+    rna_enum_node_grease_pencil_stroke_type_items_data;
 
 }  // namespace blender
 
@@ -137,34 +142,32 @@ static bool generic_attribute_type_supported_with_socket(const EnumPropertyItem 
          !ELEM(item->value, CD_PROP_BYTE_COLOR, CD_PROP_FLOAT2);
 }
 
-static const EnumPropertyItem *rna_GeometryNodeAttributeType_type_with_socket_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_GeometryNodeAttributeType_type_with_socket_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
-  return itemf_function_check(rna_enum_attribute_type_items,
-                              generic_attribute_type_supported_with_socket);
+  return itemf_function_check(
+      rna_enum_attribute_type_items, generic_attribute_type_supported_with_socket, r_items);
 }
 
-static const EnumPropertyItem *rna_GeometryNodeAttributeDomain_attribute_domain_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_GeometryNodeAttributeDomain_attribute_domain_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item_array = nullptr;
-  int items_len = 0;
-
-  for (const EnumPropertyItem *item = rna_enum_attribute_domain_items; item->identifier != nullptr;
-       item++)
-  {
-    RNA_enum_item_add(&item_array, &items_len, item);
+  for (const EnumPropertyItem &item : rna_enum_attribute_domain_items) {
+    r_items.append(item);
   }
-  RNA_enum_item_end(&item_array, &items_len);
 
-  *r_free = true;
-  return item_array;
+  return r_items;
 }
 
 /** Similar to #rna_NodeSocket_structure_type_item_filter. */
-static const EnumPropertyItem *rna_GeometryNodeClosureToListItem_structure_type_itemf(
-    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_GeometryNodeClosureToListItem_structure_type_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   const bNodeTree *ntree = reinterpret_cast<const bNodeTree *>(ptr->owner_id);
   const auto &item = *static_cast<const GeometryNodeClosureToListItem *>(ptr->data);
@@ -180,16 +183,10 @@ static const EnumPropertyItem *rna_GeometryNodeClosureToListItem_structure_type_
   /* Lists of lists are sort of arbitrarily not supported yet. */
   const bool supports_lists = false;
 
-  *r_free = true;
-  EnumPropertyItem *items = nullptr;
-  int items_count = 0;
-
-  for (const EnumPropertyItem *item = rna_enum_node_socket_structure_type_items; item->identifier;
-       item++)
-  {
-    switch (NodeSocketInterfaceStructureType(item->value)) {
+  for (const EnumPropertyItem &item : rna_enum_node_socket_structure_type_items) {
+    switch (NodeSocketInterfaceStructureType(item.value)) {
       case NodeSocketInterfaceStructureType::Single: {
-        RNA_enum_item_add(&items, &items_count, item);
+        r_items.append(item);
         break;
       }
       case NodeSocketInterfaceStructureType::Auto: {
@@ -197,32 +194,31 @@ static const EnumPropertyItem *rna_GeometryNodeClosureToListItem_structure_type_
       }
       case NodeSocketInterfaceStructureType::Dynamic: {
         if (supports_fields || supports_grids) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
       case NodeSocketInterfaceStructureType::Field: {
         if (supports_fields) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
       case NodeSocketInterfaceStructureType::Grid: {
         if (supports_grids) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
       case NodeSocketInterfaceStructureType::List: {
         if (supports_lists) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
     }
   }
-  RNA_enum_item_end(&items, &items_count);
-  return items;
+  return r_items;
 }
 
 static IndexSwitchItem *rna_NodeIndexSwitchItems_new(ID *id, bNode *node, Main *bmain)
@@ -266,33 +262,40 @@ static CombineListItem *rna_NodeCombineListItems_new(ID *id, bNode *node, Main *
 }
 
 /* The same as #grid_socket_type_items_filter_fn. */
-static const EnumPropertyItem *rna_NodeFieldToGridItem_data_type_itemf(bContext * /*C*/,
-                                                                       PointerRNA * /*ptr*/,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_NodeFieldToGridItem_data_type_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   return itemf_function_check(
-      rna_enum_node_socket_data_type_items, [](const EnumPropertyItem *item) {
+      rna_enum_node_socket_data_type_items,
+      [](const EnumPropertyItem *item) {
         return nodes::socket_type_supports_grids(eNodeSocketDatatype(item->value));
-      });
+      },
+      r_items);
 }
 
-static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeGeometryCaptureAttributeItem_data_type_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   /* See #attribute_type_type_with_socket_fn. */
-  return itemf_function_check(rna_enum_attribute_type_items, [](const EnumPropertyItem *item) {
-    return ELEM(item->value,
-                CD_PROP_FLOAT,
-                CD_PROP_FLOAT3,
-                CD_PROP_COLOR,
-                CD_PROP_BOOL,
-                CD_PROP_INT32,
-                CD_PROP_QUATERNION,
-                CD_PROP_FLOAT4X4);
-  });
+  return itemf_function_check(
+      rna_enum_attribute_type_items,
+      [](const EnumPropertyItem *item) {
+        return ELEM(item->value,
+                    CD_PROP_FLOAT,
+                    CD_PROP_FLOAT3,
+                    CD_PROP_COLOR,
+                    CD_PROP_BOOL,
+                    CD_PROP_INT32,
+                    CD_PROP_QUATERNION,
+                    CD_PROP_FLOAT4X4);
+      },
+      r_items);
 }
 
 static NodeEnumItem *rna_NodeMenuSwitchItems_new(ID *id,
@@ -372,7 +375,6 @@ static void def_geo_image_texture(BlenderRNA * /*brna*/, rna::StructBuilder srna
       {SHD_INTERP_LINEAR, "Linear", 0, "Linear", "Linear interpolation"},
       {SHD_INTERP_CLOSEST, "Closest", 0, "Closest", "No interpolation (sample closest texel)"},
       {SHD_INTERP_CUBIC, "Cubic", 0, "Cubic", "Cubic interpolation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeGeometryImageTexture", "storage");
@@ -461,7 +463,7 @@ static void rna_def_geo_gizmo_transform(BlenderRNA * /*brna*/, rna::StructBuilde
 
 static void def_geo_curve_sample(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  static EnumPropertyItem mode_items[] = {
+  static const EnumPropertyItem mode_items[] = {
       {GEO_NODE_CURVE_SAMPLE_FACTOR,
        "FACTOR",
        0,
@@ -472,7 +474,6 @@ static void def_geo_curve_sample(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        0,
        "Length",
        "Find sample positions on the curve using a distance from its beginning"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeGeometryCurveSample", "storage");
@@ -515,7 +516,6 @@ static void def_geo_distribute_points_on_faces(BlenderRNA * /*brna*/, rna::Struc
        "Poisson Disk",
        "Distribute the points randomly on the surface while taking a minimum distance between "
        "points into account"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("distribute_method")
@@ -1081,7 +1081,6 @@ static void rna_def_rasterize_points_item(BlenderRNA *brna)
        0,
        "Vector",
        "Rasterize a vector attribute"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryRasterizePointsItem");

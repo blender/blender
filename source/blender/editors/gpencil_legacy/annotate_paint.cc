@@ -3008,7 +3008,6 @@ static const EnumPropertyItem prop_gpencil_drawmodes[] = {
      "Draw Poly Line",
      "Click to place endpoints of straight line segments (connected)"},
     {GP_PAINTMODE_ERASER, "ERASER", 0, "Eraser", "Erase Annotation strokes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem arrow_types[] = {
@@ -3021,7 +3020,6 @@ static const EnumPropertyItem arrow_types[] = {
      "Segment",
      "Use perpendicular segment style"},
     {GP_STROKE_ARROWSTYLE_SQUARE, "DIAMOND", 0, "Square", "Use square style"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void GPENCIL_OT_annotate(wmOperatorType *ot)

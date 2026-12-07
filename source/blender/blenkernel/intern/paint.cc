@@ -446,7 +446,7 @@ Paint *BKE_paint_get_active_from_paintmode(Scene *sce, PaintMode mode)
   return nullptr;
 }
 
-const EnumPropertyItem *BKE_paint_get_tool_enum_from_paintmode(const PaintMode mode)
+Span<EnumPropertyItem> BKE_paint_get_tool_enum_from_paintmode(const PaintMode mode)
 {
   switch (mode) {
     case PaintMode::Sculpt:
@@ -471,7 +471,7 @@ const EnumPropertyItem *BKE_paint_get_tool_enum_from_paintmode(const PaintMode m
     case PaintMode::Invalid:
       break;
   }
-  return nullptr;
+  return {};
 }
 
 Paint *BKE_paint_get_active(const Main &bmain, Scene *sce, ViewLayer *view_layer)

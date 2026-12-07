@@ -3818,7 +3818,6 @@ static const EnumPropertyItem redraw_timer_type_items[] = {
     {eRTAnimationStep, "ANIM_STEP", 0, "Animation Step", "Animation steps"},
     {eRTAnimationPlay, "ANIM_PLAY", 0, "Animation Play", "Animation playback"},
     {eRTUndo, "UNDO", 0, "Undo/Redo", "Undo and redo"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void redraw_timer_step(bContext *C,
@@ -4168,7 +4167,6 @@ static const EnumPropertyItem preview_id_type_items[] = {
 #if 0 /* XXX: TODO. */
     {PREVIEW_FILTER_BRUSH, "BRUSH", 0, "Brushes", ""},
 #endif
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static uint preview_filter_to_idfilter(enum PreviewFilterID filter)
@@ -4430,8 +4428,6 @@ static void gesture_circle_modal_keymap(wmKeyConfig *keyconf)
       {GESTURE_MODAL_SELECT, "SELECT", 0, "Select", ""},
       {GESTURE_MODAL_DESELECT, "DESELECT", 0, "Deselect", ""},
       {GESTURE_MODAL_NOP, "NOP", 0, "No Operation", ""},
-
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* WARNING: Name is incorrect, use for non-3d views. */
@@ -4465,7 +4461,6 @@ static void gesture_straightline_modal_keymap(wmKeyConfig *keyconf)
       {GESTURE_MODAL_MOVE, "MOVE", 0, "Move", ""},
       {GESTURE_MODAL_SNAP, "SNAP", 0, "Snap", ""},
       {GESTURE_MODAL_FLIP, "FLIP", 0, "Flip", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Gesture Straight Line");
@@ -4497,7 +4492,6 @@ static void gesture_box_modal_keymap(wmKeyConfig *keyconf)
       {GESTURE_MODAL_DESELECT, "DESELECT", 0, "Deselect", ""},
       {GESTURE_MODAL_BEGIN, "BEGIN", 0, "Begin", ""},
       {GESTURE_MODAL_MOVE, "MOVE", 0, "Move", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Gesture Box");
@@ -4552,7 +4546,6 @@ static void gesture_lasso_modal_keymap(wmKeyConfig *keyconf)
 {
   static const EnumPropertyItem modal_items[] = {
       {GESTURE_MODAL_MOVE, "MOVE", 0, "Move", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Gesture Lasso");
@@ -4588,7 +4581,6 @@ static void gesture_polyline_modal_keymap(wmKeyConfig *keyconf)
       {GESTURE_MODAL_CANCEL, "CANCEL", 0, "Cancel", ""},
       {GESTURE_MODAL_SELECT, "SELECT", 0, "Select", ""},
       {GESTURE_MODAL_MOVE, "MOVE", 0, "Move", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Gesture Polyline");
@@ -4615,7 +4607,6 @@ static void gesture_zoom_border_modal_keymap(wmKeyConfig *keyconf)
       {GESTURE_MODAL_IN, "IN", 0, "In", ""},
       {GESTURE_MODAL_OUT, "OUT", 0, "Out", ""},
       {GESTURE_MODAL_BEGIN, "BEGIN", 0, "Begin", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Gesture Zoom Border");
@@ -4675,14 +4666,13 @@ static bool rna_id_enum_filter_single_and_assets(const ID *id, void *user_data)
 }
 
 /* Generic itemf's for operators that take library args. */
-static const EnumPropertyItem *rna_id_itemf(bool *r_free,
-                                            ID *id,
-                                            bool local,
-                                            bool (*filter_ids)(const ID *id, void *user_data),
-                                            void *user_data)
+static Span<EnumPropertyItem> rna_id_itemf(Vector<EnumPropertyItem> &r_items,
+                                           ID *id,
+                                           bool local,
+                                           bool (*filter_ids)(const ID *id, void *user_data),
+                                           void *user_data)
 {
-  EnumPropertyItem item_tmp = {0}, *item = nullptr;
-  int totitem = 0;
+  EnumPropertyItem item_tmp = {0};
   int i = 0;
 
   if (id != nullptr) {
@@ -4707,134 +4697,133 @@ static const EnumPropertyItem *rna_id_itemf(bool *r_free,
           item_tmp.icon = ui::icon_color_from_collection(reinterpret_cast<Collection *>(id));
         }
 
-        RNA_enum_item_add(&item, &totitem, &item_tmp);
+        r_items.append(item_tmp);
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 /* Can add more ID types as needed. */
 
-const EnumPropertyItem *RNA_action_itemf(bContext *C,
-                                         PointerRNA * /*ptr*/,
-                                         PropertyRNA * /*prop*/,
-                                         bool *r_free)
+Span<EnumPropertyItem> RNA_action_itemf(bContext *C,
+                                        PointerRNA * /*ptr*/,
+                                        PropertyRNA * /*prop*/,
+                                        Vector<EnumPropertyItem> &r_items)
 {
-
   return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->actions.first_as<ID>() : nullptr, false, nullptr, nullptr);
+      r_items, C ? CTX_data_main(C)->actions.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
 #if 0 /* UNUSED. */
-const EnumPropertyItem *RNA_action_local_itemf(bContext *C,
+Span<EnumPropertyItem> RNA_action_local_itemf(bContext *C,
                                                PointerRNA * /*ptr*/,
                                                PropertyRNA * /*prop*/,
-                                               bool *r_free)
+                                               Vector<EnumPropertyItem> &r_items)
 {
-  return rna_id_itemf(r_free, C ? (ID *)CTX_data_main(C)->action.first : nullptr, true);
+  return rna_id_itemf(r_items, C ? (ID *)CTX_data_main(C)->action.first : nullptr, true);
 }
 #endif
 
-const EnumPropertyItem *RNA_collection_itemf(bContext *C,
+Span<EnumPropertyItem> RNA_collection_itemf(bContext *C,
+                                            PointerRNA * /*ptr*/,
+                                            PropertyRNA * /*prop*/,
+                                            Vector<EnumPropertyItem> &r_items)
+{
+  return rna_id_itemf(r_items,
+                      C ? CTX_data_main(C)->collections.first_as<ID>() : nullptr,
+                      false,
+                      nullptr,
+                      nullptr);
+}
+Span<EnumPropertyItem> RNA_collection_local_itemf(bContext *C,
+                                                  PointerRNA * /*ptr*/,
+                                                  PropertyRNA * /*prop*/,
+                                                  Vector<EnumPropertyItem> &r_items)
+{
+  return rna_id_itemf(
+      r_items, C ? CTX_data_main(C)->collections.first_as<ID>() : nullptr, true, nullptr, nullptr);
+}
+
+Span<EnumPropertyItem> RNA_image_itemf(bContext *C,
+                                       PointerRNA * /*ptr*/,
+                                       PropertyRNA * /*prop*/,
+                                       Vector<EnumPropertyItem> &r_items)
+{
+  return rna_id_itemf(
+      r_items, C ? CTX_data_main(C)->images.first_as<ID>() : nullptr, false, nullptr, nullptr);
+}
+Span<EnumPropertyItem> RNA_image_local_itemf(bContext *C,
                                              PointerRNA * /*ptr*/,
                                              PropertyRNA * /*prop*/,
-                                             bool *r_free)
+                                             Vector<EnumPropertyItem> &r_items)
 {
   return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->collections.first_as<ID>() : nullptr, false, nullptr, nullptr);
-}
-const EnumPropertyItem *RNA_collection_local_itemf(bContext *C,
-                                                   PointerRNA * /*ptr*/,
-                                                   PropertyRNA * /*prop*/,
-                                                   bool *r_free)
-{
-  return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->collections.first_as<ID>() : nullptr, true, nullptr, nullptr);
+      r_items, C ? CTX_data_main(C)->images.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
 
-const EnumPropertyItem *RNA_image_itemf(bContext *C,
-                                        PointerRNA * /*ptr*/,
-                                        PropertyRNA * /*prop*/,
-                                        bool *r_free)
+Span<EnumPropertyItem> RNA_scene_itemf(bContext *C,
+                                       PointerRNA * /*ptr*/,
+                                       PropertyRNA * /*prop*/,
+                                       Vector<EnumPropertyItem> &r_items)
 {
   return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->images.first_as<ID>() : nullptr, false, nullptr, nullptr);
+      r_items, C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_image_local_itemf(bContext *C,
-                                              PointerRNA * /*ptr*/,
-                                              PropertyRNA * /*prop*/,
-                                              bool *r_free)
+Span<EnumPropertyItem> RNA_scene_local_itemf(bContext *C,
+                                             PointerRNA * /*ptr*/,
+                                             PropertyRNA * /*prop*/,
+                                             Vector<EnumPropertyItem> &r_items)
 {
   return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->images.first_as<ID>() : nullptr, true, nullptr, nullptr);
+      r_items, C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
-
-const EnumPropertyItem *RNA_scene_itemf(bContext *C,
-                                        PointerRNA * /*ptr*/,
-                                        PropertyRNA * /*prop*/,
-                                        bool *r_free)
-{
-  return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr, false, nullptr, nullptr);
-}
-const EnumPropertyItem *RNA_scene_local_itemf(bContext *C,
-                                              PointerRNA * /*ptr*/,
-                                              PropertyRNA * /*prop*/,
-                                              bool *r_free)
-{
-  return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr, true, nullptr, nullptr);
-}
-const EnumPropertyItem *RNA_scene_without_sequencer_scene_itemf(bContext *C,
-                                                                PointerRNA * /*ptr*/,
-                                                                PropertyRNA * /*prop*/,
-                                                                bool *r_free)
+Span<EnumPropertyItem> RNA_scene_without_sequencer_scene_itemf(bContext *C,
+                                                               PointerRNA * /*ptr*/,
+                                                               PropertyRNA * /*prop*/,
+                                                               Vector<EnumPropertyItem> &r_items)
 {
   Scene *sequencer_scene = C ? CTX_data_sequencer_scene(C) : nullptr;
-  return rna_id_itemf(r_free,
+  return rna_id_itemf(r_items,
                       C ? CTX_data_main(C)->scenes.first_as<ID>() : nullptr,
                       false,
                       rna_id_enum_filter_single_and_assets,
                       sequencer_scene);
 }
-const EnumPropertyItem *RNA_movieclip_itemf(bContext *C,
-                                            PointerRNA * /*ptr*/,
-                                            PropertyRNA * /*prop*/,
-                                            bool *r_free)
+Span<EnumPropertyItem> RNA_movieclip_itemf(bContext *C,
+                                           PointerRNA * /*ptr*/,
+                                           PropertyRNA * /*prop*/,
+                                           Vector<EnumPropertyItem> &r_items)
 {
   return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->movieclips.first_as<ID>() : nullptr, false, nullptr, nullptr);
+      r_items, C ? CTX_data_main(C)->movieclips.first_as<ID>() : nullptr, false, nullptr, nullptr);
 }
-const EnumPropertyItem *RNA_movieclip_local_itemf(bContext *C,
-                                                  PointerRNA * /*ptr*/,
-                                                  PropertyRNA * /*prop*/,
-                                                  bool *r_free)
+Span<EnumPropertyItem> RNA_movieclip_local_itemf(bContext *C,
+                                                 PointerRNA * /*ptr*/,
+                                                 PropertyRNA * /*prop*/,
+                                                 Vector<EnumPropertyItem> &r_items)
 {
   return rna_id_itemf(
-      r_free, C ? CTX_data_main(C)->movieclips.first_as<ID>() : nullptr, true, nullptr, nullptr);
+      r_items, C ? CTX_data_main(C)->movieclips.first_as<ID>() : nullptr, true, nullptr, nullptr);
 }
 
-const EnumPropertyItem *RNA_mask_itemf(bContext *C,
-                                       PointerRNA * /*ptr*/,
-                                       PropertyRNA * /*prop*/,
-                                       bool *r_free)
+Span<EnumPropertyItem> RNA_mask_itemf(bContext *C,
+                                      PointerRNA * /*ptr*/,
+                                      PropertyRNA * /*prop*/,
+                                      Vector<EnumPropertyItem> &r_items)
 {
-  return rna_id_itemf(r_free,
+  return rna_id_itemf(r_items,
                       C ? static_cast<ID *>(CTX_data_main(C)->masks.first_) : nullptr,
                       false,
                       nullptr,
                       nullptr);
 }
-const EnumPropertyItem *RNA_mask_local_itemf(bContext *C,
-                                             PointerRNA * /*ptr*/,
-                                             PropertyRNA * /*prop*/,
-                                             bool *r_free)
+Span<EnumPropertyItem> RNA_mask_local_itemf(bContext *C,
+                                            PointerRNA * /*ptr*/,
+                                            PropertyRNA * /*prop*/,
+                                            Vector<EnumPropertyItem> &r_items)
 {
-  return rna_id_itemf(r_free,
+  return rna_id_itemf(r_items,
                       C ? static_cast<ID *>(CTX_data_main(C)->masks.first_) : nullptr,
                       true,
                       nullptr,

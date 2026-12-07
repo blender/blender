@@ -35,7 +35,6 @@ static const EnumPropertyItem scale_mode_items[] = {
      ICON_NONE,
      N_("Single Axis"),
      N_("Scale elements in a single direction")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)
@@ -476,7 +475,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Edge",
        "Scale individual edges or neighboring edge islands"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

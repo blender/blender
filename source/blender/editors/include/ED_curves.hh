@@ -584,7 +584,7 @@ enum class SetHandleType : uint8_t {
   Toggle = 4,
 };
 
-extern const EnumPropertyItem rna_enum_set_handle_type_items[];
+extern const Span<EnumPropertyItem> rna_enum_set_handle_type_items;
 
 /** \} */
 

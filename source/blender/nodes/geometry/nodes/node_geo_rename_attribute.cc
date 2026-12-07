@@ -28,7 +28,6 @@ const EnumPropertyItem rename_mode_items[] = {
      0,
      N_("Prefix"),
      N_("Rename all attributes with the provided prefix")},
-    {},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

@@ -89,14 +89,12 @@ static const EnumPropertyItem DT_layer_items[] = {
      0,
      "Freestyle Mark",
      "Transfer Freestyle face mark"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void dt_add_vcol_layers(const Mesh &mesh,
                                const bke::AttrDomain domain,
                                eCustomDataMask mask,
-                               EnumPropertyItem **r_item,
-                               int *r_totitem)
+                               Vector<EnumPropertyItem> &r_item)
 {
   const int types[2] = {CD_PROP_COLOR, CD_PROP_BYTE_COLOR};
   int idx = 0;
@@ -109,7 +107,7 @@ static void dt_add_vcol_layers(const Mesh &mesh,
 
     const bke::AttrType attr_type = *bke::custom_data_type_to_attr_type(type);
 
-    RNA_enum_item_add_separator(r_item, r_totitem);
+    RNA_enum_item_add_separator(r_item);
 
     mesh.attributes().foreach_attribute([&](const bke::AttributeIter &iter) {
       if (iter.domain != domain || iter.data_type != attr_type) {
@@ -118,22 +116,21 @@ static void dt_add_vcol_layers(const Mesh &mesh,
       EnumPropertyItem tmp_item = {0};
       tmp_item.value = idx++;
       tmp_item.identifier = tmp_item.name = iter.name.c_str();
-      RNA_enum_item_add(r_item, r_totitem, &tmp_item);
+      r_item.append(tmp_item);
     });
   }
 }
 /* NOTE: #rna_enum_dt_layers_select_src_items enum is from rna_modifier.cc. */
-static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool *r_free)
+static Span<EnumPropertyItem> dt_layers_select_src_itemf(bContext *C,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
   if (!C) { /* needed for docs and i18n tools */
     return rna_enum_dt_layers_select_src_items;
   }
 
-  EnumPropertyItem *item = nullptr, tmp_item = {0};
-  int totitem = 0;
+  EnumPropertyItem tmp_item = {0};
   const int data_type = RNA_enum_get(ptr, "data_type");
 
   PropertyRNA *prop = RNA_struct_find_property(ptr, "use_reverse_transfer");
@@ -142,37 +139,33 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
                                                    RNA_enum_get(ptr, "layers_select_dst");
 
   if (!reverse_transfer || layers_select_dst == DT_LAYERS_ACTIVE_DST || layers_select_dst >= 0) {
-    RNA_enum_items_add_value(
-        &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_ACTIVE_SRC);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_ACTIVE_SRC);
   }
-  RNA_enum_items_add_value(
-      &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_ALL_SRC);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_ALL_SRC);
 
   Object *ob_src = context_active_object(C);
   if (ob_src == nullptr) {
-    RNA_enum_item_end(&item, &totitem);
-    *r_free = true;
-    return item;
+    return r_items;
   }
 
   if (data_type == DT_TYPE_MDEFORMVERT && BKE_object_supports_vertex_groups(ob_src)) {
     if (BKE_object_pose_armature_get(ob_src)) {
       RNA_enum_items_add_value(
-          &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
+          r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
       RNA_enum_items_add_value(
-          &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_DEFORM);
+          r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_DEFORM);
     }
 
     const bDeformGroup *dg;
     int i;
 
-    RNA_enum_item_add_separator(&item, &totitem);
+    RNA_enum_item_add_separator(r_items);
 
     const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob_src);
     for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
       tmp_item.value = i;
       tmp_item.identifier = tmp_item.name = dg->name;
-      RNA_enum_item_add(&item, &totitem, &tmp_item);
+      r_items.append(tmp_item);
     }
   }
   else if (data_type == DT_TYPE_UV) {
@@ -180,17 +173,15 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
     const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
     if (!mesh_eval) {
-      RNA_enum_item_end(&item, &totitem);
-      *r_free = true;
-      return item;
+      return r_items;
     }
     VectorSet<StringRefNull> uv_map_names = mesh_eval->uv_map_names();
-    RNA_enum_item_add_separator(&item, &totitem);
+    RNA_enum_item_add_separator(r_items);
 
     for (int i = 0; i < uv_map_names.size(); i++) {
       tmp_item.value = i;
       tmp_item.identifier = tmp_item.name = uv_map_names[i].c_str();
-      RNA_enum_item_add(&item, &totitem, &tmp_item);
+      r_items.append(tmp_item);
     }
   }
   else if (data_type & DT_TYPE_VCOL_ALL) {
@@ -198,9 +189,7 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
     const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
     if (!mesh_eval) {
-      RNA_enum_item_end(&item, &totitem);
-      *r_free = true;
-      return item;
+      return r_items;
     }
 
     CustomData_MeshMasks cddata_masks = CD_MASK_BAREMESH;
@@ -219,31 +208,25 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     }
 
     if (data_type & (DT_TYPE_MLOOPCOL_VERT | DT_TYPE_MPROPCOL_VERT)) {
-      dt_add_vcol_layers(*mesh_eval, bke::AttrDomain::Point, cddata_masks.vmask, &item, &totitem);
+      dt_add_vcol_layers(*mesh_eval, bke::AttrDomain::Point, cddata_masks.vmask, r_items);
     }
     if (data_type & (DT_TYPE_MLOOPCOL_LOOP | DT_TYPE_MPROPCOL_LOOP)) {
-      dt_add_vcol_layers(*mesh_eval, bke::AttrDomain::Corner, cddata_masks.lmask, &item, &totitem);
+      dt_add_vcol_layers(*mesh_eval, bke::AttrDomain::Corner, cddata_masks.lmask, r_items);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 /* NOTE: #rna_enum_dt_layers_select_dst_items enum is from `rna_modifier.cc`. */
-static const EnumPropertyItem *dt_layers_select_dst_itemf(bContext *C,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool *r_free)
+static Span<EnumPropertyItem> dt_layers_select_dst_itemf(bContext *C,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
   if (!C) { /* needed for docs and i18n tools */
     return rna_enum_dt_layers_select_dst_items;
   }
-
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   PropertyRNA *prop = RNA_struct_find_property(ptr, "use_reverse_transfer");
   const bool reverse_transfer = prop != nullptr && RNA_property_boolean_get(ptr, prop);
@@ -251,50 +234,41 @@ static const EnumPropertyItem *dt_layers_select_dst_itemf(bContext *C,
                                                    RNA_enum_get(ptr, "layers_select_src");
 
   if (reverse_transfer || layers_select_src == DT_LAYERS_ACTIVE_SRC || layers_select_src >= 0) {
-    RNA_enum_items_add_value(
-        &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_ACTIVE_DST);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_dst_items, DT_LAYERS_ACTIVE_DST);
   }
-  RNA_enum_items_add_value(
-      &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_NAME_DST);
-  RNA_enum_items_add_value(
-      &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_INDEX_DST);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_dst_items, DT_LAYERS_NAME_DST);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_dst_items, DT_LAYERS_INDEX_DST);
 
   /* No 'specific' to-layers here, since we may transfer to several objects at once! */
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *dt_layers_select_itemf(bContext *C,
-                                                      PointerRNA *ptr,
-                                                      PropertyRNA *prop,
-                                                      bool *r_free)
+static Span<EnumPropertyItem> dt_layers_select_itemf(bContext *C,
+                                                     PointerRNA *ptr,
+                                                     PropertyRNA *prop,
+                                                     Vector<EnumPropertyItem> &r_items)
 {
   const bool reverse_transfer = RNA_boolean_get(ptr, "use_reverse_transfer");
 
   if (STREQ(RNA_property_identifier(prop), "layers_select_dst")) {
     if (reverse_transfer) {
-      return dt_layers_select_src_itemf(C, ptr, prop, r_free);
+      return dt_layers_select_src_itemf(C, ptr, prop, r_items);
     }
-    return dt_layers_select_dst_itemf(C, ptr, prop, r_free);
+    return dt_layers_select_dst_itemf(C, ptr, prop, r_items);
   }
   if (reverse_transfer) {
-    return dt_layers_select_dst_itemf(C, ptr, prop, r_free);
+    return dt_layers_select_dst_itemf(C, ptr, prop, r_items);
   }
-  return dt_layers_select_src_itemf(C, ptr, prop, r_free);
+  return dt_layers_select_src_itemf(C, ptr, prop, r_items);
 }
 
 /* NOTE: rna_enum_dt_mix_mode_items enum is from `rna_modifier.cc`. */
-static const EnumPropertyItem *dt_mix_mode_itemf(bContext *C,
-                                                 PointerRNA *ptr,
-                                                 PropertyRNA * /*prop*/,
-                                                 bool *r_free)
+static Span<EnumPropertyItem> dt_mix_mode_itemf(bContext *C,
+                                                PointerRNA *ptr,
+                                                PropertyRNA * /*prop*/,
+                                                Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   const int dtdata_type = RNA_enum_get(ptr, "data_type");
   bool support_advanced_mixing, support_threshold;
 
@@ -302,30 +276,25 @@ static const EnumPropertyItem *dt_mix_mode_itemf(bContext *C,
     return rna_enum_dt_mix_mode_items;
   }
 
-  RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
 
   BKE_object_data_transfer_get_dttypes_capacity(
       dtdata_type, &support_advanced_mixing, &support_threshold);
 
   if (support_threshold) {
-    RNA_enum_items_add_value(
-        &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_ABOVE_THRESHOLD);
-    RNA_enum_items_add_value(
-        &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_BELOW_THRESHOLD);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_ABOVE_THRESHOLD);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_BELOW_THRESHOLD);
   }
 
   if (support_advanced_mixing) {
-    RNA_enum_item_add_separator(&item, &totitem);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
+    RNA_enum_item_add_separator(r_items);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static bool data_transfer_check(bContext * /*C*/, wmOperator *op)

@@ -31,7 +31,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_object_shaderfx_type_items[] = {
+static const EnumPropertyItem rna_enum_object_shaderfx_type_items_data[] = {
     {eShaderFxType_Blur, "FX_BLUR", ICON_SHADERFX, "Blur", "Apply Gaussian Blur to object"},
     {eShaderFxType_Colorize,
      "FX_COLORIZE",
@@ -49,8 +49,10 @@ const EnumPropertyItem rna_enum_object_shaderfx_type_items[] = {
      ICON_SHADERFX,
      "Wave Distortion",
      "Apply sinusoidal deformation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_object_shaderfx_type_items =
+    rna_enum_object_shaderfx_type_items_data;
 
 static const EnumPropertyItem rna_enum_shaderfx_rim_modes_items[] = {
     {eShaderFxRimMode_Normal, "NORMAL", 0, "Regular", ""},
@@ -58,29 +60,25 @@ static const EnumPropertyItem rna_enum_shaderfx_rim_modes_items[] = {
     {eShaderFxRimMode_Add, "ADD", 0, "Add", ""},
     {eShaderFxRimMode_Subtract, "SUBTRACT", 0, "Subtract", ""},
     {eShaderFxRimMode_Multiply, "MULTIPLY", 0, "Multiply", ""},
-    {eShaderFxRimMode_Divide, "DIVIDE", 0, "Divide", ""},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {eShaderFxRimMode_Divide, "DIVIDE", 0, "Divide", ""}};
 
 static const EnumPropertyItem rna_enum_shaderfx_glow_modes_items[] = {
     {eShaderFxGlowMode_Luminance, "LUMINANCE", 0, "Luminance", ""},
-    {eShaderFxGlowMode_Color, "COLOR", 0, "Color", ""},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {eShaderFxGlowMode_Color, "COLOR", 0, "Color", ""}};
 
 static const EnumPropertyItem rna_enum_shaderfx_colorize_modes_items[] = {
     {eShaderFxColorizeMode_GrayScale, "GRAYSCALE", 0, "Gray Scale", ""},
     {eShaderFxColorizeMode_Sepia, "SEPIA", 0, "Sepia", ""},
     {eShaderFxColorizeMode_Duotone, "DUOTONE", 0, "Duotone", ""},
     {eShaderFxColorizeMode_Transparent, "TRANSPARENT", 0, "Transparent", ""},
-    {eShaderFxColorizeMode_Custom, "CUSTOM", 0, "Custom", ""},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {eShaderFxColorizeMode_Custom, "CUSTOM", 0, "Custom", ""}};
 
 static const EnumPropertyItem rna_enum_glow_blend_modes_items[] = {
     {eGplBlendMode_Regular, "REGULAR", 0, "Regular", ""},
     {eGplBlendMode_Add, "ADD", 0, "Add", ""},
     {eGplBlendMode_Subtract, "SUBTRACT", 0, "Subtract", ""},
     {eGplBlendMode_Multiply, "MULTIPLY", 0, "Multiply", ""},
-    {eGplBlendMode_Divide, "DIVIDE", 0, "Divide", ""},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {eGplBlendMode_Divide, "DIVIDE", 0, "Divide", ""}};
 
 }  // namespace blender
 
@@ -313,9 +311,7 @@ static void rna_def_shader_fx_colorize(BlenderRNA *brna)
 static void rna_def_shader_fx_wave(BlenderRNA *brna)
 {
   static const EnumPropertyItem prop_shaderfx_wave_type_items[] = {
-      {0, "HORIZONTAL", 0, "Horizontal", ""},
-      {1, "VERTICAL", 0, "Vertical", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {0, "HORIZONTAL", 0, "Horizontal", ""}, {1, "VERTICAL", 0, "Vertical", ""}};
 
   rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxWave", "ShaderFx");
   srna.label("Wave Deformation Effect")
@@ -439,9 +435,7 @@ static void rna_def_shader_fx_rim(BlenderRNA *brna)
 static void rna_def_shader_fx_shadow(BlenderRNA *brna)
 {
   static const EnumPropertyItem prop_shaderfx_shadow_type_items[] = {
-      {0, "HORIZONTAL", 0, "Horizontal", ""},
-      {1, "VERTICAL", 0, "Vertical", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {0, "HORIZONTAL", 0, "Horizontal", ""}, {1, "VERTICAL", 0, "Vertical", ""}};
 
   rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxShadow", "ShaderFx");
   srna.label("Shadow Effect")

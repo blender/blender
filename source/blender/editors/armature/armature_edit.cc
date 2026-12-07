@@ -273,7 +273,6 @@ static const EnumPropertyItem prop_calc_roll_types[] = {
     {CALC_ROLL_ACTIVE, "ACTIVE", 0, "Active Bone", ""},
     {CALC_ROLL_VIEW, "VIEW", 0, "View Axis", ""},
     {CALC_ROLL_CURSOR, "CURSOR", 0, "Cursor", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus armature_calc_roll_exec(bContext *C, wmOperator *op)

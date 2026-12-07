@@ -109,7 +109,6 @@ static const EnumPropertyItem channel_bake_remove_options[] = {
      "Outside Range",
      "Remove all keys outside the defined range"},
     {int(animrig::BakeCurveRemove::ALL), "ALL", 0, "All", "Remove all existing keys"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void RNA_api_fcurves(rna::StructBuilder srna)

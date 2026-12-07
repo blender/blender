@@ -34,7 +34,6 @@ static const EnumPropertyItem interpolation_mode_items[] = {
     {int(InterpolationMode::TriLinear), "TRILINEAR", 0, N_("Trilinear"), ""},
     {int(InterpolationMode::TriQuadratic), "TRIQUADRATIC", 0, N_("Triquadratic"), ""},
     {int(InterpolationMode::TriCubic), "TRICUBIC", 0, N_("Tricubic"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

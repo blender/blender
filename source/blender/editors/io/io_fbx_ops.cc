@@ -47,7 +47,6 @@ const EnumPropertyItem rna_enum_fbx_mtl_name_collision_mode_items[] = {
      0,
      "Reference Existing",
      "If a material with the same name already exists, reference that instead of importing"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem fbx_vertex_colors_mode[] = {
@@ -61,8 +60,7 @@ static const EnumPropertyItem fbx_vertex_colors_mode[] = {
      "LINEAR",
      0,
      "Linear",
-     "Vertex colors in the file are in linear color space"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Vertex colors in the file are in linear color space"}};
 
 static wmOperatorStatus wm_fbx_import_exec(bContext *C, wmOperator *op)
 {

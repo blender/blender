@@ -8,16 +8,17 @@
 
 #pragma once
 
+#include "RNA_types.hh"
+
 namespace blender {
 
 struct ARegion;
-struct EnumPropertyItem;
 
 #ifdef RNA_RUNTIME
 int rna_region_active_panel_category_get(ARegion *region);
 void rna_region_active_panel_category_set(ARegion *region, int value);
-const EnumPropertyItem *rna_region_active_panel_category_itemf(const ARegion *region,
-                                                               bool *r_free);
+Span<EnumPropertyItem> rna_region_active_panel_category_itemf(const ARegion *region,
+                                                              Vector<EnumPropertyItem> &r_items);
 #endif
 
 }  // namespace blender

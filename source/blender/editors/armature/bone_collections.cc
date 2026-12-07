@@ -197,7 +197,6 @@ void ARMATURE_OT_collection_move(wmOperatorType *ot)
   static const EnumPropertyItem bcoll_slot_move[] = {
       {-1, "UP", 0, "Up", ""},
       {1, "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

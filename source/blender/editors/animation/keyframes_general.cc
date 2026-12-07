@@ -2040,7 +2040,7 @@ static void paste_animedit_keys_fcurve(FCurve *fcu,
 }
 }  // namespace ed::animation
 
-const EnumPropertyItem rna_enum_keyframe_paste_offset_items[] = {
+static const EnumPropertyItem rna_enum_keyframe_paste_offset_items_data[] = {
     {KEYFRAME_PASTE_OFFSET_CFRA_START,
      "START",
      0,
@@ -2053,10 +2053,12 @@ const EnumPropertyItem rna_enum_keyframe_paste_offset_items[] = {
      "Frame Relative",
      "Paste keys relative to the current frame when copying"},
     {KEYFRAME_PASTE_OFFSET_NONE, "NONE", 0, "No Offset", "Paste keys from original time"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_keyframe_paste_offset_value_items[] = {
+const Span<EnumPropertyItem> rna_enum_keyframe_paste_offset_items =
+    rna_enum_keyframe_paste_offset_items_data;
+
+static const EnumPropertyItem rna_enum_keyframe_paste_offset_value_items_data[] = {
     {KEYFRAME_PASTE_VALUE_OFFSET_LEFT_KEY,
      "LEFT_KEY",
      0,
@@ -2082,10 +2084,12 @@ const EnumPropertyItem rna_enum_keyframe_paste_offset_value_items[] = {
      0,
      "No Offset",
      "Paste keys with the same value as they were copied"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_keyframe_paste_merge_items[] = {
+const Span<EnumPropertyItem> rna_enum_keyframe_paste_offset_value_items =
+    rna_enum_keyframe_paste_offset_value_items_data;
+
+static const EnumPropertyItem rna_enum_keyframe_paste_merge_items_data[] = {
     {KEYFRAME_PASTE_MERGE_MIX, "MIX", 0, "Mix", "Overlay existing with new keys"},
     {KEYFRAME_PASTE_MERGE_OVER, "OVER_ALL", 0, "Overwrite All", "Replace all keys"},
     {KEYFRAME_PASTE_MERGE_OVER_RANGE,
@@ -2098,8 +2102,10 @@ const EnumPropertyItem rna_enum_keyframe_paste_merge_items[] = {
      0,
      "Overwrite Entire Range",
      "Overwrite keys in pasted range, using the range of all copied keys"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_keyframe_paste_merge_items =
+    rna_enum_keyframe_paste_merge_items_data;
 
 static float paste_get_y_offset(const bAnimContext *ac,
                                 const FCurve &fcurve_in_copy_buffer,

@@ -46,7 +46,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_preference_section_items[] = {
+static const EnumPropertyItem rna_enum_preference_section_items_data[] = {
     {USER_SECTION_INTERFACE, "INTERFACE", 0, "Interface", ""},
     {USER_SECTION_VIEWPORT, "VIEWPORT", 0, "Viewport", ""},
     {USER_SECTION_LIGHT, "LIGHTS", 0, "Lights", ""},
@@ -83,8 +83,10 @@ const EnumPropertyItem rna_enum_preference_section_items[] = {
     RNA_ENUM_ITEM_SEPR,
     {USER_SECTION_DEVELOPER_TOOLS, "DEVELOPER_TOOLS", 0, "Developer Tools", ""},
     {USER_SECTION_EXPERIMENTAL, "EXPERIMENTAL", 0, "Experimental", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_preference_section_items =
+    rna_enum_preference_section_items_data;
 
 static const EnumPropertyItem rna_enum_date_format_items[] = {
     {int(date_string::DateFormat::Default),
@@ -127,23 +129,22 @@ static const EnumPropertyItem rna_enum_date_format_items[] = {
      0,
      "yyyy-mm-dd",
      "Date format: yyyy-mm-dd, eg: 2019-02-27"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem audio_device_items[] = {
     {0, "None", 0, "None", "No device - there will be no audio output"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_navigation_mode_items[] = {
+static const EnumPropertyItem rna_enum_navigation_mode_items_data[] = {
     {VIEW_NAVIGATION_WALK,
      "WALK",
      0,
      "Walk",
      "Interactively walk or free navigate around the scene"},
     {VIEW_NAVIGATION_FLY, "FLY", 0, "Fly", "Use fly dynamics to navigate the scene"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_navigation_mode_items = rna_enum_navigation_mode_items_data;
 
 #if defined(WITH_INTERNATIONAL) || !defined(RNA_RUNTIME)
 static const EnumPropertyItem rna_enum_language_default_items[] = {
@@ -153,7 +154,6 @@ static const EnumPropertyItem rna_enum_language_default_items[] = {
      "Automatic (Automatic)",
      "Automatically choose the system-defined language if available, or fall-back to English "
      "(US)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -161,7 +161,6 @@ static const EnumPropertyItem rna_enum_studio_light_type_items[] = {
     {STUDIOLIGHT_TYPE_STUDIO, "STUDIO", 0, "Studio", ""},
     {STUDIOLIGHT_TYPE_WORLD, "WORLD", 0, "World", ""},
     {STUDIOLIGHT_TYPE_MATCAP, "MATCAP", 0, "MatCap", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_userdef_viewport_aa_items[] = {
@@ -200,7 +199,6 @@ static const EnumPropertyItem rna_enum_userdef_viewport_aa_items[] = {
      0,
      "32 Samples",
      "Scene will be rendered using 32 anti-aliasing samples"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_key_insert_channels[] = {
@@ -209,14 +207,12 @@ static const EnumPropertyItem rna_enum_key_insert_channels[] = {
     {USER_ANIM_KEY_CHANNEL_SCALE, "SCALE", 0, "Scale", ""},
     {USER_ANIM_KEY_CHANNEL_ROTATION_MODE, "ROTATE_MODE", 0, "Rotation Mode", ""},
     {USER_ANIM_KEY_CHANNEL_CUSTOM_PROPERTIES, "CUSTOM_PROPS", 0, "Custom Properties", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_preference_gpu_backend_items[] = {
     {GPU_BACKEND_OPENGL, "OPENGL", 0, "OpenGL", "Use OpenGL backend"},
     {GPU_BACKEND_METAL, "METAL", 0, "Metal", "Use Metal backend"},
     {GPU_BACKEND_VULKAN, "VULKAN", 0, "Vulkan", "Use Vulkan backend"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 static const EnumPropertyItem rna_enum_preference_video_decoding_device_items[] = {
     {USER_VIDEO_DECODING_DEVICE_AUTOMATIC,
@@ -228,12 +224,10 @@ static const EnumPropertyItem rna_enum_preference_video_decoding_device_items[] 
     {USER_VIDEO_DECODING_DEVICE_D3D11VA, "D3D11VA", 0, "Direct3D 11", ""},
     {USER_VIDEO_DECODING_DEVICE_CUDA, "CUDA", 0, "CUDA", ""},
     {USER_VIDEO_DECODING_DEVICE_VULKAN, "VULKAN", 0, "Vulkan", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 static const EnumPropertyItem rna_enum_preference_gpu_preferred_device_items[] = {
     {0, "AUTO", 0, "Auto", "Auto detect best GPU for running Blender"},
     RNA_ENUM_ITEM_SEPR,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_items[] = {
@@ -247,7 +241,6 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
      0,
      "System",
      "Read-only repository provided by the system"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -1079,13 +1072,13 @@ static int rna_UserDef_mouse_emulate_3_button_modifier_get(PointerRNA *ptr)
 #  endif
 }
 
-static const EnumPropertyItem *rna_UseDef_active_section_itemf(bContext * /*C*/,
-                                                               PointerRNA *ptr,
-                                                               PropertyRNA * /*prop*/,
-                                                               bool *r_free)
+static Span<EnumPropertyItem> rna_UseDef_active_section_itemf(bContext * /*C*/,
+                                                              PointerRNA *ptr,
+                                                              PropertyRNA * /*prop*/,
+                                                              Vector<EnumPropertyItem> &r_items)
 {
   UserDef *userdef = static_cast<UserDef *>(ptr->data);
-  return BKE_preferences_active_section_itemf(userdef, r_free);
+  return BKE_preferences_active_section_itemf(userdef, r_items);
 }
 
 static PointerRNA rna_UserDef_view_get(PointerRNA *ptr)
@@ -1289,14 +1282,12 @@ static PointerRNA rna_Theme_space_gradient_get(PointerRNA *ptr)
   return RNA_pointer_create_with_parent(*ptr, RNA_ThemeSpaceGradient, ptr->data);
 }
 
-static const EnumPropertyItem *rna_userdef_audio_device_itemf(bContext * /*C*/,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> rna_userdef_audio_device_itemf(bContext * /*C*/,
+                                                             PointerRNA * /*ptr*/,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
   int index = 0;
-  int totitem = 0;
-  EnumPropertyItem *item = nullptr;
 
   int i;
 
@@ -1304,34 +1295,32 @@ static const EnumPropertyItem *rna_userdef_audio_device_itemf(bContext * /*C*/,
 
   for (i = 0; names[i]; i++) {
     EnumPropertyItem new_item = {i, names[i], 0, names[i], names[i]};
-    RNA_enum_item_add(&item, &totitem, &new_item);
+    r_items.append(new_item);
   }
 
 #  if !defined(NDEBUG) || !defined(WITH_AUDASPACE)
   if (i == 0) {
     EnumPropertyItem new_item = {i, "SOUND_NONE", 0, "No Sound", ""};
-    RNA_enum_item_add(&item, &totitem, &new_item);
+    r_items.append(new_item);
   }
 #  endif
 
   /* may be unused */
   UNUSED_VARS(index, audio_device_items);
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 #  ifdef WITH_INTERNATIONAL
-static const EnumPropertyItem *rna_lang_enum_properties_itemf(bContext * /*C*/,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_lang_enum_properties_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
-  const EnumPropertyItem *items = BLT_lang_RNA_enum_properties();
-  if (items == nullptr) {
-    items = rna_enum_language_default_items;
+  const Span<EnumPropertyItem> items = BLT_lang_RNA_enum_properties();
+  if (items.is_empty()) {
+    return rna_enum_language_default_items;
   }
   return items;
 }
@@ -1630,16 +1619,14 @@ static void rna_UserDef_studiolight_light_ambient_get(PointerRNA *ptr, float *va
   copy_v3_v3(values, sl->light_ambient);
 }
 
-static const EnumPropertyItem *rna_userdef_date_format_itemf(bContext * /*C*/,
-                                                             PointerRNA * /*ptr*/,
-                                                             PropertyRNA * /*prop*/,
-                                                             bool *r_free)
+static Span<EnumPropertyItem> rna_userdef_date_format_itemf(bContext * /*C*/,
+                                                            PointerRNA * /*ptr*/,
+                                                            PropertyRNA * /*prop*/,
+                                                            Vector<EnumPropertyItem> &r_items)
 {
-  int totitem = 0;
-  EnumPropertyItem *result = nullptr;
   static std::string date_format_names[8];
   const char *lang = BLT_lang_get();
-  for (int i = 0; rna_enum_date_format_items[i].identifier != nullptr; i++) {
+  for (const int i : IndexRange(ARRAY_SIZE(rna_enum_date_format_items))) {
     const EnumPropertyItem *item = &rna_enum_date_format_items[i];
     constexpr std::tm test = {59, 59, 11, 20, 2, 60, 5, 139, 0}; /* March 20, 1960 11:59:59 */
     BLI_assert(i <= ARRAY_SIZE(date_format_names) - 1);
@@ -1647,11 +1634,9 @@ static const EnumPropertyItem *rna_userdef_date_format_itemf(bContext * /*C*/,
         test, (i == 0) ? lang : nullptr, date_string::DateFormat(item->value));
     EnumPropertyItem new_item = {
         item->value, item->identifier, 0, date_format_names[i].c_str(), item->description};
-    RNA_enum_item_add(&result, &totitem, &new_item);
+    r_items.append(new_item);
   }
-  RNA_enum_item_end(&result, &totitem);
-  *r_free = true;
-  return result;
+  return r_items;
 }
 
 int rna_show_statusbar_vram_editable(const PointerRNA * /*ptr*/, const char ** /*r_info*/)
@@ -1659,49 +1644,42 @@ int rna_show_statusbar_vram_editable(const PointerRNA * /*ptr*/, const char ** /
   return GPU_mem_stats_supported() ? PROP_EDITABLE : PropertyFlag(0);
 }
 
-static const EnumPropertyItem *rna_preference_gpu_backend_itemf(bContext * /*C*/,
-                                                                PointerRNA * /*ptr*/,
-                                                                PropertyRNA * /*prop*/,
-                                                                bool *r_free)
+static Span<EnumPropertyItem> rna_preference_gpu_backend_itemf(bContext * /*C*/,
+                                                               PointerRNA * /*ptr*/,
+                                                               PropertyRNA * /*prop*/,
+                                                               Vector<EnumPropertyItem> &r_items)
 {
-  int totitem = 0;
-  EnumPropertyItem *result = nullptr;
-  for (int i = 0; rna_enum_preference_gpu_backend_items[i].identifier != nullptr; i++) {
-    const EnumPropertyItem *item = &rna_enum_preference_gpu_backend_items[i];
+  for (const EnumPropertyItem &item : rna_enum_preference_gpu_backend_items) {
 #  ifndef WITH_OPENGL_BACKEND
-    if (item->value == GPU_BACKEND_OPENGL) {
+    if (item.value == GPU_BACKEND_OPENGL) {
       continue;
     }
 #  endif
 #  ifndef WITH_METAL_BACKEND
-    if (item->value == GPU_BACKEND_METAL) {
+    if (item.value == GPU_BACKEND_METAL) {
       continue;
     }
 #  endif
 #  ifndef WITH_VULKAN_BACKEND
-    if (item->value == GPU_BACKEND_VULKAN) {
+    if (item.value == GPU_BACKEND_VULKAN) {
       continue;
     }
 #  endif
-    RNA_enum_item_add(&result, &totitem, item);
+    r_items.append(item);
   }
 
-  RNA_enum_item_end(&result, &totitem);
-  *r_free = true;
-  return result;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_preference_video_decoding_device_itemf(bContext * /*C*/,
-                                                                          PointerRNA * /*ptr*/,
-                                                                          PropertyRNA * /*prop*/,
-                                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_preference_video_decoding_device_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  int totitem = 0;
-  EnumPropertyItem *result = nullptr;
-  for (int i = 0; rna_enum_preference_video_decoding_device_items[i].identifier != nullptr; i++) {
-    const EnumPropertyItem *item = &rna_enum_preference_video_decoding_device_items[i];
+  for (const EnumPropertyItem &item : rna_enum_preference_video_decoding_device_items) {
 #  ifdef __APPLE__
-    if (ELEM(item->value,
+    if (ELEM(item.value,
              USER_VIDEO_DECODING_DEVICE_D3D11VA,
              USER_VIDEO_DECODING_DEVICE_CUDA,
              USER_VIDEO_DECODING_DEVICE_VULKAN))
@@ -1709,36 +1687,31 @@ static const EnumPropertyItem *rna_preference_video_decoding_device_itemf(bConte
       continue;
     }
 #  elif defined(_WIN32)
-    if (item->value == USER_VIDEO_DECODING_DEVICE_VIDEOTOOLBOX) {
+    if (item.value == USER_VIDEO_DECODING_DEVICE_VIDEOTOOLBOX) {
       continue;
     }
 #  else
-    if (ELEM(item->value,
+    if (ELEM(item.value,
              USER_VIDEO_DECODING_DEVICE_VIDEOTOOLBOX,
              USER_VIDEO_DECODING_DEVICE_D3D11VA))
     {
       continue;
     }
 #  endif
-    RNA_enum_item_add(&result, &totitem, item);
+    r_items.append(item);
   }
 
-  RNA_enum_item_end(&result, &totitem);
-  *r_free = true;
-  return result;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_preference_gpu_preferred_device_itemf(bContext * /*C*/,
-                                                                         PointerRNA * /*ptr*/,
-                                                                         PropertyRNA * /*prop*/,
-                                                                         bool *r_free)
+static Span<EnumPropertyItem> rna_preference_gpu_preferred_device_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  int totitem = 0;
-  EnumPropertyItem *result = nullptr;
-
-  for (int i = 0; rna_enum_preference_gpu_preferred_device_items[i].identifier != nullptr; i++) {
-    const EnumPropertyItem *item = &rna_enum_preference_gpu_preferred_device_items[i];
-    RNA_enum_item_add(&result, &totitem, item);
+  for (const EnumPropertyItem &item : rna_enum_preference_gpu_preferred_device_items) {
+    r_items.append(item);
   }
   int index = 1;
   for (const GPUDevice &gpu_device : GPU_platform_devices_list()) {
@@ -1747,13 +1720,11 @@ static const EnumPropertyItem *rna_preference_gpu_preferred_device_itemf(bContex
     item.identifier = gpu_device.identifier.c_str();
     item.name = gpu_device.name.c_str();
     item.description = gpu_device.name.c_str();
-    RNA_enum_item_add(&result, &totitem, &item);
+    r_items.append(item);
     index += 1;
   }
 
-  RNA_enum_item_end(&result, &totitem);
-  *r_free = true;
-  return result;
+  return r_items;
 }
 
 static int rna_preference_gpu_preferred_device_get(PointerRNA *ptr)
@@ -1793,44 +1764,39 @@ static void rna_preference_gpu_preferred_device_set(PointerRNA *ptr, int value)
   preferences->gpu_preferred_device_id = 0u;
 }
 
-static const EnumPropertyItem *rna_preference_asset_libray_import_method_itemf(
-    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_preference_asset_libray_import_method_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   const bUserAssetLibrary *library = static_cast<bUserAssetLibrary *>(ptr->data);
 
-  EnumPropertyItem *items = nullptr;
-  int items_num = 0;
-  for (const EnumPropertyItem *item = rna_enum_asset_import_method_items; item->identifier; item++)
-  {
+  for (const EnumPropertyItem &item : rna_enum_asset_import_method_items) {
     if ((library->flag & ASSET_LIBRARY_USE_REMOTE_URL) != 0) {
-      if (item->value == ASSET_IMPORT_LINK) {
+      if (item.value == ASSET_IMPORT_LINK) {
         /* Don't allow linking with remote libraries. */
         continue;
       }
     }
 
-    switch (eAssetImportMethod(item->value)) {
+    switch (eAssetImportMethod(item.value)) {
       case ASSET_IMPORT_APPEND_REUSE: {
         if (U.experimental.no_data_block_packing) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       case ASSET_IMPORT_PACK: {
         if (!U.experimental.no_data_block_packing) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       default: {
-        RNA_enum_item_add(&items, &items_num, item);
+        r_items.append(item);
         break;
       }
     }
   }
-  RNA_enum_item_end(&items, &items_num);
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 int rna_preference_asset_libray_import_method_default(PointerRNA *ptr, PropertyRNA * /*prop*/)
@@ -2102,7 +2068,6 @@ static const EnumPropertyItem rna_enum_userdef_theme_background_types_items[] = 
      0,
      "Vignette",
      "Use a radial gradient as viewport background"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_userdef_theme_ui_gradient(BlenderRNA *brna)
@@ -2137,7 +2102,6 @@ static const EnumPropertyItem rna_enum_userdef_theme_text_shadow_type_items[] = 
     {int(FontShadowType::Blur3x3), "SMALL", 0, "Small", "Soft shadow with a small blur"},
     {int(FontShadowType::Blur5x5), "LARGE", 0, "Large", "Soft shadow with a large blur"},
     {int(FontShadowType::Outline), "OUTLINE", 0, "Outline", "Outline around the text"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_userdef_theme_ui(BlenderRNA *brna)
@@ -4247,7 +4211,6 @@ static void rna_def_userdef_themes(BlenderRNA *brna)
       {21, "TOPBAR", ICON_TOPBAR, "Top Bar", ""},
       {7, "SEQUENCE_EDITOR", ICON_SEQUENCE, "Video Sequencer", ""},
       {18, "BONE_COLOR_SETS", ICON_COLOR, "Bone Color Sets", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Theme");
@@ -4776,7 +4739,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        0,
        "Only Seconds",
        "Direct conversion of frame numbers to seconds"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem color_picker_types[] = {
@@ -4807,21 +4769,18 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        0,
        "Square (HV + S)",
        "A square showing Hue/Value, with Saturation slider"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem zoom_frame_modes[] = {
       {ZOOM_FRAME_MODE_KEEP_RANGE, "KEEP_RANGE", 0, "Keep Range", ""},
       {ZOOM_FRAME_MODE_SECONDS, "SECONDS", 0, "Seconds", ""},
       {ZOOM_FRAME_MODE_KEYFRAMES, "KEYFRAMES", 0, "Keyframes", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem line_width[] = {
       {-1, "THIN", 0, "Thin", "Thinner lines than the default"},
       {0, "AUTO", 0, "Default", "Automatic line width based on UI scale"},
       {1, "THICK", 0, "Thick", "Thicker lines than the default"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem render_display_types[] = {
@@ -4845,7 +4804,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        0,
        "New Window",
        "Images are rendered in a new window"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem temp_space_display_types[] = {
       {USER_TEMP_SPACE_DISPLAY_FULLSCREEN,
@@ -4858,7 +4816,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        0,
        "New Window",
        "Open the temporary editor in a new window"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "PreferencesView");
@@ -4977,7 +4934,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
   static const EnumPropertyItem factor_display_items[] = {
       {USER_FACTOR_AS_FACTOR, "FACTOR", 0, "Factor", "Display factors as values between 0 and 1"},
       {USER_FACTOR_AS_PERCENTAGE, "PERCENTAGE", 0, "Percentage", "Display factors as percentages"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("factor_display_type")
@@ -5106,7 +5062,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        0,
        "Bottom",
        "Bottom align on load (except for property editors)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum("header_align")
       .items(header_align_items)
@@ -5136,7 +5091,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
       {USER_TEXT_HINTING_NONE, "NONE", 0, "None", ""},
       {USER_TEXT_HINTING_SLIGHT, "SLIGHT", 0, "Slight", ""},
       {USER_TEXT_HINTING_FULL, "FULL", 0, "Full", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* mini axis */
@@ -5144,7 +5098,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
       {USER_MINI_AXIS_TYPE_NONE, "NONE", 0, "Off", ""},
       {USER_MINI_AXIS_TYPE_MINIMAL, "MINIMAL", 0, "Simple Axes", ""},
       {USER_MINI_AXIS_TYPE_GIZMO, "GIZMO", 0, "Interactive Navigation", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("mini_axis_type")
@@ -5333,7 +5286,6 @@ static void rna_def_userdef_view(BlenderRNA *brna)
        0,
        "12-Hour (11:59 PM)",
        "Time format: 12-hour clock, eg: 11:59 PM"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("time_format")
@@ -5394,7 +5346,6 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
   static const EnumPropertyItem auto_key_modes[] = {
       {AUTOKEY_MODE_NORMAL, "ADD_REPLACE_KEYS", 0, "Add/Replace", ""},
       {AUTOKEY_MODE_EDITKEYS, "REPLACE_KEYS", 0, "Replace", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem material_link_items[] = {
@@ -5408,7 +5359,6 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
        0,
        "Object",
        "Toggle whether the material is linked to object data or the object block"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem object_align_items[] = {
@@ -5423,7 +5373,6 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
        0,
        "3D Cursor",
        "Align newly added objects to the 3D Cursor's rotation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "PreferencesEdit");
@@ -5822,7 +5771,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
       {512, "CLAMP_512", 0, "512", ""},
       {256, "CLAMP_256", 0, "256", ""},
       {128, "CLAMP_128", 0, "128", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem anisotropic_items[] = {
@@ -5831,7 +5779,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
       {4, "FILTER_4", 0, "4" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
       {8, "FILTER_8", 0, "8" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
       {16, "FILTER_16", 0, "16" BLI_STR_UTF8_MULTIPLICATION_SIGN, ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem audio_mixing_samples_items[] = {
@@ -5851,7 +5798,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
        0,
        "32768 Samples",
        "Set audio mixing buffer size to 32768 samples"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem audio_rate_items[] = {
@@ -5873,7 +5819,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
        0,
        "192 kHz",
        "Set audio sampling rate to 192000 samples per second"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem audio_format_items[] = {
@@ -5883,7 +5828,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
       {0x14, "S32", 0, "32-bit Signed", "Set audio sample format to 32-bit signed integer"},
       {0x24, "FLOAT", 0, "32-bit Float", "Set audio sample format to 32-bit float"},
       {0x28, "DOUBLE", 0, "64-bit Float", "Set audio sample format to 64-bit float"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem audio_channel_items[] = {
@@ -5892,7 +5836,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
       {4, "SURROUND4", 0, "4 Channels", "Set audio channels to 4 channels"},
       {6, "SURROUND51", 0, "5.1 Surround", "Set audio channels to 5.1 surround sound"},
       {8, "SURROUND71", 0, "7.1 Surround", "Set audio channels to 7.1 surround sound"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem seq_proxy_setup_options[] = {
@@ -5902,7 +5845,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
        0,
        "Automatic",
        "Build proxies for added movie and image strips in each preview size"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "PreferencesSystem");
@@ -6144,7 +6086,6 @@ static void rna_def_userdef_system(BlenderRNA *brna)
        0,
        "Subprocess",
        "Use subprocesses for compiling shaders"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("shader_compilation_method")
@@ -6266,7 +6207,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        0,
        "Trackball",
        "Trackball allows you to tumble your view at any angle"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
 #  ifdef WITH_INPUT_NDOF
@@ -6292,7 +6232,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        "Drone",
        "Enables a Fly Mode navigation but pushing the cap forward "
        "while looking down will not change the altitude of the camera."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ndof_zoom_direction_items[] = {
@@ -6306,7 +6245,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        0,
        "Up/Down",
        "Zoom by pulling the 3D Mouse cap upwards or pushing the cap downwards"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif /* WITH_INPUT_NDOF */
 
@@ -6327,7 +6265,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        0,
        "Wintab",
        "Use Wintab driver for older tablets and Windows versions"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem view_zoom_styles[] = {
@@ -6347,7 +6284,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        0,
        "Scale",
        "Zoom in and out as if you are scaling the view, mouse movements relative to center"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem view_zoom_axes[] = {
@@ -6357,7 +6293,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        0,
        "Horizontal",
        "Zoom in and out based on horizontal mouse movement"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "PreferencesInput");
@@ -6677,7 +6612,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
   static const EnumPropertyItem mouse_emulate_3_button_modifier[] = {
       {USER_EMU_MMB_MOD_ALT, "ALT", 0, "Alt", ""},
       {USER_EMU_MMB_MOD_OSKEY, "OSKEY", 0, "OS-Key", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("mouse_emulate_3_button_modifier")
@@ -6706,7 +6640,6 @@ static void rna_def_userdef_input(BlenderRNA *brna)
        "Traditional",
        "Traditional scroll direction"},
       {USER_TRACKPAD_SCROLL_DIR_NATURAL, "NATURAL", 0, "Natural", "Natural scroll direction"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum("touchpad_scroll_direction")
       .sdna("trackpad_scroll_direction")
@@ -7159,7 +7092,6 @@ static void rna_def_userdef_filepaths(BlenderRNA *brna)
       {4, "RV", 0, "RV", "Frame player from Tweak Software"},
       {5, "MPLAYER", 0, "MPlayer", "Media player for video and PNG/JPEG/SGI image sequences"},
       {50, "CUSTOM", 0, "Custom", "Custom animation player executable path"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem preview_type_items[] = {
@@ -7167,7 +7099,6 @@ static void rna_def_userdef_filepaths(BlenderRNA *brna)
       {USER_FILE_PREVIEW_AUTO, "AUTO", 0, "Auto", "Automatically select best preview type"},
       {USER_FILE_PREVIEW_SCREENSHOT, "SCREENSHOT", 0, "Screenshot", "Capture the entire window"},
       {USER_FILE_PREVIEW_CAMERA, "CAMERA", 0, "Camera View", "Workbench render of scene"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem save_modified_images_items[] = {
@@ -7186,7 +7117,6 @@ static void rna_def_userdef_filepaths(BlenderRNA *brna)
        0,
        "Never Save",
        "Never save modified images when saving the .blend file"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "PreferencesFilePaths");

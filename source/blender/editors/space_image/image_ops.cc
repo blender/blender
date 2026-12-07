@@ -3047,7 +3047,6 @@ void IMAGE_OT_rotate_orthogonal(wmOperatorType *ot)
       {90, "90", 0, "90 Degrees", "Rotate 90 degrees clockwise"},
       {180, "180", 0, "180 Degrees", "Rotate 180 degrees clockwise"},
       {270, "270", 0, "270 Degrees", "Rotate 270 degrees clockwise"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -3897,7 +3896,6 @@ void IMAGE_OT_curves_point_set(wmOperatorType *ot)
   static const EnumPropertyItem point_items[] = {
       {0, "BLACK_POINT", 0, "Black Point", ""},
       {1, "WHITE_POINT", 0, "White Point", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

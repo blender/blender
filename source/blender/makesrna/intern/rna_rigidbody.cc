@@ -25,7 +25,7 @@
 namespace blender {
 
 /* roles of objects in RigidBody Sims */
-const EnumPropertyItem rna_enum_rigidbody_object_type_items[] = {
+static const EnumPropertyItem rna_enum_rigidbody_object_type_items_data[] = {
     {RBO_TYPE_ACTIVE,
      "ACTIVE",
      0,
@@ -36,11 +36,12 @@ const EnumPropertyItem rna_enum_rigidbody_object_type_items[] = {
      0,
      "Passive",
      "Object is directly controlled by animation system"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_rigidbody_object_type_items =
+    rna_enum_rigidbody_object_type_items_data;
 
 /* collision shapes of objects in rigid body sim */
-const EnumPropertyItem rna_enum_rigidbody_object_shape_items[] = {
+static const EnumPropertyItem rna_enum_rigidbody_object_shape_items_data[] = {
     {RB_SHAPE_BOX,
      "BOX",
      ICON_MESH_CUBE,
@@ -67,11 +68,12 @@ const EnumPropertyItem rna_enum_rigidbody_object_shape_items[] = {
      ICON_MESH_DATA,
      "Compound Parent",
      "Combines all of its direct rigid body children into one rigid object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_rigidbody_object_shape_items =
+    rna_enum_rigidbody_object_shape_items_data;
 
 /* collision shapes of constraints in rigid body sim */
-const EnumPropertyItem rna_enum_rigidbody_constraint_type_items[] = {
+static const EnumPropertyItem rna_enum_rigidbody_constraint_type_items_data[] = {
     {RBC_TYPE_FIXED, "FIXED", ICON_NONE, "Fixed", "Glue rigid bodies together"},
     {RBC_TYPE_POINT,
      "POINT",
@@ -100,8 +102,9 @@ const EnumPropertyItem rna_enum_rigidbody_constraint_type_items[] = {
      "Generic Spring",
      "Restrict translation and rotation to specified axes with springs"},
     {RBC_TYPE_MOTOR, "MOTOR", ICON_NONE, "Motor", "Drive rigid body around or along an axis"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_rigidbody_constraint_type_items =
+    rna_enum_rigidbody_constraint_type_items_data;
 
 /* bullet spring type */
 static const EnumPropertyItem rna_enum_rigidbody_constraint_spring_type_items[] = {
@@ -115,7 +118,6 @@ static const EnumPropertyItem rna_enum_rigidbody_constraint_spring_type_items[] 
      ICON_NONE,
      "Blender 2.8",
      "New implementation available since 2.8"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifndef RNA_RUNTIME
@@ -124,7 +126,6 @@ static const EnumPropertyItem rigidbody_mesh_source_items[] = {
     {RBO_MESH_BASE, "BASE", 0, "Base", "Base mesh"},
     {RBO_MESH_DEFORM, "DEFORM", 0, "Deform", "Deformations (shape keys, deform modifiers)"},
     {RBO_MESH_FINAL, "FINAL", 0, "Final", "All modifiers"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 

@@ -86,7 +86,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Local",
        "Rotate the input rotation in its local space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

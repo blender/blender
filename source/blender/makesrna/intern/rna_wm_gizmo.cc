@@ -1076,7 +1076,6 @@ static void rna_def_gizmo(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop
   static const EnumPropertyItem tweak_actions[] = {
       {WM_GIZMO_TWEAK_PRECISE, "PRECISE", 0, "Precise", ""},
       {WM_GIZMO_TWEAK_SNAP, "SNAP", 0, "Snap", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   func = srna.add_function("modal");
   func.description("").registerable_optional().allow_write();
@@ -1404,7 +1403,6 @@ static void rna_def_gizmogroup(BlenderRNA *brna)
        "VR Redraws",
        "The gizmos are made for use with virtual reality sessions and require special redraw "
        "management"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum_flag("bl_options")
       .registerable_optional()

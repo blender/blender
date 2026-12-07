@@ -3373,7 +3373,6 @@ static void UI_OT_view_item_navigate(wmOperatorType *ot)
        0,
        "Right",
        "Uncollapse or walk towards right of the active item"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -3453,7 +3452,6 @@ static void UI_OT_view_item_page_scroll(wmOperatorType *ot)
       {int(PageScrollDirection::Down), "DOWN", 0, "Down", "Scroll one page down"},
       {int(PageScrollDirection::Top), "TOP", 0, "Top", "Scroll to the top"},
       {int(PageScrollDirection::Bottom), "BOTTOM", 0, "Bottom", "Scroll to the bottom"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

@@ -742,18 +742,15 @@ static const EnumPropertyItem WT_vertex_group_select_item[] = {
      N_("Deform Pose Bones"),
      N_("All Vertex Groups assigned to Deform Bones")},
     {WT_VGROUP_ALL, "ALL", 0, N_("All Groups"), N_("All Vertex Groups")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem *vgroup_selection_itemf_helper(const bContext *C,
-                                                      PointerRNA * /*ptr*/,
-                                                      PropertyRNA * /*prop*/,
-                                                      bool *r_free,
-                                                      const uint selection_mask)
+Span<EnumPropertyItem> vgroup_selection_itemf_helper(const bContext *C,
+                                                     PointerRNA * /*ptr*/,
+                                                     PropertyRNA * /*prop*/,
+                                                     Vector<EnumPropertyItem> &r_items,
+                                                     const uint selection_mask)
 {
   Object *ob;
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   if (C == nullptr) {
     /* needed for docs and i18n tools */
@@ -762,50 +759,45 @@ const EnumPropertyItem *vgroup_selection_itemf_helper(const bContext *C,
 
   ob = context_object(C);
   if (selection_mask & (1 << WT_VGROUP_ACTIVE)) {
-    RNA_enum_items_add_value(&item, &totitem, WT_vertex_group_select_item, WT_VGROUP_ACTIVE);
+    RNA_enum_items_add_value(r_items, WT_vertex_group_select_item, WT_VGROUP_ACTIVE);
   }
 
   if (ob) {
     if (BKE_object_pose_armature_get(ob)) {
       if (selection_mask & (1 << WT_VGROUP_BONE_SELECT)) {
-        RNA_enum_items_add_value(
-            &item, &totitem, WT_vertex_group_select_item, WT_VGROUP_BONE_SELECT);
+        RNA_enum_items_add_value(r_items, WT_vertex_group_select_item, WT_VGROUP_BONE_SELECT);
       }
     }
 
     if (BKE_modifiers_is_deformed_by_armature(ob)) {
       if (selection_mask & (1 << WT_VGROUP_BONE_DEFORM)) {
-        RNA_enum_items_add_value(
-            &item, &totitem, WT_vertex_group_select_item, WT_VGROUP_BONE_DEFORM);
+        RNA_enum_items_add_value(r_items, WT_vertex_group_select_item, WT_VGROUP_BONE_DEFORM);
       }
     }
   }
 
   if (selection_mask & (1 << WT_VGROUP_ALL)) {
-    RNA_enum_items_add_value(&item, &totitem, WT_vertex_group_select_item, WT_VGROUP_ALL);
+    RNA_enum_items_add_value(r_items, WT_vertex_group_select_item, WT_VGROUP_ALL);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_vertex_group_with_single_itemf(bContext *C,
-                                                                  PointerRNA *ptr,
-                                                                  PropertyRNA *prop,
-                                                                  bool *r_free)
+static Span<EnumPropertyItem> rna_vertex_group_with_single_itemf(bContext *C,
+                                                                 PointerRNA *ptr,
+                                                                 PropertyRNA *prop,
+                                                                 Vector<EnumPropertyItem> &r_items)
 {
-  return vgroup_selection_itemf_helper(C, ptr, prop, r_free, WT_VGROUP_MASK_ALL);
+  return vgroup_selection_itemf_helper(C, ptr, prop, r_items, WT_VGROUP_MASK_ALL);
 }
 
-static const EnumPropertyItem *rna_vertex_group_select_itemf(bContext *C,
-                                                             PointerRNA *ptr,
-                                                             PropertyRNA *prop,
-                                                             bool *r_free)
+static Span<EnumPropertyItem> rna_vertex_group_select_itemf(bContext *C,
+                                                            PointerRNA *ptr,
+                                                            PropertyRNA *prop,
+                                                            Vector<EnumPropertyItem> &r_items)
 {
   return vgroup_selection_itemf_helper(
-      C, ptr, prop, r_free, WT_VGROUP_MASK_ALL & ~(1 << WT_VGROUP_ACTIVE));
+      C, ptr, prop, r_items, WT_VGROUP_MASK_ALL & ~(1 << WT_VGROUP_ACTIVE));
 }
 
 static void vgroup_operator_subset_select_props(wmOperatorType *ot, bool use_active)
@@ -1490,7 +1482,6 @@ static const EnumPropertyItem vgroup_lock_actions[] = {
     {VGROUP_LOCK, "LOCK", 0, "Lock", "Lock all vertex groups"},
     {VGROUP_UNLOCK, "UNLOCK", 0, "Unlock", "Unlock all vertex groups"},
     {VGROUP_INVERT, "INVERT", 0, "Invert", "Invert the lock state of all vertex groups"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum {
@@ -1509,7 +1500,6 @@ static const EnumPropertyItem vgroup_lock_mask[] = {
      0,
      "Invert Unselected",
      "Apply the opposite of Lock/Unlock to unselected vertex groups"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool *vgroup_selected_get(Object *ob)
@@ -3820,10 +3810,10 @@ static wmOperatorStatus set_active_group_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static const EnumPropertyItem *vgroup_itemf(bContext *C,
-                                            PointerRNA * /*ptr*/,
-                                            PropertyRNA * /*prop*/,
-                                            bool *r_free)
+static Span<EnumPropertyItem> vgroup_itemf(bContext *C,
+                                           PointerRNA * /*ptr*/,
+                                           PropertyRNA * /*prop*/,
+                                           Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_dummy_NULL_items;
@@ -3831,9 +3821,8 @@ static const EnumPropertyItem *vgroup_itemf(bContext *C,
 
   Object *ob = context_object(C);
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  EnumPropertyItem *item = nullptr;
   bDeformGroup *def;
-  int a, totitem = 0;
+  int a;
 
   if (!ob) {
     return rna_enum_dummy_NULL_items;
@@ -3845,13 +3834,10 @@ static const EnumPropertyItem *vgroup_itemf(bContext *C,
     tmp.icon = ICON_GROUP_VERTEX;
     tmp.identifier = def->name;
     tmp.name = def->name;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 void OBJECT_OT_vertex_group_set_active(wmOperatorType *ot)
@@ -4072,7 +4058,6 @@ void OBJECT_OT_vertex_group_sort(wmOperatorType *ot)
   static const EnumPropertyItem vgroup_sort_type[] = {
       {SORT_TYPE_NAME, "NAME", 0, "Name", ""},
       {SORT_TYPE_BONEHIERARCHY, "BONE_HIERARCHY", 0, "Bone Hierarchy", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Sort Vertex Groups";
@@ -4139,7 +4124,6 @@ void OBJECT_OT_vertex_group_move(wmOperatorType *ot)
   static const EnumPropertyItem vgroup_slot_move[] = {
       {-1, "UP", 0, "Up", ""},
       {1, "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

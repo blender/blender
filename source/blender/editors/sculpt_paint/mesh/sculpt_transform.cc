@@ -652,7 +652,7 @@ enum class PivotPositionMode {
   CursorSurface = 4,
 };
 
-static EnumPropertyItem prop_sculpt_pivot_position_types[] = {
+static const EnumPropertyItem prop_sculpt_pivot_position_types[] = {
     {int(PivotPositionMode::Origin),
      "ORIGIN",
      0,
@@ -678,7 +678,6 @@ static EnumPropertyItem prop_sculpt_pivot_position_types[] = {
      0,
      "Surface",
      "Sets the pivot position to the surface under the cursor"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool set_pivot_depends_on_cursor(bContext & /*C*/, wmOperatorType & /*ot*/, PointerRNA *ptr)

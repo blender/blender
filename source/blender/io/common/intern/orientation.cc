@@ -9,14 +9,15 @@
 
 namespace blender {
 
-const EnumPropertyItem io_transform_axis[] = {
+static const EnumPropertyItem io_transform_axis_data[] = {
     {IO_AXIS_X, "X", 0, "X", "Positive X axis"},
     {IO_AXIS_Y, "Y", 0, "Y", "Positive Y axis"},
     {IO_AXIS_Z, "Z", 0, "Z", "Positive Z axis"},
     {IO_AXIS_NEGATIVE_X, "NEGATIVE_X", 0, "-X", "Negative X axis"},
     {IO_AXIS_NEGATIVE_Y, "NEGATIVE_Y", 0, "-Y", "Negative Y axis"},
-    {IO_AXIS_NEGATIVE_Z, "NEGATIVE_Z", 0, "-Z", "Negative Z axis"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {IO_AXIS_NEGATIVE_Z, "NEGATIVE_Z", 0, "-Z", "Negative Z axis"}};
+
+const Span<EnumPropertyItem> io_transform_axis = io_transform_axis_data;
 
 void io_ui_forward_axis_update(Main * /*main*/, Scene * /*scene*/, PointerRNA *ptr)
 {

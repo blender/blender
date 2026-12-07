@@ -559,54 +559,47 @@ static void rna_Fluid_guide_parent_set(PointerRNA *ptr, PointerRNA value, Report
   }
 }
 
-static const EnumPropertyItem *rna_Fluid_cachetype_mesh_itemf(bContext * /*C*/,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> rna_Fluid_cachetype_mesh_itemf(bContext * /*C*/,
+                                                             PointerRNA * /*ptr*/,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   tmp.value = FLUID_DOMAIN_FILE_BIN_OBJECT;
   tmp.identifier = "BOBJECT";
   tmp.name = N_("Binary Object");
   tmp.description = N_("Binary object file format (.bobj.gz)");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FILE_OBJECT;
   tmp.identifier = "OBJECT";
   tmp.name = N_("Object");
   tmp.description = N_("Object file format (.obj)");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_Fluid_cachetype_volume_itemf(bContext * /*C*/,
-                                                                PointerRNA *ptr,
-                                                                PropertyRNA * /*prop*/,
-                                                                bool *r_free)
+static Span<EnumPropertyItem> rna_Fluid_cachetype_volume_itemf(bContext * /*C*/,
+                                                               PointerRNA *ptr,
+                                                               PropertyRNA * /*prop*/,
+                                                               Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   tmp.value = FLUID_DOMAIN_FILE_UNI;
   tmp.identifier = "UNI";
   tmp.name = N_("Uni Cache");
   tmp.description = N_("Uni file format (.uni)");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
 #  ifdef WITH_OPENVDB
   tmp.value = FLUID_DOMAIN_FILE_OPENVDB;
   tmp.identifier = "OPENVDB";
   tmp.name = N_("OpenVDB");
   tmp.description = N_("OpenVDB file format (.vdb)");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 #  endif
 
   /* Support for deprecated `.raw` format. */
@@ -618,34 +611,26 @@ static const EnumPropertyItem *rna_Fluid_cachetype_volume_itemf(bContext * /*C*/
     tmp.identifier = "RAW";
     tmp.name = N_("Raw Cache");
     tmp.description = N_("Raw file format (.raw)");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_Fluid_cachetype_particle_itemf(bContext * /*C*/,
-                                                                  PointerRNA * /*ptr*/,
-                                                                  PropertyRNA * /*prop*/,
-                                                                  bool *r_free)
+static Span<EnumPropertyItem> rna_Fluid_cachetype_particle_itemf(bContext * /*C*/,
+                                                                 PointerRNA * /*ptr*/,
+                                                                 PropertyRNA * /*prop*/,
+                                                                 Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   tmp.value = FLUID_DOMAIN_FILE_UNI;
   tmp.identifier = "UNI";
   tmp.name = N_("Uni Cache");
   tmp.description = N_("Uni file format");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_Fluid_cache_directory_set(PointerRNA *ptr, const char *value)
@@ -663,72 +648,70 @@ static void rna_Fluid_cache_directory_set(PointerRNA *ptr, const char *value)
   // settings->cache_flag = 0;
 }
 
-static const EnumPropertyItem *rna_Fluid_cobafield_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> rna_Fluid_cobafield_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
 
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   tmp.value = FLUID_DOMAIN_FIELD_FLAGS;
   tmp.identifier = "FLAGS";
   tmp.icon = 0;
   tmp.name = N_("Flags");
   tmp.description = N_("Flag grid of the fluid domain");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_PRESSURE;
   tmp.identifier = "PRESSURE";
   tmp.icon = 0;
   tmp.name = N_("Pressure");
   tmp.description = N_("Pressure field of the fluid domain");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_VELOCITY_X;
   tmp.identifier = "VELOCITY_X";
   tmp.icon = 0;
   tmp.name = N_("X Velocity");
   tmp.description = N_("X component of the velocity field");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_VELOCITY_Y;
   tmp.identifier = "VELOCITY_Y";
   tmp.icon = 0;
   tmp.name = N_("Y Velocity");
   tmp.description = N_("Y component of the velocity field");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_VELOCITY_Z;
   tmp.identifier = "VELOCITY_Z";
   tmp.icon = 0;
   tmp.name = N_("Z Velocity");
   tmp.description = N_("Z component of the velocity field");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_FORCE_X;
   tmp.identifier = "FORCE_X";
   tmp.icon = 0;
   tmp.name = N_("X Force");
   tmp.description = N_("X component of the force field");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_FORCE_Y;
   tmp.identifier = "FORCE_Y";
   tmp.icon = 0;
   tmp.name = N_("Y Force");
   tmp.description = N_("Y component of the force field");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = FLUID_DOMAIN_FIELD_FORCE_Z;
   tmp.identifier = "FORCE_Z";
   tmp.icon = 0;
   tmp.name = N_("Z Force");
   tmp.description = N_("Z component of the force field");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   if (settings->type == FLUID_DOMAIN_TYPE_GAS) {
     tmp.value = FLUID_DOMAIN_FIELD_COLOR_R;
@@ -736,49 +719,49 @@ static const EnumPropertyItem *rna_Fluid_cobafield_itemf(bContext * /*C*/,
     tmp.icon = 0;
     tmp.name = N_("Red");
     tmp.description = N_("Red component of the color field");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_COLOR_G;
     tmp.identifier = "COLOR_G";
     tmp.icon = 0;
     tmp.name = N_("Green");
     tmp.description = N_("Green component of the color field");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_COLOR_B;
     tmp.identifier = "COLOR_B";
     tmp.icon = 0;
     tmp.name = N_("Blue");
     tmp.description = N_("Blue component of the color field");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_DENSITY;
     tmp.identifier = "DENSITY";
     tmp.icon = 0;
     tmp.name = N_("Density");
     tmp.description = N_("Quantity of soot in the fluid");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_FLAME;
     tmp.identifier = "FLAME";
     tmp.icon = 0;
     tmp.name = N_("Flame");
     tmp.description = N_("Flame field");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_FUEL;
     tmp.identifier = "FUEL";
     tmp.icon = 0;
     tmp.name = N_("Fuel");
     tmp.description = N_("Fuel field");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_HEAT;
     tmp.identifier = "HEAT";
     tmp.icon = 0;
     tmp.name = N_("Heat");
     tmp.description = N_("Temperature of the fluid");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
   else if (settings->type == FLUID_DOMAIN_TYPE_LIQUID) {
     tmp.value = FLUID_DOMAIN_FIELD_PHI;
@@ -786,60 +769,55 @@ static const EnumPropertyItem *rna_Fluid_cobafield_itemf(bContext * /*C*/,
     tmp.icon = 0;
     tmp.name = N_("Fluid Level Set");
     tmp.description = N_("Level set representation of the fluid");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_PHI_IN;
     tmp.identifier = "PHI_IN";
     tmp.icon = 0;
     tmp.name = N_("Inflow Level Set");
     tmp.description = N_("Level set representation of the inflow");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_PHI_OUT;
     tmp.identifier = "PHI_OUT";
     tmp.icon = 0;
     tmp.name = N_("Outflow Level Set");
     tmp.description = N_("Level set representation of the outflow");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
 
     tmp.value = FLUID_DOMAIN_FIELD_PHI_OBSTACLE;
     tmp.identifier = "PHI_OBSTACLE";
     tmp.icon = 0;
     tmp.name = N_("Obstacle Level Set");
     tmp.description = N_("Level set representation of the obstacles");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_Fluid_data_depth_itemf(bContext * /*C*/,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_Fluid_data_depth_itemf(bContext * /*C*/,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
 
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   tmp.value = VDB_PRECISION_FULL_FLOAT;
   tmp.identifier = "32";
   tmp.icon = 0;
   tmp.name = N_("Full");
   tmp.description = N_("Use 32-bit floating-point numbers for all data");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   tmp.value = VDB_PRECISION_HALF_FLOAT;
   tmp.identifier = "16";
   tmp.icon = 0;
   tmp.name = N_("Half");
   tmp.description = N_("Use 16-bit floating-point numbers for all data");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   if (settings->type == FLUID_DOMAIN_TYPE_LIQUID) {
     tmp.value = VDB_PRECISION_MINI_FLOAT;
@@ -847,13 +825,10 @@ static const EnumPropertyItem *rna_Fluid_data_depth_itemf(bContext * /*C*/,
     tmp.icon = 0;
     tmp.name = N_("Mini");
     tmp.description = N_("Use 8-bit floating-point numbers where possible, otherwise use 16-bit");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_Fluid_domaintype_set(PointerRNA *ptr, int value)
@@ -1203,23 +1178,21 @@ static void rna_Fluid_flowsource_set(PointerRNA *ptr, int value)
   }
 }
 
-static const EnumPropertyItem *rna_Fluid_flowsource_itemf(bContext * /*C*/,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_Fluid_flowsource_itemf(bContext * /*C*/,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
   FluidFlowSettings *settings = static_cast<FluidFlowSettings *>(ptr->data);
 
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   tmp.value = FLUID_FLOW_SOURCE_MESH;
   tmp.identifier = "MESH";
   tmp.icon = ICON_META_CUBE;
   tmp.name = N_("Mesh");
   tmp.description = N_("Emit fluid from mesh surface or volume");
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   if (settings->type != FLUID_FLOW_TYPE_LIQUID) {
     tmp.value = FLUID_FLOW_SOURCE_PARTICLES;
@@ -1227,13 +1200,10 @@ static const EnumPropertyItem *rna_Fluid_flowsource_itemf(bContext * /*C*/,
     tmp.icon = ICON_PARTICLES;
     tmp.name = N_("Particle System");
     tmp.description = N_("Emit smoke from particles");
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_Fluid_flowtype_set(PointerRNA *ptr, int value)
@@ -1270,8 +1240,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
 
   static const EnumPropertyItem domain_types[] = {
       {FLUID_DOMAIN_TYPE_GAS, "GAS", 0, "Gas", "Create domain for gases"},
-      {FLUID_DOMAIN_TYPE_LIQUID, "LIQUID", 0, "Liquid", "Create domain for liquids"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {FLUID_DOMAIN_TYPE_LIQUID, "LIQUID", 0, "Liquid", "Create domain for liquids"}};
 
   static const EnumPropertyItem prop_compression_items[] = {
       {VDB_COMPRESSION_ZIP, "ZIP", 0, "Zip", "Effective but slow compression"},
@@ -1282,14 +1251,12 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        "Blosc",
        "Multithreaded compression, similar in size and quality as 'Zip'"},
 #  endif
-      {VDB_COMPRESSION_NONE, "NONE", 0, "None", "Do not use any compression"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {VDB_COMPRESSION_NONE, "NONE", 0, "None", "Do not use any compression"}};
 
   static const EnumPropertyItem smoke_highres_sampling_items[] = {
       {SM_HRES_FULLSAMPLE, "FULLSAMPLE", 0, "Full Sample", ""},
       {SM_HRES_LINEAR, "LINEAR", 0, "Linear", ""},
       {SM_HRES_NEAREST, "NEAREST", 0, "Nearest", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem cache_types[] = {
@@ -1299,13 +1266,11 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        0,
        "Modular",
        "Bake every stage of the simulation separately"},
-      {FLUID_DOMAIN_CACHE_ALL, "ALL", 0, "All", "Bake all simulation settings at once"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {FLUID_DOMAIN_CACHE_ALL, "ALL", 0, "All", "Bake all simulation settings at once"}};
 
   /* OpenVDB data depth - generated dynamically based on domain type. */
   static const EnumPropertyItem fluid_data_depth_items[] = {
       {0, "NONE", 0, "", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem fluid_mesh_quality_items[] = {
@@ -1320,7 +1285,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        0,
        "Preview",
        "Use union particle level set (faster but lower quality)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem fluid_guide_source_items[] = {
@@ -1336,7 +1300,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        "Effector",
        "Use guiding (effector) objects to create fluid guiding (guiding objects should be "
        "animated and baked once set up completely)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Cache type - generated dynamically based on domain type. */
@@ -1344,7 +1307,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
       {FLUID_DOMAIN_FILE_UNI, "UNI", 0, "Uni Cache", "Uni file format (.uni)"},
       {FLUID_DOMAIN_FILE_OPENVDB, "OPENVDB", 0, "OpenVDB", "OpenVDB file format (.vdb)"},
       {FLUID_DOMAIN_FILE_RAW, "RAW", 0, "Raw Cache", "Raw file format (.raw)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem interp_method_item[] = {
@@ -1355,7 +1317,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        "Cubic",
        "Smoothed high quality interpolation, but slower"},
       {FLUID_DISPLAY_INTERP_CLOSEST, "CLOSEST", 0, "Closest", "No interpolation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem axis_slice_position_items[] = {
@@ -1367,14 +1328,12 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
       {SLICE_AXIS_X, "X", 0, "X", "Slice along the X axis"},
       {SLICE_AXIS_Y, "Y", 0, "Y", "Slice along the Y axis"},
       {SLICE_AXIS_Z, "Z", 0, "Z", "Slice along the Z axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem vector_draw_items[] = {
       {VECTOR_DRAW_NEEDLE, "NEEDLE", 0, "Needle", "Display vectors as needles"},
       {VECTOR_DRAW_STREAMLINE, "STREAMLINE", 0, "Streamlines", "Display vectors as streamlines"},
       {VECTOR_DRAW_MAC, "MAC", 0, "MAC Grid", "Display vector field as MAC grid"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem vector_field_items[] = {
@@ -1389,7 +1348,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        "Guide Velocity",
        "Guide velocity field of the fluid domain"},
       {FLUID_DOMAIN_VECTOR_FIELD_FORCE, "FORCE", 0, "Force", "Force field of the fluid domain"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem gridlines_color_field_items[] = {
@@ -1400,7 +1358,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        0,
        "Highlight Range",
        "Highlight the voxels with values of the color mapped field within the range"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem gridlines_cell_filter_items[] = {
@@ -1418,7 +1375,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        0,
        "Outflow",
        "Highlight only the cells of type Outflow"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem sndparticle_boundary_items[] = {
@@ -1431,8 +1387,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        "PUSHOUT",
        0,
        "Push Out",
-       "Push secondary particles that left the domain back into the domain"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Push secondary particles that left the domain back into the domain"}};
 
   static const EnumPropertyItem sndparticle_combined_export_items[] = {
       {SNDPARTICLE_COMBINED_EXPORT_OFF,
@@ -1459,8 +1414,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        "SPRAY_FOAM_BUBBLES",
        0,
        "Spray + Foam + Bubbles",
-       "Create one particle system that contains all three secondary particle types"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Create one particle system that contains all three secondary particle types"}};
 
   static const EnumPropertyItem simulation_methods[] = {
       {FLUID_DOMAIN_METHOD_FLIP,
@@ -1473,7 +1427,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
        0,
        "APIC",
        "Use APIC as the simulation method (more energetic and stable behavior)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "FluidDomainSettings");
@@ -2643,7 +2596,6 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
   /* Color ramp field items are generated dynamically based on domain type. */
   static const EnumPropertyItem coba_field_items[] = {
       {0, "NONE", 0, "", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("color_ramp_field")
@@ -2731,7 +2683,6 @@ static void rna_def_fluid_flow_settings(BlenderRNA *brna)
       {FLUID_FLOW_TYPE_SMOKEFIRE, "BOTH", 0, "Fire + Smoke", "Add fire and smoke"},
       {FLUID_FLOW_TYPE_FIRE, "FIRE", 0, "Fire", "Add fire"},
       {FLUID_FLOW_TYPE_LIQUID, "LIQUID", 0, "Liquid", "Add liquid"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem flow_behavior_items[] = {
@@ -2742,13 +2693,11 @@ static void rna_def_fluid_flow_settings(BlenderRNA *brna)
        0,
        "Geometry",
        "Only use given geometry for fluid"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Flow source - generated dynamically based on flow type. */
   static const EnumPropertyItem flow_sources[] = {
       {0, "NONE", 0, "", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem flow_texture_types[] = {
@@ -2758,7 +2707,6 @@ static void rna_def_fluid_flow_settings(BlenderRNA *brna)
        "Generated",
        "Generated coordinates centered to flow object"},
       {FLUID_FLOW_TEXTURE_MAP_UV, "UV", 0, "UV", "Use UV layer for texture coordinates"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FluidFlowSettings");
@@ -3002,7 +2950,6 @@ static void rna_def_fluid_effector_settings(BlenderRNA *brna)
   static const EnumPropertyItem effector_type_items[] = {
       {FLUID_EFFECTOR_TYPE_COLLISION, "COLLISION", 0, "Collision", "Create collision object"},
       {FLUID_EFFECTOR_TYPE_GUIDE, "GUIDE", 0, "Guide", "Create guide object"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem fluid_guide_mode_items[] = {
@@ -3029,7 +2976,6 @@ static void rna_def_fluid_effector_settings(BlenderRNA *brna)
        0,
        "Averaged",
        "Take average of velocities from previous frame and new velocities from current frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FluidEffectorSettings");

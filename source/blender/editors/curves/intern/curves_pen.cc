@@ -54,7 +54,6 @@ enum class PenModal : int8_t {
 static const EnumPropertyItem prop_handle_types[] = {
     {BEZIER_HANDLE_AUTO, "AUTO", 0, "Auto", ""},
     {BEZIER_HANDLE_VECTOR, "VECTOR", 0, "Vector", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* Used to scale the default select distance. */
@@ -1508,7 +1507,6 @@ wmKeyMap *ensure_keymap(wmKeyConfig *keyconf)
        0,
        "Snap Angle",
        "Snap the handle angle to 45 degrees"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Pen Tool Modal Map");

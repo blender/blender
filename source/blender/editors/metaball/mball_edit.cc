@@ -219,7 +219,6 @@ static const EnumPropertyItem prop_similar_types[] = {
     {SIMMBALL_RADIUS, "RADIUS", 0, "Radius", ""},
     {SIMMBALL_STIFFNESS, "STIFFNESS", 0, "Stiffness", ""},
     {SIMMBALL_ROTATION, "ROTATION", 0, "Rotation", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void mball_select_similar_type_get(Object *obedit,

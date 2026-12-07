@@ -739,6 +739,7 @@ struct RawArray {
 /**
  * This struct is typically defined in arrays which define an *enum* for RNA,
  * which is used by the RNA API both for user-interface and the Python API.
+ * Arrays of items are passed around as #Span.
  */
 struct EnumPropertyItem {
   /** The internal value of the enum, not exposed to users. */
@@ -746,8 +747,7 @@ struct EnumPropertyItem {
   /**
    * Note that identifiers must be unique within the array,
    * by convention they're upper case with underscores for separators.
-   * - An empty string is used to define menu separators.
-   * - NULL denotes the end of the array of items.
+   * An empty string is used to define menu separators.
    */
   const char *identifier;
   /** Optional icon, typically 'ICON_NONE' */
@@ -926,11 +926,13 @@ using EnumPropertyGetTransformFunc = int (*)(PointerRNA *ptr,
                                              bool is_set);
 using EnumPropertySetTransformFunc =
     int (*)(PointerRNA *ptr, PropertyRNA *prop, int new_value, int curr_value, bool is_set);
-/* same as PropEnumItemFunc */
-using EnumPropertyItemFunc = const EnumPropertyItem *(*)(bContext * C,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA *prop,
-                                                         bool *r_free);
+/**
+ * Same as #PropEnumItemFunc. Returns static items, or items appended to \a r_items.
+ */
+using EnumPropertyItemFunc = Span<EnumPropertyItem> (*)(bContext *C,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA *prop,
+                                                        Vector<EnumPropertyItem> &r_items);
 
 struct PropertyRNA;
 

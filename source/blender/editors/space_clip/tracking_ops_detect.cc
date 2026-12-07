@@ -112,7 +112,6 @@ void CLIP_OT_detect_features(wmOperatorType *ot)
        0,
        "Outside Annotated Area",
        "Place markers only outside areas outlined with the Annotation tool"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

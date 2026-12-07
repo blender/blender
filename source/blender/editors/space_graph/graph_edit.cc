@@ -108,7 +108,6 @@ static const EnumPropertyItem prop_graphkeys_insertkey_types[] = {
      0,
      "Selected Channels at Cursor",
      "Insert a keyframe for selected F-Curves at the cursor point"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* This function is responsible for snapping keyframes to frame-times. */
@@ -1425,7 +1424,6 @@ static const EnumPropertyItem prop_graphkeys_expo_types[] = {
      0,
      "Clear Cyclic (F-Modifier)",
      "Remove Cycles F-Modifier if not needed anymore"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* This function is responsible for setting extrapolation mode for keyframes. */
@@ -2337,7 +2335,6 @@ static const EnumPropertyItem prop_graphkeys_snap_types[] = {
      0,
      "Flatten Handles",
      "Flatten handles for a smoother transition"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* This function is responsible for snapping keyframes to frame-times. */
@@ -2506,7 +2503,6 @@ static const EnumPropertyItem prop_graphkeys_equalize_handles_sides[] = {
     {GRAPHKEYS_EQUALIZE_LEFT, "LEFT", 0, "Left", "Equalize selected keyframes' left handles"},
     {GRAPHKEYS_EQUALIZE_RIGHT, "RIGHT", 0, "Right", "Equalize selected keyframes' right handles"},
     {GRAPHKEYS_EQUALIZE_BOTH, "BOTH", 0, "Both", "Equalize both of a keyframe's handles"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* ------------------- */
@@ -2624,7 +2620,6 @@ static const EnumPropertyItem prop_graphkeys_mirror_types[] = {
      0,
      "By Values Over Zero Value",
      "Flip values of selected keyframes (i.e. negative values become positive, and vice versa)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* This function is responsible for mirroring keyframes. */
@@ -2815,13 +2810,11 @@ void GRAPH_OT_smooth(wmOperatorType *ot)
 /** \name Add F-Modifier Operator
  * \{ */
 
-static const EnumPropertyItem *graph_fmodifier_itemf(bContext *C,
-                                                     PointerRNA * /*ptr*/,
-                                                     PropertyRNA * /*prop*/,
-                                                     bool *r_free)
+static Span<EnumPropertyItem> graph_fmodifier_itemf(bContext *C,
+                                                    PointerRNA * /*ptr*/,
+                                                    PropertyRNA * /*prop*/,
+                                                    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
   int i = 0;
 
   if (C == nullptr) {
@@ -2840,14 +2833,11 @@ static const EnumPropertyItem *graph_fmodifier_itemf(bContext *C,
 
     index = RNA_enum_from_value(rna_enum_fmodifier_type_items, fmi->type);
     if (index != -1) { /* Not all types are implemented yet... */
-      RNA_enum_item_add(&item, &totitem, &rna_enum_fmodifier_type_items[index]);
+      r_items.append(rna_enum_fmodifier_type_items[index]);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static wmOperatorStatus graph_fmodifier_add_exec(bContext *C, wmOperator *op)
@@ -3063,8 +3053,7 @@ void GRAPH_OT_fmodifier_delete(wmOperatorType *ot)
        "TYPE",
        0,
        "Remove Type",
-       "Only remove the specified type of F-Curve modifier"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Only remove the specified type of F-Curve modifier"}};
 
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode")

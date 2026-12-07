@@ -1322,11 +1322,9 @@ static void image_space_subtype_set(ScrArea *area, int value)
   }
 }
 
-static void image_space_subtype_item_extend(bContext * /*C*/,
-                                            EnumPropertyItem **item,
-                                            int *totitem)
+static void image_space_subtype_item_extend(bContext * /*C*/, Vector<EnumPropertyItem> &item)
 {
-  RNA_enum_items_add(item, totitem, rna_enum_space_image_mode_items);
+  item.extend(rna_enum_space_image_mode_items);
 }
 
 static StringRefNull image_space_name_get(const ScrArea *area)

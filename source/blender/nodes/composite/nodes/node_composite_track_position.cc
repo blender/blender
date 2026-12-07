@@ -53,7 +53,6 @@ static const EnumPropertyItem mode_items[] = {
      0,
      N_("Absolute Frame"),
      N_("Returns the position and speed of the marker at the given absolute frame")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

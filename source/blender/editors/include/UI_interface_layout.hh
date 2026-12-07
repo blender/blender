@@ -551,8 +551,7 @@ struct Layout : public Item, NonCopyable, NonMovable {
                      IDProperty *properties,
                      wm::OpCallContext context,
                      eUI_Item_Flag flag,
-                     const EnumPropertyItem *item_array,
-                     int totitem,
+                     Span<EnumPropertyItem> item_array,
                      int active = -1);
 
   /**

@@ -2359,7 +2359,6 @@ static const EnumPropertyItem prop_nlaedit_snap_types[] = {
     /* XXX as single entry? */
     {NLAEDIT_SNAP_NEAREST_SECOND, "NEAREST_SECOND", 0, "Selection to Nearest Second", ""},
     {NLAEDIT_SNAP_NEAREST_MARKER, "NEAREST_MARKER", 0, "Selection to Nearest Marker", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus nlaedit_snap_exec(bContext *C, wmOperator *op)
@@ -2519,13 +2518,11 @@ void NLA_OT_snap(wmOperatorType *ot)
 /** \name Add F-Modifier Operator
  * \{ */
 
-static const EnumPropertyItem *nla_fmodifier_itemf(bContext *C,
-                                                   PointerRNA * /*ptr*/,
-                                                   PropertyRNA * /*prop*/,
-                                                   bool *r_free)
+static Span<EnumPropertyItem> nla_fmodifier_itemf(bContext *C,
+                                                  PointerRNA * /*ptr*/,
+                                                  PropertyRNA * /*prop*/,
+                                                  Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
   int i = 0;
 
   if (C == nullptr) {
@@ -2547,14 +2544,11 @@ static const EnumPropertyItem *nla_fmodifier_itemf(bContext *C,
 
     index = RNA_enum_from_value(rna_enum_fmodifier_type_items, fmi->type);
     if (index != -1) { /* Not all types are implemented yet... */
-      RNA_enum_item_add(&item, &totitem, &rna_enum_fmodifier_type_items[index]);
+      r_items.append(rna_enum_fmodifier_type_items[index]);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static wmOperatorStatus nla_fmodifier_add_exec(bContext *C, wmOperator *op)

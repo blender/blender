@@ -38,7 +38,6 @@ static const EnumPropertyItem rna_node_geometry_triangulate_quad_method_items[] 
      0,
      N_("Longest Diagonal"),
      N_("Split the quads along their longest diagonal")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_node_geometry_triangulate_ngon_method_items[] = {
@@ -52,7 +51,6 @@ static const EnumPropertyItem rna_node_geometry_triangulate_ngon_method_items[] 
      0,
      N_("Clip"),
      N_("Split the polygons with an ear clipping algorithm")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

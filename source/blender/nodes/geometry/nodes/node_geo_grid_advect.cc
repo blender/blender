@@ -70,7 +70,6 @@ static const EnumPropertyItem integration_scheme_items[] = {
      N_("BFECC"),
      N_("Back and Forth Error Compensation and Correction. Advanced scheme that minimizes "
         "dissipation and diffusion")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem limiter_type_items[] = {
@@ -91,7 +90,6 @@ static const EnumPropertyItem limiter_type_items[] = {
      N_("Revert"),
      N_("Revert to 1st order integration when clamping would be applied. More conservative than "
         "clamping")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)
@@ -292,17 +290,18 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 }
 
 /* Only float, int, and vector grids are supported for advection */
-static const EnumPropertyItem *advect_grid_socket_type_filter(bContext * /*C*/,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> advect_grid_socket_type_filter(bContext * /*C*/,
+                                                             PointerRNA * /*ptr*/,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
-  return enum_items_filter(rna_enum_node_socket_data_type_items,
-                           [](const EnumPropertyItem &item) -> bool {
-                             const eNodeSocketDatatype type = eNodeSocketDatatype(item.value);
-                             return ELEM(type, SOCK_FLOAT, SOCK_INT, SOCK_VECTOR);
-                           });
+  return enum_items_filter(
+      rna_enum_node_socket_data_type_items,
+      [](const EnumPropertyItem &item) -> bool {
+        const eNodeSocketDatatype type = eNodeSocketDatatype(item.value);
+        return ELEM(type, SOCK_FLOAT, SOCK_INT, SOCK_VECTOR);
+      },
+      r_items);
 }
 
 static void node_rna(StructRNA *srna)

@@ -235,13 +235,11 @@ static void preferences_asset_library_add_ui(bContext * /*C*/, wmOperator *op)
   }
 }
 
-static const EnumPropertyItem *custom_library_type_itemf(bContext * /*C*/,
-                                                         PointerRNA * /*ptr*/,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> custom_library_type_itemf(bContext * /*C*/,
+                                                        PointerRNA * /*ptr*/,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> & /*r_items*/)
 {
-  *r_free = false;
-
   if (USER_EXPERIMENTAL_TEST(&U, use_remote_asset_libraries)) {
     /* Experimental flag is enabled, just return all items. */
     return custom_library_type_items;
@@ -250,7 +248,7 @@ static const EnumPropertyItem *custom_library_type_itemf(bContext * /*C*/,
   /* Since the Remote item is the first in the list, we can just return a pointer to
    * the 2nd item in the list, when remote asset libraries should be hidden. */
   BLI_assert(custom_library_type_items[0].value == int(bUserAssetLibraryAddType::Remote));
-  return custom_library_type_items + 1;
+  return custom_library_type_items.drop_front(1);
 }
 
 static void PREFERENCES_OT_asset_library_add(wmOperatorType *ot)
@@ -625,7 +623,6 @@ static void PREFERENCES_OT_extension_repo_add(wmOperatorType *ot)
        ICON_DISK_DRIVE,
        "Add Local Repository",
        "Add a repository managed manually without referencing an external repository"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* After creating a new repository some settings can't be easily changed

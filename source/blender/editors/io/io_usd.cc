@@ -61,7 +61,6 @@ const EnumPropertyItem rna_enum_usd_export_evaluation_mode_items[] = {
      0,
      "Viewport",
      "Use Viewport settings for object visibility, modifier settings, etc"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_mtl_name_collision_mode_items[] = {
@@ -75,7 +74,6 @@ const EnumPropertyItem rna_enum_usd_mtl_name_collision_mode_items[] = {
      0,
      "Reference Existing",
      "If a material with the same name already exists, reference that instead of importing"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_property_import_mode_items[] = {
@@ -92,14 +90,12 @@ const EnumPropertyItem rna_enum_usd_property_import_mode_items[] = {
      "All Custom",
      "Import all USD custom attributes as Blender custom properties. "
      "Namespaces will be retained in the property names"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_tex_import_mode_items[] = {
     {int(TexImportMode::None), "IMPORT_NONE", 0, "None", "Don't import textures"},
     {int(TexImportMode::Pack), "IMPORT_PACK", 0, "Packed", "Import textures as packed data"},
     {int(TexImportMode::Copy), "IMPORT_COPY", 0, "Copy", "Copy files to textures directory"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_tex_name_collision_mode_items[] = {
@@ -113,7 +109,6 @@ const EnumPropertyItem rna_enum_usd_tex_name_collision_mode_items[] = {
      0,
      "Overwrite",
      "Overwrite existing files"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_export_subdiv_mode_items[] = {
@@ -132,7 +127,6 @@ const EnumPropertyItem rna_enum_usd_export_subdiv_mode_items[] = {
      0,
      "Best Match",
      "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_xform_op_mode_items[] = {
@@ -147,7 +141,6 @@ const EnumPropertyItem rna_enum_usd_xform_op_mode_items[] = {
      "Translate, Orient, Scale",
      "Export with translate, orient quaternion, and scale Xform operators"},
     {int(XformOpMode::MAT), "MAT", 0, "Matrix", "Export matrix operator"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usdz_downscale_size[] = {
@@ -158,7 +151,6 @@ const EnumPropertyItem rna_enum_usdz_downscale_size[] = {
     {int(TextureDownscaleSize::Size2048), "2048", 0, "2048", "Resize to a maximum of 2048 pixels"},
     {int(TextureDownscaleSize::Size4096), "4096", 0, "4096", "Resize to a maximum of 4096 pixels"},
     {int(TextureDownscaleSize::Custom), "CUSTOM", 0, "Custom", "Specify a custom size"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_tex_export_mode_items[] = {
@@ -173,8 +165,7 @@ const EnumPropertyItem rna_enum_usd_tex_export_mode_items[] = {
      "NEW",
      0,
      "New Path",
-     "Export textures to a 'textures' folder next to the USD file"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Export textures to a 'textures' folder next to the USD file"}};
 
 const EnumPropertyItem rna_enum_usd_mtl_purpose_items[] = {
     {int(MtlPurpose::All),
@@ -194,7 +185,6 @@ const EnumPropertyItem rna_enum_usd_mtl_purpose_items[] = {
      "Full",
      "Attempt to import 'full' materials. "
      "Load 'allPurpose' or 'preview' materials, in that order, as a fallback"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_usd_convert_scene_units_items[] = {
@@ -222,7 +212,6 @@ const EnumPropertyItem rna_enum_usd_convert_scene_units_items[] = {
      0,
      "Custom",
      "Specify a custom scene meters per unit value"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* Ensure that the prim_path is not set to

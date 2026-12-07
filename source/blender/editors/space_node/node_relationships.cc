@@ -1550,7 +1550,6 @@ wmKeyMap *node_link_modal_keymap(wmKeyConfig *keyconf)
       {int(NodeLinkAction::Confirm), "CONFIRM", 0, "Confirm Link", ""},
       {int(NodeLinkAction::Cancel), "CANCEL", 0, "Cancel", ""},
       {int(NodeLinkAction::Swap), "SWAP", 0, "Swap Links", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Node Link Modal Map");

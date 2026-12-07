@@ -583,17 +583,16 @@ static PyObject *bpy_rna_enum_items_static(PyObject * /*self*/)
 #define DEF_ENUM(id) {STRINGIFY(id), id},
   struct {
     const char *id;
-    const EnumPropertyItem *items;
+    Span<EnumPropertyItem> items;
   } enum_info[] = {
 #include "RNA_enum_items.hh"
   };
   PyObject *result = _PyDict_NewPresized(ARRAY_SIZE(enum_info));
   for (int i = 0; i < ARRAY_SIZE(enum_info); i++) {
     /* Include all items (including headings & separators), can be shown in documentation. */
-    const EnumPropertyItem *items = enum_info[i].items;
-    const int items_count = RNA_enum_items_count(items);
-    PyObject *value = PyTuple_New(items_count);
-    for (int item_index = 0; item_index < items_count; item_index++) {
+    const Span<EnumPropertyItem> items = enum_info[i].items;
+    PyObject *value = PyTuple_New(items.size());
+    for (const int item_index : items.index_range()) {
       PointerRNA ptr = RNA_pointer_create_discrete(
           nullptr, RNA_EnumPropertyItem, (void *)&items[item_index]);
       PyTuple_SET_ITEM(value, item_index, pyrna_struct_CreatePyObject(&ptr));

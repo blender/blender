@@ -36,7 +36,6 @@ static const EnumPropertyItem prop_view_pan_items[] = {
     {V3D_VIEW_PANRIGHT, "PANRIGHT", 0, "Pan Right", "Pan the view to the right"},
     {V3D_VIEW_PANUP, "PANUP", 0, "Pan Up", "Pan the view up"},
     {V3D_VIEW_PANDOWN, "PANDOWN", 0, "Pan Down", "Pan the view down"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus viewpan_invoke_impl(bContext * /*C*/,

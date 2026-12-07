@@ -740,7 +740,6 @@ static wmOperatorStatus workspace_reorder_to_left_right_exec(bContext *C, wmOper
 static const EnumPropertyItem rna_enum_order_direction_items[] = {
     {ReorderDirection::LEFT, "LEFT", 0, "Left", ""},
     {ReorderDirection::RIGHT, "RIGHT", 0, "Right", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static std::string workspace_reorder_to_left_right_description(bContext * /*C*/,

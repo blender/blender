@@ -581,7 +581,6 @@ static const EnumPropertyItem decimate_mode_items[] = {
      "Error Margin",
      "Use an error margin to specify how much the curve is allowed to deviate from the original "
      "path"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void GRAPH_OT_decimate(wmOperatorType *ot)
@@ -1500,7 +1499,6 @@ static const EnumPropertyItem shear_direction_items[] = {
      0,
      "From Right",
      "Shear the keys using the right key as reference"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void shear_graph_keys(bAnimContext *ac, const float factor, tShearDirection direction)
@@ -2363,7 +2361,6 @@ void GRAPH_OT_push_pull(wmOperatorType *ot)
 static const EnumPropertyItem scale_anchor_items[] = {
     {int(FCurveSegmentAnchor::LEFT), "LEFT", 0, "From Left", ""},
     {int(FCurveSegmentAnchor::RIGHT), "RIGHT", 0, "From Right", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void scale_from_neighbor_graph_keys(bAnimContext *ac,

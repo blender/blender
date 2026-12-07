@@ -53,13 +53,10 @@ static int num_locales_menu = 0;
 
 static void free_locales()
 {
-  if (locales_menu) {
-    int idx = num_locales_menu - 1; /* Last item does not need to be freed! */
-    while (idx--) {
-      MEM_delete(locales_menu[idx].identifier); /* Also frees locales's relevant value! */
-      MEM_delete(locales_menu[idx].name);
-      MEM_delete(locales_menu[idx].description);
-    }
+  for (int idx = 0; idx < num_locales_menu; idx++) {
+    MEM_delete(locales_menu[idx].identifier); /* Also frees locales's relevant value! */
+    MEM_delete(locales_menu[idx].name);
+    MEM_delete(locales_menu[idx].description);
   }
   MEM_SAFE_DELETE(locales_menu);
   /* Allocated strings in #locales are shared with #locales_menu[idx].identifier, which are already
@@ -103,14 +100,13 @@ static void fill_locales()
     num_locales_menu++;
     line = line->next;
   }
-  num_locales_menu++; /* The "closing" void item... */
 
   /* And now, build locales and locale_menu! */
-  locales_menu = MEM_new_array_zeroed<EnumPropertyItem>(num_locales_menu, __func__);
   line = lines;
   /* Do not allocate locales with zero-sized mem,
    * as LOCALE macro uses nullptr locales as invalid marker! */
   if (num_locales > 0) {
+    locales_menu = MEM_new_array_zeroed<EnumPropertyItem>(num_locales_menu, __func__);
     locales = MEM_new_array_zeroed<const char *>(num_locales, __func__);
     while (line) {
       const char *loc, *desc, *sep1, *sep2, *sep3;
@@ -174,21 +170,19 @@ static void fill_locales()
     }
   }
 
-  /* Add closing item to menu! */
-  locales_menu[idx].identifier = nullptr;
-  locales_menu[idx].value = locales_menu[idx].icon = 0;
-  locales_menu[idx].name = locales_menu[idx].description = "";
+  /* Only count items that were filled in. */
+  num_locales_menu = idx;
 
   BLI_file_free_lines(lines);
 }
 #endif /* WITH_INTERNATIONAL */
 
-const EnumPropertyItem *BLT_lang_RNA_enum_properties()
+Span<EnumPropertyItem> BLT_lang_RNA_enum_properties()
 {
 #ifdef WITH_INTERNATIONAL
-  return locales_menu;
+  return Span(locales_menu, num_locales_menu);
 #else
-  return nullptr;
+  return {};
 #endif
 }
 

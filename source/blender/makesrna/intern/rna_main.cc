@@ -50,7 +50,6 @@ static const EnumPropertyItem rna_enum_ocio_config_source_items[] = {
      0,
      "Fallback",
      "The built-in fallback configuration, if loading other configurations failed"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -152,20 +151,15 @@ static int rna_MainColorspace_working_space_get(PointerRNA *ptr)
   return IMB_colormanagement_working_space_get_named_index(colorspace->scene_linear_name);
 }
 
-static const EnumPropertyItem *rna_MainColorspace_working_space_itemf(bContext * /*C*/,
-                                                                      PointerRNA * /*ptr*/,
-                                                                      PropertyRNA * /*prop*/,
-                                                                      bool *r_free)
+static Span<EnumPropertyItem> rna_MainColorspace_working_space_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
+  IMB_colormanagement_working_space_items_add(r_items);
 
-  IMB_colormanagement_working_space_items_add(&items, &totitem);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-
-  return items;
+  return r_items;
 }
 
 static void rna_MainColorspace_working_space_interop_id_get(PointerRNA *ptr, char *value)

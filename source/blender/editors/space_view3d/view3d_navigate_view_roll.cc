@@ -185,7 +185,6 @@ static const EnumPropertyItem prop_view_roll_items[] = {
     {0, "ANGLE", 0, "Roll Angle", "Roll the view using an angle value"},
     {V3D_VIEW_STEPLEFT, "LEFT", 0, "Roll Left", "Roll the view around to the left"},
     {V3D_VIEW_STEPRIGHT, "RIGHT", 0, "Roll Right", "Roll the view around to the right"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus viewroll_exec(bContext *C, wmOperator *op)

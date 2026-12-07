@@ -34,7 +34,7 @@ namespace blender {
 using wmOpCallContext = wm::OpCallContext;
 
 /* clang-format off */
-const EnumPropertyItem rna_enum_operator_context_items[] = {
+static const EnumPropertyItem rna_enum_operator_context_items_data[] = {
     {int(wmOpCallContext::InvokeDefault), "INVOKE_DEFAULT", 0, "Invoke Default", ""},
     {int(wmOpCallContext::InvokeRegionWin), "INVOKE_REGION_WIN", 0, "Invoke Region Window", ""},
     {int(wmOpCallContext::InvokeRegionChannels), "INVOKE_REGION_CHANNELS", 0, "Invoke Region Channels", ""},
@@ -47,15 +47,17 @@ const EnumPropertyItem rna_enum_operator_context_items[] = {
     {int(wmOpCallContext::ExecRegionPreview), "EXEC_REGION_PREVIEW", 0, "Exec Region Preview", ""},
     {int(wmOpCallContext::ExecArea), "EXEC_AREA", 0, "Exec Area", ""},
     {int(wmOpCallContext::ExecScreen), "EXEC_SCREEN", 0, "Exec Screen", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_operator_context_items = rna_enum_operator_context_items_data;
 /* clang-format on */
 
-const EnumPropertyItem rna_enum_uilist_layout_type_items[] = {
+static const EnumPropertyItem rna_enum_uilist_layout_type_items_data[] = {
     {UILST_LAYOUT_DEFAULT, "DEFAULT", 0, "Default Layout", "Use the default, multi-rows layout"},
     {UILST_LAYOUT_COMPACT, "COMPACT", 0, "Compact Layout", "Use the compact, single-row layout"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_uilist_layout_type_items =
+    rna_enum_uilist_layout_type_items_data;
 
 }  // namespace blender
 
@@ -1701,13 +1703,11 @@ static void rna_def_ui_layout(BlenderRNA *brna)
       {int(ui::LayoutAlign::Left), "LEFT", 0, "Left", ""},
       {int(ui::LayoutAlign::Center), "CENTER", 0, "Center", ""},
       {int(ui::LayoutAlign::Right), "RIGHT", 0, "Right", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem direction_items[] = {
       {int(ui::LayoutDirection::Horizontal), "HORIZONTAL", 0, "Horizontal", ""},
       {int(ui::LayoutDirection::Vertical), "VERTICAL", 0, "Vertical", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem emboss_items[] = {
@@ -1724,7 +1724,6 @@ static void rna_def_ui_layout(BlenderRNA *brna)
        0,
        "None or Status",
        "Draw with no emboss unless the button has a coloring status like an animation state"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* layout */
@@ -1847,7 +1846,6 @@ static void rna_def_panel(BlenderRNA *brna)
        0,
        "Expand Header Layout",
        "Allow buttons in the header to stretch and shrink to fill the entire layout width"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Panel");
@@ -2291,7 +2289,6 @@ static void rna_def_menu(BlenderRNA *brna)
        0,
        "Search on Key Press",
        "Open a menu search when a key pressed while the menu is open"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Menu");
@@ -2401,7 +2398,6 @@ static void rna_def_asset_shelf(BlenderRNA *brna)
        "",
        "When spawning a context menu for an asset, activate the asset and call "
        "`bl_activate_operator` if present, rather than just highlighting the asset"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "AssetShelf");

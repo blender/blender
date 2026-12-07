@@ -47,7 +47,6 @@ static const EnumPropertyItem operation_items[] = {
      N_("Difference"),
      N_("Keep active voxels and tiles of the primary grid that are not active in secondary "
         "grids")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

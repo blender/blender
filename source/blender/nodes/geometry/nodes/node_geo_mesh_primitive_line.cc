@@ -176,7 +176,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  static EnumPropertyItem mode_items[] = {
+  static const EnumPropertyItem mode_items[] = {
       {GEO_NODE_MESH_LINE_MODE_OFFSET,
        "OFFSET",
        0,
@@ -187,10 +187,9 @@ static void node_rna(StructRNA *srna)
        0,
        "End Points",
        "Specify the line's start and end points"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem count_mode_items[] = {
+  static const EnumPropertyItem count_mode_items[] = {
       {GEO_NODE_MESH_LINE_COUNT_TOTAL,
        "TOTAL",
        0,
@@ -201,7 +200,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Resolution",
        "Specify the distance between vertices"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

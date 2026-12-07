@@ -1706,7 +1706,6 @@ static const EnumPropertyItem rna_enum_xr_action_types[] = {
      0,
      "Vibration",
      "Haptic vibration output action, to be applied with a duration, frequency, and amplitude"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_xr_op_flags[] = {
@@ -1721,7 +1720,6 @@ static const EnumPropertyItem rna_enum_xr_op_flags[] = {
      "Release",
      "Execute operator on button release (non-modal operators only)"},
     {XR_OP_MODAL, "MODAL", 0, "Modal", "Use modal execution (modal operators only)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_xr_haptic_flags[] = {
@@ -1737,7 +1735,6 @@ static const EnumPropertyItem rna_enum_xr_haptic_flags[] = {
      0,
      "Repeat",
      "Apply haptics repeatedly for the duration of the button press"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_xr_axis0_flags[] = {
@@ -1752,7 +1749,6 @@ static const EnumPropertyItem rna_enum_xr_axis0_flags[] = {
      0,
      "Negative",
      "Use negative axis region only for operator execution"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_xr_axis1_flags[] = {
@@ -1767,7 +1763,6 @@ static const EnumPropertyItem rna_enum_xr_axis1_flags[] = {
      0,
      "Negative",
      "Use negative axis region only for operator execution"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* -------------------------------------------------------------------- */
@@ -2285,7 +2280,6 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
        0,
        "Custom",
        "Follow a custom transformation to define the VR view's base pose"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem controller_draw_styles[] = {
@@ -2301,7 +2295,6 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
        0,
        "Light + Ray",
        "Draw light controller with aiming axis ray"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem viewfinder_hands[] = {
@@ -2315,7 +2308,6 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
        0,
        "Right",
        "Place the viewfinder on the right hand controller"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "XrSessionSettings");
@@ -2855,7 +2847,6 @@ static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
        ICON_CHECKMARK,
        "Confirmation Mode",
        "Confirm user action"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem viewfinder_live_actions[] = {
@@ -2863,7 +2854,6 @@ static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
       {XR_VIEWFINDER_ACTION_LIVE_DOF, "DOF", ICON_COMMUNITY, "Toggle Depth of Field", nullptr},
       {XR_VIEWFINDER_ACTION_LIVE_FOCUS, "FOCUS", ICON_PIVOT_BOUNDBOX, "Set Focus Point", nullptr},
       {XR_VIEWFINDER_ACTION_LIVE_APERTURE, "APERTURE", ICON_PROP_CON, "Aperture Control", nullptr},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem viewfinder_playback_actions[] = {
@@ -2876,13 +2866,11 @@ static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
        "PREVIEW",
        ICON_OUTLINER_OB_CAMERA,
        "Preview Active Shot in Space"},
-      {XR_VIEWFINDER_ACTION_PB_DELETE, "DELETE", ICON_TRASH, "Delete Active Shot"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {XR_VIEWFINDER_ACTION_PB_DELETE, "DELETE", ICON_TRASH, "Delete Active Shot"}};
 
   static const EnumPropertyItem viewfinder_confirm_actions[] = {
       {XR_VIEWFINDER_ACTION_CF_CANCEL, "CANCEL", ICON_X, "Cancel", nullptr},
-      {XR_VIEWFINDER_ACTION_CF_CONFIRM, "CONFIRM", ICON_CHECKMARK, "Confirm", nullptr},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {XR_VIEWFINDER_ACTION_CF_CONFIRM, "CONFIRM", ICON_CHECKMARK, "Confirm", nullptr}};
 
   rna::StructBuilder srna = rna::add_struct(brna, "XrViewfinderState");
   srna.label("Viewfinder State")

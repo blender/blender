@@ -25,7 +25,7 @@
 struct DummyVolumeGridData;
 namespace blender {
 
-const EnumPropertyItem rna_enum_volume_grid_data_type_items[] = {
+static const EnumPropertyItem rna_enum_volume_grid_data_type_items_data[] = {
     {VOLUME_GRID_BOOLEAN, "BOOLEAN", 0, "Boolean", "Boolean"},
     {VOLUME_GRID_FLOAT, "FLOAT", 0, "Float", "Single precision float"},
     {VOLUME_GRID_DOUBLE, "DOUBLE", 0, "Double", "Double precision"},
@@ -41,10 +41,12 @@ const EnumPropertyItem rna_enum_volume_grid_data_type_items[] = {
      "Points (Unsupported)",
      "Points grid, currently unsupported by volume objects"},
     {VOLUME_GRID_UNKNOWN, "UNKNOWN", 0, "Unknown", "Unsupported data type"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_volume_grid_data_type_items =
+    rna_enum_volume_grid_data_type_items_data;
+
+}  // namespace blender
 
 /**
  * Dummy type used as a stand-in for the actual #VolumeGridData class. Generated RNA callbacks need
@@ -423,7 +425,6 @@ static void rna_def_volume_display(BlenderRNA *brna)
        0,
        "Points",
        "Display points for nodes in the volume tree"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem wireframe_detail_items[] = {
@@ -437,7 +438,6 @@ static void rna_def_volume_display(BlenderRNA *brna)
        0,
        "Fine",
        "Display box for each leaf node containing 8" BLI_STR_UTF8_MULTIPLICATION_SIGN "8 voxels"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem interpolation_method_items[] = {
@@ -448,7 +448,6 @@ static void rna_def_volume_display(BlenderRNA *brna)
        "Cubic",
        "Smoothed high quality interpolation, but slower"},
       {VOLUME_DISPLAY_INTERP_CLOSEST, "CLOSEST", 0, "Closest", "No interpolation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem axis_slice_position_items[] = {
@@ -460,7 +459,6 @@ static void rna_def_volume_display(BlenderRNA *brna)
       {VOLUME_SLICE_AXIS_X, "X", 0, "X", "Slice along the X axis"},
       {VOLUME_SLICE_AXIS_Y, "Y", 0, "Y", "Slice along the Y axis"},
       {VOLUME_SLICE_AXIS_Z, "Z", 0, "Z", "Slice along the Z axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("wireframe_type")
@@ -512,7 +510,6 @@ static void rna_def_volume_render(BlenderRNA *brna)
       {VOLUME_PRECISION_FULL, "FULL", 0, "Full", "Use 32-bit floating-point numbers for all data"},
       {VOLUME_PRECISION_HALF, "HALF", 0, "Half", "Use 16-bit floating-point numbers for all data"},
       {VOLUME_PRECISION_VARIABLE, "VARIABLE", 0, "Variable", "Use variable bit quantization"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("precision")
@@ -534,7 +531,6 @@ static void rna_def_volume_render(BlenderRNA *brna)
        0,
        "World",
        "Specify volume step size and density in world space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("space")
@@ -620,7 +616,6 @@ static void rna_def_volume(BlenderRNA *brna)
        0,
        "Ping-Pong",
        "Repeat the frames, reversing the playback direction every other cycle"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("sequence_mode")

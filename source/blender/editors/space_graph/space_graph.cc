@@ -1001,11 +1001,9 @@ static void graph_space_subtype_set(ScrArea *area, int value)
   sgraph->mode = eGraphEdit_Mode(value);
 }
 
-static void graph_space_subtype_item_extend(bContext * /*C*/,
-                                            EnumPropertyItem **item,
-                                            int *totitem)
+static void graph_space_subtype_item_extend(bContext * /*C*/, Vector<EnumPropertyItem> &item)
 {
-  RNA_enum_items_add(item, totitem, rna_enum_space_graph_mode_items);
+  item.extend(rna_enum_space_graph_mode_items);
 }
 
 static StringRefNull graph_space_name_get(const ScrArea *area)

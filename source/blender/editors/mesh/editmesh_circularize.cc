@@ -38,7 +38,6 @@ static const EnumPropertyItem prop_fit_method_items[] = {
      "Best Fit",
      "Calculate a best-fit circle using non-linear least squares"},
     {1, "CONTRACT", 0, "Interior Fit", "Only move vertices towards the center"},
-    {0, nullptr},
 };
 
 static wmOperatorStatus edbm_circularize_exec(bContext *C, wmOperator *op)

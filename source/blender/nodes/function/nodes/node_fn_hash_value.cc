@@ -190,28 +190,31 @@ static int node_gpu_material(GPUMaterial *mat,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
-      srna,
-      "data_type",
-      "Data Type",
-      "",
-      rna_enum_node_socket_data_type_items,
-      NOD_inline_enum_accessors(custom1),
-      SOCK_INT,
-      [](bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free) {
-        *r_free = true;
-        return enum_items_filter(rna_enum_node_socket_data_type_items,
-                                 [](const EnumPropertyItem &item) -> bool {
-                                   return ELEM(item.value,
-                                               SOCK_FLOAT,
-                                               SOCK_INT,
-                                               SOCK_MATRIX,
-                                               SOCK_ROTATION,
-                                               SOCK_VECTOR,
-                                               SOCK_STRING,
-                                               SOCK_RGBA);
-                                 });
-      });
+  RNA_def_node_enum(srna,
+                    "data_type",
+                    "Data Type",
+                    "",
+                    rna_enum_node_socket_data_type_items,
+                    NOD_inline_enum_accessors(custom1),
+                    SOCK_INT,
+                    [](bContext * /*C*/,
+                       PointerRNA * /*ptr*/,
+                       PropertyRNA * /*prop*/,
+                       Vector<EnumPropertyItem> &r_items) -> Span<EnumPropertyItem> {
+                      return enum_items_filter(
+                          rna_enum_node_socket_data_type_items,
+                          [](const EnumPropertyItem &item) -> bool {
+                            return ELEM(item.value,
+                                        SOCK_FLOAT,
+                                        SOCK_INT,
+                                        SOCK_MATRIX,
+                                        SOCK_ROTATION,
+                                        SOCK_VECTOR,
+                                        SOCK_STRING,
+                                        SOCK_RGBA);
+                          },
+                          r_items);
+                    });
 }
 
 static void node_register()

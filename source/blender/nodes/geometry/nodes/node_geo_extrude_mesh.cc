@@ -1540,7 +1540,6 @@ static void node_rna(StructRNA *srna)
       {GEO_NODE_EXTRUDE_MESH_VERTICES, "VERTICES", 0, "Vertices", ""},
       {GEO_NODE_EXTRUDE_MESH_EDGES, "EDGES", 0, "Edges", ""},
       {GEO_NODE_EXTRUDE_MESH_FACES, "FACES", 0, "Faces", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

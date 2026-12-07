@@ -56,7 +56,7 @@ enum class OperationType {
 
 /* Intersect is not exposed in the UI because it does not work correctly with symmetry (it deletes
  * the symmetrical part of the mesh in the first symmetry pass). */
-static EnumPropertyItem operation_types[] = {
+static const EnumPropertyItem operation_types[] = {
     {int(OperationType::Difference),
      "DIFFERENCE",
      0,
@@ -68,14 +68,13 @@ static EnumPropertyItem operation_types[] = {
      0,
      "Join",
      "Join the new mesh as separate geometry, without performing any boolean operation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class OrientationType {
   View = 0,
   Surface = 1,
 };
-static EnumPropertyItem orientation_types[] = {
+static const EnumPropertyItem orientation_types[] = {
     {int(OrientationType::View),
      "VIEW",
      0,
@@ -86,7 +85,6 @@ static EnumPropertyItem orientation_types[] = {
      0,
      "Surface",
      "Use the surface normal to orientate the trimming shape"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class ExtrudeMode {
@@ -94,7 +92,7 @@ enum class ExtrudeMode {
   Fixed = 1,
 };
 
-static EnumPropertyItem extrude_modes[] = {
+static const EnumPropertyItem extrude_modes[] = {
     {int(ExtrudeMode::Project),
      "PROJECT",
      0,
@@ -105,7 +103,6 @@ static EnumPropertyItem extrude_modes[] = {
      0,
      "Fixed",
      "Align trim geometry orthogonally for a shape with 90 degree angles"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem solver_items[] = {
@@ -124,7 +121,6 @@ static const EnumPropertyItem solver_items[] = {
      0,
      "Manifold",
      "Fastest solver that works only on manifold meshes but gives better results"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 struct TrimOperation {

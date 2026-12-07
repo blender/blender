@@ -272,7 +272,6 @@ void MESH_OT_intersect(wmOperatorType *ot)
        0,
        "Selected/Unselected",
        "Intersect selected with unselected faces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem isect_separate_items[] = {
@@ -283,7 +282,6 @@ void MESH_OT_intersect(wmOperatorType *ot)
        "Cut",
        "Cut into geometry keeping each side separate (Selected/Unselected only)"},
       {ISECT_SEPARATE_NONE, "NONE", 0, "Merge", "Merge all geometry from the intersection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem isect_intersect_solver_items[] = {
@@ -297,7 +295,6 @@ void MESH_OT_intersect(wmOperatorType *ot)
        0,
        "Exact",
        "Slower solver with the best results for coplanar faces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -435,13 +432,11 @@ void MESH_OT_intersect_boolean(wmOperatorType *ot)
       {BMESH_ISECT_BOOLEAN_ISECT, "INTERSECT", 0, "Intersect", ""},
       {BMESH_ISECT_BOOLEAN_UNION, "UNION", 0, "Union", ""},
       {BMESH_ISECT_BOOLEAN_DIFFERENCE, "DIFFERENCE", 0, "Difference", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem isect_boolean_solver_items[] = {
       {ISECT_SOLVER_FAST, "FLOAT", 0, "Float", "Faster solver, some limitations"},
       {ISECT_SOLVER_EXACT, "EXACT", 0, "Exact", "Exact solver, slower, handles more cases"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

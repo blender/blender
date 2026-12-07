@@ -24,15 +24,16 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_curves_type_items[] = {
+static const EnumPropertyItem rna_enum_curves_type_items_data[] = {
     {CURVE_TYPE_CATMULL_ROM, "CATMULL_ROM", 0, "Catmull Rom", ""},
     {CURVE_TYPE_POLY, "POLY", 0, "Poly", ""},
     {CURVE_TYPE_BEZIER, "BEZIER", 0, "Bézier", ""},
     {CURVE_TYPE_NURBS, "NURBS", 0, "NURBS", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_curves_handle_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_curves_type_items = rna_enum_curves_type_items_data;
+
+static const EnumPropertyItem rna_enum_curves_handle_type_items_data[] = {
     {BEZIER_HANDLE_FREE,
      "FREE",
      0,
@@ -53,10 +54,12 @@ const EnumPropertyItem rna_enum_curves_handle_type_items[] = {
      0,
      "Align",
      "The location is constrained to point in the opposite direction as the other handle"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_curve_normal_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_curves_handle_type_items =
+    rna_enum_curves_handle_type_items_data;
+
+static const EnumPropertyItem rna_enum_curve_normal_mode_items_data[] = {
     {NORMAL_MODE_MINIMUM_TWIST,
      "MINIMUM_TWIST",
      ICON_NONE,
@@ -74,8 +77,10 @@ const EnumPropertyItem rna_enum_curve_normal_mode_items[] = {
      ICON_NONE,
      N_("Free"),
      N_("Use the stored custom normal attribute as the final normals")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_curve_normal_mode_items =
+    rna_enum_curve_normal_mode_items_data;
 
 }  // namespace blender
 

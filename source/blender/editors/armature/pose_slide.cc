@@ -198,7 +198,6 @@ static const EnumPropertyItem prop_channels_types[] = {
     {PS_TFM_SCALE, "SIZE", 0, "Scale", "Scale only"},
     {PS_TFM_BBONE_SHAPE, "BBONE", 0, "Bendy Bone", "Bendy Bone shape properties"},
     {PS_TFM_PROPS, "CUSTOM", 0, "Custom Properties", "Custom properties"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* Property enum for AxisMutable. */
@@ -207,7 +206,6 @@ static const EnumPropertyItem prop_axis_lock_types[] = {
     {ed::AXIS_MUTABLE_X, "X", 0, "X", "Only X-axis transforms are affected"},
     {ed::AXIS_MUTABLE_Y, "Y", 0, "Y", "Only Y-axis transforms are affected"},
     {ed::AXIS_MUTABLE_Z, "Z", 0, "Z", "Only Z-axis transforms are affected"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* ------------------------------------ */
@@ -1745,7 +1743,6 @@ void POSE_OT_propagate(wmOperatorType *ot)
        "On Selected Markers",
        "Propagate pose to all keyframes occurring on frames with Scene Markers after the current "
        "frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

@@ -86,10 +86,10 @@ void ANIM_keyingset_visit_for_search_no_poll(
 /**
  * Dynamically populate an enum of Keying Sets.
  */
-const EnumPropertyItem *ANIM_keying_sets_enum_itemf(bContext *C,
-                                                    PointerRNA *ptr,
-                                                    PropertyRNA *prop,
-                                                    bool *r_free);
+Span<EnumPropertyItem> ANIM_keying_sets_enum_itemf(bContext *C,
+                                                   PointerRNA *ptr,
+                                                   PropertyRNA *prop,
+                                                   Vector<EnumPropertyItem> &r_items);
 
 /**
  * Get the keying set from enum values generated in #ANIM_keying_sets_enum_itemf.
@@ -141,7 +141,7 @@ enum eCreateDriver_MappingTypes {
  * Mapping Types enum for operators.
  * \note Used by #ANIM_OT_driver_button_add and #UI_OT_eyedropper_driver.
  */
-extern const EnumPropertyItem prop_driver_create_mapping_types[];
+extern const Span<EnumPropertyItem> prop_driver_create_mapping_types;
 
 /* -------- */
 

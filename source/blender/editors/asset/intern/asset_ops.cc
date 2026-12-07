@@ -984,19 +984,12 @@ static wmOperatorStatus asset_bundle_install_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static const EnumPropertyItem *rna_asset_library_reference_itemf(bContext * /*C*/,
-                                                                 PointerRNA * /*ptr*/,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_asset_library_reference_itemf(bContext * /*C*/,
+                                                                PointerRNA * /*ptr*/,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *items = custom_libraries_rna_enum_itemf();
-  if (!items) {
-    *r_free = false;
-    return nullptr;
-  }
-
-  *r_free = true;
-  return items;
+  return custom_libraries_rna_enum_itemf(r_items);
 }
 
 static void ASSET_OT_bundle_install(wmOperatorType *ot)

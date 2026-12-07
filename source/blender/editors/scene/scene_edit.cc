@@ -310,7 +310,7 @@ static wmOperatorStatus scene_new_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static EnumPropertyItem scene_new_items[] = {
+static const EnumPropertyItem scene_new_items[] = {
     {SCE_COPY_NEW, "NEW", 0, "New", "Add a new, empty scene with default settings"},
     {SCE_COPY_EMPTY,
      "EMPTY",
@@ -323,7 +323,6 @@ static EnumPropertyItem scene_new_items[] = {
      "Linked Copy",
      "Link in the collections from the current scene (shallow copy)"},
     {SCE_COPY_FULL, "FULL_COPY", 0, "Full Copy", "Make a full copy of the current scene"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void SCENE_OT_new(wmOperatorType *ot)
@@ -452,17 +451,15 @@ static bool scene_new_sequencer_poll(bContext *C)
   return (strip && (strip->type == STRIP_TYPE_SCENE));
 }
 
-static const EnumPropertyItem *scene_new_sequencer_enum_itemf(bContext *C,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> scene_new_sequencer_enum_itemf(bContext *C,
+                                                             PointerRNA * /*ptr*/,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
   uint item_index;
 
   item_index = RNA_enum_from_value(scene_new_items, SCE_COPY_NEW);
-  RNA_enum_item_add(&item, &totitem, &scene_new_items[item_index]);
+  r_items.append(scene_new_items[item_index]);
 
   bool has_scene_or_no_context = false;
   if (C == nullptr) {
@@ -481,13 +478,11 @@ static const EnumPropertyItem *scene_new_sequencer_enum_itemf(bContext *C,
     int values[] = {SCE_COPY_EMPTY, SCE_COPY_LINK_COLLECTION, SCE_COPY_FULL};
     for (int i = 0; i < ARRAY_SIZE(values); i++) {
       item_index = RNA_enum_from_value(scene_new_items, values[i]);
-      RNA_enum_item_add(&item, &totitem, &scene_new_items[item_index]);
+      r_items.append(scene_new_items[item_index]);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-  return item;
+  return r_items;
 }
 
 static void SCENE_OT_new_sequencer(wmOperatorType *ot)

@@ -27,7 +27,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("Replace Alpha"),
      N_("Replace the input image's alpha channel by the alpha input value")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

@@ -124,7 +124,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Direction",
        "Define a line with a start point, direction and length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

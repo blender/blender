@@ -247,7 +247,6 @@ static const EnumPropertyItem prop_simplify_modes[] = {
      0,
      "Merge",
      "Simplify the stroke by merging vertices closer than a given distance"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static IndexMask simplify_fixed(const bke::CurvesGeometry &curves,
@@ -610,7 +609,6 @@ static void GREASE_PENCIL_OT_delete(wmOperatorType *ot)
        "Only Strokes",
        "Delete only strokes and not fills"},
       {int(DeleteMode::OnlyFills), "FILLS", 0, "Only Fills", "Delete only fills and not strokes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Delete";
@@ -657,7 +655,6 @@ static const EnumPropertyItem prop_dissolve_types[] = {
      0,
      "Dissolve Unselect",
      "Dissolve all unselected points"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static Array<bool> get_points_to_dissolve(bke::CurvesGeometry &curves,
@@ -804,7 +801,6 @@ static const EnumPropertyItem prop_greasepencil_deleteframe_types[] = {
      0,
      "All Active Frames",
      "Delete active frames for all layers"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus grease_pencil_delete_frame_exec(bContext *C, wmOperator *op)
@@ -956,7 +952,6 @@ static const EnumPropertyItem prop_cyclical_types[] = {
     {int(CyclicalMode::CLOSE), "CLOSE", 0, "Close All", ""},
     {int(CyclicalMode::OPEN), "OPEN", 0, "Open All", ""},
     {int(CyclicalMode::TOGGLE), "TOGGLE", 0, "Toggle", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bke::CurvesGeometry subdivide_last_segment(const bke::CurvesGeometry &curves,
@@ -1539,7 +1534,6 @@ static void GREASE_PENCIL_OT_caps_set(wmOperatorType *ot)
       RNA_ENUM_ITEM_SEPR,
       {int(CapsMode::START), "START", 0, "Toggle Start", ""},
       {int(CapsMode::END), "END", 0, "Toggle End", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Set Curve Caps";
@@ -1566,14 +1560,13 @@ static void GREASE_PENCIL_OT_caps_set(wmOperatorType *ot)
  * \{ */
 
 /* Retry enum items with object materials. */
-static const EnumPropertyItem *material_enum_itemf(bContext *C,
-                                                   PointerRNA * /*ptr*/,
-                                                   PropertyRNA * /*prop*/,
-                                                   bool *r_free)
+static Span<EnumPropertyItem> material_enum_itemf(bContext *C,
+                                                  PointerRNA * /*ptr*/,
+                                                  PropertyRNA * /*prop*/,
+                                                  Vector<EnumPropertyItem> &r_items)
 {
   Object *ob = (C) ? CTX_data_active_object(C) : nullptr;
-  EnumPropertyItem *item = nullptr, item_tmp = {0};
-  int totitem = 0;
+  EnumPropertyItem item_tmp = {0};
 
   if (ob == nullptr) {
     return rna_enum_dummy_DEFAULT_items;
@@ -1587,13 +1580,11 @@ static const EnumPropertyItem *material_enum_itemf(bContext *C,
       item_tmp.value = i + 1;
       item_tmp.icon = ma->preview ? ma->preview->runtime->icon_id : ICON_NONE;
 
-      RNA_enum_item_add(&item, &totitem, &item_tmp);
+      r_items.append(item_tmp);
     }
   }
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
 
-  return item;
+  return r_items;
 }
 
 static wmOperatorStatus grease_pencil_set_material_exec(bContext *C, wmOperator *op)
@@ -2027,7 +2018,6 @@ static void GREASE_PENCIL_OT_stroke_reorder(wmOperatorType *ot)
       RNA_ENUM_ITEM_SEPR,
       {int(ReorderDirection::DOWN), "DOWN", 0, "Send Backward", ""},
       {int(ReorderDirection::BOTTOM), "BOTTOM", 0, "Send to Back", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Reorder";
@@ -2232,7 +2222,6 @@ static const EnumPropertyItem prop_separate_modes[] = {
     {int(SeparateMode::SELECTED), "SELECTED", 0, "Selection", "Separate selected geometry"},
     {int(SeparateMode::MATERIAL), "MATERIAL", 0, "By Material", "Separate by material"},
     {int(SeparateMode::LAYER), "LAYER", 0, "By Layer", "Separate by layer"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static Object *duplicate_grease_pencil_object(Main *bmain,
@@ -3064,7 +3053,6 @@ static void GREASE_PENCIL_OT_paste(wmOperatorType *ot)
   static const EnumPropertyItem rna_paste_items[] = {
       {int(PasteType::Active), "ACTIVE", 0, "Paste to Active", ""},
       {int(PasteType::ByLayer), "LAYER", 0, "Paste by Layer", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Paste Strokes";
@@ -3633,7 +3621,6 @@ static void GREASE_PENCIL_OT_reproject(wmOperatorType *ot)
        0,
        "Cursor",
        "Reproject the strokes using the orientation of 3D cursor"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -4603,7 +4590,6 @@ static void GREASE_PENCIL_OT_remove_fill_guides(wmOperatorType *ot)
   static const EnumPropertyItem rna_mode_items[] = {
       {int(RemoveFillGuidesMode::ActiveFrame), "ACTIVE_FRAME", 0, "Active Frame", ""},
       {int(RemoveFillGuidesMode::AllFrames), "ALL_FRAMES", 0, "All Frames", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */
@@ -4646,7 +4632,6 @@ static const EnumPropertyItem prop_outline_modes[] = {
     {int(OutlineMode::Top), "TOP", 0, "Top", ""},
     {int(OutlineMode::Cursor), "CURSOR", 0, "Cursor", ""},
     {int(OutlineMode::Camera), "CAMERA", 0, "Camera", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus grease_pencil_outline_exec(bContext *C, wmOperator *op)
@@ -5016,7 +5001,6 @@ static const EnumPropertyItem prop_corner_types[] = {
     {int(CornerType::Round), "ROUND", 0, "Round", ""},
     {int(CornerType::Bevel), "FLAT", 0, "Flat", ""},
     {int(CornerType::Miter), "SHARP", 0, "Sharp", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus grease_pencil_set_corner_type_exec(bContext *C, wmOperator *op)
@@ -5184,7 +5168,6 @@ static void GREASE_PENCIL_OT_set_stroke_type(wmOperatorType *ot)
       {int(bke::greasepencil::StrokeType::Stroke), "STROKE", ICON_GP_DRAW_STROKE, "Stroke", ""},
       {int(bke::greasepencil::StrokeType::Fill), "FILL", ICON_GP_DRAW_FILL, "Fill", ""},
       {int(bke::greasepencil::StrokeType::Both), "BOTH", ICON_GP_DRAW_BOTH, "Both", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */

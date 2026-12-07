@@ -29,18 +29,19 @@
 namespace blender {
 
 /* exported for use in API */
-const EnumPropertyItem rna_enum_keyingset_path_grouping_items[] = {
+static const EnumPropertyItem rna_enum_keyingset_path_grouping_items_data[] = {
     {KSP_GROUP_NAMED, "NAMED", 0, "Named Group", ""},
     {KSP_GROUP_NONE, "NONE", 0, "None", ""},
     {KSP_GROUP_KSNAME, "KEYINGSET", 0, "Keying Set Name", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_keyingset_path_grouping_items =
+    rna_enum_keyingset_path_grouping_items_data;
 
 /* It would be cool to get rid of this 'INSERTKEY_' prefix in 'py strings' values,
  * but it would break existing
  * exported keyingset... :/
  */
-const EnumPropertyItem rna_enum_keying_flag_items[] = {
+static const EnumPropertyItem rna_enum_keying_flag_items_data[] = {
     {INSERTKEY_NEEDED,
      "INSERTKEY_NEEDED",
      0,
@@ -51,11 +52,11 @@ const EnumPropertyItem rna_enum_keying_flag_items[] = {
      0,
      "Visual Keying",
      "Insert keyframes based on 'visual transforms'"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_keying_flag_items = rna_enum_keying_flag_items_data;
 
 /* Contains additional flags suitable for use in Python API functions. */
-const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
+static const EnumPropertyItem rna_enum_keying_flag_api_items_data[] = {
     {INSERTKEY_NEEDED,
      "INSERTKEY_NEEDED",
      0,
@@ -82,8 +83,8 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
      "Cycle Aware Keying",
      "When inserting into a curve with cyclic extrapolation, remap the keyframe inside "
      "the cycle time range, and if changing an end key, also update the other one"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_keying_flag_api_items = rna_enum_keying_flag_api_items_data;
 
 }  // namespace blender
 

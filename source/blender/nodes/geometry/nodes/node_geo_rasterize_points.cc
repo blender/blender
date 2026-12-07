@@ -41,7 +41,7 @@ enum class GridTransformMode {
   Matrix,
 };
 
-static EnumPropertyItem grid_transform_mode_items[] = {
+static const EnumPropertyItem grid_transform_mode_items[] = {
     {int(GridTransformMode::VoxelSize),
      "VOXEL_SIZE",
      0,
@@ -52,10 +52,9 @@ static EnumPropertyItem grid_transform_mode_items[] = {
      0,
      N_("Matrix"),
      N_("Define grid transform with a matrix")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem kernel_type_items[] = {
+static const EnumPropertyItem kernel_type_items[] = {
     {int(geometry::KernelType::NearestPoint),
      "CONSTANT",
      0,
@@ -76,7 +75,6 @@ static EnumPropertyItem kernel_type_items[] = {
      0,
      N_("Cubic B-Spline"),
      N_("Cube b-spline kernel over 2 voxels")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static geometry::PointRasterizeType get_rasterize_item_type(

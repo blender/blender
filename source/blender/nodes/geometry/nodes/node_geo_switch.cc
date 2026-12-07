@@ -293,15 +293,18 @@ static void node_rna(StructRNA *srna)
                     rna_enum_node_socket_data_type_items,
                     NOD_storage_enum_accessors(input_type),
                     SOCK_GEOMETRY,
-                    [](bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free) {
-                      *r_free = true;
+                    [](bContext * /*C*/,
+                       PointerRNA *ptr,
+                       PropertyRNA * /*prop*/,
+                       Vector<EnumPropertyItem> &r_items) -> Span<EnumPropertyItem> {
                       const bNodeTree &ntree = *id_cast<const bNodeTree *>(ptr->owner_id);
                       return enum_items_filter(
                           rna_enum_node_socket_data_type_items,
                           [&](const EnumPropertyItem &item) -> bool {
                             return bke::node_tree_type_supports_socket_type_static(
                                 ntree.type, eNodeSocketDatatype(item.value));
-                          });
+                          },
+                          r_items);
                     });
 }
 

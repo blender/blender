@@ -20,7 +20,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_node_float_to_int_items[] = {
+static const EnumPropertyItem rna_enum_node_float_to_int_items_data[] = {
     {FN_NODE_FLOAT_TO_INT_ROUND,
      "ROUND",
      0,
@@ -42,8 +42,10 @@ const EnumPropertyItem rna_enum_node_float_to_int_items[] = {
      "Truncate",
      "Round the float to the closest integer in the direction of zero (floor if positive; ceiling "
      "if negative)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_node_float_to_int_items =
+    rna_enum_node_float_to_int_items_data;
 
 }  // namespace blender
 
@@ -60,13 +62,13 @@ static bool random_value_type_supported(const EnumPropertyItem *item)
   return ELEM(item->value, CD_PROP_FLOAT, CD_PROP_FLOAT3, CD_PROP_BOOL, CD_PROP_INT32);
 }
 
-static const EnumPropertyItem *rna_FunctionNodeRandomValue_type_itemf(bContext * /*C*/,
-                                                                      PointerRNA * /*ptr*/,
-                                                                      PropertyRNA * /*prop*/,
-                                                                      bool *r_free)
+static Span<EnumPropertyItem> rna_FunctionNodeRandomValue_type_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
-  return itemf_function_check(rna_enum_attribute_type_items, random_value_type_supported);
+  return itemf_function_check(rna_enum_attribute_type_items, random_value_type_supported, r_items);
 }
 
 static void rna_NodeInputVector_vector_get(PointerRNA *ptr, float *values)
@@ -115,25 +117,23 @@ static int rna_NodeInputIntVector_vector_get_array_length(const PointerRNA *ptr,
   return storage.dimensions;
 }
 
-const EnumPropertyItem *rna_NodeInputMenu_menu_itemf(bContext * /*C*/,
-                                                     PointerRNA *ptr,
-                                                     PropertyRNA *prop,
-                                                     bool *r_free)
+Span<EnumPropertyItem> rna_NodeInputMenu_menu_itemf(bContext * /*C*/,
+                                                    PointerRNA *ptr,
+                                                    PropertyRNA *prop,
+                                                    Vector<EnumPropertyItem> &r_items)
 {
   const bNode *node = static_cast<bNode *>(ptr->data);
   const bNodeSocket *socket = node->outputs.first();
   if (!socket) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
   const bNodeSocketValueMenu *data = static_cast<bNodeSocketValueMenu *>(socket->default_value);
   if (!data->enum_items) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
   const char *socket_translation_context = bke::node_socket_translation_context(*socket);
   rna::PropertyBuilder(prop).translation_context(socket_translation_context);
-  return RNA_node_enum_definition_itemf(*data->enum_items, r_free);
+  return RNA_node_enum_definition_itemf(*data->enum_items, r_items);
 }
 
 }  // namespace blender
@@ -329,7 +329,6 @@ static void def_fn_rotate_euler(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        ICON_NONE,
        "Euler",
        "Rotate around the X, Y, and Z axes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem space_items[] = {
@@ -343,7 +342,6 @@ static void def_fn_rotate_euler(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        ICON_NONE,
        "Local",
        "Rotate the input rotation in its local space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("rotation_type")

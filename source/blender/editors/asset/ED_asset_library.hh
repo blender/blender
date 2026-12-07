@@ -12,12 +12,13 @@
 #include "BLI_string_ref.hh"
 #include "DNA_asset_types.h"
 
+#include "RNA_types.hh"
+
 namespace blender {
 
 struct bUserAssetLibrary;
 struct bContext;
 struct AssetLibraryReference;
-struct EnumPropertyItem;
 struct StringPropertySearchVisitParams;
 
 namespace asset_system {
@@ -54,17 +55,17 @@ AssetLibraryReference library_reference_from_enum_value(int value);
  *    separate library from the normal Essentials. Usually they are a part of the normal Essentials
  *    library.
  */
-const EnumPropertyItem *library_reference_to_rna_enum_itemf(
-    bool include_readonly,
-    bool include_current_file,
-    bool include_remote_libraries,
-    bool include_separate_online_essentials);
+Span<EnumPropertyItem> library_reference_to_rna_enum_itemf(bool include_readonly,
+                                                           bool include_current_file,
+                                                           bool include_remote_libraries,
+                                                           bool include_separate_online_essentials,
+                                                           Vector<EnumPropertyItem> &r_items);
 /**
  * Same as #library_reference_to_rna_enum_itemf(), but only includes custom on-disk asset libraries
  * (libraries on disk, configured in the Preferences). Online asset libraries will be excluded,
  * their on-disk location is just a cache.
  */
-const EnumPropertyItem *custom_libraries_rna_enum_itemf();
+Span<EnumPropertyItem> custom_libraries_rna_enum_itemf(Vector<EnumPropertyItem> &r_items);
 
 /**
  * Find the catalog with the given path in the library. Creates it in case it doesn't exist.

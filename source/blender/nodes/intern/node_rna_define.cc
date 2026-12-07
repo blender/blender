@@ -10,27 +10,23 @@
 
 namespace blender::nodes {
 
-const EnumPropertyItem *enum_items_filter(const EnumPropertyItem *original_item_array,
-                                          FunctionRef<bool(const EnumPropertyItem &item)> fn)
+Span<EnumPropertyItem> enum_items_filter(const Span<EnumPropertyItem> original_items,
+                                         FunctionRef<bool(const EnumPropertyItem &item)> fn,
+                                         Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item_array = nullptr;
-  int items_len = 0;
-
-  for (const EnumPropertyItem *item = original_item_array; item->identifier != nullptr; item++) {
-    if (fn(*item)) {
-      RNA_enum_item_add(&item_array, &items_len, item);
+  for (const EnumPropertyItem &item : original_items) {
+    if (fn(item)) {
+      r_items.append(item);
     }
   }
-
-  RNA_enum_item_end(&item_array, &items_len);
-  return item_array;
+  return r_items;
 }
 
 rna::EnumPropertyBuilder RNA_def_node_enum(StructRNA *srna,
                                            const char *identifier,
                                            const char *ui_name,
                                            const char *ui_description,
-                                           const EnumPropertyItem *static_items,
+                                           const Span<EnumPropertyItem> static_items,
                                            const EnumRNAAccessors accessors,
                                            std::optional<int> default_value,
                                            const EnumPropertyItemFunc item_func,

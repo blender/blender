@@ -53,17 +53,13 @@ namespace blender {
 /** \name Set Working Color Space Operator
  * \{ */
 
-static const EnumPropertyItem *working_space_itemf(bContext * /*C*/,
-                                                   PointerRNA * /*ptr*/,
-                                                   PropertyRNA * /*prop*/,
-                                                   bool *r_free)
+static Span<EnumPropertyItem> working_space_itemf(bContext * /*C*/,
+                                                  PointerRNA * /*ptr*/,
+                                                  PropertyRNA * /*prop*/,
+                                                  Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-  IMB_colormanagement_working_space_items_add(&item, &totitem);
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-  return item;
+  IMB_colormanagement_working_space_items_add(r_items);
+  return r_items;
 }
 
 static bool wm_set_working_space_check_safe(bContext *C, wmOperator *op)

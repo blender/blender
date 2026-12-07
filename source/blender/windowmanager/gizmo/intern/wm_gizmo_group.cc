@@ -654,7 +654,6 @@ wmKeyMap *wm_gizmogroup_tweak_modal_keymap(wmKeyConfig *keyconf)
       {TWEAK_MODAL_PRECISION_OFF, "PRECISION_OFF", 0, "Disable Precision", ""},
       {TWEAK_MODAL_SNAP_ON, "SNAP_ON", 0, "Enable Snap", ""},
       {TWEAK_MODAL_SNAP_OFF, "SNAP_OFF", 0, "Disable Snap", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   STRNCPY_UTF8(name, "Generic Gizmo Tweak Modal Map");

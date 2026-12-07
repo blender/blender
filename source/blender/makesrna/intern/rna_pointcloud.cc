@@ -18,7 +18,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
+static const EnumPropertyItem rna_enum_pointcloud_type_items_data[] = {
     {int(PointCloudType::Points),
      "POINTS",
      0,
@@ -29,10 +29,11 @@ const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
      0,
      "3D Gaussian Splat",
      "A point cloud that represents the original 3D Gaussian Splats technique"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_pointcloud_type_items = rna_enum_pointcloud_type_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 

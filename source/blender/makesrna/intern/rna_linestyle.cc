@@ -27,7 +27,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_linestyle_color_modifier_type_items[] = {
+static const EnumPropertyItem rna_enum_linestyle_color_modifier_type_items_data[] = {
     {LS_MODIFIER_ALONG_STROKE, "ALONG_STROKE", ICON_MODIFIER, "Along Stroke", ""},
     {LS_MODIFIER_CREASE_ANGLE, "CREASE_ANGLE", ICON_MODIFIER, "Crease Angle", ""},
     {LS_MODIFIER_CURVATURE_3D, "CURVATURE_3D", ICON_MODIFIER, "Curvature 3D", ""},
@@ -44,10 +44,12 @@ const EnumPropertyItem rna_enum_linestyle_color_modifier_type_items[] = {
     {LS_MODIFIER_MATERIAL, "MATERIAL", ICON_MODIFIER, "Material", ""},
     {LS_MODIFIER_NOISE, "NOISE", ICON_MODIFIER, "Noise", ""},
     {LS_MODIFIER_TANGENT, "TANGENT", ICON_MODIFIER, "Tangent", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_linestyle_alpha_modifier_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_linestyle_color_modifier_type_items =
+    rna_enum_linestyle_color_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_linestyle_alpha_modifier_type_items_data[] = {
     {LS_MODIFIER_ALONG_STROKE, "ALONG_STROKE", ICON_MODIFIER, "Along Stroke", ""},
     {LS_MODIFIER_CREASE_ANGLE, "CREASE_ANGLE", ICON_MODIFIER, "Crease Angle", ""},
     {LS_MODIFIER_CURVATURE_3D, "CURVATURE_3D", ICON_MODIFIER, "Curvature 3D", ""},
@@ -64,10 +66,12 @@ const EnumPropertyItem rna_enum_linestyle_alpha_modifier_type_items[] = {
     {LS_MODIFIER_MATERIAL, "MATERIAL", ICON_MODIFIER, "Material", ""},
     {LS_MODIFIER_NOISE, "NOISE", ICON_MODIFIER, "Noise", ""},
     {LS_MODIFIER_TANGENT, "TANGENT", ICON_MODIFIER, "Tangent", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_linestyle_thickness_modifier_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_linestyle_alpha_modifier_type_items =
+    rna_enum_linestyle_alpha_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_linestyle_thickness_modifier_type_items_data[] = {
     {LS_MODIFIER_ALONG_STROKE, "ALONG_STROKE", ICON_MODIFIER, "Along Stroke", ""},
     {LS_MODIFIER_CALLIGRAPHY, "CALLIGRAPHY", ICON_MODIFIER, "Calligraphy", ""},
     {LS_MODIFIER_CREASE_ANGLE, "CREASE_ANGLE", ICON_MODIFIER, "Crease Angle", ""},
@@ -85,10 +89,12 @@ const EnumPropertyItem rna_enum_linestyle_thickness_modifier_type_items[] = {
     {LS_MODIFIER_MATERIAL, "MATERIAL", ICON_MODIFIER, "Material", ""},
     {LS_MODIFIER_NOISE, "NOISE", ICON_MODIFIER, "Noise", ""},
     {LS_MODIFIER_TANGENT, "TANGENT", ICON_MODIFIER, "Tangent", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_linestyle_thickness_modifier_type_items =
+    rna_enum_linestyle_thickness_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items_data[] = {
     {LS_MODIFIER_2D_OFFSET, "2D_OFFSET", ICON_MODIFIER, "2D Offset", ""},
     {LS_MODIFIER_2D_TRANSFORM, "2D_TRANSFORM", ICON_MODIFIER, "2D Transform", ""},
     {LS_MODIFIER_BACKBONE_STRETCHER,
@@ -111,8 +117,10 @@ const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items[] = {
      ""},
     {LS_MODIFIER_SPATIAL_NOISE, "SPATIAL_NOISE", ICON_MODIFIER, "Spatial Noise", ""},
     {LS_MODIFIER_TIP_REMOVER, "TIP_REMOVER", ICON_MODIFIER, "Tip Remover", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_linestyle_geometry_modifier_type_items =
+    rna_enum_linestyle_geometry_modifier_type_items_data;
 
 }  // namespace blender
 
@@ -552,7 +560,6 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
        0,
        "Generated",
        "Use the original undeformed coordinates of the object"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_mapping_items[] = {
@@ -560,7 +567,6 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
       {MTEX_CUBE, "CUBE", 0, "Cube", "Map using the normal vector"},
       {MTEX_TUBE, "TUBE", 0, "Tube", "Map with Z as central axis"},
       {MTEX_SPHERE, "SPHERE", 0, "Sphere", "Map with Z as central axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_x_mapping_items[] = {
@@ -568,7 +574,6 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_y_mapping_items[] = {
@@ -576,7 +581,6 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_z_mapping_items[] = {
@@ -584,7 +588,6 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "LineStyleTextureSlot", "TextureSlot");
@@ -653,7 +656,7 @@ static void rna_def_linestyle_mtex(BlenderRNA *brna)
 }
 
 static void rna_def_modifier_type_common(rna::StructBuilder srna,
-                                         const EnumPropertyItem *modifier_type_items,
+                                         const Span<EnumPropertyItem> modifier_type_items,
                                          const bool blend,
                                          const bool color)
 {
@@ -667,7 +670,6 @@ static void rna_def_modifier_type_common(rna::StructBuilder srna,
       {LS_VALUE_DIFF, "DIFFERENCE", 0, "Difference", ""},
       {LS_VALUE_MIN, "MINIMUM", 0, "Minimum", ""},
       {LS_VALUE_MAX, "MAXIMUM", 0, "Maximum", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("type")
@@ -756,7 +758,6 @@ static void rna_def_modifier_curve_common(rna::StructBuilder srna, bool range, b
   static const EnumPropertyItem mapping_items[] = {
       {0, "LINEAR", 0, "Linear", "Use linear mapping"},
       {LS_MODIFIER_USE_CURVE, "CURVE", 0, "Curve", "Use curve mapping"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("mapping")
@@ -826,7 +827,6 @@ static void rna_def_modifier_material_common(rna::StructBuilder srna)
       {LS_MODIFIER_MATERIAL_SPEC_B, "SPEC_B", 0, "Specular Color Blue", ""},
       {LS_MODIFIER_MATERIAL_SPEC_HARD, "SPEC_HARD", 0, "Specular Hardness", ""},
       {LS_MODIFIER_MATERIAL_ALPHA, "ALPHA", 0, "Alpha Transparency", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("material_attribute")
@@ -855,7 +855,6 @@ static void rna_def_linestyle_modifiers(BlenderRNA *brna)
        0,
        "Squares",
        "Draw a blueprint using square contour strokes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem transform_pivot_items[] = {
@@ -864,7 +863,6 @@ static void rna_def_linestyle_modifiers(BlenderRNA *brna)
       {LS_MODIFIER_2D_TRANSFORM_PIVOT_END, "END", 0, "Stroke End", ""},
       {LS_MODIFIER_2D_TRANSFORM_PIVOT_PARAM, "PARAM", 0, "Stroke Point Parameter", ""},
       {LS_MODIFIER_2D_TRANSFORM_PIVOT_ABSOLUTE, "ABSOLUTE", 0, "Absolute 2D Point", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "LineStyleModifier");
@@ -1841,18 +1839,15 @@ static void rna_def_linestyle(BlenderRNA *brna)
 #  if 0 /* hidden for now */
     {LS_PANEL_MISC, "MISC", 0, "Misc", "Show the panel for miscellaneous options"},
 #  endif
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem chaining_items[] = {
       {LS_CHAINING_PLAIN, "PLAIN", 0, "Plain", "Plain chaining"},
       {LS_CHAINING_SKETCHY, "SKETCHY", 0, "Sketchy", "Sketchy chaining with a multiple touch"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem cap_items[] = {
       {LS_CAPS_BUTT, "BUTT", 0, "Butt", "Butt cap (flat)"},
       {LS_CAPS_ROUND, "ROUND", 0, "Round", "Round cap (half-circle)"},
       {LS_CAPS_SQUARE, "SQUARE", 0, "Square", "Square cap (flat and extended)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem thickness_position_items[] = {
       {LS_THICKNESS_CENTER,
@@ -1875,7 +1870,6 @@ static void rna_def_linestyle(BlenderRNA *brna)
        0,
        "Relative",
        "Silhouettes and border edges are shifted by a user-defined ratio"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem sort_key_items[] = {
       {LS_SORT_KEY_DISTANCE_FROM_CAMERA,
@@ -1898,12 +1892,10 @@ static void rna_def_linestyle(BlenderRNA *brna)
        0,
        "Projected Y",
        "Sort by the projected Y value in the image coordinate system"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem sort_order_items[] = {
       {0, "DEFAULT", 0, "Default", "Default order of the sort key"},
       {LS_REVERSE_ORDER, "REVERSE", 0, "Reverse", "Reverse order"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem integration_type_items[] = {
       {LS_INTEGRATION_MEAN,
@@ -1933,7 +1925,6 @@ static void rna_def_linestyle(BlenderRNA *brna)
        0,
        "Last",
        "The value computed for the chain is the value obtained for the last chain vertex"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "FreestyleLineStyle", "ID");

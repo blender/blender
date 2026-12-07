@@ -332,7 +332,6 @@ void GPENCIL_OT_layer_annotation_move(wmOperatorType *ot)
   static const EnumPropertyItem slot_move[] = {
       {GP_LAYER_MOVE_UP, "UP", 0, "Up", ""},
       {GP_LAYER_MOVE_DOWN, "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

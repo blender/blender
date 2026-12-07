@@ -52,7 +52,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_geometry_component_type_items[] = {
+static const EnumPropertyItem rna_enum_geometry_component_type_items_data[] = {
     {int(bke::GeometryComponent::Type::Mesh),
      "MESH",
      ICON_MESH_DATA,
@@ -83,16 +83,17 @@ const EnumPropertyItem rna_enum_geometry_component_type_items[] = {
      ICON_VOLUME_DATA,
      "Volume",
      "Volume component containing volume grids"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_geometry_component_type_items =
+    rna_enum_geometry_component_type_items_data;
 
 const EnumPropertyItem rna_enum_geometry_item_type_items[] = {
     {SPREADSHEET_GEOMETRY_ITEM_TYPE_DOMAIN, "DOMAIN", ICON_NONE, "Domain", "Domain data"},
     {SPREADSHEET_GEOMETRY_ITEM_TYPE_BUNDLE, "BUNDLE", ICON_NONE, "Bundle", "Bundle data"},
-    {},
 };
 
-const EnumPropertyItem rna_enum_space_type_items[] = {
+static const EnumPropertyItem rna_enum_space_type_items_data[] = {
     /* empty must be here for python, is skipped for UI */
     {SPACE_EMPTY, "EMPTY", ICON_NONE, "Empty", ""},
 
@@ -193,10 +194,11 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      ICON_PROJECT,
      "Project Settings",
      "Manage the current Blender project"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_space_graph_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_space_type_items = rna_enum_space_type_items_data;
+
+static const EnumPropertyItem rna_enum_space_graph_mode_items_data[] = {
     {SIPO_MODE_ANIMATION,
      "FCURVES",
      ICON_GRAPH,
@@ -207,10 +209,12 @@ const EnumPropertyItem rna_enum_space_graph_mode_items[] = {
      ICON_DRIVER,
      "Drivers",
      "Define and edit drivers that link properties to custom functions or other data"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_space_sequencer_view_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_space_graph_mode_items =
+    rna_enum_space_graph_mode_items_data;
+
+static const EnumPropertyItem rna_enum_space_sequencer_view_type_items_data[] = {
     {SEQ_VIEW_SEQUENCE, "SEQUENCER", ICON_SEQ_SEQUENCER, "Sequencer", ""},
     {SEQ_VIEW_PREVIEW, "PREVIEW", ICON_SEQ_PREVIEW, "Preview", ""},
     {SEQ_VIEW_SEQUENCE_PREVIEW,
@@ -218,10 +222,12 @@ const EnumPropertyItem rna_enum_space_sequencer_view_type_items[] = {
      ICON_SEQ_SPLITVIEW,
      "Sequencer & Preview",
      ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_space_file_browse_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_space_sequencer_view_type_items =
+    rna_enum_space_sequencer_view_type_items_data;
+
+static const EnumPropertyItem rna_enum_space_file_browse_mode_items_data[] = {
     {FILE_BROWSE_MODE_FILES,
      "FILES",
      ICON_FILEBROWSER,
@@ -232,8 +238,10 @@ const EnumPropertyItem rna_enum_space_file_browse_mode_items[] = {
      ICON_ASSET_MANAGER,
      "Asset Browser",
      "Manage assets in the current file and access linked asset libraries"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_space_file_browse_mode_items =
+    rna_enum_space_file_browse_mode_items_data;
 
 #define SACT_ITEM_DOPESHEET \
   {SACTCONT_DOPESHEET, "DOPESHEET", ICON_ACTION, "Dope Sheet", "Edit all keyframes in scene"}
@@ -274,7 +282,7 @@ const EnumPropertyItem rna_enum_space_file_browse_mode_items[] = {
 #ifndef RNA_RUNTIME
 /* XXX: action-editor is currently for object-level only actions,
  * so show that using object-icon hint */
-static EnumPropertyItem rna_enum_space_action_mode_all_items[] = {
+static const EnumPropertyItem rna_enum_space_action_mode_all_items[] = {
     SACT_ITEM_DOPESHEET,
     SACT_ITEM_ACTION,
     SACT_ITEM_SHAPEKEY,
@@ -282,24 +290,24 @@ static EnumPropertyItem rna_enum_space_action_mode_all_items[] = {
     SACT_ITEM_MASK,
     SACT_ITEM_CACHEFILE,
     SACT_ITEM_TIMELINE,
-    {0, nullptr, 0, nullptr, nullptr},
 };
-static EnumPropertyItem rna_enum_space_action_ui_mode_items[] = {
+static const EnumPropertyItem rna_enum_space_action_ui_mode_items[] = {
     SACT_ITEM_DOPESHEET,
     SACT_ITEM_ACTION,
     SACT_ITEM_SHAPEKEY,
     SACT_ITEM_GPENCIL,
     SACT_ITEM_MASK,
     SACT_ITEM_CACHEFILE,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
-const EnumPropertyItem rna_enum_space_action_mode_items[] = {
+static const EnumPropertyItem rna_enum_space_action_mode_items_data[] = {
     SACT_ITEM_DOPESHEET,
     SACT_ITEM_TIMELINE,
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_space_action_mode_items =
+    rna_enum_space_action_mode_items_data;
 
 #undef SACT_ITEM_DOPESHEET
 #undef SACT_ITEM_ACTION
@@ -315,26 +323,29 @@ const EnumPropertyItem rna_enum_space_action_mode_items[] = {
 #define SI_ITEM_PAINT {SI_MODE_PAINT, "PAINT", ICON_TPAINT_HLT, "Paint", "Paint images in 2D"}
 #define SI_ITEM_MASK {SI_MODE_MASK, "MASK", ICON_MOD_MASK, "Mask", "View and edit masks"}
 
-const EnumPropertyItem rna_enum_space_image_mode_all_items[] = {
+static const EnumPropertyItem rna_enum_space_image_mode_all_items_data[] = {
     SI_ITEM_VIEW("VIEW", "View", ICON_FILE_IMAGE),
     SI_ITEM_UV,
     SI_ITEM_PAINT,
     SI_ITEM_MASK,
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_space_image_mode_all_items =
+    rna_enum_space_image_mode_all_items_data;
 
 static const EnumPropertyItem rna_enum_space_image_mode_ui_items[] = {
     SI_ITEM_VIEW("VIEW", "View", ICON_FILE_IMAGE),
     SI_ITEM_PAINT,
     SI_ITEM_MASK,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_space_image_mode_items[] = {
+static const EnumPropertyItem rna_enum_space_image_mode_items_data[] = {
     SI_ITEM_VIEW("IMAGE_EDITOR", "Image Editor", ICON_IMAGE),
     SI_ITEM_UV,
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_space_image_mode_items =
+    rna_enum_space_image_mode_items_data;
 
 #undef SI_ITEM_VIEW
 #undef SI_ITEM_UV
@@ -349,13 +360,10 @@ const EnumPropertyItem rna_enum_space_image_mode_items[] = {
 #endif
 
 static const EnumPropertyItem stereo3d_camera_items[] = {
-    V3D_S3D_CAMERA_LEFT V3D_S3D_CAMERA_RIGHT V3D_S3D_CAMERA_S3D{0, nullptr, 0, nullptr, nullptr},
-};
+    V3D_S3D_CAMERA_LEFT V3D_S3D_CAMERA_RIGHT V3D_S3D_CAMERA_S3D};
 
 #ifdef RNA_RUNTIME
-static const EnumPropertyItem multiview_camera_items[] = {
-    V3D_S3D_CAMERA_VIEWS V3D_S3D_CAMERA_S3D{0, nullptr, 0, nullptr, nullptr},
-};
+static const EnumPropertyItem multiview_camera_items[] = {V3D_S3D_CAMERA_VIEWS V3D_S3D_CAMERA_S3D};
 #endif
 
 #undef V3D_S3D_CAMERA_LEFT
@@ -367,7 +375,7 @@ static const EnumPropertyItem multiview_camera_items[] = {
  * This will be split to give different items in file than in asset browsing mode, see
  * #rna_FileSelectParams_sort_method_itemf().
  */
-const EnumPropertyItem rna_enum_fileselect_params_sort_items[] = {
+static const EnumPropertyItem rna_enum_fileselect_params_sort_items_data[] = {
     {FILE_SORT_ALPHA, "FILE_SORT_ALPHA", ICON_NONE, "Name", "Sort the file list alphabetically"},
     {FILE_SORT_EXTENSION,
      "FILE_SORT_EXTENSION",
@@ -387,8 +395,9 @@ const EnumPropertyItem rna_enum_fileselect_params_sort_items[] = {
      "Sort the asset list so that assets in the same catalog are kept together. Within a single "
      "catalog, assets are ordered by name. The catalogs are in order of the flattened catalog "
      "hierarchy."},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_fileselect_params_sort_items =
+    rna_enum_fileselect_params_sort_items_data;
 
 static const EnumPropertyItem rna_enum_asset_catalog_visibility_items[] = {
     {FILE_SHOW_ASSETS_ALL_CATALOGS, "ALL", ICON_NONE, "All", "Show assets from all catalogs"},
@@ -402,7 +411,6 @@ static const EnumPropertyItem rna_enum_asset_catalog_visibility_items[] = {
      ICON_NONE,
      "Unassigned",
      "Show assets not assigned to any catalog"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_fileselect_params_asset_import_method_items[] = {
@@ -436,10 +444,9 @@ static const EnumPropertyItem rna_enum_fileselect_params_asset_import_method_ite
      "Pack",
      "Import the asset as linked data-block, and pack it in the current file (ensures that it "
      "remains unchanged in case the library data is modified, is not available anymore, etc.)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_asset_access_items[] = {
+static const EnumPropertyItem rna_enum_asset_access_items_data[] = {
     {int(AssetAccess::OnlineAndOffline),
      "ALL",
      0,
@@ -455,14 +462,14 @@ const EnumPropertyItem rna_enum_asset_access_items[] = {
      0,
      "Offline Only",
      "Show only assets that are available on disk already (no internet access needed)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_asset_access_items = rna_enum_asset_access_items_data;
 
 #ifndef RNA_RUNTIME
 static const EnumPropertyItem stereo3d_eye_items[] = {
     {STEREO_LEFT_ID, "LEFT_EYE", ICON_NONE, "Left Eye"},
     {STEREO_RIGHT_ID, "RIGHT_EYE", ICON_NONE, "Right Eye"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -482,10 +489,9 @@ static const EnumPropertyItem display_channels_items[] = {
     {SI_SHOW_R, "RED", ICON_RGB_RED, "Red", ""},
     {SI_SHOW_G, "GREEN", ICON_RGB_GREEN, "Green", ""},
     {SI_SHOW_B, "BLUE", ICON_RGB_BLUE, "Blue", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_shading_type_items[] = {
+static const EnumPropertyItem rna_enum_shading_type_items_data[] = {
     {OB_WIRE,
      "WIREFRAME",
      ICON_SHADING_WIRE,
@@ -506,14 +512,14 @@ const EnumPropertyItem rna_enum_shading_type_items[] = {
      ICON_SHADING_RENDERED,
      "Rendered",
      "Preview the final scene using the active render engine"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_shading_type_items = rna_enum_shading_type_items_data;
 
 static const EnumPropertyItem rna_enum_viewport_lighting_items[] = {
     {V3D_LIGHTING_STUDIO, "STUDIO", 0, "Studio", "Display using studio lighting"},
     {V3D_LIGHTING_MATCAP, "MATCAP", 0, "MatCap", "Display using matcap material and lighting"},
     {V3D_LIGHTING_FLAT, "FLAT", 0, "Flat", "Display using flat lighting"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_shading_color_type_items[] = {
@@ -527,7 +533,6 @@ static const EnumPropertyItem rna_enum_shading_color_type_items[] = {
      "Texture",
      "Show the texture from the active image texture node using the active UV map coordinates"},
     {V3D_SHADING_SINGLE_COLOR, "SINGLE", 0, "Custom", "Show scene in a single custom color"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_shading_wire_color_type_items[] = {
@@ -538,12 +543,10 @@ static const EnumPropertyItem rna_enum_shading_wire_color_type_items[] = {
      "Show scene wireframes with the theme's wire color"},
     {V3D_SHADING_OBJECT_COLOR, "OBJECT", 0, "Object", "Show object color on wireframe"},
     {V3D_SHADING_RANDOM_COLOR, "RANDOM", 0, "Random", "Show random object color on wireframe"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_studio_light_items[] = {
     {0, "DEFAULT", 0, "Default", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_view3dshading_render_pass_type_items[] = {
@@ -589,15 +592,15 @@ static const EnumPropertyItem rna_enum_view3dshading_render_pass_type_items[] = 
 
     RNA_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_RENDER_LAYER, "Shader AOV"), nullptr),
     {EEVEE_RENDER_PASS_AOV, "AOV", 0, "AOV", ""},
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_clip_editor_mode_items[] = {
+static const EnumPropertyItem rna_enum_clip_editor_mode_items_data[] = {
     {SC_MODE_TRACKING, "TRACKING", ICON_ANIM_DATA, "Tracking", "Show tracking and solving tools"},
     {SC_MODE_MASKEDIT, "MASK", ICON_MOD_MASK, "Mask", "Show mask editing tools"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_clip_editor_mode_items =
+    rna_enum_clip_editor_mode_items_data;
 
 /**
  * Actually populated dynamically through a function,
@@ -641,7 +644,6 @@ const EnumPropertyItem buttons_context_items[] = {
      ICON_SEQ_STRIP_MODIFIER,
      "Strip Modifiers",
      "Strip Modifier Properties"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem fileselectparams_recursion_level_items[] = {
@@ -654,7 +656,6 @@ static const EnumPropertyItem fileselectparams_recursion_level_items[] = {
      0,
      "Three Levels",
      "List all sub-directories' content, three levels of recursion"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem fileselectparams_display_type_items[] = {
@@ -669,14 +670,12 @@ static const EnumPropertyItem fileselectparams_display_type_items[] = {
      "Horizontal List",
      "Display files as a horizontal list"},
     {FILE_IMGDISPLAY, "THUMBNAIL", ICON_IMGDISPLAY, "Thumbnails", "Display files as thumbnails"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_curve_display_handle_items[] = {
     {CURVE_HANDLE_NONE, "NONE", 0, "None", ""},
     {CURVE_HANDLE_SELECTED, "SELECTED", 0, "Selected", ""},
     {CURVE_HANDLE_ALL, "ALL", 0, "All", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem spreadsheet_object_eval_state_items[] = {
@@ -695,7 +694,6 @@ static const EnumPropertyItem spreadsheet_object_eval_state_items[] = {
      ICON_NONE,
      "Viewer Node",
      "Use intermediate data from viewer node"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
@@ -704,7 +702,6 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
      ICON_NONE,
      "Geometry",
      "Table contains geometry data"},
-    {0, nullptr, 0, nullptr, nullptr},
 
 };
 
@@ -1653,38 +1650,32 @@ static void rna_3DViewShading_type_set(PointerRNA *ptr, int value)
   shading->type = eDrawType(value);
 }
 
-static const EnumPropertyItem *rna_3DViewShading_type_itemf(bContext * /*C*/,
-                                                            PointerRNA *ptr,
-                                                            PropertyRNA * /*prop*/,
-                                                            bool *r_free)
+static Span<EnumPropertyItem> rna_3DViewShading_type_itemf(bContext * /*C*/,
+                                                           PointerRNA *ptr,
+                                                           PropertyRNA * /*prop*/,
+                                                           Vector<EnumPropertyItem> &r_items)
 {
   Scene *scene = rna_3DViewShading_scene(ptr);
   RenderEngineType *type = (scene) ? RE_engines_find(scene->r.engine) : nullptr;
 
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
-  RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_WIRE);
-  RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_SOLID);
+  RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_WIRE);
+  RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_SOLID);
 
   if (scene == nullptr || BKE_scene_uses_blender_eevee(scene)) {
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_MATERIAL);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_RENDER);
+    RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_MATERIAL);
+    RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_RENDER);
   }
   else if (BKE_scene_uses_blender_workbench(scene)) {
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_RENDER);
+    RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_RENDER);
   }
   else {
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_MATERIAL);
+    RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_MATERIAL);
     if (type && type->view_draw) {
-      RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_RENDER);
+      RNA_enum_items_add_value(r_items, rna_enum_shading_type_items, OB_RENDER);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 /* Shading.selected_studio_light */
@@ -1755,14 +1746,10 @@ static void rna_View3DShading_studio_light_set(PointerRNA *ptr, int value)
   }
 }
 
-static const EnumPropertyItem *rna_View3DShading_studio_light_itemf(bContext * /*C*/,
-                                                                    PointerRNA *ptr,
-                                                                    PropertyRNA * /*prop*/,
-                                                                    bool *r_free)
+static Span<EnumPropertyItem> rna_View3DShading_studio_light_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   View3DShading *shading = static_cast<View3DShading *>(ptr->data);
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   if (shading->type == OB_SOLID && shading->light == V3D_LIGHTING_MATCAP) {
     const int flags = (STUDIOLIGHT_EXTERNAL_FILE | STUDIOLIGHT_TYPE_MATCAP);
@@ -1773,7 +1760,7 @@ static const EnumPropertyItem *rna_View3DShading_studio_light_itemf(bContext * /
                                                                   sl.icon_id_matcap;
       if ((sl.flag & flags) == flags) {
         EnumPropertyItem tmp = {sl.index, sl.name, icon_id, sl.name, ""};
-        RNA_enum_item_add(&item, &totitem, &tmp);
+        r_items.append(tmp);
       }
     }
   }
@@ -1810,20 +1797,16 @@ static const EnumPropertyItem *rna_View3DShading_studio_light_itemf(bContext * /
 
       if (show_studiolight) {
         EnumPropertyItem tmp = {sl.index, sl.name, icon_id, sl.name, ""};
-        RNA_enum_item_add(&item, &totitem, &tmp);
+        r_items.append(tmp);
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_3DViewShading_render_pass_itemf(bContext *C,
-                                                                   PointerRNA * /*ptr*/,
-                                                                   PropertyRNA * /*prop*/,
-                                                                   bool *r_free)
+static Span<EnumPropertyItem> rna_3DViewShading_render_pass_itemf(
+    bContext *C, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_dummy_NULL_items;
@@ -1835,11 +1818,9 @@ static const EnumPropertyItem *rna_3DViewShading_render_pass_itemf(bContext *C,
   const bool aov_available = BKE_view_layer_has_valid_aov(view_layer);
   const bool eevee_active = STREQ(scene->r.engine, "BLENDER_EEVEE");
 
-  int totitem = 0;
-  EnumPropertyItem *result = nullptr;
   EnumPropertyItem aov_template;
-  for (int i = 0; rna_enum_view3dshading_render_pass_type_items[i].identifier != nullptr; i++) {
-    const EnumPropertyItem *item = &rna_enum_view3dshading_render_pass_type_items[i];
+  for (const EnumPropertyItem &item_ref : rna_enum_view3dshading_render_pass_type_items) {
+    const EnumPropertyItem *item = &item_ref;
     if (item->value == EEVEE_RENDER_PASS_AOV) {
       aov_template.value = item->value;
       aov_template.icon = 0;
@@ -1850,7 +1831,7 @@ static const EnumPropertyItem *rna_3DViewShading_render_pass_itemf(bContext *C,
         }
         aov_template.name = aov.name;
         aov_template.identifier = aov.name;
-        RNA_enum_item_add(&result, &totitem, &aov_template);
+        r_items.append(aov_template);
         aov_template.value++;
       }
     }
@@ -1865,13 +1846,11 @@ static const EnumPropertyItem *rna_3DViewShading_render_pass_itemf(bContext *C,
       /* Don't add Shader AOV submenu when there are no AOVs defined. */
     }
     else {
-      RNA_enum_item_add(&result, &totitem, item);
+      r_items.append(*item);
     }
   }
 
-  RNA_enum_item_end(&result, &totitem);
-  *r_free = true;
-  return result;
+  return r_items;
 }
 static int rna_3DViewShading_render_pass_get(PointerRNA *ptr)
 {
@@ -1934,10 +1913,11 @@ static void rna_SpaceView3D_use_local_collections_update(bContext *C, PointerRNA
   }
 }
 
-static const EnumPropertyItem *rna_SpaceView3D_stereo3d_camera_itemf(bContext *C,
-                                                                     PointerRNA * /*ptr*/,
-                                                                     PropertyRNA * /*prop*/,
-                                                                     bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_SpaceView3D_stereo3d_camera_itemf(
+    bContext *C,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   Scene *scene = (C) ? CTX_data_scene(C) : nullptr;
 
@@ -2165,45 +2145,38 @@ static void rna_SpaceImageEditor_mask_set(PointerRNA *ptr,
   ED_space_image_set_mask(nullptr, sima, static_cast<Mask *>(value.data));
 }
 
-static const EnumPropertyItem *rna_SpaceImageEditor_display_channels_itemf(bContext * /*C*/,
-                                                                           PointerRNA *ptr,
-                                                                           PropertyRNA * /*prop*/,
-                                                                           bool *r_free)
+static Span<EnumPropertyItem> rna_SpaceImageEditor_display_channels_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  EnumPropertyItem *item = nullptr;
   ImBuf *ibuf;
   void *lock;
-  int totitem = 0;
 
   ibuf = ED_space_image_acquire_buffer(sima, &lock, 0, false);
   int mask = ED_space_image_get_display_channel_mask(ibuf);
   ED_space_image_release_buffer(sima, ibuf, lock);
 
   if (mask & SI_USE_ALPHA) {
-    RNA_enum_items_add_value(&item, &totitem, display_channels_items, SI_USE_ALPHA);
+    RNA_enum_items_add_value(r_items, display_channels_items, SI_USE_ALPHA);
   }
-  RNA_enum_items_add_value(&item, &totitem, display_channels_items, 0);
+  RNA_enum_items_add_value(r_items, display_channels_items, 0);
   if (mask & SI_SHOW_ALPHA) {
-    RNA_enum_items_add_value(&item, &totitem, display_channels_items, SI_SHOW_ALPHA);
+    RNA_enum_items_add_value(r_items, display_channels_items, SI_SHOW_ALPHA);
   }
   if (mask & SI_SHOW_ZBUF) {
-    RNA_enum_items_add_value(&item, &totitem, display_channels_items, SI_SHOW_ZBUF);
+    RNA_enum_items_add_value(r_items, display_channels_items, SI_SHOW_ZBUF);
   }
   if (mask & SI_SHOW_R) {
-    RNA_enum_items_add_value(&item, &totitem, display_channels_items, SI_SHOW_R);
+    RNA_enum_items_add_value(r_items, display_channels_items, SI_SHOW_R);
   }
   if (mask & SI_SHOW_G) {
-    RNA_enum_items_add_value(&item, &totitem, display_channels_items, SI_SHOW_G);
+    RNA_enum_items_add_value(r_items, display_channels_items, SI_SHOW_G);
   }
   if (mask & SI_SHOW_B) {
-    RNA_enum_items_add_value(&item, &totitem, display_channels_items, SI_SHOW_B);
+    RNA_enum_items_add_value(r_items, display_channels_items, SI_SHOW_B);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static int rna_SpaceImageEditor_display_channels_get(PointerRNA *ptr)
@@ -2318,10 +2291,11 @@ static void rna_SpaceImageEditor_scopes_update(bContext *C, PointerRNA *ptr)
   ED_space_image_release_buffer(sima, ibuf, lock);
 }
 
-static const EnumPropertyItem *rna_SpaceImageEditor_pivot_itemf(bContext * /*C*/,
-                                                                PointerRNA *ptr,
-                                                                PropertyRNA * /*prop*/,
-                                                                bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_SpaceImageEditor_pivot_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   static const EnumPropertyItem pivot_items[] = {
       {V3D_AROUND_CENTER_BOUNDS,
@@ -2336,7 +2310,6 @@ static const EnumPropertyItem *rna_SpaceImageEditor_pivot_itemf(bContext * /*C*/
        ICON_PIVOT_INDIVIDUAL,
        "Individual Origins",
        "Pivot around each selected island's own median point"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
@@ -2467,42 +2440,37 @@ static void rna_SpaceProperties_context_set(PointerRNA *ptr, int value)
   sbuts->mainbuser = eSpaceButtons_Context(value);
 }
 
-static const EnumPropertyItem *rna_SpaceProperties_context_itemf(bContext * /*C*/,
-                                                                 PointerRNA *ptr,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_SpaceProperties_context_itemf(bContext * /*C*/,
+                                                                PointerRNA *ptr,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
   SpaceProperties *sbuts = static_cast<SpaceProperties *>(ptr->data);
-  EnumPropertyItem *item = nullptr;
 
   /* Although it would never reach this amount, a theoretical maximum number of tabs
    * is BCONTEXT_TOT * 2, with every tab displayed and a spacer in every other item. */
   const Vector<eSpaceButtons_Context> context_tabs_array = ED_buttons_tabs_list(sbuts);
 
-  int totitem_added = 0;
   bool add_separator = true;
   for (const eSpaceButtons_Context tab : context_tabs_array) {
     if (tab == -1) {
       if (add_separator) {
-        RNA_enum_item_add_separator(&item, &totitem_added);
+        RNA_enum_item_add_separator(r_items);
         add_separator = false;
       }
       continue;
     }
 
-    RNA_enum_items_add_value(&item, &totitem_added, buttons_context_items, tab);
+    RNA_enum_items_add_value(r_items, buttons_context_items, tab);
     add_separator = true;
 
     /* Add the object data icon dynamically for the data tab. */
     if (tab == BCONTEXT_DATA) {
-      (item + totitem_added - 1)->icon = sbuts->dataicon;
+      r_items.last().icon = sbuts->dataicon;
     }
   }
 
-  RNA_enum_item_end(&item, &totitem_added);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_SpaceProperties_context_update(Main * /*bmain*/,
@@ -2997,11 +2965,11 @@ static void rna_SpaceNodeEditor_node_tree_update(bContext *C, PointerRNA * /*ptr
   ed::space_node::tree_update(C);
 }
 
-static const EnumPropertyItem *rna_SpaceNodeEditor_node_tree_sub_type_itemf(
+static Span<EnumPropertyItem> rna_SpaceNodeEditor_node_tree_sub_type_itemf(
     bContext * /*context*/,
     PointerRNA *space_node_pointer,
     PropertyRNA * /*property*/,
-    bool * /*r_free*/)
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   static const EnumPropertyItem geometry_nodes_sub_type_items[] = {
       {SNODE_GEOMETRY_MODIFIER,
@@ -3014,7 +2982,6 @@ static const EnumPropertyItem *rna_SpaceNodeEditor_node_tree_sub_type_itemf(
        ICON_TOOL_SETTINGS,
        N_("Tool"),
        N_("Edit any geometry node group for use as an operator")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem compositor_sub_type_items[] = {
@@ -3028,7 +2995,6 @@ static const EnumPropertyItem *rna_SpaceNodeEditor_node_tree_sub_type_itemf(
        ICON_SEQUENCE,
        N_("Sequencer"),
        N_("Edit compositing node group for Sequencer strip modifiers")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   SpaceNode *space_node = space_node_pointer->data_as<SpaceNode>();
@@ -3092,17 +3058,16 @@ static void rna_SpaceNodeEditor_cursor_location_set(PointerRNA *ptr, const float
   ED_node_cursor_location_set(snode, value);
 }
 
-const EnumPropertyItem *RNA_enum_node_tree_types_itemf_impl(bContext *C, bool *r_free)
+Span<EnumPropertyItem> RNA_enum_node_tree_types_itemf_impl(bContext *C,
+                                                           Vector<EnumPropertyItem> &r_items)
 {
-  return rna_node_tree_type_itemf(C, C ? rna_SpaceNodeEditor_tree_type_poll : nullptr, r_free);
+  return rna_node_tree_type_itemf(C, C ? rna_SpaceNodeEditor_tree_type_poll : nullptr, r_items);
 }
 
-static const EnumPropertyItem *rna_SpaceNodeEditor_tree_type_itemf(bContext *C,
-                                                                   PointerRNA * /*ptr*/,
-                                                                   PropertyRNA * /*prop*/,
-                                                                   bool *r_free)
+static Span<EnumPropertyItem> rna_SpaceNodeEditor_tree_type_itemf(
+    bContext *C, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
-  return RNA_enum_node_tree_types_itemf_impl(C, r_free);
+  return RNA_enum_node_tree_types_itemf_impl(C, r_items);
 }
 
 static void rna_SpaceNodeEditor_path_get(PointerRNA *ptr, char *value)
@@ -3299,28 +3264,17 @@ static bool rna_FileSelectParams_use_lib_get(PointerRNA *ptr)
   return params && (params->type == FILE_LOADLIB);
 }
 
-static const EnumPropertyItem *rna_FileSelectParams_display_type_itemf(bContext * /*C*/,
-                                                                       PointerRNA *ptr,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_FileSelectParams_display_type_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   if (RNA_struct_is_a(ptr->type, RNA_FileAssetSelectParams)) {
-    EnumPropertyItem *items = nullptr;
-    int totitem = 0;
-
     /* Only expose preview and column view for asset browsing. */
-    RNA_enum_items_add_value(
-        &items, &totitem, fileselectparams_display_type_items, FILE_HORIZONTALDISPLAY);
-    RNA_enum_items_add_value(
-        &items, &totitem, fileselectparams_display_type_items, FILE_IMGDISPLAY);
+    RNA_enum_items_add_value(r_items, fileselectparams_display_type_items, FILE_HORIZONTALDISPLAY);
+    RNA_enum_items_add_value(r_items, fileselectparams_display_type_items, FILE_IMGDISPLAY);
 
-    RNA_enum_item_end(&items, &totitem);
-    *r_free = true;
-
-    return items;
+    return r_items;
   }
 
-  *r_free = false;
   return fileselectparams_display_type_items;
 }
 
@@ -3334,67 +3288,47 @@ static int rna_FileSelectParams_display_type_default(PointerRNA *ptr, PropertyRN
   return eprop->defaultvalue;
 }
 
-static const EnumPropertyItem *rna_FileSelectParams_recursion_level_itemf(bContext * /*C*/,
-                                                                          PointerRNA *ptr,
-                                                                          PropertyRNA * /*prop*/,
-                                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_FileSelectParams_recursion_level_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   FileSelectParams *params = static_cast<FileSelectParams *>(ptr->data);
 
   if (params && params->type != FILE_LOADLIB) {
-    EnumPropertyItem *item = nullptr;
-    int totitem = 0;
+    RNA_enum_items_add_value(r_items, fileselectparams_recursion_level_items, 0);
+    RNA_enum_items_add_value(r_items, fileselectparams_recursion_level_items, 2);
+    RNA_enum_items_add_value(r_items, fileselectparams_recursion_level_items, 3);
+    RNA_enum_items_add_value(r_items, fileselectparams_recursion_level_items, 4);
 
-    RNA_enum_items_add_value(&item, &totitem, fileselectparams_recursion_level_items, 0);
-    RNA_enum_items_add_value(&item, &totitem, fileselectparams_recursion_level_items, 2);
-    RNA_enum_items_add_value(&item, &totitem, fileselectparams_recursion_level_items, 3);
-    RNA_enum_items_add_value(&item, &totitem, fileselectparams_recursion_level_items, 4);
-
-    RNA_enum_item_end(&item, &totitem);
-    *r_free = true;
-
-    return item;
+    return r_items;
   }
 
-  *r_free = false;
   return fileselectparams_recursion_level_items;
 }
 
-static const EnumPropertyItem *rna_FileSelectParams_sort_method_itemf(bContext * /*C*/,
-                                                                      PointerRNA *ptr,
-                                                                      PropertyRNA * /*prop*/,
-                                                                      bool *r_free)
+static Span<EnumPropertyItem> rna_FileSelectParams_sort_method_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
   if (RNA_struct_is_a(ptr->type, RNA_FileAssetSelectParams)) {
     /* Only expose sorting by name and asset catalog for asset browsing. */
 
-    RNA_enum_items_add_value(
-        &items, &totitem, rna_enum_fileselect_params_sort_items, FILE_SORT_ALPHA);
+    RNA_enum_items_add_value(r_items, rna_enum_fileselect_params_sort_items, FILE_SORT_ALPHA);
     /* Address small annoyance: Tooltip talks about "file list", override to be "asset list"
      * instead. */
-    items[0].description = N_("Sort the asset list alphabetically");
+    r_items[0].description = N_("Sort the asset list alphabetically");
 
     RNA_enum_items_add_value(
-        &items, &totitem, rna_enum_fileselect_params_sort_items, FILE_SORT_ASSET_CATALOG);
+        r_items, rna_enum_fileselect_params_sort_items, FILE_SORT_ASSET_CATALOG);
   }
   else {
     /* Remove asset catalog from the items. */
-    for (const EnumPropertyItem *item = rna_enum_fileselect_params_sort_items; item->identifier;
-         item++)
-    {
-      if (item->value != FILE_SORT_ASSET_CATALOG) {
-        RNA_enum_item_add(&items, &totitem, item);
+    for (const EnumPropertyItem &item : rna_enum_fileselect_params_sort_items) {
+      if (item.value != FILE_SORT_ASSET_CATALOG) {
+        r_items.append(item);
       }
     }
   }
 
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static void rna_FileSelectParams_filter_glob_set(PointerRNA *ptr, const char *value)
@@ -3886,10 +3820,8 @@ static void rna_SpaceSpreadsheet_geometry_component_type_update(Main * /*bmain*/
   }
 }
 
-const EnumPropertyItem *rna_SpaceSpreadsheet_attribute_domain_itemf(bContext * /*C*/,
-                                                                    PointerRNA *ptr,
-                                                                    PropertyRNA * /*prop*/,
-                                                                    bool *r_free)
+Span<EnumPropertyItem> rna_SpaceSpreadsheet_attribute_domain_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   SpaceSpreadsheet *sspreadsheet = static_cast<SpaceSpreadsheet *>(ptr->data);
   auto component_type = bke::GeometryComponent::Type(
@@ -3912,13 +3844,9 @@ const EnumPropertyItem *rna_SpaceSpreadsheet_attribute_domain_itemf(bContext * /
   static EnumPropertyItem mesh_vertex_domain_item = {
       int(bke::AttrDomain::Point), "POINT", 0, "Vertex", "Attribute per point/vertex"};
 
-  EnumPropertyItem *item_array = nullptr;
-  int items_len = 0;
-  for (const EnumPropertyItem *item = rna_enum_attribute_domain_items; item->identifier != nullptr;
-       item++)
-  {
+  for (const EnumPropertyItem &item : rna_enum_attribute_domain_items) {
     if (component_type == bke::GeometryComponent::Type::Mesh) {
-      if (!ELEM(bke::AttrDomain(item->value),
+      if (!ELEM(bke::AttrDomain(item.value),
                 bke::AttrDomain::Corner,
                 bke::AttrDomain::Edge,
                 bke::AttrDomain::Point,
@@ -3928,28 +3856,26 @@ const EnumPropertyItem *rna_SpaceSpreadsheet_attribute_domain_itemf(bContext * /
       }
     }
     if (component_type == bke::GeometryComponent::Type::PointCloud) {
-      if (bke::AttrDomain(item->value) != bke::AttrDomain::Point) {
+      if (bke::AttrDomain(item.value) != bke::AttrDomain::Point) {
         continue;
       }
     }
     if (component_type == bke::GeometryComponent::Type::Curve) {
-      if (!ELEM(bke::AttrDomain(item->value), bke::AttrDomain::Point, bke::AttrDomain::Curve)) {
+      if (!ELEM(bke::AttrDomain(item.value), bke::AttrDomain::Point, bke::AttrDomain::Curve)) {
         continue;
       }
     }
-    if (bke::AttrDomain(item->value) == bke::AttrDomain::Point &&
+    if (bke::AttrDomain(item.value) == bke::AttrDomain::Point &&
         component_type == bke::GeometryComponent::Type::Mesh)
     {
-      RNA_enum_item_add(&item_array, &items_len, &mesh_vertex_domain_item);
+      r_items.append(mesh_vertex_domain_item);
     }
     else {
-      RNA_enum_item_add(&item_array, &items_len, item);
+      r_items.append(item);
     }
   }
-  RNA_enum_item_end(&item_array, &items_len);
 
-  *r_free = true;
-  return item_array;
+  return r_items;
 }
 
 static StructRNA *rna_SpreadsheetTableID_refine(PointerRNA *ptr)
@@ -4058,18 +3984,13 @@ static void rna_FileAssetSelectParams_catalog_id_set(PointerRNA *ptr, const char
   params->asset_catalog_visibility = FILE_SHOW_ASSETS_FROM_CATALOG;
 }
 
-static const EnumPropertyItem *rna_FileAssetSelectParams_import_method_itemf(
-    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_FileAssetSelectParams_import_method_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   const FileAssetSelectParams *params = static_cast<FileAssetSelectParams *>(ptr->data);
 
-  EnumPropertyItem *items = nullptr;
-  int items_num = 0;
-  for (const EnumPropertyItem *item = rna_enum_fileselect_params_asset_import_method_items;
-       item->identifier;
-       item++)
-  {
-    if ((item->value == FILE_ASSET_IMPORT_LINK) &&
+  for (const EnumPropertyItem &item : rna_enum_fileselect_params_asset_import_method_items) {
+    if ((item.value == FILE_ASSET_IMPORT_LINK) &&
         (params->asset_library_ref.type == ASSET_LIBRARY_CUSTOM))
     {
       const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
@@ -4080,28 +4001,26 @@ static const EnumPropertyItem *rna_FileAssetSelectParams_import_method_itemf(
       }
     }
 
-    switch (eFileAssetImportMethod(item->value)) {
+    switch (eFileAssetImportMethod(item.value)) {
       case FILE_ASSET_IMPORT_APPEND_REUSE: {
         if (U.experimental.no_data_block_packing) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       case FILE_ASSET_IMPORT_PACK: {
         if (!U.experimental.no_data_block_packing) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       default: {
-        RNA_enum_item_add(&items, &items_num, item);
+        r_items.append(item);
         break;
       }
     }
   }
-  RNA_enum_item_end(&items, &items_num);
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static ARegion *rna_SpaceProject_main_region_get(PointerRNA *ptr)
@@ -4127,13 +4046,13 @@ static void rna_SpaceProject_active_section_set(PointerRNA *ptr, int value)
   ARegion *main_region = rna_SpaceProject_main_region_get(ptr);
   rna_region_active_panel_category_set(main_region, value);
 }
-const EnumPropertyItem *rna_SpaceProject_active_section_itemf(bContext * /*C*/,
-                                                              PointerRNA *ptr,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+Span<EnumPropertyItem> rna_SpaceProject_active_section_itemf(bContext * /*C*/,
+                                                             PointerRNA *ptr,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
   ARegion *main_region = rna_SpaceProject_main_region_get(ptr);
-  return rna_region_active_panel_category_itemf(main_region, r_free);
+  return rna_region_active_panel_category_itemf(main_region, r_items);
 }
 
 }  // namespace blender
@@ -4147,7 +4066,6 @@ static const EnumPropertyItem dt_uv_items[] = {
     {SI_UVDT_DASH, "DASH", 0, "Dash", "Display dashed black-white edges"},
     {SI_UVDT_BLACK, "BLACK", 0, "Black", "Display black edges"},
     {SI_UVDT_WHITE, "WHITE", 0, "White", "Display white edges"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static IDFilterEnumPropertyItem rna_enum_space_file_id_filter_categories[] = {
@@ -4296,7 +4214,6 @@ static void rna_def_space_mask_info(rna::StructBuilder srna,
        ICON_NONE,
        "Combined",
        "Combine space background image with the mask"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_pointer("mask")
@@ -4348,21 +4265,18 @@ static void rna_def_space_image_uv(BlenderRNA *brna)
   static const EnumPropertyItem dt_uvstretch_items[] = {
       {SI_UVDT_STRETCH_ANGLE, "ANGLE", 0, "Angle", "Angular distortion between UV and 3D angles"},
       {SI_UVDT_STRETCH_AREA, "AREA", 0, "Area", "Area distortion between UV and 3D faces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem pixel_round_mode_items[] = {
       {SI_PIXEL_ROUND_DISABLED, "DISABLED", 0, "Disabled", "Don't round to pixels"},
       {SI_PIXEL_ROUND_CORNER, "CORNER", 0, "Corner", "Round to pixel corners"},
       {SI_PIXEL_ROUND_CENTER, "CENTER", 0, "Center", "Round to pixel centers"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem grid_shape_source_items[] = {
       {SI_GRID_SHAPE_DYNAMIC, "DYNAMIC", 0, "Dynamic", "Dynamic grid"},
       {SI_GRID_SHAPE_FIXED, "FIXED", 0, "Fixed", "Manually set grid divisions"},
       {SI_GRID_SHAPE_PIXEL, "PIXEL", 0, "Pixel", "Grid aligns with pixels from image"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceUVEditor");
@@ -4542,7 +4456,6 @@ static void rna_def_space_outliner(BlenderRNA *brna)
        ICON_ORPHAN_DATA,
        "Unused Data",
        "Display data that is unused and/or will be lost when the file is reloaded"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rna_enum_space_outliner_sort_method_items[] = {
@@ -4555,7 +4468,6 @@ static void rna_def_space_outliner(BlenderRNA *brna)
        "Order items according to the actual internal data (matches the order in which "
        "operators will typically process them when working on collections/objects "
        "hierarchies)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem lib_override_view_mode[] = {
@@ -4570,7 +4482,6 @@ static void rna_def_space_outliner(BlenderRNA *brna)
        ICON_NONE,
        "Hierarchies",
        "Display library override relationships"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem filter_state_items[] = {
@@ -4579,7 +4490,6 @@ static void rna_def_space_outliner(BlenderRNA *brna)
       {SO_FILTER_OB_SELECTED, "SELECTED", 0, "Selected", "Show selected objects"},
       {SO_FILTER_OB_ACTIVE, "ACTIVE", 0, "Active", "Show only the active object"},
       {SO_FILTER_OB_SELECTABLE, "SELECTABLE", 0, "Selectable", "Show only selectable objects"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceOutliner", "Space");
@@ -4886,7 +4796,6 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
        0,
        "Custom",
        "Use a custom color limited to this viewport only"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem cavity_type_items[] = {
@@ -4901,7 +4810,6 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
        "Screen",
        "Curvature-based shading, useful for making fine details more visible"},
       {V3D_SHADING_CAVITY_BOTH, "BOTH", 0, "Both", "Use both effects simultaneously"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem use_compositor_items[] = {
@@ -4920,7 +4828,6 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
        0,
        "Always",
        "The compositor is always enabled regardless of the view"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Note these settings are used for both 3D viewport and the OpenGL render
@@ -5919,7 +5826,6 @@ static void rna_def_space_view3d(BlenderRNA *brna)
       {RV3D_PERSP, "PERSP", 0, "Perspective", ""},
       {RV3D_ORTHO, "ORTHO", 0, "Orthographic", ""},
       {RV3D_CAMOB, "CAMERA", 0, "Camera", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem bundle_drawtype_items[] = {
@@ -5930,7 +5836,6 @@ static void rna_def_space_view3d(BlenderRNA *brna)
       {OB_CUBE, "CUBE", 0, "Cube", ""},
       {OB_EMPTY_SPHERE, "SPHERE", 0, "Sphere", ""},
       {OB_EMPTY_CONE, "CONE", 0, "Cone", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceView3D", "Space");
@@ -6468,7 +6373,6 @@ static void rna_def_space_properties(BlenderRNA *brna)
        0,
        "Auto",
        "Change tabs only when this editor shares a border with an outliner"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceProperties", "Space");
@@ -6918,7 +6822,6 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
        0,
        "Off",
        "Don't display waveforms for any sound strips"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("waveform_display_type")
@@ -6936,7 +6839,6 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
        0,
        "Half",
        "Display upper half of the absolute value waveform"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("waveform_display_style")
@@ -6962,8 +6864,7 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
        "CONTINUOUS",
        0,
        "Continuous",
-       "Display thumbnails as a filmstrip"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Display thumbnails as a filmstrip"}};
 
   srna.add_bool("show_thumbnails")
       .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_THUMBNAILS)
@@ -7062,7 +6963,6 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
       {SEQ_DRAW_IMG_RGBPARADE, "RGB_PARADE", ICON_RENDERLAYERS, "RGB Parade", ""},
       {SEQ_DRAW_IMG_VECTORSCOPE, "VECTOR_SCOPE", ICON_SEQ_CHROMA_SCOPE, "Chroma Vectorscope", ""},
       {SEQ_DRAW_IMG_HISTOGRAM, "HISTOGRAM", ICON_SEQ_HISTOGRAM, "Histogram", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem proxy_render_size_items[] = {
@@ -7072,14 +6972,12 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
       {SEQ_RENDER_SIZE_PROXY_50, "PROXY_50", 0, "50%", ""},
       {SEQ_RENDER_SIZE_PROXY_75, "PROXY_75", 0, "75%", ""},
       {SEQ_RENDER_SIZE_PROXY_100, "PROXY_100", 0, "100%", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem overlay_frame_type_items[] = {
       {SEQ_OVERLAY_FRAME_TYPE_RECT, "RECTANGLE", 0, "Rectangle", "Show rectangle area overlay"},
       {SEQ_OVERLAY_FRAME_TYPE_REFERENCE, "REFERENCE", 0, "Reference", "Show reference frame only"},
       {SEQ_OVERLAY_FRAME_TYPE_CURRENT, "CURRENT", 0, "Current", "Show current frame only"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem preview_channels_items[] = {
@@ -7089,7 +6987,6 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
        "Color & Alpha",
        "Display image with RGB colors and alpha transparency"},
       {0, "COLOR", ICON_IMAGE_RGB, "Color", "Display image with RGB colors"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceSequenceEditor", "Space");
@@ -7640,7 +7537,6 @@ static void rna_def_space_graph(BlenderRNA *brna)
        ""},
       // {V3D_AROUND_CENTER_MEDIAN, "MEDIAN_POINT", 0, "Median Point", ""},
       // {V3D_AROUND_ACTIVE, "ACTIVE_ELEMENT", 0, "Active Element", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceGraphEditor", "Space");
@@ -7831,7 +7727,6 @@ static void rna_def_console_line(BlenderRNA *brna)
       {CONSOLE_LINE_INPUT, "INPUT", 0, "Input", ""},
       {CONSOLE_LINE_INFO, "INFO", 0, "Info", ""},
       {CONSOLE_LINE_ERROR, "ERROR", 0, "Error", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ConsoleLine");
@@ -8001,7 +7896,6 @@ static void rna_def_fileselect_params(BlenderRNA *brna)
       {96, "NORMAL", 0, "Medium", ""},
       {128, "BIG", 0, "Big", ""},
       {192, "LARGE", 0, "Large", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FileSelectParams");
@@ -8489,7 +8383,6 @@ static void rna_def_space_userpref(BlenderRNA *brna)
   static const EnumPropertyItem filter_type_items[] = {
       {0, "NAME", 0, "Name", "Filter based on the operator name"},
       {1, "KEY", 0, "Key-Binding", "Filter based on key bindings"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpacePreferences", "Space");
@@ -8597,7 +8490,6 @@ static void rna_def_space_node_overlay(BlenderRNA *brna)
        ICON_SPHERE,
        "3D",
        "Use the material preview scene for the node previews"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceNodeOverlay");
@@ -8700,7 +8592,6 @@ static void rna_def_space_node(BlenderRNA *brna)
        "Line Style",
        "Edit texture nodes from Line Style"},
 #  endif
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem shader_type_items[] = {
@@ -8713,7 +8604,6 @@ static void rna_def_space_node(BlenderRNA *brna)
        "Line Style",
        "Edit shader nodes from Line Style"},
 #  endif
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem backdrop_channels_items[] = {
@@ -8727,13 +8617,11 @@ static void rna_def_space_node(BlenderRNA *brna)
       {SNODE_SHOW_R, "RED", ICON_RGB_RED, "Red", ""},
       {SNODE_SHOW_G, "GREEN", ICON_RGB_GREEN, "Green", ""},
       {SNODE_SHOW_B, "BLUE", ICON_RGB_BLUE, "Blue", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem insert_ofs_dir_items[] = {
       {SNODE_INSERTOFS_DIR_RIGHT, "RIGHT", 0, "Right"},
       {SNODE_INSERTOFS_DIR_LEFT, "LEFT", 0, "Left"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "SpaceNodeEditor", "Space");
@@ -8935,7 +8823,6 @@ static void rna_def_space_clip(BlenderRNA *brna)
        ICON_ACTION,
        "Dope Sheet",
        "Dope Sheet view for tracking data"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem annotation_source_items[] = {
@@ -8949,7 +8836,6 @@ static void rna_def_space_clip(BlenderRNA *brna)
        0,
        "Track",
        "Show annotation data-block which belongs to active track"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem pivot_items[] = {
@@ -8969,7 +8855,6 @@ static void rna_def_space_clip(BlenderRNA *brna)
        ICON_PIVOT_MEDIAN,
        "Median Point",
        "Pivot around the median point of selected objects"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpaceClipEditor", "Space");
@@ -9295,7 +9180,6 @@ static void rna_def_spreadsheet_column(BlenderRNA *brna)
       {SPREADSHEET_VALUE_TYPE_FLOAT, "FLOAT", ICON_NONE, "Float", ""},
       {SPREADSHEET_VALUE_TYPE_BOOL, "BOOLEAN", ICON_NONE, "Boolean", ""},
       {SPREADSHEET_VALUE_TYPE_INSTANCES, "INSTANCES", ICON_NONE, "Instances", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetColumn");
@@ -9417,7 +9301,6 @@ static void rna_def_spreadsheet_row_filter(BlenderRNA *brna)
       {SPREADSHEET_ROW_FILTER_EQUAL, "EQUAL", ICON_NONE, "Equal To", ""},
       {SPREADSHEET_ROW_FILTER_GREATER, "GREATER", ICON_NONE, "Greater Than", ""},
       {SPREADSHEET_ROW_FILTER_LESS, "LESS", ICON_NONE, "Less Than", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetRowFilter");
@@ -9506,7 +9389,6 @@ static const EnumPropertyItem viewer_path_elem_type_items[] = {
      "For Each Geometry Element",
      ""},
     {VIEWER_PATH_ELEM_TYPE_EVALUATE_CLOSURE, "EVALUATE_CLOSURE", ICON_NONE, "EvaluateClosure", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_viewer_path_elem(BlenderRNA *brna)

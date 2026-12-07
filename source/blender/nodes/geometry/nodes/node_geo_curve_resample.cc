@@ -19,7 +19,7 @@ namespace blender::nodes::node_geo_curve_resample_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryCurveResample)
 
-static EnumPropertyItem mode_items[] = {
+static const EnumPropertyItem mode_items[] = {
     {GEO_NODE_CURVE_RESAMPLE_EVALUATED,
      "EVALUATED",
      0,
@@ -38,7 +38,6 @@ static EnumPropertyItem mode_items[] = {
      N_("Calculate the number of samples by splitting each spline into segments with the "
         "specified "
         "length")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

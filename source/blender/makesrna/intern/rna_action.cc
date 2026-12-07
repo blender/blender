@@ -60,7 +60,6 @@ const EnumPropertyItem rna_enum_layer_mix_mode_items[] = {
      0,
      "Multiply",
      "Channels in this layer are multiplied with underlying layers on a per-channel basis"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -70,7 +69,6 @@ const EnumPropertyItem rna_enum_strip_type_items[] = {
      0,
      "Keyframe",
      "Strip containing keyframes on F-Curves"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* Cannot use rna_enum_dummy_DEFAULT_items because the UNSPECIFIED entry needs
@@ -82,7 +80,6 @@ const EnumPropertyItem default_ActionSlot_target_id_type_items[] = {
      "Unspecified",
      "Not yet specified. When this slot is first assigned to a data-block, this will be set to "
      "the type of that data-block"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -1275,37 +1272,25 @@ static std::optional<std::string> rna_DopeSheet_path(const PointerRNA *ptr)
  * Animato actions. So in practice this function is primarily here for
  * `slot.target_id_type`.
  */
-static const EnumPropertyItem *rna_ActionSlot_target_id_type_itemf(bContext * /* C */,
-                                                                   PointerRNA * /* ptr */,
-                                                                   PropertyRNA * /* prop */,
-                                                                   bool *r_free)
+static Span<EnumPropertyItem> rna_ActionSlot_target_id_type_itemf(
+    bContext * /* C */,
+    PointerRNA * /* ptr */,
+    PropertyRNA * /* prop */,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   /* These items don't change, as the ID types are hard-coded. So better to
    * cache the list of enum items. */
-  static EnumPropertyItem *_rna_ActionSlot_target_id_type_items = nullptr;
+  static Span<EnumPropertyItem> _rna_ActionSlot_target_id_type_items;
 
-  if (_rna_ActionSlot_target_id_type_items) {
+  if (!_rna_ActionSlot_target_id_type_items.is_empty()) {
     return _rna_ActionSlot_target_id_type_items;
   }
 
-  int totitem = 0;
-  EnumPropertyItem *items = nullptr;
-
-  int i = 0;
-  while (rna_enum_id_type_items[i].identifier != nullptr) {
-    EnumPropertyItem item = {0};
-    item.value = rna_enum_id_type_items[i].value;
-    item.name = rna_enum_id_type_items[i].name;
-    item.identifier = rna_enum_id_type_items[i].identifier;
-    item.icon = rna_enum_id_type_items[i].icon;
-    item.description = rna_enum_id_type_items[i].description;
-    RNA_enum_item_add(&items, &totitem, &item);
-    i++;
-  }
-
-  RNA_enum_item_add(&items, &totitem, &default_ActionSlot_target_id_type_items[0]);
-
-  RNA_enum_item_end(&items, &totitem);
+  const int64_t items_num = rna_enum_id_type_items.size() + 1;
+  EnumPropertyItem *items = MEM_new_array_uninitialized<EnumPropertyItem>(size_t(items_num),
+                                                                          __func__);
+  std::copy_n(rna_enum_id_type_items.data(), rna_enum_id_type_items.size(), items);
+  items[items_num - 1] = default_ActionSlot_target_id_type_items[0];
 
   /* Don't free, but keep a reference to the created list. This is necessary
    * because of the PROP_ENUM_NO_CONTEXT flag. Without it, this will make
@@ -1315,15 +1300,14 @@ static const EnumPropertyItem *rna_ActionSlot_target_id_type_itemf(bContext * /*
    * >>> enum_item = s.bl_rna.properties['target_id_type'].enum_items[slot.target_id_type]
    * >>> print(enum_item.name)
    */
-  *r_free = false;
-  _rna_ActionSlot_target_id_type_items = items;
+  _rna_ActionSlot_target_id_type_items = Span(items, items_num);
 
   auto rna_free_enum_items = [](void *items) {
     MEM_delete(static_cast<EnumPropertyItem *>(items));
   };
   BKE_blender_atexit_register(rna_free_enum_items, items);
 
-  return items;
+  return _rna_ActionSlot_target_id_type_items;
 }
 
 static void rna_ActionSlot_target_id_type_set(PointerRNA *ptr, int value)
@@ -2100,7 +2084,6 @@ static void rna_def_action_strip(BlenderRNA *brna)
        0,
        "Keyframe",
        "Strip with a set of F-Curves for each action slot"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("type").sdna("strip_type").items(prop_type_items).editable(false);

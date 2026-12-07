@@ -127,7 +127,6 @@ struct CurvePenData {
 static const EnumPropertyItem prop_handle_types[] = {
     {HD_AUTO, "AUTO", 0, "Auto", ""},
     {HD_VECT, "VECTOR", 0, "Vector", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum eClose_opt {
@@ -140,7 +139,6 @@ static const EnumPropertyItem prop_close_spline_method[] = {
     {OFF, "OFF", 0, "None", ""},
     {ON_PRESS, "ON_PRESS", 0, "On Press", "Move handles after closing the spline"},
     {ON_CLICK, "ON_CLICK", 0, "On Click", "Spline closes on release if not dragged"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void update_location_for_2d_curve(const ViewContext *vc, float location[3])
@@ -1537,7 +1535,6 @@ wmKeyMap *curve_pen_modal_keymap(wmKeyConfig *keyconf)
        0,
        "Lock Angle",
        "Move the handle along its current angle"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Curve Pen Modal Map");

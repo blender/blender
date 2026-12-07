@@ -1234,7 +1234,6 @@ static const EnumPropertyItem prop_animchannel_rearrange_types[] = {
     {REARRANGE_ANIMCHAN_UP, "UP", 0, "Up", ""},
     {REARRANGE_ANIMCHAN_DOWN, "DOWN", 0, "Down", ""},
     {REARRANGE_ANIMCHAN_BOTTOM, "BOTTOM", 0, "To Bottom", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /** \} */
@@ -3150,7 +3149,6 @@ static const EnumPropertyItem prop_animchannel_setflag_types[] = {
     {ACHANNEL_SETFLAG_CLEAR, "DISABLE", 0, "Disable", ""},
     {ACHANNEL_SETFLAG_ADD, "ENABLE", 0, "Enable", ""},
     {ACHANNEL_SETFLAG_INVERT, "INVERT", 0, "Invert", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* defines for set animation-channel settings */
@@ -3158,7 +3156,6 @@ static const EnumPropertyItem prop_animchannel_setflag_types[] = {
 static const EnumPropertyItem prop_animchannel_settings_types[] = {
     {ACHANNEL_SETTING_PROTECT, "PROTECT", 0, "Protect", ""},
     {ACHANNEL_SETTING_MUTE, "MUTE", 0, "Mute", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**
@@ -5567,7 +5564,6 @@ static const EnumPropertyItem channel_bake_key_options[] = {
     {BEZT_IPO_BEZ, "BEZIER", 0, "Bézier", "New keys will be Bézier"},
     {BEZT_IPO_LIN, "LIN", 0, "Linear", "New keys will be linear"},
     {BEZT_IPO_CONST, "CONST", 0, "Constant", "New keys will be constant"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void bake_fcurve(FCurve *fcu,

@@ -1517,8 +1517,7 @@ void ARMATURE_OT_select_deform(wmOperatorType *ot)
        "DEFORM",
        0,
        "Enabled",
-       "Select bones that have the 'deform' option enabled"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Select bones that have the 'deform' option enabled"}};
 
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("deform")
@@ -1723,7 +1722,6 @@ static const EnumPropertyItem prop_similar_types[] = {
     {SIMEDBONE_COLLECTION, "BONE_COLLECTION", 0, "Bone Collection", ""},
     {SIMEDBONE_COLOR, "COLOR", 0, "Color", ""},
     {SIMEDBONE_SHAPE, "SHAPE", 0, "Shape", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static float bone_length_squared_worldspace_get(Object *ob, EditBone *ebone)
@@ -2264,7 +2262,6 @@ void ARMATURE_OT_select_hierarchy(wmOperatorType *ot)
   static const EnumPropertyItem direction_items[] = {
       {BONE_SELECT_PARENT, "PARENT", 0, "Select Parent", ""},
       {BONE_SELECT_CHILD, "CHILD", 0, "Select Child", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

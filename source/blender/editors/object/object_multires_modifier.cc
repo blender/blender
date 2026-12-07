@@ -100,7 +100,7 @@ void OBJECT_OT_multires_higher_levels_delete(wmOperatorType *ot)
 /** \name Multires Subdivide Operator
  * \{ */
 
-static EnumPropertyItem prop_multires_subdivide_mode_type[] = {
+static const EnumPropertyItem prop_multires_subdivide_mode_type[] = {
     {int8_t(MultiresSubdivideModeType::CatmullClark),
      "CATMULL_CLARK",
      0,
@@ -116,7 +116,6 @@ static EnumPropertyItem prop_multires_subdivide_mode_type[] = {
      0,
      "Linear",
      "Create a new level using linear interpolation of the sculpted displacement"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus multires_subdivide_exec(bContext *C, wmOperator *op)

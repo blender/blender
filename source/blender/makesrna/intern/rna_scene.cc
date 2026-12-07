@@ -45,7 +45,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_exr_codec_items[] = {
+static const EnumPropertyItem rna_enum_exr_codec_items_data[] = {
     {R_IMF_EXR_CODEC_NONE, "NONE", 0, "None", "No compression"},
     {R_IMF_EXR_CODEC_ZIP, "ZIP", 0, "ZIP", "Lossless zip compression of 16 row image blocks"},
     {R_IMF_EXR_CODEC_PIZ,
@@ -90,18 +90,20 @@ const EnumPropertyItem rna_enum_exr_codec_items[] = {
      0,
      "B44A (lossy)",
      "Lossy compression for 16 bit float images, at fixed 2.3:1 ratio"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_snap_source_items[] = {
+const Span<EnumPropertyItem> rna_enum_exr_codec_items = rna_enum_exr_codec_items_data;
+
+static const EnumPropertyItem rna_enum_snap_source_items_data[] = {
     {SCE_SNAP_SOURCE_CLOSEST, "CLOSEST", 0, "Closest", "Snap closest point onto target"},
     {SCE_SNAP_SOURCE_CENTER, "CENTER", 0, "Center", "Snap transformation center onto target"},
     {SCE_SNAP_SOURCE_MEDIAN, "MEDIAN", 0, "Median", "Snap median onto target"},
     {SCE_SNAP_SOURCE_ACTIVE, "ACTIVE", 0, "Active", "Snap active onto target"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_proportional_falloff_items[] = {
+const Span<EnumPropertyItem> rna_enum_snap_source_items = rna_enum_snap_source_items_data;
+
+static const EnumPropertyItem rna_enum_proportional_falloff_items_data[] = {
     {PROP_SMOOTH, "SMOOTH", ICON_SMOOTHCURVE, "Smooth", "Smooth falloff"},
     {PROP_SPHERE, "SPHERE", ICON_SPHERECURVE, "Sphere", "Spherical falloff"},
     {PROP_ROOT, "ROOT", ICON_ROOTCURVE, "Root", "Root falloff"},
@@ -114,11 +116,13 @@ const EnumPropertyItem rna_enum_proportional_falloff_items[] = {
     {PROP_LIN, "LINEAR", ICON_LINCURVE, "Linear", "Linear falloff"},
     {PROP_CONST, "CONSTANT", ICON_NOCURVE, "Constant", "Constant falloff"},
     {PROP_RANDOM, "RANDOM", ICON_RNDCURVE, "Random", "Random falloff"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> rna_enum_proportional_falloff_items =
+    rna_enum_proportional_falloff_items_data;
+
 /* subset of the enum - only curves, missing random and const */
-const EnumPropertyItem rna_enum_proportional_falloff_curve_only_items[] = {
+static const EnumPropertyItem rna_enum_proportional_falloff_curve_only_items_data[] = {
     {PROP_SMOOTH, "SMOOTH", ICON_SMOOTHCURVE, "Smooth", "Smooth falloff"},
     {PROP_SPHERE, "SPHERE", ICON_SPHERECURVE, "Sphere", "Spherical falloff"},
     {PROP_ROOT, "ROOT", ICON_ROOTCURVE, "Root", "Root falloff"},
@@ -129,24 +133,29 @@ const EnumPropertyItem rna_enum_proportional_falloff_curve_only_items[] = {
      "Inverse Square falloff"},
     {PROP_SHARP, "SHARP", ICON_SHARPCURVE, "Sharp", "Sharp falloff"},
     {PROP_LIN, "LINEAR", ICON_LINCURVE, "Linear", "Linear falloff"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_proportional_falloff_curve_only_items =
+    rna_enum_proportional_falloff_curve_only_items_data;
 
 /* Keep for operators, not used here. */
 
-const EnumPropertyItem rna_enum_mesh_select_mode_items[] = {
+static const EnumPropertyItem rna_enum_mesh_select_mode_items_data[] = {
     {SCE_SELECT_VERTEX, "VERT", ICON_VERTEXSEL, "Vertex", "Vertex selection mode"},
     {SCE_SELECT_EDGE, "EDGE", ICON_EDGESEL, "Edge", "Edge selection mode"},
     {SCE_SELECT_FACE, "FACE", ICON_FACESEL, "Face", "Face selection mode"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_mesh_select_mode_uv_items[] = {
+const Span<EnumPropertyItem> rna_enum_mesh_select_mode_items =
+    rna_enum_mesh_select_mode_items_data;
+
+static const EnumPropertyItem rna_enum_mesh_select_mode_uv_items_data[] = {
     {UV_SELECT_VERT, "VERTEX", ICON_UV_VERTEXSEL, "Vertex", "Vertex selection mode"},
     {UV_SELECT_EDGE, "EDGE", ICON_UV_EDGESEL, "Edge", "Edge selection mode"},
     {UV_SELECT_FACE, "FACE", ICON_UV_FACESEL, "Face", "Face selection mode"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_mesh_select_mode_uv_items =
+    rna_enum_mesh_select_mode_uv_items_data;
 
 /* clang-format off */
 #define RNA_SNAP_ELEMENTS_BASE \
@@ -162,7 +171,7 @@ const EnumPropertyItem rna_enum_mesh_select_mode_uv_items[] = {
   {SCE_SNAP_TO_FACE_MIDPOINT, "FACE_MIDPOINT", ICON_SNAP_FACE_CENTER,"Face Center","Snap to the middle of faces"}
 /* clang-format on */
 
-const EnumPropertyItem rna_enum_snap_element_items[] = {
+static const EnumPropertyItem rna_enum_snap_element_items_data[] = {
     RNA_SNAP_ELEMENTS_BASE,
     {SCE_SNAP_INDIVIDUAL_PROJECT,
      "FACE_PROJECT",
@@ -174,26 +183,28 @@ const EnumPropertyItem rna_enum_snap_element_items[] = {
      ICON_SNAP_FACE_NEAREST,
      "Face Nearest",
      "Snap to nearest point on faces"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_snap_element_items = rna_enum_snap_element_items_data;
 
 static const EnumPropertyItem rna_enum_snap_element_base_items[] = {
     RNA_SNAP_ELEMENTS_BASE,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifndef RNA_RUNTIME
 /* Last two snap elements from #rna_enum_snap_element_items. */
-static const EnumPropertyItem *rna_enum_snap_element_individual_items =
-    &rna_enum_snap_element_items[ARRAY_SIZE(rna_enum_snap_element_items) - 3];
+static const Span<EnumPropertyItem> rna_enum_snap_element_individual_items =
+    Span<EnumPropertyItem>(rna_enum_snap_element_items_data).take_back(2);
 #endif
 
-const EnumPropertyItem rna_enum_snap_animation_element_items[] = {
+static const EnumPropertyItem rna_enum_snap_animation_element_items_data[] = {
     {SCE_SNAP_TO_FRAME, "FRAME", 0, "Frame", "Snap to frame"},
     {SCE_SNAP_TO_SECOND, "SECOND", 0, "Second", "Snap to seconds"},
     {SCE_SNAP_TO_MARKERS, "MARKER", 0, "Nearest Marker", "Snap to nearest marker"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_snap_animation_element_items =
+    rna_enum_snap_animation_element_items_data;
 
 #ifndef RNA_RUNTIME
 static const EnumPropertyItem snap_uv_element_items[] = {
@@ -204,7 +215,6 @@ static const EnumPropertyItem snap_uv_element_items[] = {
      "Snap to increments of grid"},
     {SCE_SNAP_TO_GRID, "GRID", ICON_SNAP_GRID, "Grid", "Snap to grid"},
     {SCE_SNAP_TO_VERTEX, "VERTEX", ICON_SNAP_VERTEX, "Vertex", "Snap to vertices"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_snap_playhead_element_items[] = {
@@ -213,7 +223,6 @@ const EnumPropertyItem rna_enum_snap_playhead_element_items[] = {
     {SCE_SNAP_TO_MARKERS, "MARKER", 0, "Markers", "Snap to markers"},
     {SCE_SNAP_TO_KEYS, "KEY", 0, "Keyframes", "Snap to keyframes"},
     {SCE_SNAP_TO_STRIPS, "Strip", 0, "Strips", "Snap to Strips"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_scene_display_aa_methods[] = {
@@ -252,11 +261,10 @@ static const EnumPropertyItem rna_enum_scene_display_aa_methods[] = {
      0,
      "32 Samples",
      "Scene will be rendered using 32 anti-aliasing samples"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
-const EnumPropertyItem rna_enum_curve_fit_method_items[] = {
+static const EnumPropertyItem rna_enum_curve_fit_method_items_data[] = {
     {CURVE_PAINT_FIT_METHOD_REFIT,
      "REFIT",
      0,
@@ -267,8 +275,10 @@ const EnumPropertyItem rna_enum_curve_fit_method_items[] = {
      0,
      "Split",
      "Split the curve until the tolerance is met (fast)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_curve_fit_method_items =
+    rna_enum_curve_fit_method_items_data;
 
 #define MEDIA_TYPE_ENUM_IMAGE {MEDIA_TYPE_IMAGE, "IMAGE", ICON_NONE, "Image", ""}
 #define MEDIA_TYPE_ENUM_MULTI_LAYER_IMAGE \
@@ -279,14 +289,12 @@ static const EnumPropertyItem rna_enum_media_type_all_items[] = {
     MEDIA_TYPE_ENUM_IMAGE,
     MEDIA_TYPE_ENUM_MULTI_LAYER_IMAGE,
     MEDIA_TYPE_ENUM_VIDEO,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifdef RNA_RUNTIME
 static const EnumPropertyItem rna_enum_media_type_image_items[] = {
     MEDIA_TYPE_ENUM_IMAGE,
     MEDIA_TYPE_ENUM_MULTI_LAYER_IMAGE,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -378,32 +386,22 @@ static const EnumPropertyItem rna_enum_media_type_image_items[] = {
 #define IMAGE_TYPE_ITEMS_VIDEO R_IMF_ENUM_FFMPEG
 
 #ifdef RNA_RUNTIME
-static const EnumPropertyItem image_type_items[] = {
-    IMAGE_TYPE_ITEMS_IMAGE
-
-    {0, nullptr, 0, nullptr, nullptr},
-};
+static const EnumPropertyItem image_type_items[] = {IMAGE_TYPE_ITEMS_IMAGE};
 
 static const EnumPropertyItem multi_layer_image_type_items[] = {
-    IMAGE_TYPE_ITEMS_MULTI_LAYER_IMAGE
+    IMAGE_TYPE_ITEMS_MULTI_LAYER_IMAGE};
 
-    {0, nullptr, 0, nullptr, nullptr},
-};
-
-static const EnumPropertyItem video_image_type_items[] = {
-    IMAGE_TYPE_ITEMS_VIDEO
-
-    {0, nullptr, 0, nullptr, nullptr},
-};
+#  ifdef WITH_FFMPEG
+static const EnumPropertyItem video_image_type_items[] = {IMAGE_TYPE_ITEMS_VIDEO};
+#  endif
 #endif
 
-const EnumPropertyItem rna_enum_image_type_all_items[] = {
-    IMAGE_TYPE_ITEMS_IMAGE IMAGE_TYPE_ITEMS_MULTI_LAYER_IMAGE IMAGE_TYPE_ITEMS_VIDEO
+static const EnumPropertyItem rna_enum_image_type_all_items_data[] = {
+    IMAGE_TYPE_ITEMS_IMAGE IMAGE_TYPE_ITEMS_MULTI_LAYER_IMAGE IMAGE_TYPE_ITEMS_VIDEO};
 
-    {0, nullptr, 0, nullptr, nullptr},
-};
+const Span<EnumPropertyItem> rna_enum_image_type_all_items = rna_enum_image_type_all_items_data;
 
-const EnumPropertyItem rna_enum_image_color_mode_items[] = {
+static const EnumPropertyItem rna_enum_image_color_mode_items_data[] = {
     {int(ImColorMode::BW), "BW", 0, "BW", "Images are saved with grayscale data (if supported)"},
     {int(ImColorMode::BW_A),
      "BW_A",
@@ -416,8 +414,10 @@ const EnumPropertyItem rna_enum_image_color_mode_items[] = {
      0,
      "RGBA",
      "Images are saved with RGB and Alpha data (if supported)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_image_color_mode_items =
+    rna_enum_image_color_mode_items_data;
 
 #ifdef RNA_RUNTIME
 #  define IMAGE_COLOR_MODE_BW rna_enum_image_color_mode_items[0]
@@ -426,7 +426,7 @@ const EnumPropertyItem rna_enum_image_color_mode_items[] = {
 #  define IMAGE_COLOR_MODE_RGBA rna_enum_image_color_mode_items[3]
 #endif
 
-const EnumPropertyItem rna_enum_image_color_depth_items[] = {
+static const EnumPropertyItem rna_enum_image_color_depth_items_data[] = {
     /* 1 (monochrome) not used */
     {R_IMF_CHAN_DEPTH_8, "8", 0, "8", "8-bit color channels"},
     {R_IMF_CHAN_DEPTH_10, "10", 0, "10", "10-bit color channels"},
@@ -434,36 +434,42 @@ const EnumPropertyItem rna_enum_image_color_depth_items[] = {
     {R_IMF_CHAN_DEPTH_16, "16", 0, "16", "16-bit color channels"},
     /* 24 not used */
     {R_IMF_CHAN_DEPTH_32, "32", 0, "32", "32-bit color channels"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_normal_space_items[] = {
+const Span<EnumPropertyItem> rna_enum_image_color_depth_items =
+    rna_enum_image_color_depth_items_data;
+
+static const EnumPropertyItem rna_enum_normal_space_items_data[] = {
     {R_BAKE_SPACE_OBJECT, "OBJECT", 0, "Object", "Bake the normals in object space"},
     {R_BAKE_SPACE_TANGENT, "TANGENT", 0, "Tangent", "Bake the normals in tangent space"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_normal_swizzle_items[] = {
+const Span<EnumPropertyItem> rna_enum_normal_space_items = rna_enum_normal_space_items_data;
+
+static const EnumPropertyItem rna_enum_normal_swizzle_items_data[] = {
     {R_BAKE_POSX, "POS_X", 0, "+X", ""},
     {R_BAKE_POSY, "POS_Y", 0, "+Y", ""},
     {R_BAKE_POSZ, "POS_Z", 0, "+Z", ""},
     {R_BAKE_NEGX, "NEG_X", 0, "-X", ""},
     {R_BAKE_NEGY, "NEG_Y", 0, "-Y", ""},
     {R_BAKE_NEGZ, "NEG_Z", 0, "-Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_bake_margin_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_normal_swizzle_items = rna_enum_normal_swizzle_items_data;
+
+static const EnumPropertyItem rna_enum_bake_margin_type_items_data[] = {
     {R_BAKE_ADJACENT_FACES,
      "ADJACENT_FACES",
      0,
      "Adjacent Faces",
      "Use pixels from adjacent faces across UV seams"},
     {R_BAKE_EXTEND, "EXTEND", 0, "Extend", "Extend border pixels outwards"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_bake_target_items[] = {
+const Span<EnumPropertyItem> rna_enum_bake_margin_type_items =
+    rna_enum_bake_margin_type_items_data;
+
+static const EnumPropertyItem rna_enum_bake_target_items_data[] = {
     {R_BAKE_TARGET_IMAGE_TEXTURES,
      "IMAGE_TEXTURES",
      0,
@@ -474,18 +480,20 @@ const EnumPropertyItem rna_enum_bake_target_items[] = {
      0,
      "Active Color Attribute",
      "Bake to the active color attribute on meshes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_bake_save_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_bake_target_items = rna_enum_bake_target_items_data;
+
+static const EnumPropertyItem rna_enum_bake_save_mode_items_data[] = {
     {R_BAKE_SAVE_INTERNAL,
      "INTERNAL",
      0,
      "Internal",
      "Save the baking map in an internal image data-block"},
     {R_BAKE_SAVE_EXTERNAL, "EXTERNAL", 0, "External", "Save the baking map in an external file"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_bake_save_mode_items = rna_enum_bake_save_mode_items_data;
 
 static const EnumPropertyItem rna_enum_bake_view_from_items[] = {
     {R_BAKE_VIEW_FROM_ABOVE_SURFACE,
@@ -498,7 +506,6 @@ static const EnumPropertyItem rna_enum_bake_view_from_items[] = {
      0,
      "Active Camera",
      "Use the active camera's position to cast rays"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #define R_IMF_VIEWS_ENUM_IND \
@@ -512,23 +519,28 @@ static const EnumPropertyItem rna_enum_bake_view_from_items[] = {
 #define R_IMF_VIEWS_ENUM_MV \
   {R_IMF_VIEWS_MULTIVIEW, "MULTIVIEW", 0, "Multi-View", "Single file with all the views"},
 
-const EnumPropertyItem rna_enum_views_format_items[] = {
-    R_IMF_VIEWS_ENUM_IND R_IMF_VIEWS_ENUM_S3D{0, nullptr, 0, nullptr, nullptr},
-};
+static const EnumPropertyItem rna_enum_views_format_items_data[] = {
+    R_IMF_VIEWS_ENUM_IND R_IMF_VIEWS_ENUM_S3D};
 
-const EnumPropertyItem rna_enum_views_format_multilayer_items[] = {
-    R_IMF_VIEWS_ENUM_IND R_IMF_VIEWS_ENUM_MV{0, nullptr, 0, nullptr, nullptr},
-};
+const Span<EnumPropertyItem> rna_enum_views_format_items = rna_enum_views_format_items_data;
 
-const EnumPropertyItem rna_enum_views_format_multiview_items[] = {
-    R_IMF_VIEWS_ENUM_IND R_IMF_VIEWS_ENUM_S3D R_IMF_VIEWS_ENUM_MV{0, nullptr, 0, nullptr, nullptr},
-};
+static const EnumPropertyItem rna_enum_views_format_multilayer_items_data[] = {
+    R_IMF_VIEWS_ENUM_IND R_IMF_VIEWS_ENUM_MV};
+
+const Span<EnumPropertyItem> rna_enum_views_format_multilayer_items =
+    rna_enum_views_format_multilayer_items_data;
+
+static const EnumPropertyItem rna_enum_views_format_multiview_items_data[] = {
+    R_IMF_VIEWS_ENUM_IND R_IMF_VIEWS_ENUM_S3D R_IMF_VIEWS_ENUM_MV};
+
+const Span<EnumPropertyItem> rna_enum_views_format_multiview_items =
+    rna_enum_views_format_multiview_items_data;
 
 #undef R_IMF_VIEWS_ENUM_IND
 #undef R_IMF_VIEWS_ENUM_S3D
 #undef R_IMF_VIEWS_ENUM_MV
 
-const EnumPropertyItem rna_enum_stereo3d_display_items[] = {
+static const EnumPropertyItem rna_enum_stereo3d_display_items_data[] = {
     {S3D_DISPLAY_ANAGLYPH,
      "ANAGLYPH",
      0,
@@ -557,24 +569,30 @@ const EnumPropertyItem rna_enum_stereo3d_display_items[] = {
      0,
      "Top-Bottom",
      "Render views for left and right eyes one above another"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_stereo3d_anaglyph_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_stereo3d_display_items =
+    rna_enum_stereo3d_display_items_data;
+
+static const EnumPropertyItem rna_enum_stereo3d_anaglyph_type_items_data[] = {
     {S3D_ANAGLYPH_REDCYAN, "RED_CYAN", 0, "Red-Cyan", ""},
     {S3D_ANAGLYPH_GREENMAGENTA, "GREEN_MAGENTA", 0, "Green-Magenta", ""},
     {S3D_ANAGLYPH_YELLOWBLUE, "YELLOW_BLUE", 0, "Yellow-Blue", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_stereo3d_interlace_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_stereo3d_anaglyph_type_items =
+    rna_enum_stereo3d_anaglyph_type_items_data;
+
+static const EnumPropertyItem rna_enum_stereo3d_interlace_type_items_data[] = {
     {S3D_INTERLACE_ROW, "ROW_INTERLEAVED", 0, "Row Interleaved", ""},
     {S3D_INTERLACE_COLUMN, "COLUMN_INTERLEAVED", 0, "Column Interleaved", ""},
     {S3D_INTERLACE_CHECKERBOARD, "CHECKERBOARD_INTERLEAVED", 0, "Checkerboard Interleaved", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_bake_pass_filter_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_stereo3d_interlace_type_items =
+    rna_enum_stereo3d_interlace_type_items_data;
+
+static const EnumPropertyItem rna_enum_bake_pass_filter_type_items_data[] = {
     {R_BAKE_PASS_FILTER_NONE, "NONE", 0, "None", ""},
     {R_BAKE_PASS_FILTER_EMIT, "EMIT", 0, "Emit", ""},
     {R_BAKE_PASS_FILTER_DIRECT, "DIRECT", 0, "Direct", ""},
@@ -583,16 +601,17 @@ const EnumPropertyItem rna_enum_bake_pass_filter_type_items[] = {
     {R_BAKE_PASS_FILTER_DIFFUSE, "DIFFUSE", 0, "Diffuse", ""},
     {R_BAKE_PASS_FILTER_GLOSSY, "GLOSSY", 0, "Glossy", ""},
     {R_BAKE_PASS_FILTER_TRANSM, "TRANSMISSION", 0, "Transmission", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_bake_pass_filter_type_items =
+    rna_enum_bake_pass_filter_type_items_data;
 
 static const EnumPropertyItem rna_enum_view_layer_aov_type_items[] = {
     {AOV_TYPE_COLOR, "COLOR", 0, "Color", ""},
     {AOV_TYPE_VALUE, "VALUE", 0, "Value", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_transform_pivot_full_items[] = {
+static const EnumPropertyItem rna_enum_transform_pivot_full_items_data[] = {
     {V3D_AROUND_CENTER_BOUNDS,
      "BOUNDING_BOX_CENTER",
      ICON_PIVOT_BOUNDBOX,
@@ -614,11 +633,13 @@ const EnumPropertyItem rna_enum_transform_pivot_full_items[] = {
      ICON_PIVOT_ACTIVE,
      "Active Element",
      "Pivot around active object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> rna_enum_transform_pivot_full_items =
+    rna_enum_transform_pivot_full_items_data;
+
 /* Icons could be made a consistent set of images. */
-const EnumPropertyItem rna_enum_transform_orientation_items[] = {
+static const EnumPropertyItem rna_enum_transform_orientation_items_data[] = {
     {V3D_ORIENT_GLOBAL,
      "GLOBAL",
      ICON_ORIENTATION_GLOBAL,
@@ -656,8 +677,9 @@ const EnumPropertyItem rna_enum_transform_orientation_items[] = {
      "Parent",
      "Align the transformation axes to the object's parent space"},
     // {V3D_ORIENT_CUSTOM, "CUSTOM", 0, "Custom", "Use a custom transform orientation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_transform_orientation_items =
+    rna_enum_transform_orientation_items_data;
 
 static const EnumPropertyItem plane_depth_items[] = {
     {V3D_PLACE_DEPTH_SURFACE,
@@ -676,7 +698,6 @@ static const EnumPropertyItem plane_depth_items[] = {
      0,
      "Cursor View",
      "Start placement using a point projected onto the view plane at the 3D cursor position"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem plane_orientation_items[] = {
@@ -690,16 +711,14 @@ static const EnumPropertyItem plane_orientation_items[] = {
      ICON_ORIENTATION_GLOBAL,
      "Default",
      "Use the current transform orientation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem snap_to_items[] = {
     {SCE_SNAP_TO_GEOM, "GEOMETRY", 0, "Geometry", "Snap to all geometry"},
     {SCE_SNAP_TO_NONE, "DEFAULT", 0, "Default", "Use the current snap settings"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_grease_pencil_selectmode_items[] = {
+static const EnumPropertyItem rna_enum_grease_pencil_selectmode_items_data[] = {
     {GP_SELECTMODE_POINT, "POINT", ICON_GP_SELECT_POINTS, "Point", "Select only points"},
     {GP_SELECTMODE_STROKE, "STROKE", ICON_GP_SELECT_STROKES, "Stroke", "Select all stroke points"},
     {GP_SELECTMODE_SEGMENT,
@@ -707,8 +726,10 @@ const EnumPropertyItem rna_enum_grease_pencil_selectmode_items[] = {
      ICON_GP_SELECT_BETWEEN_STROKES,
      "Segment",
      "Select all stroke points between other strokes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_grease_pencil_selectmode_items =
+    rna_enum_grease_pencil_selectmode_items_data;
 
 static const EnumPropertyItem eevee_resolution_scale_items[] = {
     {1, "1", 0, "1:1", "Full resolution"},
@@ -716,7 +737,6 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
     {4, "4", 0, "1:4", "Render this effect at 25% render resolution"},
     {8, "8", 0, "1:8", "Render this effect at 12.5% render resolution"},
     {16, "16", 0, "1:16", "Render this effect at 6.25% render resolution"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -1528,10 +1548,11 @@ static bool rna_RenderSettings_is_movie_format_get(PointerRNA *ptr)
   return BKE_imtype_is_movie(rd->im_format.imtype);
 }
 
-static const EnumPropertyItem *rna_ImageFormatSettings_media_type_itemf(bContext * /*C*/,
-                                                                        PointerRNA *ptr,
-                                                                        PropertyRNA * /*prop*/,
-                                                                        bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_ImageFormatSettings_media_type_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   ID *id = ptr->owner_id;
   /* Scene format setting include video, so we return all items. Otherwise, only image types are
@@ -1557,10 +1578,11 @@ static void rna_ImageFormatSettings_file_format_set(PointerRNA *ptr, int value)
   BKE_image_format_set(static_cast<ImageFormatData *>(ptr->data), ptr->owner_id, value);
 }
 
-static const EnumPropertyItem *rna_ImageFormatSettings_file_format_itemf(bContext * /*C*/,
-                                                                         PointerRNA *ptr,
-                                                                         PropertyRNA * /*prop*/,
-                                                                         bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_ImageFormatSettings_file_format_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   const ImageFormatData *format = ptr->data_as<ImageFormatData>();
   switch (static_cast<MediaType>(format->media_type)) {
@@ -1569,16 +1591,18 @@ static const EnumPropertyItem *rna_ImageFormatSettings_file_format_itemf(bContex
     case MEDIA_TYPE_MULTI_LAYER_IMAGE:
       return multi_layer_image_type_items;
     case MEDIA_TYPE_VIDEO:
+#  ifdef WITH_FFMPEG
       return video_image_type_items;
+#  else
+      return {};
+#  endif
   }
 
   return rna_enum_image_type_all_items;
 }
 
-static const EnumPropertyItem *rna_ImageFormatSettings_color_mode_itemf(bContext * /*C*/,
-                                                                        PointerRNA *ptr,
-                                                                        PropertyRNA * /*prop*/,
-                                                                        bool *r_free)
+static Span<EnumPropertyItem> rna_ImageFormatSettings_color_mode_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   ImageFormatData *imf = static_cast<ImageFormatData *>(ptr->data);
   ID *id = ptr->owner_id;
@@ -1611,33 +1635,25 @@ static const EnumPropertyItem *rna_ImageFormatSettings_color_mode_itemf(bContext
     return rna_enum_image_color_mode_items;
   }
   else {
-    int totitem = 0;
-    EnumPropertyItem *item = nullptr;
-
     if (chan_flag & IMA_CHAN_FLAG_BW) {
-      RNA_enum_item_add(&item, &totitem, &IMAGE_COLOR_MODE_BW);
+      r_items.append(IMAGE_COLOR_MODE_BW);
     }
     if (chan_flag & IMA_CHAN_FLAG_BW_A) {
-      RNA_enum_item_add(&item, &totitem, &IMAGE_COLOR_MODE_BW_A);
+      r_items.append(IMAGE_COLOR_MODE_BW_A);
     }
     if (chan_flag & IMA_CHAN_FLAG_RGB) {
-      RNA_enum_item_add(&item, &totitem, &IMAGE_COLOR_MODE_RGB);
+      r_items.append(IMAGE_COLOR_MODE_RGB);
     }
     if (chan_flag & IMA_CHAN_FLAG_RGBA) {
-      RNA_enum_item_add(&item, &totitem, &IMAGE_COLOR_MODE_RGBA);
+      r_items.append(IMAGE_COLOR_MODE_RGBA);
     }
 
-    RNA_enum_item_end(&item, &totitem);
-    *r_free = true;
-
-    return item;
+    return r_items;
   }
 }
 
-static const EnumPropertyItem *rna_ImageFormatSettings_color_depth_itemf(bContext * /*C*/,
-                                                                         PointerRNA *ptr,
-                                                                         PropertyRNA * /*prop*/,
-                                                                         bool *r_free)
+static Span<EnumPropertyItem> rna_ImageFormatSettings_color_depth_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   ImageFormatData *imf = static_cast<ImageFormatData *>(ptr->data);
 
@@ -1656,20 +1672,18 @@ static const EnumPropertyItem *rna_ImageFormatSettings_color_depth_itemf(bContex
     const EnumPropertyItem *item_16bit = &rna_enum_image_color_depth_items[3];
     const EnumPropertyItem *item_32bit = &rna_enum_image_color_depth_items[4];
 
-    int totitem = 0;
-    EnumPropertyItem *item = nullptr;
     EnumPropertyItem tmp = {0, "", 0, "", ""};
 
     if (depth_ok & R_IMF_CHAN_DEPTH_8) {
-      RNA_enum_item_add(&item, &totitem, item_8bit);
+      r_items.append(*item_8bit);
     }
 
     if (depth_ok & R_IMF_CHAN_DEPTH_10) {
-      RNA_enum_item_add(&item, &totitem, item_10bit);
+      r_items.append(*item_10bit);
     }
 
     if (depth_ok & R_IMF_CHAN_DEPTH_12) {
-      RNA_enum_item_add(&item, &totitem, item_12bit);
+      r_items.append(*item_12bit);
     }
 
     if (depth_ok & R_IMF_CHAN_DEPTH_16) {
@@ -1681,10 +1695,10 @@ static const EnumPropertyItem *rna_ImageFormatSettings_color_depth_itemf(bContex
               "16-bit color channels. Data passes like Depth will still be saved using full "
               "32-bit precision.");
         }
-        RNA_enum_item_add(&item, &totitem, &tmp);
+        r_items.append(tmp);
       }
       else {
-        RNA_enum_item_add(&item, &totitem, item_16bit);
+        r_items.append(*item_16bit);
       }
     }
 
@@ -1692,24 +1706,22 @@ static const EnumPropertyItem *rna_ImageFormatSettings_color_depth_itemf(bContex
       if (is_float) {
         tmp = *item_32bit;
         tmp.name = N_("Float (Full)");
-        RNA_enum_item_add(&item, &totitem, &tmp);
+        r_items.append(tmp);
       }
       else {
-        RNA_enum_item_add(&item, &totitem, item_32bit);
+        r_items.append(*item_32bit);
       }
     }
 
-    RNA_enum_item_end(&item, &totitem);
-    *r_free = true;
-
-    return item;
+    return r_items;
   }
 }
 
-static const EnumPropertyItem *rna_ImageFormatSettings_views_format_itemf(bContext * /*C*/,
-                                                                          PointerRNA *ptr,
-                                                                          PropertyRNA * /*prop*/,
-                                                                          bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_ImageFormatSettings_views_format_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   ImageFormatData *imf = static_cast<ImageFormatData *>(ptr->data);
 
@@ -1729,15 +1741,12 @@ static const EnumPropertyItem *rna_ImageFormatSettings_views_format_itemf(bConte
 
 /* OpenEXR */
 
-static const EnumPropertyItem *rna_ImageFormatSettings_exr_codec_itemf(bContext * /*C*/,
-                                                                       PointerRNA *ptr,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_ImageFormatSettings_exr_codec_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   ImageFormatData *imf = (ImageFormatData *)ptr->data;
 
-  EnumPropertyItem *item = nullptr;
-  int i = 1, totitem = 0;
+  int i = 1;
 
   if (imf->depth == 16) {
     return rna_enum_exr_codec_items; /* All compression types are defined for half-float. */
@@ -1748,13 +1757,10 @@ static const EnumPropertyItem *rna_ImageFormatSettings_exr_codec_itemf(bContext 
       continue; /* B44 and B44A are not defined for 32 bit floats */
     }
 
-    RNA_enum_item_add(&item, &totitem, &rna_enum_exr_codec_items[i]);
+    r_items.append(rna_enum_exr_codec_items[i]);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static bool rna_ImageFormatSettings_has_linear_colorspace_get(PointerRNA *ptr)
@@ -1911,27 +1917,23 @@ static void rna_RenderSettings_engine_set(PointerRNA *ptr, int value)
   }
 }
 
-static const EnumPropertyItem *rna_RenderSettings_engine_itemf(bContext * /*C*/,
-                                                               PointerRNA * /*ptr*/,
-                                                               PropertyRNA * /*prop*/,
-                                                               bool *r_free)
+static Span<EnumPropertyItem> rna_RenderSettings_engine_itemf(bContext * /*C*/,
+                                                              PointerRNA * /*ptr*/,
+                                                              PropertyRNA * /*prop*/,
+                                                              Vector<EnumPropertyItem> &r_items)
 {
   RenderEngineType *type;
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int a = 0, totitem = 0;
+  int a = 0;
 
   for (type = R_engines.first(); type; type = type->next, a++) {
     tmp.value = a;
     tmp.identifier = type->idname;
     tmp.name = type->name;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static int rna_RenderSettings_engine_get(PointerRNA *ptr)
@@ -2999,13 +3001,11 @@ static PointerRNA rna_TransformOrientationSlot_get(PointerRNA *ptr)
   return RNA_pointer_create_with_parent(*ptr, RNA_TransformOrientation, orientation);
 }
 
-static const EnumPropertyItem *rna_TransformOrientation_impl_itemf(Scene *scene,
-                                                                   const bool include_default,
-                                                                   bool *r_free)
+static Span<EnumPropertyItem> rna_TransformOrientation_impl_itemf(
+    Scene *scene, const bool include_default, Vector<EnumPropertyItem> &r_items)
 {
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  EnumPropertyItem *item = nullptr;
-  int i = V3D_ORIENT_CUSTOM, totitem = 0;
+  int i = V3D_ORIENT_CUSTOM;
 
   if (include_default) {
     tmp.identifier = "DEFAULT";
@@ -3013,38 +3013,35 @@ static const EnumPropertyItem *rna_TransformOrientation_impl_itemf(Scene *scene,
     tmp.description = N_("Use the scene orientation");
     tmp.value = V3D_ORIENT_DEFAULT;
     tmp.icon = ICON_OBJECT_ORIGIN;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
     tmp.icon = 0;
 
-    RNA_enum_item_add_separator(&item, &totitem);
+    RNA_enum_item_add_separator(r_items);
   }
 
-  RNA_enum_items_add(&item, &totitem, rna_enum_transform_orientation_items);
+  r_items.extend(rna_enum_transform_orientation_items);
 
   const ListBaseT<TransformOrientation> *transform_orientations = scene ?
                                                                       &scene->transform_spaces :
                                                                       nullptr;
 
   if (transform_orientations && (transform_orientations->is_empty() == false)) {
-    RNA_enum_item_add_separator(&item, &totitem);
+    RNA_enum_item_add_separator(r_items);
 
     for (TransformOrientation &ts : *transform_orientations) {
       tmp.identifier = ts.name;
       tmp.name = ts.name;
       tmp.value = i++;
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      r_items.append(tmp);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
-const EnumPropertyItem *rna_TransformOrientation_itemf(bContext *C,
-                                                       PointerRNA *ptr,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool *r_free)
+Span<EnumPropertyItem> rna_TransformOrientation_itemf(bContext *C,
+                                                      PointerRNA *ptr,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_transform_orientation_items;
@@ -3057,13 +3054,13 @@ const EnumPropertyItem *rna_TransformOrientation_itemf(bContext *C,
   else {
     scene = CTX_data_scene(C);
   }
-  return rna_TransformOrientation_impl_itemf(scene, false, r_free);
+  return rna_TransformOrientation_impl_itemf(scene, false, r_items);
 }
 
-const EnumPropertyItem *rna_TransformOrientation_with_scene_itemf(bContext *C,
-                                                                  PointerRNA *ptr,
-                                                                  PropertyRNA * /*prop*/,
-                                                                  bool *r_free)
+Span<EnumPropertyItem> rna_TransformOrientation_with_scene_itemf(bContext *C,
+                                                                 PointerRNA *ptr,
+                                                                 PropertyRNA * /*prop*/,
+                                                                 Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_transform_orientation_items;
@@ -3072,27 +3069,24 @@ const EnumPropertyItem *rna_TransformOrientation_with_scene_itemf(bContext *C,
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   TransformOrientationSlot *orient_slot = static_cast<TransformOrientationSlot *>(ptr->data);
   bool include_default = (orient_slot != &scene->orientation_slots[SCE_ORIENT_DEFAULT]);
-  return rna_TransformOrientation_impl_itemf(scene, include_default, r_free);
+  return rna_TransformOrientation_impl_itemf(scene, include_default, r_items);
 }
 
 #  undef V3D_ORIENT_DEFAULT
 
-static const EnumPropertyItem *rna_UnitSettings_itemf_wrapper(const int system,
-                                                              const int type,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> rna_UnitSettings_itemf_wrapper(const int system,
+                                                             const int type,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
   const void *usys;
   int len;
   BKE_unit_system_get(system, type, &usys, &len);
 
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
   EnumPropertyItem adaptive = {0};
   adaptive.identifier = "ADAPTIVE";
   adaptive.name = N_("Adaptive");
   adaptive.value = USER_UNIT_ADAPTIVE;
-  RNA_enum_item_add(&items, &totitem, &adaptive);
+  r_items.append(adaptive);
 
   for (int i = 0; i < len; i++) {
     if (!BKE_unit_is_suppressed(usys, i)) {
@@ -3100,50 +3094,47 @@ static const EnumPropertyItem *rna_UnitSettings_itemf_wrapper(const int system,
       tmp.identifier = BKE_unit_identifier_get(usys, i);
       tmp.name = BKE_unit_display_name_get(usys, i);
       tmp.value = i;
-      RNA_enum_item_add(&items, &totitem, &tmp);
+      r_items.append(tmp);
     }
   }
 
-  RNA_enum_item_end(&items, &totitem);
-  *r_free = true;
-
-  return items;
+  return r_items;
 }
 
-const EnumPropertyItem *rna_UnitSettings_length_unit_itemf(bContext * /*C*/,
-                                                           PointerRNA *ptr,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool *r_free)
+Span<EnumPropertyItem> rna_UnitSettings_length_unit_itemf(bContext * /*C*/,
+                                                          PointerRNA *ptr,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
   const UnitSettings *units = static_cast<const UnitSettings *>(ptr->data);
-  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_LENGTH, r_free);
+  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_LENGTH, r_items);
 }
 
-const EnumPropertyItem *rna_UnitSettings_mass_unit_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+Span<EnumPropertyItem> rna_UnitSettings_mass_unit_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   const UnitSettings *units = static_cast<const UnitSettings *>(ptr->data);
-  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_MASS, r_free);
+  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_MASS, r_items);
 }
 
-const EnumPropertyItem *rna_UnitSettings_time_unit_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+Span<EnumPropertyItem> rna_UnitSettings_time_unit_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   const UnitSettings *units = static_cast<const UnitSettings *>(ptr->data);
-  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_TIME, r_free);
+  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_TIME, r_items);
 }
 
-const EnumPropertyItem *rna_UnitSettings_temperature_unit_itemf(bContext * /*C*/,
-                                                                PointerRNA *ptr,
-                                                                PropertyRNA * /*prop*/,
-                                                                bool *r_free)
+Span<EnumPropertyItem> rna_UnitSettings_temperature_unit_itemf(bContext * /*C*/,
+                                                               PointerRNA *ptr,
+                                                               PropertyRNA * /*prop*/,
+                                                               Vector<EnumPropertyItem> &r_items)
 {
   const UnitSettings *units = static_cast<const UnitSettings *>(ptr->data);
-  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_TEMPERATURE, r_free);
+  return rna_UnitSettings_itemf_wrapper(units->system, B_UNIT_TEMPERATURE, r_items);
 }
 
 static void rna_UnitSettings_system_update(Main * /*bmain*/, Scene *scene, PointerRNA * /*ptr*/)
@@ -3491,7 +3482,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   static const EnumPropertyItem auto_key_items[] = {
       {AUTOKEY_MODE_NORMAL & ~AUTOKEY_ON, "ADD_REPLACE_KEYS", 0, "Add & Replace", ""},
       {AUTOKEY_MODE_EDITKEYS & ~AUTOKEY_ON, "REPLACE_KEYS", 0, "Replace", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem draw_groupuser_items[] = {
@@ -3502,7 +3492,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        "Active",
        "Show vertices with no weights in the active group"},
       {OB_DRAW_GROUPUSER_ALL, "ALL", 0, "All", "Show vertices with no weights in any group"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem vertex_group_select_items[] = {
@@ -3517,7 +3506,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        0,
        "Other",
        "Vertex Groups assigned to non Deform Bones"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem gpencil_stroke_placement_items[] = {
@@ -3541,7 +3529,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        ICON_STROKE,
        "Stroke",
        "Stick stroke to other strokes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem gpencil_stroke_snap_items[] = {
@@ -3552,7 +3539,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        "End Points",
        "Snap to first and last points and interpolate"},
       {GP_PROJECT_DEPTH_STROKE_FIRST, "FIRST", 0, "First Point", "Snap to first point"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem annotation_stroke_placement_view2d_items[] = {
@@ -3563,7 +3549,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        "Stick stroke to the image"},
       /* Weird, GP_PROJECT_VIEWALIGN is inverted. */
       {0, "VIEW", ICON_RESTRICT_VIEW_ON, "View", "Stick stroke to the view"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem annotation_stroke_placement_view3d_items[] = {
@@ -3579,7 +3564,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        ICON_FACESEL,
        "Surface",
        "Stick stroke to surfaces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem uv_sticky_mode_items[] = {
@@ -3598,7 +3582,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
        ICON_STICKY_UVS_VERT,
        "Shared Vertex",
        "Select UVs that share a mesh vertex, whether or not they are at the same location"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ToolSettings");
@@ -3714,7 +3697,6 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   static const EnumPropertyItem workspace_tool_items[] = {
       {SCE_WORKSPACE_TOOL_DEFAULT, "DEFAULT", 0, "Active Tool", ""},
       {SCE_WORKSPACE_TOOL_FALLBACK, "FALLBACK", 0, "Select", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("workspace_tool_type")
@@ -4645,7 +4627,6 @@ static void rna_def_sequencer_tool_settings(BlenderRNA *brna)
        ICON_PIVOT_INDIVIDUAL,
        "Individual Origins",
        "Pivot around each selected island's own median point"},
-      {0, nullptr, 0, nullptr, nullptr},
 
   };
   rna::StructBuilder srna = rna::add_struct(brna, "SequencerToolSettings");
@@ -4785,7 +4766,6 @@ static void rna_def_curve_paint_settings(BlenderRNA *brna)
   static const EnumPropertyItem curve_type_items[] = {
       {CU_POLY, "POLY", 0, "Poly", ""},
       {CU_BEZIER, "BEZIER", 0, "Bézier", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("curve_type")
@@ -4892,7 +4872,6 @@ static void rna_def_curve_paint_settings(BlenderRNA *brna)
   static const EnumPropertyItem depth_mode_items[] = {
       {CURVE_PAINT_PROJECT_CURSOR, "CURSOR", 0, "Cursor", ""},
       {CURVE_PAINT_PROJECT_SURFACE, "SURFACE", 0, "Surface", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("depth_mode")
@@ -4918,7 +4897,6 @@ static void rna_def_curve_paint_settings(BlenderRNA *brna)
        0,
        "View",
        "Draw in a plane aligned to the viewport"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("surface_plane")
@@ -4937,7 +4915,6 @@ static void rna_def_statvis(BlenderRNA *brna)
       {SCE_STATVIS_INTERSECT, "INTERSECT", 0, "Intersect", ""},
       {SCE_STATVIS_DISTORT, "DISTORT", 0, "Distortion", ""},
       {SCE_STATVIS_SHARP, "SHARP", 0, "Sharp", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MeshStatVis");
@@ -5044,13 +5021,11 @@ static void rna_def_unit_settings(BlenderRNA *brna)
       {USER_UNIT_NONE, "NONE", 0, "None", ""},
       {USER_UNIT_METRIC, "METRIC", 0, "Metric", ""},
       {USER_UNIT_IMPERIAL, "IMPERIAL", 0, "Imperial", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rotation_units[] = {
       {0, "DEGREES", 0, "Degrees", "Use degrees for measuring angles and rotations"},
       {USER_UNIT_ROT_RADIANS, "RADIANS", 0, "Radians", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "UnitSettings");
@@ -5844,7 +5819,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Exclusive",
        "Select feature edges not satisfying the given edge type conditions"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem edge_type_combination_items[] = {
@@ -5858,7 +5832,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Logical AND",
        "Select feature edges satisfying all edge type conditions"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem collection_negation_items[] = {
@@ -5872,7 +5845,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Exclusive",
        "Select feature edges not belonging to any object in the group"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem face_mark_negation_items[] = {
@@ -5886,7 +5858,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Exclusive",
        "Select feature edges not satisfying the given face mark conditions"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem face_mark_condition_items[] = {
@@ -5896,7 +5867,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Both Faces",
        "Select a feature edge if both of its adjacent faces are marked"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem freestyle_ui_mode_items[] = {
@@ -5910,7 +5880,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Parameter Editor",
        "Basic mode for interactive style parameter editing"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem visibility_items[] = {
@@ -5921,7 +5890,6 @@ void rna_def_freestyle_settings(BlenderRNA *brna)
        0,
        "Quantitative Invisibility",
        "Select feature edges within a range of quantitative invisibility (QI) values"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* FreestyleLineSet */
@@ -6300,13 +6268,11 @@ static void rna_def_bake_data(BlenderRNA *brna)
        0,
        "Vector Displacement",
        "Bake vector displacement"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem displacement_space_items[] = {
       {R_BAKE_SPACE_OBJECT, "OBJECT", 0, "Object", "Bake the displacement in object space"},
       {R_BAKE_SPACE_TANGENT, "TANGENT", 0, "Tangent", "Bake the displacement in tangent space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "BakeSettings");
@@ -6695,7 +6661,6 @@ static void rna_def_image_format_stereo3d_format(BlenderRNA *brna)
        0,
        "Top-Bottom",
        "Render views for left and right eyes one above another"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Stereo3dFormat");
@@ -6747,7 +6712,6 @@ static void rna_def_scene_image_format_data(BlenderRNA *brna)
   static const EnumPropertyItem jp2_codec_items[] = {
       {R_IMF_JP2_CODEC_JP2, "JP2", 0, "JP2", ""},
       {R_IMF_JP2_CODEC_J2K, "J2K", 0, "J2K", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif
 
@@ -6756,13 +6720,11 @@ static void rna_def_scene_image_format_data(BlenderRNA *brna)
       {R_IMF_TIFF_CODEC_DEFLATE, "DEFLATE", 0, "Deflate", ""},
       {R_IMF_TIFF_CODEC_LZW, "LZW", 0, "LZW", ""},
       {R_IMF_TIFF_CODEC_PACKBITS, "PACKBITS", 0, "Pack Bits", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem color_management_items[] = {
       {R_IMF_COLOR_MANAGEMENT_FOLLOW_SCENE, "FOLLOW_SCENE", 0, "Follow Scene", ""},
       {R_IMF_COLOR_MANAGEMENT_OVERRIDE, "OVERRIDE", 0, "Override", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna_def_image_format_stereo3d_format(brna);
@@ -6990,7 +6952,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
       {FFMPEG_MPEG2, "MPEG2", 0, "MPEG-2", ""},
       {FFMPEG_OGG, "OGG", 0, "Ogg", ""},
       {FFMPEG_MOV, "QUICKTIME", 0, "QuickTime", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ffmpeg_codec_items[] = {
@@ -7017,7 +6978,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
       {FFMPEG_CODEC_ID_PRORES, "PRORES", 0, "ProRes", ""},
       {FFMPEG_CODEC_ID_QTRLE, "QTRLE", 0, "QuickTime Animation", ""},
       {FFMPEG_CODEC_ID_THEORA, "THEORA", 0, "Theora", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Recommendations come from the FFmpeg wiki, https://trac.ffmpeg.org/wiki/Encode/VP9.
@@ -7031,7 +6991,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
        "Recommended if you have lots of time and want the best compression efficiency"},
       {FFM_PRESET_GOOD, "GOOD", 0, "Good", "The default and recommended for most applications"},
       {FFM_PRESET_REALTIME, "REALTIME", 0, "Realtime", "Recommended for fast encoding"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ffmpeg_encoder_items[] = {
@@ -7047,7 +7006,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
        "Hardware",
        "Encode video using hardware acceleration when available. This is usually faster, but can "
        "result in lower quality or larger file size"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ffmpeg_prores_profiles_items[] = {
@@ -7057,7 +7015,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
       {FFM_PRORES_PROFILE_422_HQ, "422_HQ", 0, "ProRes 422 HQ", ""},
       {FFM_PRORES_PROFILE_4444, "4444", 0, "ProRes 4444", ""},
       {FFM_PRORES_PROFILE_4444_XQ, "4444_XQ", 0, "ProRes 4444 XQ", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ffmpeg_crf_items[] = {
@@ -7074,7 +7031,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
       {FFM_CRF_VERYLOW, "VERYLOW", 0, "Very Low Quality", ""},
       {FFM_CRF_LOWEST, "LOWEST", 0, "Lowest Quality", ""},
       {FFM_CRF_CUSTOM, "CUSTOM", 0, "Custom Quality", "Set a custom Constant Rate Factor (CRF)."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ffmpeg_audio_codec_items[] = {
@@ -7091,7 +7047,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
       {FFMPEG_CODEC_ID_OPUS, "OPUS", 0, "Opus", ""},
       {FFMPEG_CODEC_ID_PCM_S16LE, "PCM", 0, "PCM", ""},
       {FFMPEG_CODEC_ID_VORBIS, "VORBIS", 0, "Vorbis", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif
 
@@ -7109,7 +7064,6 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
        0,
        "7.1 Surround",
        "Set audio channels to 7.1 surround sound"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "FFmpegSettings");
@@ -7332,7 +7286,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
       {2, "2", 0, "2" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at 50% resolution"},
       {4, "4", 0, "4" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at 25% resolution"},
       {8, "8", 0, "8" BLI_STR_UTF8_MULTIPLICATION_SIGN, "Render at 12.5% resolution"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem anisotropic_items[] = {
@@ -7357,7 +7310,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        0,
        "16" BLI_STR_UTF8_MULTIPLICATION_SIGN,
        "Use 16 samples for anisotropic filtering"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem threads_mode_items[] = {
@@ -7367,12 +7319,10 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        "Auto-Detect",
        "Automatically determine the number of threads, based on CPUs"},
       {R_FIXED_THREADS, "FIXED", 0, "Fixed", "Manually determine the number of threads"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem engine_items[] = {
       {0, "BLENDER_EEVEE", 0, "EEVEE", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem freestyle_thickness_items[] = {
@@ -7387,7 +7337,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        "Relative",
        "Unit line thickness is scaled by the proportion of the present vertical image "
        "resolution to 480 pixels"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem views_format_items[] = {
@@ -7401,7 +7350,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        0,
        "Multi-View",
        "Multi camera system, adjust the cameras individually"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem motion_blur_position_items[] = {
@@ -7412,14 +7360,12 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        "Center on Frame",
        "The shutter is open during the current frame"},
       {SCE_MB_END, "END", 0, "End on Frame", "The shutter closes at the current frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem hair_shape_type_items[] = {
       {SCE_HAIR_SHAPE_STRAND, "STRAND", 0, "Strand", ""},
       {SCE_HAIR_SHAPE_STRIP, "STRIP", 0, "Strip", ""},
       {SCE_HAIR_SHAPE_CYLINDER, "CYLINDER", 0, "Cylinder", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem meta_input_items[] = {
@@ -7429,13 +7375,11 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        0,
        "Sequencer Strips",
        "Use metadata from the strips in the sequencer"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem compositor_device_items[] = {
       {SCE_COMPOSITOR_DEVICE_CPU, "CPU", 0, "CPU", ""},
       {SCE_COMPOSITOR_DEVICE_GPU, "GPU", 0, "GPU", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem compositor_precision_items[] = {
@@ -7445,7 +7389,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        "Auto",
        "Full precision for final renders, half precision otherwise"},
       {SCE_COMPOSITOR_PRECISION_FULL, "FULL", 0, "Full", "Full precision"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem compositor_denoise_device_items[] = {
@@ -7464,7 +7407,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        0,
        "GPU",
        "Use the GPU to process the denoise node if available, otherwise fallback to CPU"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem compositor_denoise_quality_items[] = {
@@ -7475,7 +7417,6 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
        "Balanced",
        "Balanced between performance and quality"},
       {SCE_COMPOSITOR_DENOISE_FAST, "FAST", 0, "Fast", "High performance"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna_def_scene_ffmpeg_settings(brna);
@@ -8659,7 +8600,6 @@ static void rna_def_scene_eevee(BlenderRNA *brna)
       {1024, "1024", 0, "1024 px", ""},
       {2048, "2048", 0, "2048 px", ""},
       {4096, "4096", 0, "4096 px", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem eevee_pool_size_items[] = {
@@ -8670,7 +8610,6 @@ static void rna_def_scene_eevee(BlenderRNA *brna)
       {256, "256", 0, "256 MB", ""},
       {512, "512", 0, "512 MB", ""},
       {1024, "1024", 0, "1 GB", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem eevee_shadow_pool_size_items[] = {
@@ -8683,7 +8622,6 @@ static void rna_def_scene_eevee(BlenderRNA *brna)
       {1024, "1024", 0, "1 GB", ""},
       {1536, "1536", 0, "1.5 GB", ""},
       {2048, "2048", 0, "2 GB", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem eevee_gi_visibility_size_items[] = {
@@ -8691,7 +8629,6 @@ static void rna_def_scene_eevee(BlenderRNA *brna)
       {16, "16", 0, "16 px", ""},
       {32, "32", 0, "32 px", ""},
       {64, "64", 0, "64 px", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ray_tracing_method_items[] = {
@@ -8705,7 +8642,6 @@ static void rna_def_scene_eevee(BlenderRNA *brna)
        0,
        "Screen-Trace",
        "Raytrace against the depth buffer. Fallback to light probes for invalid rays."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem fast_gi_method_items[] = {
@@ -8719,7 +8655,6 @@ static void rna_def_scene_eevee(BlenderRNA *brna)
        0,
        "Global Illumination",
        "Compute global illumination taking into account light bouncing off surrounding objects"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SceneEEVEE");
@@ -9403,7 +9338,6 @@ static void rna_def_scene_hydra(BlenderRNA *brna)
        0,
        "USD",
        "Export scene through USD file, for accurate comparison with USD file export"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SceneHydra");
@@ -9436,14 +9370,12 @@ void RNA_def_scene(BlenderRNA *brna)
        0,
        "Exponential Clamped",
        "Exponential distance model with clamping"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem sync_mode_items[] = {
       {0, "NONE", 0, "Play Every Frame", "Do not sync, play every frame"},
       {SCE_FRAME_DROP, "FRAME_DROP", 0, "Frame Dropping", "Drop frames if playback is too slow"},
       {AUDIO_SYNC, "AUDIO_SYNC", 0, "Sync to Audio", "Sync to audio playback, dropping frames"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem playback_loop_mode_items[] = {
@@ -9468,13 +9400,11 @@ void RNA_def_scene(BlenderRNA *brna)
        "Restore Frame",
        "After the last frame, stop at the frame the playback started from"},
       {SCE_LOOP_MODE_BOUNCE, "BOUNCE", 0, "Bounce", "At the last frame, reverse playback"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem time_jump_unit_items[] = {
       {SCE_TIME_JUMP_FRAME, "FRAME", 0, "Frame", "Jump by frames"},
       {SCE_TIME_JUMP_SECOND, "SECOND", 0, "Second", "Jump by seconds"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Struct definition */

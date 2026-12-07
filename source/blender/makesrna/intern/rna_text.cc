@@ -193,7 +193,6 @@ static void rna_def_text(BlenderRNA *brna)
   static const EnumPropertyItem indentation_items[] = {
       {0, "TABS", 0, "Tabs", "Indent using tabs"},
       {TXT_TABSTOSPACES, "SPACES", 0, "Spaces", "Indent using spaces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Text", "ID");

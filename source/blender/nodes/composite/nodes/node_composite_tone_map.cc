@@ -31,7 +31,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("Rh Simple"),
      N_("Simpler photographic algorithm by Reinhard")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

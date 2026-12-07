@@ -40,7 +40,6 @@ static const EnumPropertyItem space_items[] = {
      "Local With Parent",
      "The rest pose local space of a bone (this matrix includes parent transforms)"},
     {CONSTRAINT_SPACE_LOCAL, "LOCAL", 0, "Local Space", "The local space of an object/bone"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -819,7 +818,6 @@ void RNA_api_object(rna::StructBuilder srna)
   static const EnumPropertyItem mesh_type_items[] = {
       {eModifierMode_Realtime, "PREVIEW", 0, "Preview", "Apply modifier preview settings"},
       {eModifierMode_Render, "RENDER", 0, "Render", "Apply modifier render settings"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
 #  ifndef NDEBUG
@@ -827,7 +825,6 @@ void RNA_api_object(rna::StructBuilder srna)
       {0, "SOURCE", 0, "Source", "Source mesh"},
       {1, "DEFORM", 0, "Deform", "Objects deform mesh"},
       {2, "FINAL", 0, "Final", "Objects final mesh"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif
 

@@ -1867,7 +1867,6 @@ static const EnumPropertyItem pack_margin_method_items[] = {
      0,
      "Fraction",
      "Specify a precise fraction of final UV output"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem pack_rotate_method_items[] = {
@@ -1895,7 +1894,6 @@ static const EnumPropertyItem pack_rotate_method_items[] = {
      0,
      "Axis-aligned (Vertical)",
      "Rotate islands to be aligned vertically"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem pack_shape_method_items[] = {
@@ -1903,7 +1901,6 @@ static const EnumPropertyItem pack_shape_method_items[] = {
     {ED_UVPACK_SHAPE_CONVEX, "CONVEX", 0, "Boundary Shape (Convex)", "Uses convex hull"},
     RNA_ENUM_ITEM_SEPR,
     {ED_UVPACK_SHAPE_AABB, "AABB", 0, "Bounding Box", "Uses bounding boxes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**
@@ -1921,7 +1918,6 @@ static const EnumPropertyItem pinned_islands_method_items[] = {
      "Rotation and Scale",
      "Pinned islands will translate only"},
     {ED_UVPACK_PIN_LOCK_ALL, "LOCKED", 0, "All", "Pinned islands are locked in place"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void uv_pack_islands_ui(bContext * /*C*/, wmOperator *op)
@@ -1973,7 +1969,6 @@ void UV_OT_pack_islands(wmOperatorType *ot)
        "Original bounding box",
        "Pack to starting bounding box of islands"},
       {PACK_CUSTOM_REGION, "CUSTOM_REGION", 0, "Custom Region", "Pack islands to custom region"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   /* identifiers */
   ot->name = "Pack Islands";
@@ -2439,18 +2434,15 @@ static void uv_transform_properties(wmOperatorType *ot, int radius)
        0,
        "Align to Object",
        "Align according to object transform"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem align_items[] = {
       {POLAR_ZX, "POLAR_ZX", 0, "Polar ZX", "Polar 0 is X"},
       {POLAR_ZY, "POLAR_ZY", 0, "Polar ZY", "Polar 0 is Y"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem pole_items[] = {
       {PINCH, "PINCH", 0, "Pinch", "UVs are pinched at the poles"},
       {FAN, "FAN", 0, "Fan", "UVs are fanned at the poles"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -2993,7 +2985,6 @@ void UV_OT_unwrap(wmOperatorType *ot)
       {UVCALC_UNWRAP_METHOD_ANGLE, "ANGLE_BASED", 0, "Angle Based", ""},
       {UVCALC_UNWRAP_METHOD_CONFORMAL, "CONFORMAL", 0, "Conformal", ""},
       {UVCALC_UNWRAP_METHOD_MINIMUM_STRETCH, "MINIMUM_STRETCH", 0, "Minimum Stretch", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -3433,7 +3424,8 @@ void UV_OT_smart_project(wmOperatorType *ot)
       .description("")
       /* Only show aligned options as the rotation from a projection
        * generated from a direction vector isn't meaningful. */
-      .items(pack_rotate_method_items + PACK_ROTATE_METHOD_AXIS_ALIGNED_OFFSET)
+      .items(Span<EnumPropertyItem>(pack_rotate_method_items)
+                 .drop_front(PACK_ROTATE_METHOD_AXIS_ALIGNED_OFFSET))
       .default_value(ED_UVPACK_ROTATION_AXIS_ALIGNED_Y);
   srna.add_float("island_margin")
       .label("Island Margin")

@@ -341,12 +341,12 @@ static void rna_Main_materials_gpencil_remove(Main * /*bmain*/, PointerRNA *id_p
   }
 }
 
-static const EnumPropertyItem *rna_Main_nodetree_type_itemf(bContext * /*C*/,
-                                                            PointerRNA * /*ptr*/,
-                                                            PropertyRNA * /*prop*/,
-                                                            bool *r_free)
+static Span<EnumPropertyItem> rna_Main_nodetree_type_itemf(bContext * /*C*/,
+                                                           PointerRNA * /*ptr*/,
+                                                           PropertyRNA * /*prop*/,
+                                                           Vector<EnumPropertyItem> &r_items)
 {
-  return rna_node_tree_type_itemf(nullptr, nullptr, r_free);
+  return rna_node_tree_type_itemf(nullptr, nullptr, r_items);
 }
 static bNodeTree *rna_Main_nodetree_new(Main *bmain, const char *name, int type)
 {

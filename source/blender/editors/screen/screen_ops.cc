@@ -3241,7 +3241,6 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
 static const EnumPropertyItem prop_direction_items[] = {
     {SCREEN_AXIS_H, "HORIZONTAL", 0, "Horizontal", ""},
     {SCREEN_AXIS_V, "VERTICAL", 0, "Vertical", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void SCREEN_OT_area_split(wmOperatorType *ot)
@@ -7891,10 +7890,10 @@ static wmOperatorStatus space_type_set_or_cycle_exec(bContext *C, wmOperator *op
   else {
     /* Types match, cycle the subtype. */
     const int space_type_ui = RNA_property_enum_get(&ptr, prop_ui_type);
-    const EnumPropertyItem *item;
-    int item_len;
-    bool free;
-    RNA_property_enum_items(C, &ptr, prop_ui_type, &item, &item_len, &free);
+    Vector<EnumPropertyItem> items_buffer;
+    const Span<EnumPropertyItem> item = RNA_property_enum_items(
+        C, &ptr, prop_ui_type, items_buffer);
+    const int item_len = int(item.size());
     int index = RNA_enum_from_value(item, space_type_ui);
     for (int i = 1; i < item_len; i++) {
       const EnumPropertyItem *item_test = &item[(index + i) % item_len];
@@ -7903,9 +7902,6 @@ static wmOperatorStatus space_type_set_or_cycle_exec(bContext *C, wmOperator *op
         RNA_property_update(C, &ptr, prop_ui_type);
         break;
       }
-    }
-    if (free) {
-      MEM_delete(item);
     }
   }
 
@@ -7941,7 +7937,6 @@ static void SCREEN_OT_space_type_set_or_cycle(wmOperatorType *ot)
 static const EnumPropertyItem space_context_cycle_direction[] = {
     {SPACE_CONTEXT_CYCLE_PREV, "PREV", 0, "Previous", ""},
     {SPACE_CONTEXT_CYCLE_NEXT, "NEXT", 0, "Next", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool space_context_cycle_poll(bContext *C)
@@ -8160,7 +8155,6 @@ static void keymap_modal_set(wmKeyConfig *keyconf)
       {KM_MODAL_APPLY, "APPLY", 0, "Apply", ""},
       {KM_MODAL_SNAP_ON, "SNAP", 0, "Snap On", ""},
       {KM_MODAL_SNAP_OFF, "SNAP_OFF", 0, "Snap Off", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Standard Modal keymap ------------------------------------------------ */

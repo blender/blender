@@ -25,7 +25,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
+static const EnumPropertyItem rna_enum_stroke_depth_order_items_data[] = {
     {0,
      "2D",
      0,
@@ -36,10 +36,12 @@ const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
      0,
      "3D Location",
      "Display strokes using real 3D position in 3D space"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_stroke_depth_order_items =
+    rna_enum_stroke_depth_order_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 
@@ -789,8 +791,7 @@ static void rna_def_grease_pencil_drawing(BlenderRNA *brna)
 {
   static const EnumPropertyItem rna_enum_drawing_type_items[] = {
       {GP_DRAWING, "DRAWING", 0, "Drawing", ""},
-      {GP_DRAWING_REFERENCE, "REFERENCE", 0, "Reference", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {GP_DRAWING_REFERENCE, "REFERENCE", 0, "Reference", ""}};
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilDrawing");
   srna.sdna("GreasePencilDrawing")
@@ -868,7 +869,6 @@ static void rna_def_grease_pencil_frame(BlenderRNA *brna)
        ICON_KEYTYPE_GENERATED_VEC,
        "Generated",
        "A key generated automatically by a tool, not manually created"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilFrame");
@@ -1087,8 +1087,7 @@ static void rna_def_grease_pencil_layer(BlenderRNA *brna)
       {GP_LAYER_BLEND_ADD, "ADD", 0, "Add", ""},
       {GP_LAYER_BLEND_SUBTRACT, "SUBTRACT", 0, "Subtract", ""},
       {GP_LAYER_BLEND_MULTIPLY, "MULTIPLY", 0, "Multiply", ""},
-      {GP_LAYER_BLEND_DIVIDE, "DIVIDE", 0, "Divide", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {GP_LAYER_BLEND_DIVIDE, "DIVIDE", 0, "Divide", ""}};
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilLayer", "GreasePencilTreeNode");
   srna.sdna("GreasePencilLayer")
@@ -1290,7 +1289,6 @@ const EnumPropertyItem enum_layergroup_color_items[] = {
     {LAYERGROUP_COLOR_06, "COLOR6", ICON_LAYERGROUP_COLOR_06, "Color tag 6", ""},
     {LAYERGROUP_COLOR_07, "COLOR7", ICON_LAYERGROUP_COLOR_07, "Color tag 7", ""},
     {LAYERGROUP_COLOR_08, "COLOR8", ICON_LAYERGROUP_COLOR_08, "Color tag 8", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_grease_pencil_layer_group(BlenderRNA *brna)
@@ -1367,7 +1365,6 @@ static void rna_def_grease_pencil_onion_skinning(rna::StructBuilder srna)
        "Keyframes",
        "Frames in relative range of the Grease Pencil keyframes"},
       {GP_ONION_SKINNING_MODE_SELECTED, "SELECTED", 0, "Selected", "Only selected keyframes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_enum_onion_keyframe_type_items[] = {
@@ -1402,7 +1399,6 @@ static void rna_def_grease_pencil_onion_skinning(rna::StructBuilder srna)
        ICON_KEYTYPE_GENERATED_VEC,
        "Generated",
        "A key generated automatically by a tool, not manually created"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_int("ghost_before_range")

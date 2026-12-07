@@ -694,7 +694,6 @@ wmKeyMap *bevel_modal_keymap(wmKeyConfig *keyconf)
       {BEV_MODAL_SNAP_OFF, "SNAP_OFF", 0, "Snap (OFF)", ""},
       {BEV_MODAL_PRECISION_ON, "PRECISION_ON", 0, "Precision", ""},
       {BEV_MODAL_PRECISION_OFF, "PRECISION_OFF", 0, "Precision (OFF)", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Bevel Modal Map");
@@ -1066,7 +1065,6 @@ void MESH_OT_bevel(wmOperatorType *ot)
        0,
        "Absolute",
        "Amount is absolute distance along adjacent edge"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_profile_type_items[] = {
@@ -1080,7 +1078,6 @@ void MESH_OT_bevel(wmOperatorType *ot)
        0,
        "Custom",
        "The profile can be any arbitrary path between its endpoints"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem face_strength_mode_items[] = {
@@ -1092,20 +1089,17 @@ void MESH_OT_bevel(wmOperatorType *ot)
        "Affected",
        "Set face strength on new and modified faces only"},
       {BEVEL_FACE_STRENGTH_ALL, "ALL", 0, "All", "Set face strength on all faces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem miter_outer_items[] = {
       {BEVEL_MITER_SHARP, "SHARP", 0, "Sharp", "Outside of miter is sharp"},
       {BEVEL_MITER_PATCH, "PATCH", 0, "Patch", "Outside of miter is squared-off patch"},
       {BEVEL_MITER_ARC, "ARC", 0, "Arc", "Outside of miter is arc"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem miter_inner_items[] = {
       {BEVEL_MITER_SHARP, "SHARP", 0, "Sharp", "Inside of miter is sharp"},
       {BEVEL_MITER_ARC, "ARC", 0, "Arc", "Inside of miter is arc"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem vmesh_method_items[] = {
@@ -1115,13 +1109,11 @@ void MESH_OT_bevel(wmOperatorType *ot)
        0,
        "Cutoff",
        "A cutoff at each profile's end before the intersection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_affect_items[] = {
       {BEVEL_AFFECT_VERTICES, "VERTICES", 0, "Vertices", "Affect only vertices"},
       {BEVEL_AFFECT_EDGES, "EDGES", 0, "Edges", "Affect only edges"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

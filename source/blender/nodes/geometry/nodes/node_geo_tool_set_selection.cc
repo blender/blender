@@ -207,7 +207,7 @@ static void node_rna(StructRNA *srna)
                     rna_enum_attribute_domain_point_edge_face_curve_items,
                     NOD_inline_enum_accessors(custom1),
                     int(AttrDomain::Point));
-  static EnumPropertyItem mode_items[] = {
+  static const EnumPropertyItem mode_items[] = {
       {int(SelectionType::Boolean),
        "BOOLEAN",
        0,
@@ -219,7 +219,6 @@ static void node_rna(StructRNA *srna)
        "Float",
        "Store floating point selection values. For mesh geometry, stored inverted as the sculpt "
        "mode mask"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   RNA_def_node_enum(srna,
                     "selection_type",

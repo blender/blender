@@ -908,7 +908,6 @@ void CLIP_OT_clear_track_path(wmOperatorType *ot)
        "Clear Remained",
        "Clear path at remaining frames (after current)"},
       {TRACK_CLEAR_ALL, "ALL", 0, "Clear All", "Clear the whole path"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -985,7 +984,6 @@ void CLIP_OT_disable_markers(wmOperatorType *ot)
       {MARKER_OP_DISABLE, "DISABLE", 0, "Disable", "Disable selected markers"},
       {MARKER_OP_ENABLE, "ENABLE", 0, "Enable", "Enable selected markers"},
       {MARKER_OP_TOGGLE, "TOGGLE", 0, "Toggle", "Toggle disabled flag for selected markers"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1202,7 +1200,6 @@ void CLIP_OT_frame_jump(wmOperatorType *ot)
       {1, "PATHEND", 0, "Path End", "Jump to end of current path"},
       {2, "FAILEDPREV", 0, "Previous Failed", "Jump to previous failed frame"},
       {2, "FAILNEXT", 0, "Next Failed", "Jump to next failed frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1465,7 +1462,6 @@ void CLIP_OT_lock_tracks(wmOperatorType *ot)
       {TRACK_ACTION_LOCK, "LOCK", 0, "Lock", "Lock selected tracks"},
       {TRACK_ACTION_UNLOCK, "UNLOCK", 0, "Unlock", "Unlock selected tracks"},
       {TRACK_ACTION_TOGGLE, "TOGGLE", 0, "Toggle", "Toggle locked flag for selected tracks"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1525,7 +1521,6 @@ void CLIP_OT_set_solver_keyframe(wmOperatorType *ot)
   static const EnumPropertyItem keyframe_items[] = {
       {SOLVER_KEYFRAME_A, "KEYFRAME_A", 0, "Keyframe A", ""},
       {SOLVER_KEYFRAME_B, "KEYFRAME_B", 0, "Keyframe B", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1797,7 +1792,6 @@ void CLIP_OT_clean_tracks(wmOperatorType *ot)
        0,
        "Delete Segments",
        "Delete unclean segments of tracks"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

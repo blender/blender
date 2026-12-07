@@ -582,7 +582,6 @@ enum class FlipDirection : int8_t {
 static const EnumPropertyItem prop_flip_directions[] = {
     {int(FlipDirection::Horizontal), "HORIZONTAL", 0, "Horizontal", ""},
     {int(FlipDirection::Vertical), "VERTICAL", 0, "Vertical", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus view3d_flip_view_exec(bContext *C, wmOperator *op)
@@ -1292,7 +1291,6 @@ void VIEW3D_OT_cursor3d(wmOperatorType *ot)
        "Transform",
        "Orient to the current transform setting"},
       {V3D_CURSOR_ORIENT_GEOM, "GEOM", 0, "Geometry", "Match the surface normal"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -1321,7 +1319,6 @@ static const EnumPropertyItem prop_shading_type_items[] = {
     {OB_SOLID, "SOLID", 0, "Solid", "Toggle solid shading"},
     {OB_MATERIAL, "MATERIAL", 0, "Material Preview", "Toggle material preview shading"},
     {OB_RENDER, "RENDERED", 0, "Rendered", "Toggle rendered shading"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus toggle_shading_exec(bContext *C, wmOperator *op)

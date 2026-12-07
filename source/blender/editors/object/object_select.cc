@@ -464,7 +464,6 @@ static const EnumPropertyItem prop_select_linked_types[] = {
     {OBJECT_SELECT_LINKED_PARTICLE, "PARTICLE", 0, "Particle System", ""},
     {OBJECT_SELECT_LINKED_LIBRARY, "LIBRARY", 0, "Library", ""},
     {OBJECT_SELECT_LINKED_LIBRARY_OBDATA, "LIBRARY_OBDATA", 0, "Library (Object Data)", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool object_select_all_by_obdata(bContext *C, void *obdata)
@@ -757,7 +756,6 @@ static const EnumPropertyItem prop_select_grouped_types[] = {
      "Keying Set",
      "Objects included in active Keying Set"},
     {OBJECT_GRPSEL_LIGHT_TYPE, "LIGHT_TYPE", 0, "Light Type", "Matching light types"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool select_grouped_children(bContext *C, Object *ob, const bool recursive)

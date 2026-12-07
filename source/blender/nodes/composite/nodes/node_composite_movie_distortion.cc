@@ -26,7 +26,6 @@ namespace blender::nodes::node_composite_movie_distortion_cc {
 static const EnumPropertyItem type_items[] = {
     {int(compositor::DistortionType::Undistort), "UNDISTORT", 0, N_("Undistort"), ""},
     {int(compositor::DistortionType::Distort), "DISTORT", 0, N_("Distort"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

@@ -28,13 +28,15 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_prop_dynamicpaint_type_items[] = {
+static const EnumPropertyItem rna_enum_prop_dynamicpaint_type_items_data[] = {
     {MOD_DYNAMICPAINT_TYPE_CANVAS, "CANVAS", 0, "Canvas", ""},
     {MOD_DYNAMICPAINT_TYPE_BRUSH, "BRUSH", 0, "Brush", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_prop_dynamicpaint_type_items =
+    rna_enum_prop_dynamicpaint_type_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 
@@ -234,23 +236,19 @@ static bool rna_DynamicPaint_is_output_exists(DynamicPaintSurface *surface, Obje
   return dynamicPaint_outputLayerExists(surface, ob, index);
 }
 
-static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*C*/,
-                                                                   PointerRNA *ptr,
-                                                                   PropertyRNA * /*prop*/,
-                                                                   bool *r_free)
+static Span<EnumPropertyItem> rna_DynamicPaint_surface_type_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   DynamicPaintSurface *surface = static_cast<DynamicPaintSurface *>(ptr->data);
 
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   /* Paint type - available for all formats */
   tmp.value = MOD_DPAINT_SURFACE_T_PAINT;
   tmp.identifier = "PAINT";
   tmp.name = "Paint";
   tmp.icon = ICON_TPAINT_HLT;
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   /* Displace */
   if (ELEM(surface->format, MOD_DPAINT_SURFACE_F_VERTEX, MOD_DPAINT_SURFACE_F_IMAGESEQ)) {
@@ -258,7 +256,7 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
     tmp.identifier = "DISPLACE";
     tmp.name = "Displace";
     tmp.icon = ICON_MOD_DISPLACE;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
   /* Weight */
@@ -267,7 +265,7 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
     tmp.identifier = "WEIGHT";
     tmp.name = "Weight";
     tmp.icon = ICON_MOD_VERTEX_WEIGHT;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
   /* Height waves */
@@ -276,13 +274,10 @@ static const EnumPropertyItem *rna_DynamicPaint_surface_type_itemf(bContext * /*
     tmp.identifier = "WAVE";
     tmp.name = "Waves";
     tmp.icon = ICON_MOD_WAVE;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 }  // namespace blender
@@ -322,13 +317,11 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
       // {MOD_DPAINT_SURFACE_F_PTEX, "PTEX", ICON_TEXTURE_SHADED, "Ptex", ""},
       {MOD_DPAINT_SURFACE_F_VERTEX, "VERTEX", ICON_OUTLINER_DATA_MESH, "Vertex", ""},
       {MOD_DPAINT_SURFACE_F_IMAGESEQ, "IMAGE", ICON_FILE_IMAGE, "Image Sequence", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Surface type - generated dynamically based on surface format */
   static const EnumPropertyItem prop_dynamicpaint_surface_type[] = {
       {MOD_DPAINT_SURFACE_T_PAINT, "PAINT", 0, "Paint", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Initial color setting */
@@ -337,7 +330,6 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
       {MOD_DPAINT_INITIAL_COLOR, "COLOR", ICON_COLOR, "Color", ""},
       {MOD_DPAINT_INITIAL_TEXTURE, "TEXTURE", ICON_TEXTURE, "UV Texture", ""},
       {MOD_DPAINT_INITIAL_VERTEXCOLOR, "VERTEX_COLOR", ICON_GROUP_VCOL, "Vertex Color", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Effect type
@@ -346,21 +338,18 @@ static void rna_def_canvas_surface(BlenderRNA *brna)
       {1, "SPREAD", 0, "Spread", ""},
       {2, "DRIP", 0, "Drip", ""},
       {3, "SHRINK", 0, "Shrink", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Displace-map file format. */
   static const EnumPropertyItem prop_dynamicpaint_image_fileformat[] = {
       {MOD_DPAINT_IMGFORMAT_PNG, "PNG", 0, "PNG", ""},
       {MOD_DPAINT_IMGFORMAT_OPENEXR, "OPENEXR", 0, "OpenEXR", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Displace-map type. */
   static const EnumPropertyItem prop_dynamicpaint_displace_type[] = {
       {MOD_DPAINT_DISP_DISPLACE, "DISPLACE", 0, "Displacement", ""},
       {MOD_DPAINT_DISP_DEPTH, "DEPTH", 0, "Depth", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Surface */
@@ -803,14 +792,12 @@ static void rna_def_dynamic_paint_brush_settings(BlenderRNA *brna)
       {MOD_DPAINT_COL_DIST, "DISTANCE", ICON_DRIVER_DISTANCE, "Proximity", ""},
       {MOD_DPAINT_COL_VOLDIST, "VOLUME_DISTANCE", ICON_META_CUBE, "Mesh Volume + Proximity", ""},
       {MOD_DPAINT_COL_VOLUME, "VOLUME", ICON_MESH_CUBE, "Mesh Volume", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_dynamicpaint_prox_falloff[] = {
       {MOD_DPAINT_PRFALL_SMOOTH, "SMOOTH", ICON_SPHERECURVE, "Smooth", ""},
       {MOD_DPAINT_PRFALL_CONSTANT, "CONSTANT", ICON_NOCURVE, "Constant", ""},
       {MOD_DPAINT_PRFALL_RAMP, "RAMP", ICON_COLOR, "Color Ramp", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_dynamicpaint_brush_wave_type[] = {
@@ -818,14 +805,12 @@ static void rna_def_dynamic_paint_brush_settings(BlenderRNA *brna)
       {MOD_DPAINT_WAVEB_DEPTH, "DEPTH", 0, "Obstacle", ""},
       {MOD_DPAINT_WAVEB_FORCE, "FORCE", 0, "Force", ""},
       {MOD_DPAINT_WAVEB_REFLECT, "REFLECT", 0, "Reflect Only", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_dynamicpaint_brush_ray_dir[] = {
       {MOD_DPAINT_RAY_CANVAS, "CANVAS", 0, "Canvas Normal", ""},
       {MOD_DPAINT_RAY_BRUSH_AVG, "BRUSH", 0, "Brush Normal", ""},
       {MOD_DPAINT_RAY_ZPLUS, "Z_AXIS", 0, "Z-Axis", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "DynamicPaintBrushSettings");

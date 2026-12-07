@@ -2456,7 +2456,6 @@ void ED_filltool_modal_keymap(wmKeyConfig *keyconf)
       {int(FillToolModalKey::ExtensionCollide), "EXTENSION_COLLIDE", 0, "Collide Extensions", ""},
       {int(FillToolModalKey::Invert), "INVERT", 0, "Invert", ""},
       {int(FillToolModalKey::Precision), "PRECISION", 0, "Precision", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Fill Tool Modal Map");

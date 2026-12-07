@@ -22,7 +22,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_asset_library_type_items[] = {
+static const EnumPropertyItem rna_enum_asset_library_type_items_data[] = {
     {ASSET_LIBRARY_ALL,
      "ALL",
      0,
@@ -48,11 +48,13 @@ const EnumPropertyItem rna_enum_asset_library_type_items[] = {
      0,
      "Custom",
      "Show assets from the asset libraries configured in the Preferences"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> rna_enum_asset_library_type_items =
+    rna_enum_asset_library_type_items_data;
+
 /* Note that these identifiers are written to the asset index, see #asset_indexer.cc. */
-const EnumPropertyItem rna_enum_asset_import_method_items[] = {
+static const EnumPropertyItem rna_enum_asset_import_method_items_data[] = {
     {ASSET_IMPORT_LINK, "LINK", ICON_LINK_BLEND, "Link", "Import the assets as linked data-block"},
     {ASSET_IMPORT_APPEND,
      "APPEND",
@@ -73,8 +75,9 @@ const EnumPropertyItem rna_enum_asset_import_method_items[] = {
      "Pack",
      "Import the asset as linked data-block, and pack it in the current file (ensures that it "
      "remains unchanged in case the library data is modified, is not available anymore, etc.)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_asset_import_method_items =
+    rna_enum_asset_import_method_items_data;
 
 }  // namespace blender
 
@@ -411,35 +414,33 @@ void rna_AssetMetaData_catalog_id_update(bContext *C, PointerRNA *ptr)
   asset_library->refresh_catalog_simplename(asset_data);
 }
 
-static const EnumPropertyItem *rna_AssetMetaData_preferred_import_method_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_AssetMetaData_preferred_import_method_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int items_num = 0;
-  for (const EnumPropertyItem *item = rna_enum_asset_import_method_items; item->identifier; item++)
-  {
-    switch (eAssetImportMethod(item->value)) {
+  for (const EnumPropertyItem &item : rna_enum_asset_import_method_items) {
+    switch (eAssetImportMethod(item.value)) {
       case ASSET_IMPORT_APPEND_REUSE: {
         if (U.experimental.no_data_block_packing) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       case ASSET_IMPORT_PACK: {
         if (!U.experimental.no_data_block_packing) {
-          RNA_enum_item_add(&items, &items_num, item);
+          r_items.append(item);
         }
         break;
       }
       default: {
-        RNA_enum_item_add(&items, &items_num, item);
+        r_items.append(item);
         break;
       }
     }
   }
-  RNA_enum_item_end(&items, &items_num);
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 int rna_AssetMetaData_preferred_import_method_default(PointerRNA * /*ptr*/, PropertyRNA * /*prop*/)
@@ -566,23 +567,18 @@ static bool rna_AssetRepresentation_is_online_get(PointerRNA *ptr)
   return asset->is_online_only();
 }
 
-const EnumPropertyItem *rna_asset_library_ui_reference_itemf(bContext * /*C*/,
-                                                             PointerRNA * /*ptr*/,
-                                                             PropertyRNA * /*prop*/,
-                                                             bool *r_free)
+Span<EnumPropertyItem> rna_asset_library_ui_reference_itemf(bContext * /*C*/,
+                                                            PointerRNA * /*ptr*/,
+                                                            PropertyRNA * /*prop*/,
+                                                            Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *items = ed::asset::library_reference_to_rna_enum_itemf(
+  return ed::asset::library_reference_to_rna_enum_itemf(
       /* Include all valid libraries for the user to choose from. */
       /*include_readonly=*/true,
       /*include_current_file=*/true,
       /*include_remote_libraries=*/true,
-      /*include_separate_online_essentials=*/false);
-  if (!items) {
-    *r_free = false;
-    return rna_enum_dummy_NULL_items;
-  }
-  *r_free = true;
-  return items;
+      /*include_separate_online_essentials=*/false,
+      r_items);
 }
 
 }  // namespace blender

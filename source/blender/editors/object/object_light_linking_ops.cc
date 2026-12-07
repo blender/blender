@@ -183,7 +183,6 @@ void OBJECT_OT_light_linking_receivers_link(wmOperatorType *ot)
        ICON_NONE,
        "Exclude",
        "Exclude selected receivers from receiving light from the active emitter"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -219,7 +218,6 @@ void OBJECT_OT_light_linking_blockers_link(wmOperatorType *ot)
        ICON_NONE,
        "Exclude",
        "Exclude selected blockers from casting shadows from the active emitter"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

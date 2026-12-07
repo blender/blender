@@ -2576,12 +2576,10 @@ static bool py_long_as_int(PyObject *py_long, int *r_int)
 
 static int icon_id_from_name(const char *name)
 {
-  const EnumPropertyItem *item;
-
   if (name[0]) {
-    for (item = rna_enum_icon_items; item->identifier; item++) {
-      if (STREQ(item->name, name)) {
-        return item->value;
+    for (const EnumPropertyItem &item : rna_enum_icon_items) {
+      if (STREQ(item.name, name)) {
+        return item.value;
       }
     }
   }
@@ -2589,13 +2587,16 @@ static int icon_id_from_name(const char *name)
   return 0;
 }
 
-/** Strings are not copied, they point into the Python objects in \a seq_fast. */
-static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
-                                                  const bool is_enum_flag,
-                                                  PyObject *default_py,
-                                                  int *r_default_value)
+/**
+ * Append items to \a r_items, returns false on error.
+ * Strings are not copied, they point into the Python objects in \a seq_fast.
+ */
+static bool enum_items_from_py(PyObject *seq_fast,
+                               const bool is_enum_flag,
+                               PyObject *default_py,
+                               int *r_default_value,
+                               Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items;
   PyObject *item;
   const Py_ssize_t seq_len = PySequence_Fast_GET_SIZE(seq_fast);
   PyObject **seq_fast_items = PySequence_Fast_ITEMS(seq_fast);
@@ -2609,14 +2610,14 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
       PyErr_SetString(PyExc_TypeError,
                       "EnumProperty(...): maximum " STRINGIFY(
                           RNA_ENUM_BITFLAG_SIZE) " members for a ENUM_FLAG type property");
-      return nullptr;
+      return false;
     }
     if (default_py && !PySet_Check(default_py)) {
       PyErr_Format(PyExc_TypeError,
                    "EnumProperty(...): default option must be a 'set' "
                    "type when ENUM_FLAG is enabled, not a '%.200s'",
                    Py_TYPE(default_py)->tp_name);
-      return nullptr;
+      return false;
     }
   }
   else {
@@ -2628,7 +2629,7 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
                        "EnumProperty(...): default option must be a 'str' or 'int' "
                        "type when ENUM_FLAG is disabled, not a '%.200s'",
                        Py_TYPE(default_py)->tp_name);
-          return nullptr;
+          return false;
         }
       }
     }
@@ -2637,7 +2638,9 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
   /* blank value */
   *r_default_value = 0;
 
-  items = MEM_new_array_zeroed<EnumPropertyItem>(size_t(seq_len) + 1, "enum_items_from_py1");
+  const int64_t items_start = r_items.size();
+  r_items.resize(items_start + seq_len, EnumPropertyItem{});
+  MutableSpan<EnumPropertyItem> items = r_items.as_mutable_span().drop_front(items_start);
 
   for (i = 0; i < seq_len; i++) {
     EnumPropertyItem tmp = {0, "", 0, "", ""};
@@ -2693,30 +2696,25 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
       items[i].identifier = "";
     }
     else {
-      MEM_delete(items);
       PyErr_SetString(PyExc_TypeError,
                       "EnumProperty(...): expected a tuple containing "
                       "(identifier, name, description) and optionally an "
                       "icon name and unique number");
-      return nullptr;
+      return false;
     }
   }
 
   if (is_enum_flag) {
     /* strict check that all set members were used */
     if (default_py && default_used != PySet_GET_SIZE(default_py)) {
-      MEM_delete(items);
-
       PyErr_Format(PyExc_TypeError,
                    "EnumProperty(..., default={...}): set has %d unused member(s)",
                    PySet_GET_SIZE(default_py) - default_used);
-      return nullptr;
+      return false;
     }
   }
   else {
     if (default_py && default_used == 0) {
-      MEM_delete(items);
-
       if (default_str_cmp) {
         PyErr_Format(PyExc_TypeError,
                      "EnumProperty(..., default=\'%s\'): not found in enum members",
@@ -2727,7 +2725,7 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
                      "EnumProperty(..., default=%d): not found in enum members",
                      default_int_cmp);
       }
-      return nullptr;
+      return false;
     }
   }
 
@@ -2735,13 +2733,13 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
    * duplicate them, but are not doing currently. This is documented as a known bug
    * in the API docs. */
 
-  return items;
+  return true;
 }
 
-static const EnumPropertyItem *bpy_prop_enum_itemf_fn(bContext *C,
-                                                      PointerRNA *ptr,
-                                                      PropertyRNA *prop,
-                                                      bool *r_free)
+static Span<EnumPropertyItem> bpy_prop_enum_itemf_fn(bContext *C,
+                                                     PointerRNA *ptr,
+                                                     PropertyRNA *prop,
+                                                     Vector<EnumPropertyItem> &r_items)
 {
   PyGILState_STATE gilstate;
   if (C) {
@@ -2755,7 +2753,6 @@ static const EnumPropertyItem *bpy_prop_enum_itemf_fn(bContext *C,
   PyObject *py_func = prop_store->py_data.enum_data.itemf_fn;
   PyObject *items; /* returned from the function call */
 
-  const EnumPropertyItem *eitems = nullptr;
   int err = 0;
 
   {
@@ -2784,28 +2781,24 @@ static const EnumPropertyItem *bpy_prop_enum_itemf_fn(bContext *C,
       err = -1;
     }
     else {
-      eitems = enum_items_from_py(items_fast,
-                                  (RNA_property_flag(prop) & PROP_ENUM_FLAG) != 0,
-                                  nullptr,
-                                  &default_value_dummy);
-
-      Py_DECREF(items_fast);
-
-      if (!eitems) {
+      if (!enum_items_from_py(items_fast,
+                              (RNA_property_flag(prop) & PROP_ENUM_FLAG) != 0,
+                              nullptr,
+                              &default_value_dummy,
+                              r_items))
+      {
         err = -1;
       }
+
+      Py_DECREF(items_fast);
     }
 
     Py_DECREF(items);
   }
 
-  if (err != -1) { /* worked */
-    *r_free = true;
-  }
-  else {
+  if (err == -1) {
     PyC_Err_PrintWithFunc(py_func);
-
-    eitems = rna_enum_dummy_NULL_items;
+    r_items.clear();
   }
 
   if (C) {
@@ -2815,7 +2808,7 @@ static const EnumPropertyItem *bpy_prop_enum_itemf_fn(bContext *C,
     PyGILState_Release(gilstate);
   }
 
-  return eitems;
+  return r_items;
 }
 
 static int bpy_prop_callback_check(PyObject *py_func, const char *keyword, int argcount)
@@ -3439,7 +3432,7 @@ static int bpy_prop_arg_parse_tag_defines(PyObject *o, void *p)
 {
   BPy_EnumProperty_Parse_WithSRNA *parse_data = static_cast<BPy_EnumProperty_Parse_WithSRNA *>(p);
   parse_data->base.items = RNA_struct_property_tag_defines(parse_data->srna);
-  if (parse_data->base.items == nullptr) {
+  if (parse_data->base.items.is_empty()) {
     PyErr_Format(PyExc_TypeError,
                  "property-tags not available for '%s'",
                  RNA_struct_identifier(parse_data->srna));
@@ -5267,7 +5260,8 @@ static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
   PyObject *default_py = nullptr;
   int default_value = 0;
   PyObject *items, *items_fast;
-  const EnumPropertyItem *eitems;
+  Vector<EnumPropertyItem> eitems_buffer;
+  Span<EnumPropertyItem> eitems;
 
   BPy_EnumProperty_Parse options_enum{};
   options_enum.items = rna_enum_property_flag_enum_items;
@@ -5405,13 +5399,16 @@ static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
       return nullptr;
     }
 
-    eitems = enum_items_from_py(
-        items_fast, (options_enum.value & PROP_ENUM_FLAG) != 0, default_py, &default_value);
-
-    if (!eitems) {
+    if (!enum_items_from_py(items_fast,
+                            (options_enum.value & PROP_ENUM_FLAG) != 0,
+                            default_py,
+                            &default_value,
+                            eitems_buffer))
+    {
       Py_DECREF(items_fast);
       return nullptr;
     }
+    eitems = eitems_buffer;
   }
 
   if (id_data.prop_free_handle != nullptr) {
@@ -5447,8 +5444,6 @@ static PyObject *BPy_EnumProperty(PyObject *self, PyObject *args, PyObject *kw)
     /* NOTE: this must be postponed until after #RNA_def_property_duplicate_pointers
      * otherwise if this is a generator it may free the strings before we copy them */
     Py_DECREF(items_fast);
-
-    MEM_delete(eitems);
   }
 
   Py_RETURN_NONE;

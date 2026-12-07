@@ -238,15 +238,14 @@ static void rna_annotation_active_layer_index_range(
   *softmax = *max;
 }
 
-static const EnumPropertyItem *rna_annotation_active_layer_itemf(bContext *C,
-                                                                 PointerRNA *ptr,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_annotation_active_layer_itemf(bContext *C,
+                                                                PointerRNA *ptr,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
   bGPdata *gpd = rna_annotations(ptr);
   bGPDlayer *gpl;
-  EnumPropertyItem *item = nullptr, item_tmp = {0};
-  int totitem = 0;
+  EnumPropertyItem item_tmp = {0};
   int i = 0;
 
   if (ELEM(nullptr, C, gpd)) {
@@ -262,13 +261,10 @@ static const EnumPropertyItem *rna_annotation_active_layer_itemf(bContext *C,
     item_tmp.icon = (gpd->flag & GP_DATA_ANNOTATIONS) ? BKE_icon_gplayer_color_ensure(gpl) :
                                                         ICON_GREASEPENCIL;
 
-    RNA_enum_item_add(&item, &totitem, &item_tmp);
+    r_items.append(item_tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static bGPDstroke *rna_annotation_stroke_new(bGPDframe *frame)
@@ -511,7 +507,6 @@ static void rna_def_annotation_stroke(BlenderRNA *brna)
        "2D Space",
        "Stroke is in 2D space, locked to the camera view"},
       {GP_STROKE_2DIMAGE, "2DIMAGE", 0, "2D Image", "Stroke is in 2D image/UV space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("display_mode")

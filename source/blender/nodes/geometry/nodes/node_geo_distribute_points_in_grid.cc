@@ -240,7 +240,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Grid",
        "Distribute the points in a grid pattern inside of the volume"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

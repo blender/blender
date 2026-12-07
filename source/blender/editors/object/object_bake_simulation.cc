@@ -1389,7 +1389,6 @@ void OBJECT_OT_geometry_node_bake_unpack_single(wmOperatorType *ot)
        0,
        "Write bake to original location (overwrite existing file)",
        ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

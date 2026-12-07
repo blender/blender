@@ -23,20 +23,24 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_color_space_convert_default_items[] = {
+static const EnumPropertyItem rna_enum_color_space_convert_default_items_data[] = {
     {0,
      "NONE",
      0,
      "None",
      "Do not perform any color transform on load, treat colors as in scene linear space "
      "already"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
+const Span<EnumPropertyItem> rna_enum_color_space_convert_default_items =
+    rna_enum_color_space_convert_default_items_data;
+
+static const EnumPropertyItem rna_enum_color_space_interop_id_default_items_data[] = {
     {-1, "NONE", 0, "None", "The color space has no interop ID"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_color_space_interop_id_default_items =
+    rna_enum_color_space_interop_id_default_items_data;
 
 }  // namespace blender
 
@@ -522,18 +526,15 @@ static void rna_ColorManagedDisplaySettings_display_device_set(PointerRNA *ptr, 
   }
 }
 
-static const EnumPropertyItem *rna_ColorManagedDisplaySettings_display_device_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_ColorManagedDisplaySettings_display_device_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
+  IMB_colormanagement_display_items_add(r_items);
 
-  IMB_colormanagement_display_items_add(&items, &totitem);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-
-  return items;
+  return r_items;
 }
 
 static void rna_display_and_view_settings_node_update(Main *bmain, PointerRNA *ptr)
@@ -612,20 +613,15 @@ static void rna_ColorManagedViewSettings_view_transform_set(PointerRNA *ptr, int
   }
 }
 
-static const EnumPropertyItem *rna_ColorManagedViewSettings_view_transform_itemf(
-    bContext *C, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_ColorManagedViewSettings_view_transform_itemf(
+    bContext *C, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   const ColorManagedDisplaySettings *display_settings = rna_display_settings_from_view_settings(
       ptr, CTX_data_scene(C));
 
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
+  IMB_colormanagement_view_items_add(r_items, display_settings->display_device);
 
-  IMB_colormanagement_view_items_add(&items, &totitem, display_settings->display_device);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static int rna_ColorManagedViewSettings_look_get(PointerRNA *ptr)
@@ -646,20 +642,14 @@ static void rna_ColorManagedViewSettings_look_set(PointerRNA *ptr, int value)
   }
 }
 
-static const EnumPropertyItem *rna_ColorManagedViewSettings_look_itemf(bContext * /*C*/,
-                                                                       PointerRNA *ptr,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_ColorManagedViewSettings_look_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   ColorManagedViewSettings *view = static_cast<ColorManagedViewSettings *>(ptr->data);
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
 
-  IMB_colormanagement_look_items_add(&items, &totitem, view->view_transform);
-  RNA_enum_item_end(&items, &totitem);
+  IMB_colormanagement_look_items_add(r_items, view->view_transform);
 
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static void rna_ColorManagedViewSettings_use_curves_set(PointerRNA *ptr, bool value)
@@ -785,33 +775,27 @@ static void rna_ColorManagedColorspaceSettings_interop_id_set(PointerRNA *ptr, i
   IMB_colormanagement_colorspace_interop_id_set(colorspace->name, colorspace->interop_id, value);
 }
 
-static const EnumPropertyItem *rna_ColorManagedColorspaceSettings_interop_id_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_ColorManagedColorspaceSettings_interop_id_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
+  r_items.extend(rna_enum_color_space_interop_id_default_items);
+  IMB_colormanagement_interop_id_items_add(r_items);
 
-  RNA_enum_items_add(&items, &totitem, rna_enum_color_space_interop_id_default_items);
-  IMB_colormanagement_interop_id_items_add(&items, &totitem);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-
-  return items;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_ColorManagedColorspaceSettings_colorspace_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_ColorManagedColorspaceSettings_colorspace_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
+  IMB_colormanagement_colorspace_items_add(r_items);
 
-  IMB_colormanagement_colorspace_items_add(&items, &totitem);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-
-  return items;
+  return r_items;
 }
 
 static void rna_ColorManagedColorspaceSettings_reload_update(Main *bmain,
@@ -934,7 +918,6 @@ static void rna_def_curvemappoint(BlenderRNA *brna)
       {0, "AUTO", 0, "Auto Handle", ""},
       {CUMA_HANDLE_AUTO_ANIM, "AUTO_CLAMPED", 0, "Auto-Clamped Handle", ""},
       {CUMA_HANDLE_VECTOR, "VECTOR", 0, "Vector Handle", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CurveMapPoint");
@@ -1019,13 +1002,11 @@ static void rna_def_curvemapping(BlenderRNA *brna)
        "Combined curve is applied to each channel individually, which may result in a change of "
        "hue"},
       {CURVE_TONE_FILMLIKE, "FILMLIKE", 0, "Filmlike", "Keeps the hue constant"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_extend_items[] = {
       {0, "HORIZONTAL", 0, "Horizontal", ""},
       {CUMA_EXTEND_EXTRAPOLATE, "EXTRAPOLATED", 0, "Extrapolated", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CurveMapping");
@@ -1215,14 +1196,12 @@ static void rna_def_color_ramp(BlenderRNA *brna)
       {COLBAND_INTERP_LINEAR, "LINEAR", 0, "Linear", ""},
       {COLBAND_INTERP_B_SPLINE, "B_SPLINE", 0, "B-Spline", ""},
       {COLBAND_INTERP_CONSTANT, "CONSTANT", 0, "Constant", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_mode_items[] = {
       {COLBAND_BLEND_RGB, "RGB", 0, "RGB", ""},
       {COLBAND_BLEND_HSV, "HSV", 0, "HSV", ""},
       {COLBAND_BLEND_HSL, "HSL", 0, "HSL", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_hsv_items[] = {
@@ -1230,7 +1209,6 @@ static void rna_def_color_ramp(BlenderRNA *brna)
       {COLBAND_HUE_FAR, "FAR", 0, "Far", ""},
       {COLBAND_HUE_CW, "CW", 0, "Clockwise", ""},
       {COLBAND_HUE_CCW, "CCW", 0, "Counter-Clockwise", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ColorRamp");
@@ -1305,7 +1283,6 @@ static void rna_def_histogram(BlenderRNA *brna)
       {HISTO_MODE_G, "G", 0, "G", "Green"},
       {HISTO_MODE_B, "B", 0, "B", "Blue"},
       {HISTO_MODE_ALPHA, "A", 0, "A", "Alpha"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Histogram");
@@ -1334,13 +1311,11 @@ static void rna_def_scopes(BlenderRNA *brna)
       {SCOPES_WAVEFRM_YCC_709, "YCBCR709", ICON_COLOR, "YCbCr (ITU 709)", ""},
       {SCOPES_WAVEFRM_YCC_JPEG, "YCBCRJPG", ICON_COLOR, "YCbCr (JPEG)", ""},
       {SCOPES_WAVEFRM_RGB, "RGB", ICON_COLOR, "Red Green Blue", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_vecscope_mode_items[] = {
       {SCOPES_VECSCOPE_LUMA, "LUMA", ICON_COLOR, "Luma", ""},
       {SCOPES_VECSCOPE_RGB, "RGB", ICON_COLOR, "Red Green Blue", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Scopes");
@@ -1396,7 +1371,6 @@ static void rna_def_colormanage(BlenderRNA *brna)
 {
   static const EnumPropertyItem display_device_items[] = {
       {0, "NONE", 0, "None", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem emulation_items[] = {
@@ -1414,12 +1388,10 @@ static void rna_def_colormanage(BlenderRNA *brna)
        "Display images consistent with most other applications, to preview images and video for "
        "export. A best effort is made to emulate the chosen display on the actual display "
        "device."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem look_items[] = {
       {0, "NONE", 0, "None", "Do not modify image in an artistic manner"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem view_transform_items[] = {
@@ -1429,7 +1401,6 @@ static void rna_def_colormanage(BlenderRNA *brna)
        "None",
        "Do not perform any color transform on display, use old non-color managed technique for "
        "display"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* ** Display Settings ** */

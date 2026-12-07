@@ -92,8 +92,7 @@ AssetLibraryReference library_reference_from_enum_value(int value)
   return library;
 }
 
-static void rna_enum_add_custom_libraries(EnumPropertyItem **item,
-                                          int *totitem,
+static void rna_enum_add_custom_libraries(Vector<EnumPropertyItem> &items,
                                           const bool include_remote_libraries)
 {
   /* Group by owner (user, project, extension), separated in the menu. */
@@ -117,7 +116,7 @@ static void rna_enum_add_custom_libraries(EnumPropertyItem **item,
       }
       if (!has_items) {
         if (add_separator) {
-          RNA_enum_item_add_separator(item, totitem);
+          RNA_enum_item_add_separator(items);
         }
         has_items = true;
       }
@@ -136,7 +135,7 @@ static void rna_enum_add_custom_libraries(EnumPropertyItem **item,
           (user_library.flag & ASSET_LIBRARY_USE_REMOTE_URL) ? user_library.remote_url :
           (owner == bUserAssetLibraryOwner::Project)         ? user_library.dirpath :
                                                                user_library.resolved_dirpath};
-      RNA_enum_item_add(item, totitem, &tmp);
+      items.append(tmp);
     }
     if (has_items) {
       add_separator = true;
@@ -144,65 +143,52 @@ static void rna_enum_add_custom_libraries(EnumPropertyItem **item,
   }
 }
 
-const EnumPropertyItem *library_reference_to_rna_enum_itemf(
+Span<EnumPropertyItem> library_reference_to_rna_enum_itemf(
     const bool include_readonly,
     const bool include_current_file,
     const bool include_remote_libraries,
-    const bool include_separate_online_essentials)
+    const bool include_separate_online_essentials,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   if (include_readonly) {
     BLI_assert(rna_enum_asset_library_type_items[0].value == ASSET_LIBRARY_ALL);
-    RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[0]);
-    RNA_enum_item_add_separator(&item, &totitem);
+    r_items.append(rna_enum_asset_library_type_items[0]);
+    RNA_enum_item_add_separator(r_items);
   }
   if (include_current_file) {
     BLI_assert(rna_enum_asset_library_type_items[1].value == ASSET_LIBRARY_LOCAL);
-    RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[1]);
+    r_items.append(rna_enum_asset_library_type_items[1]);
   }
   if (include_readonly) {
     BLI_assert(rna_enum_asset_library_type_items[2].value == ASSET_LIBRARY_ESSENTIALS);
-    RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[2]);
+    r_items.append(rna_enum_asset_library_type_items[2]);
   }
   if (include_separate_online_essentials) {
     BLI_assert(rna_enum_asset_library_type_items[3].value == ASSET_LIBRARY_ONLINE_ESSENTIALS);
-    RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[3]);
+    r_items.append(rna_enum_asset_library_type_items[3]);
   }
 
   {
-    EnumPropertyItem *custom_item = nullptr;
-    int tot_custom_item = 0;
-    rna_enum_add_custom_libraries(&custom_item, &tot_custom_item, include_remote_libraries);
+    Vector<EnumPropertyItem> custom_items;
+    rna_enum_add_custom_libraries(custom_items, include_remote_libraries);
 
     /* Add separator if needed. */
-    if ((tot_custom_item > 0) && (include_readonly || include_current_file)) {
-      RNA_enum_item_add_separator(&item, &totitem);
+    if (!custom_items.is_empty() && (include_readonly || include_current_file)) {
+      RNA_enum_item_add_separator(r_items);
     }
-    RNA_enum_item_end(&custom_item, &tot_custom_item);
-    RNA_enum_items_add(&item, &totitem, custom_item);
-
-    MEM_delete(custom_item);
+    r_items.extend(custom_items);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  return item;
+  return r_items;
 }
 
-const EnumPropertyItem *custom_libraries_rna_enum_itemf()
+Span<EnumPropertyItem> custom_libraries_rna_enum_itemf(Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   rna_enum_add_custom_libraries(
-      &item,
-      &totitem,
+      r_items,
       /* This function should return local/on-disk libraries only, so skip remote ones. */
       /*include_remote_libraries=*/false);
-
-  RNA_enum_item_end(&item, &totitem);
-  return item;
+  return r_items;
 }
 
 }  // namespace blender::ed::asset

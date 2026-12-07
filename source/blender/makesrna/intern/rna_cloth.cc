@@ -517,7 +517,6 @@ static void rna_def_cloth_solver_result(BlenderRNA *brna)
        0,
        "Invalid Input",
        "The inputs are invalid, or the algorithm has been improperly called"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ClothSolverResult");
@@ -580,7 +579,6 @@ static void rna_def_cloth_sim_settings(BlenderRNA *brna)
        0,
        "Linear",
        "Cloth model with linear bending springs (legacy)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ClothSettings");

@@ -333,10 +333,10 @@ int rna_ID_owner_editable_if_in_bmain(const PointerRNA *ptr, const char **r_info
 rna::EnumPropertyBuilder rna_def_asset_library_ui_reference_common(rna::StructBuilder srna,
                                                                    const char *get,
                                                                    const char *set);
-const EnumPropertyItem *rna_asset_library_ui_reference_itemf(bContext *C,
-                                                             PointerRNA *ptr,
-                                                             PropertyRNA *prop,
-                                                             bool *r_free);
+Span<EnumPropertyItem> rna_asset_library_ui_reference_itemf(bContext *C,
+                                                            PointerRNA *ptr,
+                                                            PropertyRNA *prop,
+                                                            Vector<EnumPropertyItem> &r_items);
 
 /**
  * Common properties for Action/Bone Groups - related to color.
@@ -481,10 +481,10 @@ void rna_userdef_is_dirty_update_impl();
  */
 void rna_userdef_is_dirty_update(Main *bmain, Scene *scene, PointerRNA *ptr);
 
-const EnumPropertyItem *rna_WorkSpaceTool_brush_type_itemf(bContext *C,
-                                                           PointerRNA *ptr,
-                                                           PropertyRNA *prop,
-                                                           bool *r_free);
+Span<EnumPropertyItem> rna_WorkSpaceTool_brush_type_itemf(bContext *C,
+                                                          PointerRNA *ptr,
+                                                          PropertyRNA *prop,
+                                                          Vector<EnumPropertyItem> &r_items);
 
 /* API functions */
 
@@ -666,24 +666,21 @@ void rna_iterator_array_end(CollectionPropertyIterator *iter);
 PointerRNA rna_array_lookup_int(
     PointerRNA *ptr, StructRNA *type, void *data, size_t itemsize, int64_t length, int64_t index);
 
-/* Construct a dynamic list of enum property items using a function
+/* Append enum property items for a list using a function
  *   EnumPropertyItem CreateItemFn(const T &list_item, int index) */
 template<typename T, typename CreateItemFn>
-const EnumPropertyItem *rna_enum_property_items_from_listbase(const ListBaseT<T> &listbase,
-                                                              CreateItemFn create_item_fn)
+void rna_enum_property_items_from_listbase(const ListBaseT<T> &listbase,
+                                           CreateItemFn create_item_fn,
+                                           Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int i = 0, totitem = 0;
+  int i = 0;
 
   const T *list_item = listbase.first();
   while (list_item) {
-    const EnumPropertyItem tmp = create_item_fn(*list_item, i);
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(create_item_fn(*list_item, i));
     list_item = list_item->next;
     ++i;
   }
-  RNA_enum_item_end(&item, &totitem);
-  return item;
 }
 
 /* Duplicated code since we can't link in `blenlib`. */

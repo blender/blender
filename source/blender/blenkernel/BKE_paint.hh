@@ -165,7 +165,7 @@ void BKE_paint_mesh_automasking_settings_ensure(Paint &paint);
 eObjectMode BKE_paint_object_mode_from_paintmode(PaintMode mode);
 bool BKE_paint_ensure_from_paintmode(Scene *sce, PaintMode mode);
 Paint *BKE_paint_get_active_from_paintmode(Scene *sce, PaintMode mode);
-const EnumPropertyItem *BKE_paint_get_tool_enum_from_paintmode(PaintMode mode);
+Span<EnumPropertyItem> BKE_paint_get_tool_enum_from_paintmode(PaintMode mode);
 std::optional<int> BKE_paint_get_brush_type_from_obmode(const Brush *brush, eObjectMode ob_mode);
 std::optional<int> BKE_paint_get_brush_type_from_paintmode(const Brush *brush, PaintMode mode);
 Paint *BKE_paint_get_active(const Main &bmain, Scene *sce, ViewLayer *view_layer);

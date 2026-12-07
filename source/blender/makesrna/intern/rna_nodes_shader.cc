@@ -19,7 +19,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_mapping_type_items[] = {
+static const EnumPropertyItem rna_enum_mapping_type_items_data[] = {
     {NODE_MAPPING_TYPE_POINT, "POINT", 0, "Point", "Transform a point"},
     {NODE_MAPPING_TYPE_TEXTURE,
      "TEXTURE",
@@ -36,8 +36,9 @@ const EnumPropertyItem rna_enum_mapping_type_items[] = {
      0,
      "Normal",
      "Transform a unit normal vector (Location is ignored)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_mapping_type_items = rna_enum_mapping_type_items_data;
 
 static const EnumPropertyItem rna_enum_vector_rotate_type_items[] = {
     {NODE_VECTOR_ROTATE_TYPE_AXIS,
@@ -49,10 +50,9 @@ static const EnumPropertyItem rna_enum_vector_rotate_type_items[] = {
     {NODE_VECTOR_ROTATE_TYPE_AXIS_Y, "Y_AXIS", 0, "Y Axis", "Rotate a point using Y axis"},
     {NODE_VECTOR_ROTATE_TYPE_AXIS_Z, "Z_AXIS", 0, "Z Axis", "Rotate a point using Z axis"},
     {NODE_VECTOR_ROTATE_TYPE_EULER_XYZ, "EULER_XYZ", 0, "Euler", "Rotate a point using XYZ order"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_vec_math_items[] = {
+static const EnumPropertyItem rna_enum_node_vec_math_items_data[] = {
     {NODE_VECTOR_MATH_ADD, "ADD", 0, "Add", "A + B"},
     {NODE_VECTOR_MATH_SUBTRACT, "SUBTRACT", 0, "Subtract", "A - B"},
     {NODE_VECTOR_MATH_MULTIPLY, "MULTIPLY", 0, "Multiply", "Entry-wise multiply"},
@@ -109,10 +109,11 @@ const EnumPropertyItem rna_enum_node_vec_math_items[] = {
     {NODE_VECTOR_MATH_SINE, "SINE", 0, "Sine", "Entry-wise sin(A)"},
     {NODE_VECTOR_MATH_COSINE, "COSINE", 0, "Cosine", "Entry-wise cos(A)"},
     {NODE_VECTOR_MATH_TANGENT, "TANGENT", 0, "Tangent", "Entry-wise tan(A)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_map_range_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_vec_math_items = rna_enum_node_vec_math_items_data;
+
+static const EnumPropertyItem rna_enum_node_map_range_items_data[] = {
     {NODE_MAP_RANGE_LINEAR,
      "LINEAR",
      0,
@@ -133,25 +134,26 @@ const EnumPropertyItem rna_enum_node_map_range_items[] = {
      0,
      "Smoother Step",
      "Smoother Hermite edge interpolation between From Min and From Max values"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_clamp_items[] = {
+const Span<EnumPropertyItem> rna_enum_node_map_range_items = rna_enum_node_map_range_items_data;
+
+static const EnumPropertyItem rna_enum_node_clamp_items_data[] = {
     {NODE_CLAMP_MINMAX, "MINMAX", 0, "Min Max", "Constrain value between min and max"},
     {NODE_CLAMP_RANGE,
      "RANGE",
      0,
      "Range",
      "Constrain value between min and max, swapping arguments when min > max"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_node_clamp_items = rna_enum_node_clamp_items_data;
 
 static const EnumPropertyItem rna_enum_node_tex_dimensions_items[] = {
     {1, "1D", 0, "1D", "Use the scalar value W as input"},
     {2, "2D", 0, "2D", "Use the 2D vector (X, Y) as input. The Z component is ignored."},
     {3, "3D", 0, "3D", "Use the 3D vector (X, Y, Z) as input"},
     {4, "4D", 0, "4D", "Use the 4D vector (X, Y, Z, W) as input"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_mix_data_type_items[] = {
@@ -159,7 +161,6 @@ static const EnumPropertyItem rna_enum_mix_data_type_items[] = {
     {SOCK_VECTOR, "VECTOR", ICON_NODE_SOCKET_VECTOR, "Vector", ""},
     {SOCK_RGBA, "RGBA", ICON_NODE_SOCKET_RGBA, "Color", ""},
     {SOCK_ROTATION, "ROTATION", ICON_NODE_SOCKET_ROTATION, "Rotation", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_shader_attribute_type_items[] = {
@@ -192,7 +193,6 @@ static const EnumPropertyItem rna_enum_shader_attribute_type_items[] = {
      0,
      "Light",
      "The attribute is associated with the Light that is being rendered"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_shader_vect_transform_space_items[] = {
@@ -200,7 +200,6 @@ static const EnumPropertyItem rna_enum_shader_vect_transform_space_items[] = {
     {SHD_VECT_TRANSFORM_SPACE_OBJECT, "OBJECT", 0, "Object", ""},
     {SHD_VECT_TRANSFORM_SPACE_CAMERA, "CAMERA", 0, "Camera", ""},
     {SHD_VECT_TRANSFORM_SPACE_LIGHT, "LIGHT", 0, "Light", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -231,13 +230,11 @@ static void rna_Node_tex_image_update(Main *bmain, Scene * /*scene*/, PointerRNA
   WM_main_add_notifier(NC_IMAGE, nullptr);
 }
 
-static const EnumPropertyItem *rna_ShaderNodeMix_data_type_itemf(bContext * /*C*/,
-                                                                 PointerRNA *ptr,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_ShaderNodeMix_data_type_itemf(bContext * /*C*/,
+                                                                PointerRNA *ptr,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
-
   const auto rotation_supported_mix = [&](const EnumPropertyItem *item) -> bool {
     const eNodeSocketDatatype data_type = eNodeSocketDatatype(item->value);
     if (data_type == SOCK_ROTATION) {
@@ -249,7 +246,7 @@ static const EnumPropertyItem *rna_ShaderNodeMix_data_type_itemf(bContext * /*C*
     return ELEM(data_type, SOCK_FLOAT, SOCK_VECTOR, SOCK_RGBA);
   };
 
-  return itemf_function_check(rna_enum_mix_data_type_items, rotation_supported_mix);
+  return itemf_function_check(rna_enum_mix_data_type_items, rotation_supported_mix, r_items);
 }
 
 static void rna_ShaderNodeTexIES_mode_set(PointerRNA *ptr, int value)
@@ -380,20 +377,25 @@ static void rna_ShaderNode_is_active_output_set(PointerRNA *ptr, bool value)
   }
 }
 
-static const EnumPropertyItem *rna_NodeRaycastSampleAttributeItem_data_type_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeRaycastSampleAttributeItem_data_type_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   /* See #attribute_type_type_with_socket_fn. */
-  return itemf_function_check(rna_enum_attribute_type_items, [](const EnumPropertyItem *item) {
-    return ELEM(item->value, CD_PROP_FLOAT, CD_PROP_FLOAT3, CD_PROP_COLOR);
-  });
+  return itemf_function_check(
+      rna_enum_attribute_type_items,
+      [](const EnumPropertyItem *item) {
+        return ELEM(item->value, CD_PROP_FLOAT, CD_PROP_FLOAT3, CD_PROP_COLOR);
+      },
+      r_items);
 }
 
-static const EnumPropertyItem *rna_NodeShaderAttribute_type_itemf(bContext *C,
-                                                                  PointerRNA * /*ptr*/,
-                                                                  PropertyRNA * /*prop*/,
-                                                                  bool *r_free)
+static Span<EnumPropertyItem> rna_NodeShaderAttribute_type_itemf(bContext *C,
+                                                                 PointerRNA * /*ptr*/,
+                                                                 PropertyRNA * /*prop*/,
+                                                                 Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_shader_attribute_type_items;
@@ -405,21 +407,19 @@ static const EnumPropertyItem *rna_NodeShaderAttribute_type_itemf(bContext *C,
   if (scene == nullptr || space_node == nullptr) {
     return rna_enum_shader_attribute_type_items;
   }
-
-  *r_free = true;
 
   bool supports_light_attributes = !STREQ(CTX_data_scene(C)->r.engine, RE_engine_id_CYCLES) &&
                                    CTX_wm_space_node(C)->shaderfrom == SNODE_SHADER_OBJECT;
   return itemf_function_check(
-      rna_enum_shader_attribute_type_items, [&](const EnumPropertyItem *item) {
+      rna_enum_shader_attribute_type_items,
+      [&](const EnumPropertyItem *item) {
         return supports_light_attributes || item->value != SHD_ATTRIBUTE_LIGHT;
-      });
+      },
+      r_items);
 }
 
-static const EnumPropertyItem *rna_NodeShaderVectTransform_space_itemf(bContext *C,
-                                                                       PointerRNA * /*ptr*/,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_NodeShaderVectTransform_space_itemf(
+    bContext *C, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_shader_vect_transform_space_items;
@@ -432,14 +432,14 @@ static const EnumPropertyItem *rna_NodeShaderVectTransform_space_itemf(bContext 
     return rna_enum_shader_vect_transform_space_items;
   }
 
-  *r_free = true;
-
   bool supports_light_transform = !STREQ(CTX_data_scene(C)->r.engine, RE_engine_id_CYCLES) &&
                                   CTX_wm_space_node(C)->shaderfrom == SNODE_SHADER_OBJECT;
   return itemf_function_check(
-      rna_enum_shader_vect_transform_space_items, [&](const EnumPropertyItem *item) {
+      rna_enum_shader_vect_transform_space_items,
+      [&](const EnumPropertyItem *item) {
         return supports_light_transform || item->value != SHD_VECT_TRANSFORM_SPACE_LIGHT;
-      });
+      },
+      r_items);
 }
 
 }  // namespace blender
@@ -457,7 +457,6 @@ static const EnumPropertyItem node_metallic_distribution_items[] = {
      "Multiscatter GGX",
      "GGX with additional correction to account for multiple scattering, preserve energy and "
      "prevent unexpected darkening at high roughness"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_metallic_fresnel_type_items[] = {
@@ -472,7 +471,6 @@ static const EnumPropertyItem node_metallic_fresnel_type_items[] = {
      "F82 Tint",
      "An approximation of the Fresnel conductor curve based on the colors at perpendicular and "
      "near-grazing (roughly 82°) angles"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_glossy_items[] = {
@@ -485,7 +483,6 @@ static const EnumPropertyItem node_glossy_items[] = {
      "Multiscatter GGX",
      "GGX with additional correction to account for multiple scattering, preserve energy and "
      "prevent unexpected darkening at high roughness"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_glass_items[] = {
@@ -497,13 +494,11 @@ static const EnumPropertyItem node_glass_items[] = {
      "Multiscatter GGX",
      "GGX with additional correction to account for multiple scattering, preserve energy and "
      "prevent unexpected darkening at high roughness"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_refraction_items[] = {
     {SHD_GLOSSY_BECKMANN, "BECKMANN", 0, "Beckmann", ""},
     {SHD_GLOSSY_GGX, "GGX", 0, "GGX", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_sheen_items[] = {
@@ -513,13 +508,11 @@ static const EnumPropertyItem node_sheen_items[] = {
      0,
      "Microfiber",
      "Microflake-based model of multiple scattering between normal-oriented fibers"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_toon_items[] = {
     {SHD_TOON_DIFFUSE, "DIFFUSE", 0, "Diffuse", "Use diffuse BSDF"},
     {SHD_TOON_GLOSSY, "GLOSSY", 0, "Glossy", "Use glossy BSDF"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_hair_items[] = {
@@ -533,7 +526,6 @@ static const EnumPropertyItem node_hair_items[] = {
      0,
      "Transmission",
      "The light that passes through the hair and exits on the other side"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_principled_hair_model_items[] = {
@@ -550,7 +542,6 @@ static const EnumPropertyItem node_principled_hair_model_items[] = {
      "Multi-scale hair scattering model by Huang et al. 2022, suitable for viewing both up close "
      "and from a distance, supports elliptical cross-sections and has more precise highlight in "
      "forward scattering directions."},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_principled_hair_parametrization_items[] = {
@@ -572,19 +563,16 @@ static const EnumPropertyItem node_principled_hair_parametrization_items[] = {
      "Direct Coloring",
      "Choose the color of your preference, and the shader will approximate the absorption "
      "coefficient to render lookalike hair"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_script_mode_items[] = {
     {NODE_SCRIPT_INTERNAL, "INTERNAL", 0, "Internal", "Use internal text data-block"},
     {NODE_SCRIPT_EXTERNAL, "EXTERNAL", 0, "External", "Use external .osl or .oso file"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem node_ies_mode_items[] = {
+static const EnumPropertyItem node_ies_mode_items[] = {
     {NODE_IES_INTERNAL, "INTERNAL", 0, "Internal", "Use internal text data-block"},
     {NODE_IES_EXTERNAL, "EXTERNAL", 0, "External", "Use external .ies file"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_principled_distribution_items[] = {
@@ -595,13 +583,11 @@ static const EnumPropertyItem node_principled_distribution_items[] = {
      "Multiscatter GGX",
      "GGX with additional correction to account for multiple scattering, preserve energy and "
      "prevent unexpected darkening at high roughness"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_light_evaluation_mode_items[] = {
     {SHD_LIGHT_EVAL_DIFFUSE, "DIFFUSE", 0, "Diffuse", ""},
     {SHD_LIGHT_EVAL_GLOSSY, "GLOSSY", 0, "Glossy", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_subsurface_method_items[] = {
@@ -627,8 +613,7 @@ static const EnumPropertyItem node_subsurface_method_items[] = {
      0,
      "Random Walk (Legacy)",
      "Volumetric approximation to physically based volume scattering, using the scattering radius "
-     "as specified"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "as specified"}};
 
 static const EnumPropertyItem node_scatter_phase_items[] = {
     {SHD_PHASE_HENYEY_GREENSTEIN,
@@ -658,7 +643,6 @@ static const EnumPropertyItem node_scatter_phase_items[] = {
      0,
      "Mie",
      "Approximation of Mie scattering in water droplets, used for scattering in clouds and fog"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void def_clamp(BlenderRNA * /*brna*/, rna::StructBuilder srna)
@@ -679,7 +663,6 @@ static void def_map_range(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        ICON_NODE_SOCKET_VECTOR,
        "Vector",
        "3D vector with floating-point values"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeMapRange", "storage");
@@ -709,7 +692,6 @@ static void def_sh_mix(BlenderRNA * /*brna*/, rna::StructBuilder srna)
   static const EnumPropertyItem rna_enum_mix_mode_items[] = {
       {NODE_MIX_MODE_UNIFORM, "UNIFORM", 0, "Uniform", "Use a single factor for all components"},
       {NODE_MIX_MODE_NON_UNIFORM, "NON_UNIFORM", 0, "Non-Uniform", "Per component factor"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeShaderMix", "storage");
@@ -873,7 +855,6 @@ static void def_sh_tex_sky(BlenderRNA *brna, rna::StructBuilder srna)
        "Multiple scattering sky model (more accurate)"},
       {SHD_SKY_PREETHAM, "PREETHAM", 0, "Preetham", "Preetham 1999 (Legacy)"},
       {SHD_SKY_HOSEK, "HOSEK_WILKIE", 0, "Hosek / Wilkie", "Hosek / Wilkie 2012 (Legacy)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeTexSky", "storage");
@@ -982,7 +963,6 @@ static const EnumPropertyItem sh_tex_prop_interpolation_items[] = {
     {SHD_INTERP_CLOSEST, "Closest", 0, "Closest", "No interpolation (sample closest texel)"},
     {SHD_INTERP_CUBIC, "Cubic", 0, "Cubic", "Cubic interpolation"},
     {SHD_INTERP_SMART, "Smart", 0, "Smart", "Bicubic when magnifying, else bilinear (OSL only)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void def_sh_tex_environment(BlenderRNA *brna, rna::StructBuilder srna)
@@ -998,7 +978,6 @@ static void def_sh_tex_environment(BlenderRNA *brna, rna::StructBuilder srna)
        0,
        "Mirror Ball",
        "Projection from an orthographic photo of a mirror ball"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_pointer("image")
@@ -1042,7 +1021,6 @@ static void def_sh_tex_gabor(BlenderRNA *brna, rna::StructBuilder srna)
        "2D",
        "Use the 2D vector (X, Y) as input. The Z component is ignored."},
       {SHD_GABOR_TYPE_3D, "3D", 0, "3D", "Use the 3D vector (X, Y, Z) as input"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeTexGabor", "storage");
@@ -1080,7 +1058,6 @@ static void def_sh_tex_image(BlenderRNA *brna, rna::StructBuilder srna)
        0,
        "Tube",
        "Image is projected from the tube using the Z axis as central"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_pointer("image")
@@ -1146,7 +1123,6 @@ static void def_sh_tex_gradient(BlenderRNA *brna, rna::StructBuilder srna)
        "Quadratic Sphere",
        "Create a quadratic progression in the shape of a sphere"},
       {SHD_BLEND_RADIAL, "RADIAL", 0, "Radial", "Create a radial progression"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeTexGradient", "storage");
@@ -1184,7 +1160,6 @@ static void def_sh_tex_noise(BlenderRNA *brna, rna::StructBuilder srna)
        "Hetero Terrain",
        "Similar to Hybrid Multifractal creates a heterogeneous terrain, but with the likeness of "
        "river channels"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeTexNoise", "storage");
@@ -1276,14 +1251,13 @@ static void def_sh_tex_magic(BlenderRNA *brna, rna::StructBuilder srna)
 
 static void def_sh_tex_voronoi(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  static EnumPropertyItem prop_distance_items[] = {
+  static const EnumPropertyItem prop_distance_items[] = {
       {SHD_VORONOI_EUCLIDEAN, "EUCLIDEAN", 0, "Euclidean", "Euclidean distance"},
       {SHD_VORONOI_MANHATTAN, "MANHATTAN", 0, "Manhattan", "Manhattan distance"},
       {SHD_VORONOI_CHEBYCHEV, "CHEBYCHEV", 0, "Chebychev", "Chebychev distance"},
-      {SHD_VORONOI_MINKOWSKI, "MINKOWSKI", 0, "Minkowski", "Minkowski distance"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {SHD_VORONOI_MINKOWSKI, "MINKOWSKI", 0, "Minkowski", "Minkowski distance"}};
 
-  static EnumPropertyItem prop_feature_items[] = {
+  static const EnumPropertyItem prop_feature_items[] = {
       {SHD_VORONOI_F1,
        "F1",
        0,
@@ -1308,8 +1282,7 @@ static void def_sh_tex_voronoi(BlenderRNA *brna, rna::StructBuilder srna)
        "N_SPHERE_RADIUS",
        0,
        "N-Sphere Radius",
-       "Computes the radius of the n-sphere inscribed in the voronoi cell"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Computes the radius of the n-sphere inscribed in the voronoi cell"}};
 
   srna.sdna_from("NodeTexVoronoi", "storage");
   def_sh_tex(brna, srna);
@@ -1348,18 +1321,16 @@ static void def_sh_tex_wave(BlenderRNA *brna, rna::StructBuilder srna)
   static const EnumPropertyItem prop_wave_type_items[] = {
       {SHD_WAVE_BANDS, "BANDS", 0, "Bands", "Use standard wave texture in bands"},
       {SHD_WAVE_RINGS, "RINGS", 0, "Rings", "Use wave texture in rings"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_wave_bands_direction_items[] = {
+  static const EnumPropertyItem prop_wave_bands_direction_items[] = {
       {SHD_WAVE_BANDS_DIRECTION_X, "X", 0, "X", "Bands across X axis"},
       {SHD_WAVE_BANDS_DIRECTION_Y, "Y", 0, "Y", "Bands across Y axis"},
       {SHD_WAVE_BANDS_DIRECTION_Z, "Z", 0, "Z", "Bands across Z axis"},
       {SHD_WAVE_BANDS_DIRECTION_DIAGONAL, "DIAGONAL", 0, "Diagonal", "Bands across diagonal axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_wave_rings_direction_items[] = {
+  static const EnumPropertyItem prop_wave_rings_direction_items[] = {
       {SHD_WAVE_RINGS_DIRECTION_X, "X", 0, "X", "Rings along X axis"},
       {SHD_WAVE_RINGS_DIRECTION_Y, "Y", 0, "Y", "Rings along Y axis"},
       {SHD_WAVE_RINGS_DIRECTION_Z, "Z", 0, "Z", "Rings along Z axis"},
@@ -1368,14 +1339,12 @@ static void def_sh_tex_wave(BlenderRNA *brna, rna::StructBuilder srna)
        0,
        "Spherical",
        "Rings along spherical distance"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_wave_profile_items[] = {
       {SHD_WAVE_PROFILE_SIN, "SIN", 0, "Sine", "Use a standard sine profile"},
       {SHD_WAVE_PROFILE_SAW, "SAW", 0, "Saw", "Use a sawtooth profile"},
       {SHD_WAVE_PROFILE_TRI, "TRI", 0, "Triangle", "Use a triangle profile"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeTexWave", "storage");
@@ -1446,7 +1415,6 @@ static void def_sh_vect_transform(BlenderRNA * /*brna*/, rna::StructBuilder srna
        0,
        "Normal",
        "Transform a normal vector with unit length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeShaderVectTransform", "storage");
@@ -1702,7 +1670,6 @@ static void def_sh_normal_map(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        0,
        "Blender World Space",
        "World space normal mapping, compatible with Blender render baking"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_convention_items[] = {
@@ -1716,7 +1683,6 @@ static void def_sh_normal_map(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        0,
        "DirectX",
        "Normal map uses DirectX convention, with Y axis in the green channel pointing down"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeShaderNormalMap", "storage");
@@ -1751,7 +1717,6 @@ static void def_sh_normal_map(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        "Displaced Base",
        "Apply normal map relative to the displaced surface, for normal maps that are to be "
        "applied in addition to the displacement map"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("base")
@@ -1857,7 +1822,6 @@ static void def_sh_displacement(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        0,
        "World Space",
        "Displacement is in world space, not affected by object scale"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("space")
@@ -1880,7 +1844,6 @@ static void def_sh_vector_displacement(BlenderRNA * /*brna*/, rna::StructBuilder
        "Tangent space vector displacement mapping"},
       {SHD_SPACE_OBJECT, "OBJECT", 0, "Object Space", "Object space vector displacement mapping"},
       {SHD_SPACE_WORLD, "WORLD", 0, "World Space", "World space vector displacement mapping"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("space")
@@ -1898,14 +1861,12 @@ static void def_sh_tangent(BlenderRNA * /*brna*/, rna::StructBuilder srna)
   static const EnumPropertyItem prop_direction_type_items[] = {
       {SHD_TANGENT_RADIAL, "RADIAL", 0, "Radial", "Radial tangent around the X, Y or Z axis"},
       {SHD_TANGENT_UVMAP, "UV_MAP", 0, "UV Map", "Tangent from UV map"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_axis_items[] = {
       {SHD_TANGENT_AXIS_X, "X", 0, "X", "X axis"},
       {SHD_TANGENT_AXIS_Y, "Y", 0, "Y", "Y axis"},
       {SHD_TANGENT_AXIS_Z, "Z", 0, "Z", "Z axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeShaderTangent", "storage");

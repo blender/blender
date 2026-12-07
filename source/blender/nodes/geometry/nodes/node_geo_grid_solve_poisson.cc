@@ -35,7 +35,6 @@ static const EnumPropertyItem threshold_mode_items[] = {
      0,
      N_("Absolute"),
      N_("Threshold based on the maximum absolute value of the solution (infinity norm)")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class Boundary {
@@ -64,7 +63,6 @@ static const EnumPropertyItem boundary_items[] = {
      0,
      N_("Mixed"),
      N_("Select between fixed and normal boundary condition")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

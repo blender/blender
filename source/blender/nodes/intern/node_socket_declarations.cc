@@ -760,7 +760,7 @@ bNodeSocket &Menu::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &s
   return socket;
 }
 
-MenuBuilder &MenuBuilder::static_items(const EnumPropertyItem *items,
+MenuBuilder &MenuBuilder::static_items(const Span<EnumPropertyItem> items,
                                        const StaticItemFilterFn filter_fn)
 {
   /* Using a global map ensures that the same runtime data is used for the same static items.
@@ -772,17 +772,17 @@ MenuBuilder &MenuBuilder::static_items(const EnumPropertyItem *items,
       items_by_enum_ptr;
 
   std::lock_guard lock{mutex};
-  decl_->items = items_by_enum_ptr.lookup_or_add_cb({items, filter_fn}, [&]() {
+  decl_->items = items_by_enum_ptr.lookup_or_add_cb({items.data(), filter_fn}, [&]() {
     bke::RuntimeNodeEnumItems *runtime_items = new bke::RuntimeNodeEnumItems();
-    for (const EnumPropertyItem *item = items; item->identifier; item++) {
-      if (filter_fn && !filter_fn(*item)) {
+    for (const EnumPropertyItem &item : items) {
+      if (filter_fn && !filter_fn(item)) {
         continue;
       }
       bke::RuntimeNodeEnumItem runtime_item;
-      runtime_item.name = item->name;
-      runtime_item.description = item->description;
-      runtime_item.identifier = item->value;
-      runtime_item.icon = item->icon;
+      runtime_item.name = item.name;
+      runtime_item.description = item.description;
+      runtime_item.identifier = item.value;
+      runtime_item.icon = item.icon;
       runtime_items->items.append(std::move(runtime_item));
     }
     return ImplicitSharingPtr<bke::RuntimeNodeEnumItems>(runtime_items);

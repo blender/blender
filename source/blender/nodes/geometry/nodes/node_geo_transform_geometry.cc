@@ -12,14 +12,13 @@
 
 namespace blender::nodes::node_geo_transform_geometry_cc {
 
-static EnumPropertyItem mode_items[] = {
+static const EnumPropertyItem mode_items[] = {
     {GEO_NODE_TRANSFORM_MODE_COMPONENTS,
      "COMPONENTS",
      0,
      N_("Components"),
      N_("Provide separate location, rotation and scale")},
     {GEO_NODE_TRANSFORM_MODE_MATRIX, "MATRIX", 0, N_("Matrix"), N_("Use a transformation matrix")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

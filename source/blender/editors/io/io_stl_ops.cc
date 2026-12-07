@@ -46,8 +46,7 @@ static const EnumPropertyItem io_stl_export_evaluation_mode[] = {
      0,
      "Viewport",
      "Export objects as they appear in the viewport (Multiresolution modifiers in Sculpt Mode "
-     "will not be evaluated)"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "will not be evaluated)"}};
 
 static wmOperatorStatus wm_stl_export_invoke(bContext *C,
                                              wmOperator *op,

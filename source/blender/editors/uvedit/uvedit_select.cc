@@ -79,7 +79,6 @@ static const EnumPropertyItem uv_delimit_mode_items[] = {
     {int(UVDelimitMode::Seam), "SEAM", 0, "Seam", "Delimit by edge seams"},
     {int(UVDelimitMode::Sharp), "SHARP", 0, "Sharp", "Delimit by sharp edges"},
     {int(UVDelimitMode::Material), "MATERIAL", 0, "Material", "Delimit by face material"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void uv_select_all_perform_multi_ex(const Scene *scene,
@@ -6432,7 +6431,6 @@ void UV_OT_select_by_winding(wmOperatorType *ot)
   static const EnumPropertyItem prop_winding_types[] = {
       {int(UVWinding::Positive), "POSITIVE", 0, "Positive", ""},
       {int(UVWinding::Negative), "NEGATIVE", 0, "Negative", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -7132,7 +7130,7 @@ static wmOperatorStatus uv_select_similar_exec(bContext *C, wmOperator *op)
   return uv_select_similar_vert_exec(C, op);
 }
 
-static EnumPropertyItem uv_select_similar_type_items[] = {
+static const EnumPropertyItem uv_select_similar_type_items[] = {
     {UV_SSIM_PIN, "PIN", 0, "Pinned", ""},
     {UV_SSIM_LENGTH_UV, "LENGTH", 0, "Length", "Edge length in UV space"},
     {UV_SSIM_LENGTH_3D, "LENGTH_3D", 0, "Length 3D", "Length of edge in 3D space"},
@@ -7146,22 +7144,18 @@ static EnumPropertyItem uv_select_similar_type_items[] = {
      0,
      "Winding",
      "Face direction defined by clockwise or anti-clockwise winding (facing up or facing down)"},
-    {UV_SSIM_FACE, "FACE", 0, "Amount of Faces in Island", ""},
-    {0}};
+    {UV_SSIM_FACE, "FACE", 0, "Amount of Faces in Island", ""}};
 
-static EnumPropertyItem prop_similar_compare_types[] = {{SIM_CMP_EQ, "EQUAL", 0, "Equal", ""},
-                                                        {SIM_CMP_GT, "GREATER", 0, "Greater", ""},
-                                                        {SIM_CMP_LT, "LESS", 0, "Less", ""},
-                                                        {0}};
+static const EnumPropertyItem prop_similar_compare_types[] = {
+    {SIM_CMP_EQ, "EQUAL", 0, "Equal", ""},
+    {SIM_CMP_GT, "GREATER", 0, "Greater", ""},
+    {SIM_CMP_LT, "LESS", 0, "Less", ""}};
 
-static const EnumPropertyItem *uv_select_similar_type_itemf(bContext *C,
-                                                            PointerRNA * /*ptr*/,
-                                                            PropertyRNA * /*prop*/,
-                                                            bool *r_free)
+static Span<EnumPropertyItem> uv_select_similar_type_itemf(bContext *C,
+                                                           PointerRNA * /*ptr*/,
+                                                           PropertyRNA * /*prop*/,
+                                                           Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   const ToolSettings *ts = (C) ? CTX_data_tool_settings(C) : nullptr;
   if (ts) {
     const bool use_select_linked = ED_uvedit_select_island_check(ts);
@@ -7169,35 +7163,33 @@ static const EnumPropertyItem *uv_select_similar_type_itemf(bContext *C,
                                                                  int(ts->uv_selectmode);
     /* TODO: co-exist with selection modes. */
     if (use_select_linked) {
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_UV);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_3D);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_FACE);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_AREA_UV);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_AREA_3D);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_FACE);
     }
     else if (selectmode & UV_SELECT_FACE) {
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_UV);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_AREA_3D);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_MATERIAL);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_OBJECT);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_SIDES);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_WINDING);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_AREA_UV);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_AREA_3D);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_MATERIAL);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_OBJECT);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_SIDES);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_WINDING);
     }
     else if (selectmode & UV_SELECT_EDGE) {
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_LENGTH_UV);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_LENGTH_3D);
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_LENGTH_UV);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_LENGTH_3D);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_PIN);
     }
     else {
       /* #UV_SELECT_VERT */
-      RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
+      RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_PIN);
     }
   }
   else {
-    RNA_enum_items_add_value(&item, &totitem, uv_select_similar_type_items, UV_SSIM_PIN);
+    RNA_enum_items_add_value(r_items, uv_select_similar_type_items, UV_SSIM_PIN);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-  return item;
+  return r_items;
 }
 
 void UV_OT_select_similar(wmOperatorType *ot)

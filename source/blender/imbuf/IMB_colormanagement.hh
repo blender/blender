@@ -27,6 +27,9 @@ struct ColorManagedViewSettings;
 class ColormanageProcessor;
 struct ID;
 struct EnumPropertyItem;
+/* Same type as `Vector<EnumPropertyItem>`, with explicit inline capacity so #EnumPropertyItem
+ * can be forward declared. */
+using EnumPropertyItemVector = Vector<EnumPropertyItem, 4>;
 struct ImBuf;
 struct ImageFormatData;
 struct Main;
@@ -502,7 +505,7 @@ void IMB_colormanagement_working_space_convert(Main *bmain, const Main *referenc
 
 int IMB_colormanagement_working_space_get_named_index(const char *name);
 const char *IMB_colormanagement_working_space_get_indexed_name(int index);
-void IMB_colormanagement_working_space_items_add(EnumPropertyItem **items, int *totitem);
+void IMB_colormanagement_working_space_items_add(EnumPropertyItemVector &items);
 
 /** \} */
 
@@ -510,16 +513,12 @@ void IMB_colormanagement_working_space_items_add(EnumPropertyItem **items, int *
 /** \name RNA Helper Functions
  * \{ */
 
-void IMB_colormanagement_display_items_add(EnumPropertyItem **items, int *totitem);
-void IMB_colormanagement_view_items_add(EnumPropertyItem **items,
-                                        int *totitem,
-                                        const char *display_name);
-void IMB_colormanagement_look_items_add(EnumPropertyItem **items,
-                                        int *totitem,
-                                        const char *view_name);
+void IMB_colormanagement_display_items_add(EnumPropertyItemVector &items);
+void IMB_colormanagement_view_items_add(EnumPropertyItemVector &items, const char *display_name);
+void IMB_colormanagement_look_items_add(EnumPropertyItemVector &items, const char *view_name);
 
-void IMB_colormanagement_interop_id_items_add(EnumPropertyItem **items, int *totitem);
-void IMB_colormanagement_colorspace_items_add(EnumPropertyItem **items, int *totitem);
+void IMB_colormanagement_interop_id_items_add(EnumPropertyItemVector &items);
+void IMB_colormanagement_colorspace_items_add(EnumPropertyItemVector &items);
 
 /** \} */
 

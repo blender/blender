@@ -29,7 +29,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_fmodifier_type_items[] = {
+static const EnumPropertyItem rna_enum_fmodifier_type_items_data[] = {
     {FMODIFIER_TYPE_NULL, "NULL", 0, "Invalid", ""},
     {FMODIFIER_TYPE_GENERATOR,
      "GENERATOR",
@@ -63,10 +63,11 @@ const EnumPropertyItem rna_enum_fmodifier_type_items[] = {
      0,
      "Smooth (Gaussian)",
      "Smooth curve using Gaussian smoothing"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_fcurve_auto_smoothing_items[] = {
+const Span<EnumPropertyItem> rna_enum_fmodifier_type_items = rna_enum_fmodifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_fcurve_auto_smoothing_items_data[] = {
     {FCURVE_SMOOTH_NONE,
      "NONE",
      0,
@@ -79,10 +80,12 @@ const EnumPropertyItem rna_enum_fcurve_auto_smoothing_items[] = {
      "Automatic handles are adjusted to avoid jumps in acceleration, resulting "
      "in smoother curves. However, key changes may affect interpolation over a "
      "larger stretch of the curve."},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_beztriple_keyframe_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_fcurve_auto_smoothing_items =
+    rna_enum_fcurve_auto_smoothing_items_data;
+
+static const EnumPropertyItem rna_enum_beztriple_keyframe_type_items_data[] = {
     {BEZT_KEYTYPE_KEYFRAME,
      "KEYFRAME",
      ICON_KEYTYPE_KEYFRAME_VEC,
@@ -113,10 +116,12 @@ const EnumPropertyItem rna_enum_beztriple_keyframe_type_items[] = {
      ICON_KEYTYPE_GENERATED_VEC,
      "Generated",
      "A key generated automatically by a tool, not manually created"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_beztriple_interpolation_easing_items[] = {
+const Span<EnumPropertyItem> rna_enum_beztriple_keyframe_type_items =
+    rna_enum_beztriple_keyframe_type_items_data;
+
+static const EnumPropertyItem rna_enum_beztriple_interpolation_easing_items_data[] = {
     /* XXX: auto-easing is currently using a placeholder icon... */
     {BEZT_IPO_EASE_AUTO,
      "AUTO",
@@ -140,10 +145,12 @@ const EnumPropertyItem rna_enum_beztriple_interpolation_easing_items[] = {
      ICON_IPO_EASE_IN_OUT,
      "Ease In and Out",
      "Segment between both keyframes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_driver_target_rotation_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_beztriple_interpolation_easing_items =
+    rna_enum_beztriple_interpolation_easing_items_data;
+
+static const EnumPropertyItem rna_enum_driver_target_rotation_mode_items_data[] = {
     {DTAR_ROTMODE_AUTO, "AUTO", 0, "Auto Euler", "Euler using the rotation order of the target"},
     {DTAR_ROTMODE_EULER_XYZ, "XYZ", 0, "XYZ Euler", "Euler using the XYZ rotation order"},
     {DTAR_ROTMODE_EULER_XZY, "XZY", 0, "XZY Euler", "Euler using the XZY rotation order"},
@@ -167,8 +174,10 @@ const EnumPropertyItem rna_enum_driver_target_rotation_mode_items[] = {
      0,
      "Swing and Z Twist",
      "Decompose into a swing rotation to aim the Z axis, followed by twist around it"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_driver_target_rotation_mode_items =
+    rna_enum_driver_target_rotation_mode_items_data;
 
 static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = {
     {DTAR_CONTEXT_PROPERTY_ACTIVE_SCENE,
@@ -181,7 +190,6 @@ static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = 
      ICON_NONE,
      "Active View Layer",
      "Currently evaluating view layer"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -1314,7 +1322,6 @@ static void rna_def_fmodifier_generator(BlenderRNA *brna)
        0,
        "Factorized Polynomial",
        ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FModifierGenerator", "FModifier");
@@ -1368,7 +1375,6 @@ static void rna_def_fmodifier_function_generator(BlenderRNA *brna)
       {3, "SQRT", 0, "Square Root", ""},
       {4, "LN", 0, "Natural Logarithm", ""},
       {5, "SINC", 0, "Normalized Sine", "sin(x) / x"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FModifierFunctionGenerator", "FModifier");
@@ -1564,7 +1570,6 @@ static void rna_def_fmodifier_cycles(BlenderRNA *brna)
        0,
        "Repeat Mirrored",
        "Alternate between forward and reverse playback of keyframe range"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FModifierCycles", "FModifier");
@@ -1684,7 +1689,6 @@ static void rna_def_fmodifier_noise(BlenderRNA *brna)
       {FCM_NOISE_MODIF_ADD, "ADD", 0, "Add", ""},
       {FCM_NOISE_MODIF_SUBTRACT, "SUBTRACT", 0, "Subtract", ""},
       {FCM_NOISE_MODIF_MULTIPLY, "MULTIPLY", 0, "Multiply", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FModifierNoise", "FModifier");
@@ -2004,7 +2008,6 @@ static void rna_def_drivertarget(BlenderRNA *brna)
       {DTAR_TRANSCHAN_SCALEY, "SCALE_Y", 0, "Y Scale", ""},
       {DTAR_TRANSCHAN_SCALEZ, "SCALE_Z", 0, "Z Scale", ""},
       {DTAR_TRANSCHAN_SCALE_AVG, "SCALE_AVG", 0, "Average Scale", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_local_space_items[] = {
@@ -2024,7 +2027,6 @@ static void rna_def_drivertarget(BlenderRNA *brna)
        "Local Space",
        "Transforms include effects of constraints but not "
        "parenting/restpose"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "DriverTarget");
@@ -2148,7 +2150,6 @@ static void rna_def_drivervar(BlenderRNA *brna)
        ICON_RNA,
        "Context Property",
        "Use the value from some RNA property within the current evaluation context"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "DriverVariable");
@@ -2237,7 +2238,6 @@ static void rna_def_channeldriver(BlenderRNA *brna)
       {DRIVER_TYPE_PYTHON, "SCRIPTED", 0, "Scripted Expression", ""},
       {DRIVER_TYPE_MIN, "MIN", 0, "Minimum Value", ""},
       {DRIVER_TYPE_MAX, "MAX", 0, "Maximum Value", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Driver");
@@ -2497,7 +2497,6 @@ static void rna_def_fcurve_keyframe_points(BlenderRNA *brna, rna::CollectionProp
        0,
        "Fast",
        "Fast keyframe insertion to avoid recalculating the curve each time"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   cprop.srna("FCurveKeyframePoints");
@@ -2592,7 +2591,6 @@ static void rna_def_fcurve(BlenderRNA *brna)
        0,
        "Linear",
        "Use slope of curve leading in/out of endpoint keyframes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem prop_mode_color_items[] = {
       {FCURVE_COLOR_AUTO_RAINBOW,
@@ -2616,7 +2614,6 @@ static void rna_def_fcurve(BlenderRNA *brna)
        0,
        "User Defined",
        "Use custom hand-picked color for F-Curve"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FCurve");

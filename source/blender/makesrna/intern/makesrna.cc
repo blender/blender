@@ -507,13 +507,11 @@ static const char *rna_parameter_type_name(PropertyRNA *parm)
 static int rna_enum_bitmask(PropertyRNA *prop)
 {
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
-  int a, mask = 0;
+  int mask = 0;
 
-  if (eprop->item) {
-    for (a = 0; a < eprop->totitem; a++) {
-      if (eprop->item[a].identifier[0]) {
-        mask |= eprop->item[a].value;
-      }
+  for (const EnumPropertyItem &item : eprop->items) {
+    if (item.identifier[0]) {
+      mask |= item.value;
     }
   }
 
@@ -536,11 +534,14 @@ static bool rna_color_quantize(PropertyRNA *prop, PropertyDefRNA *dp)
  *
  * Prevents expanding duplicate enums bloating the binary size.
  */
-static const char *rna_enum_id_from_pointer(const EnumPropertyItem *item)
+static const char *rna_enum_id_from_pointer(const Span<EnumPropertyItem> items)
 {
+  if (items.data() == nullptr) {
+    return nullptr;
+  }
 #define RNA_MAKESRNA
 #define DEF_ENUM(id) \
-  if (item == id) { \
+  if (items.data() == id.data()) { \
     return STRINGIFY(id); \
   }
 #include "RNA_enum_items.hh"
@@ -2120,8 +2121,7 @@ static void rna_def_property_funcs(FILE *f, StructRNA *srna, PropertyDefRNA *dp)
       EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
 
       if (dp->enumbitflags && eprop->item_fn &&
-          !(eprop->item != rna_enum_dummy_NULL_items || eprop->set || eprop->set_ex ||
-            eprop->set_transform))
+          !(eprop->items.data() != nullptr || eprop->set || eprop->set_ex || eprop->set_transform))
       {
         CLOG_ERROR(&LOG,
                    "%s.%s, bitflag enum should not define an `item` callback function, unless "
@@ -3332,7 +3332,15 @@ static void rna_generate_property_decl(FILE *f,
  * Generate statically initialized property data, so that registering the struct only needs to
  * intern identifiers instead of running code to initialize every field.
  */
-static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, PropertyRNA *prop)
+/**
+ * \param runtime_assignments: Receives assignments for data that can't be statically initialized,
+ * to run on struct registration.
+ */
+static void rna_generate_property(FILE *f,
+                                  StructRNA *srna,
+                                  const char *nest,
+                                  PropertyRNA *prop,
+                                  std::string &runtime_assignments)
 {
   char *strnest = const_cast<char *>(""), *errnest = const_cast<char *>("");
   bool freenest = false;
@@ -3366,53 +3374,41 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
   switch (prop->type) {
     case PROP_ENUM: {
       EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(prop);
-      int i, defaultfound = 0, totflag = 0;
+      int defaultfound = 0, totflag = 0;
 
-      if (eprop->item) {
+      if (!eprop->items.is_empty()) {
         /* Inline the enum if this is not a defined in "RNA_enum_items.hh". */
-        const char *item_global_id = rna_enum_id_from_pointer(eprop->item);
+        const char *item_global_id = rna_enum_id_from_pointer(eprop->items);
         if (item_global_id == nullptr) {
           fprintf(f,
                   "\tstatic const EnumPropertyItem rna_%s%s_%s_items[%d] = {\n\t\t",
                   srna->identifier.c_str(),
                   strnest,
                   prop->identifier.c_str(),
-                  eprop->totitem + 1);
+                  int(eprop->items.size()));
 
-          for (i = 0; i < eprop->totitem; i++) {
-            fprintf(f, "{%d, ", eprop->item[i].value);
-            rna_print_c_string(f, eprop->item[i].identifier);
+          for (const EnumPropertyItem &item : eprop->items) {
+            fprintf(f, "{%d, ", item.value);
+            rna_print_c_string(f, item.identifier);
             fprintf(f, ", ");
-            fprintf(f, "%d, ", eprop->item[i].icon);
-            rna_print_c_string(f, eprop->item[i].name);
+            fprintf(f, "%d, ", item.icon);
+            rna_print_c_string(f, item.name);
             fprintf(f, ", ");
-            rna_print_c_string(f, eprop->item[i].description);
+            rna_print_c_string(f, item.description);
             fprintf(f, "\t},\n\t\t");
-
-            if (eprop->item[i].identifier[0]) {
-              if (prop->flag & PROP_ENUM_FLAG) {
-                totflag |= eprop->item[i].value;
-              }
-              else {
-                if (eprop->defaultvalue == eprop->item[i].value) {
-                  defaultfound = 1;
-                }
-              }
-            }
           }
 
-          fprintf(f, "\t{0, nullptr, 0, nullptr, nullptr}\n\t};\n");
+          fprintf(f, "\n\t};\n");
         }
-        else {
-          for (i = 0; i < eprop->totitem; i++) {
-            if (eprop->item[i].identifier[0]) {
-              if (prop->flag & PROP_ENUM_FLAG) {
-                totflag |= eprop->item[i].value;
-              }
-              else {
-                if (eprop->defaultvalue == eprop->item[i].value) {
-                  defaultfound = 1;
-                }
+
+        for (const EnumPropertyItem &item : eprop->items) {
+          if (item.identifier[0]) {
+            if (prop->flag & PROP_ENUM_FLAG) {
+              totflag |= item.value;
+            }
+            else {
+              if (eprop->defaultvalue == item.value) {
+                defaultfound = 1;
               }
             }
           }
@@ -3430,7 +3426,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
           }
         }
         else {
-          if (!defaultfound && !(eprop->item_fn && eprop->item == rna_enum_dummy_NULL_items)) {
+          if (!defaultfound) {
             CLOG_ERROR(&LOG,
                        "%s%s.%s, enum default '%d' is not in items.",
                        srna->identifier.c_str(),
@@ -3441,7 +3437,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
           }
         }
       }
-      else {
+      else if (!eprop->item_fn) {
         CLOG_ERROR(&LOG,
                    "%s%s.%s, enum must have items defined.",
                    srna->identifier.c_str(),
@@ -3830,23 +3826,20 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
               rna_function_string(eprop->get_transform),
               rna_function_string(eprop->set_transform),
               rna_function_string(eprop->get_default));
-      if (eprop->item) {
-        const char *item_global_id = rna_enum_id_from_pointer(eprop->item);
-        if (item_global_id != nullptr) {
-          fprintf(f, "%s, ", item_global_id);
-        }
-        else {
-          fprintf(f,
-                  "rna_%s%s_%s_items, ",
-                  srna->identifier.c_str(),
-                  strnest,
-                  prop->identifier.c_str());
-        }
+      if (const char *item_global_id = rna_enum_id_from_pointer(eprop->items)) {
+        /* Enum item spans defined in other files are not constant expressions. */
+        fprintf(f, "{}, ");
+        runtime_assignments += "\t" + rna_property_data_name(srna, nest, prop) +
+                               "_.items = " + item_global_id + ";\n";
+      }
+      else if (!eprop->items.is_empty()) {
+        fprintf(
+            f, "rna_%s%s_%s_items, ", srna->identifier.c_str(), strnest, prop->identifier.c_str());
       }
       else {
-        fprintf(f, "nullptr, ");
+        fprintf(f, "{}, ");
       }
-      fprintf(f, "%d, %d\n", eprop->totitem, eprop->defaultvalue);
+      fprintf(f, "%d\n", eprop->defaultvalue);
       break;
     }
     case PROP_POINTER: {
@@ -3960,13 +3953,17 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
    * order #rna_static_struct_init interns them, for example `"Object\0" "name\0"`. */
   std::string identifiers = std::string("\t\t\"") + srna->identifier.c_str() + "\\0\"\n";
   std::string functions;
+  /* Assignments on registration, for data that can't be statically initialized. Inherited name
+   * and iterator properties are set here, as properties of other structs may be in another file.
+   */
+  std::string runtime_assignments;
   for (PropertyRNA &prop : srna->cont.properties) {
-    rna_generate_property(f, srna, nullptr, &prop);
+    rna_generate_property(f, srna, nullptr, &prop, runtime_assignments);
     identifiers += std::string("\t\t\"") + prop.identifier.c_str() + "\\0\"\n";
   }
   for (FunctionRNA *func : srna->functions) {
     for (PropertyRNA &parm : func->cont.properties) {
-      rna_generate_property(f, srna, func->identifier.c_str(), &parm);
+      rna_generate_property(f, srna, func->identifier.c_str(), &parm, runtime_assignments);
       identifiers += std::string("\t\t\"") + parm.identifier.c_str() + "\\0\"\n";
     }
     rna_generate_function(f, srna, func);
@@ -3983,9 +3980,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
             functions.c_str());
   }
 
-  /* Statically initialized struct data. Inherited name and iterator properties are set on
-   * registration instead, as properties of other structs may be in another file. */
-  std::string runtime_assignments;
+  /* Statically initialized struct data. */
 
   fprintf(f, "constinit StructRNA RNA_%s_ = {\n", sid);
   PropertyRNA *first = srna->cont.properties.first();

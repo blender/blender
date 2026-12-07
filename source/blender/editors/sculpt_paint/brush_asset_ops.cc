@@ -330,24 +330,18 @@ static wmOperatorStatus brush_asset_save_as_invoke(bContext *C,
   return WM_operator_props_dialog_popup(C, op, 400, std::nullopt, IFACE_("Save"));
 }
 
-static const EnumPropertyItem *rna_asset_library_reference_itemf(bContext * /*C*/,
-                                                                 PointerRNA * /*ptr*/,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_asset_library_reference_itemf(bContext * /*C*/,
+                                                                PointerRNA * /*ptr*/,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *items = asset::library_reference_to_rna_enum_itemf(
+  return asset::library_reference_to_rna_enum_itemf(
       /* Only get writable libraries. */
       /*include_readonly=*/false,
       /*include_current_file=*/true,
       /*include_remote_libraries=*/false,
-      /*include_separate_online_essentials=*/false);
-  if (!items) {
-    *r_free = false;
-    return nullptr;
-  }
-
-  *r_free = true;
-  return items;
+      /*include_separate_online_essentials=*/false,
+      r_items);
 }
 
 static void visit_library_prop_catalogs_catalog_for_search_fn(

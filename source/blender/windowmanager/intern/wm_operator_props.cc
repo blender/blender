@@ -47,10 +47,12 @@ void WM_operator_properties_confirm_or_exec(wmOperatorType *ot)
 /**
  * Extends rna_enum_fileselect_params_sort_items with a default item for operators to use.
  */
-static const EnumPropertyItem *wm_operator_properties_filesel_sort_items_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> wm_operator_properties_filesel_sort_items_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items;
   const EnumPropertyItem default_item = {
       FILE_SORT_DEFAULT,
       "DEFAULT",
@@ -58,14 +60,11 @@ static const EnumPropertyItem *wm_operator_properties_filesel_sort_items_itemf(
       "Default",
       "Automatically determine sort method for files",
   };
-  int totitem = 0;
 
-  RNA_enum_item_add(&items, &totitem, &default_item);
-  RNA_enum_items_add(&items, &totitem, rna_enum_fileselect_params_sort_items);
-  RNA_enum_item_end(&items, &totitem);
-  *r_free = true;
+  r_items.append(default_item);
+  r_items.extend(rna_enum_fileselect_params_sort_items);
 
-  return items;
+  return r_items;
 }
 
 void WM_operator_properties_filesel(wmOperatorType *ot,
@@ -93,7 +92,6 @@ void WM_operator_properties_filesel(wmOperatorType *ot,
        "Long List",
        "Display files as a detailed list"},
       {FILE_IMGDISPLAY, "THUMBNAIL", ICON_IMGDISPLAY, "Thumbnails", "Display files as thumbnails"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -332,7 +330,7 @@ void WM_operator_properties_id_lookup(wmOperatorType *ot, const bool add_name_pr
 
 static void wm_operator_properties_select_action_ex(wmOperatorType *ot,
                                                     int default_action,
-                                                    const EnumPropertyItem *select_actions,
+                                                    const Span<EnumPropertyItem> select_actions,
                                                     bool hide_gui)
 {
   PropertyRNA *prop;
@@ -355,7 +353,6 @@ void WM_operator_properties_select_action(wmOperatorType *ot, int default_action
       {SEL_SELECT, "SELECT", 0, "Select", "Select all elements"},
       {SEL_DESELECT, "DESELECT", 0, "Deselect", "Deselect all elements"},
       {SEL_INVERT, "INVERT", 0, "Invert", "Invert selection of all elements"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wm_operator_properties_select_action_ex(ot, default_action, select_actions, hide_gui);
@@ -368,7 +365,6 @@ void WM_operator_properties_select_action_simple(wmOperatorType *ot,
   static const EnumPropertyItem select_actions[] = {
       {SEL_SELECT, "SELECT", 0, "Select", "Select all elements"},
       {SEL_DESELECT, "DESELECT", 0, "Deselect", "Deselect all elements"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wm_operator_properties_select_action_ex(ot, default_action, select_actions, hide_gui);
@@ -491,7 +487,6 @@ void WM_operator_properties_select_operation(wmOperatorType *ot)
       {SEL_OP_SUB, "SUB", ICON_SELECT_SUBTRACT, "Subtract", "Subtract existing selection"},
       {SEL_OP_XOR, "XOR", ICON_SELECT_DIFFERENCE, "Difference", "Invert existing selection"},
       {SEL_OP_AND, "AND", ICON_SELECT_INTERSECT, "Intersect", "Intersect existing selection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode")
@@ -507,7 +502,6 @@ void WM_operator_properties_select_operation_simple(wmOperatorType *ot)
       {SEL_OP_SET, "SET", ICON_SELECT_SET, "Set", "Set a new selection"},
       {SEL_OP_ADD, "ADD", ICON_SELECT_EXTEND, "Extend", "Extend existing selection"},
       {SEL_OP_SUB, "SUB", ICON_SELECT_SUBTRACT, "Subtract", "Subtract existing selection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode")
@@ -524,7 +518,6 @@ void WM_operator_properties_select_walk_direction(wmOperatorType *ot)
       {UI_SELECT_WALK_DOWN, "DOWN", 0, "Next", ""},
       {UI_SELECT_WALK_LEFT, "LEFT", 0, "Left", ""},
       {UI_SELECT_WALK_RIGHT, "RIGHT", 0, "Right", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("direction")

@@ -389,13 +389,11 @@ static void UV_OT_move_on_axis(wmOperatorType *ot)
       {int(UVMoveType::Dynamic), "DYNAMIC", 0, "Dynamic", "Move by dynamic grid"},
       {int(UVMoveType::Pixel), "PIXEL", 0, "Pixel", "Move by pixel"},
       {int(UVMoveType::Udim), "UDIM", 0, "UDIM", "Move by UDIM"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem axis_items[] = {
       {int(UVMoveDirection::X), "X", 0, "X axis", "Move vertices on the X axis"},
       {int(UVMoveDirection::Y), "Y", 0, "Y axis", "Move vertices on the Y axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -820,13 +818,11 @@ static void UV_OT_arrange_islands(wmOperatorType *ot)
        0,
        "2D Cursor",
        "Initial alignment based on 2D cursor"},
-      {0, nullptr, 0, nullptr, nullptr},
 
   };
   static const EnumPropertyItem axis_items[] = {
       {int(UVAlignIslandAxis::X), "X", 0, "X", "Align UV islands along the X axis"},
       {int(UVAlignIslandAxis::Y), "Y", 0, "Y", "Align UV islands along the Y axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem align_items[] = {
       {int(UVAlignIslandMode::Min), "MIN", 0, "Min", "Align the islands to the min of the island"},
@@ -841,7 +837,6 @@ static void UV_OT_arrange_islands(wmOperatorType *ot)
        "Center",
        "Align the islands to the center of the largest island"},
       {int(UVAlignIslandMode::None), "NONE", 0, "None", "Preserve island alignment"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem sort_items[] = {
@@ -856,7 +851,6 @@ static void UV_OT_arrange_islands(wmOperatorType *ot)
        "Smallest to Largest",
        "Sort islands from smallest to largest"},
       {int(UVAlignIslandOrder::Fixed), "Fixed", 0, "Fixed", "Preserve island order"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   /* identifiers */
   ot->name = "Arrange/Align Islands";
@@ -1035,14 +1029,12 @@ static void UV_OT_align(wmOperatorType *ot)
        "Automatically choose the direction on which there is most alignment already"},
       {UV_ALIGN_X, "ALIGN_X", 0, "Align Vertically", "Align UV vertices on a vertical line"},
       {UV_ALIGN_Y, "ALIGN_Y", 0, "Align Horizontally", "Align UV vertices on a horizontal line"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem position_mode_items[] = {
       {int(UVAlignPositionMode::Mean), "MEAN", 0, "Mean", "Align UVs along the mean position"},
       {int(UVAlignPositionMode::Min), "MIN", 0, "Minimum", "Align UVs along the minimum position"},
       {int(UVAlignPositionMode::Max), "MAX", 0, "Maximum", "Align UVs along the maximum position"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1472,7 +1464,6 @@ static void UV_OT_snap_cursor(wmOperatorType *ot)
       {0, "PIXELS", 0, "Pixels", ""},
       {1, "SELECTED", 0, "Selected", ""},
       {2, "ORIGIN", 0, "Origin", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1659,7 +1650,6 @@ static void UV_OT_snap_selected(wmOperatorType *ot)
       {1, "CURSOR", 0, "Cursor", ""},
       {2, "CURSOR_OFFSET", 0, "Cursor (Offset)", ""},
       {3, "ADJACENT_UNSELECTED", 0, "Adjacent Unselected", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

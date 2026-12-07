@@ -585,7 +585,7 @@ void SCULPT_OT_face_sets_create(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  static EnumPropertyItem modes[] = {
+  static const EnumPropertyItem modes[] = {
       {int(CreateMode::Masked),
        "MASKED",
        0,
@@ -606,7 +606,6 @@ void SCULPT_OT_face_sets_create(wmOperatorType *ot)
        0,
        "Face Set from Edit Mode Selection",
        "Create a face set corresponding to the Edit Mode face selection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode").label("Mode").items(modes).default_value(int(CreateMode::Masked));
@@ -851,7 +850,7 @@ void SCULPT_OT_face_sets_init(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  static EnumPropertyItem modes[] = {
+  static const EnumPropertyItem modes[] = {
       {int(InitMode::LooseParts),
        "LOOSE_PARTS",
        0,
@@ -892,7 +891,6 @@ void SCULPT_OT_face_sets_init(wmOperatorType *ot)
        0,
        "Face Sets from Face Set Boundaries",
        "Create a face set per isolated face set"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode").label("Mode").items(modes).default_value(int(InitMode::LooseParts));
@@ -1141,7 +1139,7 @@ void SCULPT_OT_face_set_change_visibility(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  static EnumPropertyItem modes[] = {
+  static const EnumPropertyItem modes[] = {
       {int(VisibilityMode::Toggle),
        "TOGGLE",
        0,
@@ -1157,7 +1155,6 @@ void SCULPT_OT_face_set_change_visibility(wmOperatorType *ot)
        0,
        "Hide Active Face Set",
        "Hide the active face set"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode").label("Mode").items(modes).default_value(int(VisibilityMode::Toggle));
@@ -1625,7 +1622,7 @@ void SCULPT_OT_face_sets_edit(wmOperatorType *ot)
       .soft_range(0, 64)
       .hidden();
 
-  static EnumPropertyItem modes[] = {
+  static const EnumPropertyItem modes[] = {
       {int(EditMode::Grow),
        "GROW",
        0,
@@ -1653,7 +1650,6 @@ void SCULPT_OT_face_sets_edit(wmOperatorType *ot)
        "Fair Tangency",
        "Creates the smoothest possible geometry patch from the face set minimizing changes in "
        "vertex tangents"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum("mode").label("Mode").items(modes).default_value(int(EditMode::Grow));
   srna.add_float("strength")

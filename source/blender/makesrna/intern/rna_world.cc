@@ -118,7 +118,6 @@ static const EnumPropertyItem world_probe_resolution_items[] = {
     {LIGHT_PROBE_RESOLUTION_1024, "1024", 0, "1024", ""},
     {LIGHT_PROBE_RESOLUTION_2048, "2048", 0, "2048", ""},
     {LIGHT_PROBE_RESOLUTION_4096, "4096", 0, "4096", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_lighting(BlenderRNA *brna)
@@ -158,7 +157,6 @@ static void rna_def_world_mist(BlenderRNA *brna)
        0,
        "Inverse Quadratic",
        "Use inverse quadratic progression"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "WorldMistSettings");

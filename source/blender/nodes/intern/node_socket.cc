@@ -842,7 +842,7 @@ static bke::bNodeSocketType *make_socket_type_dynamic()
 
 static void make_common_type_prop(rna::StructBuilder srna,
                                   const bNodeTreeInterfaceSocket &socket,
-                                  const EnumPropertyItem *items,
+                                  const Span<EnumPropertyItem> items,
                                   const nodes::GeometryNodesInputType default_type,
                                   nodes::GeneratedTreeSrnaData &r_generated)
 {
@@ -859,7 +859,7 @@ static void make_common_type_prop(rna::StructBuilder srna,
 }
 static void make_common_type_prop(rna::StructBuilder srna,
                                   const bNodeTreeInterfaceSocket &socket,
-                                  const EnumPropertyItem *items,
+                                  const Span<EnumPropertyItem> items,
                                   const nodes::CompositorNodesInputType default_type,
                                   nodes::GeneratedTreeSrnaData &r_generated)
 {
@@ -2036,7 +2036,7 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
   return socktype;
 }
 
-static const EnumPropertyItem *enum_property_items_from_menu_node_socket(
+static Span<EnumPropertyItem> enum_property_items_from_menu_node_socket(
     const bNodeSocketValueMenu *menu,
     bool &r_default_value_found,
     nodes::GeneratedTreeSrnaData &r_generated)
@@ -2047,7 +2047,7 @@ static const EnumPropertyItem *enum_property_items_from_menu_node_socket(
   }
   MutableSpan<EnumPropertyItem> new_items =
       r_generated.scope.allocator().allocate_array<EnumPropertyItem>(
-          menu->enum_items->items.size() + 1);
+          menu->enum_items->items.size());
   for (const int i : menu->enum_items->items.index_range()) {
     const bke::RuntimeNodeEnumItem &item_data = menu->enum_items->items[i];
     EnumPropertyItem item{};
@@ -2060,8 +2060,7 @@ static const EnumPropertyItem *enum_property_items_from_menu_node_socket(
     item.description = item_data.description.c_str();
     new_items[i] = item;
   }
-  new_items.last() = {};
-  return new_items.data();
+  return new_items;
 }
 
 static bke::bNodeSocketType *make_socket_type_menu()
@@ -2085,7 +2084,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueMenu *>(socket.socket_data);
     bool default_value_found = false;
-    const EnumPropertyItem *items = enum_property_items_from_menu_node_socket(
+    const Span<EnumPropertyItem> items = enum_property_items_from_menu_node_socket(
         data, default_value_found, r_generated);
     srna.add_enum("value")
         .label(socket.name().c_str())
@@ -2105,7 +2104,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
                                                   nodes::GeneratedTreeSrnaData &r_generated) {
     const auto *data = static_cast<const bNodeSocketValueMenu *>(socket.socket_data);
     bool default_value_found = false;
-    const EnumPropertyItem *items = enum_property_items_from_menu_node_socket(
+    const Span<EnumPropertyItem> items = enum_property_items_from_menu_node_socket(
         data, default_value_found, r_generated);
     srna.add_enum("value")
         .label(socket.name().c_str())
@@ -2126,7 +2125,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
          nodes::GeneratedTreeSrnaData &r_generated) {
         const auto *data = static_cast<const bNodeSocketValueMenu *>(socket.socket_data);
         bool default_value_found = false;
-        const EnumPropertyItem *items = enum_property_items_from_menu_node_socket(
+        const Span<EnumPropertyItem> items = enum_property_items_from_menu_node_socket(
             data, default_value_found, r_generated);
         PropertyRNA *property = srna.add_enum("value")
                                     .label(socket.name().c_str())

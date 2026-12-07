@@ -15,6 +15,8 @@
 #include "BLI_sys_types.hh"
 #include "BLI_uuid.hh"
 
+#include "RNA_types.hh"
+
 namespace blender {
 
 struct BlendWriter;
@@ -23,7 +25,6 @@ struct bUserExtensionRepo;
 struct bUserAssetLibrary;
 struct bUserAssetShelfSettings;
 class StringRef;
-struct EnumPropertyItem;
 
 /* -------------------------------------------------------------------- */
 /** \name Preferences File
@@ -284,7 +285,9 @@ bool BKE_preferences_asset_shelf_settings_disable_catalog_path(UserDef *userdef,
                                                                const char *shelf_idname,
                                                                const char *catalog_path);
 
-const EnumPropertyItem *BKE_preferences_active_section_itemf(const UserDef *userdef, bool *r_free);
+Span<EnumPropertyItem> BKE_preferences_active_section_itemf(const UserDef *userdef,
+                                                            Vector<EnumPropertyItem> &r_items);
+
 /** \} */
 
 }  // namespace blender

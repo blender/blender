@@ -40,7 +40,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("Horizontal"),
      N_("Horizontally distorts the image to create a channel/color shifting effect")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

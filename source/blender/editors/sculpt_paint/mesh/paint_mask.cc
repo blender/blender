@@ -329,8 +329,7 @@ static const EnumPropertyItem mode_items[] = {
      0,
      "Value Inverted",
      "Set mask to the level specified by the inverted 'value' property"},
-    {int(FloodFillMode::InverseMeshValue), "INVERT", 0, "Invert", "Invert the mask"},
-    {0}};
+    {int(FloodFillMode::InverseMeshValue), "INVERT", 0, "Invert", "Invert the mask"}};
 
 static Span<int> get_hidden_verts(const bke::pbvh::MeshNode &node,
                                   const Span<bool> hide_vert,

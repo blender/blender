@@ -23,7 +23,7 @@ namespace blender {
 
 /* Which part of bone(s) get baked */
 /* TODO: icons? */
-const EnumPropertyItem rna_enum_motionpath_bake_location_items[] = {
+static const EnumPropertyItem rna_enum_motionpath_bake_location_items_data[] = {
     {MOTIONPATH_BAKE_HEADS, "HEADS", 0, "Heads", "Calculate bone paths from heads"},
     {0, "TAILS", 0, "Tails", "Calculate bone paths from tails"},
 #if 0
@@ -33,10 +33,11 @@ const EnumPropertyItem rna_enum_motionpath_bake_location_items[] = {
      "Centers",
      "Calculate bone paths from center of mass"},
 #endif
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_motionpath_bake_location_items =
+    rna_enum_motionpath_bake_location_items_data;
 
-const EnumPropertyItem rna_enum_motionpath_display_type_items[] = {
+static const EnumPropertyItem rna_enum_motionpath_display_type_items_data[] = {
     {MOTIONPATH_TYPE_ACFRA,
      "CURRENT_FRAME",
      0,
@@ -47,10 +48,12 @@ const EnumPropertyItem rna_enum_motionpath_display_type_items[] = {
      0,
      "In Range",
      "Display Paths of poses within specified range"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_motionpath_range_items[] = {
+const Span<EnumPropertyItem> rna_enum_motionpath_display_type_items =
+    rna_enum_motionpath_display_type_items_data;
+
+static const EnumPropertyItem rna_enum_motionpath_range_items_data[] = {
     {MOTIONPATH_RANGE_KEYS_ALL, "KEYS_ALL", 0, "All Keys", "From the first keyframe to the last"},
     {MOTIONPATH_RANGE_KEYS_SELECTED,
      "KEYS_SELECTED",
@@ -59,8 +62,10 @@ const EnumPropertyItem rna_enum_motionpath_range_items[] = {
      "From the first selected keyframe to the last"},
     {MOTIONPATH_RANGE_SCENE, "SCENE", 0, "Scene Frame Range", "The entire Scene / Preview range"},
     {MOTIONPATH_RANGE_MANUAL, "MANUAL", 0, "Manual Range", "Manually determined frame range"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_motionpath_range_items =
+    rna_enum_motionpath_range_items_data;
 
 }  // namespace blender
 

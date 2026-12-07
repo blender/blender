@@ -18,16 +18,17 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_unpack_method_items[] = {
+static const EnumPropertyItem rna_enum_unpack_method_items_data[] = {
     {PF_REMOVE, "REMOVE", 0, "Remove Pack", ""},
     {PF_USE_LOCAL, "USE_LOCAL", 0, "Use Local File", ""},
     {PF_WRITE_LOCAL, "WRITE_LOCAL", 0, "Write Local File (overwrite existing)", ""},
     {PF_USE_ORIGINAL, "USE_ORIGINAL", 0, "Use Original File", ""},
     {PF_WRITE_ORIGINAL, "WRITE_ORIGINAL", 0, "Write Original File (overwrite existing)", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_unpack_method_items = rna_enum_unpack_method_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 

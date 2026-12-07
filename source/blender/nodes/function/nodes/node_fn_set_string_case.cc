@@ -31,7 +31,6 @@ static const EnumPropertyItem case_items[] = {
      0,
      N_("Lowercase"),
      N_("Convert all characters to lowercase")},
-    {},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)
@@ -80,10 +79,10 @@ static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
   }
 
   if (params.in_out() == SOCK_IN) {
-    for (const EnumPropertyItem *item = case_items; item->identifier != nullptr; item++) {
-      if (item->name != nullptr && item->identifier[0] != '\0') {
-        const int value = item->value;
-        params.add_item(IFACE_(item->name), [value](LinkSearchOpParams &params) {
+    for (const EnumPropertyItem &item : case_items) {
+      if (item.name != nullptr && item.identifier[0] != '\0') {
+        const int value = item.value;
+        params.add_item(IFACE_(item.name), [value](LinkSearchOpParams &params) {
           bNode &node = params.add_node("FunctionNodeSetStringCase"_ustr);
           bke::node_find_socket(node, SOCK_IN, "Case"_ustr)
               ->default_value_typed<bNodeSocketValueMenu>()

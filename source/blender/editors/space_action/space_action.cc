@@ -1076,11 +1076,9 @@ static void action_space_subtype_set(ScrArea *area, int value)
   }
 }
 
-static void action_space_subtype_item_extend(bContext * /*C*/,
-                                             EnumPropertyItem **item,
-                                             int *totitem)
+static void action_space_subtype_item_extend(bContext * /*C*/, Vector<EnumPropertyItem> &item)
 {
-  RNA_enum_items_add(item, totitem, rna_enum_space_action_mode_items);
+  item.extend(rna_enum_space_action_mode_items);
 }
 
 static StringRefNull action_space_name_get(const ScrArea *area)

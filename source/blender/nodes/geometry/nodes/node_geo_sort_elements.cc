@@ -139,15 +139,14 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 template<typename T>
 static Vector<EnumPropertyItem> items_value_in(const Span<T> values,
-                                               const EnumPropertyItem *src_items)
+                                               const Span<EnumPropertyItem> src_items)
 {
   Vector<EnumPropertyItem> items;
-  for (const EnumPropertyItem *item = src_items; item->identifier != nullptr; item++) {
-    if (values.contains(T(item->value))) {
-      items.append(*item);
+  for (const EnumPropertyItem &item : src_items) {
+    if (values.contains(T(item.value))) {
+      items.append(item);
     }
   }
-  items.append({0, nullptr, 0, nullptr, nullptr});
   return items;
 }
 
@@ -165,7 +164,7 @@ static void node_rna(StructRNA *srna)
                     "domain",
                     "Domain",
                     "",
-                    supported_items.data(),
+                    supported_items,
                     NOD_inline_enum_accessors(custom1),
                     int(bke::AttrDomain::Point));
 }

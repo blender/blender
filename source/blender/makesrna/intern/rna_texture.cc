@@ -26,7 +26,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_texture_type_items[] = {
+static const EnumPropertyItem rna_enum_texture_type_items_data[] = {
     {0, "NONE", 0, "None", ""},
     {TEX_BLEND, "BLEND", ICON_TEXTURE, "Blend", "Procedural - create a ramp texture"},
     {TEX_CLOUDS,
@@ -76,8 +76,9 @@ const EnumPropertyItem rna_enum_texture_type_items[] = {
      ICON_TEXTURE,
      "Wood",
      "Procedural - wave generated bands or rings, with optional noise"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_texture_type_items = rna_enum_texture_type_items_data;
 
 #ifndef RNA_RUNTIME
 static const EnumPropertyItem blend_type_items[] = {
@@ -102,7 +103,6 @@ static const EnumPropertyItem blend_type_items[] = {
     {MTEX_BLEND_SAT, "SATURATION", 0, "Saturation", ""},
     {MTEX_BLEND_COLOR, "COLOR", 0, "Color", ""},
     {MTEX_BLEND_VAL, "VALUE", 0, "Value", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -376,15 +376,13 @@ static int rna_TextureSlot_output_node_get(PointerRNA *ptr)
   return 0;
 }
 
-static const EnumPropertyItem *rna_TextureSlot_output_node_itemf(bContext * /*C*/,
-                                                                 PointerRNA *ptr,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool *r_free)
+static Span<EnumPropertyItem> rna_TextureSlot_output_node_itemf(bContext * /*C*/,
+                                                                PointerRNA *ptr,
+                                                                PropertyRNA * /*prop*/,
+                                                                Vector<EnumPropertyItem> &r_items)
 {
   MTex *mtex = static_cast<MTex *>(ptr->data);
   Tex *tex = mtex->tex;
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   if (tex) {
     bNodeTree *ntree = tex->nodetree;
@@ -395,23 +393,20 @@ static const EnumPropertyItem *rna_TextureSlot_output_node_itemf(bContext * /*C*
       tmp.value = 0;
       tmp.name = "Not Specified";
       tmp.identifier = "NOT_SPECIFIED";
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      r_items.append(tmp);
 
       for (node = ntree->nodes.first(); node; node = node->next) {
         if (node->type_legacy == TEX_NODE_OUTPUT) {
           tmp.value = node->custom1;
           tmp.name = (static_cast<TexNodeOutput *>(node->storage))->name;
           tmp.identifier = tmp.name;
-          RNA_enum_item_add(&item, &totitem, &tmp);
+          r_items.append(tmp);
         }
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_Texture_use_color_ramp_set(PointerRNA *ptr, bool value)
@@ -458,7 +453,6 @@ static void rna_def_texmapping(BlenderRNA *brna)
       {MTEX_CUBE, "CUBE", 0, "Cube", "Map using the normal vector"},
       {MTEX_TUBE, "TUBE", 0, "Tube", "Map with Z as central axis"},
       {MTEX_SPHERE, "SPHERE", 0, "Sphere", "Map with Z as central axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_xyz_mapping_items[] = {
@@ -466,7 +460,6 @@ static void rna_def_texmapping(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "TexMapping");
@@ -748,13 +741,11 @@ static const EnumPropertyItem prop_noise_basis_items[] = {
      0,
      "Cell Noise",
      "Noise algorithm - Cell Noise: Square cell tessellation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem prop_noise_type[] = {
     {TEX_NOISESOFT, "SOFT_NOISE", 0, "Soft", "Generate soft noise (smooth transitions)"},
     {TEX_NOISEPERL, "HARD_NOISE", 0, "Hard", "Generate hard noise (sharp transitions)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_texture_clouds(BlenderRNA *brna)
@@ -762,7 +753,6 @@ static void rna_def_texture_clouds(BlenderRNA *brna)
   static const EnumPropertyItem prop_clouds_stype[] = {
       {TEX_DEFAULT, "GRAYSCALE", 0, "Grayscale", ""},
       {TEX_COLOR, "COLOR", 0, "Color", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CloudsTexture", "Texture");
@@ -822,14 +812,12 @@ static void rna_def_texture_wood(BlenderRNA *brna)
       {TEX_RING, "RINGS", 0, "Rings", "Use wood texture in rings"},
       {TEX_BANDNOISE, "BANDNOISE", 0, "Band Noise", "Add noise to standard wood"},
       {TEX_RINGNOISE, "RINGNOISE", 0, "Ring Noise", "Add noise to rings"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_wood_noisebasis2[] = {
       {TEX_SIN, "SIN", 0, "Sine", "Use a sine wave to produce bands"},
       {TEX_SAW, "SAW", 0, "Saw", "Use a saw wave to produce bands"},
       {TEX_TRI, "TRI", 0, "Tri", "Use a triangle wave to produce bands"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "WoodTexture", "Texture");
@@ -895,14 +883,12 @@ static void rna_def_texture_marble(BlenderRNA *brna)
       {TEX_SOFT, "SOFT", 0, "Soft", "Use soft marble"},
       {TEX_SHARP, "SHARP", 0, "Sharp", "Use more clearly defined marble"},
       {TEX_SHARPER, "SHARPER", 0, "Sharper", "Use very clearly defined marble"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_marble_noisebasis2[] = {
       {TEX_SIN, "SIN", 0, "Sin", "Use a sine wave to produce bands"},
       {TEX_SAW, "SAW", 0, "Saw", "Use a saw wave to produce bands"},
       {TEX_TRI, "TRI", 0, "Tri", "Use a triangle wave to produce bands"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MarbleTexture", "Texture");
@@ -1007,13 +993,11 @@ static void rna_def_texture_blend(BlenderRNA *brna)
        "Quadratic Sphere",
        "Create a quadratic progression in the shape of a sphere"},
       {TEX_RAD, "RADIAL", 0, "Radial", "Create a radial progression"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_flip_axis_items[] = {
       {0, "HORIZONTAL", 0, "Horizontal", "No flipping"},
       {TEX_FLIPBLEND, "VERTICAL", 0, "Vertical", "Flip the texture's X and Y axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "BlendTexture", "Texture");
@@ -1040,7 +1024,6 @@ static void rna_def_texture_stucci(BlenderRNA *brna)
       {TEX_PLASTIC, "PLASTIC", 0, "Plastic", "Use standard stucci"},
       {TEX_WALLIN, "WALL_IN", 0, "Wall In", "Create Dimples"},
       {TEX_WALLOUT, "WALL_OUT", 0, "Wall Out", "Create Ridges"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "StucciTexture", "Texture");
@@ -1104,7 +1087,6 @@ static void rna_def_texture_image(BlenderRNA *brna)
        "Clip to cubic-shaped area around the image and set exterior pixels as transparent"},
       {TEX_REPEAT, "REPEAT", 0, "Repeat", "Cause the image to repeat horizontally and vertically"},
       {TEX_CHECKER, "CHECKER", 0, "Checker", "Cause the image to repeat in checker board pattern"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ImageTexture", "Texture");
@@ -1288,7 +1270,6 @@ static void rna_def_texture_musgrave(BlenderRNA *brna)
        "Use Perlin noise as a basis, with extended controls"},
       {TEX_FBM, "FBM", 0, "fBM", "Fractal Brownian Motion, use Brownian noise as a basis"},
       {TEX_HTERRAIN, "HETERO_TERRAIN", 0, "Hetero Terrain", "Similar to multifractal"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MusgraveTexture", "Texture");
@@ -1400,7 +1381,6 @@ static void rna_def_texture_voronoi(BlenderRNA *brna)
        "Minkowski",
        "Use the Minkowski function to calculate distance "
        "(exponent value determines the shape of the boundaries)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_coloring_items[] = {
@@ -1417,7 +1397,6 @@ static void rna_def_texture_voronoi(BlenderRNA *brna)
        0,
        "Position, Outline, and Intensity",
        "Multiply position and outline by intensity"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VoronoiTexture", "Texture");

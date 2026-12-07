@@ -238,7 +238,6 @@ static const EnumPropertyItem unpack_all_method_items[] = {
     {PF_KEEP, "KEEP", 0, "Disable auto-pack, keep all packed files", ""},
     {PF_REMOVE, "REMOVE", 0, "Remove Pack", ""},
     /* {PF_ASK, "ASK", 0, "Ask for each file", ""}, */
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus unpack_all_exec(bContext *C, wmOperator *op)
@@ -330,7 +329,6 @@ static const EnumPropertyItem unpack_item_method_items[] = {
      "Write file to original location (overwrite existing file)",
      ""},
     /* {PF_ASK, "ASK", 0, "Ask for each file", ""}, */
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus unpack_item_exec(bContext *C, wmOperator *op)

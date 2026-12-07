@@ -44,7 +44,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
+static const EnumPropertyItem rna_enum_object_modifier_type_items_data[] = {
     RNA_ENUM_ITEM_HEADING(N_("Modify"), nullptr),
     {eModifierType_GreasePencilWeightProximity,
      "GREASE_PENCIL_VERTEX_WEIGHT_PROXIMITY",
@@ -446,10 +446,12 @@ const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
      "Soft Body",
      "Simulate soft deformable objects"},
     {eModifierType_Surface, "SURFACE", ICON_MODIFIER, "Surface", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_modifier_triangulate_quad_method_items[] = {
+const Span<EnumPropertyItem> rna_enum_object_modifier_type_items =
+    rna_enum_object_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_modifier_triangulate_quad_method_items_data[] = {
     {MOD_TRIANGULATE_QUAD_BEAUTY,
      "BEAUTY",
      0,
@@ -475,10 +477,12 @@ const EnumPropertyItem rna_enum_modifier_triangulate_quad_method_items[] = {
      0,
      "Longest Diagonal",
      "Split the quads along their longest diagonal"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_modifier_triangulate_ngon_method_items[] = {
+const Span<EnumPropertyItem> rna_enum_modifier_triangulate_quad_method_items =
+    rna_enum_modifier_triangulate_quad_method_items_data;
+
+static const EnumPropertyItem rna_enum_modifier_triangulate_ngon_method_items_data[] = {
     {MOD_TRIANGULATE_NGON_BEAUTY,
      "BEAUTY",
      0,
@@ -489,10 +493,12 @@ const EnumPropertyItem rna_enum_modifier_triangulate_ngon_method_items[] = {
      0,
      "Clip",
      "Split the polygons with an ear clipping algorithm"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_modifier_shrinkwrap_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_modifier_triangulate_ngon_method_items =
+    rna_enum_modifier_triangulate_ngon_method_items_data;
+
+static const EnumPropertyItem rna_enum_modifier_shrinkwrap_mode_items_data[] = {
     {MOD_SHRINKWRAP_ON_SURFACE,
      "ON_SURFACE",
      0,
@@ -521,10 +527,12 @@ const EnumPropertyItem rna_enum_modifier_shrinkwrap_mode_items[] = {
      "Above Surface",
      "The point is constrained to the surface of the target object, "
      "with distance offset applied exactly along the target normal"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_shrinkwrap_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_modifier_shrinkwrap_mode_items =
+    rna_enum_modifier_shrinkwrap_mode_items_data;
+
+static const EnumPropertyItem rna_enum_shrinkwrap_type_items_data[] = {
     {MOD_SHRINKWRAP_NEAREST_SURFACE,
      "NEAREST_SURFACEPOINT",
      0,
@@ -546,10 +554,11 @@ const EnumPropertyItem rna_enum_shrinkwrap_type_items[] = {
      "Target Normal Project",
      "Shrink the mesh to the nearest target surface "
      "along the interpolated vertex normals of the target"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_shrinkwrap_face_cull_items[] = {
+const Span<EnumPropertyItem> rna_enum_shrinkwrap_type_items = rna_enum_shrinkwrap_type_items_data;
+
+static const EnumPropertyItem rna_enum_shrinkwrap_face_cull_items_data[] = {
     {0, "OFF", 0, "Off", "No culling"},
     {MOD_SHRINKWRAP_CULL_TARGET_FRONTFACE,
      "FRONT",
@@ -557,15 +566,19 @@ const EnumPropertyItem rna_enum_shrinkwrap_face_cull_items[] = {
      "Front",
      "No projection when in front of the face"},
     {MOD_SHRINKWRAP_CULL_TARGET_BACKFACE, "BACK", 0, "Back", "No projection when behind the face"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_node_warning_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_shrinkwrap_face_cull_items =
+    rna_enum_shrinkwrap_face_cull_items_data;
+
+static const EnumPropertyItem rna_enum_node_warning_type_items_data[] = {
     {int(nodes::NodeWarningType::Error), "ERROR", ICON_STATUS_ERROR_FILLED, "Error", ""},
     {int(nodes::NodeWarningType::Warning), "WARNING", ICON_STATUS_WARNING_FILLED, "Warning", ""},
     {int(nodes::NodeWarningType::Info), "INFO", ICON_STATUS_INFO_FILLED, "Info", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_node_warning_type_items =
+    rna_enum_node_warning_type_items_data;
 
 #ifndef RNA_RUNTIME
 /* use eWarp_Falloff_*** & eHook_Falloff_***, they're in sync */
@@ -579,13 +592,12 @@ static const EnumPropertyItem modifier_warp_falloff_items[] = {
     {eWarp_Falloff_Sharp, "SHARP", ICON_SHARPCURVE, "Sharp", ""},
     {eWarp_Falloff_Linear, "LINEAR", ICON_LINCURVE, "Linear", ""},
     {eWarp_Falloff_Const, "CONSTANT", ICON_NOCURVE, "Constant", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
 /* ***** Data Transfer ***** */
 
-const EnumPropertyItem rna_enum_dt_method_vertex_items[] = {
+static const EnumPropertyItem rna_enum_dt_method_vertex_items_data[] = {
     {MREMAP_MODE_TOPOLOGY, "TOPOLOGY", 0, "Topology", "Copy from identical topology meshes"},
     {MREMAP_MODE_VERT_NEAREST, "NEAREST", 0, "Nearest Vertex", "Copy from closest vertex"},
     {MREMAP_MODE_VERT_EDGE_NEAREST,
@@ -614,10 +626,12 @@ const EnumPropertyItem rna_enum_dt_method_vertex_items[] = {
      "Projected Face Interpolated",
      "Copy from interpolated values of vertices from point on closest face hit by "
      "normal-projection"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_dt_method_edge_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_method_vertex_items =
+    rna_enum_dt_method_vertex_items_data;
+
+static const EnumPropertyItem rna_enum_dt_method_edge_items_data[] = {
     {MREMAP_MODE_TOPOLOGY, "TOPOLOGY", 0, "Topology", "Copy from identical topology meshes"},
     {MREMAP_MODE_EDGE_VERT_NEAREST,
      "VERT_NEAREST",
@@ -641,10 +655,11 @@ const EnumPropertyItem rna_enum_dt_method_edge_items[] = {
      "Projected Edge Interpolated",
      "Interpolate all source edges hit by the projection of destination one along its own normal "
      "(from vertices)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_dt_method_loop_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_method_edge_items = rna_enum_dt_method_edge_items_data;
+
+static const EnumPropertyItem rna_enum_dt_method_loop_items_data[] = {
     {MREMAP_MODE_TOPOLOGY, "TOPOLOGY", 0, "Topology", "Copy from identical topology meshes"},
     {MREMAP_MODE_LOOP_NEAREST_LOOPNOR,
      "NEAREST_NORMAL",
@@ -672,10 +687,11 @@ const EnumPropertyItem rna_enum_dt_method_loop_items[] = {
      0,
      "Projected Face Interpolated",
      "Copy from interpolated corners of the source face hit by corner normal projection"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_dt_method_poly_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_method_loop_items = rna_enum_dt_method_loop_items_data;
+
+static const EnumPropertyItem rna_enum_dt_method_poly_items_data[] = {
     {MREMAP_MODE_TOPOLOGY, "TOPOLOGY", 0, "Topology", "Copy from identical topology meshes"},
     {MREMAP_MODE_POLY_NEAREST,
      "NEAREST",
@@ -693,10 +709,11 @@ const EnumPropertyItem rna_enum_dt_method_poly_items[] = {
      "Projected Face Interpolated",
      "Interpolate all source polygons intersected by the projection of destination one along its "
      "own normal"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_dt_mix_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_method_poly_items = rna_enum_dt_method_poly_items_data;
+
+static const EnumPropertyItem rna_enum_dt_mix_mode_items_data[] = {
     {CDT_MIX_TRANSFER, "REPLACE", 0, "Replace", "Overwrite all elements' data"},
     {CDT_MIX_REPLACE_ABOVE_THRESHOLD,
      "ABOVE_THRESHOLD",
@@ -731,10 +748,11 @@ const EnumPropertyItem rna_enum_dt_mix_mode_items[] = {
      "Multiply",
      "Multiply source value to destination one, using given threshold as factor"},
     /* Etc. */
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_dt_layers_select_src_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_mix_mode_items = rna_enum_dt_mix_mode_items_data;
+
+static const EnumPropertyItem rna_enum_dt_layers_select_src_items_data[] = {
     {DT_LAYERS_ACTIVE_SRC, "ACTIVE", 0, "Active Layer", "Only transfer active data layer"},
     {DT_LAYERS_ALL_SRC, "ALL", 0, "All Layers", "Transfer all data layers"},
     {DT_LAYERS_VGROUP_SRC_BONE_SELECT,
@@ -747,10 +765,12 @@ const EnumPropertyItem rna_enum_dt_layers_select_src_items[] = {
      0,
      "Deform Pose Bones",
      "Transfer all vertex groups used by deform bones"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_dt_layers_select_dst_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_layers_select_src_items =
+    rna_enum_dt_layers_select_src_items_data;
+
+static const EnumPropertyItem rna_enum_dt_layers_select_dst_items_data[] = {
     {DT_LAYERS_ACTIVE_DST, "ACTIVE", 0, "Active Layer", "Affect active data layer of all targets"},
     {DT_LAYERS_NAME_DST, "NAME", 0, "By Name", "Match target data layers to affect by name"},
     {DT_LAYERS_INDEX_DST,
@@ -758,30 +778,35 @@ const EnumPropertyItem rna_enum_dt_layers_select_dst_items[] = {
      0,
      "By Order",
      "Match target data layers to affect by order (indices)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_axis_xy_items[] = {
+const Span<EnumPropertyItem> rna_enum_dt_layers_select_dst_items =
+    rna_enum_dt_layers_select_dst_items_data;
+
+static const EnumPropertyItem rna_enum_axis_xy_items_data[] = {
     {0, "X", 0, "X", ""},
     {1, "Y", 0, "Y", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_axis_xyz_items[] = {
+const Span<EnumPropertyItem> rna_enum_axis_xy_items = rna_enum_axis_xy_items_data;
+
+static const EnumPropertyItem rna_enum_axis_xyz_items_data[] = {
     {0, "X", 0, "X", ""},
     {1, "Y", 0, "Y", ""},
     {2, "Z", 0, "Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_axis_flag_xyz_items[] = {
+const Span<EnumPropertyItem> rna_enum_axis_xyz_items = rna_enum_axis_xyz_items_data;
+
+static const EnumPropertyItem rna_enum_axis_flag_xyz_items_data[] = {
     {(1 << 0), "X", 0, "X", ""},
     {(1 << 1), "Y", 0, "Y", ""},
     {(1 << 2), "Z", 0, "Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_subdivision_uv_smooth_items[] = {
+const Span<EnumPropertyItem> rna_enum_axis_flag_xyz_items = rna_enum_axis_flag_xyz_items_data;
+
+static const EnumPropertyItem rna_enum_subdivision_uv_smooth_items_data[] = {
     {SUBSURF_UV_SMOOTH_NONE, "NONE", 0, "None", "UVs are not smoothed, boundaries are kept sharp"},
     {SUBSURF_UV_SMOOTH_PRESERVE_CORNERS,
      "PRESERVE_CORNERS",
@@ -806,18 +831,22 @@ const EnumPropertyItem rna_enum_subdivision_uv_smooth_items[] = {
      "Keep Boundaries",
      "UVs are smoothed, boundaries are kept sharp"},
     {SUBSURF_UV_SMOOTH_ALL, "SMOOTH_ALL", 0, "All", "UVs and boundaries are smoothed"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_subdivision_boundary_smooth_items[] = {
+const Span<EnumPropertyItem> rna_enum_subdivision_uv_smooth_items =
+    rna_enum_subdivision_uv_smooth_items_data;
+
+static const EnumPropertyItem rna_enum_subdivision_boundary_smooth_items_data[] = {
     {SUBSURF_BOUNDARY_SMOOTH_PRESERVE_CORNERS,
      "PRESERVE_CORNERS",
      0,
      "Keep Corners",
      "Smooth boundaries, but corners are kept sharp"},
     {SUBSURF_BOUNDARY_SMOOTH_ALL, "ALL", 0, "All", "Smooth boundaries, including corners"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_subdivision_boundary_smooth_items =
+    rna_enum_subdivision_boundary_smooth_items_data;
 
 static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
     {MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED,
@@ -835,7 +864,6 @@ static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
      0,
      "Percentage Factor",
      "Set a manual percentage to build"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -1578,12 +1606,11 @@ static void rna_DataTransferModifier_data_types_update(Main *bmain, Scene *scene
 /* Add the color attributes of a domain, in the order data transfer indexes them. */
 static void rna_DataTransferModifier_color_layers_add(const Mesh &mesh,
                                                       const bke::AttrDomain domain,
-                                                      EnumPropertyItem **r_item,
-                                                      int *r_totitem)
+                                                      Vector<EnumPropertyItem> &r_item)
 {
   int idx = 0;
   for (const bke::AttrType type : {bke::AttrType::ColorFloat, bke::AttrType::ColorByte}) {
-    RNA_enum_item_add_separator(r_item, r_totitem);
+    RNA_enum_item_add_separator(r_item);
 
     mesh.attributes().foreach_attribute([&](const bke::AttributeIter &iter) {
       if (iter.domain != domain || iter.data_type != type) {
@@ -1592,37 +1619,31 @@ static void rna_DataTransferModifier_color_layers_add(const Mesh &mesh,
       EnumPropertyItem tmp_item = {0};
       tmp_item.value = idx++;
       tmp_item.identifier = tmp_item.name = iter.name.c_str();
-      RNA_enum_item_add(r_item, r_totitem, &tmp_item);
+      r_item.append(tmp_item);
     });
   }
 }
 
-static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(bContext *C,
-                                                                                PointerRNA *ptr,
-                                                                                PropertyRNA *prop,
-                                                                                bool *r_free)
+static Span<EnumPropertyItem> rna_DataTransferModifier_layers_select_src_itemf(
+    bContext *C, PointerRNA *ptr, PropertyRNA *prop, Vector<EnumPropertyItem> &r_items)
 {
   DataTransferModifierData *dtmd = static_cast<DataTransferModifierData *>(ptr->data);
-  EnumPropertyItem *item = nullptr, tmp_item = {0};
-  int totitem = 0;
+  EnumPropertyItem tmp_item = {0};
 
   if (!C) { /* needed for docs and i18n tools */
     return rna_enum_dt_layers_select_src_items;
   }
 
   /* No active here! */
-  RNA_enum_items_add_value(
-      &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_ALL_SRC);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_ALL_SRC);
 
   if (STREQ(RNA_property_identifier(prop), "layers_vgroup_select_src")) {
     Object *ob_src = dtmd->ob_source;
 
 #  if 0 /* XXX Don't think we want this in modifier version... */
     if (BKE_object_pose_armature_get(ob_src)) {
-      RNA_enum_items_add_value(
-          &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
-      RNA_enum_items_add_value(
-          &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_DEFORM);
+      RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
+      RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_DEFORM);
     }
 #  endif
 
@@ -1630,13 +1651,13 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       const bDeformGroup *dg;
       int i;
 
-      RNA_enum_item_add_separator(&item, &totitem);
+      RNA_enum_item_add_separator(r_items);
 
       const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob_src);
       for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
         tmp_item.value = i;
         tmp_item.identifier = tmp_item.name = dg->name;
-        RNA_enum_item_add(&item, &totitem, &tmp_item);
+        r_items.append(tmp_item);
       }
     }
   }
@@ -1650,26 +1671,22 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
       const Object *ob_eval = DEG_get_evaluated(depsgraph, ob_src);
       if (!ob_eval) {
-        RNA_enum_item_end(&item, &totitem);
-        *r_free = true;
-        return item;
+        return r_items;
       }
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
       if (!mesh_eval) {
-        RNA_enum_item_end(&item, &totitem);
-        *r_free = true;
-        return item;
+        return r_items;
       }
 
       const VectorSet<StringRefNull> uv_map_names = mesh_eval->uv_map_names();
       const int num_data = uv_map_names.size();
 
-      RNA_enum_item_add_separator(&item, &totitem);
+      RNA_enum_item_add_separator(r_items);
 
       for (int i = 0; i < num_data; i++) {
         tmp_item.value = i;
         tmp_item.identifier = tmp_item.name = uv_map_names[i].c_str();
-        RNA_enum_item_add(&item, &totitem, &tmp_item);
+        r_items.append(tmp_item);
       }
     }
   }
@@ -1687,45 +1704,33 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_src_itemf(
       Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
       const Object *ob_eval = DEG_get_evaluated(depsgraph, ob_src);
       if (!ob_eval) {
-        RNA_enum_item_end(&item, &totitem);
-        *r_free = true;
-        return item;
+        return r_items;
       }
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
       if (!mesh_eval) {
-        RNA_enum_item_end(&item, &totitem);
-        *r_free = true;
-        return item;
+        return r_items;
       }
 
-      rna_DataTransferModifier_color_layers_add(*mesh_eval, domain, &item, &totitem);
+      rna_DataTransferModifier_color_layers_add(*mesh_eval, domain, r_items);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(bContext *C,
-                                                                                PointerRNA *ptr,
-                                                                                PropertyRNA *prop,
-                                                                                bool *r_free)
+static Span<EnumPropertyItem> rna_DataTransferModifier_layers_select_dst_itemf(
+    bContext *C, PointerRNA *ptr, PropertyRNA *prop, Vector<EnumPropertyItem> &r_items)
 {
   DataTransferModifierData *dtmd = static_cast<DataTransferModifierData *>(ptr->data);
-  EnumPropertyItem *item = nullptr, tmp_item = {0};
-  int totitem = 0;
+  EnumPropertyItem tmp_item = {0};
 
   if (!C) { /* needed for docs and i18n tools */
     return rna_enum_dt_layers_select_dst_items;
   }
 
   /* No active here! */
-  RNA_enum_items_add_value(
-      &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_NAME_DST);
-  RNA_enum_items_add_value(
-      &item, &totitem, rna_enum_dt_layers_select_dst_items, DT_LAYERS_INDEX_DST);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_dst_items, DT_LAYERS_NAME_DST);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_layers_select_dst_items, DT_LAYERS_INDEX_DST);
 
   if (STREQ(RNA_property_identifier(prop), "layers_vgroup_select_dst")) {
     /* Only list destination layers if we have a single source! */
@@ -1736,13 +1741,13 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
         const bDeformGroup *dg;
         int i;
 
-        RNA_enum_item_add_separator(&item, &totitem);
+        RNA_enum_item_add_separator(r_items);
 
         const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob_dst);
         for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
           tmp_item.value = i;
           tmp_item.identifier = tmp_item.name = dg->name;
-          RNA_enum_item_add(&item, &totitem, &tmp_item);
+          r_items.append(tmp_item);
         }
       }
     }
@@ -1760,12 +1765,12 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
         const VectorSet<StringRefNull> uv_map_names = me_dst->uv_map_names();
         const int num_data = uv_map_names.size();
 
-        RNA_enum_item_add_separator(&item, &totitem);
+        RNA_enum_item_add_separator(r_items);
 
         for (int i = 0; i < num_data; i++) {
           tmp_item.value = i;
           tmp_item.identifier = tmp_item.name = uv_map_names[i].c_str();
-          RNA_enum_item_add(&item, &totitem, &tmp_item);
+          r_items.append(tmp_item);
         }
       }
     }
@@ -1788,25 +1793,18 @@ static const EnumPropertyItem *rna_DataTransferModifier_layers_select_dst_itemf(
                                            bke::AttrDomain::Point :
                                            bke::AttrDomain::Corner;
 
-        rna_DataTransferModifier_color_layers_add(*me_dst, domain, &item, &totitem);
+        rna_DataTransferModifier_color_layers_add(*me_dst, domain, r_items);
       }
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_DataTransferModifier_mix_mode_itemf(bContext *C,
-                                                                       PointerRNA *ptr,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_DataTransferModifier_mix_mode_itemf(
+    bContext *C, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   DataTransferModifierData *dtmd = static_cast<DataTransferModifierData *>(ptr->data);
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   bool support_advanced_mixing, support_threshold;
 
@@ -1814,30 +1812,25 @@ static const EnumPropertyItem *rna_DataTransferModifier_mix_mode_itemf(bContext 
     return rna_enum_dt_mix_mode_items;
   }
 
-  RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
+  RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
 
   BKE_object_data_transfer_get_dttypes_capacity(
       dtmd->data_types, &support_advanced_mixing, &support_threshold);
 
   if (support_threshold) {
-    RNA_enum_items_add_value(
-        &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_ABOVE_THRESHOLD);
-    RNA_enum_items_add_value(
-        &item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_BELOW_THRESHOLD);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_ABOVE_THRESHOLD);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_REPLACE_BELOW_THRESHOLD);
   }
 
   if (support_advanced_mixing) {
-    RNA_enum_item_add_separator(&item, &totitem);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
-    RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
+    RNA_enum_item_add_separator(r_items);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_MIX);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_ADD);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_SUB);
+    RNA_enum_items_add_value(r_items, rna_enum_dt_mix_mode_items, CDT_MIX_MUL);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_CorrectiveSmoothModifier_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -2579,33 +2572,23 @@ static void rna_GreasePencilDashModifier_segments_begin(CollectionPropertyIterat
                            nullptr);
 }
 
-const EnumPropertyItem *grease_pencil_build_time_mode_filter(bContext * /*C*/,
-                                                             PointerRNA *ptr,
-                                                             PropertyRNA * /*prop*/,
-                                                             bool *r_free)
+Span<EnumPropertyItem> grease_pencil_build_time_mode_filter(bContext * /*C*/,
+                                                            PointerRNA *ptr,
+                                                            PropertyRNA * /*prop*/,
+                                                            Vector<EnumPropertyItem> &r_items)
 {
-
   auto *md = static_cast<ModifierData *>(ptr->data);
   auto *mmd = reinterpret_cast<BuildGpencilModifierData *>(md);
   const bool is_concurrent = (mmd->mode == GP_BUILD_MODE_CONCURRENT);
 
-  EnumPropertyItem *item_list = nullptr;
-  int totitem = 0;
-
-  for (const EnumPropertyItem *item = grease_pencil_build_time_mode_items;
-       item->identifier != nullptr;
-       item++)
-  {
-    if (is_concurrent && (item->value == MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED)) {
+  for (const EnumPropertyItem &item : grease_pencil_build_time_mode_items) {
+    if (is_concurrent && (item.value == MOD_GREASE_PENCIL_BUILD_TIMEMODE_DRAWSPEED)) {
       continue;
     }
-    RNA_enum_item_add(&item_list, &totitem, item);
+    r_items.append(item);
   }
 
-  RNA_enum_item_end(&item_list, &totitem);
-  *r_free = true;
-
-  return item_list;
+  return r_items;
 }
 
 static const GreasePencilTimeModifierData *find_grease_pencil_time_modifier_of_segment(
@@ -2800,7 +2783,6 @@ static void rna_def_modifier_subsurf(BlenderRNA *brna)
        "Catmull-Clark",
        "Create a smooth curved surface using the Catmull-Clark subdivision scheme"},
       {SUBSURF_TYPE_SIMPLE, "SIMPLE", 0, "Simple", "Subdivide faces without changing shape"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_adaptive_space_items[] = {
@@ -2815,7 +2797,6 @@ static void rna_def_modifier_subsurf(BlenderRNA *brna)
        "Object",
        "Subdivide to reach a specified edge length in object space. This is required to use "
        "adaptive subdivision for instanced meshes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SubsurfModifier", "Modifier");
@@ -2928,7 +2909,6 @@ static void rna_def_modifier_generic_map_info(rna::StructBuilder srna)
        "Object",
        "Use the linked object's local coordinate system for the texture coordinates"},
       {MOD_DISP_MAP_UV, "UV", 0, "UV", "Use UV coordinates for the texture coordinates"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_define_lib_overridable(true);
@@ -3184,7 +3164,6 @@ static void rna_def_modifier_curve(BlenderRNA *brna)
       {MOD_CURVE_NEGX, "NEG_X", 0, "-X", ""},
       {MOD_CURVE_NEGY, "NEG_Y", 0, "-Y", ""},
       {MOD_CURVE_NEGZ, "NEG_Z", 0, "-Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CurveModifier", "Modifier");
@@ -3414,7 +3393,6 @@ static void rna_def_modifier_decimate(BlenderRNA *brna)
        0,
        "Planar",
        "Dissolve geometry to form planar polygons"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* NOTE: keep in sync with operator `MESH_OT_decimate`. */
@@ -3900,7 +3878,6 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
        0,
        "Collection",
        "Use a collection of mesh objects as the operand for the Boolean operation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_operation_items[] = {
@@ -3915,7 +3892,6 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
        0,
        "Difference",
        "Combine meshes in a subtractive way"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_solver_items[] = {
@@ -3934,7 +3910,6 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
        0,
        "Manifold",
        "Fastest solver that works only on manifold meshes but gives better results"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem material_mode_items[] = {
@@ -3952,7 +3927,6 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
        "Transfer materials from non-empty slots to the result mesh, adding new materials as "
        "necessary. For empty slots, fall back to using the same material index as the operand "
        "mesh."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "BooleanModifier", "Modifier");
@@ -4039,7 +4013,6 @@ static void rna_def_modifier_boolean(BlenderRNA *brna)
        0,
        "No Connect Regions",
        ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum_flag("debug_options")
@@ -4066,7 +4039,6 @@ static void rna_def_modifier_array(BlenderRNA *brna)
        "Fit Length",
        "Duplicate the object as many times as fits in a certain length"},
       {MOD_ARR_FITCURVE, "FIT_CURVE", 0, "Fit Curve", "Fit the duplicated objects to a curve"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ArrayModifier", "Modifier");
@@ -4282,13 +4254,11 @@ static void rna_def_modifier_displace(BlenderRNA *brna)
        0,
        "RGB to XYZ",
        "Use the texture's RGB values to displace the mesh in the XYZ direction"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_space_items[] = {
       {MOD_DISP_SPACE_LOCAL, "LOCAL", 0, "Local", "Direction is defined in local coordinates"},
       {MOD_DISP_SPACE_GLOBAL, "GLOBAL", 0, "Global", "Direction is defined in global coordinates"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "DisplaceModifier", "Modifier");
@@ -4503,7 +4473,6 @@ static void rna_def_modifier_correctivesmooth(BlenderRNA *brna)
        0,
        "Length Weight",
        "Use the average of adjacent edge-vertices weighted by their length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem modifier_rest_source_items[] = {
@@ -4517,7 +4486,6 @@ static void rna_def_modifier_correctivesmooth(BlenderRNA *brna)
        0,
        "Bind Coords",
        "Use bind vertex coordinates for rest position"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CorrectiveSmoothModifier", "Modifier");
@@ -4686,7 +4654,6 @@ static void rna_def_modifier_cast(BlenderRNA *brna)
       {MOD_CAST_TYPE_SPHERE, "SPHERE", 0, "Sphere", ""},
       {MOD_CAST_TYPE_CYLINDER, "CYLINDER", 0, "Cylinder", ""},
       {MOD_CAST_TYPE_CUBOID, "CUBOID", 0, "Cuboid", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CastModifier", "Modifier");
@@ -4783,7 +4750,6 @@ static void rna_def_modifier_meshdeform(BlenderRNA *brna)
   static const EnumPropertyItem prop_mode_items[] = {
       {0, "VOLUME", 0, "Volume", "Bind to volume inside cage mesh"},
       {1, "SURFACE", 0, "Surface", "Bind to surface of cage mesh"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif
 
@@ -4869,7 +4835,7 @@ static void rna_def_modifier_particlesystem(BlenderRNA *brna)
 
 static void rna_def_modifier_particleinstance(BlenderRNA *brna)
 {
-  static EnumPropertyItem particleinstance_space[] = {
+  static const EnumPropertyItem particleinstance_space[] = {
       {eParticleInstanceSpace_Local,
        "LOCAL",
        0,
@@ -4880,7 +4846,6 @@ static void rna_def_modifier_particleinstance(BlenderRNA *brna)
        0,
        "World",
        "Use world space offset in the instance object"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ParticleInstanceModifier", "Modifier");
@@ -5157,7 +5122,6 @@ static void rna_def_modifier_fluid(BlenderRNA *brna)
        0,
        "Effector",
        "Deflect fluids and influence the fluid flow"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FluidModifier", "Modifier");
@@ -5246,7 +5210,6 @@ static void rna_def_modifier_bevel(BlenderRNA *brna)
        0,
        "Vertex Group",
        "Use vertex group weights to select whether vertex or edge is beveled"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_val_type_items[] = {
@@ -5267,7 +5230,6 @@ static void rna_def_modifier_bevel(BlenderRNA *brna)
        0,
        "Absolute",
        "Amount is absolute distance along adjacent edge"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_profile_type_items[] = {
@@ -5281,10 +5243,9 @@ static void rna_def_modifier_bevel(BlenderRNA *brna)
        0,
        "Custom",
        "The profile can be any arbitrary path between its endpoints"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_harden_normals_items[] = {
+  static const EnumPropertyItem prop_harden_normals_items[] = {
       {MOD_BEVEL_FACE_STRENGTH_NONE, "FSTR_NONE", 0, "None", "Do not set face strength"},
       {MOD_BEVEL_FACE_STRENGTH_NEW, "FSTR_NEW", 0, "New", "Set face strength on new faces only"},
       {MOD_BEVEL_FACE_STRENGTH_AFFECTED,
@@ -5293,36 +5254,31 @@ static void rna_def_modifier_bevel(BlenderRNA *brna)
        "Affected",
        "Set face strength on new and affected faces only"},
       {MOD_BEVEL_FACE_STRENGTH_ALL, "FSTR_ALL", 0, "All", "Set face strength on all faces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_miter_outer_items[] = {
       {MOD_BEVEL_MITER_SHARP, "MITER_SHARP", 0, "Sharp", "Outside of miter is sharp"},
       {MOD_BEVEL_MITER_PATCH, "MITER_PATCH", 0, "Patch", "Outside of miter is squared-off patch"},
       {MOD_BEVEL_MITER_ARC, "MITER_ARC", 0, "Arc", "Outside of miter is arc"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_miter_inner_items[] = {
       {MOD_BEVEL_MITER_SHARP, "MITER_SHARP", 0, "Sharp", "Inside of miter is sharp"},
       {MOD_BEVEL_MITER_ARC, "MITER_ARC", 0, "Arc", "Inside of miter is arc"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_vmesh_method_items[] = {
+  static const EnumPropertyItem prop_vmesh_method_items[] = {
       {MOD_BEVEL_VMESH_ADJ, "ADJ", 0, "Grid Fill", "Default patterned fill"},
       {MOD_BEVEL_VMESH_CUTOFF,
        "CUTOFF",
        0,
        "Cutoff",
        "A cut-off at the end of each profile before the intersection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_affect_items[] = {
       {MOD_BEVEL_AFFECT_VERTICES, "VERTICES", 0, "Vertices", "Affect only vertices"},
       {MOD_BEVEL_AFFECT_EDGES, "EDGES", 0, "Edges", "Affect only edges"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "BevelModifier", "Modifier");
@@ -5650,7 +5606,6 @@ static void rna_def_modifier_mask(BlenderRNA *brna)
   static const EnumPropertyItem modifier_mask_mode_items[] = {
       {MOD_MASK_MODE_VGROUP, "VERTEX_GROUP", 0, "Vertex Group", ""},
       {MOD_MASK_MODE_ARM, "ARMATURE", 0, "Armature", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MaskModifier", "Modifier");
@@ -5728,7 +5683,6 @@ static void rna_def_modifier_simpledeform(BlenderRNA *brna)
        0,
        "Stretch",
        "Stretch the object along the Z axis of the modifier space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SimpleDeformModifier", "Modifier");
@@ -5842,7 +5796,6 @@ static void rna_def_modifier_solidify(BlenderRNA *brna)
        "Output a manifold mesh even if the base mesh is non-manifold, "
        "where edges have 3 or more connecting faces. "
        "This method is slower."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem nonmanifold_thickness_mode_items[] = {
@@ -5861,7 +5814,6 @@ static void rna_def_modifier_solidify(BlenderRNA *brna)
        0,
        "Constraints",
        "Thickness calculation using constraints, most advanced"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem nonmanifold_boundary_mode_items[] = {
@@ -5876,7 +5828,6 @@ static void rna_def_modifier_solidify(BlenderRNA *brna)
        0,
        "Flat",
        "Flat open perimeter shape"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SolidifyModifier", "Modifier");
@@ -6318,7 +6269,6 @@ static void rna_def_modifier_weightvg_mask(BlenderRNA * /*brna*/,
        "Object",
        "Use local generated coordinates of another object"},
       {MOD_DISP_MAP_UV, "UV", 0, "UV", "Use coordinates from a UV layer"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem weightvg_mask_tex_used_items[] = {
@@ -6330,7 +6280,6 @@ static void rna_def_modifier_weightvg_mask(BlenderRNA * /*brna*/,
       {MOD_WVG_MASK_TEX_USE_SAT, "SAT", 0, "Saturation", ""},
       {MOD_WVG_MASK_TEX_USE_VAL, "VAL", 0, "Value", ""},
       {MOD_WVG_MASK_TEX_USE_ALPHA, "ALPHA", 0, "Alpha", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_define_lib_overridable(true);
@@ -6419,7 +6368,6 @@ static void rna_def_modifier_weightvgedit(BlenderRNA *brna)
        ICON_IPO_CONSTANT,
        "Median Step",
        "Map all values below 0.5 to 0.0, and all others to 1.0"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VertexWeightEditModifier", "Modifier");
@@ -6541,7 +6489,6 @@ static void rna_def_modifier_weightvgmix(BlenderRNA *brna)
       {MOD_WVG_MIX_AVG, "AVG", 0, "Average", "Average value of VGroup A's and VGroup B's weights"},
       {MOD_WVG_MIX_MIN, "MIN", 0, "Minimum", "Minimum of VGroup A's and VGroup B's weights"},
       {MOD_WVG_MIX_MAX, "MAX", 0, "Maximum", "Maximum of VGroup A's and VGroup B's weights"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem weightvg_mix_set_items[] = {
@@ -6558,7 +6505,6 @@ static void rna_def_modifier_weightvgmix(BlenderRNA *brna)
        "VGroup A or B",
        "Affect vertices in at least one of both VGroups (might add some to VGroup A)"},
       {MOD_WVG_SET_AND, "AND", 0, "VGroup A and B", "Affect vertices in both groups"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VertexWeightMixModifier", "Modifier");
@@ -6662,14 +6608,12 @@ static void rna_def_modifier_weightvgproximity(BlenderRNA *brna)
        "Geometry",
        "Use distance between affected object's vertices and target "
        "object, or target object's geometry"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem proximity_geometry_items[] = {
       {MOD_WVG_PROXIMITY_GEOM_VERTS, "VERTEX", 0, "Vertex", "Compute distance to nearest vertex"},
       {MOD_WVG_PROXIMITY_GEOM_EDGES, "EDGE", 0, "Edge", "Compute distance to nearest edge"},
       {MOD_WVG_PROXIMITY_GEOM_FACES, "FACE", 0, "Face", "Compute distance to nearest face"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem weightvg_proximity_falloff_type_items[] = {
@@ -6685,7 +6629,6 @@ static void rna_def_modifier_weightvgproximity(BlenderRNA *brna)
        ICON_IPO_CONSTANT,
        "Median Step",
        "Map all values below 0.5 to 0.0, and all others to 1.0"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VertexWeightProximityModifier", "Modifier");
@@ -6803,7 +6746,6 @@ static void rna_def_modifier_remesh(BlenderRNA *brna)
        0,
        "Voxel",
        "Output a mesh corresponding to the volume of the original mesh"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "RemeshModifier", "Modifier");
@@ -6918,7 +6860,6 @@ static void rna_def_modifier_ocean(BlenderRNA *brna)
      "Sim Only",
      "Leaves geometry unchanged, but still runs simulation (to be used from texture)"},
 #  endif
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem spectrum_items[] = {
@@ -6942,7 +6883,6 @@ static void rna_def_modifier_ocean(BlenderRNA *brna)
        0,
        "Shallow Water",
        "Use for shallow water ('JONSWAP', 'TMA' - Texel-Marsen-Arsloe method)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna = rna::add_struct(brna, "OceanModifier", "Modifier");
@@ -7312,7 +7252,6 @@ static void rna_def_modifier_meshcache(BlenderRNA *brna)
   static const EnumPropertyItem prop_format_type_items[] = {
       {MOD_MESHCACHE_TYPE_MDD, "MDD", 0, "MDD", ""},
       {MOD_MESHCACHE_TYPE_PC2, "PC2", 0, "PC2", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_deform_mode_items[] = {
@@ -7327,7 +7266,6 @@ static void rna_def_modifier_meshcache(BlenderRNA *brna)
        "Integrate",
        "Integrate deformation from this modifier's input with the mesh-cache coordinates "
        "(useful for shape keys)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_interpolation_type_items[] = {
@@ -7335,7 +7273,6 @@ static void rna_def_modifier_meshcache(BlenderRNA *brna)
       {MOD_MESHCACHE_INTERP_LINEAR, "LINEAR", 0, "Linear", ""},
       /* for cardinal we'd need to read 4x cache's */
       // {MOD_MESHCACHE_INTERP_CARDINAL, "CARDINAL", 0, "Cardinal", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_time_type_items[] = {
@@ -7354,13 +7291,11 @@ static void rna_def_modifier_meshcache(BlenderRNA *brna)
        0,
        "Factor",
        "Control playback using a value between 0 and 1"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_time_play_items[] = {
       {MOD_MESHCACHE_PLAY_CFEA, "SCENE", 0, "Scene", "Use the time from the scene"},
       {MOD_MESHCACHE_PLAY_EVAL, "CUSTOM", 0, "Custom", "Use the modifier's own time evaluation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MeshCacheModifier", "Modifier");
@@ -7519,7 +7454,6 @@ static void rna_def_modifier_meshseqcache(BlenderRNA *brna)
       {MOD_MESHSEQ_READ_UV, "UV", 0, "UV", ""},
       {MOD_MESHSEQ_READ_COLOR, "COLOR", 0, "Color", ""},
       {MOD_MESHSEQ_READ_ATTRIBUTES, "ATTRIBUTES", 0, "Attributes", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum_flag("read_data")
@@ -7590,7 +7524,6 @@ static void rna_def_modifier_weld(BlenderRNA *brna)
   static const EnumPropertyItem mode_items[] = {
       {MOD_WELD_MODE_ALL, "ALL", 0, "All", "Full merge by distance"},
       {MOD_WELD_MODE_CONNECTED, "CONNECTED", 0, "Connected", "Only merge along the edges"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "WeldModifier", "Modifier");
@@ -7754,7 +7687,6 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
        0,
        "Colors",
        "Transfer color attributes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem DT_layer_edge_items[] = {
@@ -7763,7 +7695,6 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
       {DT_TYPE_CREASE, "CREASE", 0, "Crease", "Transfer subdivision crease values"},
       {DT_TYPE_BWEIGHT_EDGE, "BEVEL_WEIGHT_EDGE", 0, "Bevel Weight", "Transfer bevel weights"},
       {DT_TYPE_FREESTYLE_EDGE, "FREESTYLE_EDGE", 0, "Freestyle", "Transfer Freestyle edge mark"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem DT_layer_loop_items[] = {
@@ -7774,7 +7705,6 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
        "Colors",
        "Transfer color attributes"},
       {DT_TYPE_UV, "UV", 0, "UVs", "Transfer UV layers"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem DT_layer_poly_items[] = {
@@ -7784,7 +7714,6 @@ static void rna_def_modifier_datatransfer(BlenderRNA *brna)
        0,
        "Freestyle Mark",
        "Transfer Freestyle face mark"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "DataTransferModifier", "Modifier");
@@ -8059,7 +7988,6 @@ static void rna_def_modifier_normaledit(BlenderRNA *brna)
        0,
        "Directional",
        "Normals 'track' (point to) the target object"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_mix_mode_items[] = {
@@ -8071,7 +7999,6 @@ static void rna_def_modifier_normaledit(BlenderRNA *brna)
        0,
        "Multiply",
        "Copy product of old and new normals (not cross product)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "NormalEditModifier", "Modifier");
@@ -8217,7 +8144,7 @@ static void rna_def_modifier_surfacedeform(BlenderRNA *brna)
 
 static void rna_def_modifier_weightednormal(BlenderRNA *brna)
 {
-  static EnumPropertyItem prop_weighting_mode_items[] = {
+  static const EnumPropertyItem prop_weighting_mode_items[] = {
       {MOD_WEIGHTEDNORMAL_MODE_FACE,
        "FACE_AREA",
        0,
@@ -8233,7 +8160,6 @@ static void rna_def_modifier_weightednormal(BlenderRNA *brna)
        0,
        "Face Area & Angle",
        "Generated normals weighted by both face area and angle"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "WeightedNormalModifier", "Modifier");
@@ -8344,7 +8270,7 @@ static void rna_def_modifier_nodes_bake_data_blocks(BlenderRNA *brna)
   srna.add_int("active_index").sdna("active_data_block");
 }
 
-static EnumPropertyItem bake_target_in_node_items[] = {
+static const EnumPropertyItem bake_target_in_node_items[] = {
     {NODES_MODIFIER_BAKE_TARGET_INHERIT,
      "INHERIT",
      0,
@@ -8360,10 +8286,9 @@ static EnumPropertyItem bake_target_in_node_items[] = {
      0,
      "Disk",
      "Store the baked data in a directory on disk"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem bake_target_in_modifier_items[] = {
+static const EnumPropertyItem bake_target_in_modifier_items[] = {
     {NODES_MODIFIER_BAKE_TARGET_PACKED,
      "PACKED",
      0,
@@ -8374,17 +8299,15 @@ static EnumPropertyItem bake_target_in_modifier_items[] = {
      0,
      "Disk",
      "Store the baked data in a directory on disk"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_modifier_nodes_bake(BlenderRNA *brna)
 {
   rna_def_modifier_nodes_bake_data_blocks(brna);
 
-  static EnumPropertyItem bake_mode_items[] = {
+  static const EnumPropertyItem bake_mode_items[] = {
       {NODES_MODIFIER_BAKE_MODE_ANIMATION, "ANIMATION", 0, "Animation", "Bake a frame range"},
       {NODES_MODIFIER_BAKE_MODE_STILL, "STILL", 0, "Still", "Bake a single frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_define_lib_overridable(true);
@@ -8605,7 +8528,7 @@ static void rna_def_modifier_nodes(BlenderRNA *brna)
 
 static void rna_def_modifier_mesh_to_volume(BlenderRNA *brna)
 {
-  static EnumPropertyItem resolution_mode_items[] = {
+  static const EnumPropertyItem resolution_mode_items[] = {
       {MESH_TO_VOLUME_RESOLUTION_MODE_VOXEL_AMOUNT,
        "VOXEL_AMOUNT",
        0,
@@ -8616,7 +8539,6 @@ static void rna_def_modifier_mesh_to_volume(BlenderRNA *brna)
        0,
        "Voxel Size",
        "Desired voxel side length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MeshToVolumeModifier", "Modifier");
@@ -8688,7 +8610,6 @@ static void rna_def_modifier_volume_displace(BlenderRNA *brna)
        0,
        "Object",
        "Use the linked object's local coordinate system for the texture coordinates"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VolumeDisplaceModifier", "Modifier");
@@ -8743,7 +8664,7 @@ static void rna_def_modifier_volume_displace(BlenderRNA *brna)
 
 static void rna_def_modifier_volume_to_mesh(BlenderRNA *brna)
 {
-  static EnumPropertyItem resolution_mode_items[] = {
+  static const EnumPropertyItem resolution_mode_items[] = {
       {VOLUME_TO_MESH_RESOLUTION_MODE_GRID,
        "GRID",
        0,
@@ -8759,7 +8680,6 @@ static void rna_def_modifier_volume_to_mesh(BlenderRNA *brna)
        0,
        "Voxel Size",
        "Desired voxel side length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VolumeToMeshModifier", "Modifier");
@@ -8944,7 +8864,6 @@ static void rna_def_modifier_grease_pencil_opacity(BlenderRNA *brna)
       {MOD_GREASE_PENCIL_COLOR_STROKE, "STROKE", 0, "Stroke", "Modify stroke color only"},
       {MOD_GREASE_PENCIL_COLOR_FILL, "FILL", 0, "Fill", "Modify fill color only"},
       {MOD_GREASE_PENCIL_COLOR_HARDNESS, "HARDNESS", 0, "Hardness", "Modify stroke hardness"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilOpacityModifier", "Modifier");
@@ -9010,7 +8929,6 @@ static void rna_def_modifier_grease_pencil_subdiv(BlenderRNA *brna)
   static const EnumPropertyItem subdivision_type_items[] = {
       {MOD_GREASE_PENCIL_SUBDIV_CATMULL, "CATMULL_CLARK", 0, "Catmull-Clark", ""},
       {MOD_GREASE_PENCIL_SUBDIV_SIMPLE, "SIMPLE", 0, "Simple", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilSubdivModifier", "Modifier");
@@ -9052,7 +8970,6 @@ static void rna_def_modifier_grease_pencil_color(BlenderRNA *brna)
       {MOD_GREASE_PENCIL_COLOR_BOTH, "BOTH", 0, "Stroke & Fill", "Modify fill and stroke colors"},
       {MOD_GREASE_PENCIL_COLOR_STROKE, "STROKE", 0, "Stroke", "Modify stroke color only"},
       {MOD_GREASE_PENCIL_COLOR_FILL, "FILL", 0, "Fill", "Modify fill color only"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilColorModifier", "Modifier");
@@ -9111,13 +9028,11 @@ static void rna_def_modifier_grease_pencil_tint(BlenderRNA *brna)
       {MOD_GREASE_PENCIL_COLOR_BOTH, "BOTH", 0, "Stroke & Fill", "Modify fill and stroke colors"},
       {MOD_GREASE_PENCIL_COLOR_STROKE, "STROKE", 0, "Stroke", "Modify stroke color only"},
       {MOD_GREASE_PENCIL_COLOR_FILL, "FILL", 0, "Fill", "Modify fill color only"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem tint_mode_items[] = {
       {MOD_GREASE_PENCIL_TINT_UNIFORM, "UNIFORM", 0, "Uniform", ""},
       {MOD_GREASE_PENCIL_TINT_GRADIENT, "GRADIENT", 0, "Gradient", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilTintModifier", "Modifier");
@@ -9201,7 +9116,6 @@ static void rna_def_modifier_grease_pencil_lineart(BlenderRNA *brna)
       {LINEART_SOURCE_COLLECTION, "COLLECTION", 0, "Collection", ""},
       {LINEART_SOURCE_OBJECT, "OBJECT", 0, "Object", ""},
       {LINEART_SOURCE_SCENE, "SCENE", 0, "Scene", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem modifier_lineart_shadow_region_filtering[] = {
@@ -9226,14 +9140,12 @@ static void rna_def_modifier_grease_pencil_lineart(BlenderRNA *brna)
        "Illuminated (Enclosed Shapes)",
        "Selecting lines from lit regions, and make the combination of contour, light contour and "
        "shadow lines into enclosed shapes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem modifier_lineart_silhouette_filtering[] = {
       {LINEART_SILHOUETTE_FILTER_NONE, "NONE", 0, "Contour", ""},
       {LINEART_SILHOUETTE_FILTER_GROUP, "GROUP", 0, "Silhouette", ""},
       {LINEART_SILHOUETTE_FILTER_INDIVIDUAL, "INDIVIDUAL", 0, "Individual Silhouette", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilLineartModifier", "Modifier");
@@ -9789,7 +9701,7 @@ static void rna_def_modifier_grease_pencil_smooth(BlenderRNA *brna)
 static void rna_def_modifier_grease_pencil_offset(BlenderRNA *brna)
 {
   RNA_define_lib_overridable(true);
-  static EnumPropertyItem offset_mode_items[] = {
+  static const EnumPropertyItem offset_mode_items[] = {
       {MOD_GREASE_PENCIL_OFFSET_RANDOM, "RANDOM", 0, "Random", "Randomize stroke offset"},
       {MOD_GREASE_PENCIL_OFFSET_LAYER, "LAYER", 0, "Layer", "Offset layers by the same factor"},
       {MOD_GREASE_PENCIL_OFFSET_STROKE,
@@ -9802,7 +9714,6 @@ static void rna_def_modifier_grease_pencil_offset(BlenderRNA *brna)
        0,
        "Material",
        "Offset materials by the same factor"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilOffsetModifier", "Modifier");
@@ -9910,7 +9821,6 @@ static void rna_def_modifier_grease_pencil_noise(BlenderRNA *brna)
   static const EnumPropertyItem modifier_noise_random_mode_items[] = {
       {GP_NOISE_RANDOM_STEP, "STEP", 0, "Steps", "Randomize every number of frames"},
       {GP_NOISE_RANDOM_KEYFRAME, "KEYFRAME", 0, "Keyframes", "Randomize on keyframes only"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilNoiseModifier", "Modifier");
@@ -10020,7 +9930,6 @@ static void rna_def_modifier_grease_pencil_length(BlenderRNA *brna)
   static const EnumPropertyItem gpencil_length_mode_items[] = {
       {GP_LENGTH_RELATIVE, "RELATIVE", 0, "Relative", "Length in ratio to the stroke's length"},
       {GP_LENGTH_ABSOLUTE, "ABSOLUTE", 0, "Absolute", "Length in geometry space"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilLengthModifier", "Modifier");
@@ -10539,13 +10448,11 @@ static void rna_def_modifier_grease_pencil_weight_angle(BlenderRNA *brna)
       {0, "X", 0, "X", ""},
       {1, "Y", 0, "Y", ""},
       {2, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem space_items[] = {
       {MOD_GREASE_PENCIL_WEIGHT_ANGLE_SPACE_LOCAL, "LOCAL", 0, "Local Space", ""},
       {MOD_GREASE_PENCIL_WEIGHT_ANGLE_SPACE_WORLD, "WORLD", 0, "World Space", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilWeightAngleModifier", "Modifier");
@@ -10691,7 +10598,6 @@ static void rna_def_modifier_grease_pencil_hook(BlenderRNA *brna)
       {MOD_GREASE_PENCIL_HOOK_Falloff_Sharp, "SHARP", ICON_SHARPCURVE, "Sharp", ""},
       {MOD_GREASE_PENCIL_HOOK_Falloff_Linear, "LINEAR", ICON_LINCURVE, "Linear", ""},
       {MOD_GREASE_PENCIL_HOOK_Falloff_Const, "CONSTANT", ICON_NOCURVE, "Constant", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilHookModifier", "Modifier");
@@ -10848,7 +10754,7 @@ static void rna_def_modifier_grease_pencil_weight_proximity(BlenderRNA *brna)
 
 static void rna_def_modifier_grease_pencil_simplify(BlenderRNA *brna)
 {
-  static EnumPropertyItem prop_gpencil_simplify_mode_items[] = {
+  static const EnumPropertyItem prop_gpencil_simplify_mode_items[] = {
       {MOD_GREASE_PENCIL_SIMPLIFY_FIXED,
        "FIXED",
        ICON_IPO_CONSTANT,
@@ -10869,7 +10775,6 @@ static void rna_def_modifier_grease_pencil_simplify(BlenderRNA *brna)
        ICON_IPO_EASE_IN_OUT,
        "Merge",
        "Simplify the stroke by merging vertices closer than a given distance"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilSimplifyModifier", "Modifier");
@@ -11003,7 +10908,6 @@ static void rna_def_modifier_grease_pencil_time_segment(BlenderRNA *brna)
        0,
        "Ping Pong",
        "Loop back and forth"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilTimeModifierSegment");
@@ -11073,7 +10977,6 @@ static void rna_def_modifier_grease_pencil_time(BlenderRNA *brna)
        0,
        "Chain",
        "List of chained animation segments"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilTimeModifier", "Modifier");
@@ -11176,7 +11079,6 @@ static void rna_def_modifier_grease_pencil_envelope(BlenderRNA *brna)
        0,
        "Fills",
        "Add fill segments to create the envelope. Don't keep the original stroke."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilEnvelopeModifier", "Modifier");
@@ -11453,7 +11355,7 @@ static void rna_def_modifier_grease_pencil_shrinkwrap(BlenderRNA *brna)
 
 static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
 {
-  static EnumPropertyItem prop_gpencil_build_mode_items[] = {
+  static const EnumPropertyItem prop_gpencil_build_mode_items[] = {
       {MOD_GREASE_PENCIL_BUILD_MODE_SEQUENTIAL,
        "SEQUENTIAL",
        0,
@@ -11469,10 +11371,9 @@ static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
        0,
        "Additive",
        "Builds only new strokes (assuming 'additive' drawing)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_gpencil_build_transition_items[] = {
+  static const EnumPropertyItem prop_gpencil_build_transition_items[] = {
       {MOD_GREASE_PENCIL_BUILD_TRANSITION_GROW,
        "GROW",
        0,
@@ -11491,10 +11392,9 @@ static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
        "Vanish",
        "Hide points in the order they occur in each stroke "
        "(e.g. for animating ink fading or vanishing after getting drawn)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem prop_gpencil_build_time_align_items[] = {
+  static const EnumPropertyItem prop_gpencil_build_time_align_items[] = {
       {MOD_GREASE_PENCIL_BUILD_TIMEALIGN_START,
        "START",
        0,
@@ -11505,7 +11405,6 @@ static void rna_def_modifier_grease_pencil_build(BlenderRNA *brna)
        0,
        "Align End",
        "All strokes end at same time (i.e. short strokes start later)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilBuildModifier", "Modifier");
@@ -11688,7 +11587,6 @@ static void rna_def_modifier_grease_pencil_texture(BlenderRNA *brna)
        0,
        "Stroke Length",
        "Scale the texture to fit the length of each stroke"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mode_items[] = {
@@ -11707,7 +11605,6 @@ static void rna_def_modifier_grease_pencil_texture(BlenderRNA *brna)
        0,
        "Stroke & Fill",
        "Manipulate both stroke and fill texture coordinates"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GreasePencilTextureModifier", "Modifier");

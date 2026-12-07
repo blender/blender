@@ -7060,10 +7060,10 @@ bool WM_window_modal_keymap_status_draw(bContext *C, wmWindow *win, ui::Layout &
   if (keymap == nullptr || keymap->modal_items == nullptr) {
     return false;
   }
-  const EnumPropertyItem *items = static_cast<const EnumPropertyItem *>(keymap->modal_items);
+  const Span<EnumPropertyItem> items = WM_modalkeymap_items(keymap);
 
   ui::Layout &row = layout.row(true);
-  for (int i = 0; items[i].identifier; i++) {
+  for (int i = 0; i < items.size(); i++) {
     if (!items[i].identifier[0]) {
       continue;
     }
@@ -7073,7 +7073,8 @@ bool WM_window_modal_keymap_status_draw(bContext *C, wmWindow *win, ui::Layout &
       continue;
     }
 
-    const int num_items_used = template_status_bar_modal_item(&row, op, keymap, items + i);
+    const int num_items_used = template_status_bar_modal_item(
+        &row, op, keymap, items.drop_front(i));
     if (num_items_used > 0) {
       /* Skip items in case consecutive items were merged. */
       i += num_items_used - 1;

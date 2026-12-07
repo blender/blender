@@ -745,13 +745,11 @@ void RNA_api_strip(rna::StructBuilder srna)
   static const EnumPropertyItem strip_cache_type_items[] = {
       {SEQ_CACHE_STORE_RAW, "RAW", 0, "Raw", ""},
       {SEQ_CACHE_STORE_FINAL_OUT, "COMPOSITE", 0, "Composite", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem strip_split_method_items[] = {
       {seq::SPLIT_SOFT, "SOFT", 0, "Soft", ""},
       {seq::SPLIT_HARD, "HARD", 0, "Hard", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::FunctionBuilder func = srna.add_function("strip_elem_from_frame",
@@ -908,7 +906,6 @@ void RNA_api_strips(rna::StructBuilder srna, const bool metastrip)
       {STRIP_TYPE_GAUSSIAN_BLUR, "GAUSSIAN_BLUR", 0, "Gaussian Blur", "Soften details along axes"},
       {STRIP_TYPE_TEXT, "TEXT", 0, "Text", "Add a simple text strip"},
       {STRIP_TYPE_COLORMIX, "COLORMIX", 0, "Color Mix", "Combine two strips using blend modes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   const char *new_clip_func_name = "rna_Strips_editing_new_clip";

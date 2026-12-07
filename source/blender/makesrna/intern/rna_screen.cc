@@ -26,7 +26,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_region_type_items[] = {
+static const EnumPropertyItem rna_enum_region_type_items_data[] = {
     {RGN_TYPE_WINDOW, "WINDOW", 0, "Window", ""},
     {RGN_TYPE_HEADER, "HEADER", 0, "Header", ""},
     {RGN_TYPE_CHANNELS, "CHANNELS", 0, "Channels", ""},
@@ -44,13 +44,16 @@ const EnumPropertyItem rna_enum_region_type_items[] = {
     {RGN_TYPE_TOOL_HEADER, "TOOL_HEADER", 0, "Tool Header", ""},
     {RGN_TYPE_XR, "XR", 0, "XR", ""},
     {RGN_TYPE_SCRUBBING, "SCRUBBING", 0, "Scrubbing", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_region_panel_category_items[] = {
+const Span<EnumPropertyItem> rna_enum_region_type_items = rna_enum_region_type_items_data;
+
+static const EnumPropertyItem rna_enum_region_panel_category_items_data[] = {
     {-1, "UNSUPPORTED", 0, "Not Supported", "This region does not support panel categories"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_region_panel_category_items =
+    rna_enum_region_panel_category_items_data;
 
 }  // namespace blender
 
@@ -201,42 +204,37 @@ static void rna_Area_type_update(bContext *C, PointerRNA *ptr)
   WM_main_add_notifier(NC_NODE | ND_NODE_GIZMO, nullptr);
 }
 
-static const EnumPropertyItem *rna_Area_ui_type_itemf(bContext *C,
-                                                      PointerRNA *ptr,
-                                                      PropertyRNA * /*prop*/,
-                                                      bool *r_free)
+static Span<EnumPropertyItem> rna_Area_ui_type_itemf(bContext *C,
+                                                     PointerRNA *ptr,
+                                                     PropertyRNA * /*prop*/,
+                                                     Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   ScrArea *area = static_cast<ScrArea *>(ptr->data);
-  const EnumPropertyItem *item_from = rna_enum_space_type_items;
+  Span<EnumPropertyItem> items_from = rna_enum_space_type_items;
   if (area->spacetype != SPACE_EMPTY) {
-    item_from += 1; /* +1 to skip SPACE_EMPTY */
+    items_from = items_from.drop_front(1); /* Skip SPACE_EMPTY. */
   }
 
-  for (; item_from->identifier; item_from++) {
-    if (ELEM(item_from->value, SPACE_TOPBAR, SPACE_STATUSBAR)) {
+  for (const EnumPropertyItem &item_from : items_from) {
+    if (ELEM(item_from.value, SPACE_TOPBAR, SPACE_STATUSBAR)) {
       continue;
     }
 
-    SpaceType *st = item_from->identifier[0] ? BKE_spacetype_from_id(item_from->value) : nullptr;
-    int totitem_prev = totitem;
+    SpaceType *st = item_from.identifier[0] ? BKE_spacetype_from_id(item_from.value) : nullptr;
+    const int64_t totitem_prev = r_items.size();
     if (C && st && st->space_subtype_item_extend != nullptr) {
-      st->space_subtype_item_extend(C, &item, &totitem);
-      while (totitem_prev < totitem) {
-        item[totitem_prev++].value |= item_from->value << 16;
+      st->space_subtype_item_extend(C, r_items);
+      for (EnumPropertyItem &item : r_items.as_mutable_span().drop_front(totitem_prev)) {
+        item.value |= item_from.value << 16;
       }
     }
     else {
-      RNA_enum_item_add(&item, &totitem, item_from);
-      item[totitem_prev++].value = item_from->value << 16;
+      r_items.append(item_from);
+      r_items.last().value = item_from.value << 16;
     }
   }
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
 
-  return item;
+  return r_items;
 }
 
 static int rna_Area_ui_type_get(PointerRNA *ptr)
@@ -356,35 +354,29 @@ static void rna_Region_active_panel_category_set(PointerRNA *ptr, const int valu
   rna_region_active_panel_category_set(region, value);
 }
 
-const EnumPropertyItem *rna_region_active_panel_category_itemf(const ARegion *region, bool *r_free)
+Span<EnumPropertyItem> rna_region_active_panel_category_itemf(const ARegion *region,
+                                                              Vector<EnumPropertyItem> &r_items)
 {
   if (!rna_region_has_panel_categories(region)) {
-    *r_free = false;
     return rna_enum_region_panel_category_items;
   }
 
-  EnumPropertyItem *items = nullptr;
   EnumPropertyItem item = {0, "", 0, "", ""};
-  int totitems = 0;
 
   for (const auto [category_index, pc_dyn] : region->runtime->panels_category.enumerate()) {
     item.value = category_index;
     item.identifier = pc_dyn.idname;
     item.name = pc_dyn.idname;
-    RNA_enum_item_add(&items, &totitems, &item);
+    r_items.append(item);
   }
 
-  RNA_enum_item_end(&items, &totitems);
-  *r_free = true;
-  return items;
+  return r_items;
 }
-static const EnumPropertyItem *rna_Region_active_panel_category_itemf(bContext * /*C*/,
-                                                                      PointerRNA *ptr,
-                                                                      PropertyRNA * /*prop*/,
-                                                                      bool *r_free)
+static Span<EnumPropertyItem> rna_Region_active_panel_category_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   ARegion *region = static_cast<ARegion *>(ptr->data);
-  return rna_region_active_panel_category_itemf(region, r_free);
+  return rna_region_active_panel_category_itemf(region, r_items);
 }
 
 static void rna_View2D_region_to_view(View2D *v2d, float x, float y, float result[2])
@@ -735,7 +727,6 @@ static void rna_def_region(BlenderRNA *brna)
        0,
        "Quad Split",
        "Region is split horizontally and vertically"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Region");

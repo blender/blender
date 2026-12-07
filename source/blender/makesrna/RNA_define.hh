@@ -75,14 +75,11 @@ typedef void StructOrFunctionRNA;
 /* Dynamic Enums
  * strings are not freed, assumed pointing to static location. */
 
-void RNA_enum_item_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item);
-void RNA_enum_item_add_separator(EnumPropertyItem **items, int *totitem);
-void RNA_enum_items_add(EnumPropertyItem **items, int *totitem, const EnumPropertyItem *item);
-void RNA_enum_items_add_value(EnumPropertyItem **items,
-                              int *totitem,
-                              const EnumPropertyItem *item,
+void RNA_enum_item_add_separator(Vector<EnumPropertyItem> &items);
+/** Add the first item from \a src_items with the given value. */
+void RNA_enum_items_add_value(Vector<EnumPropertyItem> &items,
+                              Span<EnumPropertyItem> src_items,
                               int value);
-void RNA_enum_item_end(EnumPropertyItem **items, int *totitem);
 
 /* Memory management */
 

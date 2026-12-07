@@ -145,7 +145,7 @@ int RNA_struct_ui_icon(const StructRNA *type);
 std::string RNA_struct_to_string(const StructRNA &type);
 
 PropertyRNA *RNA_struct_name_property(const StructRNA *type);
-const EnumPropertyItem *RNA_struct_property_tag_defines(const StructRNA *type);
+Span<EnumPropertyItem> RNA_struct_property_tag_defines(const StructRNA *type);
 PropertyRNA *RNA_struct_iterator_property(StructRNA *type);
 StructRNA *RNA_struct_base(StructRNA *type);
 /**
@@ -380,53 +380,50 @@ void RNA_property_float_ui_range(PointerRNA *ptr,
 int RNA_property_float_clamp(PointerRNA *ptr, PropertyRNA *prop, float *value);
 int RNA_property_int_clamp(PointerRNA *ptr, PropertyRNA *prop, int *value);
 
-bool RNA_enum_identifier(const EnumPropertyItem *item, int value, const char **r_identifier);
-int RNA_enum_bitflag_identifiers(const EnumPropertyItem *item,
+bool RNA_enum_identifier(Span<EnumPropertyItem> items, int value, const char **r_identifier);
+int RNA_enum_bitflag_identifiers(Span<EnumPropertyItem> items,
                                  int value,
                                  const char **r_identifier);
-bool RNA_enum_name(const EnumPropertyItem *item, int value, const char **r_name);
-bool RNA_enum_name_gettexted(const EnumPropertyItem *item,
+bool RNA_enum_name(Span<EnumPropertyItem> items, int value, const char **r_name);
+bool RNA_enum_name_gettexted(Span<EnumPropertyItem> items,
                              int value,
                              const char *translation_context,
                              const char **r_name);
-bool RNA_enum_description(const EnumPropertyItem *item, int value, const char **r_description);
-int RNA_enum_from_value(const EnumPropertyItem *item, int value);
-int RNA_enum_from_identifier(const EnumPropertyItem *item, const char *identifier);
-bool RNA_enum_value_from_identifier(const EnumPropertyItem *item,
+bool RNA_enum_description(Span<EnumPropertyItem> items, int value, const char **r_description);
+int RNA_enum_from_value(Span<EnumPropertyItem> items, int value);
+int RNA_enum_from_identifier(Span<EnumPropertyItem> items, const char *identifier);
+bool RNA_enum_value_from_identifier(Span<EnumPropertyItem> items,
                                     const char *identifier,
                                     int *r_value);
 /**
  * Take care using this with translated enums,
  * prefer #RNA_enum_from_identifier where possible.
  */
-int RNA_enum_from_name(const EnumPropertyItem *item, const char *name);
-unsigned int RNA_enum_items_count(const EnumPropertyItem *item);
+int RNA_enum_from_name(Span<EnumPropertyItem> items, const char *name);
 
-void RNA_property_enum_items_ex(bContext *C,
-                                PointerRNA *ptr,
-                                PropertyRNA *prop,
-                                bool use_static,
-                                const EnumPropertyItem **r_item,
-                                int *r_totitem,
-                                bool *r_free);
-void RNA_property_enum_items(bContext *C,
-                             PointerRNA *ptr,
-                             PropertyRNA *prop,
-                             const EnumPropertyItem **r_item,
-                             int *r_totitem,
-                             bool *r_free);
-void RNA_property_enum_items_gettexted(bContext *C,
-                                       PointerRNA *ptr,
-                                       PropertyRNA *prop,
-                                       const EnumPropertyItem **r_item,
-                                       int *r_totitem,
-                                       bool *r_free);
-void RNA_property_enum_items_gettexted_all(bContext *C,
-                                           PointerRNA *ptr,
-                                           PropertyRNA *prop,
-                                           const EnumPropertyItem **r_item,
-                                           int *r_totitem,
-                                           bool *r_free);
+/**
+ * Get the enum items of a property. Dynamic items are stored in \a r_items, which the returned
+ * span may point to.
+ *
+ * \param use_static: Ignore dynamic items callbacks and ID property items.
+ */
+Span<EnumPropertyItem> RNA_property_enum_items_ex(bContext *C,
+                                                  PointerRNA *ptr,
+                                                  PropertyRNA *prop,
+                                                  bool use_static,
+                                                  Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_property_enum_items(bContext *C,
+                                               PointerRNA *ptr,
+                                               PropertyRNA *prop,
+                                               Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_property_enum_items_gettexted(bContext *C,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA *prop,
+                                                         Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_property_enum_items_gettexted_all(bContext *C,
+                                                             PointerRNA *ptr,
+                                                             PropertyRNA *prop,
+                                                             Vector<EnumPropertyItem> &r_items);
 bool RNA_property_enum_value(
     bContext *C, PointerRNA *ptr, PropertyRNA *prop, const char *identifier, int *r_value);
 bool RNA_property_enum_identifier(
@@ -882,10 +879,10 @@ void RNA_enum_set(PointerRNA *ptr, const char *name, const T value)
 }
 
 /* Lower level functions that don't use a PointerRNA. */
-bool RNA_enum_value_from_id(const EnumPropertyItem *item, const char *identifier, int *r_value);
-bool RNA_enum_id_from_value(const EnumPropertyItem *item, int value, const char **r_identifier);
-bool RNA_enum_icon_from_value(const EnumPropertyItem *item, int value, int *r_icon);
-bool RNA_enum_name_from_value(const EnumPropertyItem *item, int value, const char **r_name);
+bool RNA_enum_value_from_id(Span<EnumPropertyItem> items, const char *identifier, int *r_value);
+bool RNA_enum_id_from_value(Span<EnumPropertyItem> items, int value, const char **r_identifier);
+bool RNA_enum_icon_from_value(Span<EnumPropertyItem> items, int value, int *r_icon);
+bool RNA_enum_name_from_value(Span<EnumPropertyItem> items, int value, const char **r_name);
 
 void RNA_string_get(PointerRNA *ptr, const char *name, char *value);
 /**

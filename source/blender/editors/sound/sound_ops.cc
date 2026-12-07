@@ -530,7 +530,6 @@ static const EnumPropertyItem container_items[] = {
 #  endif
     {aud::CONTAINER_OGG, "OGG", 0, "OGG", "Xiph.Org Ogg Container"},
     {aud::CONTAINER_WAV, "WAV", 0, "WAV", "Waveform Audio File Format"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const char *snd_ext_sound[] = {
@@ -551,12 +550,11 @@ static bool sound_mixdown_check(bContext * /*C*/, wmOperator *op)
 
   const char *extension = nullptr;
 
-  const EnumPropertyItem *item = container_items;
-  while (item->identifier != nullptr) {
-    if (item->value == container) {
+  for (const EnumPropertyItem &item : container_items) {
+    if (item.value == container) {
       const char **ext = snd_ext_sound;
       while (*ext != nullptr) {
-        if (STRCASEEQ(*ext + 1, item->name)) {
+        if (STRCASEEQ(*ext + 1, item.name)) {
           extension = *ext;
           break;
         }
@@ -564,7 +562,6 @@ static bool sound_mixdown_check(bContext * /*C*/, wmOperator *op)
         ext++;
       }
     }
-    item++;
   }
 
   if (extension) {
@@ -626,20 +623,17 @@ static void sound_mixdown_draw(bContext *C, wmOperator *op)
       {aud::FORMAT_S32, "S32", 0, "S32", "32-bit signed"},
       {aud::FORMAT_FLOAT32, "F32", 0, "F32", "32-bit floating-point"},
       {aud::FORMAT_FLOAT64, "F64", 0, "F64", "64-bit floating-point"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mp3_format_items[] = {
       {aud::FORMAT_S16, "S16", 0, "S16", "16-bit signed"},
       {aud::FORMAT_S32, "S32", 0, "S32", "32-bit signed"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
 #  ifdef WITH_SNDFILE
   static const EnumPropertyItem flac_format_items[] = {
       {aud::FORMAT_S16, "S16", 0, "S16", "16-bit signed"},
       {aud::FORMAT_S24, "S24", 0, "S24", "24-bit signed"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 #  endif
 
@@ -652,14 +646,12 @@ static void sound_mixdown_draw(bContext *C, wmOperator *op)
       {aud::CODEC_PCM, "PCM", 0, "PCM", "Pulse Code Modulation (RAW)"},
       {aud::CODEC_OPUS, "OPUS", 0, "Opus", "Opus Interactive Audio Codec"},
       {aud::CODEC_VORBIS, "VORBIS", 0, "Vorbis", "Xiph.Org Vorbis Codec"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ogg_codec_items[] = {
       {aud::CODEC_FLAC, "FLAC", 0, "FLAC", "Free Lossless Audio Codec"},
       {aud::CODEC_OPUS, "OPUS", 0, "Opus", "Opus Interactive Audio Codec"},
       {aud::CODEC_VORBIS, "VORBIS", 0, "Vorbis", "Xiph.Org Vorbis Codec"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ui::Layout &layout = *op->layout;
@@ -789,7 +781,6 @@ static void SOUND_OT_mixdown(wmOperatorType *ot)
       {aud::FORMAT_S32, "S32", 0, "S32", "32-bit signed"},
       {aud::FORMAT_FLOAT32, "F32", 0, "F32", "32-bit floating-point"},
       {aud::FORMAT_FLOAT64, "F64", 0, "F64", "64-bit floating-point"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem codec_items[] = {
@@ -804,7 +795,6 @@ static void SOUND_OT_mixdown(wmOperatorType *ot)
 #  endif
       {aud::CODEC_PCM, "PCM", 0, "PCM", "Pulse Code Modulation (RAW)"},
       {aud::CODEC_VORBIS, "VORBIS", 0, "Vorbis", "Xiph.Org Vorbis Codec"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem channel_items[] = {
@@ -815,8 +805,7 @@ static void SOUND_OT_mixdown(wmOperatorType *ot)
       {aud::CHANNELS_SURROUND5, "SURROUND5", 0, "5 Channels", "5 channel surround sound"},
       {aud::CHANNELS_SURROUND51, "SURROUND51", 0, "5.1 Surround", "5.1 surround sound"},
       {aud::CHANNELS_SURROUND61, "SURROUND61", 0, "6.1 Surround", "6.1 surround sound"},
-      {aud::CHANNELS_SURROUND71, "SURROUND71", 0, "7.1 Surround", "7.1 surround sound"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {aud::CHANNELS_SURROUND71, "SURROUND71", 0, "7.1 Surround", "7.1 surround sound"}};
 
 #endif /* WITH_AUDASPACE */
 

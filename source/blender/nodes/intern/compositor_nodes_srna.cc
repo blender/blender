@@ -35,15 +35,19 @@ static constexpr EnumPropertyItem input_type_item_fallback = {
 static constexpr EnumPropertyItem input_type_item_value = {
     int(CompositorNodesInputType::Value), "VALUE", 0, "Value", "Pass a single value"};
 
-const EnumPropertyItem compositor_nodes_input_type_items_fallback[] = {
+static const EnumPropertyItem compositor_nodes_input_type_items_fallback_data[] = {
     input_type_item_fallback,
-    {0},
 };
 
-const EnumPropertyItem compositor_nodes_input_type_items_value[] = {
+const Span<EnumPropertyItem> compositor_nodes_input_type_items_fallback =
+    compositor_nodes_input_type_items_fallback_data;
+
+static const EnumPropertyItem compositor_nodes_input_type_items_value_data[] = {
     input_type_item_value,
-    {0},
 };
+
+const Span<EnumPropertyItem> compositor_nodes_input_type_items_value =
+    compositor_nodes_input_type_items_value_data;
 
 struct CompositorNodesSrnaContext {
   StructRNA *properties_struct;

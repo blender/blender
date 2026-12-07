@@ -246,7 +246,6 @@ static void node_rna(StructRNA *srna)
        "Relative",
        "Bring the input object geometry, location, rotation and scale into the modified object, "
        "maintaining the relative position between the two objects in the scene"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

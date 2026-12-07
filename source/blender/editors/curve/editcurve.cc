@@ -4018,7 +4018,6 @@ void CURVE_OT_spline_type_set(wmOperatorType *ot)
       {CU_POLY, "POLY", 0, "Poly", ""},
       {CU_BEZIER, "BEZIER", 0, "Bézier", ""},
       {CU_NURBS, "NURBS", 0, "NURBS", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -4090,7 +4089,6 @@ void CURVE_OT_handle_type_set(wmOperatorType *ot)
       {5, "ALIGNED", ICON_HANDLE_ALIGNED, "Aligned", ""},
       {6, "FREE_ALIGN", ICON_HANDLE_FREE, "Free", ""},
       {3, "TOGGLE_FREE_ALIGN", 0, "Toggle Free/Align", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -6024,7 +6022,6 @@ void CURVE_OT_cyclic_toggle(wmOperatorType *ot)
   static const EnumPropertyItem direction_items[] = {
       {0, "CYCLIC_U", 0, "Cyclic U", ""},
       {1, "CYCLIC_V", 0, "Cyclic V", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -6611,27 +6608,21 @@ static wmOperatorStatus curve_delete_exec(bContext *C, wmOperator *op)
 static const EnumPropertyItem curve_delete_type_items[] = {
     {CURVE_VERTEX, "VERT", 0, "Vertices", ""},
     {CURVE_SEGMENT, "SEGMENT", 0, "Segments", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static const EnumPropertyItem *rna_curve_delete_type_itemf(bContext *C,
-                                                           PointerRNA * /*ptr*/,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool *r_free)
+static Span<EnumPropertyItem> rna_curve_delete_type_itemf(bContext *C,
+                                                          PointerRNA * /*ptr*/,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   if (!C) { /* needed for docs and i18n tools */
     return curve_delete_type_items;
   }
 
-  RNA_enum_items_add_value(&item, &totitem, curve_delete_type_items, CURVE_VERTEX);
-  RNA_enum_items_add_value(&item, &totitem, curve_delete_type_items, CURVE_SEGMENT);
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
+  RNA_enum_items_add_value(r_items, curve_delete_type_items, CURVE_VERTEX);
+  RNA_enum_items_add_value(r_items, curve_delete_type_items, CURVE_SEGMENT);
 
-  return item;
+  return r_items;
 }
 
 void CURVE_OT_delete(wmOperatorType *ot)

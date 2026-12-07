@@ -815,8 +815,7 @@ void OBJECT_OT_shape_key_move(wmOperatorType *ot)
       {KB_MOVE_TOP, "TOP", 0, "Top", "Top of the list"},
       {KB_MOVE_UP, "UP", 0, "Up", ""},
       {KB_MOVE_DOWN, "DOWN", 0, "Down", ""},
-      {KB_MOVE_BOTTOM, "BOTTOM", 0, "Bottom", "Bottom of the list"},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {KB_MOVE_BOTTOM, "BOTTOM", 0, "Bottom", "Bottom of the list"}};
 
   /* identifiers */
   ot->name = "Move Shape Key";
@@ -896,7 +895,6 @@ void OBJECT_OT_shape_key_lock(wmOperatorType *ot)
   static const EnumPropertyItem shape_key_lock_actions[] = {
       {SHAPE_KEY_LOCK, "LOCK", 0, "Lock", "Lock all shape keys"},
       {SHAPE_KEY_UNLOCK, "UNLOCK", 0, "Unlock", "Unlock all shape keys"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

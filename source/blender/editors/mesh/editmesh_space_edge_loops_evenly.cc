@@ -42,7 +42,6 @@ static const EnumPropertyItem prop_interpolation_items[] = {
      0,
      "Linear",
      "Vertices are projected on existing edges"},
-    {0, nullptr},
 };
 
 /** Return true if at least two selected edges form a chain. */

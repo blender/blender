@@ -128,7 +128,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Offset",
        "The start and end handles are offsets from the spline's control points"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

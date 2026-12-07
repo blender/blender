@@ -45,7 +45,7 @@
 namespace blender {
 
 /** Enums for asset library GUI panels. Shared between preferences and project setup UI. */
-const EnumPropertyItem custom_library_type_items[] = {
+static const EnumPropertyItem custom_library_type_items_data[] = {
     {int(bUserAssetLibraryAddType::Remote),
      "REMOTE",
      ICON_INTERNET,
@@ -58,8 +58,8 @@ const EnumPropertyItem custom_library_type_items[] = {
      "Add Local Asset Library",
      "Add an asset library managed via the file system without referencing an external "
      "repository"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> custom_library_type_items = custom_library_type_items_data;
 
 /* -------------------------------------------------------------------- */
 /** \name Default Callbacks for User Preferences Space
@@ -178,20 +178,17 @@ bool ED_userpref_tab_has_search_result(SpaceUserPref *spref, const int index)
 
 Vector<int> ED_userpref_tabs_list(SpaceUserPref * /*prefs*/)
 {
-  bool free = false;
-  const EnumPropertyItem *item = BKE_preferences_active_section_itemf(&U, &free);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item = BKE_preferences_active_section_itemf(&U, items_buffer);
 
   Vector<int> result;
-  for (const EnumPropertyItem *it = item; it->identifier != nullptr; it++) {
-    if (it->name) {
-      result.append(eUserPref_Section(it->value));
+  for (const EnumPropertyItem &it : item) {
+    if (it.name) {
+      result.append(eUserPref_Section(it.value));
     }
     else {
       result.append(-1);
     }
-  }
-  if (free) {
-    MEM_delete(item);
   }
   return result;
 }
@@ -443,7 +440,7 @@ static void userpref_main_region_layout(const bContext *C, ARegion *region)
 
   /* Avoid duplicating identifiers, use existing RNA enum. */
   {
-    const EnumPropertyItem *items = rna_enum_preference_section_items;
+    const Span<EnumPropertyItem> items = rna_enum_preference_section_items;
     int i = RNA_enum_from_value(items, U.space_data.section_active);
     /* File is from the future. */
     if (i == -1) {

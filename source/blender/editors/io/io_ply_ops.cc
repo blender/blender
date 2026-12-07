@@ -53,8 +53,7 @@ static const EnumPropertyItem ply_vertex_colors_mode[] = {
      "LINEAR",
      0,
      "Linear",
-     "Vertex colors in the file are in linear color space"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Vertex colors in the file are in linear color space"}};
 
 static const EnumPropertyItem io_ply_export_evaluation_mode[] = {
     {DAG_EVAL_RENDER, "DAG_EVAL_RENDER", 0, "Render", "Export objects as they appear in render"},
@@ -63,8 +62,7 @@ static const EnumPropertyItem io_ply_export_evaluation_mode[] = {
      0,
      "Viewport",
      "Export objects as they appear in the viewport (Multiresolution modifiers in Sculpt Mode "
-     "will not be evaluated)"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "will not be evaluated)"}};
 
 static wmOperatorStatus wm_ply_export_invoke(bContext *C,
                                              wmOperator *op,

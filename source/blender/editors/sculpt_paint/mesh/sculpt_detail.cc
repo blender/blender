@@ -198,10 +198,9 @@ enum class SampleDetailModeType {
   Voxel = 1,
 };
 
-static EnumPropertyItem prop_sculpt_sample_detail_mode_types[] = {
+static const EnumPropertyItem prop_sculpt_sample_detail_mode_types[] = {
     {int(SampleDetailModeType::Dyntopo), "DYNTOPO", 0, "Dyntopo", "Sample dyntopo detail"},
     {int(SampleDetailModeType::Voxel), "VOXEL", 0, "Voxel", "Sample mesh voxel size"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool sample_detail_voxel(bContext *C, ViewContext *vc, const int mval[2])

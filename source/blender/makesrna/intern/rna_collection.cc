@@ -25,7 +25,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_collection_color_items[] = {
+static const EnumPropertyItem rna_enum_collection_color_items_data[] = {
     {COLLECTION_COLOR_NONE, "NONE", ICON_X, "None", "Assign no color tag to the collection"},
     {COLLECTION_COLOR_01, "COLOR_01", ICON_COLLECTION_COLOR_01, "Color 01", ""},
     {COLLECTION_COLOR_02, "COLOR_02", ICON_COLLECTION_COLOR_02, "Color 02", ""},
@@ -35,10 +35,12 @@ const EnumPropertyItem rna_enum_collection_color_items[] = {
     {COLLECTION_COLOR_06, "COLOR_06", ICON_COLLECTION_COLOR_06, "Color 06", ""},
     {COLLECTION_COLOR_07, "COLOR_07", ICON_COLLECTION_COLOR_07, "Color 07", ""},
     {COLLECTION_COLOR_08, "COLOR_08", ICON_COLLECTION_COLOR_08, "Color 08", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
-/* Minus 1 for NONE & 1 for the nullptr sentinel. */
-BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_COLOR_TOT,
+
+const Span<EnumPropertyItem> rna_enum_collection_color_items =
+    rna_enum_collection_color_items_data;
+/* Minus 1 for NONE. */
+BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items_data) - 1 == COLLECTION_COLOR_TOT,
                   "Collection color total is an invalid size");
 
 }  // namespace blender
@@ -544,13 +546,12 @@ static void rna_CollectionExport_move(Collection *collection,
   WM_main_add_notifier(NC_SCENE, nullptr);
 }
 
-static const EnumPropertyItem *rna_CollectionExport_type_itemf(bContext * /*C*/,
-                                                               PointerRNA * /*ptr*/,
-                                                               PropertyRNA * /*prop*/,
-                                                               bool *r_free)
+static Span<EnumPropertyItem> rna_CollectionExport_type_itemf(bContext * /*C*/,
+                                                              PointerRNA * /*ptr*/,
+                                                              PropertyRNA * /*prop*/,
+                                                              Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr, item_tmp = {0};
-  int totitem = 0;
+  EnumPropertyItem item_tmp = {0};
   Span<std::unique_ptr<bke::FileHandlerType>> types = bke::file_handlers();
 
   for (const int i : types.index_range()) {
@@ -560,19 +561,11 @@ static const EnumPropertyItem *rna_CollectionExport_type_itemf(bContext * /*C*/,
       item_tmp.identifier = fh->idname;
       item_tmp.name = fh->label;
 
-      RNA_enum_item_add(&item, &totitem, &item_tmp);
+      r_items.append(item_tmp);
     }
   }
 
-  if (totitem == 0) {
-    *r_free = false;
-    return rna_enum_dummy_NULL_items;
-  }
-
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static PointerRNA rna_CollectionExport_export_properties_get(PointerRNA *ptr)
@@ -823,7 +816,6 @@ static void rna_def_collection_light_linking(BlenderRNA *brna)
   static const EnumPropertyItem light_linking_state_items[] = {
       {COLLECTION_LIGHT_LINKING_STATE_INCLUDE, "INCLUDE", ICON_OUTLINER_OB_LIGHT, "Include", ""},
       {COLLECTION_LIGHT_LINKING_STATE_EXCLUDE, "EXCLUDE", ICON_LIGHT, "Exclude", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_define_lib_overridable(true);
@@ -1131,8 +1123,7 @@ void RNA_def_collections(BlenderRNA *brna)
        "FORCE_INTERSECTION",
        0,
        "Force Intersection",
-       "Generate intersection lines even with objects that disabled intersection"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Generate intersection lines even with objects that disabled intersection"}};
 
   srna.add_enum("lineart_usage")
       .items(rna_collection_lineart_usage)

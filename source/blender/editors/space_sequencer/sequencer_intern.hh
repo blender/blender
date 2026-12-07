@@ -220,9 +220,9 @@ rctf box_blade_rect_get(wmOperator *op, const View2D *v2d);
 
 /* Externals. */
 
-extern const EnumPropertyItem sequencer_prop_effect_types[];
-extern const EnumPropertyItem prop_snap_side_types[];
-extern const EnumPropertyItem prop_split_side_types[];
+extern const Span<EnumPropertyItem> sequencer_prop_effect_types;
+extern const Span<EnumPropertyItem> prop_snap_side_types;
+extern const Span<EnumPropertyItem> prop_split_side_types;
 
 /* Operators. */
 

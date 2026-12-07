@@ -115,7 +115,6 @@ static const EnumPropertyItem rna_enum_image_import_type_items[] = {
      0,
      "Individual Images",
      "Add each selected image as an individual strip"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_audio_tracks_items[] = {
@@ -125,7 +124,6 @@ static const EnumPropertyItem rna_enum_audio_tracks_items[] = {
      0,
      "Single Track",
      "Only add the audio track with the given index"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* Avoid passing multiple args and be more verbose. */
@@ -874,7 +872,7 @@ void SEQUENCER_OT_scene_strip_add(wmOperatorType *ot)
 /** \name Add Scene Strip With New Scene
  * \{ */
 
-static EnumPropertyItem strip_new_scene_items[] = {
+static const EnumPropertyItem strip_new_scene_items[] = {
     {SCE_COPY_NEW, "NEW", 0, "New", "Add new Strip with a new empty Scene with default settings"},
     {SCE_COPY_EMPTY,
      "EMPTY",
@@ -891,7 +889,6 @@ static EnumPropertyItem strip_new_scene_items[] = {
      0,
      "Full Copy",
      "Add a Strip and make a full copy of the current scene"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus sequencer_add_scene_strip_new_exec(bContext *C, wmOperator *op)

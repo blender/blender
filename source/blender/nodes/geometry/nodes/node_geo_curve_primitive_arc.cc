@@ -355,7 +355,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Radius",
        "Define radius with a float"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

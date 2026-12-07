@@ -2830,12 +2830,12 @@ bool template_event_from_keymap_item(Layout *layout,
                                      const wmKeyMapItem *kmi,
                                      bool text_fallback);
 
-/* Draw keymap item for status bar. Returns number of items consumed,
+/* Draw keymap item for status bar, the first of \a items. Returns number of items consumed,
  * as X/Y/Z items may get merged to use less space. */
 int template_status_bar_modal_item(Layout *layout,
                                    wmOperator *op,
                                    const wmKeyMap *keymap,
-                                   const EnumPropertyItem *item);
+                                   Span<EnumPropertyItem> items);
 
 void template_component_menu(Layout *layout,
                              PointerRNA *ptr,

@@ -32,11 +32,10 @@ static const EnumPropertyItem beztriple_handle_type_items[] = {
     {HD_VECT, "VECTOR", 0, "Vector", ""},
     {HD_ALIGN, "ALIGNED", 0, "Aligned", ""},
     {HD_AUTO, "AUTO", 0, "Auto", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
-const EnumPropertyItem rna_enum_keyframe_handle_type_items[] = {
+static const EnumPropertyItem rna_enum_keyframe_handle_type_items_data[] = {
     {HD_FREE, "FREE", ICON_HANDLE_FREE, "Free", "Completely independent manually set handle"},
     {HD_ALIGN,
      "ALIGNED",
@@ -58,13 +57,15 @@ const EnumPropertyItem rna_enum_keyframe_handle_type_items[] = {
      ICON_HANDLE_AUTOCLAMPED,
      "Auto Clamped",
      "Automatic handles that create smooth curves which only change direction at keyframes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_keyframe_handle_type_items =
+    rna_enum_keyframe_handle_type_items_data;
 
 /* NOTE: this is a near exact duplicate of `gpencil_interpolation_type_items`,
  * Changes here will likely apply there too. */
 
-const EnumPropertyItem rna_enum_beztriple_interpolation_mode_items[] = {
+static const EnumPropertyItem rna_enum_beztriple_interpolation_mode_items_data[] = {
     /* Interpolation. */
     RNA_ENUM_ITEM_HEADING(CTX_N_(BLT_I18NCONTEXT_ID_ACTION, "Interpolation"),
                           N_("Standard transitions between keyframes")),
@@ -117,16 +118,16 @@ const EnumPropertyItem rna_enum_beztriple_interpolation_mode_items[] = {
      ICON_IPO_ELASTIC,
      "Elastic",
      "Exponentially decaying sine wave, like an elastic band"},
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_beztriple_interpolation_mode_items =
+    rna_enum_beztriple_interpolation_mode_items_data;
 
 #ifndef RNA_RUNTIME
 static const EnumPropertyItem curve_type_items[] = {
     {CU_POLY, "POLY", 0, "Poly", ""},
     {CU_BEZIER, "BEZIER", 0, "Bézier", ""},
     {CU_NURBS, "NURBS", 0, "Ease", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -135,7 +136,6 @@ static const EnumPropertyItem curve3d_fill_mode_items[] = {
     {CU_BACK, "BACK", 0, "Back", ""},
     {CU_FRONT, "FRONT", 0, "Front", ""},
     {CU_FRONT | CU_BACK, "HALF", 0, "Half", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem fill_solver_items[] = {
@@ -149,7 +149,6 @@ static const EnumPropertyItem fill_solver_items[] = {
      0,
      "Delaunay",
      "Constrained Delaunay Triangulation (CDT), robust with support for self-intersections"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem fill_rule_items[] = {
@@ -163,7 +162,6 @@ static const EnumPropertyItem fill_rule_items[] = {
      0,
      "Non-Zero",
      "Overlapping curves with the same winding direction are filled as a union"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifdef RNA_RUNTIME
@@ -172,7 +170,6 @@ static const EnumPropertyItem curve2d_fill_mode_items[] = {
     {CU_BACK, "BACK", 0, "Back", ""},
     {CU_FRONT, "FRONT", 0, "Front", ""},
     {CU_FRONT | CU_BACK, "BOTH", 0, "Both", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -387,16 +384,15 @@ static void rna_Curve_dimension_set(PointerRNA *ptr, int value)
   }
 }
 
-static const EnumPropertyItem *rna_Curve_fill_mode_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Curve_fill_mode_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> & /*r_items*/)
 {
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
 
-  /* cast to quiet warning it IS a const still */
-  return static_cast<const EnumPropertyItem *>((cu->flag & CU_3D) ? curve3d_fill_mode_items :
-                                                                    curve2d_fill_mode_items);
+  return (cu->flag & CU_3D) ? Span<EnumPropertyItem>(curve3d_fill_mode_items) :
+                              Span<EnumPropertyItem>(curve2d_fill_mode_items);
 }
 
 static int rna_Nurb_length(PointerRNA *ptr)
@@ -1161,7 +1157,6 @@ static void rna_def_font(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        ICON_ALIGN_FLUSH,
        "Flush",
        "Align to the left and the right, with equal character spacing"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_align_y_items[] = {
@@ -1178,7 +1173,6 @@ static void rna_def_font(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        "Bottom Baseline",
        "Align text to the bottom line's baseline"},
       {CU_ALIGN_Y_BOTTOM, "BOTTOM", ICON_ALIGN_BOTTOM, "Bottom", "Align text to the bottom"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_overflow_items[] = {
@@ -1193,7 +1187,6 @@ static void rna_def_font(BlenderRNA * /*brna*/, rna::StructBuilder srna)
        0,
        "Truncate",
        "Truncate the text that would go outside the text boxes"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Enums */
@@ -1630,7 +1623,6 @@ static void rna_def_curve(BlenderRNA *brna)
        "Use Z-Up axis to calculate the curve twist at each point"},
       {CU_TWIST_MINIMUM, "MINIMUM", 0, "Minimum", "Use the least twist over the entire curve"},
       {CU_TWIST_TANGENT, "TANGENT", 0, "Tangent", "Use the tangent to calculate twist"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem curve_axis_items[] = {
@@ -1640,7 +1632,6 @@ static void rna_def_curve(BlenderRNA *brna)
        0,
        "3D",
        "Allow editing on the Z axis of this curve, also allows tilt and curve radius to be used"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem bevfac_mapping_items[] = {
@@ -1660,7 +1651,6 @@ static void rna_def_curve(BlenderRNA *brna)
        0,
        "Spline",
        "Map the geometry factor to the length of a spline"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem bevel_mode_items[] = {
@@ -1679,7 +1669,6 @@ static void rna_def_curve(BlenderRNA *brna)
        0,
        "Profile",
        "Use a custom profile for each quarter of curve's bevel geometry"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem curve_taper_radius_mode_items[] = {
@@ -1698,7 +1687,6 @@ static void rna_def_curve(BlenderRNA *brna)
        0,
        "Add",
        "Add the radius of the bevel point to the taper radius"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Curve", "ID");
@@ -2013,7 +2001,6 @@ static void rna_def_curve_nurb(BlenderRNA *brna)
       {KEY_BSPLINE, "BSPLINE", 0, "BSpline", ""},
       /* TODO: define somewhere, not one of BEZT_IPO_*. */
       {KEY_CU_EASE, "EASE", 0, "Ease", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   PropertyRNA *prop;

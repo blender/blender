@@ -516,25 +516,21 @@ PyDoc_STRVAR(
 static PyObject *app_translations_locales_get(PyObject * /*self*/, void * /*userdata*/)
 {
   PyObject *ret;
-  const EnumPropertyItem *it, *items = BLT_lang_RNA_enum_properties();
+  const Span<EnumPropertyItem> items = BLT_lang_RNA_enum_properties();
   int num_locales = 0, pos = 0;
 
-  if (items) {
-    /* This is not elegant, but simple! */
-    for (it = items; it->identifier; it++) {
-      if (it->value) {
-        num_locales++;
-      }
+  /* This is not elegant, but simple! */
+  for (const EnumPropertyItem &item : items) {
+    if (item.value) {
+      num_locales++;
     }
   }
 
   ret = PyTuple_New(num_locales);
 
-  if (items) {
-    for (it = items; it->identifier; it++) {
-      if (it->value) {
-        PyTuple_SET_ITEM(ret, pos++, PyUnicode_FromString(it->identifier));
-      }
+  for (const EnumPropertyItem &item : items) {
+    if (item.value) {
+      PyTuple_SET_ITEM(ret, pos++, PyUnicode_FromString(item.identifier));
     }
   }
 

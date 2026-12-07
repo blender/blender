@@ -135,8 +135,7 @@ static void node_rna(StructRNA *srna)
 {
   static const EnumPropertyItem data_types[] = {
       {SOCK_FLOAT, "FLOAT", ICON_NODE_SOCKET_FLOAT, N_("Float"), N_("Floating-point value")},
-      {SOCK_INT, "INT", ICON_NODE_SOCKET_INT, N_("Integer"), N_("32-bit integer")},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {SOCK_INT, "INT", ICON_NODE_SOCKET_INT, N_("Integer"), N_("32-bit integer")}};
 
   RNA_def_node_enum(srna,
                     "data_type",

@@ -29,7 +29,7 @@
 namespace blender {
 
 /* Please keep the names in sync with `constraint.cc`. */
-const EnumPropertyItem rna_enum_constraint_type_items[] = {
+static const EnumPropertyItem rna_enum_constraint_type_items_data[] = {
     RNA_ENUM_ITEM_HEADING(N_("Motion Tracking"), nullptr),
     {CONSTRAINT_TYPE_CAMERASOLVER, "CAMERA_SOLVER", ICON_CON_CAMERASOLVER, "Camera Solver", ""},
     {CONSTRAINT_TYPE_FOLLOWTRACK, "FOLLOW_TRACK", ICON_CON_FOLLOWTRACK, "Follow Track", ""},
@@ -173,8 +173,8 @@ const EnumPropertyItem rna_enum_constraint_type_items[] = {
      ICON_CON_SHRINKWRAP,
      "Shrinkwrap",
      "Restrict movements to surface of target mesh"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_constraint_type_items = rna_enum_constraint_type_items_data;
 
 static const EnumPropertyItem target_space_pchan_items[] = {
     {CONSTRAINT_SPACE_WORLD,
@@ -216,7 +216,6 @@ static const EnumPropertyItem target_space_pchan_items[] = {
      "system, followed by a correction for the difference in target and owner rest pose "
      "orientations. When applied as local transform to the owner produces the same global "
      "motion as the target if the parents are still in rest pose."},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem owner_space_pchan_items[] = {
@@ -247,7 +246,6 @@ static const EnumPropertyItem owner_space_pchan_items[] = {
      0,
      "Local Space",
      "The constraint is applied relative to the local coordinate system of the object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem track_axis_items[] = {
@@ -257,7 +255,6 @@ static const EnumPropertyItem track_axis_items[] = {
     {TRACK_nX, "TRACK_NEGATIVE_X", 0, "-X", ""},
     {TRACK_nY, "TRACK_NEGATIVE_Y", 0, "-Y", ""},
     {TRACK_nZ, "TRACK_NEGATIVE_Z", 0, "-Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem euler_order_items[] = {
@@ -268,7 +265,6 @@ static const EnumPropertyItem euler_order_items[] = {
     {CONSTRAINT_EULER_YZX, "YZX", 0, "YZX Euler", "Euler using the YZX rotation order"},
     {CONSTRAINT_EULER_ZXY, "ZXY", 0, "ZXY Euler", "Euler using the ZXY rotation order"},
     {CONSTRAINT_EULER_ZYX, "ZYX", 0, "ZYX Euler", "Euler using the ZYX rotation order"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -317,7 +313,6 @@ static const EnumPropertyItem owner_space_object_items[] = {
      0,
      "Local Space",
      "The constraint is applied relative to the local coordinate system of the object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem target_space_object_items[] = {
@@ -337,7 +332,6 @@ static const EnumPropertyItem target_space_object_items[] = {
      0,
      "Local Space",
      "The transformation of the target is evaluated relative to its local coordinate system"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static StructRNA *rna_ConstraintType_refine(PointerRNA *ptr)
@@ -602,10 +596,11 @@ static void rna_Constraint_RotLike_use_offset_set(PointerRNA *ptr, bool value)
   }
 }
 
-static const EnumPropertyItem *rna_Constraint_owner_space_itemf(bContext * /*C*/,
-                                                                PointerRNA *ptr,
-                                                                PropertyRNA * /*prop*/,
-                                                                bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Constraint_owner_space_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   bConstraint *con = static_cast<bConstraint *>(ptr->data);
@@ -619,10 +614,11 @@ static const EnumPropertyItem *rna_Constraint_owner_space_itemf(bContext * /*C*/
   }
 }
 
-static const EnumPropertyItem *rna_Constraint_target_space_itemf(bContext * /*C*/,
-                                                                 PointerRNA *ptr,
-                                                                 PropertyRNA * /*prop*/,
-                                                                 bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Constraint_target_space_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   bConstraint *con = static_cast<bConstraint *>(ptr->data);
   ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
@@ -997,7 +993,6 @@ static const EnumPropertyItem constraint_distance_items[] = {
      "On Surface",
      "The object is constrained on the surface of a virtual sphere around the target object, "
      "with a radius defined by the limit distance"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_constraint_headtail_common(rna::StructBuilder srna)
@@ -1266,13 +1261,11 @@ static void rna_def_constraint_kinematic(BlenderRNA *brna)
   static const EnumPropertyItem constraint_ik_axisref_items[] = {
       {0, "BONE", 0, "Bone", ""},
       {CONSTRAINT_IK_TARGETAXIS, "TARGET", 0, "Target", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem constraint_ik_type_items[] = {
       {CONSTRAINT_IK_COPYPOSE, "COPY_POSE", 0, "Copy Pose", ""},
       {CONSTRAINT_IK_DISTANCE, "DISTANCE", 0, "Distance", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "KinematicConstraint", "Constraint");
@@ -1436,7 +1429,6 @@ static void rna_def_constraint_track_to(BlenderRNA *brna)
       {TRACK_X, "UP_X", 0, "X", ""},
       {TRACK_Y, "UP_Y", 0, "Y", ""},
       {TRACK_Z, "UP_Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "TrackToConstraint", "Constraint");
@@ -1560,7 +1552,6 @@ static void rna_def_constraint_rotate_like(BlenderRNA *brna)
        "Offset (Legacy)",
        "Combine rotations like the original Offset checkbox. Does not work well for "
        "multiple axis rotations."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CopyRotationConstraint", "Constraint");
@@ -1709,7 +1700,6 @@ static void rna_def_constraint_same_volume(BlenderRNA *brna)
       {SAMEVOL_X, "SAMEVOL_X", 0, "X", ""},
       {SAMEVOL_Y, "SAMEVOL_Y", 0, "Y", ""},
       {SAMEVOL_Z, "SAMEVOL_Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mode_items[] = {
@@ -1730,7 +1720,6 @@ static void rna_def_constraint_same_volume(BlenderRNA *brna)
        "Single Axis",
        "Volume is preserved when the object is scaled only on the free axis. "
        "Non-free axis scaling is passed through."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MaintainVolumeConstraint", "Constraint");
@@ -1818,7 +1807,6 @@ static void rna_def_constraint_transform_like(BlenderRNA *brna)
        "After Original (Split Channels)",
        "Apply copied transformation after original, handling location, rotation and scale "
        "separately, similar to a sequence of three Copy constraints"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CopyTransformsConstraint", "Constraint");
@@ -1857,7 +1845,6 @@ static void rna_def_constraint_minmax(BlenderRNA *brna)
       {TRACK_nX, "FLOOR_NEGATIVE_X", 0, "-X", ""},
       {TRACK_nY, "FLOOR_NEGATIVE_Y", 0, "-Y", ""},
       {TRACK_nZ, "FLOOR_NEGATIVE_Z", 0, "-Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FloorConstraint", "Constraint");
@@ -1907,7 +1894,6 @@ static void rna_def_constraint_action(BlenderRNA *brna)
       {10, "SCALE_X", 0, "X Scale", ""},
       {11, "SCALE_Y", 0, "Y Scale", ""},
       {12, "SCALE_Z", 0, "Z Scale", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mix_mode_items[] = {
@@ -1958,7 +1944,6 @@ static void rna_def_constraint_action(BlenderRNA *brna)
        "After Original (Split Channels)",
        "Apply the action channels after the original transformation, handling location, rotation "
        "and scale separately"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ActionConstraint", "Constraint");
@@ -2110,7 +2095,6 @@ static void rna_def_constraint_locked_track(BlenderRNA *brna)
       {TRACK_X, "LOCK_X", 0, "X", ""},
       {TRACK_Y, "LOCK_Y", 0, "Y", ""},
       {TRACK_Z, "LOCK_Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "LockedTrackConstraint", "Constraint");
@@ -2154,14 +2138,12 @@ static void rna_def_constraint_follow_path(BlenderRNA *brna)
       {TRACK_nX, "TRACK_NEGATIVE_X", 0, "-X", ""},
       {TRACK_nY, "TRACK_NEGATIVE_Y", 0, "-Y", ""},
       {TRACK_nZ, "TRACK_NEGATIVE_Z", 0, "-Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem pathup_items[] = {
       {TRACK_X, "UP_X", 0, "X", ""},
       {TRACK_Y, "UP_Y", 0, "Y", ""},
       {TRACK_Z, "UP_Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FollowPathConstraint", "Constraint");
@@ -2241,7 +2223,6 @@ static void rna_def_constraint_stretch_to(BlenderRNA *brna)
       {VOLUME_X, "VOLUME_X", 0, "X", ""},
       {VOLUME_Z, "VOLUME_Z", 0, "Z", ""},
       {NO_VOLUME, "NO_VOLUME", 0, "None", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem plane_items[] = {
@@ -2252,7 +2233,6 @@ static void rna_def_constraint_stretch_to(BlenderRNA *brna)
        0,
        "Swing",
        "Use the smallest single axis rotation, similar to Damped Track"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "StretchToConstraint", "Constraint");
@@ -2341,7 +2321,6 @@ static void rna_def_constraint_clamp_to(BlenderRNA *brna)
       {CLAMPTO_X, "CLAMPTO_X", 0, "X", ""},
       {CLAMPTO_Y, "CLAMPTO_Y", 0, "Y", ""},
       {CLAMPTO_Z, "CLAMPTO_Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ClampToConstraint", "Constraint");
@@ -2382,13 +2361,11 @@ static void rna_def_constraint_transform(BlenderRNA *brna)
       {TRANS_LOCATION, "LOCATION", 0, "Location", ""},
       {TRANS_ROTATION, "ROTATION", 0, "Rotation", ""},
       {TRANS_SCALE, "SCALE", 0, "Scale", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mix_mode_loc_items[] = {
       {TRANS_MIXLOC_REPLACE, "REPLACE", 0, "Replace", "Replace component values"},
       {TRANS_MIXLOC_ADD, "ADD", 0, "Add", "Add component values together"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mix_mode_rot_items[] = {
@@ -2404,13 +2381,11 @@ static void rna_def_constraint_transform(BlenderRNA *brna)
        0,
        "After Original",
        "Apply new rotation after original, as if it was on a child"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mix_mode_scale_items[] = {
       {TRANS_MIXSCALE_REPLACE, "REPLACE", 0, "Replace", "Replace component values"},
       {TRANS_MIXSCALE_MULTIPLY, "MULTIPLY", 0, "Multiply", "Multiply component values together"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "TransformConstraint", "Constraint");
@@ -3161,7 +3136,6 @@ static void rna_def_constraint_shrinkwrap(BlenderRNA *brna)
        "Target Normal Project",
        "Shrink the location to the nearest target surface "
        "along the interpolated vertex normals of the target"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem shrink_face_cull_items[] = {
@@ -3176,7 +3150,6 @@ static void rna_def_constraint_shrinkwrap(BlenderRNA *brna)
        0,
        "Back",
        "No projection when behind the face"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ShrinkwrapConstraint", "Constraint");
@@ -3325,7 +3298,6 @@ static void rna_def_constraint_spline_ik(BlenderRNA *brna)
        0,
        "Volume Preservation",
        "Scale of the X and Z axes are adjusted to preserve the volume of the bones"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem splineik_y_scale_mode[] = {
@@ -3340,7 +3312,6 @@ static void rna_def_constraint_spline_ik(BlenderRNA *brna)
        0,
        "Bone Original",
        "Use the original Y scale of the bone"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SplineIKConstraint", "Constraint");
@@ -3510,7 +3481,6 @@ static void rna_def_constraint_pivot(BlenderRNA *brna)
        0,
        "Z Rotation",
        "Use the pivot point in the positive rotation range around the Z-axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "PivotConstraint", "Constraint");
@@ -3568,7 +3538,6 @@ static void rna_def_constraint_follow_track(BlenderRNA *brna)
       {FOLLOWTRACK_FRAME_STRETCH, "STRETCH", 0, "Stretch", ""},
       {FOLLOWTRACK_FRAME_FIT, "FIT", 0, "Fit", ""},
       {FOLLOWTRACK_FRAME_CROP, "CROP", 0, "Crop", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FollowTrackConstraint", "Constraint");
@@ -3778,7 +3747,6 @@ static void rna_def_constraint_geometry_attribute(BlenderRNA *brna)
       {CON_ATTRIBUTE_DOMAIN_FACE_CORNER, "FACE_CORNER", 0, "Face Corner"},
       {CON_ATTRIBUTE_DOMAIN_CURVE, "CURVE", 0, "Spline"},
       {CON_ATTRIBUTE_DOMAIN_INSTANCE, "INSTANCE", 0, "Instance"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem type_items[] = {
@@ -3793,7 +3761,6 @@ static void rna_def_constraint_geometry_attribute(BlenderRNA *brna)
        0,
        "4x4 Matrix",
        "4x4 Matrix data type, affects transform"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem attribute_mix_mode_items[] = {
@@ -3830,7 +3797,6 @@ static void rna_def_constraint_geometry_attribute(BlenderRNA *brna)
        "After Original (Split Channels)",
        "Apply copied transformation after original, handling location, rotation and scale "
        "separately, similar to a sequence of three Copy constraints"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "GeometryAttributeConstraint", "Constraint");

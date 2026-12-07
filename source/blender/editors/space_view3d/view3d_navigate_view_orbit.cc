@@ -43,7 +43,6 @@ static const EnumPropertyItem prop_view_orbit_items[] = {
     {V3D_VIEW_STEPRIGHT, "ORBITRIGHT", 0, "Orbit Right", "Orbit the view around to the right"},
     {V3D_VIEW_STEPUP, "ORBITUP", 0, "Orbit Up", "Orbit the view up"},
     {V3D_VIEW_STEPDOWN, "ORBITDOWN", 0, "Orbit Down", "Orbit the view down"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus vieworbit_exec(bContext *C, wmOperator *op)

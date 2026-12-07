@@ -39,7 +39,6 @@ static const EnumPropertyItem prop_grease_pencil_vertex_mode[] = {
     {int(VertexColorMode::Stroke), "STROKE", 0, "Stroke", ""},
     {int(VertexColorMode::Fill), "FILL", 0, "Fill", ""},
     {int(VertexColorMode::Both), "BOTH", 0, "Stroke & Fill", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 template<typename Fn>

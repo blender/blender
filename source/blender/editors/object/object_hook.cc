@@ -718,16 +718,15 @@ static wmOperatorStatus object_hook_remove_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static const EnumPropertyItem *hook_mod_itemf(bContext *C,
-                                              PointerRNA * /*ptr*/,
-                                              PropertyRNA * /*prop*/,
-                                              bool *r_free)
+static Span<EnumPropertyItem> hook_mod_itemf(bContext *C,
+                                             PointerRNA * /*ptr*/,
+                                             PropertyRNA * /*prop*/,
+                                             Vector<EnumPropertyItem> &r_items)
 {
   Object *ob = (C) ? CTX_data_edit_object(C) : nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  EnumPropertyItem *item = nullptr;
   ModifierData *md = nullptr;
-  int a, totitem = 0;
+  int a;
 
   if (!ob) {
     return rna_enum_dummy_NULL_items;
@@ -739,14 +738,11 @@ static const EnumPropertyItem *hook_mod_itemf(bContext *C,
       tmp.icon = ICON_HOOK;
       tmp.identifier = md->name;
       tmp.name = md->name;
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      r_items.append(tmp);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 void OBJECT_OT_hook_remove(wmOperatorType *ot)

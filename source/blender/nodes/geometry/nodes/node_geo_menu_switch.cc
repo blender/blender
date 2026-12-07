@@ -617,19 +617,20 @@ static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*
   return nullptr;
 }
 
-static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
-                                                        PointerRNA *ptr,
-                                                        PropertyRNA * /*prop*/,
-                                                        bool *r_free)
+static Span<EnumPropertyItem> data_type_items_callback(bContext * /*C*/,
+                                                       PointerRNA *ptr,
+                                                       PropertyRNA * /*prop*/,
+                                                       Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   const bNodeTree &ntree = *reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bke::bNodeTreeType *ntree_type = ntree.typeinfo;
   return enum_items_filter(
-      rna_enum_node_socket_data_type_items, [&](const EnumPropertyItem &item) -> bool {
+      rna_enum_node_socket_data_type_items,
+      [&](const EnumPropertyItem &item) -> bool {
         bke::bNodeSocketType *socket_type = bke::node_socket_type_find_static(item.value);
         return ntree_type->valid_socket_type(ntree_type, socket_type);
-      });
+      },
+      r_items);
 }
 
 static void node_rna(StructRNA *srna)

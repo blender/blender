@@ -39,7 +39,6 @@ static const EnumPropertyItem fft_size_items[] = {
     {int(FFTSize::_8192), "8192", 0, "8192", ""},
     {int(FFTSize::_16384), "16384", 0, "16384", ""},
     {int(FFTSize::_32768), "32768", 0, "32768", ""},
-    {},
 };
 
 static const EnumPropertyItem window_function_items[] = {
@@ -51,7 +50,6 @@ static const EnumPropertyItem window_function_items[] = {
      0,
      N_("Rectangular"),
      N_("Equivalent to having no window function")},
-    {},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

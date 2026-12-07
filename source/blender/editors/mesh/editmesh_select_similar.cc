@@ -55,7 +55,6 @@ static const EnumPropertyItem prop_similar_compare_types[] = {
     {SIM_CMP_EQ, "EQUAL", 0, "Equal", ""},
     {SIM_CMP_GT, "GREATER", 0, "Greater", ""},
     {SIM_CMP_LT, "LESS", 0, "Less", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem prop_similar_types[] = {
@@ -87,8 +86,6 @@ static const EnumPropertyItem prop_similar_types[] = {
 #ifdef WITH_FREESTYLE
     {SIMFACE_FREESTYLE, "FACE_FREESTYLE", 0, "Freestyle Face Marks", ""},
 #endif
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static int mesh_select_similar_compare_int(const int delta, const int compare)
@@ -1275,10 +1272,10 @@ static wmOperatorStatus edbm_select_similar_exec(bContext *C, wmOperator *op)
   return similar_face_select_exec(C, op);
 }
 
-static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
-                                                         PointerRNA * /*ptr*/,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> select_similar_type_itemf(bContext *C,
+                                                        PointerRNA * /*ptr*/,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   Object *obedit;
 
@@ -1289,18 +1286,17 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
   obedit = CTX_data_edit_object(C);
 
   if (obedit && obedit->type == OB_MESH) {
-    EnumPropertyItem *item = nullptr;
-    int a, totitem = 0;
+    int a;
     EditMesh *em = BKE_editmesh_from_object(obedit);
 
     if (em->selectmode & SCE_SELECT_VERTEX) {
       for (a = SIMVERT_NORMAL; a < SIMEDGE_LENGTH; a++) {
-        RNA_enum_items_add_value(&item, &totitem, prop_similar_types, a);
+        RNA_enum_items_add_value(r_items, prop_similar_types, a);
       }
     }
     else if (em->selectmode & SCE_SELECT_EDGE) {
       for (a = SIMEDGE_LENGTH; a < SIMFACE_MATERIAL; a++) {
-        RNA_enum_items_add_value(&item, &totitem, prop_similar_types, a);
+        RNA_enum_items_add_value(r_items, prop_similar_types, a);
       }
     }
     else if (em->selectmode & SCE_SELECT_FACE) {
@@ -1310,14 +1306,11 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
       const int a_end = SIMFACE_SMOOTH;
 #endif
       for (a = SIMFACE_MATERIAL; a <= a_end; a++) {
-        RNA_enum_items_add_value(&item, &totitem, prop_similar_types, a);
+        RNA_enum_items_add_value(r_items, prop_similar_types, a);
       }
     }
-    RNA_enum_item_end(&item, &totitem);
 
-    *r_free = true;
-
-    return item;
+    return r_items;
   }
 
   return prop_similar_types;

@@ -33,7 +33,7 @@ enum BitMathOperation : int16_t {
   Rotate = 5,
 };
 
-const std::array<EnumPropertyItem, 7> bit_math_operation_items = {{
+const std::array<EnumPropertyItem, 6> bit_math_operation_items = {{
     {BitMathOperation::And,
      "AND",
      0,
@@ -66,7 +66,6 @@ const std::array<EnumPropertyItem, 7> bit_math_operation_items = {{
      "Rotate",
      "Rotates the bit values of A by the specified Shift amount. Positive values rotate left, "
      "negative values rotate right."},
-    {0, nullptr, 0, nullptr, nullptr},
 }};
 
 constexpr static int32_t max_shift = sizeof(int32_t) * CHAR_BIT - 1;
@@ -117,7 +116,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   const UString socket_name = (params.in_out() == SOCK_OUT) ? "Value"_ustr : "A"_ustr;
 
   for (const auto &item : bit_math_operation_items) {
-    if (item.name != nullptr && item.identifier[0] != '\0') {
+    if (item.identifier[0] != '\0') {
       params.add_item(
           IFACE_(item.name), SocketSearchOp{socket_name, BitMathOperation(item.value)}, weight);
     }
@@ -130,7 +129,7 @@ static void node_label(const bNodeTree * /*ntree*/, const bNode *node, MutableCS
   /* NOTE: This assumes that the matching RNA enum property also uses the default i18n context, and
    * needs to be kept manually in sync. */
   RNA_enum_name_gettexted(
-      bit_math_operation_items.data(), node->custom1, BLT_I18NCONTEXT_DEFAULT, &operation_name);
+      bit_math_operation_items, node->custom1, BLT_I18NCONTEXT_DEFAULT, &operation_name);
   SNPRINTF_UTF8(label, IFACE_("Bitwise %s"), operation_name);
 }
 
@@ -229,7 +228,7 @@ static void node_rna(StructRNA *srna)
                     "operation",
                     "Operation",
                     "",
-                    bit_math_operation_items.data(),
+                    bit_math_operation_items,
                     NOD_inline_enum_accessors(custom1),
                     BitMathOperation::And)
       .update(rna_Node_socket_update);

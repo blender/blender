@@ -21,17 +21,18 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_node_tree_interface_item_type_items[] = {
+static const EnumPropertyItem rna_enum_node_tree_interface_item_type_items_data[] = {
     {int(NodeTreeInterfaceItemType::Socket), "SOCKET", 0, "Socket", ""},
-    {int(NodeTreeInterfaceItemType::Panel), "PANEL", 0, "Panel", ""},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {int(NodeTreeInterfaceItemType::Panel), "PANEL", 0, "Panel", ""}};
+
+const Span<EnumPropertyItem> rna_enum_node_tree_interface_item_type_items =
+    rna_enum_node_tree_interface_item_type_items_data;
 
 static const EnumPropertyItem node_tree_interface_socket_in_out_items[] = {
     {NODE_INTERFACE_SOCKET_INPUT, "INPUT", 0, "Input", "Generate a input node socket"},
-    {NODE_INTERFACE_SOCKET_OUTPUT, "OUTPUT", 0, "Output", "Generate a output node socket"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {NODE_INTERFACE_SOCKET_OUTPUT, "OUTPUT", 0, "Output", "Generate a output node socket"}};
 
-const EnumPropertyItem rna_enum_node_socket_structure_type_items[] = {
+static const EnumPropertyItem rna_enum_node_socket_structure_type_items_data[] = {
     {int(NodeSocketInterfaceStructureType::Auto),
      "AUTO",
      0,
@@ -49,8 +50,10 @@ const EnumPropertyItem rna_enum_node_socket_structure_type_items[] = {
      "SINGLE",
      0,
      "Single",
-     "Socket expects a single value"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Socket expects a single value"}};
+
+const Span<EnumPropertyItem> rna_enum_node_socket_structure_type_items =
+    rna_enum_node_socket_structure_type_items_data;
 
 static const EnumPropertyItem node_default_input_items[] = {
     {NODE_DEFAULT_INPUT_VALUE, "VALUE", 0, "Default Value", "The node socket's default value"},
@@ -95,8 +98,7 @@ static const EnumPropertyItem node_default_input_items[] = {
      "SELF_OBJECT",
      0,
      "Self Object",
-     "The object that contains the geometry nodes modifier currently being executed"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "The object that contains the geometry nodes modifier currently being executed"}};
 
 }  // namespace blender
 
@@ -483,8 +485,8 @@ static bool rna_NodeTreeInterfaceSocket_socket_type_poll(void *userdata,
   return is_socket_type_supported(ntreetype, socket_type);
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_socket_type_itemf(
-    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocket_socket_type_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
 
@@ -493,7 +495,7 @@ static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_socket_type_itemf(
   }
 
   return rna_node_socket_type_itemf(
-      ntree->typeinfo, rna_NodeTreeInterfaceSocket_socket_type_poll, r_free);
+      ntree->typeinfo, rna_NodeTreeInterfaceSocket_socket_type_poll, r_items);
 }
 
 static void rna_NodeTreeInterfaceSocket_is_panel_toggle_set(PointerRNA *ptr, bool value)
@@ -578,8 +580,10 @@ static void rna_NodeTreeInterfaceSocket_structure_type_set(PointerRNA *ptr, int 
   }
 }
 
-const EnumPropertyItem *rna_NodeSocket_structure_type_item_filter(
-    const bNodeTree *ntree, const eNodeSocketDatatype socket_type, bool *r_free)
+Span<EnumPropertyItem> rna_NodeSocket_structure_type_item_filter(
+    const bNodeTree *ntree,
+    const eNodeSocketDatatype socket_type,
+    Vector<EnumPropertyItem> &r_items)
 {
   if (!ntree) {
     return rna_enum_dummy_NULL_items;
@@ -591,61 +595,54 @@ const EnumPropertyItem *rna_NodeSocket_structure_type_item_filter(
   const bool supports_grids = is_geometry_nodes && nodes::socket_type_supports_grids(socket_type);
   const bool supports_lists = is_geometry_nodes;
 
-  *r_free = true;
-  EnumPropertyItem *items = nullptr;
-  int items_count = 0;
-
-  for (const EnumPropertyItem *item = rna_enum_node_socket_structure_type_items; item->identifier;
-       item++)
-  {
-    switch (NodeSocketInterfaceStructureType(item->value)) {
+  for (const EnumPropertyItem &item : rna_enum_node_socket_structure_type_items) {
+    switch (NodeSocketInterfaceStructureType(item.value)) {
       case NodeSocketInterfaceStructureType::Single:
       case NodeSocketInterfaceStructureType::Auto: {
-        RNA_enum_item_add(&items, &items_count, item);
+        r_items.append(item);
         break;
       }
       case NodeSocketInterfaceStructureType::Dynamic: {
         if (supports_fields || supports_grids) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
       case NodeSocketInterfaceStructureType::Field: {
         if (supports_fields) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
       case NodeSocketInterfaceStructureType::Grid: {
         if (supports_grids) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
       case NodeSocketInterfaceStructureType::List: {
         if (supports_lists) {
-          RNA_enum_item_add(&items, &items_count, item);
+          r_items.append(item);
         }
         break;
       }
     }
   }
-  RNA_enum_item_end(&items, &items_count);
-  return items;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_structure_type_itemf(
-    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocket_structure_type_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   const bNodeTree *ntree = reinterpret_cast<const bNodeTree *>(ptr->owner_id);
   const bNodeTreeInterfaceSocket *socket = static_cast<const bNodeTreeInterfaceSocket *>(
       ptr->data);
   const eNodeSocketDatatype socket_type = socket->socket_typeinfo().type;
-  return rna_NodeSocket_structure_type_item_filter(ntree, socket_type, r_free);
+  return rna_NodeSocket_structure_type_item_filter(ntree, socket_type, r_items);
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_default_input_itemf(
-    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocket_default_input_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   const bNodeTree *ntree = reinterpret_cast<const bNodeTree *>(ptr->owner_id);
   const bNodeTreeInterfaceSocket *socket = static_cast<const bNodeTreeInterfaceSocket *>(
@@ -654,12 +651,9 @@ static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_default_input_itemf(
     return rna_enum_dummy_NULL_items;
   }
   const bke::bNodeSocketType &stype = socket->socket_typeinfo();
-  *r_free = true;
-  EnumPropertyItem *items = nullptr;
-  int items_count = 0;
 
-  for (const EnumPropertyItem *item = node_default_input_items; item->identifier; item++) {
-    const NodeDefaultInputType type = NodeDefaultInputType(item->value);
+  for (const EnumPropertyItem &item : node_default_input_items) {
+    const NodeDefaultInputType type = NodeDefaultInputType(item.value);
     if (!nodes::socket_type_supports_default_input_type(stype, type)) {
       continue;
     }
@@ -668,28 +662,23 @@ static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_default_input_itemf(
       continue;
     }
 
-    RNA_enum_item_add(&items, &items_count, item);
+    r_items.append(item);
   }
 
-  RNA_enum_item_end(&items, &items_count);
-  return items;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_attribute_domain_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocket_attribute_domain_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item_array = nullptr;
-  int items_len = 0;
-
-  for (const EnumPropertyItem *item = rna_enum_attribute_domain_items; item->identifier != nullptr;
-       item++)
-  {
-    RNA_enum_item_add(&item_array, &items_len, item);
+  for (const EnumPropertyItem &item : rna_enum_attribute_domain_items) {
+    r_items.append(item);
   }
-  RNA_enum_item_end(&item_array, &items_len);
 
-  *r_free = true;
-  return item_array;
+  return r_items;
 }
 
 static void rna_NodeTreeInterfaceItems_active_index_set(PointerRNA *ptr, int value)
@@ -935,33 +924,23 @@ static void rna_NodeTreeInterfaceItems_move_to_parent(ID *id,
 
 /* ******** Node Socket Subtypes ******** */
 
-static const EnumPropertyItem *rna_subtype_filter_itemf(const Set<int> &subtypes, bool *r_free)
+static Span<EnumPropertyItem> rna_subtype_filter_itemf(const Set<int> &subtypes,
+                                                       Vector<EnumPropertyItem> &r_items)
 {
-  if (subtypes.is_empty()) {
-    return rna_enum_dummy_NULL_items;
-  }
-
-  EnumPropertyItem *items = nullptr;
-  int items_count = 0;
-  for (const EnumPropertyItem *item = rna_enum_property_subtype_items; item->name != nullptr;
-       item++)
-  {
-    if (subtypes.contains(item->value)) {
-      RNA_enum_item_add(&items, &items_count, item);
+  for (const EnumPropertyItem &item : rna_enum_property_subtype_items) {
+    if (subtypes.contains(item.value)) {
+      r_items.append(item);
     }
   }
 
-  if (items_count == 0) {
-    return rna_enum_dummy_NULL_items;
-  }
-
-  RNA_enum_item_end(&items, &items_count);
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocketFloat_subtype_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocketFloat_subtype_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
   return rna_subtype_filter_itemf({PROP_PERCENTAGE,
                                    PROP_FACTOR,
@@ -976,7 +955,7 @@ static const EnumPropertyItem *rna_NodeTreeInterfaceSocketFloat_subtype_itemf(
                                    PROP_PIXEL,
                                    PROP_WAVELENGTH_UM,
                                    PROP_NONE},
-                                  r_free);
+                                  r_items);
 }
 
 void rna_NodeTreeInterfaceSocketFloat_default_value_range(
@@ -1007,12 +986,13 @@ void rna_NodeTreeInterfaceSocketFloat_default_value_precision(PointerRNA *ptr,
   *precision = dval->precision;
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocketInt_subtype_itemf(bContext * /*C*/,
-                                                                            PointerRNA * /*ptr*/,
-                                                                            PropertyRNA * /*prop*/,
-                                                                            bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocketInt_subtype_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  return rna_subtype_filter_itemf({PROP_PERCENTAGE, PROP_FACTOR, PROP_PIXEL, PROP_NONE}, r_free);
+  return rna_subtype_filter_itemf({PROP_PERCENTAGE, PROP_FACTOR, PROP_PIXEL, PROP_NONE}, r_items);
 }
 
 void rna_NodeTreeInterfaceSocketInt_default_value_range(
@@ -1033,8 +1013,11 @@ void rna_NodeTreeInterfaceSocketInt_default_value_range(
   *softmax = dval->max;
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocketVector_subtype_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocketVector_subtype_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
   return rna_subtype_filter_itemf({PROP_FACTOR,
                                    PROP_PERCENTAGE,
@@ -1046,14 +1029,17 @@ static const EnumPropertyItem *rna_NodeTreeInterfaceSocketVector_subtype_itemf(
                                    PROP_XYZ,
                                    PROP_PIXEL,
                                    PROP_NONE},
-                                  r_free);
+                                  r_items);
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocketIntVector_subtype_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocketIntVector_subtype_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
   return rna_subtype_filter_itemf(
-      {PROP_UNSIGNED, PROP_FACTOR, PROP_PERCENTAGE, PROP_PIXEL, PROP_NONE}, r_free);
+      {PROP_UNSIGNED, PROP_FACTOR, PROP_PERCENTAGE, PROP_PIXEL, PROP_NONE}, r_items);
 }
 
 void rna_NodeTreeInterfaceSocketVector_default_value_range(
@@ -1090,10 +1076,13 @@ void rna_NodeTreeInterfaceSocketIntVector_default_value_range(
   *softmax = dval->max;
 }
 
-static const EnumPropertyItem *rna_NodeTreeInterfaceSocketString_subtype_itemf(
-    bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
+static Span<EnumPropertyItem> rna_NodeTreeInterfaceSocketString_subtype_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  return rna_subtype_filter_itemf({PROP_FILEPATH, PROP_NONE}, r_free);
+  return rna_subtype_filter_itemf({PROP_FILEPATH, PROP_NONE}, r_items);
 }
 
 static bool rna_NodeTreeInterfaceSocketMaterial_default_value_poll(PointerRNA * /*ptr*/,
@@ -1205,22 +1194,20 @@ static PointerRNA rna_NodeTreeInterface_root_panel_get(PointerRNA *ptr)
   return result;
 }
 
-const EnumPropertyItem *RNA_node_tree_interface_socket_menu_itemf(bContext * /*C*/,
-                                                                  PointerRNA *ptr,
-                                                                  PropertyRNA * /*prop*/,
-                                                                  bool *r_free)
+Span<EnumPropertyItem> RNA_node_tree_interface_socket_menu_itemf(bContext * /*C*/,
+                                                                 PointerRNA *ptr,
+                                                                 PropertyRNA * /*prop*/,
+                                                                 Vector<EnumPropertyItem> &r_items)
 {
   const bNodeTreeInterfaceSocket *socket = static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
   if (!socket) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
   const bNodeSocketValueMenu *data = static_cast<bNodeSocketValueMenu *>(socket->socket_data);
   if (!data->enum_items) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
-  return RNA_node_enum_definition_itemf(*data->enum_items, r_free);
+  return RNA_node_enum_definition_itemf(*data->enum_items, r_items);
 }
 
 int RNA_node_tree_interface_socket_menu_default(PointerRNA *ptr, PropertyRNA * /*prop*/)

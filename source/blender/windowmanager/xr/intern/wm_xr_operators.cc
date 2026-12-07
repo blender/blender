@@ -1086,7 +1086,6 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
        0,
        "Controller Forward",
        "Move along controller's forward axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const float default_speed_p0[2] = {0.0f, 0.0f};

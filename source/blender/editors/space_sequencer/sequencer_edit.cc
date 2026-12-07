@@ -866,8 +866,6 @@ void slip_modal_keymap(wmKeyConfig *keyconf)
       {SLIP_MODAL_PRECISION_ENABLE, "PRECISION_ENABLE", 0, "Precision Enable", ""},
       {SLIP_MODAL_PRECISION_DISABLE, "PRECISION_DISABLE", 0, "Precision Disable", ""},
       {SLIP_MODAL_CLAMP_TOGGLE, "CLAMP_TOGGLE", 0, "Clamp Toggle", ""},
-
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Slip Modal");
@@ -1845,23 +1843,24 @@ void SEQUENCER_OT_swap_inputs(wmOperatorType *ot)
 static const EnumPropertyItem prop_split_types[] = {
     {seq::SPLIT_SOFT, "SOFT", 0, "Soft", ""},
     {seq::SPLIT_HARD, "HARD", 0, "Hard", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem prop_snap_side_types[] = {
+static const EnumPropertyItem prop_snap_side_types_data[] = {
     {int(seq::Side::Left), "LEFT", 0, "Left", ""},
     {int(seq::Side::Right), "RIGHT", 0, "Right", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem prop_split_side_types[] = {
+const Span<EnumPropertyItem> prop_snap_side_types = prop_snap_side_types_data;
+
+static const EnumPropertyItem prop_split_side_types_data[] = {
     {int(seq::Side::Mouse), "MOUSE", 0, "Mouse Position", ""},
     {int(seq::Side::Left), "LEFT", 0, "Left", ""},
     {int(seq::Side::Right), "RIGHT", 0, "Right", ""},
     {int(seq::Side::Both), "BOTH", 0, "Both", ""},
     {int(seq::Side::NoChange), "NO_CHANGE", 0, "No Change", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> prop_split_side_types = prop_split_side_types_data;
 
 bool split_only_selected_get(wmOperator *op)
 {
@@ -3596,7 +3595,6 @@ void SEQUENCER_OT_strip_jump(wmOperatorType *ot)
 static const EnumPropertyItem prop_side_lr_types[] = {
     {int(seq::Side::Left), "LEFT", 0, "Left", ""},
     {int(seq::Side::Right), "RIGHT", 0, "Right", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void swap_strips(Scene *scene, Strip *strip_a, Strip *strip_b)
@@ -3925,7 +3923,7 @@ void SEQUENCER_OT_swap_data(wmOperatorType *ot)
 /** \name Change Effect Type Operator
  * \{ */
 
-const EnumPropertyItem sequencer_prop_effect_types[] = {
+static const EnumPropertyItem sequencer_prop_effect_types_data[] = {
     {STRIP_TYPE_CROSS, "CROSS", 0, "Crossfade", "Fade out of one video, fading into another"},
     {STRIP_TYPE_ADD, "ADD", 0, "Add", "Add together color channels from two videos"},
     {STRIP_TYPE_SUB, "SUBTRACT", 0, "Subtract", "Subtract one strip's color from another"},
@@ -3943,8 +3941,9 @@ const EnumPropertyItem sequencer_prop_effect_types[] = {
     {STRIP_TYPE_TEXT, "TEXT", 0, "Text", "Add a simple text strip"},
     {STRIP_TYPE_COLORMIX, "COLORMIX", 0, "Color Mix", "Combine two strips using blend modes"},
     {STRIP_TYPE_COMPOSITOR, "COMPOSITOR", 0, "Compositor", "Compositor based effect"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> sequencer_prop_effect_types = sequencer_prop_effect_types_data;
 
 static wmOperatorStatus sequencer_change_effect_type_exec(bContext *C, wmOperator *op)
 {
@@ -4549,7 +4548,6 @@ static const EnumPropertyItem transform_reset_properties[] = {
     {STRIP_TRANSFORM_SCALE, "SCALE", 0, "Scale", "Reset strip transform scale"},
     {STRIP_TRANSFORM_ROTATION, "ROTATION", 0, "Rotation", "Reset strip transform rotation"},
     {STRIP_TRANSFORM_ALL, "ALL", 0, "All", "Reset strip transform location, scale and rotation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus sequencer_strip_transform_clear_exec(bContext *C, wmOperator *op)

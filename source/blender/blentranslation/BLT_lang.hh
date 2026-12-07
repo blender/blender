@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "BLI_span.hh"
+
 namespace blender {
 
 struct EnumPropertyItem;
@@ -49,6 +51,6 @@ void BLT_lang_locale_explode(const char *locale,
                              char **language_variant);
 
 /* Get EnumPropertyItem's for translations menu. */
-const EnumPropertyItem *BLT_lang_RNA_enum_properties();
+Span<EnumPropertyItem> BLT_lang_RNA_enum_properties();
 
 }  // namespace blender

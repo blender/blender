@@ -42,8 +42,9 @@ static bool keymap_item_can_collapse(const wmKeyMapItem *kmi_a, const wmKeyMapIt
 int template_status_bar_modal_item(Layout *layout,
                                    wmOperator *op,
                                    const wmKeyMap *keymap,
-                                   const EnumPropertyItem *item)
+                                   const Span<EnumPropertyItem> items)
 {
+  const EnumPropertyItem *item = &items[0];
   const wmKeyMapItem *kmi = keymap_item_from_enum_item(keymap, item);
   if (kmi == nullptr) {
     return 0;
@@ -55,8 +56,8 @@ int template_status_bar_modal_item(Layout *layout,
   }
 
   /* Try to merge some known triplet items to save horizontal space. */
-  const EnumPropertyItem *item_y = (item[1].identifier) ? item + 1 : nullptr;
-  const EnumPropertyItem *item_z = (item_y && item[2].identifier) ? item + 2 : nullptr;
+  const EnumPropertyItem *item_y = (items.size() > 1) ? &items[1] : nullptr;
+  const EnumPropertyItem *item_z = (items.size() > 2) ? &items[2] : nullptr;
   const wmKeyMapItem *kmi_y = keymap_item_from_enum_item(keymap, item_y);
   const wmKeyMapItem *kmi_z = keymap_item_from_enum_item(keymap, item_z);
 

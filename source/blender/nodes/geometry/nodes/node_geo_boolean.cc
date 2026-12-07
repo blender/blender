@@ -296,7 +296,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Difference",
        "Combine meshes in a subtractive way"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem rna_geometry_boolean_solver_items[] = {
       {int(geometry::boolean::Solver::MeshArr),
@@ -314,7 +313,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Manifold",
        "Fastest solver that works only on manifold meshes but gives better results"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

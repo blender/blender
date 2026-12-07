@@ -52,8 +52,7 @@ static const EnumPropertyItem io_obj_export_evaluation_mode[] = {
      "DAG_EVAL_VIEWPORT",
      0,
      "Viewport",
-     "Export objects as they appear in the viewport"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Export objects as they appear in the viewport"}};
 
 static const EnumPropertyItem io_obj_path_mode[] = {
     {PATH_REFERENCE_AUTO, "AUTO", 0, "Auto", "Use relative paths with subdirectories only"},
@@ -61,8 +60,7 @@ static const EnumPropertyItem io_obj_path_mode[] = {
     {PATH_REFERENCE_RELATIVE, "RELATIVE", 0, "Relative", "Write relative paths where possible"},
     {PATH_REFERENCE_MATCH, "MATCH", 0, "Match", "Match absolute/relative setting with input path"},
     {PATH_REFERENCE_STRIP, "STRIP", 0, "Strip", "Write filename only"},
-    {PATH_REFERENCE_COPY, "COPY", 0, "Copy", "Copy the file to the destination path"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {PATH_REFERENCE_COPY, "COPY", 0, "Copy", "Copy the file to the destination path"}};
 
 static const EnumPropertyItem io_obj_mtl_name_collision_mode[] = {
     {OBJ_MTL_NAME_COLLISION_MAKE_UNIQUE,
@@ -74,8 +72,7 @@ static const EnumPropertyItem io_obj_mtl_name_collision_mode[] = {
      "REFERENCE_EXISTING",
      0,
      "Reference Existing",
-     "Use existing materials with same name instead of creating new ones"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Use existing materials with same name instead of creating new ones"}};
 
 static wmOperatorStatus wm_obj_export_invoke(bContext *C,
                                              wmOperator *op,

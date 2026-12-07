@@ -331,7 +331,6 @@ static void rna_def_metaball(BlenderRNA *brna)
        "While editing, update metaball in half resolution"},
       {MB_UPDATE_FAST, "FAST", 0, "Fast", "While editing, update metaball without polygonization"},
       {MB_UPDATE_NEVER, "NEVER", 0, "Never", "While editing, don't update metaball at all"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MetaBall", "ID");

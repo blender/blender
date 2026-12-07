@@ -281,11 +281,9 @@ static void node_mix_gather_link_searches(GatherLinkSearchOpParams &params)
     weight--;
   }
   const UString socket_name = params.in_out() == SOCK_IN ? "A"_ustr : "Result"_ustr;
-  for (const EnumPropertyItem *item = rna_enum_ramp_blend_items; item->identifier != nullptr;
-       item++)
-  {
-    if (item->name != nullptr && item->identifier[0] != '\0') {
-      params.add_item(IFACE_(item->name), SocketSearchOp{socket_name, item->value}, weight);
+  for (const EnumPropertyItem &item : rna_enum_ramp_blend_items) {
+    if (item.name != nullptr && item.identifier[0] != '\0') {
+      params.add_item(IFACE_(item.name), SocketSearchOp{socket_name, item.value}, weight);
     }
   }
 }

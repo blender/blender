@@ -33,7 +33,6 @@ namespace blender {
 static const EnumPropertyItem prop_direction_items[] = {
     {0, "ADD", ICON_ADD, "Add", "Add effect of brush"},
     {BRUSH_DIR_IN, "SUBTRACT", ICON_REMOVE, "Subtract", "Subtract effect of brush"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem sculpt_stroke_method_items[] = {
@@ -64,7 +63,6 @@ static const EnumPropertyItem sculpt_stroke_method_items[] = {
      0,
      "Curve",
      "Define the stroke curve with a Bézier curve (dabs are separated according to spacing)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_brush_texture_slot_map_all_mode_items[] = {
@@ -74,10 +72,9 @@ static const EnumPropertyItem rna_enum_brush_texture_slot_map_all_mode_items[] =
     {MTEX_MAP_MODE_3D, "3D", 0, "3D", ""},
     {MTEX_MAP_MODE_RANDOM, "RANDOM", 0, "Random", ""},
     {MTEX_MAP_MODE_STENCIL, "STENCIL", 0, "Stencil", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_curve_preset_items[] = {
+static const EnumPropertyItem rna_enum_brush_curve_preset_items_data[] = {
     {BRUSH_CURVE_CUSTOM, "CUSTOM", ICON_RNDCURVE, "Custom", ""},
     {BRUSH_CURVE_SMOOTH, "SMOOTH", ICON_SMOOTHCURVE, "Smooth", ""},
     {BRUSH_CURVE_SMOOTHER, "SMOOTHER", ICON_SMOOTHCURVE, "Smoother", ""},
@@ -88,12 +85,14 @@ const EnumPropertyItem rna_enum_brush_curve_preset_items[] = {
     {BRUSH_CURVE_POW4, "POW4", ICON_SHARPCURVE, "Sharper", ""},
     {BRUSH_CURVE_INVSQUARE, "INVSQUARE", ICON_INVERSESQUARECURVE, "Inverse Square", ""},
     {BRUSH_CURVE_CONSTANT, "CONSTANT", ICON_NOCURVE, "Constant", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_brush_curve_preset_items =
+    rna_enum_brush_curve_preset_items_data;
 
 /* NOTE: we don't actually turn these into a single enum bit-mask property,
  * instead we construct individual boolean properties. */
-const EnumPropertyItem rna_enum_shared_automasking_flag_items[] = {
+static const EnumPropertyItem rna_enum_shared_automasking_flag_items_data[] = {
     {BRUSH_AUTOMASKING_TOPOLOGY,
      "use_automasking_topology",
      0,
@@ -143,10 +142,11 @@ const EnumPropertyItem rna_enum_shared_automasking_flag_items[] = {
      "use_automasking_view_occlusion",
      0,
      "Occlusion",
-     "Only affect vertices that are not occluded by other faces (slower performance)"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Only affect vertices that are not occluded by other faces (slower performance)"}};
+const Span<EnumPropertyItem> rna_enum_shared_automasking_flag_items =
+    rna_enum_shared_automasking_flag_items_data;
 
-const EnumPropertyItem rna_enum_brush_sculpt_brush_type_items[] = {
+static const EnumPropertyItem rna_enum_brush_sculpt_brush_type_items_data[] = {
     {SCULPT_BRUSH_TYPE_DRAW, "DRAW", 0, "Draw", ""},
     {SCULPT_BRUSH_TYPE_DRAW_SHARP, "DRAW_SHARP", 0, "Draw Sharp", ""},
     {SCULPT_BRUSH_TYPE_CLAY, "CLAY", 0, "Clay", ""},
@@ -190,36 +190,44 @@ const EnumPropertyItem rna_enum_brush_sculpt_brush_type_items[] = {
     {SCULPT_BRUSH_TYPE_PAINT, "PAINT", 0, "Paint", ""},
     {SCULPT_BRUSH_TYPE_SMEAR, "SMEAR", 0, "Smear", ""},
     {SCULPT_BRUSH_TYPE_BLUR, "BLUR", 0, "Blur", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_vertex_brush_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_sculpt_brush_type_items =
+    rna_enum_brush_sculpt_brush_type_items_data;
+
+static const EnumPropertyItem rna_enum_brush_vertex_brush_type_items_data[] = {
     {VPAINT_BRUSH_TYPE_DRAW, "DRAW", 0, "Draw", ""},
     {VPAINT_BRUSH_TYPE_BLUR, "BLUR", 0, "Blur", ""},
     {VPAINT_BRUSH_TYPE_AVERAGE, "AVERAGE", 0, "Average", ""},
     {VPAINT_BRUSH_TYPE_SMEAR, "SMEAR", 0, "Smear", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_weight_brush_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_vertex_brush_type_items =
+    rna_enum_brush_vertex_brush_type_items_data;
+
+static const EnumPropertyItem rna_enum_brush_weight_brush_type_items_data[] = {
     {WPAINT_BRUSH_TYPE_DRAW, "DRAW", 0, "Draw", ""},
     {WPAINT_BRUSH_TYPE_BLUR, "BLUR", 0, "Blur", ""},
     {WPAINT_BRUSH_TYPE_AVERAGE, "AVERAGE", 0, "Average", ""},
     {WPAINT_BRUSH_TYPE_SMEAR, "SMEAR", 0, "Smear", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_image_brush_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_weight_brush_type_items =
+    rna_enum_brush_weight_brush_type_items_data;
+
+static const EnumPropertyItem rna_enum_brush_image_brush_type_items_data[] = {
     {IMAGE_PAINT_BRUSH_TYPE_DRAW, "DRAW", 0, "Draw", ""},
     {IMAGE_PAINT_BRUSH_TYPE_SOFTEN, "SOFTEN", 0, "Soften", ""},
     {IMAGE_PAINT_BRUSH_TYPE_SMEAR, "SMEAR", 0, "Smear", ""},
     {IMAGE_PAINT_BRUSH_TYPE_CLONE, "CLONE", 0, "Clone", ""},
     {IMAGE_PAINT_BRUSH_TYPE_FILL, "FILL", 0, "Fill", ""},
     {IMAGE_PAINT_BRUSH_TYPE_MASK, "MASK", 0, "Mask", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_gpencil_types_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_image_brush_type_items =
+    rna_enum_brush_image_brush_type_items_data;
+
+static const EnumPropertyItem rna_enum_brush_gpencil_types_items_data[] = {
     {GPAINT_BRUSH_TYPE_DRAW,
      "DRAW",
      ICON_STROKE,
@@ -236,10 +244,12 @@ const EnumPropertyItem rna_enum_brush_gpencil_types_items[] = {
      "Erase",
      "The brush is used for erasing strokes"},
     {GPAINT_BRUSH_TYPE_TINT, "TINT", 0, "Tint", "The brush is of type used for tinting strokes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_gpencil_vertex_types_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_gpencil_types_items =
+    rna_enum_brush_gpencil_types_items_data;
+
+static const EnumPropertyItem rna_enum_brush_gpencil_vertex_types_items_data[] = {
     {GPVERTEX_BRUSH_TYPE_DRAW, "DRAW", 0, "Draw", "Paint a color on stroke points"},
     {GPVERTEX_BRUSH_TYPE_BLUR,
      "BLUR",
@@ -261,10 +271,12 @@ const EnumPropertyItem rna_enum_brush_gpencil_vertex_types_items[] = {
      0,
      "Replace",
      "Replace the color of stroke points that already have a color applied"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_gpencil_sculpt_types_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_gpencil_vertex_types_items =
+    rna_enum_brush_gpencil_vertex_types_items_data;
+
+static const EnumPropertyItem rna_enum_brush_gpencil_sculpt_types_items_data[] = {
     {GPSCULPT_BRUSH_TYPE_SMOOTH, "SMOOTH", 0, "Smooth", "Smooth stroke points"},
     {GPSCULPT_BRUSH_TYPE_THICKNESS, "THICKNESS", 0, "Thickness", "Adjust thickness of strokes"},
     {GPSCULPT_BRUSH_TYPE_STRENGTH, "STRENGTH", 0, "Strength", "Adjust color strength of strokes"},
@@ -297,10 +309,12 @@ const EnumPropertyItem rna_enum_brush_gpencil_sculpt_types_items[] = {
      "CLONE",
      0,
      "Clone",
-     "Paste copies of the strokes stored on the internal clipboard"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Paste copies of the strokes stored on the internal clipboard"}};
 
-const EnumPropertyItem rna_enum_brush_gpencil_weight_types_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_gpencil_sculpt_types_items =
+    rna_enum_brush_gpencil_sculpt_types_items_data;
+
+static const EnumPropertyItem rna_enum_brush_gpencil_weight_types_items_data[] = {
     {GPWEIGHT_BRUSH_TYPE_DRAW, "WEIGHT", 0, "Weight", "Paint weight in active vertex group"},
     {GPWEIGHT_BRUSH_TYPE_BLUR, "BLUR", 0, "Blur", "Blur weight in active vertex group"},
     {GPWEIGHT_BRUSH_TYPE_AVERAGE,
@@ -309,10 +323,12 @@ const EnumPropertyItem rna_enum_brush_gpencil_weight_types_items[] = {
      "Average",
      "Average weight in active vertex group"},
     {GPWEIGHT_BRUSH_TYPE_SMEAR, "SMEAR", 0, "Smear", "Smear weight in active vertex group"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_brush_curves_sculpt_brush_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_brush_gpencil_weight_types_items =
+    rna_enum_brush_gpencil_weight_types_items_data;
+
+static const EnumPropertyItem rna_enum_brush_curves_sculpt_brush_type_items_data[] = {
     {CURVES_SCULPT_BRUSH_TYPE_SELECTION_PAINT, "SELECTION_PAINT", 0, "Paint Selection", ""},
     RNA_ENUM_ITEM_SEPR,
     {CURVES_SCULPT_BRUSH_TYPE_ADD, "ADD", 0, "Add", ""},
@@ -327,11 +343,13 @@ const EnumPropertyItem rna_enum_brush_curves_sculpt_brush_type_items[] = {
     {CURVES_SCULPT_BRUSH_TYPE_PUFF, "PUFF", 0, "Puff", ""},
     {CURVES_SCULPT_BRUSH_TYPE_SMOOTH, "SMOOTH", 0, "Smooth", ""},
     {CURVES_SCULPT_BRUSH_TYPE_SLIDE, "SLIDE", 0, "Slide", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> rna_enum_brush_curves_sculpt_brush_type_items =
+    rna_enum_brush_curves_sculpt_brush_type_items_data;
+
 #ifndef RNA_RUNTIME
-static EnumPropertyItem rna_enum_gpencil_brush_eraser_modes_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_brush_eraser_modes_items[] = {
     {GP_BRUSH_ERASER_SOFT,
      "SOFT",
      0,
@@ -339,49 +357,42 @@ static EnumPropertyItem rna_enum_gpencil_brush_eraser_modes_items[] = {
      "Erase strokes, fading their points strength and thickness"},
     {GP_BRUSH_ERASER_HARD, "HARD", 0, "Point", "Erase stroke points"},
     {GP_BRUSH_ERASER_STROKE, "STROKE", 0, "Stroke", "Erase entire strokes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem rna_enum_gpencil_fill_draw_modes_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_fill_draw_modes_items[] = {
     {GP_FILL_DMODE_BOTH,
      "BOTH",
      0,
      "All",
      "Use both visible strokes and edit lines as fill boundary limits"},
     {GP_FILL_DMODE_STROKE, "STROKE", 0, "Strokes", "Use visible strokes as fill boundary limits"},
-    {GP_FILL_DMODE_CONTROL, "CONTROL", 0, "Edit Lines", "Use edit lines as fill boundary limits"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {GP_FILL_DMODE_CONTROL, "CONTROL", 0, "Edit Lines", "Use edit lines as fill boundary limits"}};
 
-static EnumPropertyItem rna_enum_gpencil_fill_extend_modes_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_fill_extend_modes_items[] = {
     {GP_FILL_EMODE_EXTEND, "EXTEND", 0, "Extend", "Extend strokes in straight lines"},
-    {GP_FILL_EMODE_RADIUS, "RADIUS", 0, "Radius", "Connect endpoints that are close together"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {GP_FILL_EMODE_RADIUS, "RADIUS", 0, "Radius", "Connect endpoints that are close together"}};
 
-static EnumPropertyItem rna_enum_gpencil_fill_layers_modes_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_fill_layers_modes_items[] = {
     {GP_FILL_GPLMODE_VISIBLE, "VISIBLE", 0, "Visible", "Visible layers"},
     {GP_FILL_GPLMODE_ACTIVE, "ACTIVE", 0, "Active", "Only active layer"},
     {GP_FILL_GPLMODE_ABOVE, "ABOVE", 0, "Layer Above", "Layer above active"},
     {GP_FILL_GPLMODE_BELOW, "BELOW", 0, "Layer Below", "Layer below active"},
     {GP_FILL_GPLMODE_ALL_ABOVE, "ALL_ABOVE", 0, "All Above", "All layers above active"},
-    {GP_FILL_GPLMODE_ALL_BELOW, "ALL_BELOW", 0, "All Below", "All layers below active"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {GP_FILL_GPLMODE_ALL_BELOW, "ALL_BELOW", 0, "All Below", "All layers below active"}};
 
-static EnumPropertyItem rna_enum_gpencil_fill_direction_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_fill_direction_items[] = {
     {0, "NORMAL", ICON_ADD, "Normal", "Fill internal area"},
     {BRUSH_DIR_IN, "INVERT", ICON_REMOVE, "Inverted", "Fill inverted area"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem rna_enum_gpencil_fill_solver_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_fill_solver_items[] = {
     {GP_FILL_SOLVER_DELAUNAY, "DELAUNAY", 0, "Delaunay", "Use the exact geometry to create fills"},
-    {GP_FILL_SOLVER_PIXEL, "PIXEL", 0, "Pixel", "Use pixel based flooding to create fills"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {GP_FILL_SOLVER_PIXEL, "PIXEL", 0, "Pixel", "Use pixel based flooding to create fills"}};
 
-static EnumPropertyItem rna_enum_gpencil_brush_modes_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_brush_modes_items[] = {
     {GP_BRUSH_MODE_ACTIVE, "ACTIVE", 0, "Active", "Use current mode"},
     {GP_BRUSH_MODE_MATERIAL, "MATERIAL", 0, "Material", "Use always material mode"},
-    {GP_BRUSH_MODE_VERTEXCOLOR, "VERTEXCOLOR", 0, "Vertex Color", "Use always Vertex Color mode"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {GP_BRUSH_MODE_VERTEXCOLOR, "VERTEXCOLOR", 0, "Vertex Color", "Use always Vertex Color mode"}};
 
 #endif
 
@@ -832,10 +843,10 @@ static void rna_Brush_set_unprojected_size(PointerRNA *ptr, float value)
   brush->unprojected_size = value;
 }
 
-static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Brush_direction_itemf(bContext *C,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> & /*r_items*/)
 {
   if (C == nullptr) {
     return rna_enum_dummy_DEFAULT_items;
@@ -855,7 +866,6 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
        ICON_REMOVE,
        CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Enhance Details"),
        N_("Enhance the surface detail")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_pinch_magnify_items[] = {
@@ -869,7 +879,6 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
        ICON_REMOVE,
        CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Pinch"),
        N_("Add effect of brush")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_inflate_deflate_items[] = {
@@ -883,7 +892,6 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
        ICON_REMOVE,
        CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Deflate"),
        N_("Subtract effect of brush")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* texture paint mode */
@@ -898,7 +906,6 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
        ICON_REMOVE,
        CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Soften"),
        N_("Blur effect of brush")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* gpencil sculpt */
@@ -909,7 +916,6 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
        ICON_REMOVE,
        CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Inflate"),
        N_("Subtract effect of brush")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem prop_twist_items[] = {
       {0,
@@ -922,7 +928,6 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
        ICON_REMOVE,
        CTX_N_(BLT_I18NCONTEXT_ID_BRUSH, "Clockwise"),
        N_("Subtract effect of brush")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   Brush *me = static_cast<Brush *>(ptr->data);
@@ -1007,10 +1012,10 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
   }
 }
 
-static const EnumPropertyItem *rna_Brush_stroke_itemf(bContext *C,
-                                                      PointerRNA * /*ptr*/,
-                                                      PropertyRNA * /*prop*/,
-                                                      bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Brush_stroke_itemf(bContext *C,
+                                                     PointerRNA * /*ptr*/,
+                                                     PropertyRNA * /*prop*/,
+                                                     Vector<EnumPropertyItem> & /*r_items*/)
 {
   PaintMode mode = (C) ? BKE_paintmode_get_active_from_context(C) : PaintMode::Invalid;
 
@@ -1036,7 +1041,6 @@ static const EnumPropertyItem *rna_Brush_stroke_itemf(bContext *C,
        0,
        "Curve",
        "Define the stroke curve with a Bézier curve. Dabs are separated according to spacing."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   switch (mode) {
@@ -1139,10 +1143,11 @@ static void rna_BrushCurvesSculptSettings_update(Main * /*bmain*/,
   BKE_brush_tag_unsaved_changes(br);
 }
 
-static const EnumPropertyItem *rna_BrushTextureSlot_map_mode_itemf(bContext *C,
-                                                                   PointerRNA * /*ptr*/,
-                                                                   PropertyRNA * /*prop*/,
-                                                                   bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_BrushTextureSlot_map_mode_itemf(
+    bContext *C,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   static const EnumPropertyItem rna_enum_brush_texture_slot_map_texture_mode_items[] = {
       {MTEX_MAP_MODE_VIEW, "VIEW_PLANE", 0, "View Plane", ""},
@@ -1150,7 +1155,6 @@ static const EnumPropertyItem *rna_BrushTextureSlot_map_mode_itemf(bContext *C,
       {MTEX_MAP_MODE_3D, "3D", 0, "3D", ""},
       {MTEX_MAP_MODE_RANDOM, "RANDOM", 0, "Random", ""},
       {MTEX_MAP_MODE_STENCIL, "STENCIL", 0, "Stencil", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   if (C == nullptr) {
@@ -1189,7 +1193,6 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
       {MTEX_MAP_MODE_TILED, "TILED", 0, "Tiled", ""},
       {MTEX_MAP_MODE_RANDOM, "RANDOM", 0, "Random", ""},
       {MTEX_MAP_MODE_STENCIL, "STENCIL", 0, "Stencil", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
 #  define TEXTURE_CAPABILITY(prop_name_, ui_name_, deprecated_msg_) \
@@ -1466,20 +1469,17 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
        ICON_GP_DRAW_BOTH,
        "Both",
        "Painting affects both strokes and fills"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rna_enum_gpencil_brush_caps_types_items[] = {
       {GP_STROKE_CAP_ROUND, "ROUND", ICON_GP_CAPS_ROUND, "Round", ""},
       {GP_STROKE_CAP_FLAT, "FLAT", ICON_GP_CAPS_FLAT, "Flat", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rna_enum_gpencil_brush_stroke_type_items[] = {
       {GP_BRUSH_USE_STROKE, "STROKE", ICON_GP_DRAW_STROKE, "Stroke", ""},
       {GP_BRUSH_USE_FILL, "FILL", ICON_GP_DRAW_FILL, "Fill", ""},
       {GP_BRUSH_USE_FILL | GP_BRUSH_USE_STROKE, "BOTH", ICON_GP_DRAW_BOTH, "Both", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "BrushGpencilSettings");
@@ -2302,7 +2302,6 @@ static void rna_def_curves_sculpt_options(BlenderRNA *brna)
        ICON_REMOVE,
        "Remove",
        "Remove curves whose root points are too close"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "BrushCurvesSculptSettings");
@@ -2482,7 +2481,6 @@ static void rna_def_brush(BlenderRNA *brna)
       RNA_ENUM_ITEM_SEPR,
       {IMB_BLEND_ERASE_ALPHA, "ERASE_ALPHA", 0, "Erase Alpha", "Erase alpha while painting"},
       {IMB_BLEND_ADD_ALPHA, "ADD_ALPHA", 0, "Add Alpha", "Add alpha while painting"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_sculpt_plane_items[] = {
@@ -2491,51 +2489,43 @@ static void rna_def_brush(BlenderRNA *brna)
       {SCULPT_DISP_DIR_X, "X", 0, "X Plane", ""},
       {SCULPT_DISP_DIR_Y, "Y", 0, "Y Plane", ""},
       {SCULPT_DISP_DIR_Z, "Z", 0, "Z Plane", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_mask_tool_items[] = {
       {BRUSH_MASK_DRAW, "DRAW", 0, "Draw", ""},
       {BRUSH_MASK_SMOOTH, "SMOOTH", 0, "Smooth", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_blur_mode_items[] = {
       {KERNEL_BOX, "BOX", 0, "Box", ""},
       {KERNEL_GAUSSIAN, "GAUSSIAN", 0, "Gaussian", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_gradient_items[] = {
       {BRUSH_GRADIENT_PRESSURE, "PRESSURE", 0, "Pressure", ""},
       {BRUSH_GRADIENT_SPACING_REPEAT, "SPACING_REPEAT", 0, "Repeat", ""},
       {BRUSH_GRADIENT_SPACING_CLAMP, "SPACING_CLAMP", 0, "Clamp", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_gradient_fill_items[] = {
       {BRUSH_GRADIENT_LINEAR, "LINEAR", 0, "Linear", ""},
       {BRUSH_GRADIENT_RADIAL, "RADIAL", 0, "Radial", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_mask_pressure_items[] = {
       {0, "NONE", 0, "Off", ""},
       {BRUSH_MASK_PRESSURE_RAMP, "RAMP", ICON_STYLUS_PRESSURE, "Ramp", ""},
       {BRUSH_MASK_PRESSURE_CUTOFF, "CUTOFF", ICON_STYLUS_PRESSURE, "Cutoff", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_size_unit_items[] = {
       {0, "VIEW", 0, "View", "Measure brush size relative to the view"},
       {BRUSH_LOCK_SIZE, "SCENE", 0, "Scene", "Measure brush size relative to the scene"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem color_gradient_items[] = {
       {0, "COLOR", 0, "Color", "Paint with a single color"},
       {BRUSH_USE_GRADIENT, "GRADIENT", 0, "Gradient", "Paint with a gradient"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_spacing_unit_items[] = {
@@ -2545,13 +2535,11 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Scene",
        "Calculate brush spacing relative to the scene using the stroke location"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_jitter_unit_items[] = {
       {BRUSH_ABSOLUTE_JITTER, "VIEW", 0, "View", "Jittering happens in screen space, in pixels"},
       {0, "BRUSH", 0, "Brush", "Jittering happens relative to the brush size"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem falloff_shape_unit_items[] = {
@@ -2561,7 +2549,6 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Projected",
        "Apply brush influence in a 2D circle, projected from the view"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_deformation_target_items[] = {
@@ -2575,7 +2562,6 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Cloth Simulation",
        "Brush deforms the mesh by deforming the constraints of a cloth simulation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_elastic_deform_type_items[] = {
@@ -2584,7 +2570,6 @@ static void rna_def_brush(BlenderRNA *brna)
       {BRUSH_ELASTIC_DEFORM_GRAB_TRISCALE, "GRAB_TRISCALE", 0, "Tri-Scale Grab", ""},
       {BRUSH_ELASTIC_DEFORM_SCALE, "SCALE", 0, "Scale", ""},
       {BRUSH_ELASTIC_DEFORM_TWIST, "TWIST", 0, "Twist", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_snake_hook_deform_type_items[] = {
@@ -2598,7 +2583,6 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Elastic",
        "Modifies the entire mesh using elastic deform"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_plane_inversion_mode_items[] = {
@@ -2612,7 +2596,6 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Swap Height and Depth",
        "Swap the roles of Height and Depth."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_project_ray_direction_type_items[] = {
@@ -2626,7 +2609,6 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Plane Normal",
        "Project the vertices along the plane normal."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_cloth_deform_type_items[] = {
@@ -2642,13 +2624,11 @@ static void rna_def_brush(BlenderRNA *brna)
       {BRUSH_CLOTH_DEFORM_GRAB, "GRAB", 0, "Grab", ""},
       {BRUSH_CLOTH_DEFORM_EXPAND, "EXPAND", 0, "Expand", ""},
       {BRUSH_CLOTH_DEFORM_SNAKE_HOOK, "SNAKE_HOOK", 0, "Snake Hook", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_cloth_force_falloff_type_items[] = {
       {BRUSH_CLOTH_FORCE_FALLOFF_RADIAL, "RADIAL", 0, "Radial", ""},
       {BRUSH_CLOTH_FORCE_FALLOFF_PLANE, "PLANE", 0, "Plane", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_boundary_falloff_type_items[] = {
@@ -2673,7 +2653,6 @@ static void rna_def_brush(BlenderRNA *brna)
        "Loop and Invert",
        "Applies the falloff radius in a loop pattern, inverting the displacement direction in "
        "each pattern repetition"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_cloth_simulation_area_type_items[] = {
@@ -2688,7 +2667,6 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Dynamic",
        "The active simulation area moves with the brush"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_smooth_deform_type_items[] = {
@@ -2702,14 +2680,12 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Surface",
        "Smooths the surface of the mesh, preserving the volume"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_pose_deform_type_items[] = {
       {BRUSH_POSE_DEFORM_ROTATE_TWIST, "ROTATE_TWIST", 0, "Rotate/Twist", ""},
       {BRUSH_POSE_DEFORM_SCALE_TRANSLATE, "SCALE_TRANSLATE", 0, "Scale/Translate", ""},
       {BRUSH_POSE_DEFORM_SQUASH_STRETCH, "SQUASH_STRETCH", 0, "Squash & Stretch", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_pose_origin_type_items[] = {
@@ -2729,21 +2705,18 @@ static void rna_def_brush(BlenderRNA *brna)
        0,
        "Face Sets FK",
        "Simulates an FK deformation using the face set under the cursor as control"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_smear_deform_type_items[] = {
       {BRUSH_SMEAR_DEFORM_DRAG, "DRAG", 0, "Drag", ""},
       {BRUSH_SMEAR_DEFORM_PINCH, "PINCH", 0, "Pinch", ""},
       {BRUSH_SMEAR_DEFORM_EXPAND, "EXPAND", 0, "Expand", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_slide_deform_type_items[] = {
       {BRUSH_SLIDE_DEFORM_DRAG, "DRAG", 0, "Drag", ""},
       {BRUSH_SLIDE_DEFORM_PINCH, "PINCH", 0, "Pinch", ""},
       {BRUSH_SLIDE_DEFORM_EXPAND, "EXPAND", 0, "Expand", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem brush_boundary_deform_type_items[] = {
@@ -2753,7 +2726,6 @@ static void rna_def_brush(BlenderRNA *brna)
       {BRUSH_BOUNDARY_DEFORM_GRAB, "GRAB", 0, "Grab", ""},
       {BRUSH_BOUNDARY_DEFORM_TWIST, "TWIST", 0, "Twist", ""},
       {BRUSH_BOUNDARY_DEFORM_SMOOTH, "SMOOTH", 0, "Smooth", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Brush", "ID");

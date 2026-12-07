@@ -498,7 +498,6 @@ wmKeyMap *node_resize_modal_keymap(wmKeyConfig *keyconf)
       {int(NodeResizeAction::Cancel), "CANCEL", 0, "Cancel", ""},
       {int(NodeResizeAction::SnapInvertOn), "SNAP_INVERT_ON", 0, "Snap Invert", ""},
       {int(NodeResizeAction::SnapInvertOff), "SNAP_INVERT_OFF", 0, "Snap Invert", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Node Resize Modal Map");

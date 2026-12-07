@@ -43,7 +43,6 @@ static const EnumPropertyItem effector_shape_items[] = {
      0,
      "Every Point",
      "Field originates from all of the vertices of the object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }
@@ -73,7 +72,6 @@ static const EnumPropertyItem curve_shape_items[] = {
      "Plane",
      "Field originates from the local XY plane of the object"},
     {PFIELD_SHAPE_SURFACE, "SURFACE", 0, "Curve", "Field originates from the curve itself"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem empty_shape_items[] = {
@@ -84,7 +82,6 @@ static const EnumPropertyItem empty_shape_items[] = {
      0,
      "Plane",
      "Field originates from the local XY plane of the object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem vortex_shape_items[] = {
@@ -92,20 +89,17 @@ static const EnumPropertyItem vortex_shape_items[] = {
     {PFIELD_SHAPE_PLANE, "PLANE", 0, "Plane", ""},
     {PFIELD_SHAPE_SURFACE, "SURFACE", 0, "Surface", ""},
     {PFIELD_SHAPE_POINTS, "POINTS", 0, "Every Point", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem curve_vortex_shape_items[] = {
     {PFIELD_SHAPE_POINT, "POINT", 0, "Point", ""},
     {PFIELD_SHAPE_PLANE, "PLANE", 0, "Plane", ""},
     {PFIELD_SHAPE_SURFACE, "SURFACE", 0, "Curve", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem empty_vortex_shape_items[] = {
     {PFIELD_SHAPE_POINT, "POINT", 0, "Point", ""},
     {PFIELD_SHAPE_PLANE, "PLANE", 0, "Plane", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -993,10 +987,10 @@ static void rna_softbody_dependency_update(Main *bmain, Scene *scene, PointerRNA
   rna_softbody_update(bmain, scene, ptr);
 }
 
-static const EnumPropertyItem *rna_Effector_shape_itemf(bContext * /*C*/,
-                                                        PointerRNA *ptr,
-                                                        PropertyRNA * /*prop*/,
-                                                        bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Effector_shape_itemf(bContext * /*C*/,
+                                                       PointerRNA *ptr,
+                                                       PropertyRNA * /*prop*/,
+                                                       Vector<EnumPropertyItem> & /*r_items*/)
 {
   Object *ob = nullptr;
 
@@ -1559,28 +1553,24 @@ static void rna_def_field(BlenderRNA *brna)
        ICON_FORCE_WIND,
        "Wind",
        "Constant force along the force object's local Z axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem falloff_items[] = {
       {PFIELD_FALL_CONE, "CONE", 0, "Cone", ""},
       {PFIELD_FALL_SPHERE, "SPHERE", 0, "Sphere", ""},
       {PFIELD_FALL_TUBE, "TUBE", 0, "Tube", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem texture_items[] = {
       {PFIELD_TEX_CURL, "CURL", 0, "Curl", ""},
       {PFIELD_TEX_GRAD, "GRADIENT", 0, "Gradient", ""},
       {PFIELD_TEX_RGB, "RGB", 0, "RGB", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem zdirection_items[] = {
       {PFIELD_Z_POS, "POSITIVE", 0, "+Z", ""},
       {PFIELD_Z_NEG, "NEGATIVE", 0, "-Z", ""},
       {PFIELD_Z_BOTH, "BOTH", 0, "Both Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem guide_kink_items[] = {
@@ -1591,7 +1581,6 @@ static void rna_def_field(BlenderRNA *brna)
       {6, "ROLL", 0, "Roll", ""},
       {5, "ROTATION", 0, "Rotation", ""},
       {3, "WAVE", 0, "Wave", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "FieldSettings");
@@ -1976,7 +1965,6 @@ static void rna_def_softbody(BlenderRNA *brna)
       {SBC_MODE_MIN, "MINIMAL", 0, "Minimal", "Minimal Spring length * Ball Size"},
       {SBC_MODE_MAX, "MAXIMAL", 0, "Maximal", "Maximal Spring length * Ball Size"},
       {SBC_MODE_AVGMINMAX, "MINMAX", 0, "AvMinMax", "(Min+Max)/2 * Ball Size"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem aerodynamics_type[] = {
@@ -1986,7 +1974,6 @@ static void rna_def_softbody(BlenderRNA *brna)
        0,
        "Lift Force",
        "Edges receive a lift force when passing through surrounding media"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SoftBodySettings");

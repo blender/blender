@@ -488,7 +488,6 @@ void PALETTE_OT_sort(wmOperatorType *ot)
       {2, "SVH", 0, "Saturation, Value, Hue", ""},
       {3, "VHS", 0, "Value, Hue, Saturation", ""},
       {4, "LUMINANCE", 0, "Luminance", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -535,7 +534,6 @@ void PALETTE_OT_color_move(wmOperatorType *ot)
   static const EnumPropertyItem slot_move[] = {
       {-1, "UP", 0, "Up", ""},
       {1, "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

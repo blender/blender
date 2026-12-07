@@ -204,7 +204,6 @@ static void node_rna(StructRNA *srna)
        "Store normals in a deformation dependent custom transformation space. This method is "
        "slower, but can be better when subsequent operations change the mesh without handling "
        "normals specifically."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

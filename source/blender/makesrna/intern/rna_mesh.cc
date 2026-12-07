@@ -26,16 +26,18 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_mesh_delimit_mode_items[] = {
+static const EnumPropertyItem rna_enum_mesh_delimit_mode_items_data[] = {
     {BMO_DELIM_NORMAL, "NORMAL", 0, "Normal", "Delimit by face directions"},
     {BMO_DELIM_MATERIAL, "MATERIAL", 0, "Material", "Delimit by face material"},
     {BMO_DELIM_SEAM, "SEAM", 0, "Seam", "Delimit by edge seams"},
     {BMO_DELIM_SHARP, "SHARP", 0, "Sharp", "Delimit by sharp edges"},
     {BMO_DELIM_UV, "UV", 0, "UVs", "Delimit by UV coordinates"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_mesh_walk_delimit_edge_loop_items[] = {
+const Span<EnumPropertyItem> rna_enum_mesh_delimit_mode_items =
+    rna_enum_mesh_delimit_mode_items_data;
+
+static const EnumPropertyItem rna_enum_mesh_walk_delimit_edge_loop_items_data[] = {
     {BMW_DELIMIT_EDGE_MARK_SEAM, "SEAM", 0, "Seam", "Delimit edge loop selection at seams"},
     {BMW_DELIMIT_EDGE_MARK_SHARP,
      "SHARP",
@@ -54,10 +56,12 @@ const EnumPropertyItem rna_enum_mesh_walk_delimit_edge_loop_items[] = {
      "Outer Corners",
      "Stop boundary selection at vertices with two edges when they share a face that is not an "
      "n-gon"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_mesh_walk_delimit_edge_ring_items[] = {
+const Span<EnumPropertyItem> rna_enum_mesh_walk_delimit_edge_loop_items =
+    rna_enum_mesh_walk_delimit_edge_loop_items_data;
+
+static const EnumPropertyItem rna_enum_mesh_walk_delimit_edge_ring_items_data[] = {
     {BMW_DELIMIT_EDGE_MARK_SEAM, "SEAM", 0, "Seam", "Delimit edge ring selection at seams"},
     {BMW_DELIMIT_EDGE_MARK_SHARP,
      "SHARP",
@@ -74,10 +78,12 @@ const EnumPropertyItem rna_enum_mesh_walk_delimit_edge_ring_items[] = {
      0,
      "N-gons",
      "Allow edge ring selection to step over n-gons with an even number of sides"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_mesh_walk_delimit_face_loop_items[] = {
+const Span<EnumPropertyItem> rna_enum_mesh_walk_delimit_edge_ring_items =
+    rna_enum_mesh_walk_delimit_edge_ring_items_data;
+
+static const EnumPropertyItem rna_enum_mesh_walk_delimit_face_loop_items_data[] = {
     {BMW_DELIMIT_EDGE_MARK_SEAM, "SEAM", 0, "Seam", "Delimit face loop selection at seams"},
     {BMW_DELIMIT_EDGE_MARK_SHARP,
      "SHARP",
@@ -89,13 +95,14 @@ const EnumPropertyItem rna_enum_mesh_walk_delimit_face_loop_items[] = {
      0,
      "Material",
      "Delimit face loop selection at material boundaries"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_mesh_walk_delimit_face_loop_items =
+    rna_enum_mesh_walk_delimit_face_loop_items_data;
 
 static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
     {REMESH_VOXEL, "VOXEL", 0, "Voxel", "Use the voxel remesher"},
     {REMESH_QUAD, "QUAD", 0, "Quad", "Use the quad remesher"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -2943,7 +2950,6 @@ static void rna_def_mesh(BlenderRNA *brna)
       {int(bke::MeshNormalDomain::Point), "POINT", 0, "Point", ""},
       {int(bke::MeshNormalDomain::Face), "FACE", 0, "Face", ""},
       {int(bke::MeshNormalDomain::Corner), "CORNER", 0, "Corner", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("normals_domain")

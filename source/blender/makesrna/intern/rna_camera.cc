@@ -323,20 +323,17 @@ static void rna_def_camera_background_image(BlenderRNA *brna)
   static const EnumPropertyItem bgpic_source_items[] = {
       {CAM_BGIMG_SOURCE_IMAGE, "IMAGE", 0, "Image", ""},
       {CAM_BGIMG_SOURCE_MOVIE, "MOVIE_CLIP", 0, "Movie Clip", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem bgpic_camera_frame_items[] = {
       {0, "STRETCH", 0, "Stretch", ""},
       {CAM_BGIMG_FLAG_CAMERA_ASPECT, "FIT", 0, "Fit", ""},
       {CAM_BGIMG_FLAG_CAMERA_ASPECT | CAM_BGIMG_FLAG_CAMERA_CROP, "CROP", 0, "Crop", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem bgpic_display_depth_items[] = {
       {0, "BACK", 0, "Back", ""},
       {CAM_BGIMG_FLAG_FOREGROUND, "FRONT", 0, "Front", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CameraBackgroundImage");
@@ -523,14 +520,12 @@ static void rna_def_camera_stereo_data(BlenderRNA *brna)
        0,
        "Toe-in",
        "Rotated cameras, looking at the same point at the convergence distance"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem pivot_items[] = {
       {CAM_S3D_PIVOT_LEFT, "LEFT", 0, "Left", ""},
       {CAM_S3D_PIVOT_RIGHT, "RIGHT", 0, "Right", ""},
       {CAM_S3D_PIVOT_CENTER, "CENTER", 0, "Center", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CameraStereoData");
@@ -678,7 +673,6 @@ void RNA_def_camera(BlenderRNA *brna)
       {CAM_ORTHO, "ORTHO", 0, "Orthographic", ""},
       {CAM_PANO, "PANO", 0, "Panoramic", ""},
       {CAM_CUSTOM, "CUSTOM", 0, "Custom", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem prop_lens_unit_items[] = {
       {0, "MILLIMETERS", 0, "Millimeters", "Specify focal length of the lens in millimeters"},
@@ -687,7 +681,6 @@ void RNA_def_camera(BlenderRNA *brna)
        0,
        "Field of View",
        "Specify the lens as the field of view's angle"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem sensor_fit_items[] = {
       {CAMERA_SENSOR_FIT_AUTO,
@@ -697,7 +690,6 @@ void RNA_def_camera(BlenderRNA *brna)
        "Fit to the sensor width or height depending on image resolution"},
       {CAMERA_SENSOR_FIT_HOR, "HORIZONTAL", 0, "Horizontal", "Fit to the sensor width"},
       {CAMERA_SENSOR_FIT_VERT, "VERTICAL", 0, "Vertical", "Fit to the sensor height"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem panorama_type_items[] = {
@@ -738,13 +730,11 @@ void RNA_def_camera(BlenderRNA *brna)
        "Central Cylindrical",
        "Projection onto a virtual cylinder from its center, similar as a rotating panoramic "
        "camera"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem custom_mode_items[] = {
       {CAM_CUSTOM_SHADER_INTERNAL, "INTERNAL", 0, "Internal", "Use internal text data-block"},
       {CAM_CUSTOM_SHADER_EXTERNAL, "EXTERNAL", 0, "External", "Use external file"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Camera", "ID");

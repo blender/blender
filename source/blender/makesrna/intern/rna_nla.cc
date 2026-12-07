@@ -30,7 +30,7 @@ namespace blender {
 
 /* Enum defines exported for `rna_animation.cc`. */
 
-const EnumPropertyItem rna_enum_nla_mode_blend_items[] = {
+static const EnumPropertyItem rna_enum_nla_mode_blend_items_data[] = {
     {NLASTRIP_MODE_REPLACE,
      "REPLACE",
      0,
@@ -58,10 +58,11 @@ const EnumPropertyItem rna_enum_nla_mode_blend_items[] = {
      0,
      "Multiply",
      "Weighted result of strip is multiplied with the accumulated results"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
+const Span<EnumPropertyItem> rna_enum_nla_mode_blend_items = rna_enum_nla_mode_blend_items_data;
+
+static const EnumPropertyItem rna_enum_nla_mode_extend_items_data[] = {
     {NLASTRIP_EXTEND_NOTHING, "NOTHING", 0, "Nothing", "Strip has no influence past its extents"},
     {NLASTRIP_EXTEND_HOLD,
      "HOLD",
@@ -69,8 +70,9 @@ const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
      "Hold",
      "Hold the first frame if no previous strips in track, and always hold last frame"},
     {NLASTRIP_EXTEND_HOLD_FORWARD, "HOLD_FORWARD", 0, "Hold Forward", "Only hold last frame"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_nla_mode_extend_items = rna_enum_nla_mode_extend_items_data;
 
 }  // namespace blender
 
@@ -826,7 +828,6 @@ static void rna_def_nlastrip(BlenderRNA *brna)
        0,
        "Sound Clip",
        "NLA Strip representing a sound event for speakers"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* struct definition */

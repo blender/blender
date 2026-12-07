@@ -26,7 +26,6 @@ static const EnumPropertyItem node_cryptomatte_layer_name_items[] = {
     {0, "CryptoObject", 0, "Object", "Use Object layer"},
     {1, "CryptoMaterial", 0, "Material", "Use Material layer"},
     {2, "CryptoAsset", 0, "Asset", "Use Asset layer"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -78,14 +77,13 @@ static void rna_Node_image_layer_view_update(Main *bmain, Scene *scene, PointerR
   rna_Node_update(bmain, scene, ptr);
 }
 
-static const EnumPropertyItem *rna_Node_image_layer_itemf(bContext * /*C*/,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_Node_image_layer_itemf(bContext * /*C*/,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
   bNode *node = ptr->data_as<bNode>();
   Image *ima = reinterpret_cast<Image *>(node->id);
-  const EnumPropertyItem *item = nullptr;
 
   if (node->type_legacy == CMP_NODE_CRYPTOMATTE &&
       node->custom1 != CMP_NODE_CRYPTOMATTE_SOURCE_IMAGE)
@@ -94,7 +92,6 @@ static const EnumPropertyItem *rna_Node_image_layer_itemf(bContext * /*C*/,
   }
 
   if (ima == nullptr || ima->rr == nullptr) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
 
@@ -113,11 +110,8 @@ static const EnumPropertyItem *rna_Node_image_layer_itemf(bContext * /*C*/,
     tmp.value = index;
     return tmp;
   };
-  item = rna_enum_property_items_from_listbase(ima->rr->layers, item_from_render_layer);
-
-  *r_free = true;
-
-  return item;
+  rna_enum_property_items_from_listbase(ima->rr->layers, item_from_render_layer, r_items);
+  return r_items;
 }
 
 static bool rna_Node_image_has_layers_get(PointerRNA *ptr)
@@ -156,14 +150,14 @@ static bool rna_Node_image_has_views_get(PointerRNA *ptr)
   return BLI_listbase_count_at_most(&ima->rr->views, 2) > 1;
 }
 
-static const EnumPropertyItem *renderresult_views_add_enum(RenderView *rv)
+static Span<EnumPropertyItem> renderresult_views_add_enum(RenderView *rv,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "ALL", 0, "All", ""};
-  int i = 1, totitem = 0;
+  int i = 1;
 
   /* option to use all views */
-  RNA_enum_item_add(&item, &totitem, &tmp);
+  r_items.append(tmp);
 
   while (rv) {
     tmp.identifier = rv->name;
@@ -176,23 +170,20 @@ static const EnumPropertyItem *renderresult_views_add_enum(RenderView *rv)
       tmp.name = rv->name;
     }
     tmp.value = i++;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
     rv = rv->next;
   }
 
-  RNA_enum_item_end(&item, &totitem);
-
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_Node_image_view_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> rna_Node_image_view_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   bNode *node = ptr->data_as<bNode>();
   Image *ima = reinterpret_cast<Image *>(node->id);
-  const EnumPropertyItem *item = nullptr;
   RenderView *rv;
 
   if (node->type_legacy == CMP_NODE_CRYPTOMATTE &&
@@ -202,29 +193,22 @@ static const EnumPropertyItem *rna_Node_image_view_itemf(bContext * /*C*/,
   }
 
   if (ima == nullptr || ima->rr == nullptr) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
 
   rv = ima->rr->views.first();
-  item = renderresult_views_add_enum(rv);
-
-  *r_free = true;
-
-  return item;
+  return renderresult_views_add_enum(rv, r_items);
 }
 
-static const EnumPropertyItem *rna_Node_view_layer_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> rna_Node_view_layer_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   bNode *node = ptr->data_as<bNode>();
   Scene *sce = reinterpret_cast<Scene *>(node->id);
-  const EnumPropertyItem *item = nullptr;
 
   if (sce == nullptr) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
 
@@ -243,11 +227,8 @@ static const EnumPropertyItem *rna_Node_view_layer_itemf(bContext * /*C*/,
     tmp.value = index;
     return tmp;
   };
-  item = rna_enum_property_items_from_listbase(sce->view_layers, item_from_view_layer);
-
-  *r_free = true;
-
-  return item;
+  rna_enum_property_items_from_listbase(sce->view_layers, item_from_view_layer, r_items);
+  return r_items;
 }
 
 static void rna_Image_Node_update_id(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -343,28 +324,21 @@ static void rna_NodeCryptomatte_layer_name_set(PointerRNA *ptr, int new_value)
   }
 }
 
-static const EnumPropertyItem *rna_NodeCryptomatte_layer_name_itemf(bContext * /*C*/,
-                                                                    PointerRNA *ptr,
-                                                                    PropertyRNA * /*prop*/,
-                                                                    bool *r_free)
+static Span<EnumPropertyItem> rna_NodeCryptomatte_layer_name_itemf(
+    bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   bNode *node = ptr->data_as<bNode>();
   NodeCryptomatte *storage = static_cast<NodeCryptomatte *>(node->storage);
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem temp = {0, "", 0, "", ""};
-  int totitem = 0;
 
   for (const auto [layer_index, layer] : storage->runtime.layers.enumerate()) {
     temp.value = layer_index;
     temp.identifier = layer.name;
     temp.name = layer.name;
-    RNA_enum_item_add(&item, &totitem, &temp);
+    r_items.append(temp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static PointerRNA rna_NodeCryptomatte_scene_get(PointerRNA *ptr)
@@ -524,37 +498,25 @@ static void rna_NodeConvertColorSpace_to_interop_id_set(PointerRNA *ptr, int val
       node_storage->to_color_space, node_storage->to_interop_id, value);
 }
 
-static const EnumPropertyItem *rna_NodeConvertColorSpace_interop_id_itemf(bContext * /*C*/,
-                                                                          PointerRNA * /*ptr*/,
-                                                                          PropertyRNA * /*prop*/,
-                                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_NodeConvertColorSpace_interop_id_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
-  RNA_enum_items_add(&items, &totitem, rna_enum_color_space_interop_id_default_items);
-  IMB_colormanagement_interop_id_items_add(&items, &totitem);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-
-  return items;
+  r_items.extend(rna_enum_color_space_interop_id_default_items);
+  IMB_colormanagement_interop_id_items_add(r_items);
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_NodeConvertColorSpace_color_space_itemf(bContext * /*C*/,
-                                                                           PointerRNA * /*ptr*/,
-                                                                           PropertyRNA * /*prop*/,
-                                                                           bool *r_free)
+static Span<EnumPropertyItem> rna_NodeConvertColorSpace_color_space_itemf(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
-  IMB_colormanagement_colorspace_items_add(&items, &totitem);
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-
-  return items;
+  IMB_colormanagement_colorspace_items_add(r_items);
+  return r_items;
 }
 
 }  // namespace blender
@@ -565,24 +527,20 @@ namespace blender {
 
 static const EnumPropertyItem prop_image_layer_items[] = {
     {0, "PLACEHOLDER", 0, "Placeholder", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem prop_image_view_items[] = {
     {0, "ALL", 0, "All", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem prop_view_layer_items[] = {
     {0, "PLACEHOLDER", 0, "Placeholder", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem node_ycc_items[] = {
     {0, "ITUBT601", 0, "ITU 601", ""},
     {1, "ITUBT709", 0, "ITU 709", ""},
     {2, "JFIF", 0, "JPEG", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void def_node_image_user(BlenderRNA * /*brna*/, rna::StructBuilder srna)
@@ -859,7 +817,6 @@ static void def_cmp_defocus(BlenderRNA * /*brna*/, rna::StructBuilder srna)
       {4, "SQUARE", 0, "Square", "4 sides"},
       {3, "TRIANGLE", 0, "Triangular", "3 sides"},
       {0, "CIRCLE", 0, "Circular", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_pointer("scene")
@@ -984,7 +941,6 @@ static void def_cmp_combsep_color(BlenderRNA * /*brna*/, rna::StructBuilder srna
        ICON_NONE,
        "YUV",
        "Use YUV (Y - luma, U V - chroma) color processing"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("NodeCMPCombSepColor", "storage");
@@ -1170,8 +1126,7 @@ static void def_cmp_cryptomatte(BlenderRNA *brna, rna::StructBuilder srna)
        "IMAGE",
        0,
        "Image",
-       "Use Cryptomatte passes from an image"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Use Cryptomatte passes from an image"}};
 
   srna.add_enum("source")
       .sdna("custom1")

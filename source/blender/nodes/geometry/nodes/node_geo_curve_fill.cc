@@ -26,7 +26,6 @@ NODE_STORAGE_FUNCS(NodeGeometryCurveFill)
 static const EnumPropertyItem mode_items[] = {
     {GEO_NODE_CURVE_FILL_MODE_TRIANGULATED, "TRIANGLES", 0, N_("Triangles"), ""},
     {GEO_NODE_CURVE_FILL_MODE_NGONS, "NGONS", 0, N_("N-gons"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* See #CDT_output_type in BLI_delaunay_2d.hh for winding rule details. */
@@ -41,7 +40,6 @@ static const EnumPropertyItem fill_rule_items[] = {
      0,
      N_("Non-Zero"),
      N_("Overlapping curves with the same winding direction are filled as a union")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

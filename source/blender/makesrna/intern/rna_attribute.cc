@@ -30,7 +30,7 @@ namespace blender {
 
 using bke::AttrDomain;
 
-const EnumPropertyItem rna_enum_attribute_type_items[] = {
+static const EnumPropertyItem rna_enum_attribute_type_items_data[] = {
     {CD_PROP_FLOAT, "FLOAT", 0, "Float", "Floating-point value"},
     {CD_PROP_INT32, "INT", 0, "Integer", "32-bit integer"},
     {CD_PROP_BOOL, "BOOLEAN", 0, "Boolean", "True or false"},
@@ -49,10 +49,11 @@ const EnumPropertyItem rna_enum_attribute_type_items[] = {
      0,
      "Byte Color",
      "RGBA color with 8-bit positive integer values"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_attrtype_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_type_items = rna_enum_attribute_type_items_data;
+
+static const EnumPropertyItem rna_enum_attrtype_items_data[] = {
     {int(bke::AttrType::Float), "FLOAT", 0, "Float", "Floating-point value"},
     {int(bke::AttrType::Int32), "INT", 0, "Integer", "32-bit integer"},
     {int(bke::AttrType::Bool), "BOOLEAN", 0, "Boolean", "True or false"},
@@ -95,19 +96,22 @@ const EnumPropertyItem rna_enum_attrtype_items[] = {
      0,
      "Byte Color",
      "RGBA color with 8-bit positive integer values"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_color_attribute_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_attrtype_items = rna_enum_attrtype_items_data;
+
+static const EnumPropertyItem rna_enum_color_attribute_type_items_data[] = {
     {CD_PROP_COLOR, "FLOAT_COLOR", 0, "Color", "RGBA color 32-bit floating-point values"},
     {CD_PROP_BYTE_COLOR,
      "BYTE_COLOR",
      0,
      "Byte Color",
-     "RGBA color with 8-bit positive integer values"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "RGBA color with 8-bit positive integer values"}};
 
-const EnumPropertyItem rna_enum_attribute_type_with_auto_items[] = {
+const Span<EnumPropertyItem> rna_enum_color_attribute_type_items =
+    rna_enum_color_attribute_type_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_type_with_auto_items_data[] = {
     {CD_AUTO_FROM_NAME, "AUTO", 0, "Auto", ""},
     {CD_PROP_FLOAT, "FLOAT", 0, "Float", "Floating-point value"},
     {CD_PROP_INT32, "INT", 0, "Integer", "32-bit integer"},
@@ -127,18 +131,22 @@ const EnumPropertyItem rna_enum_attribute_type_with_auto_items[] = {
      0,
      "Byte Color",
      "RGBA color with 8-bit positive integer values"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_attr_storage_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_type_with_auto_items =
+    rna_enum_attribute_type_with_auto_items_data;
+
+static const EnumPropertyItem rna_enum_attr_storage_type_items_data[] = {
     {int(bke::AttrStorageType::Array), "ARRAY", 0, "Array", "Store a value for every element"},
     {int(bke::AttrStorageType::Single),
      "SINGLE",
      0,
      "Single",
      "Store a single value for the entire domain"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_attr_storage_type_items =
+    rna_enum_attr_storage_type_items_data;
 
 static EnumPropertyItem domain_item_auto{
     int(bke::AttrDomainSelection::Auto), "AUTO", 0, "Auto", ""};
@@ -157,7 +165,7 @@ static EnumPropertyItem domain_item_instance{
 static EnumPropertyItem domain_item_layer{
     int(AttrDomain::Layer), "LAYER", ICON_OUTLINER_DATA_GP_LAYER, "Layer", "Grease Pencil layer"};
 
-const EnumPropertyItem rna_enum_attribute_domain_items[] = {
+static const EnumPropertyItem rna_enum_attribute_domain_items_data[] = {
     domain_item_point,
     domain_item_edge,
     domain_item_face,
@@ -165,63 +173,79 @@ const EnumPropertyItem rna_enum_attribute_domain_items[] = {
     domain_item_curve,
     domain_item_instance,
     domain_item_layer,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_only_mesh_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_items =
+    rna_enum_attribute_domain_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_only_mesh_items_data[] = {
     domain_item_point,
     domain_item_edge,
     domain_item_face,
     domain_item_corner,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_only_mesh_no_edge_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_only_mesh_items =
+    rna_enum_attribute_domain_only_mesh_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_only_mesh_no_edge_items_data[] = {
     domain_item_point,
     domain_item_face,
     domain_item_corner,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_only_mesh_no_corner_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_only_mesh_no_edge_items =
+    rna_enum_attribute_domain_only_mesh_no_edge_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_only_mesh_no_corner_items_data[] = {
     domain_item_point,
     domain_item_edge,
     domain_item_face,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_point_face_curve_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_only_mesh_no_corner_items =
+    rna_enum_attribute_domain_only_mesh_no_corner_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_point_face_curve_items_data[] = {
     domain_item_point,
     domain_item_face,
     domain_item_curve,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_point_edge_face_curve_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_point_face_curve_items =
+    rna_enum_attribute_domain_point_face_curve_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_point_edge_face_curve_items_data[] = {
     domain_item_point,
     domain_item_edge,
     domain_item_face,
     domain_item_curve,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_edge_face_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_point_edge_face_curve_items =
+    rna_enum_attribute_domain_point_edge_face_curve_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_edge_face_items_data[] = {
     domain_item_edge,
     domain_item_face,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_without_corner_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_edge_face_items =
+    rna_enum_attribute_domain_edge_face_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_without_corner_items_data[] = {
     domain_item_point,
     domain_item_edge,
     domain_item_face,
     domain_item_curve,
     domain_item_instance,
     domain_item_layer,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_domain_with_auto_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_without_corner_items =
+    rna_enum_attribute_domain_without_corner_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_domain_with_auto_items_data[] = {
     domain_item_auto,
     domain_item_point,
     domain_item_edge,
@@ -230,20 +254,26 @@ const EnumPropertyItem rna_enum_attribute_domain_with_auto_items[] = {
     domain_item_curve,
     domain_item_instance,
     domain_item_layer,
-    {},
 };
 
-const EnumPropertyItem rna_enum_color_attribute_domain_items[] = {
+const Span<EnumPropertyItem> rna_enum_attribute_domain_with_auto_items =
+    rna_enum_attribute_domain_with_auto_items_data;
+
+static const EnumPropertyItem rna_enum_color_attribute_domain_items_data[] = {
     domain_item_point,
     domain_item_corner,
-    {},
 };
 
-const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
+const Span<EnumPropertyItem> rna_enum_color_attribute_domain_items =
+    rna_enum_color_attribute_domain_items_data;
+
+static const EnumPropertyItem rna_enum_attribute_curves_domain_items_data[] = {
     domain_item_point,
     domain_item_curve,
-    {},
 };
+
+const Span<EnumPropertyItem> rna_enum_attribute_curves_domain_items =
+    rna_enum_attribute_curves_domain_items_data;
 
 }  // namespace blender
 
@@ -518,13 +548,12 @@ static int rna_Attribute_storage_type_get(PointerRNA *ptr)
   return int(bke::AttrStorageType::Array);
 }
 
-const EnumPropertyItem *rna_enum_attribute_domain_itemf(const AttributeOwner &owner,
-                                                        bool include_instances,
-                                                        bool *r_free)
+Span<EnumPropertyItem> rna_enum_attribute_domain_itemf(const AttributeOwner &owner,
+                                                       bool include_instances,
+                                                       Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
   const EnumPropertyItem *domain_item = nullptr;
-  int totitem = 0, a;
+  int a;
 
   static EnumPropertyItem mesh_vertex_domain_item = {int(AttrDomain::Point),
                                                      "POINT",
@@ -532,7 +561,7 @@ const EnumPropertyItem *rna_enum_attribute_domain_itemf(const AttributeOwner &ow
                                                      N_("Vertex"),
                                                      N_("Attribute per point/vertex")};
 
-  for (a = 0; rna_enum_attribute_domain_items[a].identifier; a++) {
+  for (a = 0; a < rna_enum_attribute_domain_items.size(); a++) {
     domain_item = &rna_enum_attribute_domain_items[a];
 
     if (owner.type() == AttributeOwnerType::PointCloud &&
@@ -563,25 +592,23 @@ const EnumPropertyItem *rna_enum_attribute_domain_itemf(const AttributeOwner &ow
     }
 
     if (domain_item->value == int(AttrDomain::Point) && owner.type() == AttributeOwnerType::Mesh) {
-      RNA_enum_item_add(&item, &totitem, &mesh_vertex_domain_item);
+      r_items.append(mesh_vertex_domain_item);
     }
     else {
-      RNA_enum_item_add(&item, &totitem, domain_item);
+      r_items.append(*domain_item);
     }
   }
-  RNA_enum_item_end(&item, &totitem);
 
-  *r_free = true;
-  return item;
+  return r_items;
 }
 
-static const EnumPropertyItem *rna_Attribute_domain_itemf(bContext * /*C*/,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool *r_free)
+static Span<EnumPropertyItem> rna_Attribute_domain_itemf(bContext * /*C*/,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
   AttributeOwner owner = owner_from_attribute_pointer_rna(ptr);
-  return rna_enum_attribute_domain_itemf(owner, true, r_free);
+  return rna_enum_attribute_domain_itemf(owner, true, r_items);
 }
 
 static int rna_Attribute_domain_get(PointerRNA *ptr)

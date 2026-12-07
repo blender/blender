@@ -926,7 +926,6 @@ static const EnumPropertyItem tracker_motion_model[] = {
      0,
      "Location",
      "Search for markers that are translated between frames"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem pattern_match_items[] = {
@@ -936,7 +935,6 @@ static const EnumPropertyItem pattern_match_items[] = {
      0,
      "Previous frame",
      "Track pattern from current frame to next frame"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_trackingSettings(BlenderRNA *brna)
@@ -947,7 +945,6 @@ static void rna_def_trackingSettings(BlenderRNA *brna)
       {TRACKING_SPEED_REALTIME, "REALTIME", 0, "Realtime", "Track with realtime speed"},
       {TRACKING_SPEED_HALF, "HALF", 0, "Half", "Track with half of realtime speed"},
       {TRACKING_SPEED_QUARTER, "QUARTER", 0, "Quarter", "Track with quarter of realtime speed"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem cleanup_items[] = {
@@ -962,7 +959,6 @@ static void rna_def_trackingSettings(BlenderRNA *brna)
        0,
        "Delete Segments",
        "Delete unclean segments of tracks"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingSettings");
@@ -1192,13 +1188,11 @@ static void rna_def_trackingCamera(BlenderRNA *brna)
        "better represents wide-angle cameras"},
       {TRACKING_DISTORTION_MODEL_NUKE, "NUKE", 0, "Nuke", "Nuke distortion model"},
       {TRACKING_DISTORTION_MODEL_BROWN, "BROWN", 0, "Brown", "Brown-Conrady distortion model"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem camera_units_items[] = {
       {CAMERA_UNITS_PX, "PIXELS", 0, "px", "Use pixels for units of focal length"},
       {CAMERA_UNITS_MM, "MILLIMETERS", 0, "mm", "Use millimeters for units of focal length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingCamera");
@@ -1985,7 +1979,6 @@ static void rna_def_trackingStabilization(BlenderRNA *brna)
        "Bilinear",
        "Simple interpolation between adjacent pixels"},
       {TRACKING_FILTER_BICUBIC, "BICUBIC", 0, "Bicubic", "High quality pixel interpolation"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingStabilization");
@@ -2500,7 +2493,6 @@ static void rna_def_trackingDopesheet(BlenderRNA *brna)
        "Sort channels by average reprojection error of tracks after solve"},
       {TRACKING_DOPE_SORT_START, "START", 0, "Start Frame", "Sort channels by first frame number"},
       {TRACKING_DOPE_SORT_END, "END", 0, "End Frame", "Sort channels by last frame number"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingDopesheet");

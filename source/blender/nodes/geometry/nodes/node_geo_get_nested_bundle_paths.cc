@@ -33,7 +33,6 @@ static const EnumPropertyItem mode_items[] = {
      ICON_NONE,
      N_("Data Type"),
      N_("Find paths to values of a specific data type")},
-    {0},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

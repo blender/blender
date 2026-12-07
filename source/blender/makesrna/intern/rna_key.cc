@@ -23,15 +23,16 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_keyblock_type_items[] = {
+static const EnumPropertyItem rna_enum_keyblock_type_items_data[] = {
     {KEY_LINEAR, "KEY_LINEAR", 0, "Linear", ""},
     {KEY_CARDINAL, "KEY_CARDINAL", 0, "Cardinal", ""},
     {KEY_CATMULL_ROM, "KEY_CATMULL_ROM", 0, "Catmull-Rom", ""},
     {KEY_BSPLINE, "KEY_BSPLINE", 0, "BSpline", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_keyblock_type_items = rna_enum_keyblock_type_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 

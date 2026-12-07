@@ -34,7 +34,6 @@ static const EnumPropertyItem shape_method_items[] = {
      0,
      N_("Exact Shape"),
      N_("Use exact geometry for most efficient packing (slowest)")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static eUVPackIsland_ShapeMethod convert_shape_method(const ShapeMethod method)

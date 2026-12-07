@@ -37,7 +37,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_object_mode_items[] = {
+static const EnumPropertyItem rna_enum_object_mode_items_data[] = {
     {OB_MODE_OBJECT, "OBJECT", ICON_OBJECT_DATAMODE, "Object Mode", ""},
     {OB_MODE_EDIT, "EDIT", ICON_EDITMODE_HLT, "Edit Mode", ""},
     {OB_MODE_POSE, "POSE", ICON_POSE_HLT, "Pose Mode", ""},
@@ -72,10 +72,11 @@ const EnumPropertyItem rna_enum_object_mode_items[] = {
      "Vertex Paint",
      "Grease Pencil Vertex Paint Strokes"},
     {OB_MODE_SCULPT_CURVES, "SCULPT_CURVES", ICON_SCULPTMODE_HLT, "Sculpt Mode", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_workspace_object_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_object_mode_items = rna_enum_object_mode_items_data;
+
+static const EnumPropertyItem rna_enum_workspace_object_mode_items_data[] = {
     {OB_MODE_OBJECT, "OBJECT", ICON_OBJECT_DATAMODE, "Object Mode", ""},
     {OB_MODE_EDIT, "EDIT", ICON_EDITMODE_HLT, "Edit Mode", ""},
     {OB_MODE_POSE, "POSE", ICON_POSE_HLT, "Pose Mode", ""},
@@ -109,10 +110,12 @@ const EnumPropertyItem rna_enum_workspace_object_mode_items[] = {
      ICON_WPAINT_HLT,
      "Grease Pencil Weight Paint",
      "Grease Pencil Weight Paint Strokes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_object_empty_drawtype_items[] = {
+const Span<EnumPropertyItem> rna_enum_workspace_object_mode_items =
+    rna_enum_workspace_object_mode_items_data;
+
+static const EnumPropertyItem rna_enum_object_empty_drawtype_items_data[] = {
     {OB_PLAINAXES, "PLAIN_AXES", ICON_EMPTY_AXIS, "Plain Axes", ""},
     {OB_ARROWS, "ARROWS", ICON_EMPTY_ARROWS, "Arrows", ""},
     {OB_SINGLE_ARROW, "SINGLE_ARROW", ICON_EMPTY_SINGLE_ARROW, "Single Arrow", ""},
@@ -121,17 +124,18 @@ const EnumPropertyItem rna_enum_object_empty_drawtype_items[] = {
     {OB_EMPTY_SPHERE, "SPHERE", ICON_SPHERE, "Sphere", ""},
     {OB_EMPTY_CONE, "CONE", ICON_CONE, "Cone", ""},
     {OB_EMPTY_IMAGE, "IMAGE", ICON_FILE_IMAGE, "Image", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_object_empty_drawtype_items =
+    rna_enum_object_empty_drawtype_items_data;
 
 static const EnumPropertyItem rna_enum_object_empty_image_depth_items[] = {
     {OB_EMPTY_IMAGE_DEPTH_DEFAULT, "DEFAULT", 0, "Default", ""},
     {OB_EMPTY_IMAGE_DEPTH_FRONT, "FRONT", 0, "Front", ""},
     {OB_EMPTY_IMAGE_DEPTH_BACK, "BACK", 0, "Back", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_object_gpencil_type_items[] = {
+static const EnumPropertyItem rna_enum_object_gpencil_type_items_data[] = {
     {GP_EMPTY, "EMPTY", ICON_EMPTY_AXIS, "Blank", "Create an empty Grease Pencil object"},
     {GP_STROKE, "STROKE", ICON_STROKE, "Stroke", "Create a simple stroke with basic colors"},
     {GP_MONKEY, "MONKEY", ICON_MONKEY, "Monkey", "Construct a Suzanne Grease Pencil object"},
@@ -150,8 +154,10 @@ const EnumPropertyItem rna_enum_object_gpencil_type_items[] = {
      "LINEART_OBJECT",
      ICON_OBJECT_DATA,
      "Object Line Art",
-     "Quickly set up Line Art for the active object"},
-    {0, nullptr, 0, nullptr, nullptr}};
+     "Quickly set up Line Art for the active object"}};
+
+const Span<EnumPropertyItem> rna_enum_object_gpencil_type_items =
+    rna_enum_object_gpencil_type_items_data;
 
 static const EnumPropertyItem parent_type_items[] = {
     {PAROBJECT, "OBJECT", 0, "Object", "The object is parented to an object"},
@@ -161,7 +167,6 @@ static const EnumPropertyItem parent_type_items[] = {
     {PARVERT1, "VERTEX", 0, "Vertex", "The object is parented to a vertex"},
     {PARVERT3, "VERTEX_3", 0, "3 Vertices", ""},
     {PARBONE, "BONE", 0, "Bone", "The object is parented to a bone"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #define INSTANCE_ITEMS_SHARED \
@@ -174,52 +179,51 @@ static const EnumPropertyItem parent_type_items[] = {
 static const EnumPropertyItem instance_items[] = {
     INSTANCE_ITEMS_SHARED,
     INSTANCE_ITEM_COLLECTION,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #ifdef RNA_RUNTIME
-static EnumPropertyItem instance_items_nogroup[] = {
+static const EnumPropertyItem instance_items_nogroup[] = {
     INSTANCE_ITEMS_SHARED,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem instance_items_empty[] = {
+static const EnumPropertyItem instance_items_empty[] = {
     {0, "NONE", 0, "None", ""},
     INSTANCE_ITEM_COLLECTION,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem instance_items_font[] = {
+static const EnumPropertyItem instance_items_font[] = {
     {0, "NONE", 0, "None", ""},
     {OB_DUPLIVERTS, "VERTS", 0, "Vertices", "Use Object Font on characters"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 #undef INSTANCE_ITEMS_SHARED
 #undef INSTANCE_ITEM_COLLECTION
 
-const EnumPropertyItem rna_enum_metaelem_type_items[] = {
+static const EnumPropertyItem rna_enum_metaelem_type_items_data[] = {
     {MB_BALL, "BALL", ICON_META_BALL, "Ball", ""},
     {MB_TUBE, "CAPSULE", ICON_META_CAPSULE, "Capsule", ""},
     {MB_PLANE, "PLANE", ICON_META_PLANE, "Plane", ""},
     /* NOTE: typo at original definition! */
     {MB_ELLIPSOID, "ELLIPSOID", ICON_META_ELLIPSOID, "Ellipsoid", ""},
     {MB_CUBE, "CUBE", ICON_META_CUBE, "Cube", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_lightprobes_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_metaelem_type_items = rna_enum_metaelem_type_items_data;
+
+static const EnumPropertyItem rna_enum_lightprobes_type_items_data[] = {
     {LIGHTPROBE_TYPE_SPHERE, "SPHERE", ICON_LIGHTPROBE_SPHERE, "Sphere", ""},
     {LIGHTPROBE_TYPE_PLANE, "PLANE", ICON_LIGHTPROBE_PLANE, "Plane", ""},
     {LIGHTPROBE_TYPE_VOLUME, "VOLUME", ICON_LIGHTPROBE_VOLUME, "Volume", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_lightprobes_type_items =
+    rna_enum_lightprobes_type_items_data;
 
 /* used for 2 enums */
 #define OBTYPE_CU_CURVE {OB_CURVES_LEGACY, "CURVE", ICON_OUTLINER_OB_CURVE, "Curve", ""}
 #define OBTYPE_CU_SURF {OB_SURF, "SURFACE", ICON_OUTLINER_OB_SURFACE, "Surface", ""}
 #define OBTYPE_CU_FONT {OB_FONT, "FONT", ICON_OUTLINER_OB_FONT, "Text", ""}
 
-const EnumPropertyItem rna_enum_object_type_items[] = {
+static const EnumPropertyItem rna_enum_object_type_items_data[] = {
     {OB_MESH, "MESH", ICON_OUTLINER_OB_MESH, "Mesh", ""},
     OBTYPE_CU_CURVE,
     OBTYPE_CU_SURF,
@@ -241,17 +245,20 @@ const EnumPropertyItem rna_enum_object_type_items[] = {
     {OB_CAMERA, "CAMERA", ICON_OUTLINER_OB_CAMERA, "Camera", ""},
     RNA_ENUM_ITEM_SEPR,
     {OB_SPEAKER, "SPEAKER", ICON_OUTLINER_OB_SPEAKER, "Speaker", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_object_type_curve_items[] = {
+const Span<EnumPropertyItem> rna_enum_object_type_items = rna_enum_object_type_items_data;
+
+static const EnumPropertyItem rna_enum_object_type_curve_items_data[] = {
     OBTYPE_CU_CURVE,
     OBTYPE_CU_SURF,
     OBTYPE_CU_FONT,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_object_rotation_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_object_type_curve_items =
+    rna_enum_object_type_curve_items_data;
+
+static const EnumPropertyItem rna_enum_object_rotation_mode_items_data[] = {
     {ROT_MODE_QUAT, "QUATERNION", 0, "Quaternion (WXYZ)", "No Gimbal Lock"},
     {ROT_MODE_XYZ, "XYZ", 0, "XYZ Euler", "XYZ Rotation Order - prone to Gimbal Lock (default)"},
     {ROT_MODE_XZY, "XZY", 0, "XZY Euler", "XZY Rotation Order - prone to Gimbal Lock"},
@@ -264,28 +271,33 @@ const EnumPropertyItem rna_enum_object_rotation_mode_items[] = {
      0,
      "Axis Angle",
      "Axis Angle (W+XYZ), defines a rotation around some axis defined by 3D-Vector"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_object_axis_items[] = {
+const Span<EnumPropertyItem> rna_enum_object_rotation_mode_items =
+    rna_enum_object_rotation_mode_items_data;
+
+static const EnumPropertyItem rna_enum_object_axis_items_data[] = {
     {OB_POSX, "POS_X", 0, "+X", ""},
     {OB_POSY, "POS_Y", 0, "+Y", ""},
     {OB_POSZ, "POS_Z", 0, "+Z", ""},
     {OB_NEGX, "NEG_X", 0, "-X", ""},
     {OB_NEGY, "NEG_Y", 0, "-Y", ""},
     {OB_NEGZ, "NEG_Z", 0, "-Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
+const Span<EnumPropertyItem> rna_enum_object_axis_items = rna_enum_object_axis_items_data;
+
+static const EnumPropertyItem rna_enum_object_axis_flip_items_data[] = {
     {OB_POSX, "POS_X", 0, "-X to +X", ""},
     {OB_POSY, "POS_Y", 0, "-Y to +Y", ""},
     {OB_POSZ, "POS_Z", 0, "-Z to +Z", ""},
     {OB_NEGX, "NEG_X", 0, "+X to -X", ""},
     {OB_NEGY, "NEG_Y", 0, "+Y to -Y", ""},
     {OB_NEGZ, "NEG_Z", 0, "+Z to -Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_object_axis_flip_items =
+    rna_enum_object_axis_flip_items_data;
 
 }  // namespace blender
 
@@ -733,40 +745,37 @@ static bool rna_Object_parent_type_override_apply(Main *bmain,
   return true;
 }
 
-static const EnumPropertyItem *rna_Object_parent_type_itemf(bContext * /*C*/,
-                                                            PointerRNA *ptr,
-                                                            PropertyRNA * /*prop*/,
-                                                            bool *r_free)
+static Span<EnumPropertyItem> rna_Object_parent_type_itemf(bContext * /*C*/,
+                                                           PointerRNA *ptr,
+                                                           PropertyRNA * /*prop*/,
+                                                           Vector<EnumPropertyItem> &r_items)
 {
   Object *ob = static_cast<Object *>(ptr->data);
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
-  RNA_enum_items_add_value(&item, &totitem, parent_type_items, PAROBJECT);
+  RNA_enum_items_add_value(r_items, parent_type_items, PAROBJECT);
 
   if (ob->parent) {
     Object *par = ob->parent;
 
     if (par->type == OB_LATTICE) {
       /* special hack: prevents this overriding others */
-      RNA_enum_items_add_value(&item, &totitem, &parent_type_items[2], PARSKEL);
+      RNA_enum_items_add_value(
+          r_items, Span<EnumPropertyItem>(parent_type_items).drop_front(2), PARSKEL);
     }
     else if (par->type == OB_ARMATURE) {
       /* special hack: prevents this being overridden */
-      RNA_enum_items_add_value(&item, &totitem, &parent_type_items[1], PARSKEL);
-      RNA_enum_items_add_value(&item, &totitem, parent_type_items, PARBONE);
+      RNA_enum_items_add_value(
+          r_items, Span<EnumPropertyItem>(parent_type_items).drop_front(1), PARSKEL);
+      RNA_enum_items_add_value(r_items, parent_type_items, PARBONE);
     }
 
     if (OB_TYPE_SUPPORT_PARVERT(par->type)) {
-      RNA_enum_items_add_value(&item, &totitem, parent_type_items, PARVERT1);
-      RNA_enum_items_add_value(&item, &totitem, parent_type_items, PARVERT3);
+      RNA_enum_items_add_value(r_items, parent_type_items, PARVERT1);
+      RNA_enum_items_add_value(r_items, parent_type_items, PARVERT3);
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void rna_Object_empty_display_type_set(PointerRNA *ptr, int value)
@@ -820,25 +829,21 @@ static bool rna_Object_parent_bone_override_apply(Main *bmain,
   return true;
 }
 
-static const EnumPropertyItem *rna_Object_instance_type_itemf(bContext * /*C*/,
-                                                              PointerRNA *ptr,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Object_instance_type_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   Object *ob = static_cast<Object *>(ptr->data);
-  const EnumPropertyItem *item;
 
   if (ob->type == OB_EMPTY) {
-    item = instance_items_empty;
+    return instance_items_empty;
   }
-  else if (ob->type == OB_FONT) {
-    item = instance_items_font;
+  if (ob->type == OB_FONT) {
+    return instance_items_font;
   }
-  else {
-    item = instance_items_nogroup;
-  }
-
-  return item;
+  return instance_items_nogroup;
 }
 
 static void rna_Object_dup_collection_set(PointerRNA *ptr,
@@ -2393,7 +2398,6 @@ static void rna_def_vertex_group(BlenderRNA *brna)
       {WEIGHT_REPLACE, "REPLACE", 0, "Replace", "Replace"},
       {WEIGHT_ADD, "ADD", 0, "Add", "Add"},
       {WEIGHT_SUBTRACT, "SUBTRACT", 0, "Subtract", "Subtract"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "VertexGroup");
@@ -2474,7 +2478,6 @@ static void rna_def_material_slot(BlenderRNA *brna)
   static const EnumPropertyItem link_items[] = {
       {1, "OBJECT", ICON_OBJECT_DATAMODE, "Object", ""},
       {0, "DATA", ICON_MESH_DATA, "Data", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* NOTE: there is no MaterialSlot equivalent in DNA, so the internal
@@ -2896,7 +2899,6 @@ static void rna_def_object_lineart(BlenderRNA *brna)
        0,
        "Force Intersection",
        "Generate intersection lines even with objects that disabled intersection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ObjectLineArt");
@@ -3081,7 +3083,6 @@ static void rna_def_object(BlenderRNA *brna)
       {OB_POSX, "X", 0, "X", ""},
       {OB_POSY, "Y", 0, "Y", ""},
       {OB_POSZ, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem drawtype_items[] = {
@@ -3097,7 +3098,6 @@ static void rna_def_object(BlenderRNA *brna)
        0,
        "Textured",
        "Display the object with textures (if textures are enabled in the viewport)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem boundtype_items[] = {
@@ -3106,7 +3106,6 @@ static void rna_def_object(BlenderRNA *brna)
       {OB_BOUND_CYLINDER, "CYLINDER", 0, "Cylinder", "Display bounds as cylinder"},
       {OB_BOUND_CONE, "CONE", 0, "Cone", "Display bounds as cone"},
       {OB_BOUND_CAPSULE, "CAPSULE", 0, "Capsule", "Display bounds as capsule"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Object", "ID");
@@ -3598,7 +3597,6 @@ static void rna_def_object(BlenderRNA *brna)
       {0, "DOUBLE_SIDED", 0, "Both", ""},
       {OB_EMPTY_IMAGE_HIDE_BACK, "FRONT", 0, "Front", ""},
       {OB_EMPTY_IMAGE_HIDE_FRONT, "BACK", 0, "Back", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum("empty_image_side")
       .sdna_bitflag("empty_image_visibility_flag")

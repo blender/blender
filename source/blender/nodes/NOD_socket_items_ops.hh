@@ -307,19 +307,21 @@ inline void add_item(wmOperatorType *ot,
         .default_value(SOCK_FLOAT)
         .funcs(nullptr,
                nullptr,
-               [](bContext *C, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free) {
+               [](bContext *C,
+                  PointerRNA * /*ptr*/,
+                  PropertyRNA * /*prop*/,
+                  Vector<EnumPropertyItem> &r_items) -> Span<EnumPropertyItem> {
                  SpaceNode *snode = C ? CTX_wm_space_node(C) : nullptr;
                  if (!snode || !snode->edittree) {
-                   *r_free = false;
                    return rna_enum_node_socket_data_type_items;
                  }
-                 *r_free = true;
-                 return enum_items_filter(rna_enum_node_socket_data_type_items,
-                                          [&](const EnumPropertyItem &item) -> bool {
-                                            return Accessor::supports_socket_type(
-                                                eNodeSocketDatatype(item.value),
-                                                snode->edittree->type);
-                                          });
+                 return enum_items_filter(
+                     rna_enum_node_socket_data_type_items,
+                     [&](const EnumPropertyItem &item) -> bool {
+                       return Accessor::supports_socket_type(eNodeSocketDatatype(item.value),
+                                                             snode->edittree->type);
+                     },
+                     r_items);
                });
   }
   if constexpr (Accessor::has_name) {
@@ -370,7 +372,6 @@ inline void move_active_item(wmOperatorType *ot,
   static const EnumPropertyItem direction_items[] = {
       {int(MoveDirection::Up), "UP", 0, "Up", ""},
       {int(MoveDirection::Down), "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

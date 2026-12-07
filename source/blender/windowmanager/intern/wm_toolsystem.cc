@@ -215,7 +215,7 @@ void WM_toolsystem_unlink(bContext *C, WorkSpace *workspace, const bToolKey *tke
 
 static const char *brush_type_identifier_get(const int brush_type, const PaintMode paint_mode)
 {
-  const EnumPropertyItem *type_enum = BKE_paint_get_tool_enum_from_paintmode(paint_mode);
+  const Span<EnumPropertyItem> type_enum = BKE_paint_get_tool_enum_from_paintmode(paint_mode);
   const int item_idx = RNA_enum_from_value(type_enum, brush_type);
   if (item_idx == -1) {
     return "";
@@ -354,7 +354,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_particle(const Mai
     return;
   }
 
-  const EnumPropertyItem *items = rna_enum_particle_edit_hair_brush_items;
+  const Span<EnumPropertyItem> items = rna_enum_particle_edit_hair_brush_items;
   const int i = RNA_enum_from_identifier(items, tref_rt->data_block);
   if (i == -1) {
     return;
@@ -701,7 +701,7 @@ void WM_toolsystem_ref_sync_from_context(Main *bmain, WorkSpace *workspace, bToo
     }
     if ((tref->space_type == SPACE_VIEW3D) && (tref->mode == CTX_MODE_PARTICLE)) {
       if (ob->mode & OB_MODE_PARTICLE_EDIT) {
-        const EnumPropertyItem *items = rna_enum_particle_edit_hair_brush_items;
+        const Span<EnumPropertyItem> items = rna_enum_particle_edit_hair_brush_items;
         const int i = RNA_enum_from_value(items, ts->particle.brushtype);
         const EnumPropertyItem *item = &items[i];
         if (!STREQ(tref_rt->data_block, item->identifier)) {

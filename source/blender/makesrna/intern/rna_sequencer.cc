@@ -66,23 +66,29 @@ struct EffectInfo {
   {eSeqModifierType_Compressor, "COMPRESSOR", ICON_NONE, "Compressor", ""}
 /* clang-format on */
 
-const EnumPropertyItem rna_enum_strip_modifier_type_items[] = {
+static const EnumPropertyItem rna_enum_strip_modifier_type_items_data[] = {
     RNA_ENUM_SEQUENCER_VIDEO_MODIFIER_TYPE_ITEMS,
     RNA_ENUM_SEQUENCER_AUDIO_MODIFIER_TYPE_ITEMS,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_strip_video_modifier_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_strip_modifier_type_items =
+    rna_enum_strip_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_strip_video_modifier_type_items_data[] = {
     RNA_ENUM_SEQUENCER_VIDEO_MODIFIER_TYPE_ITEMS,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_strip_sound_modifier_type_items[] = {
+const Span<EnumPropertyItem> rna_enum_strip_video_modifier_type_items =
+    rna_enum_strip_video_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_strip_sound_modifier_type_items_data[] = {
     RNA_ENUM_SEQUENCER_AUDIO_MODIFIER_TYPE_ITEMS,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_strip_color_items[] = {
+const Span<EnumPropertyItem> rna_enum_strip_sound_modifier_type_items =
+    rna_enum_strip_sound_modifier_type_items_data;
+
+static const EnumPropertyItem rna_enum_strip_color_items_data[] = {
     {STRIP_COLOR_NONE, "NONE", ICON_X, "None", "Assign no color tag to the collection"},
     {STRIP_COLOR_01, "COLOR_01", ICON_STRIP_COLOR_01, "Color 01", ""},
     {STRIP_COLOR_02, "COLOR_02", ICON_STRIP_COLOR_02, "Color 02", ""},
@@ -93,10 +99,11 @@ const EnumPropertyItem rna_enum_strip_color_items[] = {
     {STRIP_COLOR_07, "COLOR_07", ICON_STRIP_COLOR_07, "Color 07", ""},
     {STRIP_COLOR_08, "COLOR_08", ICON_STRIP_COLOR_08, "Color 08", ""},
     {STRIP_COLOR_09, "COLOR_09", ICON_STRIP_COLOR_09, "Color 09", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_strip_scale_method_items[] = {
+const Span<EnumPropertyItem> rna_enum_strip_color_items = rna_enum_strip_color_items_data;
+
+static const EnumPropertyItem rna_enum_strip_scale_method_items_data[] = {
     {SEQ_SCALE_TO_FIT,
      "FIT",
      0,
@@ -117,10 +124,12 @@ const EnumPropertyItem rna_enum_strip_scale_method_items[] = {
      0,
      "Use Original Size",
      "Display image at its original size"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_strip_overlap_mode_items[] = {
+const Span<EnumPropertyItem> rna_enum_strip_scale_method_items =
+    rna_enum_strip_scale_method_items_data;
+
+static const EnumPropertyItem rna_enum_strip_overlap_mode_items_data[] = {
     {SEQ_OVERLAP_RIPPLE,
      "RIPPLE",
      ICON_SEQ_OVERLAP_RIPPLE,
@@ -138,8 +147,10 @@ const EnumPropertyItem rna_enum_strip_overlap_mode_items[] = {
      "Shuffle",
      "Move the transformed strips to the nearest free space, leaving every other strip where "
      "it is"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_strip_overlap_mode_items =
+    rna_enum_strip_overlap_mode_items_data;
 
 const EnumPropertyItem rna_enum_pitch_mode_items[] = {
     {ePitchMode::PITCH_MODE_SEMITONES,
@@ -148,7 +159,6 @@ const EnumPropertyItem rna_enum_pitch_mode_items[] = {
      "Semitones",
      "Shift pitch using semitones and cents"},
     {ePitchMode::PITCH_MODE_RATIO, "RATIO", 0, "Ratio", "Shift pitch using a direct ratio"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_enum_pitch_quality_items[] = {
@@ -163,7 +173,6 @@ const EnumPropertyItem rna_enum_pitch_quality_items[] = {
      0,
      "Consistent",
      "Prioritize consistency for dynamic pitch changes"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -2308,7 +2317,6 @@ static const EnumPropertyItem transform_filter_items[] = {
      0,
      "Box",
      "Averages source image samples that fall under destination pixel"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_strip_transform(BlenderRNA *brna)
@@ -2451,7 +2459,6 @@ static void rna_def_color_balance(BlenderRNA *brna)
        0,
        "Offset/Power/Slope (ASC-CDL)",
        "ASC-CDL standard color correction"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "StripColorBalanceData");
@@ -2601,7 +2608,6 @@ static const EnumPropertyItem blend_mode_items[] = {
     {STRIP_BLEND_ALPHAOVER, "ALPHA_OVER", 0, "Alpha Over", ""},
     {STRIP_BLEND_ALPHAUNDER, "ALPHA_UNDER", 0, "Alpha Under", ""},
     {STRIP_BLEND_GAMCROSS, "GAMMA_CROSS", 0, "Gamma Cross", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_strip_modifiers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
@@ -2692,7 +2698,6 @@ static void rna_def_strip(BlenderRNA *brna)
       {STRIP_TYPE_GAUSSIAN_BLUR, "GAUSSIAN_BLUR", 0, "Gaussian Blur", ""},
       {STRIP_TYPE_TEXT, "TEXT", 0, "Text", ""},
       {STRIP_TYPE_COLORMIX, "COLORMIX", 0, "Color Mix", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Strip");
@@ -3041,7 +3046,6 @@ static void rna_def_editor(BlenderRNA *brna)
        0,
        "Project",
        "Store proxies using project directory"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = rna::add_struct(brna, "SequenceEditor");
   srna.label("Sequence Editor")
@@ -3194,7 +3198,6 @@ static void rna_def_filter_video(rna::StructBuilder srna)
        0,
        "Premultiplied",
        "RGB channels in transparent pixels are multiplied by the alpha channel"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_bool("use_deinterlace")
@@ -3497,7 +3500,6 @@ static void rna_def_scene(BlenderRNA *brna)
        ICON_SEQUENCE,
        "Sequencer",
        "Use the Scene's Sequencer timeline as input"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SceneStrip", "Strip");
@@ -3762,13 +3764,11 @@ static void rna_def_wipe(rna::StructBuilder srna)
       /* not used yet {SEQ_WIPE_CROSS, "CROSS", 0, "Cross", ""}, */
       {SEQ_WIPE_IRIS, "IRIS", 0, "Iris", ""},
       {SEQ_WIPE_CLOCK, "CLOCK", 0, "Clock", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem wipe_direction_items[] = {
       {0, "OUT", 0, "Out", ""},
       {1, "IN", 0, "In", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("WipeVars", "effectdata");
@@ -3923,7 +3923,6 @@ static void rna_def_speed_control(rna::StructBuilder srna)
        "Frame Number",
        "Frame number of the input strip"},
       {SEQ_SPEED_LENGTH, "LENGTH", 0, "Length", "Percentage of the input strip length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("speed_control")
@@ -3993,21 +3992,18 @@ static void rna_def_text(rna::StructBuilder srna)
       {SEQ_TEXT_ALIGN_X_LEFT, "LEFT", ICON_ALIGN_LEFT, "Left", ""},
       {SEQ_TEXT_ALIGN_X_CENTER, "CENTER", ICON_ALIGN_CENTER, "Center", ""},
       {SEQ_TEXT_ALIGN_X_RIGHT, "RIGHT", ICON_ALIGN_RIGHT, "Right", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem text_anchor_x_items[] = {
       {SEQ_TEXT_ANCHOR_X_LEFT, "LEFT", ICON_ANCHOR_LEFT, "Left", ""},
       {SEQ_TEXT_ANCHOR_X_CENTER, "CENTER", ICON_ANCHOR_CENTER, "Center", ""},
       {SEQ_TEXT_ANCHOR_X_RIGHT, "RIGHT", ICON_ANCHOR_RIGHT, "Right", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem text_anchor_y_items[] = {
       {SEQ_TEXT_ANCHOR_Y_TOP, "TOP", ICON_ANCHOR_TOP, "Top", ""},
       {SEQ_TEXT_ANCHOR_Y_CENTER, "CENTER", ICON_ANCHOR_CENTER, "Center", ""},
       {SEQ_TEXT_ANCHOR_Y_BOTTOM, "BOTTOM", ICON_ANCHOR_BOTTOM, "Bottom", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("TextVars", "effectdata");
@@ -4239,7 +4235,6 @@ static void rna_def_color_mix(rna::StructBuilder srna)
       {STRIP_BLEND_SATURATION, "SATURATION", 0, "Saturation", ""},
       {STRIP_BLEND_BLEND_COLOR, "COLOR", 0, "Color", ""},
       {STRIP_BLEND_VALUE, "VALUE", 0, "Value", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.sdna_from("ColorMixVars", "effectdata");
@@ -4337,7 +4332,6 @@ static void rna_def_modifier(BlenderRNA *brna)
   static const EnumPropertyItem mask_input_type_items[] = {
       {STRIP_MASK_INPUT_STRIP, "STRIP", 0, "Strip", "Use sequencer strip as mask input"},
       {STRIP_MASK_INPUT_ID, "ID", 0, "Mask", "Use mask ID as mask input"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem mask_time_items[] = {
@@ -4351,7 +4345,6 @@ static void rna_def_modifier(BlenderRNA *brna)
        0,
        "Absolute",
        "Mask animation is in sync with scene frame"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "StripModifier");
@@ -4555,7 +4548,6 @@ static void rna_def_tonemap_modifier(BlenderRNA *brna)
   static const EnumPropertyItem type_items[] = {
       {SEQ_TONEMAP_RD_PHOTORECEPTOR, "RD_PHOTORECEPTOR", 0, "R/D Photoreceptor", ""},
       {SEQ_TONEMAP_RH_SIMPLE, "RH_SIMPLE", 0, "Rh Simple", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SequencerTonemapModifierData", "StripModifier");

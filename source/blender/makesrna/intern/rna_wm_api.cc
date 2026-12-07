@@ -34,7 +34,7 @@
 namespace blender {
 
 /* confusing 2 enums mixed up here */
-const EnumPropertyItem rna_enum_window_cursor_items[] = {
+static const EnumPropertyItem rna_enum_window_cursor_items_data[] = {
     {WM_CURSOR_DEFAULT, "DEFAULT", 0, "Default", ""},
     {WM_CURSOR_NONE, "NONE", 0, "None", ""},
     {WM_CURSOR_WAIT, "WAIT", 0, "Wait", ""},
@@ -63,8 +63,8 @@ const EnumPropertyItem rna_enum_window_cursor_items[] = {
     {WM_CURSOR_MUTE, "MUTE", 0, "Mute", ""},
     {WM_CURSOR_ZOOM_IN, "ZOOM_IN", 0, "Zoom In", ""},
     {WM_CURSOR_ZOOM_OUT, "ZOOM_OUT", 0, "Zoom Out", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_window_cursor_items = rna_enum_window_cursor_items_data;
 
 }  // namespace blender
 
@@ -460,10 +460,7 @@ static wmKeyMapItem *rna_KeyMap_item_new_modal(wmKeyMap *km,
     kmi = WM_modalkeymap_add_item_str(km, &params, propvalue_str);
   }
   else {
-    if (RNA_enum_value_from_id(static_cast<const EnumPropertyItem *>(km->modal_items),
-                               propvalue_str,
-                               &propvalue) == 0)
-    {
+    if (RNA_enum_value_from_id(WM_modalkeymap_items(km), propvalue_str, &propvalue) == 0) {
       BKE_report(reports, RPT_WARNING, "Property value not in enumeration");
     }
     kmi = WM_modalkeymap_add_item(km, &params, propvalue);
@@ -550,7 +547,7 @@ static wmKeyMap *rna_KeyMaps_new(wmKeyConfig *keyconf,
     keymap = WM_keymap_ensure(keyconf, idname, spaceid, regionid);
   }
   else {
-    keymap = WM_modalkeymap_ensure(keyconf, idname, nullptr); /* items will be lazy init */
+    keymap = WM_modalkeymap_ensure(keyconf, idname); /* items will be lazy init */
   }
 
   if (keymap && tool) {
@@ -1045,7 +1042,6 @@ const EnumPropertyItem rna_operator_popup_icon_items[] = {
     {int(ui::AlertIcon::Question), "QUESTION", 0, "Question", ""},
     {int(ui::AlertIcon::Error), "ERROR", 0, "Error", ""},
     {int(ui::AlertIcon::Info), "INFO", 0, "Info", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 const EnumPropertyItem rna_button_activation[] = {
@@ -1053,7 +1049,6 @@ const EnumPropertyItem rna_button_activation[] = {
     {int(ui::ActivationButtonState::WaitKeyEvent), "WAIT_KEY_EVENT", 0, "WAIT_KEY_EVENT", ""},
     {int(ui::ActivationButtonState::NumEditing), "NUM_EDITING", 0, "NUM_EDITING", ""},
     {int(ui::ActivationButtonState::TextEditing), "TEXT_EDITING", 0, "TEXT_EDITING", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void RNA_api_wm(rna::StructBuilder srna)

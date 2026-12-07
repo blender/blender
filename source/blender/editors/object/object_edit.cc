@@ -2002,38 +2002,29 @@ void OBJECT_OT_shade_auto_smooth(wmOperatorType *ot)
 /** \name Object Mode Set Operator
  * \{ */
 
-static const EnumPropertyItem *object_mode_set_itemf(bContext *C,
-                                                     PointerRNA * /*ptr*/,
-                                                     PropertyRNA * /*prop*/,
-                                                     bool *r_free)
+static Span<EnumPropertyItem> object_mode_set_itemf(bContext *C,
+                                                    PointerRNA * /*ptr*/,
+                                                    PropertyRNA * /*prop*/,
+                                                    Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *input = rna_enum_object_mode_items;
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
-
   if (!C) { /* needed for docs */
     return rna_enum_object_mode_items;
   }
 
   const Object *ob = CTX_data_active_object(C);
   if (ob) {
-    while (input->identifier) {
-      if (mode_compat_test(ob, eObjectMode(input->value))) {
-        RNA_enum_item_add(&item, &totitem, input);
+    for (const EnumPropertyItem &item : rna_enum_object_mode_items) {
+      if (mode_compat_test(ob, eObjectMode(item.value))) {
+        r_items.append(item);
       }
-      input++;
     }
   }
   else {
     /* We need at least this one! */
-    RNA_enum_items_add_value(&item, &totitem, input, OB_MODE_OBJECT);
+    RNA_enum_items_add_value(r_items, rna_enum_object_mode_items, OB_MODE_OBJECT);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static bool object_mode_set_poll(bContext *C)

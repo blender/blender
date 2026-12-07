@@ -16,7 +16,7 @@ enum class Method {
   Fast = 1,
 };
 
-static EnumPropertyItem method_items[] = {
+static const EnumPropertyItem method_items[] = {
     {int(Method::Exact),
      "EXACT",
      0,
@@ -30,7 +30,6 @@ static EnumPropertyItem method_items[] = {
      N_("Significantly faster method that approximates tangents interpolated across face corners "
         "with matching UVs. For a value actually tangential to the surface, use the cross product "
         "with the normal.")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

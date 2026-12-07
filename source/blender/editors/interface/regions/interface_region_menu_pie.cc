@@ -256,15 +256,8 @@ static void pie_menu_level_invoke(bContext *C, void *argN, void *arg2)
   PropertyRNA *prop = RNA_struct_find_property(&ptr, lvl->propname.c_str());
 
   if (prop) {
-    /* Don't count the null terminating sentinel. */
-    layout.op_enum_items(lvl->ot,
-                         ptr,
-                         prop,
-                         lvl->properties,
-                         lvl->context,
-                         lvl->flag,
-                         items.data(),
-                         int(items.size() - 1));
+    layout.op_enum_items(
+        lvl->ot, ptr, prop, lvl->properties, lvl->context, lvl->flag, items.as_span());
   }
   else {
     RNA_warning("%s.%s not found", RNA_struct_identifier(ptr.type), lvl->propname.c_str());
@@ -277,22 +270,15 @@ void pie_menu_level_create(Block *block,
                            wmOperatorType *ot,
                            const StringRefNull propname,
                            IDProperty *properties,
-                           const EnumPropertyItem *items,
-                           int totitem,
+                           const Span<EnumPropertyItem> items,
                            const wm::OpCallContext context,
                            const eUI_Item_Flag flag)
 {
   const int totitem_parent = PIE_MAX_ITEMS - 1;
-  const int totitem_remain = totitem - totitem_parent;
 
   /* used as but->func_argN so freeing is handled elsewhere */
-  Array<EnumPropertyItem> *remaining = MEM_new<Array<EnumPropertyItem>>(__func__,
-                                                                        totitem_remain + 1);
-  remaining->as_mutable_span()
-      .take_front(totitem_remain)
-      .copy_from(Span(items + totitem_parent, totitem_remain));
-  /* A null terminating sentinel element is required. */
-  remaining->last() = {};
+  Array<EnumPropertyItem> *remaining = MEM_new<Array<EnumPropertyItem>>(
+      __func__, items.drop_front(totitem_parent));
 
   /* yuk, static... issue is we can't reliably free this without doing dangerous changes */
   static PieMenuLevelData lvl;

@@ -37,7 +37,6 @@ static const EnumPropertyItem mode_items[] = {
      0,
      N_("Grid"),
      N_("Distribute the points in a grid pattern inside of the volume")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

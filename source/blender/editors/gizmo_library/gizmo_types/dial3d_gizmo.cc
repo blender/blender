@@ -691,7 +691,6 @@ static void GIZMO_GT_dial_3d(wmGizmoType *gzt)
       {ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_MIRROR, "ANGLE_MIRROR", 0, "Angle Mirror", ""},
       {ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_START_Y, "ANGLE_START_Y", 0, "Angle Start Y", ""},
       {ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE, "ANGLE_VALUE", 0, "Show Angle Value", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = gzt->srna;
   srna.add_enum_flag("draw_options").label("Draw Options").items(rna_enum_draw_options);

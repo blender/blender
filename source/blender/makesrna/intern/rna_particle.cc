@@ -32,7 +32,6 @@ static const EnumPropertyItem part_from_items[] = {
     {PART_FROM_VERT, "VERT", 0, "Vertices", ""},
     {PART_FROM_FACE, "FACE", 0, "Faces", ""},
     {PART_FROM_VOLUME, "VOLUME", 0, "Volume", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -41,7 +40,6 @@ static const EnumPropertyItem part_reactor_from_items[] = {
     {PART_FROM_VERT, "VERT", 0, "Vertices", ""},
     {PART_FROM_FACE, "FACE", 0, "Faces", ""},
     {PART_FROM_VOLUME, "VOLUME", 0, "Volume", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -49,14 +47,12 @@ static const EnumPropertyItem part_dist_items[] = {
     {PART_DISTR_JIT, "JIT", 0, "Jittered", ""},
     {PART_DISTR_RAND, "RAND", 0, "Random", ""},
     {PART_DISTR_GRID, "GRID", 0, "Grid", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifdef RNA_RUNTIME
 static const EnumPropertyItem part_hair_dist_items[] = {
     {PART_DISTR_JIT, "JIT", 0, "Jittered", ""},
     {PART_DISTR_RAND, "RAND", 0, "Random", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -67,7 +63,6 @@ static const EnumPropertyItem part_draw_as_items[] = {
     {PART_DRAW_CIRC, "CIRC", 0, "Circle", ""},
     {PART_DRAW_CROSS, "CROSS", 0, "Cross", ""},
     {PART_DRAW_AXIS, "AXIS", 0, "Axis", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifdef RNA_RUNTIME
@@ -75,7 +70,6 @@ static const EnumPropertyItem part_hair_draw_as_items[] = {
     {PART_DRAW_NOT, "NONE", 0, "None", ""},
     {PART_DRAW_REND, "RENDER", 0, "Rendered", ""},
     {PART_DRAW_PATH, "PATH", 0, "Path", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -86,7 +80,6 @@ static const EnumPropertyItem part_ren_as_items[] = {
     {PART_DRAW_PATH, "PATH", 0, "Path", ""},
     {PART_DRAW_OB, "OBJECT", 0, "Object", ""},
     {PART_DRAW_GR, "COLLECTION", 0, "Collection", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifdef RNA_RUNTIME
@@ -95,7 +88,6 @@ static const EnumPropertyItem part_hair_ren_as_items[] = {
     {PART_DRAW_PATH, "PATH", 0, "Path", ""},
     {PART_DRAW_OB, "OBJECT", 0, "Object", ""},
     {PART_DRAW_GR, "COLLECTION", 0, "Collection", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -103,7 +95,6 @@ static const EnumPropertyItem part_type_items[] = {
     {PART_EMITTER, "EMITTER", 0, "Emitter", ""},
     // {PART_REACTOR, "REACTOR", 0, "Reactor", ""},
     {PART_HAIR, "HAIR", 0, "Hair", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 #ifdef RNA_RUNTIME
@@ -118,7 +109,6 @@ static const EnumPropertyItem part_fluid_type_items[] = {
     {PART_FLUID_SPRAYBUBBLE, "SPRAYBUBBLE", 0, "Spray-Bubble", ""},
     {PART_FLUID_FOAMBUBBLE, "FOAMBUBBLE", 0, "Foam-Bubble", ""},
     {PART_FLUID_SPRAYFOAMBUBBLE, "SPRAYFOAMBUBBLE", 0, "Spray-Foam-Bubble", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -427,12 +417,11 @@ static void rna_Particle_uv_on_emitter(ParticleData *particle,
   r_uv[1] = 0.0f;
 }
 
-static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
-                                                           PointerRNA *ptr,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool *r_free)
+static Span<EnumPropertyItem> rna_Particle_Material_itemf(bContext *C,
+                                                          PointerRNA *ptr,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-
   ParticleSettings *part = reinterpret_cast<ParticleSettings *>(ptr->owner_id);
 
   /* The context object might not be what we want when doing this from python. */
@@ -464,9 +453,7 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
   }
 
   Material *ma;
-  EnumPropertyItem *item = nullptr;
   EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
   int i;
 
   if (ob_found && ob_found->totcol > 0) {
@@ -482,7 +469,7 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
         tmp.name = "Default Material";
         tmp.identifier = tmp.name;
       }
-      RNA_enum_item_add(&item, &totitem, &tmp);
+      r_items.append(tmp);
     }
   }
   else {
@@ -490,13 +477,10 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
     tmp.icon = ICON_MATERIAL_DATA;
     tmp.name = "Default Material";
     tmp.identifier = tmp.name;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void particle_recalc(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr, short flag)
@@ -1124,10 +1108,10 @@ static int rna_ParticleDupliWeight_name_length(PointerRNA *ptr)
   return rna_ParticleDupliWeight_name_get_impl(ptr, value_buf);
 }
 
-static const EnumPropertyItem *rna_Particle_type_itemf(bContext * /*C*/,
-                                                       PointerRNA *ptr,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Particle_type_itemf(bContext * /*C*/,
+                                                      PointerRNA *ptr,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> & /*r_items*/)
 {
   ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
 
@@ -1139,10 +1123,10 @@ static const EnumPropertyItem *rna_Particle_type_itemf(bContext * /*C*/,
   }
 }
 
-static const EnumPropertyItem *rna_Particle_from_itemf(bContext * /*C*/,
-                                                       PointerRNA * /*ptr*/,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Particle_from_itemf(bContext * /*C*/,
+                                                      PointerRNA * /*ptr*/,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> & /*r_items*/)
 {
 #  if 0
   if (part->type == PART_REACTOR) {
@@ -1152,10 +1136,10 @@ static const EnumPropertyItem *rna_Particle_from_itemf(bContext * /*C*/,
   return part_from_items;
 }
 
-static const EnumPropertyItem *rna_Particle_dist_itemf(bContext * /*C*/,
-                                                       PointerRNA *ptr,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Particle_dist_itemf(bContext * /*C*/,
+                                                      PointerRNA *ptr,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> & /*r_items*/)
 {
   ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
 
@@ -1167,10 +1151,10 @@ static const EnumPropertyItem *rna_Particle_dist_itemf(bContext * /*C*/,
   }
 }
 
-static const EnumPropertyItem *rna_Particle_draw_as_itemf(bContext * /*C*/,
-                                                          PointerRNA *ptr,
-                                                          PropertyRNA * /*prop*/,
-                                                          bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Particle_draw_as_itemf(bContext * /*C*/,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA * /*prop*/,
+                                                         Vector<EnumPropertyItem> & /*r_items*/)
 {
   ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
 
@@ -1182,10 +1166,10 @@ static const EnumPropertyItem *rna_Particle_draw_as_itemf(bContext * /*C*/,
   }
 }
 
-static const EnumPropertyItem *rna_Particle_ren_as_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_Particle_ren_as_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> & /*r_items*/)
 {
   ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
 
@@ -1604,7 +1588,6 @@ static void rna_def_particle(BlenderRNA *brna)
       {PARS_UNBORN, "UNBORN", 0, "Unborn", ""},
       {PARS_ALIVE, "ALIVE", 0, "Alive", ""},
       {PARS_DYING, "DYING", 0, "Dying", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Particle");
@@ -1728,7 +1711,6 @@ static void rna_def_fluid_settings(BlenderRNA *brna)
        "Double-Density",
        "An artistic solver with strong surface tension effects (original)"},
       {SPH_SOLVER_CLASSICAL, "CLASSICAL", 0, "Classical", "A more physically-accurate solver"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "SPHFluidSettings");
@@ -1915,7 +1897,6 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
        0,
        "Strand / Particle",
        "Use normalized strand texture coordinate (1D) or particle age (X) and trail position (Y)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_mapping_items[] = {
@@ -1923,7 +1904,6 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
       {MTEX_CUBE, "CUBE", 0, "Cube", "Map using the normal vector"},
       {MTEX_TUBE, "TUBE", 0, "Tube", "Map with Z as central axis"},
       {MTEX_SPHERE, "SPHERE", 0, "Sphere", "Map with Z as central axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_x_mapping_items[] = {
@@ -1931,7 +1911,6 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_y_mapping_items[] = {
@@ -1939,7 +1918,6 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_z_mapping_items[] = {
@@ -1947,7 +1925,6 @@ static void rna_def_particle_settings_mtex(BlenderRNA *brna)
       {1, "X", 0, "X", ""},
       {2, "Y", 0, "Y", ""},
       {3, "Z", 0, "Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ParticleSettingsTextureSlot", "TextureSlot");
@@ -2195,7 +2172,6 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {PART_PHYS_KEYED, "KEYED", 0, "Keyed", ""},
       {PART_PHYS_BOIDS, "BOIDS", 0, "Boids", ""},
       {PART_PHYS_FLUID, "FLUID", 0, "Fluid", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rot_mode_items[] = {
@@ -2209,7 +2185,6 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {PART_ROT_OB_X, "OB_X", 0, "Object X", ""},
       {PART_ROT_OB_Y, "OB_Y", 0, "Object Y", ""},
       {PART_ROT_OB_Z, "OB_Z", 0, "Object Z", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem ave_mode_items[] = {
@@ -2221,21 +2196,18 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {PART_AVE_GLOBAL_Y, "GLOBAL_Y", 0, "Global Y", ""},
       {PART_AVE_GLOBAL_Z, "GLOBAL_Z", 0, "Global Z", ""},
       {PART_AVE_RAND, "RAND", 0, "Random", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem react_event_items[] = {
       {PART_EVENT_DEATH, "DEATH", 0, "Death", ""},
       {PART_EVENT_COLLIDE, "COLLIDE", 0, "Collision", ""},
       {PART_EVENT_NEAR, "NEAR", 0, "Proximity", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem child_type_items[] = {
       {0, "NONE", 0, "None", ""},
       {PART_CHILD_PARTICLES, "SIMPLE", 0, "Simple", ""},
       {PART_CHILD_FACES, "INTERPOLATED", 0, "Interpolated", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* TODO: names, tool-tips. */
@@ -2244,7 +2216,6 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {PART_INT_VERLET, "VERLET", 0, "Verlet", ""},
       {PART_INT_MIDPOINT, "MIDPOINT", 0, "Midpoint", ""},
       {PART_INT_RK4, "RK4", 0, "RK4", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem kink_type_items[] = {
@@ -2254,7 +2225,6 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {PART_KINK_WAVE, "WAVE", 0, "Wave", ""},
       {PART_KINK_BRAID, "BRAID", 0, "Braid", ""},
       {PART_KINK_SPIRAL, "SPIRAL", 0, "Spiral", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem draw_col_items[] = {
@@ -2262,7 +2232,6 @@ static void rna_def_particle_settings(BlenderRNA *brna)
       {PART_DRAW_COL_MAT, "MATERIAL", 0, "Material", ""},
       {PART_DRAW_COL_VEL, "VELOCITY", 0, "Velocity", ""},
       {PART_DRAW_COL_ACC, "ACCELERATION", 0, "Acceleration", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ParticleSettings", "ID");
@@ -3512,7 +3481,6 @@ static void rna_def_particle_target(BlenderRNA *brna)
       {PTARGET_MODE_FRIEND, "FRIEND", 0, "Friend", ""},
       {PTARGET_MODE_NEUTRAL, "NEUTRAL", 0, "Neutral", ""},
       {PTARGET_MODE_ENEMY, "ENEMY", 0, "Enemy", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ParticleTarget");

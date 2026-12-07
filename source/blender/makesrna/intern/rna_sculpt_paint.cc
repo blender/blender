@@ -30,7 +30,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_particle_edit_hair_brush_items[] = {
+static const EnumPropertyItem rna_enum_particle_edit_hair_brush_items_data[] = {
     {PE_BRUSH_COMB, "COMB", 0, "Comb", "Comb hairs"},
     {PE_BRUSH_SMOOTH, "SMOOTH", 0, "Smooth", "Smooth hairs"},
     {PE_BRUSH_ADD, "ADD", 0, "Add", "Add hairs"},
@@ -38,8 +38,10 @@ const EnumPropertyItem rna_enum_particle_edit_hair_brush_items[] = {
     {PE_BRUSH_PUFF, "PUFF", 0, "Puff", "Make hairs stand up"},
     {PE_BRUSH_CUT, "CUT", 0, "Cut", "Cut hairs"},
     {PE_BRUSH_WEIGHT, "WEIGHT", 0, "Weight", "Weight hair particles"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_particle_edit_hair_brush_items =
+    rna_enum_particle_edit_hair_brush_items_data;
 
 #ifndef RNA_RUNTIME
 static const EnumPropertyItem rna_enum_gpencil_lock_axis_items[] = {
@@ -64,7 +66,6 @@ static const EnumPropertyItem rna_enum_gpencil_lock_axis_items[] = {
      ICON_PIVOT_CURSOR,
      "Cursor",
      "Align strokes to current 3D cursor orientation"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_enum_gpencil_paint_mode[] = {
@@ -78,7 +79,6 @@ static const EnumPropertyItem rna_enum_gpencil_paint_mode[] = {
      0,
      "Color Attribute",
      "Paint the material with a color attribute"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
@@ -86,10 +86,9 @@ static const EnumPropertyItem rna_enum_canvas_source_items[] = {
     {PAINT_CANVAS_SOURCE_COLOR_ATTRIBUTE, "COLOR_ATTRIBUTE", 0, "Color Attribute", ""},
     {PAINT_CANVAS_SOURCE_MATERIAL, "MATERIAL", 0, "Material", ""},
     {PAINT_CANVAS_SOURCE_IMAGE, "IMAGE", 0, "Image", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
+static const EnumPropertyItem rna_enum_symmetrize_direction_items_data[] = {
     {BMO_SYMMETRIZE_NEGATIVE_X, "NEGATIVE_X", 0, "-X to +X", ""},
     {BMO_SYMMETRIZE_POSITIVE_X, "POSITIVE_X", 0, "+X to -X", ""},
 
@@ -98,8 +97,10 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
 
     {BMO_SYMMETRIZE_NEGATIVE_Z, "NEGATIVE_Z", 0, "-Z to +Z", ""},
     {BMO_SYMMETRIZE_POSITIVE_Z, "POSITIVE_Z", 0, "+Z to -Z", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_symmetrize_direction_items =
+    rna_enum_symmetrize_direction_items_data;
 
 }  // namespace blender
 
@@ -127,20 +128,21 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_particle_edit_disconnected_hair_brush_items[] = {
+static const EnumPropertyItem rna_enum_particle_edit_disconnected_hair_brush_items_data[] = {
     {PE_BRUSH_COMB, "COMB", 0, "Comb", "Comb hairs"},
     {PE_BRUSH_SMOOTH, "SMOOTH", 0, "Smooth", "Smooth hairs"},
     {PE_BRUSH_LENGTH, "LENGTH", 0, "Length", "Make hairs longer or shorter"},
     {PE_BRUSH_CUT, "CUT", 0, "Cut", "Cut hairs"},
     {PE_BRUSH_WEIGHT, "WEIGHT", 0, "Weight", "Weight hair particles"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_particle_edit_disconnected_hair_brush_items =
+    rna_enum_particle_edit_disconnected_hair_brush_items_data;
 
 static const EnumPropertyItem particle_edit_cache_brush_items[] = {
     {PE_BRUSH_COMB, "COMB", 0, "Comb", "Comb paths"},
     {PE_BRUSH_SMOOTH, "SMOOTH", 0, "Smooth", "Smooth paths"},
     {PE_BRUSH_LENGTH, "LENGTH", 0, "Length", "Make paths longer or shorter"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static PointerRNA rna_ParticleEdit_brush_get(PointerRNA *ptr)
@@ -214,10 +216,10 @@ static void rna_ParticleEdit_tool_set(PointerRNA *ptr, int value)
 
   pset->brushtype = value;
 }
-static const EnumPropertyItem *rna_ParticleEdit_tool_itemf(bContext *C,
-                                                           PointerRNA * /*ptr*/,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_ParticleEdit_tool_itemf(bContext *C,
+                                                          PointerRNA * /*ptr*/,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> & /*r_items*/)
 {
   if (C) {
     const Main *bmain = CTX_data_main(C);
@@ -889,7 +891,6 @@ static void rna_def_unified_paint_settings(BlenderRNA *brna)
        0,
        "Scene",
        "Measure brush size relative to the scene"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "UnifiedPaintSettings");
@@ -1117,24 +1118,23 @@ static void rna_def_mesh_automasking_settings(BlenderRNA *brna)
       .description("Automasking settings for mesh painting & sculpting.")
       .undo(false);
 
-  const EnumPropertyItem *entry = rna_enum_shared_automasking_flag_items;
-  do {
-    rna::BoolPropertyBuilder prop = srna.add_bool(entry->identifier)
+  for (const EnumPropertyItem &entry : rna_enum_shared_automasking_flag_items) {
+    rna::BoolPropertyBuilder prop = srna.add_bool(entry.identifier)
                                         .context_update()
                                         .no_deg_update()
-                                        .sdna("flags", entry->value)
-                                        .label(entry->name)
-                                        .description(entry->description);
+                                        .sdna("flags", entry.value)
+                                        .label(entry.name)
+                                        .description(entry.description);
 
-    if (entry->value == BRUSH_AUTOMASKING_CAVITY_NORMAL) {
+    if (entry.value == BRUSH_AUTOMASKING_CAVITY_NORMAL) {
       prop.funcs(nullptr, "rna_MeshAutomaskingSettings_cavity_set");
     }
-    else if (entry->value == BRUSH_AUTOMASKING_CAVITY_INVERTED) {
+    else if (entry.value == BRUSH_AUTOMASKING_CAVITY_INVERTED) {
       prop.funcs(nullptr, "rna_MeshAutomaskingSettings_invert_cavity_set");
     }
 
     prop.update("rna_MeshAutomaskingSettings_update");
-  } while ((++entry)->identifier);
+  }
 
   srna.add_int("boundary_edges_propagation_steps", PROP_UNSIGNED)
       .context_update()
@@ -1243,7 +1243,6 @@ static void rna_def_sculpt(BlenderRNA *brna)
        0,
        "Subdivide Collapse",
        "Both subdivide long edges and collapse short edges to refine mesh detail"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem detail_type_items[] = {
@@ -1267,7 +1266,6 @@ static void rna_def_sculpt(BlenderRNA *brna)
        0,
        "Manual Detail",
        "Mesh detail does not change on each stroke, only when using Flood Fill"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem sculpt_transform_mode_items[] = {
@@ -1281,7 +1279,6 @@ static void rna_def_sculpt(BlenderRNA *brna)
        0,
        "Elastic",
        "Applies the transformation simulating elasticity using the radius of the cursor"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Sculpt", "Paint");
@@ -1516,7 +1513,6 @@ static void rna_def_image_paint(BlenderRNA *brna)
        0,
        "Single Image",
        "Set image for texture painting directly"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem paint_interp_items[] = {
@@ -1526,7 +1522,6 @@ static void rna_def_image_paint(BlenderRNA *brna)
        0,
        "Closest",
        "No interpolation (sample closest texel)"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ImagePaint", "Paint");
@@ -1712,26 +1707,22 @@ static void rna_def_particle_edit(BlenderRNA *brna)
       {SCE_SELECT_PATH, "PATH", ICON_PARTICLE_PATH, "Path", "Path edit mode"},
       {SCE_SELECT_POINT, "POINT", ICON_PARTICLE_POINT, "Point", "Point select mode"},
       {SCE_SELECT_END, "TIP", ICON_PARTICLE_TIP, "Tip", "Tip select mode"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem puff_mode[] = {
       {0, "ADD", 0, "Add", "Make hairs more puffy"},
       {1, "SUB", 0, "Sub", "Make hairs less puffy"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem length_mode[] = {
       {0, "GROW", 0, "Grow", "Make hairs longer"},
       {1, "SHRINK", 0, "Shrink", "Make hairs shorter"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem edit_type_items[] = {
       {PE_TYPE_PARTICLES, "PARTICLES", 0, "Particles", ""},
       {PE_TYPE_SOFTBODY, "SOFT_BODY", 0, "Soft Body", ""},
       {PE_TYPE_CLOTH, "CLOTH", 0, "Cloth", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* edit */
@@ -1946,14 +1937,12 @@ static void rna_def_gpencil_guides(BlenderRNA *brna)
       {GP_GUIDE_PARALLEL, "PARALLEL", 0, "Parallel", "Parallel lines"},
       {GP_GUIDE_GRID, "GRID", 0, "Grid", "Grid allows horizontal and vertical lines"},
       {GP_GUIDE_ISO, "ISO", 0, "Isometric", "Grid allows isometric and vertical lines"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem prop_gpencil_guide_references[] = {
       {GP_GUIDE_REF_CURSOR, "CURSOR", 0, "Cursor", "Use cursor as reference point"},
       {GP_GUIDE_REF_CUSTOM, "CUSTOM", 0, "Custom", "Use custom reference point"},
       {GP_GUIDE_REF_OBJECT, "OBJECT", 0, "Object", "Use object as reference point"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_bool("use_guide")

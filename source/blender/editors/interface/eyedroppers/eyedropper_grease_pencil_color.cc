@@ -442,14 +442,12 @@ void UI_OT_eyedropper_grease_pencil_color(wmOperatorType *ot)
       {int(greasepencil::EyeMode::Material), "MATERIAL", 0, "Material", ""},
       {int(greasepencil::EyeMode::Palette), "PALETTE", 0, "Palette", ""},
       {int(greasepencil::EyeMode::Brush), "BRUSH", 0, "Brush", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem items_material_mode[] = {
       {int(greasepencil::MaterialMode::Stroke), "STROKE", 0, "Stroke", ""},
       {int(greasepencil::MaterialMode::Fill), "FILL", 0, "Fill", ""},
       {int(greasepencil::MaterialMode::Both), "BOTH", 0, "Both", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */

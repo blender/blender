@@ -45,7 +45,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("Mitch"),
      N_("Applies a cubic Mitchell-Netravali filter")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

@@ -35,14 +35,12 @@ namespace blender {
 static const EnumPropertyItem prop_interpolation_items[] = {
     {CURVE_INTERP_CUBIC, "CUBIC", 0, "Cubic", "Natural cubic spline, smooth results"},
     {CURVE_INTERP_LINEAR, "LINEAR", 0, "Linear", "Simple and fast linear algorithm"},
-    {0, nullptr},
 };
 
 static const EnumPropertyItem prop_clamp_elevation_items[] = {
     {CURVE_CLAMP_ELEVATION_NONE, "NONE", 0, "None", "No restrictions on vertex movement"},
     {CURVE_CLAMP_ELEVATION_RAISE, "RAISE", 0, "Only Raise", "Only allow extrusions"},
     {CURVE_CLAMP_ELEVATION_LOWER, "LOWER", 0, "Only Lower", "Only allow indentation"},
-    {0, nullptr},
 };
 
 static wmOperatorStatus edbm_curve_edge_loops_between_selected_exec(bContext *C, wmOperator *op)

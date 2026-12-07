@@ -317,7 +317,7 @@ void OBJECT_OT_vertex_parent_set(wmOperatorType *ot)
 /** \name Clear Parent Operator
  * \{ */
 
-const EnumPropertyItem prop_clear_parent_types[] = {
+static const EnumPropertyItem prop_clear_parent_types_data[] = {
     {CLEAR_PARENT_ALL,
      "CLEAR",
      0,
@@ -334,8 +334,9 @@ const EnumPropertyItem prop_clear_parent_types[] = {
      "Clear Parent Inverse",
      "Reset the transform corrections applied to the parenting relationship, does not remove "
      "parenting itself"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> prop_clear_parent_types = prop_clear_parent_types_data;
 
 /* Helper for parent_clear() - Remove deform-modifiers associated with parent */
 static void object_remove_parent_deform_modifiers(Object *ob, const Object *par)
@@ -497,7 +498,7 @@ void parent_set(Object *ob, Object *par, const eObject_Partype type, const char 
   STRNCPY_UTF8(ob->parsubstr, substr);
 }
 
-const EnumPropertyItem prop_make_parent_types[] = {
+static const EnumPropertyItem prop_make_parent_types_data[] = {
     {PAR_OBJECT, "OBJECT", 0, "Object", ""},
     {PAR_ARMATURE, "ARMATURE", 0, "Armature Deform", ""},
     {PAR_ARMATURE_NAME, "ARMATURE_NAME", 0, "   With Empty Groups", ""},
@@ -511,8 +512,9 @@ const EnumPropertyItem prop_make_parent_types[] = {
     {PAR_LATTICE, "LATTICE", 0, "Lattice Deform", ""},
     {PAR_VERTEX, "VERTEX", 0, "Vertex", ""},
     {PAR_VERTEX_TRI, "VERTEX_TRI", 0, "Vertex (Triangle)", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> prop_make_parent_types = prop_make_parent_types_data;
 
 static bool parent_set_with_depsgraph(ReportList *reports,
                                       const bContext *C,
@@ -1230,7 +1232,6 @@ static const EnumPropertyItem prop_clear_track_types[] = {
      0,
      "Clear and Keep Transformation (Clear Track)",
      ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* NOTE: poll should check for editable scene. */
@@ -1310,7 +1311,6 @@ static const EnumPropertyItem prop_make_track_types[] = {
     {CREATE_TRACK_DAMPTRACK, "DAMPTRACK", 0, "Damped Track Constraint", ""},
     {CREATE_TRACK_TRACKTO, "TRACKTO", 0, "Track to Constraint", ""},
     {CREATE_TRACK_LOCKTRACK, "LOCKTRACK", 0, "Lock Track Constraint", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus track_set_exec(bContext *C, wmOperator *op)
@@ -1818,7 +1818,6 @@ void OBJECT_OT_make_links_data(wmOperatorType *ot)
        0,
        "Copy Shadow Linking",
        "Replace assigned Shadow Linking collection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -2422,7 +2421,6 @@ void OBJECT_OT_make_local(wmOperatorType *ot)
        "Selected Objects, Data and Materials",
        ""},
       {MAKE_LOCAL_ALL, "ALL", 0, "All", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -3010,7 +3008,6 @@ void OBJECT_OT_make_single_user(wmOperatorType *ot)
   static const EnumPropertyItem type_items[] = {
       {MAKE_SINGLE_USER_SELECTED, "SELECTED_OBJECTS", 0, "Selected Objects", ""},
       {MAKE_SINGLE_USER_ALL, "ALL", 0, "All", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

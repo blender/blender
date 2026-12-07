@@ -4437,7 +4437,6 @@ enum ClearRecentInclude { CLEAR_RECENT_ALL, CLEAR_RECENT_MISSING };
 static const EnumPropertyItem prop_clear_recent_types[] = {
     {CLEAR_RECENT_ALL, "ALL", 0, "All Items", ""},
     {CLEAR_RECENT_MISSING, "MISSING", 0, "Items Not Found", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus wm_clear_recent_files_invoke(bContext *C,

@@ -1157,7 +1157,6 @@ static const EnumPropertyItem prop_column_select_types[] = {
      0,
      "Between Min/Max Selected Markers",
      ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* ------------------- */
@@ -1518,7 +1517,6 @@ static const EnumPropertyItem prop_graphkeys_leftright_select_types[] = {
     {GRAPHKEYS_LRSEL_LEFT, "LEFT", 0, "Before Current Frame", ""},
     {GRAPHKEYS_LRSEL_RIGHT, "RIGHT", 0, "After Current Frame", ""},
     {GRAPHKEYS_LRSEL_TEST, "CHECK", 0, "Mouse Click Side", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* --------------------------------- */
@@ -2047,7 +2045,6 @@ static const EnumPropertyItem prop_graphkeys_select_key_handles_actions[] = {
     {GRAPHKEYS_KEYHANDLESSEL_SELECT, "SELECT", 0, "Select", ""},
     {GRAPHKEYS_KEYHANDLESSEL_DESELECT, "DESELECT", 0, "Deselect", ""},
     {GRAPHKEYS_KEYHANDLESSEL_KEEP, "KEEP", 0, "Keep", "Leave as is"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**

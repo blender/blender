@@ -27,7 +27,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("To Straight"),
      N_("Convert premultiplied to straight")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

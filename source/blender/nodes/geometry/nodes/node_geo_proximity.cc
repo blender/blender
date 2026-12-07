@@ -376,7 +376,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Faces",
        "Calculate the proximity to the target's faces"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

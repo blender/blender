@@ -136,7 +136,6 @@ void PAINT_OT_weight_from_bones(wmOperatorType *ot)
        0,
        "From Envelopes",
        "Weights from envelopes with user defined radius"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -916,7 +915,6 @@ void PAINT_OT_weight_gradient(wmOperatorType *ot)
   static const EnumPropertyItem gradient_types[] = {
       {WPAINT_GRADIENT_TYPE_LINEAR, "LINEAR", 0, "Linear", ""},
       {WPAINT_GRADIENT_TYPE_RADIAL, "RADIAL", 0, "Radial", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

@@ -461,19 +461,16 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
        "Prefers to connect the color that occurs most frequently in the local "
        "neighborhood of the current position"},
       {int(TurnPolicy::Random), "RANDOM", 0, "Random", "Choose pseudo-randomly"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem trace_modes[] = {
       {int(TraceMode::Single), "SINGLE", 0, "Single", "Trace the current frame of the image"},
       {int(TraceMode::Sequence), "SEQUENCE", 0, "Sequence", "Trace full sequence"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem target_object_modes[] = {
       {int(TargetObjectMode::New), "NEW", 0, "New Object", ""},
       {int(TargetObjectMode::Selected), "SELECTED", 0, "Selected Object", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

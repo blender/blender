@@ -134,17 +134,19 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   node->custom1 = SOCK_FLOAT;
 }
 
-static const EnumPropertyItem *grid_median_socket_type_items_filter_fn(bContext * /*C*/,
-                                                                       PointerRNA * /*ptr*/,
-                                                                       PropertyRNA * /*prop*/,
-                                                                       bool *r_free)
+static Span<EnumPropertyItem> grid_median_socket_type_items_filter_fn(
+    bContext * /*C*/,
+    PointerRNA * /*ptr*/,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
-  return enum_items_filter(rna_enum_node_socket_data_type_items,
-                           [](const EnumPropertyItem &item) -> bool {
-                             return socket_type_supports_grids(eNodeSocketDatatype(item.value)) &&
-                                    item.value != SOCK_BOOLEAN;
-                           });
+  return enum_items_filter(
+      rna_enum_node_socket_data_type_items,
+      [](const EnumPropertyItem &item) -> bool {
+        return socket_type_supports_grids(eNodeSocketDatatype(item.value)) &&
+               item.value != SOCK_BOOLEAN;
+      },
+      r_items);
 }
 
 static void node_rna(StructRNA *srna)

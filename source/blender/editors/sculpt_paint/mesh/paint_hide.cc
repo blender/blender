@@ -685,7 +685,6 @@ static void hide_show_operator_properties(wmOperatorType *ot)
   static const EnumPropertyItem action_items[] = {
       {int(VisAction::Hide), "HIDE", 0, "Hide", "Hide vertices"},
       {int(VisAction::Show), "SHOW", 0, "Show", "Show vertices"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -1184,7 +1183,7 @@ static wmOperatorStatus visibility_filter_exec(bContext *C, wmOperator *op)
 
 void PAINT_OT_visibility_filter(wmOperatorType *ot)
 {
-  static EnumPropertyItem actions[] = {
+  static const EnumPropertyItem actions[] = {
       {int(VisAction::Show),
        "GROW",
        0,
@@ -1195,7 +1194,6 @@ void PAINT_OT_visibility_filter(wmOperatorType *ot)
        0,
        "Shrink Visibility",
        "Shrink the visibility by one face based on mesh topology"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   ot->name = "Visibility Filter";
@@ -1441,7 +1439,6 @@ static void hide_show_operator_gesture_properties(wmOperatorType *ot)
        0,
        "Inside",
        "Hide or show vertices inside the selection"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

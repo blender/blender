@@ -201,8 +201,6 @@ void walk_modal_keymap(wmKeyConfig *keyconf)
        0,
        "Decrease Jump Height",
        "Decrease jump height"},
-
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "View3D Walk Modal");

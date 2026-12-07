@@ -32,7 +32,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("Anisotropic"),
      N_("Accurate but slower variation")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

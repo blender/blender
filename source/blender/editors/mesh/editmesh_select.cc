@@ -111,7 +111,6 @@ static const EnumPropertyItem elem_count_compare_items[] = {
     {ELEM_COUNT_EQUAL, "EQUAL", false, "Equal To", ""},
     {ELEM_COUNT_GREATER, "GREATER", false, "Greater Than", ""},
     {ELEM_COUNT_NOT_EQUAL, "NOTEQUAL", false, "Not Equal To", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static inline bool is_count_a_match(const eElemCountType type,
@@ -1549,7 +1548,6 @@ void MESH_OT_select_mode(wmOperatorType *ot)
       {0, "DISABLE", false, "Disable", "Disable the selection mode"},
       {1, "ENABLE", false, "Enable", "Enable the selection mode"},
       {2, "TOGGLE", false, "Toggle", "Toggle the selection mode"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */
@@ -6299,7 +6297,6 @@ void MESH_OT_select_axis(wmOperatorType *ot)
       {SELECT_AXIS_POS, "POS", false, "Positive Axis", ""},
       {SELECT_AXIS_NEG, "NEG", false, "Negative Axis", ""},
       {SELECT_AXIS_ALIGN, "ALIGN", false, "Aligned Axis", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */

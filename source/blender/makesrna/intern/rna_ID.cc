@@ -31,7 +31,7 @@ namespace blender {
 /* enum of ID-block types
  * NOTE: need to keep this in line with the other defines for these
  */
-const EnumPropertyItem rna_enum_id_type_items[] = {
+static const EnumPropertyItem rna_enum_id_type_items_data[] = {
     {ID_AC, "ACTION", ICON_ACTION, "Action", ""},
     {ID_AR, "ARMATURE", ICON_ARMATURE_DATA, "Armature", ""},
     {ID_BR, "BRUSH", ICON_BRUSH_DATA, "Brush", ""},
@@ -72,8 +72,8 @@ const EnumPropertyItem rna_enum_id_type_items[] = {
     {ID_WM, "WINDOWMANAGER", ICON_WINDOW, "Window Manager", ""},
     {ID_WS, "WORKSPACE", ICON_WORKSPACE, "Workspace", ""},
     {ID_WO, "WORLD", ICON_WORLD_DATA, "World", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_id_type_items = rna_enum_id_type_items_data;
 
 static const EnumPropertyItem rna_enum_override_library_property_operation_items[] = {
     {LIBOVERRIDE_OP_NOOP,
@@ -119,7 +119,6 @@ static const EnumPropertyItem rna_enum_override_library_property_operation_items
      "Custom",
      "Custom operation, specific to a RNA property, and handled through dedicated callbacks (used "
      "in specific cases, e.g. to handle data not actually exposed in RNA)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**
@@ -1940,7 +1939,6 @@ static void rna_def_ID_override_library_property_operation(BlenderRNA *brna)
        "ID Item Use ID Pointer",
        "RNA collections of IDs only, the reference to the item also uses the ID pointer itself, "
        "not only its name"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "IDOverrideLibraryPropertyOperation");
@@ -2281,7 +2279,6 @@ static void rna_def_ID(BlenderRNA *brna)
       {ID_RECALC_TRANSFORM, "OBJECT", 0, "Object", ""},
       {ID_RECALC_GEOMETRY, "DATA", 0, "Data", ""},
       {ID_RECALC_ANIMATION, "TIME", 0, "Time", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rename_mode_items[] = {
@@ -2303,7 +2300,6 @@ static void rna_def_ID(BlenderRNA *brna)
        "Rename If Same Root",
        "Only rename an existing ID whose name would conflict if its name root (everything besides "
        "the numerical suffix) is the same as the existing name of the currently renamed ID"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rename_result_items[] = {
@@ -2333,7 +2329,6 @@ static void rna_def_ID(BlenderRNA *brna)
        0,
        "Renamed Enforced With Collision",
        "The ID was renamed as requested, also renaming another ID to avoid a name collision"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "ID");

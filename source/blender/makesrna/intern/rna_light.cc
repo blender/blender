@@ -124,13 +124,14 @@ namespace blender {
 /* NOTE(@dingto): Don't define icons here,
  * so they don't show up in the Light UI (properties editor). */
 
-const EnumPropertyItem rna_enum_light_type_items[] = {
+static const EnumPropertyItem rna_enum_light_type_items_data[] = {
     {LA_LOCAL, "POINT", 0, "Point", "Omnidirectional point light source"},
     {LA_SUN, "SUN", 0, "Sun", "Constant direction parallel ray light source"},
     {LA_SPOT, "SPOT", 0, "Spot", "Directional cone light source"},
     {LA_AREA, "AREA", 0, "Area", "Directional area light source"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_light_type_items = rna_enum_light_type_items_data;
 
 static void rna_def_light_api(rna::StructBuilder srna)
 {
@@ -482,7 +483,6 @@ static void rna_def_area_light(BlenderRNA *brna)
       {LA_AREA_RECT, "RECTANGLE", 0, "Rectangle", ""},
       {LA_AREA_DISK, "DISK", 0, "Disk", ""},
       {LA_AREA_ELLIPSE, "ELLIPSE", 0, "Ellipse", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "AreaLight", "Light");

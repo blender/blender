@@ -1116,7 +1116,6 @@ static const EnumPropertyItem mode_type_items[] = {
      "Edge Length",
      "Input target edge length in the new mesh"},
     {QUADRIFLOW_REMESH_FACES, "FACES", 0, "Faces", "Input target number of faces in the new mesh"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus quadriflow_remesh_invoke(bContext *C, wmOperator *op, const wmEvent *event)

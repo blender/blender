@@ -106,7 +106,7 @@ static void fill_color_store_current(const bContext *C, wmOperator *op)
   RNA_float_set_array(op->ptr, "fill_color", fill_color);
 }
 
-static EnumPropertyItem prop_color_filter_types[] = {
+static const EnumPropertyItem prop_color_filter_types[] = {
     {int(FilterType::Fill), "FILL", 0, "Fill", "Fill with a specific color"},
     {int(FilterType::Hue), "HUE", 0, "Hue", "Change hue"},
     {int(FilterType::Saturation), "SATURATION", 0, "Saturation", "Change saturation"},
@@ -117,7 +117,6 @@ static EnumPropertyItem prop_color_filter_types[] = {
     {int(FilterType::Red), "RED", 0, "Red", "Change red channel"},
     {int(FilterType::Green), "GREEN", 0, "Green", "Change green channel"},
     {int(FilterType::Blue), "BLUE", 0, "Blue", "Change blue channel"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 struct LocalData {

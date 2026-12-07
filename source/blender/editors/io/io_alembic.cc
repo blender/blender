@@ -74,7 +74,6 @@ static const EnumPropertyItem rna_enum_abc_export_evaluation_mode_items[] = {
      0,
      "Viewport",
      "Use Viewport settings for object visibility, modifier settings, etc"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus wm_alembic_export_invoke(bContext *C,

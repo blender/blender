@@ -34,7 +34,6 @@ static const EnumPropertyItem prop_interpolation_items[] = {
      0,
      "Linear",
      "Relax edge loops using linear interpolation"},
-    {0, nullptr},
 };
 
 static wmOperatorStatus edbm_relax_edge_loops_exec(bContext *C, wmOperator *op)

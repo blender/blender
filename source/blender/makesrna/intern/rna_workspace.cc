@@ -159,10 +159,10 @@ static bToolRef *rna_WorkSpace_tools_from_space_sequencer(WorkSpace *workspace,
   key.mode = mode;
   return rna_WorkSpace_tools_from_tkey(workspace, &key, create);
 }
-const EnumPropertyItem *rna_WorkSpace_tools_mode_itemf(bContext * /*C*/,
-                                                       PointerRNA *ptr,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool * /*r_free*/)
+Span<EnumPropertyItem> rna_WorkSpace_tools_mode_itemf(bContext * /*C*/,
+                                                      PointerRNA *ptr,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> & /*r_items*/)
 {
   bToolRef *tref = static_cast<bToolRef *>(ptr->data);
   switch (tref->space_type) {
@@ -206,12 +206,11 @@ static int rna_WorkSpaceTool_brush_type_get(PointerRNA *ptr)
   return tref->runtime ? tref->runtime->brush_type : -1;
 }
 
-const EnumPropertyItem *rna_WorkSpaceTool_brush_type_itemf(bContext *C,
-                                                           PointerRNA *ptr,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool *r_free)
+Span<EnumPropertyItem> rna_WorkSpaceTool_brush_type_itemf(bContext *C,
+                                                          PointerRNA *ptr,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-
   PaintMode paint_mode = [&]() {
     if (ptr->type == RNA_WorkSpaceTool) {
       const bToolRef *tref = static_cast<bToolRef *>(ptr->data);
@@ -220,22 +219,15 @@ const EnumPropertyItem *rna_WorkSpaceTool_brush_type_itemf(bContext *C,
     return C ? BKE_paintmode_get_active_from_context(C) : PaintMode::Invalid;
   }();
 
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
-
   EnumPropertyItem unset_item = {
       -1, "ANY", 0, "Any", "Do not limit this tool to a specific brush type"};
-  RNA_enum_item_add(&items, &totitem, &unset_item);
+  r_items.append(unset_item);
 
   if (paint_mode != PaintMode::Invalid) {
-    const EnumPropertyItem *valid_items = BKE_paint_get_tool_enum_from_paintmode(paint_mode);
-    RNA_enum_items_add(&items, &totitem, valid_items);
+    r_items.extend(BKE_paint_get_tool_enum_from_paintmode(paint_mode));
   }
 
-  RNA_enum_item_end(&items, &totitem);
-
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static void rna_WorkSpaceTool_widget_get(PointerRNA *ptr, char *value)

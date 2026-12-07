@@ -1364,23 +1364,10 @@ static void pyrna_struct_reference_set(BPy_StructRNA *self, PyObject *reference)
 
 static const char *pyrna_enum_as_string(PointerRNA *ptr, PropertyRNA *prop)
 {
-  const EnumPropertyItem *item;
-  const char *result;
-  bool free = false;
-
-  RNA_property_enum_items(BPY_context_get(), ptr, prop, &item, nullptr, &free);
-  if (item) {
-    result = pyrna_enum_repr(item);
-  }
-  else {
-    result = "";
-  }
-
-  if (free) {
-    MEM_delete(item);
-  }
-
-  return result;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(
+      BPY_context_get(), ptr, prop, items_buffer);
+  return pyrna_enum_repr(items);
 }
 
 static int pyrna_string_to_enum(
@@ -1413,9 +1400,7 @@ static int pyrna_string_to_enum(
 static int pyrna_prop_to_enum_bitfield(
     PointerRNA *ptr, PropertyRNA *prop, PyObject *value, int *r_value, const char *error_prefix)
 {
-  const EnumPropertyItem *item;
   int ret;
-  bool free = false;
 
   *r_value = 0;
 
@@ -1429,10 +1414,12 @@ static int pyrna_prop_to_enum_bitfield(
     return -1;
   }
 
-  RNA_property_enum_items(BPY_context_get(), ptr, prop, &item, nullptr, &free);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(
+      BPY_context_get(), ptr, prop, items_buffer);
 
-  if (item) {
-    ret = pyrna_enum_bitfield_from_set(item, value, r_value, error_prefix);
+  if (!items.is_empty()) {
+    ret = pyrna_enum_bitfield_from_set(items, value, r_value, error_prefix);
   }
   else {
     if (PySet_GET_SIZE(value)) {
@@ -1445,10 +1432,6 @@ static int pyrna_prop_to_enum_bitfield(
     else {
       ret = 0;
     }
-  }
-
-  if (free) {
-    MEM_delete(item);
   }
 
   return ret;
@@ -1480,14 +1463,14 @@ static PyObject *pyrna_enum_to_py(PointerRNA *ptr, PropertyRNA *prop, int val)
     }
     else {
       /* Static, no need to free. */
-      const EnumPropertyItem *enum_item;
-      bool free_dummy;
-      RNA_property_enum_items_ex(nullptr, ptr, prop, true, &enum_item, nullptr, &free_dummy);
-      BLI_assert(!free_dummy);
+      Vector<EnumPropertyItem> items_buffer;
+      const Span<EnumPropertyItem> enum_items = RNA_property_enum_items_ex(
+          nullptr, ptr, prop, true, items_buffer);
+      BLI_assert(items_buffer.is_empty());
 
       /* Do not print warning in case of #rna_enum_dummy_NULL_items,
        * this one will never match any value... */
-      if (enum_item != rna_enum_dummy_NULL_items) {
+      if (!enum_items.is_empty()) {
         const char *ptr_name = RNA_struct_name_get_alloc(ptr, std::nullopt, nullptr);
 
         /* Prefer not to fail silently in case of API errors, maybe disable it later. */

@@ -989,9 +989,7 @@ static void v3d_cursor_snap_activate()
 
       data_intern->keymap = WM_modalkeymap_find(keyconf, "Generic Gizmo Tweak Modal Map");
       RNA_enum_value_from_id(
-          static_cast<const EnumPropertyItem *>(data_intern->keymap->modal_items),
-          "SNAP_ON",
-          &data_intern->snap_on);
+          WM_modalkeymap_items(data_intern->keymap), "SNAP_ON", &data_intern->snap_on);
 #endif
       data_intern->is_initiated = true;
     }

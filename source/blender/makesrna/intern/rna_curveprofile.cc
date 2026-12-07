@@ -131,7 +131,6 @@ static const EnumPropertyItem prop_handle_type_items[] = {
     {HD_VECT, "VECTOR", ICON_HANDLE_VECTOR, "Vector Handle", ""},
     {HD_FREE, "FREE", ICON_HANDLE_FREE, "Free Handle", ""},
     {HD_ALIGN, "ALIGN", ICON_HANDLE_ALIGNED, "Aligned Free Handles", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_curveprofilepoint(BlenderRNA *brna)
@@ -211,7 +210,6 @@ static void rna_def_curveprofile(BlenderRNA *brna)
       {PROF_PRESET_CORNICE, "CORNICE", 0, "Cornice Molding", ""},
       {PROF_PRESET_CROWN, "CROWN", 0, "Crown Molding", ""},
       {PROF_PRESET_STEPS, "STEPS", 0, "Steps", "A number of steps defined by the segments"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "CurveProfile");

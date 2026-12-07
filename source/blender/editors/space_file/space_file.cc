@@ -923,9 +923,9 @@ static void file_space_subtype_set(ScrArea *area, int value)
   sfile->browse_mode = eFileBrowse_Mode(value);
 }
 
-static void file_space_subtype_item_extend(bContext * /*C*/, EnumPropertyItem **item, int *totitem)
+static void file_space_subtype_item_extend(bContext * /*C*/, Vector<EnumPropertyItem> &item)
 {
-  RNA_enum_items_add(item, totitem, rna_enum_space_file_browse_mode_items);
+  item.extend(rna_enum_space_file_browse_mode_items);
 }
 
 static StringRefNull file_space_name_get(const ScrArea *area)

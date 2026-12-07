@@ -366,7 +366,6 @@ static void GREASE_PENCIL_OT_bake_grease_pencil_animation(wmOperatorType *ot)
        0,
        "Cursor",
        "Reproject the strokes using the orientation of 3D cursor"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   srna.add_enum("project_type")

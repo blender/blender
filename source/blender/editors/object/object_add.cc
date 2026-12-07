@@ -150,13 +150,14 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_light_type_items[] = {
+static const EnumPropertyItem rna_enum_light_type_items_data[] = {
     {LA_LOCAL, "POINT", ICON_LIGHT_POINT, "Point", "Omnidirectional point light source"},
     {LA_SUN, "SUN", ICON_LIGHT_SUN, "Sun", "Constant direction parallel ray light source"},
     {LA_SPOT, "SPOT", ICON_LIGHT_SPOT, "Spot", "Directional cone light source"},
     {LA_AREA, "AREA", ICON_LIGHT_AREA, "Area", "Directional area light source"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_light_type_items = rna_enum_light_type_items_data;
 
 namespace ed::object {
 
@@ -183,10 +184,9 @@ static const EnumPropertyItem field_type_items[] = {
     {PFIELD_TURBULENCE, "TURBULENCE", ICON_FORCE_TURBULENCE, "Turbulence", ""},
     {PFIELD_DRAG, "DRAG", ICON_FORCE_DRAG, "Drag", ""},
     {PFIELD_FLUIDFLOW, "FLUID", ICON_FORCE_FLUIDFLOW, "Fluid Flow", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem lightprobe_type_items[] = {
+static const EnumPropertyItem lightprobe_type_items[] = {
     {LIGHTPROBE_TYPE_SPHERE,
      "SPHERE",
      ICON_LIGHTPROBE_SPHERE,
@@ -202,7 +202,6 @@ static EnumPropertyItem lightprobe_type_items[] = {
      ICON_LIGHTPROBE_VOLUME,
      "Volume",
      "Light probe that captures low frequency lighting inside a volume"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum {
@@ -215,7 +214,6 @@ static const EnumPropertyItem align_options[] = {
     {ALIGN_WORLD, "WORLD", 0, "World", "Align the new object to the world"},
     {ALIGN_VIEW, "VIEW", 0, "View", "Align the new object to the view"},
     {ALIGN_CURSOR, "CURSOR", 0, "3D Cursor", "Use the 3D cursor orientation for the new object"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /** \} */
@@ -1625,14 +1623,13 @@ void OBJECT_OT_empty_image_add(wmOperatorType *ot)
 /** \name Add Grease Pencil Operator
  * \{ */
 
-static EnumPropertyItem rna_enum_gpencil_add_stroke_depth_order_items[] = {
+static const EnumPropertyItem rna_enum_gpencil_add_stroke_depth_order_items[] = {
     {GP_DRAWMODE_2D,
      "2D",
      0,
      "2D Layers",
      "Display strokes using Grease Pencil layers to define order"},
     {GP_DRAWMODE_3D, "3D", 0, "3D Location", "Display strokes using real 3D position in 3D space"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus object_grease_pencil_add_exec(bContext *C, wmOperator *op)
@@ -3151,32 +3148,24 @@ static const EnumPropertyItem convert_target_items[] = {
      ICON_OUTLINER_OB_GREASEPENCIL,
      "Grease Pencil",
      "Grease Pencil from Curve or Mesh objects"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static const EnumPropertyItem *convert_target_itemf(bContext *C,
-                                                    PointerRNA * /*ptr*/,
-                                                    PropertyRNA * /*prop*/,
-                                                    bool *r_free)
+static Span<EnumPropertyItem> convert_target_itemf(bContext *C,
+                                                   PointerRNA * /*ptr*/,
+                                                   PropertyRNA * /*prop*/,
+                                                   Vector<EnumPropertyItem> &r_items)
 {
   if (!C) { /* needed for docs */
     return convert_target_items;
   }
 
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
+  RNA_enum_items_add_value(r_items, convert_target_items, OB_MESH);
+  RNA_enum_items_add_value(r_items, convert_target_items, OB_CURVES_LEGACY);
+  RNA_enum_items_add_value(r_items, convert_target_items, OB_CURVES);
+  RNA_enum_items_add_value(r_items, convert_target_items, OB_POINTCLOUD);
+  RNA_enum_items_add_value(r_items, convert_target_items, OB_GREASE_PENCIL);
 
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_MESH);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_CURVES_LEGACY);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_CURVES);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_POINTCLOUD);
-  RNA_enum_items_add_value(&item, &totitem, convert_target_items, OB_GREASE_PENCIL);
-
-  RNA_enum_item_end(&item, &totitem);
-
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static void object_data_convert_curve_to_mesh(Main *bmain, Depsgraph *depsgraph, Object *ob)

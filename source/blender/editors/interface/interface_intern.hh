@@ -1266,8 +1266,7 @@ void pie_menu_level_create(Block *block,
                            wmOperatorType *ot,
                            StringRefNull propname,
                            IDProperty *properties,
-                           const EnumPropertyItem *items,
-                           int totitem,
+                           Span<EnumPropertyItem> items,
                            wm::OpCallContext context,
                            eUI_Item_Flag flag);
 

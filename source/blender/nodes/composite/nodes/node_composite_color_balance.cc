@@ -41,7 +41,6 @@ static const EnumPropertyItem type_items[] = {
      0,
      N_("White Point"),
      N_("Chromatic adaption from a different white point")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

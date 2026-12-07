@@ -58,14 +58,12 @@ static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
       {int(SelectMode::Active), "ACTIVE", 0, "Active", "Include only the active object"},
       {int(SelectMode::Selected), "SELECTED", 0, "Selected", "Include selected objects"},
       {int(SelectMode::Visible), "VISIBLE", 0, "Visible", "Include all visible objects"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem frame_mode_items[] = {
       {int(FrameMode::Active), "ACTIVE", 0, "Active", "Include only active frame"},
       {int(FrameMode::Selected), "SELECTED", 0, "Selected", "Include selected frames"},
       {int(FrameMode::Scene), "SCENE", 0, "Scene", "Include all scene frames"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

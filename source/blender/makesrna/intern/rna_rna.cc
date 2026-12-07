@@ -24,18 +24,19 @@ namespace blender {
 /** \name Generic Enum's
  * \{ */
 
-/* Reuse for dynamic types. */
+/* Reuse for dynamic types. Empty, but with non-null data to distinguish it from properties
+ * without static items. */
 
-const EnumPropertyItem rna_enum_dummy_NULL_items[] = {
-    {0, nullptr, 0, nullptr, nullptr},
-};
+static const EnumPropertyItem rna_enum_dummy_NULL_items_data[1] = {};
+const Span<EnumPropertyItem> rna_enum_dummy_NULL_items(rna_enum_dummy_NULL_items_data, 0);
 
 /* Reuse for dynamic types with default value. */
 
-const EnumPropertyItem rna_enum_dummy_DEFAULT_items[] = {
+static const EnumPropertyItem rna_enum_dummy_DEFAULT_items_data[] = {
     {0, "DEFAULT", 0, "Default", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_dummy_DEFAULT_items = rna_enum_dummy_DEFAULT_items_data;
 
 /** \} */
 
@@ -43,7 +44,7 @@ const EnumPropertyItem rna_enum_dummy_DEFAULT_items[] = {
 /** \name RNA Enum's
  * \{ */
 
-const EnumPropertyItem rna_enum_property_type_items[] = {
+static const EnumPropertyItem rna_enum_property_type_items_data[] = {
     {PROP_BOOLEAN, "BOOLEAN", 0, "Boolean", ""},
     {PROP_INT, "INT", 0, "Integer", ""},
     {PROP_FLOAT, "FLOAT", 0, "Float", ""},
@@ -51,8 +52,9 @@ const EnumPropertyItem rna_enum_property_type_items[] = {
     {PROP_ENUM, "ENUM", 0, "Enumeration", ""},
     {PROP_POINTER, "POINTER", 0, "Pointer", ""},
     {PROP_COLLECTION, "COLLECTION", 0, "Collection", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_property_type_items = rna_enum_property_type_items_data;
 
 /* Wraps multiple enums onto a single line in a way that is difficult to read.
  * NOTE: these enums are split up based on their use in `bpy.props` Python module. */
@@ -107,28 +109,34 @@ const EnumPropertyItem rna_enum_property_type_items[] = {
 
 /* clang-format on */
 
-const EnumPropertyItem rna_enum_property_subtype_string_items[] = {
+static const EnumPropertyItem rna_enum_property_subtype_string_items_data[] = {
     RNA_ENUM_PROPERTY_SUBTYPE_STRING_ITEMS,
 
     {PROP_NONE, "NONE", 0, "None", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_property_subtype_number_items[] = {
+const Span<EnumPropertyItem> rna_enum_property_subtype_string_items =
+    rna_enum_property_subtype_string_items_data;
+
+static const EnumPropertyItem rna_enum_property_subtype_number_items_data[] = {
     RNA_ENUM_PROPERTY_SUBTYPE_NUMBER_ITEMS,
 
     {PROP_NONE, "NONE", 0, "None", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_property_subtype_number_array_items[] = {
+const Span<EnumPropertyItem> rna_enum_property_subtype_number_items =
+    rna_enum_property_subtype_number_items_data;
+
+static const EnumPropertyItem rna_enum_property_subtype_number_array_items_data[] = {
     RNA_ENUM_PROPERTY_SUBTYPE_NUMBER_ARRAY_ITEMS,
 
     {PROP_NONE, "NONE", 0, "None", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_property_subtype_items[] = {
+const Span<EnumPropertyItem> rna_enum_property_subtype_number_array_items =
+    rna_enum_property_subtype_number_array_items_data;
+
+static const EnumPropertyItem rna_enum_property_subtype_items_data[] = {
     {PROP_NONE, "NONE", 0, "None", ""},
 
     /* String. */
@@ -139,11 +147,12 @@ const EnumPropertyItem rna_enum_property_subtype_items[] = {
 
     /* Number array. */
     RNA_ENUM_PROPERTY_SUBTYPE_NUMBER_ARRAY_ITEMS,
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_property_unit_items[] = {
+const Span<EnumPropertyItem> rna_enum_property_subtype_items =
+    rna_enum_property_subtype_items_data;
+
+static const EnumPropertyItem rna_enum_property_unit_items_data[] = {
     {PROP_UNIT_NONE, "NONE", 0, "None", ""},
     {PROP_UNIT_LENGTH, "LENGTH", 0, "Length", ""},
     {PROP_UNIT_AREA, "AREA", 0, "Area", ""},
@@ -162,8 +171,9 @@ const EnumPropertyItem rna_enum_property_unit_items[] = {
     {PROP_UNIT_FREQUENCY, "FREQUENCY", 0, "Frequency", ""},
     {PROP_UNIT_WAVELENGTH_UM, "WAVELENGTH_UM", 0, "Wavelength (um)", ""},
     {PROP_UNIT_AUDIO_LEVEL, "AUDIO_LEVEL", 0, "Audio Level", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_property_unit_items = rna_enum_property_unit_items_data;
 
 /* Descriptions for rna_enum_property_flag_items and rna_enum_property_flag_enum_items. */
 static constexpr auto PROP_READ_ONLY_DESCR = "When set, the property cannot be edited";
@@ -190,7 +200,7 @@ static constexpr auto PROP_PATH_SUPPORTS_TEMPLATES_DESCR =
     "value of the referenced variable in place of the template expression";
 static constexpr auto PROP_ENUM_FLAG_DESCR = "";
 
-const EnumPropertyItem rna_enum_property_flag_items[] = {
+static const EnumPropertyItem rna_enum_property_flag_items_data[] = {
     /* NOTE: This is used only in the `bpy.props` module to define runtime RNA properties.
      * The value of this 'READ_ONLY' enum item is logically inverted compared to the
      * `PROP_EDITABLE` used everywhere else in RNA-related code.
@@ -230,11 +240,12 @@ const EnumPropertyItem rna_enum_property_flag_items[] = {
      0,
      "Variable expression support",
      PROP_PATH_SUPPORTS_TEMPLATES_DESCR},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> rna_enum_property_flag_items = rna_enum_property_flag_items_data;
+
 /** Only for enum type properties. */
-const EnumPropertyItem rna_enum_property_flag_enum_items[] = {
+static const EnumPropertyItem rna_enum_property_flag_enum_items_data[] = {
     /* NOTE: This is used only in the `bpy.props` module to define runtime RNA properties.
      * The value of this 'READ_ONLY' enum item is logically inverted compared to the
      * `PROP_EDITABLE` used everywhere else in RNA-related code.
@@ -253,8 +264,9 @@ const EnumPropertyItem rna_enum_property_flag_enum_items[] = {
     {PROP_ANIMATABLE, "ANIMATABLE", 0, "Animatable", PROP_ANIMATABLE_DESCR},
     {PROP_LIB_EXCEPTION, "LIBRARY_EDITABLE", 0, "Library Editable", PROP_LIB_EXCEPTION_DESCR},
     {PROP_ENUM_FLAG, "ENUM_FLAG", 0, "Enum Flag", PROP_ENUM_FLAG_DESCR},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_property_flag_enum_items =
+    rna_enum_property_flag_enum_items_data;
 
 static const EnumPropertyItem rna_enum_property_item_library_overridable{
     PROPOVERRIDE_OVERRIDABLE_LIBRARY,
@@ -265,12 +277,14 @@ static const EnumPropertyItem rna_enum_property_item_library_overridable{
     "NOTE: For a property to be overridable, its whole chain of parent properties must also be "
     "defined as overridable"};
 
-const EnumPropertyItem rna_enum_property_override_flag_items[] = {
+static const EnumPropertyItem rna_enum_property_override_flag_items_data[] = {
     rna_enum_property_item_library_overridable,
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_property_override_flag_collection_items[] = {
+const Span<EnumPropertyItem> rna_enum_property_override_flag_items =
+    rna_enum_property_override_flag_items_data;
+
+static const EnumPropertyItem rna_enum_property_override_flag_collection_items_data[] = {
     rna_enum_property_item_library_overridable,
     {PROPOVERRIDE_NO_PROP_NAME,
      "NO_PROPERTY_NAME",
@@ -282,19 +296,22 @@ const EnumPropertyItem rna_enum_property_override_flag_collection_items[] = {
      0,
      "Use Insertion",
      "Allow users to add new items in that collection in library overrides"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_property_string_search_flag_items[] = {
+const Span<EnumPropertyItem> rna_enum_property_override_flag_collection_items =
+    rna_enum_property_override_flag_collection_items_data;
+
+static const EnumPropertyItem rna_enum_property_string_search_flag_items_data[] = {
     {PROP_STRING_SEARCH_SORT, "SORT", 0, "Sort Search Results", ""},
     {PROP_STRING_SEARCH_SUGGESTION,
      "SUGGESTION",
      0,
      "Suggestion",
      "Search results are suggestions (other values may be entered)"},
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_property_string_search_flag_items =
+    rna_enum_property_string_search_flag_items_data;
 
 /** \} */
 
@@ -566,11 +583,15 @@ static void rna_Struct_property_tags_begin(CollectionPropertyIterator *iter, Poi
 {
   /* here ptr->data should always be the same as iter->parent.type */
   StructRNA *srna = static_cast<StructRNA *>(ptr->data);
-  const EnumPropertyItem *tag_defines = RNA_struct_property_tag_defines(srna);
-  uint tag_count = tag_defines ? RNA_enum_items_count(tag_defines) : 0;
+  const Span<EnumPropertyItem> tag_defines = RNA_struct_property_tag_defines(srna);
 
-  rna_iterator_array_begin(
-      iter, ptr, (void *)tag_defines, sizeof(EnumPropertyItem), tag_count, 0, nullptr);
+  rna_iterator_array_begin(iter,
+                           ptr,
+                           const_cast<EnumPropertyItem *>(tag_defines.data()),
+                           sizeof(EnumPropertyItem),
+                           tag_defines.size(),
+                           false,
+                           nullptr);
 }
 
 /* Builtin properties iterator re-uses the Struct properties iterator, only
@@ -838,28 +859,14 @@ static int rna_Property_tags_get(PointerRNA *ptr)
   return RNA_property_tags(static_cast<PropertyRNA *>(ptr->data));
 }
 
-static const EnumPropertyItem *rna_Property_tags_itemf(bContext * /*C*/,
-                                                       PointerRNA *ptr,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_Property_tags_itemf(bContext * /*C*/,
+                                                      PointerRNA *ptr,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> & /*r_items*/)
 {
   PropertyRNA *this_prop = static_cast<PropertyRNA *>(ptr->data);
   const StructRNA *srna = RNA_property_pointer_type(ptr, this_prop);
-  EnumPropertyItem *prop_tags;
-  EnumPropertyItem tmp = {0, "", 0, "", ""};
-  int totitem = 0;
-
-  for (const EnumPropertyItem *struct_tags = RNA_struct_property_tag_defines(srna);
-       struct_tags != nullptr && struct_tags->identifier != nullptr;
-       struct_tags++)
-  {
-    memcpy(&tmp, struct_tags, sizeof(tmp));
-    RNA_enum_item_add(&prop_tags, &totitem, &tmp);
-  }
-  RNA_enum_item_end(&prop_tags, &totitem);
-  *r_free = true;
-
-  return prop_tags;
+  return RNA_struct_property_tag_defines(srna);
 }
 
 static int rna_Property_array_length_get(PointerRNA *ptr)
@@ -1115,10 +1122,10 @@ static int rna_StringProperty_max_length_get(PointerRNA *ptr)
   return (reinterpret_cast<StringPropertyRNA *>(prop))->maxlength;
 }
 
-static const EnumPropertyItem *rna_EnumProperty_default_itemf(bContext *C,
-                                                              PointerRNA *ptr,
-                                                              PropertyRNA *prop_parent,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> rna_EnumProperty_default_itemf(bContext *C,
+                                                             PointerRNA *ptr,
+                                                             PropertyRNA *prop_parent,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
   PropertyRNA *prop = static_cast<PropertyRNA *>(ptr->data);
   EnumPropertyRNA *eprop;
@@ -1134,12 +1141,13 @@ static const EnumPropertyItem *rna_EnumProperty_default_itemf(bContext *C,
   if ((eprop->item_fn == nullptr) || (eprop->item_fn == rna_EnumProperty_default_itemf) ||
       (ptr->type == RNA_EnumProperty) || (C == nullptr))
   {
-    if (eprop->item) {
-      return eprop->item;
+    /* Null data means no static items were defined. */
+    if (eprop->items.data() != nullptr) {
+      return eprop->items;
     }
   }
 
-  return eprop->item_fn(C, ptr, prop, r_free);
+  return eprop->item_fn(C, ptr, prop, r_items);
 }
 
 /* XXX: not sure this is needed? */
@@ -1162,23 +1170,22 @@ static void rna_EnumProperty_items_begin_impl(CollectionPropertyIterator *iter,
                                               IteratorSkipFunc skip_fn)
 {
   PropertyRNA *prop = static_cast<PropertyRNA *>(ptr->data);
-  // EnumPropertyRNA *eprop; /* UNUSED */
-  const EnumPropertyItem *item = nullptr;
-  int totitem;
-  bool free;
-
   prop = rna_ensure_property(prop);
-  // eprop = (EnumPropertyRNA *)prop;
 
-  RNA_property_enum_items_ex(nullptr,
-                             ptr,
-                             prop,
-                             iter->prop->identifier == "enum_items_static"_ustr,
-                             &item,
-                             &totitem,
-                             &free);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items_ex(
+      nullptr, ptr, prop, iter->prop->identifier == "enum_items_static"_ustr, items_buffer);
+
+  /* Dynamic items are copied, the iterator frees them. */
+  const bool is_dynamic = items.data() == items_buffer.data() && !items.is_empty();
+  EnumPropertyItem *data = const_cast<EnumPropertyItem *>(items.data());
+  if (is_dynamic) {
+    data = MEM_new_array_uninitialized<EnumPropertyItem>(size_t(items.size()), __func__);
+    std::copy_n(items.data(), items.size(), data);
+  }
+
   rna_iterator_array_begin(
-      iter, ptr, (void *)item, sizeof(EnumPropertyItem), totitem, free, skip_fn);
+      iter, ptr, data, sizeof(EnumPropertyItem), items.size(), is_dynamic, skip_fn);
 }
 
 static void rna_EnumProperty_items_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
@@ -3000,12 +3007,9 @@ bool rna_property_override_apply_default(Main *bmain,
        * currently considered an acceptable trade-off.
        */
       auto validate_enum_value = [](PointerRNA *ptr, PropertyRNA *prop, const int value) -> bool {
-        const EnumPropertyItem *enum_items_first = nullptr;
-        int tot_items = 0;
-        bool free_items = false;
-        RNA_property_enum_items_ex(
-            nullptr, ptr, prop, false, &enum_items_first, &tot_items, &free_items);
-        Span<EnumPropertyItem> enum_items(enum_items_first, tot_items);
+        Vector<EnumPropertyItem> enum_items_buffer;
+        const Span<EnumPropertyItem> enum_items = RNA_property_enum_items_ex(
+            nullptr, ptr, prop, false, enum_items_buffer);
 
         bool result = false;
         if (RNA_property_flag(prop) & PROP_ENUM_FLAG) {
@@ -3030,9 +3034,6 @@ bool rna_property_override_apply_default(Main *bmain,
           }
         }
 
-        if (free_items) {
-          MEM_delete(enum_items_first);
-        }
         return result;
       };
 
@@ -3327,10 +3328,6 @@ static void rna_def_struct(BlenderRNA *brna)
 
 static void rna_def_property(BlenderRNA *brna)
 {
-  static const EnumPropertyItem dummy_prop_tags[] = {
-      {0, nullptr, 0, nullptr, nullptr},
-  };
-
   rna::StructBuilder srna = rna::add_struct(brna, "Property");
   srna.label("Property Definition")
       .description("RNA property definition")
@@ -3541,7 +3538,7 @@ static void rna_def_property(BlenderRNA *brna)
   srna.add_enum_flag("tags")
       .editable(false)
       .registerable_optional()
-      .items(dummy_prop_tags)
+      .items(rna_enum_dummy_NULL_items)
       .funcs("rna_Property_tags_get", nullptr, "rna_Property_tags_itemf")
       .label("Tags")
       .description("Subset of tags (defined in parent struct) that are set for this property");

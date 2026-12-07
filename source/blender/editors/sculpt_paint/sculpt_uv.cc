@@ -975,7 +975,6 @@ void SCULPT_OT_uv_sculpt_relax(wmOperatorType *ot)
        0,
        "Geometry",
        "Use Geometry (cotangent) relaxation, making UVs follow the underlying 3D geometry"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

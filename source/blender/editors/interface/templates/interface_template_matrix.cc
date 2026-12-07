@@ -59,7 +59,7 @@ static int rotation_mode_index = ROT_MODE_EUL;
 
 static void rotation_mode_menu_callback(bContext * /*C*/, Layout *layout, void * /*arg1*/)
 {
-  for (size_t i = 0; i < RNA_enum_items_count(rna_enum_object_rotation_mode_items); i++) {
+  for (const int i : rna_enum_object_rotation_mode_items.index_range()) {
     const EnumPropertyItem &mode_info = rna_enum_object_rotation_mode_items[i];
     const int yco = -1.5f * UI_UNIT_Y;
     const int width = 9 * UI_UNIT_X;

@@ -1685,9 +1685,9 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
         IDP_AddToGroup(prop_path, bke::idprop::create("data_path", data_path).release());
       }
       if (prop_enum_value_ok) {
-        const EnumPropertyItem *item;
-        bool free;
-        RNA_property_enum_items(const_cast<bContext *>(C), ptr, prop, &item, nullptr, &free);
+        Vector<EnumPropertyItem> items_buffer;
+        const Span<EnumPropertyItem> item = RNA_property_enum_items(
+            const_cast<bContext *>(C), ptr, prop, items_buffer);
         const int index = RNA_enum_from_value(item, prop_enum_value);
         if (index != -1) {
           IDProperty *prop_value;
@@ -1702,9 +1702,6 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
         }
         else {
           opnames_len = 0; /* Do nothing. */
-        }
-        if (free) {
-          MEM_delete(item);
         }
       }
 
@@ -4816,18 +4813,12 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
   Button *but = static_cast<Button *>(but_p);
   const int current_value = RNA_property_enum_get(&but->rnapoin, but->rnaprop);
 
-  /* see comment in ui_item_enum_expand, re: `uiname`. */
-  const EnumPropertyItem *item_array;
-
   block_flag_enable(block, BLOCK_MOVEMOUSE_QUIT);
 
-  bool free;
-  RNA_property_enum_items_gettexted(static_cast<bContext *>(block->evil_C),
-                                    &but->rnapoin,
-                                    but->rnaprop,
-                                    &item_array,
-                                    nullptr,
-                                    &free);
+  /* see comment in ui_item_enum_expand, re: `uiname`. */
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item_array = RNA_property_enum_items_gettexted(
+      static_cast<bContext *>(block->evil_C), &but->rnapoin, but->rnaprop, items_buffer);
 
   /* We don't want nested rows, cols in menus. */
   block_layout_set_current(block, layout);
@@ -4850,7 +4841,8 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
   int col_rows = 0;
   float col_width = 0.0f;
 
-  for (const EnumPropertyItem *item = item_array; item->identifier; item++, totitems++) {
+  for (; totitems < item_array.size(); totitems++) {
+    const EnumPropertyItem *item = &item_array[totitems];
     col_rows++;
     if (col_rows > 1 && (col_rows > max_rows || (!item->identifier[0] && item->name))) {
       columns++;
@@ -4919,7 +4911,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
    *   Make an exception for menus as they aren't typically refreshed during animation
    *   playback or other situations where the overhead would be noticeable.
    */
-  const bool use_enum_copy_description = free &&
+  const bool use_enum_copy_description = !items_buffer.is_empty() &&
                                          ((RNA_property_is_idprop(but->rnaprop) == false) &&
                                           (RNA_property_py_data_get(but->rnaprop) != nullptr));
 
@@ -5048,10 +5040,6 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
   }
 
   block_layout_set_current(block, layout);
-
-  if (free) {
-    MEM_delete(item_array);
-  }
 }
 
 static void def_but_rna__panel_type(bContext *C, Layout *layout, void *arg)
@@ -5161,10 +5149,9 @@ static Button *def_but_rna(Block *block,
   if ((proptype == PROP_ENUM) &&
       ELEM(type, ButtonType::Menu, ButtonType::Row, ButtonType::ListRow))
   {
-    bool free;
-    const EnumPropertyItem *item;
-    RNA_property_enum_items(
-        static_cast<bContext *>(block->evil_C), ptr, prop, &item, nullptr, &free);
+    Vector<EnumPropertyItem> items_buffer;
+    const Span<EnumPropertyItem> item = RNA_property_enum_items(
+        static_cast<bContext *>(block->evil_C), ptr, prop, items_buffer);
 
     int value;
     /* ButtonType::Menu is handled a little differently here */
@@ -5200,10 +5187,6 @@ static Button *def_but_rna(Block *block,
 
     if (type == ButtonType::Menu) {
       func = def_but_rna__menu;
-    }
-
-    if (free) {
-      MEM_delete(item);
     }
   }
   else {
@@ -6546,15 +6529,14 @@ static void operator_enum_search_update_fn(
     /* Will create it if needed! */
     PointerRNA *ptr = button_operator_ptr_ensure(static_cast<Button *>(but));
 
-    bool do_free;
-    const EnumPropertyItem *all_items;
-    RNA_property_enum_items_gettexted(
-        const_cast<bContext *>(C), ptr, prop, &all_items, nullptr, &do_free);
+    Vector<EnumPropertyItem> items_buffer;
+    const Span<EnumPropertyItem> all_items = RNA_property_enum_items_gettexted(
+        const_cast<bContext *>(C), ptr, prop, items_buffer);
 
     string_search::StringSearch<const EnumPropertyItem> search;
 
-    for (const EnumPropertyItem *item = all_items; item->identifier; item++) {
-      search.add(item->name, item);
+    for (const EnumPropertyItem &item : all_items) {
+      search.add(item.name, &item);
     }
 
     const Vector<const EnumPropertyItem *> filtered_items = search.query(str);
@@ -6564,10 +6546,6 @@ static void operator_enum_search_update_fn(
       if (!search_item_add(items, item->name, POINTER_FROM_INT(item->value), item->icon, 0, 0)) {
         break;
       }
-    }
-
-    if (do_free) {
-      MEM_delete(all_items);
     }
   }
 }

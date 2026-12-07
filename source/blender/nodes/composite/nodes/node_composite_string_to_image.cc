@@ -32,7 +32,6 @@ static const EnumPropertyItem rna_node_compositor_string_to_image_horizontal_ali
      ICON_ALIGN_RIGHT,
      N_("Right"),
      N_("Align text to the right")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem rna_node_compositor_string_to_image_vertical_alignment_items[] = {
@@ -61,7 +60,6 @@ static const EnumPropertyItem rna_node_compositor_string_to_image_vertical_align
      ICON_ALIGN_BOTTOM,
      N_("Bottom"),
      N_("Align text to the bottom")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

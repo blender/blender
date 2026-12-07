@@ -375,7 +375,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Relative",
        "Bring the bone pose into the modified object"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

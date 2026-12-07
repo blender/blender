@@ -324,7 +324,6 @@ static void rna_def_blendfile_import_item(BlenderRNA *brna)
        0,
        "",
        "The linked ID had other unrelated usages, so it has been duplicated into a local copy"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum("append_action")
       .items(blend_import_item_append_action_items)
@@ -356,7 +355,6 @@ static void rna_def_blendfile_import_item(BlenderRNA *brna)
        "indirectly, see `LIBOVERRIDE_DEPENDENCY` for precisions). It should not be considered "
        "during the 'make local' (append) process, and remain purely linked data. Mutually "
        "exclusive with `LIBOVERRIDE_DEPENDENCY`"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum_flag("import_info")
       .editable(false)
@@ -492,7 +490,6 @@ static void rna_def_blendfile_import_context(BlenderRNA *brna)
        0,
        "",
        "Instantiate collections as empties, instead of linking them into the current view layer"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum_flag("options")
       .editable(false)
@@ -514,7 +511,6 @@ static void rna_def_blendfile_import_context(BlenderRNA *brna)
        0,
        "",
        "All data has been imported and is available in the list of \"import_items\""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   srna.add_enum("process_stage")
       .items(blend_import_process_stage_items)

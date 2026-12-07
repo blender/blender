@@ -202,7 +202,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Difference",
        "Combine grids in a subtractive way"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

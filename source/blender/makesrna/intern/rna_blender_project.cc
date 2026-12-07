@@ -30,14 +30,16 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_project_variable_type_items[] = {
+static const EnumPropertyItem rna_enum_project_variable_type_items_data[] = {
     {int(bke::ProjectVariableType::STRING), "STRING", 0, "String", "A string variable"},
     {int(bke::ProjectVariableType::INT), "INTEGER", 0, "Integer", "An integer variable"},
     {int(bke::ProjectVariableType::FLOAT), "FLOAT", 0, "Float", "A floating point variable"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_project_variable_string_subtype_items[] = {
+const Span<EnumPropertyItem> rna_enum_project_variable_type_items =
+    rna_enum_project_variable_type_items_data;
+
+static const EnumPropertyItem rna_enum_project_variable_string_subtype_items_data[] = {
     {int(bke::ProjectVariableStringSubtype::NONE), "NONE", 0, "None", "A standard string"},
     {int(bke::ProjectVariableStringSubtype::FILEPATH),
      "FILEPATH",
@@ -45,8 +47,10 @@ const EnumPropertyItem rna_enum_project_variable_string_subtype_items[] = {
      "Filepath",
      "A string interpreted as a filepath. Will be used as-is (unescaped) when substituted into "
      "part of a filepath"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_project_variable_string_subtype_items =
+    rna_enum_project_variable_string_subtype_items_data;
 
 enum class ProjectOCIOConfig {
   Blender = 0,
@@ -81,7 +85,6 @@ static const EnumPropertyItem rna_enum_project_ocio_config_items[] = {
      0,
      "Path",
      "OpenColorIO configuration from a file path or ocio:// URI"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender

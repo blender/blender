@@ -58,13 +58,12 @@ static void rna_LightProbe_recalc(Main * /*bmain*/, Scene * /*scene*/, PointerRN
 
 namespace blender {
 
-static EnumPropertyItem parallax_type_items[] = {
+static const EnumPropertyItem parallax_type_items[] = {
     {LIGHTPROBE_SHAPE_ELLIPSOID, "ELIPSOID", ICON_NONE, "Sphere", ""},
     {LIGHTPROBE_SHAPE_BOX, "BOX", ICON_NONE, "Box", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem lightprobe_type_items[] = {
+static const EnumPropertyItem lightprobe_type_items[] = {
     {LIGHTPROBE_TYPE_SPHERE,
      "SPHERE",
      ICON_LIGHTPROBE_SPHERE,
@@ -80,7 +79,6 @@ static EnumPropertyItem lightprobe_type_items[] = {
      ICON_LIGHTPROBE_VOLUME,
      "Volume",
      "Light probe that captures low frequency lighting inside a volume"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_lightprobe(BlenderRNA *brna)

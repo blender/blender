@@ -590,7 +590,6 @@ void GREASE_PENCIL_OT_join_selection(wmOperatorType *ot)
        0,
        "Split",
        "Split the selected point to a new stroke"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers. */

@@ -39,7 +39,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
   b.add_input(data_type, "Grid"_ustr).hide_value().structure_type(StructureType::Grid);
   b.add_output(data_type, "Grid"_ustr).structure_type(StructureType::Grid).align_with_previous();
-  static EnumPropertyItem mode_items[] = {
+  static const EnumPropertyItem mode_items[] = {
       {int(Mode::Inactive),
        "INACTIVE",
        0,
@@ -58,7 +58,6 @@ static void node_declare(NodeDeclarationBuilder &b)
        N_("Replace inactive tiles with inactive nodes. Faster than tolerance-based pruning, "
           "useful for cases like narrow-band SDF grids with only inside or outside background "
           "values.")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   b.add_input<decl::Menu>("Mode"_ustr)
       .static_items(mode_items)

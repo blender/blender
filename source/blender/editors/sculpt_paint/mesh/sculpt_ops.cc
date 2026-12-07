@@ -774,26 +774,24 @@ enum class ApplyMaskMode : int8_t {
   Subtract,
 };
 
-static EnumPropertyItem mix_modes[] = {
+static const EnumPropertyItem mix_modes[] = {
     {int(ApplyMaskMode::Mix), "MIX", ICON_NONE, "Mix", ""},
     {int(ApplyMaskMode::Multiply), "MULTIPLY", ICON_NONE, "Multiply", ""},
     {int(ApplyMaskMode::Divide), "DIVIDE", ICON_NONE, "Divide", ""},
     {int(ApplyMaskMode::Add), "ADD", ICON_NONE, "Add", ""},
     {int(ApplyMaskMode::Subtract), "SUBTRACT", ICON_NONE, "Subtract", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class MaskSettingsSource : int8_t { Operator, Scene, Brush };
 
-static EnumPropertyItem settings_sources[] = {
+static const EnumPropertyItem settings_sources[] = {
     {int(MaskSettingsSource::Operator),
      "OPERATOR",
      ICON_NONE,
      "Operator",
      "Use settings from operator properties"},
     {int(MaskSettingsSource::Brush), "BRUSH", ICON_NONE, "Brush", "Use settings from brush"},
-    {int(MaskSettingsSource::Scene), "SCENE", ICON_NONE, "Scene", "Use settings from scene"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {int(MaskSettingsSource::Scene), "SCENE", ICON_NONE, "Scene", "Use settings from scene"}};
 
 struct LocalData {
   Vector<float> mask;
@@ -1393,7 +1391,7 @@ static void SCULPT_OT_mask_from_boundary(wmOperatorType *ot)
       .items(settings_sources)
       .default_value(int(MaskSettingsSource::Operator));
 
-  static EnumPropertyItem mask_boundary_modes[] = {
+  static const EnumPropertyItem mask_boundary_modes[] = {
       {int(MaskBoundaryMode::Mesh),
        "MESH",
        ICON_NONE,
@@ -1403,8 +1401,7 @@ static void SCULPT_OT_mask_from_boundary(wmOperatorType *ot)
        "FACE_SETS",
        ICON_NONE,
        "Face Sets",
-       "Calculate the boundary mask between face sets"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Calculate the boundary mask between face sets"}};
 
   srna.add_enum("boundary_mode")
       .label("Mode")

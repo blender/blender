@@ -58,7 +58,6 @@ static const EnumPropertyItem prop_method_items[] = {
      "Project",
      "Project vertices onto the stroke using vertex normals and connected edges. "
      "Requires more exact annotation placement, otherwise it may do nothing"},
-    {0, nullptr},
 };
 
 static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOperator *op)

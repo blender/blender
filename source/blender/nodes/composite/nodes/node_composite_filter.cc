@@ -34,7 +34,6 @@ static const EnumPropertyItem type_items[] = {
     {CMP_NODE_FILTER_PREWITT, "PREWITT", 0, N_("Prewitt"), ""},
     {CMP_NODE_FILTER_KIRSCH, "KIRSCH", 0, N_("Kirsch"), ""},
     {CMP_NODE_FILTER_SHADOW, "SHADOW", 0, N_("Shadow"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

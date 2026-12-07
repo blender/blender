@@ -1222,7 +1222,6 @@ void CLIP_OT_select_grouped(wmOperatorType *ot)
        "Tracks with Same Color",
        "Select all tracks with same color as active track"},
       {6, "FAILED", 0, "Failed Tracks", "Select all tracks which failed to be reconstructed"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

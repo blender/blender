@@ -133,7 +133,6 @@ void RNA_api_workspace_tool(rna::StructBuilder srna)
        0,
        "Uses Brushes",
        "Allow this tool to use brushes via the asset system"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::FunctionBuilder func = srna.add_function("setup", "rna_WorkSpaceTool_setup");

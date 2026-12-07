@@ -43,7 +43,6 @@ static const EnumPropertyItem region_draw_mode_items[] = {
     {REGION_DRAW_POST_VIEW, "POST_VIEW", 0, "Post View", ""},
     {REGION_DRAW_PRE_VIEW, "PRE_VIEW", 0, "Pre View", ""},
     {REGION_DRAW_BACKDROP, "BACKDROP", 0, "Backdrop", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void cb_region_draw(const bContext *C, ARegion * /*region*/, void *customdata)

@@ -28,11 +28,11 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_icon_items[] = {
+static const EnumPropertyItem rna_enum_icon_items_data[] = {
 #include "UI_icons.hh"
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_icon_items = rna_enum_icon_items_data;
 
 static const EnumPropertyItem popup_draw_direction_items[] = {
     {int(ui::PopupAttachDirection::Vertical),
@@ -45,7 +45,6 @@ static const EnumPropertyItem popup_draw_direction_items[] = {
      0,
      "Horizontal",
      "Draw popup panel to the side of the button"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem recent_files_filter_items[] = {
@@ -60,7 +59,6 @@ static const EnumPropertyItem recent_files_filter_items[] = {
      0,
      "Other",
      "Recent files not in the active project"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 }  // namespace blender
 
@@ -1212,8 +1210,6 @@ static const char *rna_ui_get_enum_name(bContext *C,
                                         const char *identifier)
 {
   PropertyRNA *prop = nullptr;
-  const EnumPropertyItem *items = nullptr;
-  bool free;
   const char *name = "";
 
   prop = RNA_struct_find_property(ptr, propname);
@@ -1224,16 +1220,12 @@ static const char *rna_ui_get_enum_name(bContext *C,
     return name;
   }
 
-  RNA_property_enum_items_gettexted(C, ptr, prop, &items, nullptr, &free);
-
-  if (items) {
-    const int index = RNA_enum_from_identifier(items, identifier);
-    if (index != -1) {
-      name = items[index].name;
-    }
-    if (free) {
-      MEM_delete(items);
-    }
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items_gettexted(
+      C, ptr, prop, items_buffer);
+  const int index = RNA_enum_from_identifier(items, identifier);
+  if (index != -1) {
+    name = items[index].name;
   }
 
   return name;
@@ -1245,8 +1237,6 @@ static const char *rna_ui_get_enum_description(bContext *C,
                                                const char *identifier)
 {
   PropertyRNA *prop = nullptr;
-  const EnumPropertyItem *items = nullptr;
-  bool free;
   const char *desc = "";
 
   prop = RNA_struct_find_property(ptr, propname);
@@ -1257,16 +1247,12 @@ static const char *rna_ui_get_enum_description(bContext *C,
     return desc;
   }
 
-  RNA_property_enum_items_gettexted(C, ptr, prop, &items, nullptr, &free);
-
-  if (items) {
-    const int index = RNA_enum_from_identifier(items, identifier);
-    if (index != -1) {
-      desc = items[index].description;
-    }
-    if (free) {
-      MEM_delete(items);
-    }
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items_gettexted(
+      C, ptr, prop, items_buffer);
+  const int index = RNA_enum_from_identifier(items, identifier);
+  if (index != -1) {
+    desc = items[index].description;
   }
 
   return desc;
@@ -1278,8 +1264,6 @@ static int rna_ui_get_enum_icon(bContext *C,
                                 const char *identifier)
 {
   PropertyRNA *prop = nullptr;
-  const EnumPropertyItem *items = nullptr;
-  bool free;
   int icon = ICON_NONE;
 
   prop = RNA_struct_find_property(ptr, propname);
@@ -1290,16 +1274,11 @@ static int rna_ui_get_enum_icon(bContext *C,
     return icon;
   }
 
-  RNA_property_enum_items(C, ptr, prop, &items, nullptr, &free);
-
-  if (items) {
-    const int index = RNA_enum_from_identifier(items, identifier);
-    if (index != -1) {
-      icon = items[index].icon;
-    }
-    if (free) {
-      MEM_delete(items);
-    }
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
+  const int index = RNA_enum_from_identifier(items, identifier);
+  if (index != -1) {
+    icon = items[index].icon;
   }
 
   return icon;
@@ -1455,19 +1434,16 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
       {int(ui::CurveMappingLabels::XYZ), "VECTOR", 0, "Vector", ""},
       {int(ui::CurveMappingLabels::CRGB), "COLOR", 0, "Color", ""},
       {int(ui::CurveMappingLabels::HSV), "HUE", 0, "Hue", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem id_template_filter_items[] = {
       {ui::TEMPLATE_ID_FILTER_ALL, "ALL", 0, "All", ""},
       {ui::TEMPLATE_ID_FILTER_AVAILABLE, "AVAILABLE", 0, "Available", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem progress_type_items[] = {
       {int(ui::ButProgressType::Bar), "BAR", 0, "Bar", ""},
       {int(ui::ButProgressType::Ring), "RING", 0, "Ring", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rna_enum_separator_type_items[] = {
@@ -1486,7 +1462,6 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
        0,
        "Line",
        "Horizontal or Vertical line, depending on layout direction."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem rna_enum_template_node_operator_type[] = {
@@ -1500,13 +1475,11 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
        0,
        "Swap Node",
        "Replace the selected nodes with the specified type."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem rna_enum_text_align[] = {
       {int(ui::UI_STYLE_TEXT_LEFT), "LEFT", 0, "LEFT", ""},
       {int(ui::UI_STYLE_TEXT_RIGHT), "RIGHT", 0, "RIGHT", ""},
       {int(ui::UI_STYLE_TEXT_CENTER), "CENTER", 0, "CENTER", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const float node_socket_color_default[] = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -1801,7 +1774,6 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
   static const EnumPropertyItem rna_enum_prop_align[] = {
       {int(TextAlignAnchor::Left), "LEFT", 0, "", ""},
       {int(TextAlignAnchor::Right), "RIGHT", 0, "", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   func.add_enum("text_align").label("").description("Text alignment").items(rna_enum_prop_align);
 
@@ -1841,7 +1813,6 @@ void RNA_api_ui_layout(rna::StructBuilder srna)
   static const EnumPropertyItem rna_enum_prop_tabs_enum_expand_as[] = {
       {int(ui::EnumTabExpand::Default), "DEFAULT", 0, "", ""},
       {int(ui::EnumTabExpand::Row), "ROW", 0, "", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   func.add_enum("expand_as")
       .label("")

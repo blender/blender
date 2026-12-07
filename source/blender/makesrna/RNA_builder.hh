@@ -119,7 +119,7 @@ class StructBuilder {
   StructBuilder &rna_definition(bool value = true);
   /** Set or clear #STRUCT_NO_CONTEXT_WITHOUT_OWNER_ID. */
   StructBuilder &no_context_without_owner_id(bool value = true);
-  StructBuilder &property_tags(const EnumPropertyItem *prop_tag_defines);
+  StructBuilder &property_tags(Span<EnumPropertyItem> prop_tag_defines);
 
   StructBuilder &refine_func(const char *refine);
   /**
@@ -877,11 +877,8 @@ class EnumPropertyBuilder : public PropertyBuilderBase<EnumPropertyBuilder> {
    */
   EnumPropertyBuilder &sdna_bitflag(const char *member);
 
-  /**
-   * \param items: An array of enum properties terminated by null members.
-   * \warning take care not to reference stack memory as the reference to `items` is held.
-   */
-  EnumPropertyBuilder &items(const EnumPropertyItem *items);
+  /** \warning take care not to reference stack memory as the reference to `items` is held. */
+  EnumPropertyBuilder &items(Span<EnumPropertyItem> items);
   EnumPropertyBuilder &native_type(const char *native_enum_type);
   EnumPropertyBuilder &default_value(int value);
 

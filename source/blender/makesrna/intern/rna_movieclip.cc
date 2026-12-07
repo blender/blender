@@ -222,7 +222,6 @@ static void rna_def_movieclipUser(BlenderRNA *brna)
       {MCLIP_PROXY_RENDER_SIZE_75, "PROXY_75", 0, "75%", ""},
       {MCLIP_PROXY_RENDER_SIZE_100, "PROXY_100", 0, "100%", ""},
       {MCLIP_PROXY_RENDER_SIZE_FULL, "FULL", 0, "None, full render", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MovieClipUser");
@@ -267,7 +266,6 @@ static void rna_def_movieclip(BlenderRNA *brna)
   static const EnumPropertyItem clip_source_items[] = {
       {MCLIP_SRC_SEQUENCE, "SEQUENCE", 0, "Image Sequence", "Multiple image files, as a sequence"},
       {MCLIP_SRC_MOVIE, "MOVIE", 0, "Movie File", "Movie file"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MovieClip", "ID");

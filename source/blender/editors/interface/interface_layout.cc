@@ -967,16 +967,12 @@ static void item_enum_expand_exec(Layout *layout,
 
   const bool radial = (layout->root()->type == LayoutType::PieMenu);
 
-  bool free;
-  const EnumPropertyItem *item_array;
-  if (radial) {
-    RNA_property_enum_items_gettexted_all(
-        static_cast<bContext *>(block->evil_C), ptr, prop, &item_array, nullptr, &free);
-  }
-  else {
-    RNA_property_enum_items_gettexted(
-        static_cast<bContext *>(block->evil_C), ptr, prop, &item_array, nullptr, &free);
-  }
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item_array =
+      radial ? RNA_property_enum_items_gettexted_all(
+                   static_cast<bContext *>(block->evil_C), ptr, prop, items_buffer) :
+               RNA_property_enum_items_gettexted(
+                   static_cast<bContext *>(block->evil_C), ptr, prop, items_buffer);
 
   /* We don't want nested rows, cols in menus. */
   Layout *layout_radial = nullptr;
@@ -1001,25 +997,24 @@ static void item_enum_expand_exec(Layout *layout,
     block_layout_set_current(block, item_local_sublayout(layout, layout, true));
   }
 
-  if (!item_array->identifier) {
+  if (item_array.is_empty()) {
     item_disabled(layout, IFACE_("Empty list"));
   }
 
-  for (const EnumPropertyItem *item = item_array; item->identifier; item++) {
-    const bool is_first = item == item_array;
+  for (const int i : item_array.index_range()) {
+    const EnumPropertyItem &item = item_array[i];
+    const bool is_first = i == 0;
 
-    if (!item->identifier[0]) {
-      const EnumPropertyItem *next_item = item + 1;
-
+    if (!item.identifier[0]) {
       /* Separate items, potentially with a label. */
-      if (next_item->identifier) {
+      if (i + 1 < item_array.size()) {
         /* Item without identifier but with name:
          * Add group label for the following items. */
-        if (item->name) {
+        if (item.name) {
           if (!is_first) {
             block->curlayout->separator();
           }
-          block->curlayout->label(item->name, item->icon);
+          block->curlayout->label(item.name, item.icon);
         }
         else if (radial && layout_radial) {
           layout_radial->separator();
@@ -1032,14 +1027,10 @@ static void item_enum_expand_exec(Layout *layout,
     }
 
     item_enum_expand_elem_exec(
-        layout, block, ptr, prop, uiname, h, but_type, icon_only, item, is_first);
+        layout, block, ptr, prop, uiname, h, but_type, icon_only, &item, is_first);
   }
 
   block_layout_set_current(block, layout);
-
-  if (free) {
-    MEM_delete(item_array);
-  }
 }
 static void item_enum_expand(Layout *layout,
                              Block *block,
@@ -1580,10 +1571,10 @@ void Layout::op_enum_items(wmOperatorType *ot,
                            IDProperty *properties,
                            wm::OpCallContext context,
                            eUI_Item_Flag flag,
-                           const EnumPropertyItem *item_array,
-                           int totitem,
+                           const Span<EnumPropertyItem> item_array,
                            int active)
 {
+  const int totitem = int(item_array.size());
   const StringRefNull propname = RNA_property_identifier(prop);
   if (RNA_property_type(prop) != PROP_ENUM) {
     RNA_warning_bare("UILayout.operator_enum_items(): %s.%s, not an enum type",
@@ -1622,24 +1613,23 @@ void Layout::op_enum_items(wmOperatorType *ot,
   }
 
   bool last_iter = false;
-  const EnumPropertyItem *item = item_array;
-  for (int i = 1; item->identifier && !last_iter; i++, item++) {
+  for (int i = 1; i <= totitem && !last_iter; i++) {
+    const EnumPropertyItem *item = &item_array[i - 1];
     /* Handle over-sized pies. */
     if (radial && (totitem > PIE_MAX_ITEMS) && (i >= PIE_MAX_ITEMS)) {
       if (item->name) { /* only visible items */
-        const EnumPropertyItem *tmp;
-
         /* Check if there are more visible items for the next level. If not, we don't
          * add a new level and add the remaining item instead of the 'more' button. */
-        for (tmp = item + 1; tmp->identifier; tmp++) {
-          if (tmp->name) {
+        bool has_more_visible = false;
+        for (const EnumPropertyItem &tmp : item_array.drop_front(i)) {
+          if (tmp.name) {
+            has_more_visible = true;
             break;
           }
         }
 
-        if (tmp->identifier) { /* only true if loop above found item and did early-exit */
-          pie_menu_level_create(
-              block, ot, propname, properties, item_array, totitem, context, flag);
+        if (has_more_visible) {
+          pie_menu_level_create(block, ot, propname, properties, item_array, context, flag);
           /* break since rest of items is handled in new pie level */
           break;
         }
@@ -1668,7 +1658,7 @@ void Layout::op_enum_items(wmOperatorType *ot,
     }
     else {
       if (item->name) {
-        if (item != item_array && !radial && split != nullptr) {
+        if (i != 1 && !radial && split != nullptr) {
           target = &split->column(this->align());
         }
 
@@ -1738,9 +1728,8 @@ void Layout::op_enum(const StringRefNull opname,
 
   Block *block = this->block();
   if (prop && RNA_property_type(prop) == PROP_ENUM) {
-    const EnumPropertyItem *item_array = nullptr;
-    int totitem;
-    bool free;
+    Vector<EnumPropertyItem> items_buffer;
+    Span<EnumPropertyItem> item_array;
 
     if (layout_is_radial(this)) {
       /* XXX: While "_all()" guarantees spatial stability,
@@ -1749,27 +1738,23 @@ void Layout::op_enum(const StringRefNull opname,
        * (e.g. Mode Switch menu, after the introduction of GP editing modes).
        */
 #if 0
-      RNA_property_enum_items_gettexted_all(
-          static_cast<bContext *>(block->evil_C), &ptr, prop, &item_array, &totitem, &free);
+      item_array = RNA_property_enum_items_gettexted_all(
+          static_cast<bContext *>(block->evil_C), &ptr, prop, items_buffer);
 #else
-      RNA_property_enum_items_gettexted(
-          static_cast<bContext *>(block->evil_C), &ptr, prop, &item_array, &totitem, &free);
+      item_array = RNA_property_enum_items_gettexted(
+          static_cast<bContext *>(block->evil_C), &ptr, prop, items_buffer);
 #endif
     }
     else {
       bContext *C = static_cast<bContext *>(block->evil_C);
       const bContextStore *previous_ctx = CTX_store_get(C);
       CTX_store_set(C, context_);
-      RNA_property_enum_items_gettexted(C, &ptr, prop, &item_array, &totitem, &free);
+      item_array = RNA_property_enum_items_gettexted(C, &ptr, prop, items_buffer);
       CTX_store_set(C, previous_ctx);
     }
 
     /* add items */
-    this->op_enum_items(ot, ptr, prop, properties, context, flag, item_array, totitem, active);
-
-    if (free) {
-      MEM_delete(item_array);
-    }
+    this->op_enum_items(ot, ptr, prop, properties, context, flag, item_array, active);
   }
   else if (prop && RNA_property_type(prop) != PROP_ENUM) {
     RNA_warning_bare("UILayout.operator_enum() %s.%s, not an enum type",
@@ -1834,22 +1819,14 @@ static void item_rna_size(Layout *layout,
     }
     else if (type == PROP_ENUM) {
       /* Find the longest enum item name, instead of using a dummy text! */
-      const EnumPropertyItem *item_array;
-      bool free;
-      RNA_property_enum_items_gettexted(static_cast<bContext *>(layout->block()->evil_C),
-                                        ptr,
-                                        prop,
-                                        &item_array,
-                                        nullptr,
-                                        &free);
+      Vector<EnumPropertyItem> items_buffer;
+      const Span<EnumPropertyItem> item_array = RNA_property_enum_items_gettexted(
+          static_cast<bContext *>(layout->block()->evil_C), ptr, prop, items_buffer);
 
-      for (const EnumPropertyItem *item = item_array; item->identifier; item++) {
-        if (item->identifier[0]) {
-          w = max_ii(w, text_icon_width(layout, item->name, item->icon, compact));
+      for (const EnumPropertyItem &item : item_array) {
+        if (item.identifier[0]) {
+          w = max_ii(w, text_icon_width(layout, item.name, item.icon, compact));
         }
-      }
-      if (free) {
-        MEM_delete(item_array);
       }
     }
   }
@@ -2578,23 +2555,19 @@ void Layout::prop_enum(PointerRNA *ptr,
     return;
   }
 
-  const EnumPropertyItem *item;
-  bool free;
-  RNA_property_enum_items(
-      static_cast<bContext *>(this->block()->evil_C), ptr, prop, &item, nullptr, &free);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item = RNA_property_enum_items(
+      static_cast<bContext *>(this->block()->evil_C), ptr, prop, items_buffer);
 
   int ivalue;
   if (!RNA_enum_value_from_id(item, value, &ivalue)) {
     const StringRefNull propname = RNA_property_identifier(prop);
-    if (free) {
-      MEM_delete(item);
-    }
     item_disabled(this, propname.c_str());
     RNA_warning_bare("UILayout.prop_enum(): enum property value not found: %s", value);
     return;
   }
 
-  for (int a = 0; item[a].identifier; a++) {
+  for (int a = 0; a < item.size(); a++) {
     if (item[a].identifier[0] == '\0') {
       /* Skip enum item separators. */
       continue;
@@ -2607,10 +2580,6 @@ void Layout::prop_enum(PointerRNA *ptr,
       this->prop(ptr, prop, RNA_ENUM_VALUE, ivalue, flag, item_name, icon ? icon : item[a].icon);
       break;
     }
-  }
-
-  if (free) {
-    MEM_delete(item);
   }
 }
 
@@ -2655,13 +2624,11 @@ void Layout::props_enum(PointerRNA *ptr, const StringRefNull propname)
   Layout *split = &this->split(0.0f, false);
   Layout *column = &split->column(false);
 
-  int totitem;
-  const EnumPropertyItem *item;
-  bool free;
-  RNA_property_enum_items_gettexted(
-      static_cast<bContext *>(block->evil_C), ptr, prop, &item, &totitem, &free);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item = RNA_property_enum_items_gettexted(
+      static_cast<bContext *>(block->evil_C), ptr, prop, items_buffer);
 
-  for (int i = 0; i < totitem; i++) {
+  for (const int i : item.index_range()) {
     if (item[i].identifier[0]) {
       column->prop_enum(ptr, prop, item[i].value, item[i].name, item[i].icon);
       but_tip_from_enum_item(block->buttons_ptrs.last().get(), &item[i]);
@@ -2682,10 +2649,6 @@ void Layout::props_enum(PointerRNA *ptr, const StringRefNull propname)
         column->separator();
       }
     }
-  }
-
-  if (free) {
-    MEM_delete(item);
   }
 }
 
@@ -3746,9 +3709,6 @@ static int menu_item_enum_opname_menu_active(bContext *C, Button *but, MenuItemL
     return -1;
   }
 
-  const EnumPropertyItem *item_array = nullptr;
-  bool free;
-  int totitem;
   PointerRNA ptr = WM_operator_properties_create_ptr(ot);
   /* so the context is passed to itemf functions (some need it) */
   WM_operator_properties_sanitize(&ptr, false);
@@ -3756,13 +3716,10 @@ static int menu_item_enum_opname_menu_active(bContext *C, Button *but, MenuItemL
   if (!prop) {
     return -1;
   }
-  RNA_property_enum_items_gettexted(C, &ptr, prop, &item_array, &totitem, &free);
-  int active = RNA_enum_from_name(item_array, but->str.c_str());
-  if (free) {
-    MEM_delete(item_array);
-  }
-
-  return active;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item_array = RNA_property_enum_items_gettexted(
+      C, &ptr, prop, items_buffer);
+  return RNA_enum_from_name(item_array, but->str.c_str());
 }
 
 static void menu_item_enum_opname_menu(bContext *C, Layout *layout, void *arg)
@@ -5600,30 +5557,18 @@ static bool button_matches_search_filter(Button *but, const char *search_filter)
     if (but->type == ButtonType::Menu) {
       PointerRNA *ptr = &but->rnapoin;
       PropertyRNA *enum_prop = but->rnaprop;
-      int items_len;
-      const EnumPropertyItem *items_array = nullptr;
-      bool free;
-      RNA_property_enum_items_gettexted(nullptr, ptr, enum_prop, &items_array, &items_len, &free);
-      if (items_array == nullptr) {
-        return false;
-      }
+      Vector<EnumPropertyItem> items_buffer;
+      const Span<EnumPropertyItem> items_array = RNA_property_enum_items_gettexted(
+          nullptr, ptr, enum_prop, items_buffer);
 
-      bool found = false;
-      for (int i = 0; i < items_len; i++) {
+      for (const EnumPropertyItem &item : items_array) {
         /* Check for nullptr name field which enums use for separators. */
-        if (items_array[i].name == nullptr) {
+        if (item.name == nullptr) {
           continue;
         }
-        if (BLI_strcasestr(items_array[i].name, search_filter)) {
-          found = true;
-          break;
+        if (BLI_strcasestr(item.name, search_filter)) {
+          return true;
         }
-      }
-      if (free) {
-        MEM_delete(const_cast<EnumPropertyItem *>(items_array));
-      }
-      if (found) {
-        return true;
       }
     }
   }

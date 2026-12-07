@@ -28,7 +28,6 @@ static const EnumPropertyItem kernel_data_type_items[] = {
      N_("Color"),
      N_("The kernel is a color and each channel of the kernel will be convolved with each "
         "respective channel in the input")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

@@ -32,7 +32,7 @@
 namespace blender {
 
 /* Bone and Group Color Sets */
-const EnumPropertyItem rna_enum_color_sets_items[] = {
+static const EnumPropertyItem rna_enum_color_sets_items_data[] = {
     {0, "DEFAULT", 0, "Default Colors", ""},
     {1, "THEME01", ICON_COLORSET_01_VEC, "01 - Theme Color Set", ""},
     {2, "THEME02", ICON_COLORSET_02_VEC, "02 - Theme Color Set", ""},
@@ -55,8 +55,8 @@ const EnumPropertyItem rna_enum_color_sets_items[] = {
     {19, "THEME19", ICON_COLORSET_19_VEC, "19 - Theme Color Set", ""},
     {20, "THEME20", ICON_COLORSET_20_VEC, "20 - Theme Color Set", ""},
     {-1, "CUSTOM", 0, "Custom Color Set", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_color_sets_items = rna_enum_color_sets_items_data;
 
 }  // namespace blender
 
@@ -790,13 +790,11 @@ void rna_def_actionbone_group_common(rna::StructBuilder srna,
 static const EnumPropertyItem prop_iksolver_items[] = {
     {IKSOLVER_STANDARD, "LEGACY", 0, "Standard", "Original IK solver"},
     {IKSOLVER_ITASC, "ITASC", 0, "iTaSC", "Multi constraint, stateful IK solver"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem prop_solver_items[] = {
     {ITASC_SOLVER_SDLS, "SDLS", 0, "SDLS", "Selective Damped Least Square"},
     {ITASC_SOLVER_DLS, "DLS", 0, "DLS", "Damped Least Square with Numerical Filtering"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void rna_def_pose_channel_constraints(BlenderRNA *brna,
@@ -1469,7 +1467,6 @@ static void rna_def_pose_itasc(BlenderRNA *brna)
        "Simulation",
        "State-full solver running in real-time context and ignoring actions "
        "and non-IK constraints"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem prop_itasc_reiteration_items[] = {
       {0,
@@ -1488,7 +1485,6 @@ static void rna_def_pose_itasc(BlenderRNA *brna)
        0,
        "Always",
        "The solver reiterates (converges) on all frames"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Itasc", "IKParam");

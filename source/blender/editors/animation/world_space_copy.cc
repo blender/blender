@@ -913,7 +913,6 @@ const EnumPropertyItem rna_enum_copy_range_items[] = {
      0,
      "Playback Range",
      "Use the playback range of the scene"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus world_space_copy_exec(bContext *C, wmOperator *op)
@@ -1073,7 +1072,6 @@ const EnumPropertyItem rna_enum_animation_paste_offset_items[] = {
      0,
      "Start at Current Frame",
      "Paste data starting at current frame"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 void ANIM_OT_world_space_paste(wmOperatorType *ot)

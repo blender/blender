@@ -800,7 +800,7 @@ void ANIM_copy_as_driver(ID *target_id, const char *target_path, const char *var
 
 /* Add Driver - Enum Defines ------------------------- */
 
-const EnumPropertyItem prop_driver_create_mapping_types[] = {
+static const EnumPropertyItem prop_driver_create_mapping_types_data[] = {
     /* XXX: These names need reviewing. */
     {CREATEDRIVER_MAPPING_1_N,
      "SINGLE_MANY",
@@ -829,23 +829,22 @@ const EnumPropertyItem prop_driver_create_mapping_types[] = {
      0,
      "Manually Create Later (Single)",
      "Create driver for this property only and without assigning any targets yet"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> prop_driver_create_mapping_types =
+    prop_driver_create_mapping_types_data;
+
 /* Filtering callback for driver mapping types enum */
-static const EnumPropertyItem *driver_mapping_type_itemf(bContext *C,
-                                                         PointerRNA * /*owner_ptr*/,
-                                                         PropertyRNA * /*owner_prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> driver_mapping_type_itemf(bContext *C,
+                                                        PointerRNA * /*owner_ptr*/,
+                                                        PropertyRNA * /*owner_prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *input = prop_driver_create_mapping_types;
-  EnumPropertyItem *item = nullptr;
+  const Span<EnumPropertyItem> input = prop_driver_create_mapping_types;
 
   PointerRNA ptr = {};
   PropertyRNA *prop = nullptr;
   int index;
-
-  int totitem = 0;
 
   if (!C) { /* needed for docs */
     return prop_driver_create_mapping_types;
@@ -856,22 +855,18 @@ static const EnumPropertyItem *driver_mapping_type_itemf(bContext *C,
   if (ptr && ptr.has_owner_id() && prop && RNA_property_driver_editable(&ptr, prop)) {
     const bool is_array = RNA_property_array_check(prop);
 
-    while (input->identifier) {
-      if (ELEM(input->value, CREATEDRIVER_MAPPING_1_1, CREATEDRIVER_MAPPING_NONE) || (is_array)) {
-        RNA_enum_item_add(&item, &totitem, input);
+    for (const EnumPropertyItem &item : input) {
+      if (ELEM(item.value, CREATEDRIVER_MAPPING_1_1, CREATEDRIVER_MAPPING_NONE) || (is_array)) {
+        r_items.append(item);
       }
-      input++;
     }
   }
   else {
     /* We need at least this one! */
-    RNA_enum_items_add_value(&item, &totitem, input, CREATEDRIVER_MAPPING_NONE);
+    RNA_enum_items_add_value(r_items, input, CREATEDRIVER_MAPPING_NONE);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-
-  *r_free = true;
-  return item;
+  return r_items;
 }
 
 /* Add Driver (With Menu) Button Operator ------------------------ */

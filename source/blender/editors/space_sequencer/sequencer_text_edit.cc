@@ -448,7 +448,6 @@ static const EnumPropertyItem move_type_items[] = {
     {NEXT_WORD, "NEXT_WORD", 0, "Next Word", ""},
     {PREV_LINE, "PREVIOUS_LINE", 0, "Previous Line", ""},
     {NEXT_LINE, "NEXT_LINE", 0, "Next Line", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static int2 cursor_move_by_character(int2 cursor_position,
@@ -658,7 +657,6 @@ enum { DEL_NEXT_SEL, DEL_PREV_SEL };
 static const EnumPropertyItem delete_type_items[] = {
     {DEL_NEXT_SEL, "NEXT_OR_SELECTION", 0, "Next or Selection", ""},
     {DEL_PREV_SEL, "PREVIOUS_OR_SELECTION", 0, "Previous or Selection", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void delete_character(const seq::CharInfo character, TextVars *data)

@@ -1567,7 +1567,6 @@ static void grease_pencil_primitive_common_props(wmOperatorType *ot,
       {int(PrimitiveType::Circle), "CIRCLE", 0, "Circle", ""},
       {int(PrimitiveType::Arc), "ARC", 0, "Arc", ""},
       {int(PrimitiveType::Curve), "CURVE", 0, "Curve", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -1735,7 +1734,6 @@ void ED_primitivetool_modal_keymap(wmKeyConfig *keyconf)
        ""},
       {int(ModalKeyMode::ChangeRadius), "CHANGE_RADIUS", 0, "Change Radius", ""},
       {int(ModalKeyMode::ChangeOpacity), "CHANGE_OPACITY", 0, "Change Opacity", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Primitive Tool Modal Map");

@@ -84,6 +84,6 @@ class StringPattern {
   }
 };
 
-extern const EnumPropertyItem string_pattern_mode_items[];
+extern const Span<EnumPropertyItem> string_pattern_mode_items;
 
 }  // namespace blender::nodes

@@ -313,22 +313,21 @@ static wmOperatorStatus shaderfx_add_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static const EnumPropertyItem *shaderfx_add_itemf(bContext *C,
-                                                  PointerRNA * /*ptr*/,
-                                                  PropertyRNA * /*prop*/,
-                                                  bool *r_free)
+static Span<EnumPropertyItem> shaderfx_add_itemf(bContext *C,
+                                                 PointerRNA * /*ptr*/,
+                                                 PropertyRNA * /*prop*/,
+                                                 Vector<EnumPropertyItem> &r_items)
 {
   Object *ob = (C) ? context_active_object(C) : nullptr;
-  EnumPropertyItem *item = nullptr;
   const EnumPropertyItem *fx_item, *group_item = nullptr;
   const ShaderFxTypeInfo *mti;
-  int totitem = 0, a;
+  int a;
 
   if (!ob) {
     return rna_enum_object_shaderfx_type_items;
   }
 
-  for (a = 0; rna_enum_object_shaderfx_type_items[a].identifier; a++) {
+  for (a = 0; a < rna_enum_object_shaderfx_type_items.size(); a++) {
     fx_item = &rna_enum_object_shaderfx_type_items[a];
     if (fx_item->identifier[0]) {
       mti = BKE_shaderfx_get_info(ShaderFxType(fx_item->value));
@@ -345,17 +344,14 @@ static const EnumPropertyItem *shaderfx_add_itemf(bContext *C,
     }
 
     if (group_item) {
-      RNA_enum_item_add(&item, &totitem, group_item);
+      r_items.append(*group_item);
       group_item = nullptr;
     }
 
-    RNA_enum_item_add(&item, &totitem, fx_item);
+    r_items.append(*fx_item);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 void OBJECT_OT_shaderfx_add(wmOperatorType *ot)

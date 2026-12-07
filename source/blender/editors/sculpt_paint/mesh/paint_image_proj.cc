@@ -6851,7 +6851,6 @@ static const EnumPropertyItem layer_type_items[] = {
     {LAYER_NORMAL, "NORMAL", 0, "Normal", ""},
     {LAYER_BUMP, "BUMP", 0, "Bump", ""},
     {LAYER_DISPLACEMENT, "DISPLACEMENT", 0, "Displacement", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static Material *get_or_create_current_material(bContext *C, Object *ob)
@@ -7260,10 +7259,9 @@ void PAINT_OT_add_texture_paint_slot(wmOperatorType *ot)
 {
   static const float default_color[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-  static const EnumPropertyItem slot_type_items[3] = {
+  static const EnumPropertyItem slot_type_items[] = {
       {PAINT_CANVAS_SOURCE_IMAGE, "IMAGE", 0, "Image", ""},
       {PAINT_CANVAS_SOURCE_COLOR_ATTRIBUTE, "COLOR_ATTRIBUTE", 0, "Color Attribute", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

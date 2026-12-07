@@ -1694,12 +1694,12 @@ static wmOperatorStatus new_node_tree_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static const EnumPropertyItem *new_node_tree_type_itemf(bContext * /*C*/,
-                                                        PointerRNA * /*ptr*/,
-                                                        PropertyRNA * /*prop*/,
-                                                        bool *r_free)
+static Span<EnumPropertyItem> new_node_tree_type_itemf(bContext * /*C*/,
+                                                       PointerRNA * /*ptr*/,
+                                                       PropertyRNA * /*prop*/,
+                                                       Vector<EnumPropertyItem> &r_items)
 {
-  return rna_node_tree_type_itemf(nullptr, nullptr, r_free);
+  return rna_node_tree_type_itemf(nullptr, nullptr, r_items);
 }
 
 void NODE_OT_new_node_tree(wmOperatorType *ot)

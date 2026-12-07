@@ -38,7 +38,6 @@ static const EnumPropertyItem color_space_items[] = {
      0,
      N_("YCbCr"),
      N_("YCbCr (Y - luma, Cb - blue-difference chroma, Cr - red-difference chroma) color space")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class RGBChannel : uint8_t {
@@ -51,7 +50,6 @@ static const EnumPropertyItem rgb_channel_items[] = {
     {int(RGBChannel::R), "R", 0, "R", ""},
     {int(RGBChannel::G), "G", 0, "G", ""},
     {int(RGBChannel::B), "B", 0, "B", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class HSVChannel : uint8_t {
@@ -64,7 +62,6 @@ static const EnumPropertyItem hsv_channel_items[] = {
     {int(HSVChannel::H), "H", 0, "H", ""},
     {int(HSVChannel::S), "S", 0, "S", ""},
     {int(HSVChannel::V), "V", 0, "V", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class YUVChannel : uint8_t {
@@ -77,7 +74,6 @@ static const EnumPropertyItem yuv_channel_items[] = {
     {int(YUVChannel::Y), "Y", 0, "Y", ""},
     {int(YUVChannel::U), "U", 0, "U", ""},
     {int(YUVChannel::V), "V", 0, "V", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class YCbCrChannel : uint8_t {
@@ -90,7 +86,6 @@ static const EnumPropertyItem ycbcr_channel_items[] = {
     {int(YCbCrChannel::Y), "Y", 0, "Y", ""},
     {int(YCbCrChannel::Cb), "CB", 0, "Cb", ""},
     {int(YCbCrChannel::Cr), "CR", 0, "Cr", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem limit_method_items[] = {
@@ -104,7 +99,6 @@ static const EnumPropertyItem limit_method_items[] = {
      0,
      N_("Max"),
      N_("Limit by maximum of other channels")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

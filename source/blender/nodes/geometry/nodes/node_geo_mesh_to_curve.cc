@@ -103,7 +103,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Faces",
        "Convert each mesh face to a cyclic curve. Face attributes are propagated to curves."},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(

@@ -2005,7 +2005,7 @@ enum class ClothFilterType {
   Scale,
 };
 
-static EnumPropertyItem prop_cloth_filter_type[] = {
+static const EnumPropertyItem prop_cloth_filter_type[] = {
     {int(ClothFilterType::Gravity), "GRAVITY", 0, "Gravity", "Applies gravity to the simulation"},
     {int(ClothFilterType::Inflate), "INFLATE", 0, "Inflate", "Inflates the cloth"},
     {int(ClothFilterType::Expand), "EXPAND", 0, "Expand", "Expands the cloth's dimensions"},
@@ -2019,10 +2019,9 @@ static EnumPropertyItem prop_cloth_filter_type[] = {
      0,
      "Scale",
      "Scales the mesh as a soft body using the origin of the object as scale"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem prop_cloth_filter_orientation_items[] = {
+static const EnumPropertyItem prop_cloth_filter_orientation_items[] = {
     {int(filter::FilterOrientation::Local),
      "LOCAL",
      0,
@@ -2038,7 +2037,6 @@ static EnumPropertyItem prop_cloth_filter_orientation_items[] = {
      0,
      "View",
      "Use the view axis to limit the force and set the gravity direction"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum eClothFilterForceAxis {
@@ -2047,11 +2045,10 @@ enum eClothFilterForceAxis {
   CLOTH_FILTER_FORCE_Z = 1 << 2,
 };
 
-static EnumPropertyItem prop_cloth_filter_force_axis_items[] = {
+static const EnumPropertyItem prop_cloth_filter_force_axis_items[] = {
     {CLOTH_FILTER_FORCE_X, "X", 0, "X", "Apply force in the X axis"},
     {CLOTH_FILTER_FORCE_Y, "Y", 0, "Y", "Apply force in the Y axis"},
     {CLOTH_FILTER_FORCE_Z, "Z", 0, "Z", "Apply force in the Z axis"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool cloth_filter_is_deformation_filter(ClothFilterType filter_type)

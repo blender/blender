@@ -46,7 +46,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input(data_type, "Grid"_ustr).hide_value().structure_type(StructureType::Grid);
   b.add_output(data_type, "Grid"_ustr).structure_type(StructureType::Grid).align_with_previous();
 
-  static EnumPropertyItem connectivity_items[] = {
+  static const EnumPropertyItem connectivity_items[] = {
       {int(Connectivity::Face),
        "FACE",
        0,
@@ -62,10 +62,9 @@ static void node_declare(NodeDeclarationBuilder &b)
        0,
        N_("Vertex"),
        N_("26-connectivity: affect voxels connected by faces, edges, or vertices")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static EnumPropertyItem tile_policy_items[] = {
+  static const EnumPropertyItem tile_policy_items[] = {
       {int(TilePolicy::Ignore),
        "IGNORE",
        0,
@@ -82,7 +81,6 @@ static void node_declare(NodeDeclarationBuilder &b)
        N_("Preserve"),
        N_("Keep tiles unchanged when possible, only voxelizing if necessary. More memory "
           "efficient")},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   b.add_input<decl::Menu>("Connectivity"_ustr)

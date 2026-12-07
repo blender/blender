@@ -54,14 +54,12 @@ static const EnumPropertyItem type_items[] = {
     {CMP_NODE_GLARE_SIMPLE_STAR, "SIMPLE_STAR", 0, N_("Simple Star"), ""},
     {CMP_NODE_GLARE_SUN_BEAMS, "SUN_BEAMS", 0, N_("Sun Beams"), ""},
     {CMP_NODE_GLARE_KERNEL, "KERNEL", 0, N_("Kernel"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem quality_items[] = {
     {CMP_NODE_GLARE_QUALITY_HIGH, "HIGH", 0, N_("High"), ""},
     {CMP_NODE_GLARE_QUALITY_MEDIUM, "MEDIUM", 0, N_("Medium"), ""},
     {CMP_NODE_GLARE_QUALITY_LOW, "LOW", 0, N_("Low"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum class KernelDataType : uint8_t {
@@ -81,7 +79,6 @@ static const EnumPropertyItem kernel_data_type_items[] = {
      N_("Color"),
      N_("The kernel is a color and each channel of the kernel will be convolved with each "
         "respective channel in the input")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)
@@ -261,9 +258,9 @@ static void node_update_glare_label(const bNodeTree *ntree, const bNode *node, M
 
   const int type_value = type_input->default_value_typed<bNodeSocketValueMenu>()->value;
 
-  for (const EnumPropertyItem *item = type_items; item->identifier != nullptr; item++) {
-    if (item->value == type_value) {
-      STRNCPY(label, IFACE_(item->name));
+  for (const EnumPropertyItem &item : type_items) {
+    if (item.value == type_value) {
+      STRNCPY(label, IFACE_(item.name));
       return;
     }
   }

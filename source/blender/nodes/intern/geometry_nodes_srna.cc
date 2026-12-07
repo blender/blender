@@ -40,28 +40,37 @@ static constexpr EnumPropertyItem input_type_item_attribute = {
 static constexpr EnumPropertyItem input_type_item_layer = {
     int(GeometryNodesInputType::Layer), "LAYER", 0, "Layer", "Pass a layer selection"};
 
-const EnumPropertyItem geometry_nodes_input_type_items_fallback[] = {
+static const EnumPropertyItem geometry_nodes_input_type_items_fallback_data[] = {
     input_type_item_fallback,
-    {0},
 };
 
-const EnumPropertyItem geometry_nodes_input_type_items_value[] = {
+const Span<EnumPropertyItem> geometry_nodes_input_type_items_fallback =
+    geometry_nodes_input_type_items_fallback_data;
+
+static const EnumPropertyItem geometry_nodes_input_type_items_value_data[] = {
     input_type_item_value,
-    {0},
 };
 
-const EnumPropertyItem geometry_nodes_input_type_items_value_or_attribute[] = {
-    input_type_item_value,
-    input_type_item_attribute,
-    {0},
-};
+const Span<EnumPropertyItem> geometry_nodes_input_type_items_value =
+    geometry_nodes_input_type_items_value_data;
 
-const EnumPropertyItem geometry_nodes_input_type_items_value_or_attribute_or_layer[] = {
+static const EnumPropertyItem geometry_nodes_input_type_items_value_or_attribute_data[] = {
     input_type_item_value,
     input_type_item_attribute,
-    input_type_item_layer,
-    {0},
 };
+
+const Span<EnumPropertyItem> geometry_nodes_input_type_items_value_or_attribute =
+    geometry_nodes_input_type_items_value_or_attribute_data;
+
+static const EnumPropertyItem geometry_nodes_input_type_items_value_or_attribute_or_layer_data[] =
+    {
+        input_type_item_value,
+        input_type_item_attribute,
+        input_type_item_layer,
+};
+
+const Span<EnumPropertyItem> geometry_nodes_input_type_items_value_or_attribute_or_layer =
+    geometry_nodes_input_type_items_value_or_attribute_or_layer_data;
 
 static const ModifierData *find_modifier_data_from_system_property(const PointerRNA *ptr)
 {

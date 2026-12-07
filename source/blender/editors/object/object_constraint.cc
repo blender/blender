@@ -568,7 +568,6 @@ static const EnumPropertyItem constraint_owner_items[] = {
      "Object",
      "Edit a constraint on the active object"},
     {EDIT_CONSTRAINT_OWNER_BONE, "BONE", 0, "Bone", "Edit a constraint on the active bone"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool edit_constraint_poll_generic(bContext *C,
@@ -2559,26 +2558,18 @@ static wmOperatorStatus pose_constraint_add_exec(bContext *C, wmOperator *op)
 /* ------------------ */
 
 /* Filters constraints that are only compatible with bones */
-static const EnumPropertyItem *object_constraint_add_itemf(bContext * /*C*/,
-                                                           PointerRNA * /*ptr*/,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool *r_free)
+static Span<EnumPropertyItem> object_constraint_add_itemf(bContext * /*C*/,
+                                                          PointerRNA * /*ptr*/,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-  const EnumPropertyItem *item = rna_enum_constraint_type_items;
-  EnumPropertyItem *object_constraint_items = nullptr;
-  int totitem = 0;
-
-  while (item->identifier) {
-    if (!ELEM(item->value, CONSTRAINT_TYPE_KINEMATIC, CONSTRAINT_TYPE_SPLINEIK)) {
-      RNA_enum_item_add(&object_constraint_items, &totitem, item);
+  for (const EnumPropertyItem &item : rna_enum_constraint_type_items) {
+    if (!ELEM(item.value, CONSTRAINT_TYPE_KINEMATIC, CONSTRAINT_TYPE_SPLINEIK)) {
+      r_items.append(item);
     }
-    item++;
   }
 
-  RNA_enum_item_end(&object_constraint_items, &totitem);
-  *r_free = true;
-
-  return object_constraint_items;
+  return r_items;
 }
 
 void OBJECT_OT_constraint_add(wmOperatorType *ot)

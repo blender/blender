@@ -36,7 +36,7 @@ enum class bUserAssetLibraryAddType {
 };
 
 /** Enums for asset library GUI panels. Shared between preferences and project setup UI. */
-extern const EnumPropertyItem custom_library_type_items[];
+extern const Span<EnumPropertyItem> custom_library_type_items;
 
 struct bUserAssetLibrary *ED_userpref_asset_library_new(const struct bContext *C,
                                                         const char *name,

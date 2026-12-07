@@ -115,10 +115,10 @@ using PropStringLengthFunc = int (*)(PointerRNA *ptr);
 using PropStringSetFunc = void (*)(PointerRNA *ptr, const char *value);
 using PropEnumGetFunc = int (*)(PointerRNA *ptr);
 using PropEnumSetFunc = void (*)(PointerRNA *ptr, int value);
-using PropEnumItemFunc = const EnumPropertyItem *(*)(bContext * C,
-                                                     PointerRNA *ptr,
-                                                     PropertyRNA *prop,
-                                                     bool *r_free);
+using PropEnumItemFunc = Span<EnumPropertyItem> (*)(bContext *C,
+                                                    PointerRNA *ptr,
+                                                    PropertyRNA *prop,
+                                                    Vector<EnumPropertyItem> &r_items);
 using PropPointerGetFunc = PointerRNA (*)(PointerRNA *ptr);
 using PropPointerTypeFunc = StructRNA *(*)(PointerRNA * ptr);
 using PropPointerSetFunc = void (*)(PointerRNA *ptr, const PointerRNA value, ReportList *reports);
@@ -646,8 +646,8 @@ struct EnumPropertyRNA : public PropertyRNA {
 
   PropEnumGetFuncEx get_default = nullptr;
 
-  const EnumPropertyItem *item = nullptr;
-  int totitem = 0;
+  /** Static items, null data if not defined (only allowed with #item_fn). */
+  Span<EnumPropertyItem> items;
 
   int defaultvalue = 0;
   const char *native_enum_type = nullptr;
@@ -711,7 +711,7 @@ struct StructRNA {
    * Each StructRNA type can define its own tags which properties can set
    * (PropertyRNA.tags) for changed behavior based on struct-type.
    */
-  const EnumPropertyItem *prop_tag_defines = nullptr;
+  Span<EnumPropertyItem> prop_tag_defines;
 
   /** User readable name. */
   const char *name = nullptr;

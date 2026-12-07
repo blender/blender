@@ -1389,7 +1389,6 @@ void TEXT_OT_comment_toggle(wmOperatorType *ot)
       {0, "TOGGLE", 0, "Toggle Comments", nullptr},
       {1, "COMMENT", 0, "Comment", nullptr},
       {-1, "UNCOMMENT", 0, "Un-Comment", nullptr},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */
@@ -1423,7 +1422,6 @@ enum { TO_SPACES, TO_TABS };
 static const EnumPropertyItem whitespace_type_items[] = {
     {TO_SPACES, "SPACES", 0, "To Spaces", nullptr},
     {TO_TABS, "TABS", 0, "To Tabs", nullptr},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus text_convert_whitespace_exec(bContext *C, wmOperator *op)
@@ -1711,7 +1709,6 @@ void TEXT_OT_move_lines(wmOperatorType *ot)
   static const EnumPropertyItem direction_items[] = {
       {TXT_MOVE_LINE_UP, "UP", 0, "Up", ""},
       {TXT_MOVE_LINE_DOWN, "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* Identifiers. */
@@ -1750,7 +1747,6 @@ static const EnumPropertyItem move_type_items[] = {
     {NEXT_LINE, "NEXT_LINE", 0, "Next Line", ""},
     {PREV_PAGE, "PREVIOUS_PAGE", 0, "Previous Page", ""},
     {NEXT_PAGE, "NEXT_PAGE", 0, "Next Page", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /**
@@ -2496,7 +2492,6 @@ static const EnumPropertyItem delete_type_items[] = {
     {DEL_PREV_CHAR, "PREVIOUS_CHARACTER", 0, "Previous Character", ""},
     {DEL_NEXT_WORD, "NEXT_WORD", 0, "Next Word", ""},
     {DEL_PREV_WORD, "PREVIOUS_WORD", 0, "Previous Word", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus text_delete_exec(bContext *C, wmOperator *op)
@@ -4244,7 +4239,6 @@ static const EnumPropertyItem resolution_items[] = {
     {RESOLVE_RELOAD, "RELOAD", 0, "Reload", ""},
     {RESOLVE_SAVE, "SAVE", 0, "Save", ""},
     {RESOLVE_MAKE_INTERNAL, "MAKE_INTERNAL", 0, "Make Internal", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool text_resolve_conflict_poll(bContext *C)

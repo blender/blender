@@ -2389,7 +2389,6 @@ void VIEW3D_GGT_xform_gizmo(wmGizmoGroupType *gzgt)
       {V3D_GIZMO_SHOW_OBJECT_ROTATE, "ROTATE", 0, "Rotate", ""},
       {V3D_GIZMO_SHOW_OBJECT_SCALE, "SCALE", 0, "Scale", ""},
       {0, "NONE", 0, "None", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   rna::StructBuilder srna = gzgt->srna;
   srna.add_enum("drag_action")

@@ -310,7 +310,7 @@ class MenuBuilder : public SocketDeclarationBuilder<Menu> {
 
   using StaticItemFilterFn = bool (*)(const EnumPropertyItem &item);
   /** Set the available items in the menu. The items array must have static lifetime. */
-  MenuBuilder &static_items(const EnumPropertyItem *items,
+  MenuBuilder &static_items(Span<EnumPropertyItem> items,
                             const StaticItemFilterFn filter_fn = nullptr);
 };
 

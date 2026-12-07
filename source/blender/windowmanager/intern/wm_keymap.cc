@@ -434,6 +434,7 @@ static void wm_keymap_copy_data(wmKeyMap *keymapn, wmKeyMap *keymap)
   keymapn->next = next;
 
   keymapn->modal_items = keymap->modal_items;
+  keymapn->modal_items_num = keymap->modal_items_num;
   keymapn->poll = keymap->poll;
   keymapn->poll_modal_item = keymap->poll_modal_item;
   keymapn->diff_items.clear_no_delete();
@@ -971,7 +972,7 @@ wmKeyMap *WM_keymap_find_all_spaceid_or_empty(wmWindowManager *wm,
 
 wmKeyMap *WM_modalkeymap_ensure(wmKeyConfig *keyconf,
                                 const char *idname,
-                                const EnumPropertyItem *items)
+                                const Span<EnumPropertyItem> items)
 {
   wmKeyMap *km = WM_keymap_ensure(keyconf, idname, SPACE_EMPTY, RGN_TYPE_WINDOW);
   km->flag |= KEYMAP_MODAL;
@@ -984,16 +985,23 @@ wmKeyMap *WM_modalkeymap_ensure(wmKeyConfig *keyconf,
 
     if (defaultkm) {
       km->modal_items = defaultkm->modal_items;
+      km->modal_items_num = defaultkm->modal_items_num;
       km->poll = defaultkm->poll;
       km->poll_modal_item = defaultkm->poll_modal_item;
     }
   }
 
-  if (items) {
-    km->modal_items = items;
+  if (!items.is_empty()) {
+    km->modal_items = items.data();
+    km->modal_items_num = int(items.size());
   }
 
   return km;
+}
+
+Span<EnumPropertyItem> WM_modalkeymap_items(const wmKeyMap *km)
+{
+  return Span(static_cast<const EnumPropertyItem *>(km->modal_items), km->modal_items_num);
 }
 
 wmKeyMap *WM_modalkeymap_find(wmKeyConfig *keyconf, const char *idname)
@@ -1096,6 +1104,7 @@ static void wm_user_modal_keymap_set_items(wmWindowManager *wm, wmKeyMap *km)
     }
 
     km->modal_items = defaultkm->modal_items;
+    km->modal_items_num = defaultkm->modal_items_num;
     km->poll = defaultkm->poll;
     km->poll_modal_item = defaultkm->poll_modal_item;
 
@@ -1103,10 +1112,7 @@ static void wm_user_modal_keymap_set_items(wmWindowManager *wm, wmKeyMap *km)
       for (wmKeyMapItem &kmi : km->items) {
         if (kmi.propvalue_str[0]) {
           int propvalue;
-          if (RNA_enum_value_from_id(static_cast<const EnumPropertyItem *>(km->modal_items),
-                                     kmi.propvalue_str,
-                                     &propvalue))
-          {
+          if (RNA_enum_value_from_id(WM_modalkeymap_items(km), kmi.propvalue_str, &propvalue)) {
             kmi.propvalue = propvalue;
           }
           kmi.propvalue_str[0] = '\0';
@@ -2014,6 +2020,7 @@ void WM_keyconfig_update_ex(wmWindowManager *wm, bool keep_properties)
 
       if (kmn) {
         kmn->modal_items = km.modal_items;
+        kmn->modal_items_num = km.modal_items_num;
         kmn->poll = km.poll;
         kmn->poll_modal_item = km.poll_modal_item;
       }

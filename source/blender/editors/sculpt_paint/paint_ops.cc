@@ -372,13 +372,11 @@ static void BRUSH_OT_stencil_control(wmOperatorType *ot)
       {STENCIL_TRANSLATE, "TRANSLATION", 0, "Translation", ""},
       {STENCIL_SCALE, "SCALE", 0, "Scale", ""},
       {STENCIL_ROTATE, "ROTATION", 0, "Rotation", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem stencil_texture_items[] = {
       {STENCIL_PRIMARY, "PRIMARY", 0, "Primary", ""},
       {STENCIL_SECONDARY, "SECONDARY", 0, "Secondary", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   /* identifiers */
   ot->name = "Stencil Brush Control";
@@ -680,8 +678,7 @@ void ED_operatortypes_paint()
 static wmKeyMap *paint_stroke_modal_keymap(wmKeyConfig *keyconf)
 {
   static const EnumPropertyItem modal_items[] = {
-      {PAINT_STROKE_MODAL_CANCEL, "CANCEL", 0, "Cancel", "Cancel and undo a stroke in progress"},
-      {0}};
+      {PAINT_STROKE_MODAL_CANCEL, "CANCEL", 0, "Cancel", "Cancel and undo a stroke in progress"}};
 
   static const char *name = "Paint Stroke Modal";
 

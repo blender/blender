@@ -52,17 +52,18 @@ void node_geo_sdf_grid_error_not_levelset(GeoNodeExecParams &params)
 
 namespace enums {
 
-const EnumPropertyItem *attribute_type_type_with_socket_fn(bContext * /*C*/,
-                                                           PointerRNA * /*ptr*/,
-                                                           PropertyRNA * /*prop*/,
-                                                           bool *r_free)
+Span<EnumPropertyItem> attribute_type_type_with_socket_fn(bContext * /*C*/,
+                                                          PointerRNA * /*ptr*/,
+                                                          PropertyRNA * /*prop*/,
+                                                          Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   return enum_items_filter(
-      rna_enum_attribute_type_items, [](const EnumPropertyItem &item) -> bool {
+      rna_enum_attribute_type_items,
+      [](const EnumPropertyItem &item) -> bool {
         return generic_attribute_type_supported(item) &&
                !ELEM(item.value, CD_PROP_INT8, CD_PROP_BYTE_COLOR, CD_PROP_FLOAT2, CD_PROP_FLOAT4);
-      });
+      },
+      r_items);
 }
 
 bool generic_attribute_type_supported(const EnumPropertyItem &item)
@@ -83,28 +84,30 @@ bool generic_attribute_type_supported(const EnumPropertyItem &item)
 
 }  // namespace enums
 
-const EnumPropertyItem *grid_data_type_socket_items_filter_fn(bContext * /*C*/,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+Span<EnumPropertyItem> grid_data_type_socket_items_filter_fn(bContext * /*C*/,
+                                                             PointerRNA * /*ptr*/,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
   return enum_items_filter(
-      rna_enum_volume_grid_data_type_items, [](const EnumPropertyItem &item) -> bool {
+      rna_enum_volume_grid_data_type_items,
+      [](const EnumPropertyItem &item) -> bool {
         return bke::grid_type_to_socket_type(VolumeGridType(item.value)).has_value();
-      });
+      },
+      r_items);
 }
 
-const EnumPropertyItem *grid_socket_type_items_filter_fn(bContext * /*C*/,
-                                                         PointerRNA * /*ptr*/,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+Span<EnumPropertyItem> grid_socket_type_items_filter_fn(bContext * /*C*/,
+                                                        PointerRNA * /*ptr*/,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
-  *r_free = true;
-  return enum_items_filter(rna_enum_node_socket_data_type_items,
-                           [](const EnumPropertyItem &item) -> bool {
-                             return socket_type_supports_grids(eNodeSocketDatatype(item.value));
-                           });
+  return enum_items_filter(
+      rna_enum_node_socket_data_type_items,
+      [](const EnumPropertyItem &item) -> bool {
+        return socket_type_supports_grids(eNodeSocketDatatype(item.value));
+      },
+      r_items);
 }
 
 void node_geo_exec_with_missing_openvdb(GeoNodeExecParams &params)

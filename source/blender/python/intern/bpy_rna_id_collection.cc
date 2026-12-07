@@ -520,7 +520,7 @@ struct IDFilePathForeachData {
  * This is exposed publicly (as in, not inline in a function) for the purpose of
  * being included in documentation.
  */
-const EnumPropertyItem rna_enum_file_path_foreach_flag_items[] = {
+static const EnumPropertyItem rna_enum_file_path_foreach_flag_items_data[] = {
     /* BKE_BPATH_FOREACH_PATH_ABSOLUTE is not included here, as its only use is to initialize a
      * field in BPathForeachPathData that is not used by the callback. */
     {BKE_BPATH_FOREACH_PATH_SKIP_LINKED,
@@ -577,8 +577,9 @@ const EnumPropertyItem rna_enum_file_path_foreach_flag_items[] = {
      "Expand Caches",
      "Visit cache files, like texture cache files associated with images. File paths are made "
      "absolute when passed to the callback"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_file_path_foreach_flag_items =
+    rna_enum_file_path_foreach_flag_items_data;
 
 /**
  * Metadata for path visited by `file_path_foreach`.

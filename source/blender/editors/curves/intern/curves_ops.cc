@@ -767,7 +767,6 @@ static void CURVES_OT_snap_curves_to_surface(wmOperatorType *ot)
        "Deform",
        "Re-attach curves to a deformed surface using the existing attachment information. This "
        "only works when the topology of the surface mesh has not changed"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;
@@ -1783,7 +1782,7 @@ static wmOperatorStatus exec(bContext *C, wmOperator *op)
 
 }  // namespace set_handle_type
 
-const EnumPropertyItem rna_enum_set_handle_type_items[] = {
+static const EnumPropertyItem rna_enum_set_handle_type_items_data[] = {
     {int(SetHandleType::Auto),
      "AUTO",
      ICON_HANDLE_AUTO,
@@ -1809,8 +1808,9 @@ const EnumPropertyItem rna_enum_set_handle_type_items[] = {
      0,
      "Toggle Free/Align",
      "Replace Free handles with Align, and all Align with Free handles"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_set_handle_type_items = rna_enum_set_handle_type_items_data;
 
 static void CURVES_OT_handle_type_set(wmOperatorType *ot)
 {

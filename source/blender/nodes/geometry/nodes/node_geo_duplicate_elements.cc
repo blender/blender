@@ -1402,7 +1402,6 @@ static void node_rna(StructRNA *srna)
       {int(AttrDomain::Curve), "SPLINE", 0, "Spline", ""},
       {int(AttrDomain::Layer), "LAYER", 0, "Layer", ""},
       {int(AttrDomain::Instance), "INSTANCE", 0, "Instance", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

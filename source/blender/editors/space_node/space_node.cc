@@ -1719,14 +1719,10 @@ static void node_space_subtype_set(ScrArea *area, int value)
   ED_node_set_tree_type(snode, rna_node_tree_type_from_enum(value));
 }
 
-static void node_space_subtype_item_extend(bContext *C, EnumPropertyItem **item, int *totitem)
+static void node_space_subtype_item_extend(bContext *C, Vector<EnumPropertyItem> &item)
 {
-  bool free;
-  const EnumPropertyItem *item_src = RNA_enum_node_tree_types_itemf_impl(C, &free);
-  RNA_enum_items_add(item, totitem, item_src);
-  if (free) {
-    MEM_delete(item_src);
-  }
+  Vector<EnumPropertyItem> items_buffer;
+  item.extend(RNA_enum_node_tree_types_itemf_impl(C, items_buffer));
 }
 
 static StringRefNull node_space_name_get(const ScrArea *area)

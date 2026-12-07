@@ -25,12 +25,12 @@ struct RuntimeNodeEnumItems;
 }  // namespace bke
 
 /* Types */
-#define DEF_ENUM(id) extern const EnumPropertyItem id[];
+#define DEF_ENUM(id) extern const Span<EnumPropertyItem> id;
 #include "RNA_enum_items.hh"
 
-extern const EnumPropertyItem *rna_enum_attribute_domain_itemf(const AttributeOwner &owner,
-                                                               bool include_instances,
-                                                               bool *r_free);
+extern Span<EnumPropertyItem> rna_enum_attribute_domain_itemf(const AttributeOwner &owner,
+                                                              bool include_instances,
+                                                              Vector<EnumPropertyItem> &r_items);
 
 /**
  * For ID filters (#FILTER_ID_AC, #FILTER_ID_AR, ...) an int isn't enough. This version allows 64
@@ -51,83 +51,85 @@ extern const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[];
 /* API calls */
 int rna_node_tree_idname_to_enum(const char *idname);
 bke::bNodeTreeType *rna_node_tree_type_from_enum(int value);
-const EnumPropertyItem *rna_node_tree_type_itemf(void *data,
-                                                 bool (*poll)(void *data, bke::bNodeTreeType *),
-                                                 bool *r_free);
+Span<EnumPropertyItem> rna_node_tree_type_itemf(void *data,
+                                                bool (*poll)(void *data, bke::bNodeTreeType *),
+                                                Vector<EnumPropertyItem> &r_items);
 
 int rna_node_socket_idname_to_enum(const char *idname);
 bke::bNodeSocketType *rna_node_socket_type_from_enum(int value);
-const EnumPropertyItem *rna_node_socket_type_itemf(
-    void *data, bool (*poll)(void *data, bke::bNodeSocketType *), bool *r_free);
+Span<EnumPropertyItem> rna_node_socket_type_itemf(void *data,
+                                                  bool (*poll)(void *data, bke::bNodeSocketType *),
+                                                  Vector<EnumPropertyItem> &r_items);
 
-const EnumPropertyItem *rna_TransformOrientation_itemf(bContext *C,
-                                                       PointerRNA *ptr,
-                                                       PropertyRNA *prop,
-                                                       bool *r_free);
+Span<EnumPropertyItem> rna_TransformOrientation_itemf(bContext *C,
+                                                      PointerRNA *ptr,
+                                                      PropertyRNA *prop,
+                                                      Vector<EnumPropertyItem> &r_items);
 
 /**
  * Generic functions, return an enum from library data, index is the position
  * in the linked list can add more for different types as needed.
  */
-const EnumPropertyItem *RNA_action_itemf(bContext *C,
-                                         PointerRNA *ptr,
-                                         PropertyRNA *prop,
-                                         bool *r_free);
+Span<EnumPropertyItem> RNA_action_itemf(bContext *C,
+                                        PointerRNA *ptr,
+                                        PropertyRNA *prop,
+                                        Vector<EnumPropertyItem> &r_items);
 #if 0
-const EnumPropertyItem *RNA_action_local_itemf(bContext *C,
+Span<EnumPropertyItem> RNA_action_local_itemf(bContext *C,
                                                PointerRNA *ptr,
                                                PropertyRNA *prop,
-                                               bool *r_free);
+                                               Vector<EnumPropertyItem> &r_items);
 #endif
-const EnumPropertyItem *RNA_collection_itemf(bContext *C,
-                                             PointerRNA *ptr,
-                                             PropertyRNA *prop,
-                                             bool *r_free);
-const EnumPropertyItem *RNA_collection_local_itemf(bContext *C,
-                                                   PointerRNA *ptr,
-                                                   PropertyRNA *prop,
-                                                   bool *r_free);
-const EnumPropertyItem *RNA_image_itemf(bContext *C,
-                                        PointerRNA *ptr,
-                                        PropertyRNA *prop,
-                                        bool *r_free);
-const EnumPropertyItem *RNA_image_local_itemf(bContext *C,
-                                              PointerRNA *ptr,
-                                              PropertyRNA *prop,
-                                              bool *r_free);
-const EnumPropertyItem *RNA_scene_itemf(bContext *C,
-                                        PointerRNA *ptr,
-                                        PropertyRNA *prop,
-                                        bool *r_free);
-const EnumPropertyItem *RNA_scene_without_sequencer_scene_itemf(bContext *C,
-                                                                PointerRNA *ptr,
-                                                                PropertyRNA *prop,
-                                                                bool *r_free);
-const EnumPropertyItem *RNA_scene_local_itemf(bContext *C,
-                                              PointerRNA *ptr,
-                                              PropertyRNA *prop,
-                                              bool *r_free);
-const EnumPropertyItem *RNA_movieclip_itemf(bContext *C,
+Span<EnumPropertyItem> RNA_collection_itemf(bContext *C,
                                             PointerRNA *ptr,
                                             PropertyRNA *prop,
-                                            bool *r_free);
-const EnumPropertyItem *RNA_movieclip_local_itemf(bContext *C,
+                                            Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_collection_local_itemf(bContext *C,
                                                   PointerRNA *ptr,
                                                   PropertyRNA *prop,
-                                                  bool *r_free);
-const EnumPropertyItem *RNA_mask_itemf(bContext *C,
+                                                  Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_image_itemf(bContext *C,
                                        PointerRNA *ptr,
                                        PropertyRNA *prop,
-                                       bool *r_free);
-const EnumPropertyItem *RNA_mask_local_itemf(bContext *C,
+                                       Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_image_local_itemf(bContext *C,
                                              PointerRNA *ptr,
                                              PropertyRNA *prop,
-                                             bool *r_free);
+                                             Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_scene_itemf(bContext *C,
+                                       PointerRNA *ptr,
+                                       PropertyRNA *prop,
+                                       Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_scene_without_sequencer_scene_itemf(bContext *C,
+                                                               PointerRNA *ptr,
+                                                               PropertyRNA *prop,
+                                                               Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_scene_local_itemf(bContext *C,
+                                             PointerRNA *ptr,
+                                             PropertyRNA *prop,
+                                             Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_movieclip_itemf(bContext *C,
+                                           PointerRNA *ptr,
+                                           PropertyRNA *prop,
+                                           Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_movieclip_local_itemf(bContext *C,
+                                                 PointerRNA *ptr,
+                                                 PropertyRNA *prop,
+                                                 Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_mask_itemf(bContext *C,
+                                      PointerRNA *ptr,
+                                      PropertyRNA *prop,
+                                      Vector<EnumPropertyItem> &r_items);
+Span<EnumPropertyItem> RNA_mask_local_itemf(bContext *C,
+                                            PointerRNA *ptr,
+                                            PropertyRNA *prop,
+                                            Vector<EnumPropertyItem> &r_items);
 
 /* Non confirming, utility function. */
-const EnumPropertyItem *RNA_enum_node_tree_types_itemf_impl(bContext *C, bool *r_free);
+Span<EnumPropertyItem> RNA_enum_node_tree_types_itemf_impl(bContext *C,
+                                                           Vector<EnumPropertyItem> &r_items);
 
-const EnumPropertyItem *RNA_node_enum_definition_itemf(const bke::RuntimeNodeEnumItems &enum_items,
-                                                       bool *r_free);
+Span<EnumPropertyItem> RNA_node_enum_definition_itemf(const bke::RuntimeNodeEnumItems &enum_items,
+                                                      Vector<EnumPropertyItem> &r_items);
 
 }  // namespace blender

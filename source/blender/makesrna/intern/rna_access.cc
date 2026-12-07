@@ -798,7 +798,7 @@ PropertyRNA *RNA_struct_name_property(const StructRNA *type)
   return type->nameproperty;
 }
 
-const EnumPropertyItem *RNA_struct_property_tag_defines(const StructRNA *type)
+Span<EnumPropertyItem> RNA_struct_property_tag_defines(const StructRNA *type)
 {
   return type->prop_tag_defines;
 }
@@ -1864,50 +1864,37 @@ bool RNA_property_pointer_poll(PointerRNA *ptr, PropertyRNA *prop, PointerRNA *v
   return pprop->poll(ptr, *value);
 }
 
-void RNA_property_enum_items_ex(bContext *C,
-                                PointerRNA *ptr,
-                                PropertyRNA *prop,
-                                const bool use_static,
-                                const EnumPropertyItem **r_item,
-                                int *r_totitem,
-                                bool *r_free)
+Span<EnumPropertyItem> RNA_property_enum_items_ex(bContext *C,
+                                                  PointerRNA *ptr,
+                                                  PropertyRNA *prop,
+                                                  const bool use_static,
+                                                  Vector<EnumPropertyItem> &r_items)
 {
+  r_items.clear();
+
   if (!use_static && prop->magic != RNA_MAGIC) {
     const IDProperty *idprop = reinterpret_cast<IDProperty *>(prop);
     if (idprop->type == IDP_INT) {
       IDPropertyUIDataInt *ui_data = reinterpret_cast<IDPropertyUIDataInt *>(idprop->ui_data);
 
-      int totitem = 0;
-      EnumPropertyItem *result = nullptr;
       if (ui_data) {
         for (const IDPropertyUIDataEnumItem &idprop_item :
              Span(ui_data->enum_items, ui_data->enum_items_num))
         {
           BLI_assert(idprop_item.identifier != nullptr);
           BLI_assert(idprop_item.name != nullptr);
-          const EnumPropertyItem item = {idprop_item.value,
-                                         idprop_item.identifier,
-                                         idprop_item.icon,
-                                         idprop_item.name,
-                                         idprop_item.description ? idprop_item.description : ""};
-          RNA_enum_item_add(&result, &totitem, &item);
+          r_items.append({idprop_item.value,
+                          idprop_item.identifier,
+                          idprop_item.icon,
+                          idprop_item.name,
+                          idprop_item.description ? idprop_item.description : ""});
         }
       }
-
-      RNA_enum_item_end(&result, &totitem);
-      *r_item = result;
-      if (r_totitem) {
-        /* Exclude the terminator item. */
-        *r_totitem = totitem - 1;
-      }
-      *r_free = true;
-      return;
+      return r_items;
     }
   }
 
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(rna_ensure_property(prop));
-
-  *r_free = false;
 
   if (!use_static && (eprop->item_fn != nullptr)) {
     const bool no_context = (prop->flag & PROP_ENUM_NO_CONTEXT) ||
@@ -1921,133 +1908,85 @@ void RNA_property_enum_items_ex(bContext *C,
        *
        * This should probably be sanitized at some point, but for now, this code cannot assert on
        * `rna_property_can_access_pointer_data(*ptr, *eprop)`. */
-      const EnumPropertyItem *item;
-
-      item = eprop->item_fn(no_context ? nullptr : C, ptr, prop, r_free);
-
-      /* any callbacks returning nullptr should be fixed */
-      BLI_assert(item != nullptr);
-
-      if (r_totitem) {
-        int tot;
-        for (tot = 0; item[tot].identifier; tot++) {
-          /* pass */
-        }
-        *r_totitem = tot;
-      }
-
-      *r_item = item;
-      return;
+      return eprop->item_fn(no_context ? nullptr : C, ptr, prop, r_items);
     }
   }
 
-  *r_item = eprop->item;
-  if (r_totitem) {
-    *r_totitem = eprop->totitem;
-  }
+  return eprop->items;
 }
 
-void RNA_property_enum_items(bContext *C,
-                             PointerRNA *ptr,
-                             PropertyRNA *prop,
-                             const EnumPropertyItem **r_item,
-                             int *r_totitem,
-                             bool *r_free)
+Span<EnumPropertyItem> RNA_property_enum_items(bContext *C,
+                                               PointerRNA *ptr,
+                                               PropertyRNA *prop,
+                                               Vector<EnumPropertyItem> &r_items)
 {
-  RNA_property_enum_items_ex(C, ptr, prop, false, r_item, r_totitem, r_free);
+  return RNA_property_enum_items_ex(C, ptr, prop, false, r_items);
 }
 
 #ifdef WITH_INTERNATIONAL
-static void property_enum_translate(PropertyRNA *prop,
-                                    EnumPropertyItem **r_item,
-                                    const int *totitem,
-                                    bool *r_free)
+/**
+ * Translate names and descriptions of \a items, copying them into \a r_items first if they are
+ * not stored there already.
+ */
+static Span<EnumPropertyItem> property_enum_translate(PropertyRNA *prop,
+                                                      const Span<EnumPropertyItem> items,
+                                                      Vector<EnumPropertyItem> &r_items)
 {
-  if (!(RNA_property_flag(prop) & PROP_ENUM_NO_TRANSLATE)) {
-    int i;
-
-    /* NOTE: Only do those tests once, and then use BLT_pgettext. */
-    bool do_iface = BLT_translate_iface();
-    bool do_tooltip = BLT_translate_tooltips();
-    EnumPropertyItem *nitem;
-
-    if (!(do_iface || do_tooltip)) {
-      return;
-    }
-
-    if (*r_free) {
-      nitem = *r_item;
-    }
-    else {
-      const EnumPropertyItem *item = *r_item;
-      int tot;
-
-      if (totitem) {
-        tot = *totitem;
-      }
-      else {
-        /* count */
-        for (tot = 0; item[tot].identifier; tot++) {
-          /* pass */
-        }
-      }
-
-      nitem = MEM_new_array_uninitialized<EnumPropertyItem>(size_t(tot) + 1, __func__);
-      memcpy(nitem, item, sizeof(EnumPropertyItem) * (tot + 1));
-
-      *r_free = true;
-    }
-
-    const char *translation_context = RNA_property_translation_context(prop);
-
-    for (i = 0; nitem[i].identifier; i++) {
-      if (nitem[i].name && do_iface) {
-        nitem[i].name = BLT_pgettext(translation_context, nitem[i].name);
-      }
-      if (nitem[i].description && do_tooltip) {
-        nitem[i].description = BLT_pgettext(nullptr, nitem[i].description);
-      }
-    }
-
-    *r_item = nitem;
+  if (RNA_property_flag(prop) & PROP_ENUM_NO_TRANSLATE) {
+    return items;
   }
+
+  /* NOTE: Only do those tests once, and then use BLT_pgettext. */
+  const bool do_iface = BLT_translate_iface();
+  const bool do_tooltip = BLT_translate_tooltips();
+  if (!(do_iface || do_tooltip)) {
+    return items;
+  }
+
+  if (items.data() != r_items.data() || items.size() != r_items.size()) {
+    r_items.clear();
+    r_items.extend(items);
+  }
+
+  const char *translation_context = RNA_property_translation_context(prop);
+
+  for (EnumPropertyItem &item : r_items) {
+    if (item.name && do_iface) {
+      item.name = BLT_pgettext(translation_context, item.name);
+    }
+    if (item.description && do_tooltip) {
+      item.description = BLT_pgettext(nullptr, item.description);
+    }
+  }
+
+  return r_items;
 }
 #endif
 
-void RNA_property_enum_items_gettexted(bContext *C,
-                                       PointerRNA *ptr,
-                                       PropertyRNA *prop,
-                                       const EnumPropertyItem **r_item,
-                                       int *r_totitem,
-                                       bool *r_free)
+Span<EnumPropertyItem> RNA_property_enum_items_gettexted(bContext *C,
+                                                         PointerRNA *ptr,
+                                                         PropertyRNA *prop,
+                                                         Vector<EnumPropertyItem> &r_items)
 {
-  RNA_property_enum_items(C, ptr, prop, r_item, r_totitem, r_free);
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, r_items);
 
 #ifdef WITH_INTERNATIONAL
-  /* Normally dropping 'const' is _not_ ok, in this case it's only modified if we own the memory
-   * so allow the exception (callers are creating new arrays in this case). */
-  property_enum_translate(prop, (EnumPropertyItem **)r_item, r_totitem, r_free);
+  return property_enum_translate(prop, items, r_items);
+#else
+  return items;
 #endif
 }
 
-void RNA_property_enum_items_gettexted_all(bContext *C,
-                                           PointerRNA *ptr,
-                                           PropertyRNA *prop,
-                                           const EnumPropertyItem **r_item,
-                                           int *r_totitem,
-                                           bool *r_free)
+Span<EnumPropertyItem> RNA_property_enum_items_gettexted_all(bContext *C,
+                                                             PointerRNA *ptr,
+                                                             PropertyRNA *prop,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
   EnumPropertyRNA *eprop = reinterpret_cast<EnumPropertyRNA *>(rna_ensure_property(prop));
-  size_t mem_size = sizeof(EnumPropertyItem) * (size_t(eprop->totitem) + 1);
-  /* first return all items */
-  EnumPropertyItem *item_array = MEM_new_array_uninitialized<EnumPropertyItem>(
-      size_t(eprop->totitem) + 1, "enum_gettext_all");
-  *r_free = true;
-  memcpy(item_array, eprop->item, mem_size);
 
-  if (r_totitem) {
-    *r_totitem = eprop->totitem;
-  }
+  /* First return all items. */
+  r_items.clear();
+  r_items.extend(eprop->items);
 
   if (eprop->item_fn != nullptr) {
     const bool no_context = (eprop->flag & PROP_ENUM_NO_CONTEXT) ||
@@ -2061,117 +2000,85 @@ void RNA_property_enum_items_gettexted_all(bContext *C,
        *
        * This should probably be sanitized at some point, but for now, this code cannot assert on
        * `rna_property_can_access_pointer_data(*ptr, *eprop)`. */
-      const EnumPropertyItem *item;
-      int i;
-      bool free = false;
+      Vector<EnumPropertyItem> dynamic_items_buffer;
+      const Span<EnumPropertyItem> dynamic_items = eprop->item_fn(
+          nullptr, ptr, prop, dynamic_items_buffer);
 
-      item = eprop->item_fn(no_context ? nullptr : nullptr, ptr, prop, &free);
-
-      /* any callbacks returning nullptr should be fixed */
-      BLI_assert(item != nullptr);
-
-      for (i = 0; i < eprop->totitem; i++) {
-        bool exists = false;
-        int i_fixed;
-
+      for (EnumPropertyItem &item : r_items) {
         /* Items that do not exist on list are returned,
          * but have their names/identifiers null'ed out. */
-        for (i_fixed = 0; item[i_fixed].identifier; i_fixed++) {
-          if (STREQ(item[i_fixed].identifier, item_array[i].identifier)) {
-            exists = true;
-            break;
-          }
-        }
+        const bool exists = std::any_of(
+            dynamic_items.begin(), dynamic_items.end(), [&](const EnumPropertyItem &dynamic_item) {
+              return STREQ(dynamic_item.identifier, item.identifier);
+            });
 
         if (!exists) {
-          item_array[i].name = nullptr;
-          item_array[i].identifier = "";
+          item.name = nullptr;
+          item.identifier = "";
         }
-      }
-
-      if (free) {
-        MEM_delete(item);
       }
     }
   }
 
 #ifdef WITH_INTERNATIONAL
-  property_enum_translate(prop, &item_array, r_totitem, r_free);
+  return property_enum_translate(prop, r_items, r_items);
+#else
+  return r_items;
 #endif
-  *r_item = item_array;
 }
 
 bool RNA_property_enum_value(
     bContext *C, PointerRNA *ptr, PropertyRNA *prop, const char *identifier, int *r_value)
 {
-  const EnumPropertyItem *item;
-  bool free;
-  bool found;
-
-  RNA_property_enum_items(C, ptr, prop, &item, nullptr, &free);
-
-  if (item) {
-    const int i = RNA_enum_from_identifier(item, identifier);
-    if (i != -1) {
-      *r_value = item[i].value;
-      found = true;
-    }
-    else {
-      found = false;
-    }
-
-    if (free) {
-      MEM_delete(item);
-    }
-  }
-  else {
-    found = false;
-  }
-  return found;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
+  return RNA_enum_value_from_identifier(items, identifier, r_value);
 }
 
-bool RNA_enum_identifier(const EnumPropertyItem *item, const int value, const char **r_identifier)
+bool RNA_enum_identifier(const Span<EnumPropertyItem> items,
+                         const int value,
+                         const char **r_identifier)
 {
-  const int i = RNA_enum_from_value(item, value);
+  const int i = RNA_enum_from_value(items, value);
   if (i != -1) {
-    *r_identifier = item[i].identifier;
+    *r_identifier = items[i].identifier;
     return true;
   }
   return false;
 }
 
-int RNA_enum_bitflag_identifiers(const EnumPropertyItem *item,
+int RNA_enum_bitflag_identifiers(const Span<EnumPropertyItem> items,
                                  const int value,
                                  const char **r_identifier)
 {
   int index = 0;
-  for (; item->identifier; item++) {
-    if (item->identifier[0] && item->value & value) {
-      r_identifier[index++] = item->identifier;
+  for (const EnumPropertyItem &item : items) {
+    if (item.identifier[0] && item.value & value) {
+      r_identifier[index++] = item.identifier;
     }
   }
   r_identifier[index] = nullptr;
   return index;
 }
 
-bool RNA_enum_name(const EnumPropertyItem *item, const int value, const char **r_name)
+bool RNA_enum_name(const Span<EnumPropertyItem> items, const int value, const char **r_name)
 {
-  const int i = RNA_enum_from_value(item, value);
+  const int i = RNA_enum_from_value(items, value);
   if (i != -1) {
-    *r_name = item[i].name;
+    *r_name = items[i].name;
     return true;
   }
   return false;
 }
 
-bool RNA_enum_name_gettexted(const EnumPropertyItem *item,
+bool RNA_enum_name_gettexted(const Span<EnumPropertyItem> items,
                              int value,
                              const char *translation_context,
                              const char **r_name)
 {
   bool result;
 
-  result = RNA_enum_name(item, value, r_name);
+  result = RNA_enum_name(items, value, r_name);
 
   if (result) {
     *r_name = BLT_translate_do_iface(translation_context, *r_name);
@@ -2180,110 +2087,74 @@ bool RNA_enum_name_gettexted(const EnumPropertyItem *item,
   return result;
 };
 
-bool RNA_enum_description(const EnumPropertyItem *item,
+bool RNA_enum_description(const Span<EnumPropertyItem> items,
                           const int value,
                           const char **r_description)
 {
-  const int i = RNA_enum_from_value(item, value);
+  const int i = RNA_enum_from_value(items, value);
   if (i != -1) {
-    *r_description = item[i].description;
+    *r_description = items[i].description;
     return true;
   }
   return false;
 }
 
-int RNA_enum_from_identifier(const EnumPropertyItem *item, const char *identifier)
+int RNA_enum_from_identifier(const Span<EnumPropertyItem> items, const char *identifier)
 {
-  int i = 0;
-  for (; item->identifier; item++, i++) {
-    if (item->identifier[0] && STREQ(item->identifier, identifier)) {
-      return i;
+  for (const int64_t i : items.index_range()) {
+    if (items[i].identifier[0] && STREQ(items[i].identifier, identifier)) {
+      return int(i);
     }
   }
   return -1;
 }
 
-bool RNA_enum_value_from_identifier(const EnumPropertyItem *item,
+bool RNA_enum_value_from_identifier(const Span<EnumPropertyItem> items,
                                     const char *identifier,
                                     int *r_value)
 {
-  const int i = RNA_enum_from_identifier(item, identifier);
+  const int i = RNA_enum_from_identifier(items, identifier);
   if (i == -1) {
     return false;
   }
-  *r_value = item[i].value;
+  *r_value = items[i].value;
   return true;
 }
 
-int RNA_enum_from_name(const EnumPropertyItem *item, const char *name)
+int RNA_enum_from_name(const Span<EnumPropertyItem> items, const char *name)
 {
-  int i = 0;
-  for (; item->identifier; item++, i++) {
-    if (item->identifier[0] && STREQ(item->name, name)) {
-      return i;
+  for (const int64_t i : items.index_range()) {
+    if (items[i].identifier[0] && STREQ(items[i].name, name)) {
+      return int(i);
     }
   }
   return -1;
 }
 
-int RNA_enum_from_value(const EnumPropertyItem *item, const int value)
+int RNA_enum_from_value(const Span<EnumPropertyItem> items, const int value)
 {
-  int i = 0;
-  for (; item->identifier; item++, i++) {
-    if (item->identifier[0] && item->value == value) {
-      return i;
+  for (const int64_t i : items.index_range()) {
+    if (items[i].identifier[0] && items[i].value == value) {
+      return int(i);
     }
   }
   return -1;
-}
-
-uint RNA_enum_items_count(const EnumPropertyItem *item)
-{
-  uint i = 0;
-
-  while (item->identifier) {
-    item++;
-    i++;
-  }
-
-  return i;
 }
 
 bool RNA_property_enum_identifier(
     bContext *C, PointerRNA *ptr, PropertyRNA *prop, const int value, const char **r_identifier)
 {
-  const EnumPropertyItem *item = nullptr;
-  bool free;
-
-  RNA_property_enum_items(C, ptr, prop, &item, nullptr, &free);
-  if (item) {
-    bool result;
-    result = RNA_enum_identifier(item, value, r_identifier);
-    if (free) {
-      MEM_delete(item);
-    }
-    return result;
-  }
-  return false;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
+  return RNA_enum_identifier(items, value, r_identifier);
 }
 
 bool RNA_property_enum_name(
     bContext *C, PointerRNA *ptr, PropertyRNA *prop, const int value, const char **r_name)
 {
-  const EnumPropertyItem *item = nullptr;
-  bool free;
-
-  RNA_property_enum_items(C, ptr, prop, &item, nullptr, &free);
-  if (item) {
-    bool result;
-    result = RNA_enum_name(item, value, r_name);
-    if (free) {
-      MEM_delete(item);
-    }
-
-    return result;
-  }
-  return false;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
+  return RNA_enum_name(items, value, r_name);
 }
 
 bool RNA_property_enum_name_gettexted(
@@ -2305,29 +2176,14 @@ bool RNA_property_enum_name_gettexted(
 bool RNA_property_enum_item_from_value(
     bContext *C, PointerRNA *ptr, PropertyRNA *prop, const int value, EnumPropertyItem *r_item)
 {
-  const EnumPropertyItem *item = nullptr;
-  bool free;
-
-  RNA_property_enum_items(C, ptr, prop, &item, nullptr, &free);
-  if (item) {
-    const int i = RNA_enum_from_value(item, value);
-    bool result;
-
-    if (i != -1) {
-      *r_item = item[i];
-      result = true;
-    }
-    else {
-      result = false;
-    }
-
-    if (free) {
-      MEM_delete(item);
-    }
-
-    return result;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
+  const int i = RNA_enum_from_value(items, value);
+  if (i == -1) {
+    return false;
   }
-  return false;
+  *r_item = items[i];
+  return true;
 }
 
 bool RNA_property_enum_item_from_value_gettexted(
@@ -2346,20 +2202,9 @@ bool RNA_property_enum_item_from_value_gettexted(
 int RNA_property_enum_bitflag_identifiers(
     bContext *C, PointerRNA *ptr, PropertyRNA *prop, const int value, const char **r_identifier)
 {
-  const EnumPropertyItem *item = nullptr;
-  bool free;
-
-  RNA_property_enum_items(C, ptr, prop, &item, nullptr, &free);
-  if (item) {
-    int result;
-    result = RNA_enum_bitflag_identifiers(item, value, r_identifier);
-    if (free) {
-      MEM_delete(item);
-    }
-
-    return result;
-  }
-  return 0;
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
+  return RNA_enum_bitflag_identifiers(items, value, r_identifier);
 }
 
 const char *RNA_property_ui_name(const PropertyRNA *prop, const PointerRNA *ptr)
@@ -4669,39 +4514,31 @@ int RNA_property_enum_get_default(PointerRNA *ptr, PropertyRNA *prop)
 int RNA_property_enum_step(
     const bContext *C, PointerRNA *ptr, PropertyRNA *prop, int from_value, int step)
 {
-  const EnumPropertyItem *item_array;
-  int totitem;
-  bool free;
+  Vector<EnumPropertyItem> items_buffer;
   int result_value = from_value;
   int i, i_init;
   int single_step = (step < 0) ? -1 : 1;
   int step_tot = 0;
 
-  RNA_property_enum_items(const_cast<bContext *>(C), ptr, prop, &item_array, &totitem, &free);
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(
+      const_cast<bContext *>(C), ptr, prop, items_buffer);
 
-  if (!totitem) {
-    if (free) {
-      MEM_delete(item_array);
-    }
+  if (items.is_empty()) {
     return result_value;
   }
 
-  i = RNA_enum_from_value(item_array, from_value);
+  i = RNA_enum_from_value(items, from_value);
   i_init = i;
 
   do {
-    i = mod_i(i + single_step, totitem);
-    if (item_array[i].identifier[0]) {
+    i = mod_i(i + single_step, int(items.size()));
+    if (items[i].identifier[0]) {
       step_tot += single_step;
     }
   } while ((i != i_init) && (step_tot != step));
 
   if (i != i_init) {
-    result_value = item_array[i].value;
-  }
-
-  if (free) {
-    MEM_delete(item_array);
+    result_value = items[i].value;
   }
 
   return result_value;
@@ -7088,21 +6925,15 @@ void RNA_enum_set_identifier(bContext *C, PointerRNA *ptr, const char *name, con
 bool RNA_enum_is_equal(bContext *C, PointerRNA *ptr, const char *name, const char *enumname)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, name);
-  const EnumPropertyItem *item;
-  bool free;
 
   if (prop) {
-    int i;
+    Vector<EnumPropertyItem> items_buffer;
+    const Span<EnumPropertyItem> items = RNA_property_enum_items(C, ptr, prop, items_buffer);
     bool cmp = false;
 
-    RNA_property_enum_items(C, ptr, prop, &item, nullptr, &free);
-    i = RNA_enum_from_identifier(item, enumname);
+    const int i = RNA_enum_from_identifier(items, enumname);
     if (i != -1) {
-      cmp = (item[i].value == RNA_property_enum_get(ptr, prop));
-    }
-
-    if (free) {
-      MEM_delete(item);
+      cmp = (items[i].value == RNA_property_enum_get(ptr, prop));
     }
 
     if (i != -1) {
@@ -7117,41 +6948,47 @@ bool RNA_enum_is_equal(bContext *C, PointerRNA *ptr, const char *name, const cha
   return false;
 }
 
-bool RNA_enum_value_from_id(const EnumPropertyItem *item, const char *identifier, int *r_value)
+bool RNA_enum_value_from_id(const Span<EnumPropertyItem> items,
+                            const char *identifier,
+                            int *r_value)
 {
-  const int i = RNA_enum_from_identifier(item, identifier);
+  const int i = RNA_enum_from_identifier(items, identifier);
   if (i != -1) {
-    *r_value = item[i].value;
+    *r_value = items[i].value;
     return true;
   }
   return false;
 }
 
-bool RNA_enum_id_from_value(const EnumPropertyItem *item, int value, const char **r_identifier)
+bool RNA_enum_id_from_value(const Span<EnumPropertyItem> items,
+                            const int value,
+                            const char **r_identifier)
 {
-  const int i = RNA_enum_from_value(item, value);
+  const int i = RNA_enum_from_value(items, value);
   if (i != -1) {
-    *r_identifier = item[i].identifier;
+    *r_identifier = items[i].identifier;
     return true;
   }
   return false;
 }
 
-bool RNA_enum_icon_from_value(const EnumPropertyItem *item, int value, int *r_icon)
+bool RNA_enum_icon_from_value(const Span<EnumPropertyItem> items, const int value, int *r_icon)
 {
-  const int i = RNA_enum_from_value(item, value);
+  const int i = RNA_enum_from_value(items, value);
   if (i != -1) {
-    *r_icon = item[i].icon;
+    *r_icon = items[i].icon;
     return true;
   }
   return false;
 }
 
-bool RNA_enum_name_from_value(const EnumPropertyItem *item, int value, const char **r_name)
+bool RNA_enum_name_from_value(const Span<EnumPropertyItem> items,
+                              const int value,
+                              const char **r_name)
 {
-  const int i = RNA_enum_from_value(item, value);
+  const int i = RNA_enum_from_value(items, value);
   if (i != -1) {
-    *r_name = item[i].name;
+    *r_name = items[i].name;
     return true;
   }
   return false;
@@ -7725,24 +7562,16 @@ std::string RNA_property_as_string(
       if (RNA_property_flag(prop) & PROP_ENUM_FLAG) {
         /* represent as a python set */
         if (val) {
-          const EnumPropertyItem *item_array;
-          bool free;
+          Vector<EnumPropertyItem> items_buffer;
 
           ss << "{";
 
-          RNA_property_enum_items(C, ptr, prop, &item_array, nullptr, &free);
-          if (item_array) {
-            const EnumPropertyItem *item = item_array;
-            bool is_first = true;
-            for (; item->identifier; item++) {
-              if (item->identifier[0] && item->value & val) {
-                ss << fmt::format(fmt::runtime(is_first ? "'{}'" : ", '{}'"), item->identifier);
-                is_first = false;
-              }
-            }
-
-            if (free) {
-              MEM_delete(item_array);
+          bool is_first = true;
+          for (const EnumPropertyItem &item : RNA_property_enum_items(C, ptr, prop, items_buffer))
+          {
+            if (item.identifier[0] && item.value & val) {
+              ss << fmt::format(fmt::runtime(is_first ? "'{}'" : ", '{}'"), item.identifier);
+              is_first = false;
             }
           }
 

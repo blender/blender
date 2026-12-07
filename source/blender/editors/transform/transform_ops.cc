@@ -128,7 +128,7 @@ static TransformModeItem transform_modes[] = {
 
 }  // namespace ed::transform
 
-const EnumPropertyItem rna_enum_transform_mode_type_items[] = {
+static const EnumPropertyItem rna_enum_transform_mode_type_items_data[] = {
     {ed::transform::TFM_INIT, "INIT", 0, "Init", ""},
     {ed::transform::TFM_DUMMY, "DUMMY", 0, "Dummy", ""},
     {ed::transform::TFM_TRANSLATION, "TRANSLATION", 0, "Translation", ""},
@@ -160,8 +160,10 @@ const EnumPropertyItem rna_enum_transform_mode_type_items[] = {
     {ed::transform::TFM_EDGE_SLIDE, "EDGESLIDE", 0, "Edge Slide", ""},
     {ed::transform::TFM_SEQ_SLIDE, "SEQSLIDE", 0, "Sequence Slide", ""},
     {ed::transform::TFM_GPENCIL_OPACITY, "GPENCIL_OPACITY", 0, "Grease Pencil Opacity", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_transform_mode_type_items =
+    rna_enum_transform_mode_type_items_data;
 
 namespace ed::transform {
 

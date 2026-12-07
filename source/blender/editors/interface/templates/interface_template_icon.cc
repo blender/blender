@@ -36,11 +36,11 @@ static Block *icon_view_menu_cb(bContext *C, ARegion *region, void *arg_litem)
   block_flag_enable(block, BLOCK_LOOP);
   block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
 
-  bool free;
-  const EnumPropertyItem *item;
-  RNA_property_enum_items(C, &args.ptr, args.prop, &item, nullptr, &free);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> item = RNA_property_enum_items(
+      C, &args.ptr, args.prop, items_buffer);
 
-  for (int a = 0; item[a].identifier; a++) {
+  for (const int a : item.index_range()) {
     const int x = (a % 8) * w;
     const int y = -(a / 8) * h;
 
@@ -85,10 +85,6 @@ static Block *icon_view_menu_cb(bContext *C, ARegion *region, void *arg_litem)
   block_bounds_set_normal(block, 0.3f * U.widget_unit);
   block_direction_set(block, UI_DIR_DOWN);
 
-  if (free) {
-    MEM_delete(item);
-  }
-
   return block;
 }
 
@@ -127,11 +123,9 @@ void template_icon_view(Layout *layout,
 
   Block *block = layout->absolute().block();
 
-  int tot_items;
-  bool free_items;
-  const EnumPropertyItem *items;
-  RNA_property_enum_items(
-      static_cast<bContext *>(block->evil_C), ptr, prop, &items, &tot_items, &free_items);
+  Vector<EnumPropertyItem> items_buffer;
+  const Span<EnumPropertyItem> items = RNA_property_enum_items(
+      static_cast<bContext *>(block->evil_C), ptr, prop, items_buffer);
   const int value = RNA_property_enum_get(ptr, prop);
   int icon = ICON_NONE;
   RNA_enum_icon_from_value(items, value, &icon);
@@ -169,10 +163,6 @@ void template_icon_view(Layout *layout,
   }
 
   def_but_icon(but, icon, UI_HAS_ICON | BUT_ICON_PREVIEW);
-
-  if (free_items) {
-    MEM_delete(items);
-  }
 }
 
 }  // namespace blender::ui

@@ -80,7 +80,6 @@ static void path_select_properties(wmOperatorType *ot)
       {EDGE_MODE_TAG_CREASE, "CREASE", 0, "Tag Crease", ""},
       {EDGE_MODE_TAG_BEVEL, "BEVEL", 0, "Tag Bevel", ""},
       {EDGE_MODE_TAG_FREESTYLE, "FREESTYLE", 0, "Tag Freestyle Edge Mark", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = ot->srna;

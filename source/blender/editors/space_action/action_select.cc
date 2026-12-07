@@ -1197,7 +1197,6 @@ static const EnumPropertyItem prop_column_select_types[] = {
      0,
      "Between Min/Max Selected Markers",
      ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* ------------------- */
@@ -1630,7 +1629,6 @@ static const EnumPropertyItem prop_actkeys_leftright_select_types[] = {
     {ACTKEYS_LRSEL_TEST, "CHECK", 0, "Check if Select Left or Right", ""},
     {ACTKEYS_LRSEL_LEFT, "LEFT", 0, "Before Current Frame", ""},
     {ACTKEYS_LRSEL_RIGHT, "RIGHT", 0, "After Current Frame", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* --------------------------------- */

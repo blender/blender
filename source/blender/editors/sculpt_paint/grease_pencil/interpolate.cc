@@ -138,21 +138,17 @@ static const EnumPropertyItem grease_pencil_interpolation_type_items[] = {
      ICON_IPO_ELASTIC,
      "Elastic",
      "Exponentially decaying sine wave, like an elastic band"},
-
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem grease_pencil_interpolate_flip_mode_items[] = {
     {int(InterpolateFlipMode::None), "NONE", 0, "No Flip", ""},
     {int(InterpolateFlipMode::Flip), "FLIP", 0, "Flip", ""},
     {int(InterpolateFlipMode::FlipAuto), "AUTO", 0, "Automatic", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem grease_pencil_interpolate_layer_items[] = {
     {int(InterpolateLayerMode::Active), "ACTIVE", 0, "Active", ""},
     {int(InterpolateLayerMode::All), "ALL", 0, "All Layers", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 constexpr float interpolate_factor_min = -1.0f;
@@ -1497,7 +1493,6 @@ void ED_interpolatetool_modal_keymap(wmKeyConfig *keyconf)
       {int(InterpolateToolModalEvent::Confirm), "CONFIRM", 0, "Confirm", ""},
       {int(InterpolateToolModalEvent::Increase), "INCREASE", 0, "Increase", ""},
       {int(InterpolateToolModalEvent::Decrease), "DECREASE", 0, "Decrease", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Interpolate Tool Modal Map");

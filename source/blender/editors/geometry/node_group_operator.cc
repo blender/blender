@@ -1169,7 +1169,7 @@ static Array<EnumPropertyItem, 0> get_input_enum_items(const IDProperty &input_i
 {
   const IDProperty *items_idprop = IDP_GetPropertyFromGroup(&input_idprop, "items");
   if (!items_idprop || items_idprop->type != IDP_GROUP) {
-    return {rna_enum_dummy_NULL_items[0]};
+    return {};
   }
 
   Vector<EnumPropertyItem> items;
@@ -1186,17 +1186,11 @@ static Array<EnumPropertyItem, 0> get_input_enum_items(const IDProperty &input_i
     });
   }
 
-  if (items.is_empty()) {
-    return {rna_enum_dummy_NULL_items[0]};
-  }
-
-  items.append({0, nullptr, 0, nullptr, nullptr});
-
   return Array<EnumPropertyItem, 0>(items.as_span());
 }
 
 static void make_common_type_prop(rna::StructBuilder srna,
-                                  const EnumPropertyItem *items,
+                                  const Span<EnumPropertyItem> items,
                                   const nodes::GeometryNodesInputType default_type)
 {
   srna.add_enum("type")
@@ -1378,7 +1372,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
       srna.add_enum("value")
           .label(name.c_str())
           .description(description.c_str())
-          .items(type_data.enum_item_storage.last().data())
+          .items(type_data.enum_item_storage.last())
           .default_value(IDP_group_lookup_int(input_idprop, "default_value").value_or(0));
       make_common_value_props(*srna);
       break;

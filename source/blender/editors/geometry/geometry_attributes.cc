@@ -302,10 +302,10 @@ static bool geometry_attributes_remove_poll(bContext *C)
   return false;
 }
 
-static const EnumPropertyItem *geometry_attribute_domain_itemf(bContext *C,
-                                                               PointerRNA * /*ptr*/,
-                                                               PropertyRNA * /*prop*/,
-                                                               bool *r_free)
+static Span<EnumPropertyItem> geometry_attribute_domain_itemf(bContext *C,
+                                                              PointerRNA * /*ptr*/,
+                                                              PropertyRNA * /*prop*/,
+                                                              Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_dummy_NULL_items;
@@ -317,7 +317,7 @@ static const EnumPropertyItem *geometry_attribute_domain_itemf(bContext *C,
   }
 
   const AttributeOwner owner = AttributeOwner::from_id(ob->data);
-  return rna_enum_attribute_domain_itemf(owner, false, r_free);
+  return rna_enum_attribute_domain_itemf(owner, false, r_items);
 }
 
 static void set_active_default_status_on_add(Mesh &mesh,
@@ -412,16 +412,10 @@ static wmOperatorStatus geometry_attribute_add_invoke(bContext *C,
   /* Set a valid default domain, in case Point domain is not supported. */
   prop = RNA_struct_find_property(op->ptr, "domain");
   if (!RNA_property_is_set(op->ptr, prop)) {
-    EnumPropertyItem *items;
-    int totitems;
-    bool free;
-    RNA_property_enum_items(
-        C, op->ptr, prop, const_cast<const EnumPropertyItem **>(&items), &totitems, &free);
-    if (totitems > 0) {
+    Vector<EnumPropertyItem> items_buffer;
+    const Span<EnumPropertyItem> items = RNA_property_enum_items(C, op->ptr, prop, items_buffer);
+    if (!items.is_empty()) {
       RNA_property_enum_set(op->ptr, prop, items[0].value);
-    }
-    if (free) {
-      MEM_delete(items);
     }
   }
   return WM_operator_props_popup_confirm_ex(
@@ -1017,16 +1011,13 @@ static void geometry_attribute_convert_ui(bContext *C, wmOperator *op)
   }
 }
 
-static EnumPropertyItem convert_attribute_mode_items[] = {
+static const EnumPropertyItem convert_attribute_mode_items[] = {
     {int(ConvertAttributeMode::Generic), "GENERIC", 0, "Generic", ""},
     {int(ConvertAttributeMode::VertexGroup), "VERTEX_GROUP", 0, "Vertex Group", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static const EnumPropertyItem *geometry_attribute_convert_mode_itemf(bContext *C,
-                                                                     PointerRNA * /*ptr*/,
-                                                                     PropertyRNA * /*prop*/,
-                                                                     bool *r_free)
+static Span<EnumPropertyItem> geometry_attribute_convert_mode_itemf(
+    bContext *C, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_dummy_NULL_items;
@@ -1038,20 +1029,15 @@ static const EnumPropertyItem *geometry_attribute_convert_mode_itemf(bContext *C
   }
 
   if (ob->type == OB_MESH) {
-    *r_free = false;
     return convert_attribute_mode_items;
   }
 
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
   for (const EnumPropertyItem &item : convert_attribute_mode_items) {
     if (item.value == int(ConvertAttributeMode::Generic)) {
-      RNA_enum_item_add(&items, &totitem, &item);
+      r_items.append(item);
     }
   }
-  RNA_enum_item_end(&items, &totitem);
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static bool geometry_color_attribute_convert_poll(bContext *C)

@@ -42,7 +42,6 @@ static const EnumPropertyItem prop_view_items[] = {
     {RV3D_VIEW_TOP, "TOP", ICON_TRIA_UP, "Top", "View from the top"},
     {RV3D_VIEW_FRONT, "FRONT", 0, "Front", "View from the front"},
     {RV3D_VIEW_BACK, "BACK", 0, "Back", "View from the back"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus view_axis_exec(bContext *C, wmOperator *op)

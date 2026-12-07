@@ -267,7 +267,6 @@ void DPAINT_OT_output_toggle(wmOperatorType *ot)
   static const EnumPropertyItem prop_output_toggle_types[] = {
       {0, "A", 0, "Output A", ""},
       {1, "B", 0, "Output B", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

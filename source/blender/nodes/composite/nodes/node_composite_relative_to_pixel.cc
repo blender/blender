@@ -94,7 +94,6 @@ static void node_rna(StructRNA *srna)
   static const EnumPropertyItem data_type_items[] = {
       {CMP_NODE_RELATIVE_TO_PIXEL_DATA_TYPE_FLOAT, "FLOAT", ICON_NONE, "Float", "Float value"},
       {CMP_NODE_RELATIVE_TO_PIXEL_DATA_TYPE_VECTOR, "VECTOR", ICON_NONE, "Vector", "Vector value"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,
@@ -138,7 +137,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Diagonal",
        "The value is relative to the diagonal of the image"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(

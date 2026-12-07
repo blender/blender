@@ -26,8 +26,7 @@ static const EnumPropertyItem affect_items[] = {
      0,
      N_("Vertices"),
      N_("Bevel affects vertices")},
-    {int(geometry::BevelAffect::Edges), "EDGES", 0, N_("Edges"), N_("Bevel affects edges")},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {int(geometry::BevelAffect::Edges), "EDGES", 0, N_("Edges"), N_("Bevel affects edges")}};
 
 static void node_declare(NodeDeclarationBuilder &b)
 {

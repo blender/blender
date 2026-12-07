@@ -19,13 +19,14 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_velocity_unit_items[] = {
+static const EnumPropertyItem rna_enum_velocity_unit_items_data[] = {
     {CACHEFILE_VELOCITY_UNIT_SECOND, "SECOND", 0, "Second", ""},
     {CACHEFILE_VELOCITY_UNIT_FRAME, "FRAME", 0, "Frame", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_velocity_unit_items = rna_enum_velocity_unit_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 

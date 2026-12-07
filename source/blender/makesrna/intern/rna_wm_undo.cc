@@ -84,26 +84,23 @@ static int rna_UndoStep_type_get(PointerRNA *ptr)
   return type_index;
 }
 
-static const EnumPropertyItem *rna_UndoStep_type_itemf(bContext * /*C*/,
-                                                       PointerRNA * /*ptr*/,
-                                                       PropertyRNA * /*prop*/,
-                                                       bool *r_free)
+static Span<EnumPropertyItem> rna_UndoStep_type_itemf(bContext * /*C*/,
+                                                      PointerRNA * /*ptr*/,
+                                                      PropertyRNA * /*prop*/,
+                                                      Vector<EnumPropertyItem> &r_items)
 {
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0, index = 0;
+  int index = 0;
 
   BKE_undosys_type_foreach([&](const UndoType *ut) {
     EnumPropertyItem tmp = {0, "", 0, "", ""};
     tmp.value = index++;
     tmp.identifier = ut->identifier;
     tmp.name = ut->identifier;
-    RNA_enum_item_add(&item, &totitem, &tmp);
+    r_items.append(tmp);
     return true;
   });
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-  return item;
+  return r_items;
 }
 
 static bool rna_UndoStep_is_substep_get(PointerRNA *ptr)

@@ -61,10 +61,10 @@ namespace blender::ed::object {
 /********************* 3d view operators ***********************/
 
 /* can be called with C == nullptr */
-static const EnumPropertyItem *collection_object_active_itemf(bContext *C,
-                                                              PointerRNA * /*ptr*/,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool *r_free)
+static Span<EnumPropertyItem> collection_object_active_itemf(bContext *C,
+                                                             PointerRNA * /*ptr*/,
+                                                             PropertyRNA * /*prop*/,
+                                                             Vector<EnumPropertyItem> &r_items)
 {
   if (C == nullptr) {
     return rna_enum_dummy_NULL_items;
@@ -73,8 +73,7 @@ static const EnumPropertyItem *collection_object_active_itemf(bContext *C,
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   Object *ob;
-  EnumPropertyItem *item = nullptr, item_tmp = {0};
-  int totitem = 0;
+  EnumPropertyItem item_tmp = {0};
 
   ob = context_object(C);
 
@@ -92,8 +91,8 @@ static const EnumPropertyItem *collection_object_active_itemf(bContext *C,
     if (count >= 2) {
       item_tmp.identifier = item_tmp.name = "All Collections";
       item_tmp.value = INT_MAX; /* this will give nullptr on lookup */
-      RNA_enum_item_add(&item, &totitem, &item_tmp);
-      RNA_enum_item_add_separator(&item, &totitem);
+      r_items.append(item_tmp);
+      RNA_enum_item_add_separator(r_items);
     }
 
     /* add collections */
@@ -102,15 +101,12 @@ static const EnumPropertyItem *collection_object_active_itemf(bContext *C,
       item_tmp.identifier = item_tmp.name = collection->id.name + 2;
       item_tmp.icon = ui::icon_color_from_collection(collection);
       item_tmp.value = i;
-      RNA_enum_item_add(&item, &totitem, &item_tmp);
+      r_items.append(item_tmp);
       i++;
     }
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 /* get the collection back from the enum index, quite awkward and UI specific */
@@ -1190,7 +1186,6 @@ static void COLLECTION_OT_exporter_move(wmOperatorType *ot)
   static const EnumPropertyItem exporter_move[] = {
       {-1, "UP", 0, "Up", ""},
       {1, "DOWN", 0, "Down", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

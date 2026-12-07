@@ -866,7 +866,6 @@ static const EnumPropertyItem prop_actkeys_insertkey_types[] = {
     {2, "SEL", 0, "Only Selected Channels", ""},
     /* XXX not in all cases. */
     {3, "GROUP", 0, "In Active Group", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void insert_gpencil_key(bAnimContext *ac,
@@ -1615,7 +1614,6 @@ static const EnumPropertyItem prop_actkeys_expo_types[] = {
      0,
      "Clear Cyclic (F-Modifier)",
      "Remove Cycles F-Modifier if not needed anymore"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* this function is responsible for setting extrapolation mode for keyframes */
@@ -2156,7 +2154,6 @@ static const EnumPropertyItem prop_actkeys_snap_types[] = {
      0,
      "Selection to Nearest Marker",
      "Snap selected keyframes to the nearest marker"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* this function is responsible for snapping keyframes to frame-times */
@@ -2290,7 +2287,6 @@ static const EnumPropertyItem prop_actkeys_mirror_types[] = {
      0,
      "By Values Over Zero Value",
      "Flip values of selected keyframes (i.e. negative values become positive, and vice versa)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 /* this function is responsible for mirroring keyframes */

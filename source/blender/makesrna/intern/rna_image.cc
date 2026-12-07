@@ -24,7 +24,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_image_generated_type_items[] = {
+static const EnumPropertyItem rna_enum_image_generated_type_items_data[] = {
     {IMA_GENTYPE_BLANK, "BLANK", 0, "Blank", "Generate a blank image"},
     {IMA_GENTYPE_GRID, "UV_GRID", 0, "UV Grid", "Generated grid to test UV mappings"},
     {IMA_GENTYPE_GRID_COLOR,
@@ -32,8 +32,10 @@ const EnumPropertyItem rna_enum_image_generated_type_items[] = {
      0,
      "Color Grid",
      "Generated improved UV grid to test UV mappings"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_image_generated_type_items =
+    rna_enum_image_generated_type_items_data;
 
 static const EnumPropertyItem image_source_items[] = {
     {IMA_SRC_FILE, "FILE", 0, "Single Image", "Single image file"},
@@ -42,7 +44,6 @@ static const EnumPropertyItem image_source_items[] = {
     {IMA_SRC_GENERATED, "GENERATED", 0, "Generated", "Generated image"},
     {IMA_SRC_VIEWER, "VIEWER", 0, "Viewer", "Compositing node viewer"},
     {IMA_SRC_TILED, "TILED", 0, "UDIM Tiles", "Tiled UDIM image texture"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 }  // namespace blender
@@ -345,30 +346,25 @@ static void rna_Image_gpu_texture_update(Main * /*bmain*/, Scene * /*scene*/, Po
   WM_main_add_notifier(NC_IMAGE | ND_DISPLAY, &ima->id);
 }
 
-static const EnumPropertyItem *rna_Image_source_itemf(bContext * /*C*/,
-                                                      PointerRNA *ptr,
-                                                      PropertyRNA * /*prop*/,
-                                                      bool *r_free)
+static Span<EnumPropertyItem> rna_Image_source_itemf(bContext * /*C*/,
+                                                     PointerRNA *ptr,
+                                                     PropertyRNA * /*prop*/,
+                                                     Vector<EnumPropertyItem> &r_items)
 {
   Image *ima = static_cast<Image *>(ptr->data);
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
 
   if (ima->source == IMA_SRC_VIEWER) {
-    RNA_enum_items_add_value(&item, &totitem, image_source_items, IMA_SRC_VIEWER);
+    RNA_enum_items_add_value(r_items, image_source_items, IMA_SRC_VIEWER);
   }
   else {
-    RNA_enum_items_add_value(&item, &totitem, image_source_items, IMA_SRC_FILE);
-    RNA_enum_items_add_value(&item, &totitem, image_source_items, IMA_SRC_SEQUENCE);
-    RNA_enum_items_add_value(&item, &totitem, image_source_items, IMA_SRC_MOVIE);
-    RNA_enum_items_add_value(&item, &totitem, image_source_items, IMA_SRC_GENERATED);
-    RNA_enum_items_add_value(&item, &totitem, image_source_items, IMA_SRC_TILED);
+    RNA_enum_items_add_value(r_items, image_source_items, IMA_SRC_FILE);
+    RNA_enum_items_add_value(r_items, image_source_items, IMA_SRC_SEQUENCE);
+    RNA_enum_items_add_value(r_items, image_source_items, IMA_SRC_MOVIE);
+    RNA_enum_items_add_value(r_items, image_source_items, IMA_SRC_GENERATED);
+    RNA_enum_items_add_value(r_items, image_source_items, IMA_SRC_TILED);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 static int rna_Image_file_format_get(PointerRNA *ptr)
@@ -1130,7 +1126,6 @@ static void rna_def_image(BlenderRNA *brna)
       {IMA_TYPE_UV_TEST, "UV_TEST", 0, "UV Test", ""},
       {IMA_TYPE_R_RESULT, "RENDER_RESULT", 0, "Render Result", ""},
       {IMA_TYPE_COMPOSITE, "COMPOSITING", 0, "Compositing", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem alpha_mode_items[] = {
       {IMA_ALPHA_STRAIGHT,
@@ -1157,7 +1152,6 @@ static void rna_def_image(BlenderRNA *brna)
        0,
        "None",
        "Ignore alpha channel from the file and make image fully opaque"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "Image", "ID");

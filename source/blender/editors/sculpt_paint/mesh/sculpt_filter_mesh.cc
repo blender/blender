@@ -238,7 +238,7 @@ enum class MeshFilterType {
   EraseDisplacement = 10,
 };
 
-static EnumPropertyItem prop_mesh_filter_types[] = {
+static const EnumPropertyItem prop_mesh_filter_types[] = {
     {int(MeshFilterType::Smooth), "SMOOTH", 0, "Smooth", "Smooth mesh"},
     {int(MeshFilterType::Scale), "SCALE", 0, "Scale", "Scale mesh"},
     {int(MeshFilterType::Inflate), "INFLATE", 0, "Inflate", "Inflate mesh"},
@@ -266,7 +266,6 @@ static EnumPropertyItem prop_mesh_filter_types[] = {
      0,
      "Erase Displacement",
      "Deletes the displacement of the Multires Modifier"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 enum eMeshFilterDeformAxis {
@@ -275,14 +274,13 @@ enum eMeshFilterDeformAxis {
   MESH_FILTER_DEFORM_Z = 1 << 2,
 };
 
-static EnumPropertyItem prop_mesh_filter_deform_axis_items[] = {
+static const EnumPropertyItem prop_mesh_filter_deform_axis_items[] = {
     {MESH_FILTER_DEFORM_X, "X", 0, "X", "Deform in the X axis"},
     {MESH_FILTER_DEFORM_Y, "Y", 0, "Y", "Deform in the Y axis"},
     {MESH_FILTER_DEFORM_Z, "Z", 0, "Z", "Deform in the Z axis"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-static EnumPropertyItem prop_mesh_filter_orientation_items[] = {
+static const EnumPropertyItem prop_mesh_filter_orientation_items[] = {
     {int(FilterOrientation::Local),
      "LOCAL",
      0,
@@ -298,7 +296,6 @@ static EnumPropertyItem prop_mesh_filter_orientation_items[] = {
      0,
      "View",
      "Use the view axis to limit the displacement"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static bool sculpt_mesh_filter_needs_pmap(MeshFilterType filter_type)
@@ -2197,7 +2194,6 @@ wmKeyMap *modal_keymap(wmKeyConfig *keyconf)
   static const EnumPropertyItem modal_items[] = {
       {FILTER_MESH_MODAL_CANCEL, "CANCEL", 0, "Cancel", ""},
       {FILTER_MESH_MODAL_CONFIRM, "CONFIRM", 0, "Confirm", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   wmKeyMap *keymap = WM_modalkeymap_find(keyconf, "Mesh Filter Modal Map");

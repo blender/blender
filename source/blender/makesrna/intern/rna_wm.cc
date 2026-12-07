@@ -82,7 +82,6 @@ static const EnumPropertyItem event_mouse_type_items[] = {
     {WHEELOUTMOUSE, "WHEELOUTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Out"), ""},
     {WHEELLEFTMOUSE, "WHEELLEFTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Left"), ""},
     {WHEELRIGHTMOUSE, "WHEELRIGHTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Wheel Right"), ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem event_timer_type_items[] = {
@@ -94,12 +93,10 @@ static const EnumPropertyItem event_timer_type_items[] = {
     {TIMERAUTOSAVE, "TIMER_AUTOSAVE", 0, "Timer Autosave", ""},
     {TIMERREPORT, "TIMER_REPORT", 0, "Timer Report", ""},
     {TIMERREGION, "TIMERREGION", 0, "Timer Region", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem event_textinput_type_items[] = {
     {KM_TEXTINPUT, "TEXTINPUT", 0, "Text Input", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static const EnumPropertyItem event_ndof_type_items[] = {
@@ -198,7 +195,6 @@ static const EnumPropertyItem event_ndof_type_items[] = {
     {NDOF_BUTTON_SHIFT, "NDOF_BUTTON_SHIFT", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Shift")},
     {NDOF_BUTTON_CTRL, "NDOF_BUTTON_CTRL", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Ctrl")},
 #  endif
-    {0, nullptr, 0, nullptr, nullptr},
 };
 }  // namespace blender
 #endif /* RNA_RUNTIME */
@@ -214,16 +210,16 @@ namespace blender {
  *
  * This array can be expanded on a case-by-case basis, when there is a clear and testable use case.
  */
-const EnumPropertyItem rna_enum_wm_job_type_items[] = {
+static const EnumPropertyItem rna_enum_wm_job_type_items_data[] = {
     {WM_JOB_TYPE_RENDER, "RENDER", 0, "Regular rendering", ""},
     {WM_JOB_TYPE_RENDER_PREVIEW, "RENDER_PREVIEW", 0, "Rendering previews", ""},
     {WM_JOB_TYPE_OBJECT_BAKE, "OBJECT_BAKE", 0, "Object Baking", ""},
     {WM_JOB_TYPE_COMPOSITE, "COMPOSITE", 0, "Compositing", ""},
     {WM_JOB_TYPE_SHADER_COMPILATION, "SHADER_COMPILATION", 0, "Shader compilation", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_wm_job_type_items = rna_enum_wm_job_type_items_data;
 
-const EnumPropertyItem rna_enum_event_type_items[] = {
+static const EnumPropertyItem rna_enum_event_type_items_data[] = {
     /* - Note we abuse 'tooltip' message here to store a 'compact' form of some (too) long names.
      * - Intentionally excluded: #CAPSLOCKKEY, #UNKNOWNKEY.
      */
@@ -475,8 +471,9 @@ const EnumPropertyItem rna_enum_event_type_items[] = {
      "AZone FullScr"},
     /* xr */
     {EVT_XR_ACTION, "XR_ACTION", 0, "XR Action", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_event_type_items = rna_enum_event_type_items_data;
 
 /**
  * \note This contains overlapping items from:
@@ -486,7 +483,7 @@ const EnumPropertyItem rna_enum_event_type_items[] = {
  * This is needed for `km.keymap_items.new` value argument,
  * to accept values from different types.
  */
-const EnumPropertyItem rna_enum_event_value_items[] = {
+static const EnumPropertyItem rna_enum_event_value_items_data[] = {
     {KM_ANY, "ANY", 0, "Any", ""},
     {KM_PRESS, "PRESS", 0, "Press", ""},
     {KM_RELEASE, "RELEASE", 0, "Release", ""},
@@ -495,10 +492,10 @@ const EnumPropertyItem rna_enum_event_value_items[] = {
     {KM_PRESS_DRAG, "CLICK_DRAG", 0, "Drag", ""},
     /* Used for NDOF and trackpad events. */
     {KM_NOTHING, "NOTHING", 0, "Nothing", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_event_value_items = rna_enum_event_value_items_data;
 
-const EnumPropertyItem rna_enum_event_direction_items[] = {
+static const EnumPropertyItem rna_enum_event_direction_items_data[] = {
     {KM_ANY, "ANY", 0, "Any", ""},
     {KM_DIRECTION_N, "NORTH", 0, "North", ""},
     {KM_DIRECTION_NE, "NORTH_EAST", 0, "North-East", ""},
@@ -508,8 +505,9 @@ const EnumPropertyItem rna_enum_event_direction_items[] = {
     {KM_DIRECTION_SW, "SOUTH_WEST", 0, "South-West", ""},
     {KM_DIRECTION_W, "WEST", 0, "West", ""},
     {KM_DIRECTION_NW, "NORTH_WEST", 0, "North-West", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_event_direction_items = rna_enum_event_direction_items_data;
 
 /**
  * \note Only exposing the enum values that are actually sent for NDOF motion.
@@ -518,16 +516,17 @@ static const EnumPropertyItem rna_enum_ndof_motion_progress_items[] = {
     {P_STARTING, "STARTING", 0, "Starting", ""},
     {P_IN_PROGRESS, "IN_PROGRESS", 0, "In progress", ""},
     {P_FINISHING, "FINISHING", 0, "Finishing", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_keymap_propvalue_items[] = {
+static const EnumPropertyItem rna_enum_keymap_propvalue_items_data[] = {
     {0, "NONE", 0, "", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+
+const Span<EnumPropertyItem> rna_enum_keymap_propvalue_items =
+    rna_enum_keymap_propvalue_items_data;
 
 /* Mask event types used in keymap items. */
-const EnumPropertyItem rna_enum_event_type_mask_items[] = {
+static const EnumPropertyItem rna_enum_event_type_mask_items_data[] = {
     {EVT_TYPE_MASK_KEYBOARD_MODIFIER, "KEYBOARD_MODIFIER", 0, "Keyboard Modifier", ""},
     {EVT_TYPE_MASK_KEYBOARD, "KEYBOARD", 0, "Keyboard", ""},
     {EVT_TYPE_MASK_MOUSE_WHEEL, "MOUSE_WHEEL", 0, "Mouse Wheel", ""},
@@ -536,19 +535,18 @@ const EnumPropertyItem rna_enum_event_type_mask_items[] = {
     {EVT_TYPE_MASK_MOUSE, "MOUSE", 0, "Mouse", ""},
     {EVT_TYPE_MASK_NDOF, "NDOF", 0, "NDOF", ""},
     {EVT_TYPE_MASK_ACTIONZONE, "ACTIONZONE", 0, "Action Zone", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_event_type_mask_items = rna_enum_event_type_mask_items_data;
 
 #if 0
 static const EnumPropertyItem keymap_modifiers_items[] = {
     {KM_ANY, "ANY", 0, "Any", ""},
     {0, "NONE", 0, "None", ""},
     {KM_MOD_HELD, "HELD", 0, "Held", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 #endif
 
-const EnumPropertyItem rna_enum_operator_type_flag_items[] = {
+static const EnumPropertyItem rna_enum_operator_type_flag_items_data[] = {
     {OPTYPE_REGISTER,
      "REGISTER",
      0,
@@ -590,10 +588,12 @@ const EnumPropertyItem rna_enum_operator_type_flag_items[] = {
      "Modal Priority",
      "Handle events before other modal operators without this option. Use with caution, do not "
      "modify data that other modal operators assume is unchanged during their operation."},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_operator_return_items[] = {
+const Span<EnumPropertyItem> rna_enum_operator_type_flag_items =
+    rna_enum_operator_type_flag_items_data;
+
+static const EnumPropertyItem rna_enum_operator_return_items_data[] = {
     {OPERATOR_RUNNING_MODAL,
      "RUNNING_MODAL",
      0,
@@ -612,20 +612,23 @@ const EnumPropertyItem rna_enum_operator_return_items[] = {
     /* used as a flag */
     {OPERATOR_PASS_THROUGH, "PASS_THROUGH", 0, "Pass Through", "Do nothing and pass the event on"},
     {OPERATOR_INTERFACE, "INTERFACE", 0, "Interface", "Handled but not executed (popup menus)"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-const EnumPropertyItem rna_enum_operator_property_tag_items[] = {
+const Span<EnumPropertyItem> rna_enum_operator_return_items = rna_enum_operator_return_items_data;
+
+static const EnumPropertyItem rna_enum_operator_property_tag_items_data[] = {
     {OP_PROP_TAG_ADVANCED,
      "ADVANCED",
      0,
      "Advanced",
      "The property is advanced so UI is suggested to hide it"},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
+const Span<EnumPropertyItem> rna_enum_operator_property_tag_items =
+    rna_enum_operator_property_tag_items_data;
+
 /* flag/enum */
-const EnumPropertyItem rna_enum_wm_report_items[] = {
+static const EnumPropertyItem rna_enum_wm_report_items_data[] = {
     {RPT_DEBUG, "DEBUG", 0, "Debug", ""},
     {RPT_INFO, "INFO", 0, "Info", ""},
     {RPT_OPERATOR, "OPERATOR", 0, "Operator", ""},
@@ -635,8 +638,8 @@ const EnumPropertyItem rna_enum_wm_report_items[] = {
     {RPT_ERROR_INVALID_INPUT, "ERROR_INVALID_INPUT", 0, "Invalid Input", ""},
     {RPT_ERROR_INVALID_CONTEXT, "ERROR_INVALID_CONTEXT", 0, "Invalid Context", ""},
     {RPT_ERROR_OUT_OF_MEMORY, "ERROR_OUT_OF_MEMORY", 0, "Out of Memory", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
+const Span<EnumPropertyItem> rna_enum_wm_report_items = rna_enum_wm_report_items_data;
 
 }  // namespace blender
 
@@ -1093,15 +1096,18 @@ static void rna_KeyMap_modal_event_values_items_begin(CollectionPropertyIterator
 {
   wmKeyMap *km = static_cast<wmKeyMap *>(ptr->data);
 
-  const EnumPropertyItem *items = rna_enum_keymap_propvalue_items;
+  Span<EnumPropertyItem> items = rna_enum_keymap_propvalue_items;
   if ((km->flag & KEYMAP_MODAL) != 0 && km->modal_items != nullptr) {
-    items = static_cast<const EnumPropertyItem *>(km->modal_items);
+    items = WM_modalkeymap_items(km);
   }
 
-  const int totitem = RNA_enum_items_count(items);
-
-  rna_iterator_array_begin(
-      iter, ptr, (void *)items, sizeof(EnumPropertyItem), totitem, false, nullptr);
+  rna_iterator_array_begin(iter,
+                           ptr,
+                           const_cast<EnumPropertyItem *>(items.data()),
+                           sizeof(EnumPropertyItem),
+                           items.size(),
+                           false,
+                           nullptr);
 }
 
 static PointerRNA rna_KeyMapItem_properties_get(PointerRNA *ptr)
@@ -1177,10 +1183,10 @@ static void rna_wmKeyMapItem_keymodifier_set(PointerRNA *ptr, int value)
   }
 }
 
-static const EnumPropertyItem *rna_KeyMapItem_type_itemf(bContext * /*C*/,
-                                                         PointerRNA *ptr,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_KeyMapItem_type_itemf(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> & /*r_items*/)
 {
   int map_type = rna_wmKeyMapItem_map_type_get(ptr);
 
@@ -1201,10 +1207,11 @@ static const EnumPropertyItem *rna_KeyMapItem_type_itemf(bContext * /*C*/,
   }
 }
 
-static const EnumPropertyItem *rna_KeyMapItem_propvalue_itemf(bContext * /*C*/,
-                                                              PointerRNA *ptr,
-                                                              PropertyRNA * /*prop*/,
-                                                              bool * /*r_free*/)
+static Span<EnumPropertyItem> rna_KeyMapItem_propvalue_itemf(
+    bContext * /*C*/,
+    PointerRNA *ptr,
+    PropertyRNA * /*prop*/,
+    Vector<EnumPropertyItem> & /*r_items*/)
 {
   wmWindowManager *wm = G_MAIN->wm.first();
   wmKeyConfig *kc;
@@ -1217,7 +1224,7 @@ static const EnumPropertyItem *rna_KeyMapItem_propvalue_itemf(bContext * /*C*/,
         wmKeyMapItem *kmi;
         for (kmi = km->items.first(); kmi; kmi = kmi->next) {
           if (kmi == ptr->data) {
-            return static_cast<const EnumPropertyItem *>(km->modal_items);
+            return WM_modalkeymap_items(km);
           }
         }
       }
@@ -3049,7 +3056,6 @@ static void rna_def_keyconfig(BlenderRNA *brna)
       {KMI_TYPE_NDOF, "NDOF", 0, "NDOF", ""},
       {KMI_TYPE_TEXTINPUT, "TEXTINPUT", 0, "Text Input", ""},
       {KMI_TYPE_TIMER, "TIMER", 0, "Timer", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* KeyConfig */

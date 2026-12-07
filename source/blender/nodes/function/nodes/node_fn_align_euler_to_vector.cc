@@ -211,7 +211,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Z",
        "Align the Z axis with the vector"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem pivot_axis_items[] = {
@@ -235,7 +234,6 @@ static void node_rna(StructRNA *srna)
        ICON_NONE,
        "Z",
        "Rotate around the local Z axis"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

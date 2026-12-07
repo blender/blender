@@ -1113,8 +1113,7 @@ void POSE_OT_select_scaled(wmOperatorType *ot)
        0,
        "Non-Unit",
        "Select bones that have non-unit scale on their final matrix.\n"
-       "(Includes scale from parenting, constraints, and drivers)"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "(Includes scale from parenting, constraints, and drivers)"}};
 
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("scale")
@@ -1189,8 +1188,7 @@ void POSE_OT_select_deform(wmOperatorType *ot)
        "NO_DEFORM",
        0,
        "Disabled",
-       "Select bones that have the 'deform' option disabled"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Select bones that have the 'deform' option disabled"}};
 
   rna::StructBuilder srna = ot->srna;
   srna.add_enum("mode").label("Deform").items(deform_items).default_value(int(BoneDeform::DEFORM));
@@ -1231,7 +1229,6 @@ void POSE_OT_select_hierarchy(wmOperatorType *ot)
   static const EnumPropertyItem direction_items[] = {
       {BONE_SELECT_PARENT, "PARENT", 0, "Select Parent", ""},
       {BONE_SELECT_CHILD, "CHILD", 0, "Select Child", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -1608,7 +1605,6 @@ void POSE_OT_select_grouped(wmOperatorType *ot)
        0,
        "Siblings",
        "Select all bones that have the same parent as currently selected bones"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

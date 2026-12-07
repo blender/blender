@@ -1599,7 +1599,6 @@ void ARMATURE_OT_symmetrize(wmOperatorType *ot)
   static const EnumPropertyItem arm_symmetrize_direction_items[] = {
       {-1, "NEGATIVE_X", 0, "-X to +X", ""},
       {+1, "POSITIVE_X", 0, "+X to -X", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */
@@ -2022,8 +2021,7 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
        "WORLD",
        0,
        "World",
-       "The newly created bone will use World Space co-ordinate system"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "The newly created bone will use World Space co-ordinate system"}};
 
   srna.add_enum("space")
       .label("Space")
@@ -2052,8 +2050,7 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
        "3D_VIEW",
        0,
        "Viewport",
-       "Align new bone to match the axes of the 3D viewport"},
-      {0, nullptr, 0, nullptr, nullptr}};
+       "Align new bone to match the axes of the 3D viewport"}};
 
   srna.add_enum("align")
       .label("Align")

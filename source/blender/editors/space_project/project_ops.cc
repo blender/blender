@@ -217,10 +217,8 @@ static void new_project_existing_directory_update(Main *bmain, Scene * /*scene*/
   }
 }
 
-static const EnumPropertyItem *new_project_existing_directory_itemf(bContext *C,
-                                                                    PointerRNA * /*ptr*/,
-                                                                    PropertyRNA * /*prop*/,
-                                                                    bool *r_free)
+static Span<EnumPropertyItem> new_project_existing_directory_itemf(
+    bContext *C, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, Vector<EnumPropertyItem> &r_items)
 {
   /* Item strings must remain valid after returning, keep them until they change. */
   static Vector<std::string> directories;
@@ -230,18 +228,14 @@ static const EnumPropertyItem *new_project_existing_directory_itemf(bContext *C,
     directories = std::move(new_directories);
   }
 
-  EnumPropertyItem *items = nullptr;
-  int totitem = 0;
   for (const int i : directories.index_range()) {
     EnumPropertyItem item = {};
     item.value = i;
     item.identifier = directories[i].c_str();
     item.name = directories[i].c_str();
-    RNA_enum_item_add(&items, &totitem, &item);
+    r_items.append(item);
   }
-  RNA_enum_item_end(&items, &totitem);
-  *r_free = true;
-  return items;
+  return r_items;
 }
 
 static bool project_new_poll(bContext *C)
@@ -734,13 +728,11 @@ static void project_asset_library_add_ui(bContext * /*C*/, wmOperator *op)
   }
 }
 
-static const EnumPropertyItem *custom_library_type_itemf(bContext * /*C*/,
-                                                         PointerRNA * /*ptr*/,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> custom_library_type_itemf(bContext * /*C*/,
+                                                        PointerRNA * /*ptr*/,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> & /*r_items*/)
 {
-  *r_free = false;
-
   if (USER_EXPERIMENTAL_TEST(&U, use_remote_asset_libraries)) {
     /* Experimental flag is enabled, just return all items. */
     return custom_library_type_items;
@@ -749,7 +741,7 @@ static const EnumPropertyItem *custom_library_type_itemf(bContext * /*C*/,
   /* Since the Remote item is the first in the list, we can just return a pointer to
    * the 2nd item in the list, when remote asset libraries should be hidden. */
   BLI_assert(custom_library_type_items[0].value == int(bUserAssetLibraryAddType::Remote));
-  return custom_library_type_items + 1;
+  return custom_library_type_items.drop_front(1);
 }
 
 void PROJECT_OT_asset_library_add(wmOperatorType *ot)
@@ -905,7 +897,6 @@ static constexpr EnumPropertyItem project_variable_type_items[] = {
     {VariableType::FILEPATH, "FILEPATH", 0, "Filepath Variable", ""},
     {VariableType::INTEGER, "INTEGER", 0, "Integer Variable", ""},
     {VariableType::FLOAT, "FLOAT", 0, "Float Variable", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static wmOperatorStatus project_variable_add_exec(bContext *C, wmOperator *op)
@@ -1019,7 +1010,6 @@ enum DirectionType {
 static constexpr EnumPropertyItem project_variable_move_items[] = {
     {DirectionType::UP, "UP", 0, "Move Up", ""},
     {DirectionType::DOWN, "DOWN", 0, "Move Down", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 static wmOperatorStatus project_variable_move_exec(bContext *C, wmOperator *op)
 {

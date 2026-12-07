@@ -2810,7 +2810,6 @@ void UV_OT_stitch(wmOperatorType *ot)
   static const EnumPropertyItem stitch_modes[] = {
       {STITCH_VERT, "VERTEX", 0, "Vertex", ""},
       {STITCH_EDGE, "EDGE", 0, "Edge", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   /* identifiers */

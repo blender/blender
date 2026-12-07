@@ -618,13 +618,11 @@ static void rna_def_maskParent(BlenderRNA *brna)
 {
   static const EnumPropertyItem mask_id_type_items[] = {
       {ID_MC, "MOVIECLIP", ICON_SEQUENCE, "Movie Clip", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem parent_type_items[] = {
       {MASK_PARENT_POINT_TRACK, "POINT_TRACK", 0, "Point Track", ""},
       {MASK_PARENT_PLANE_TRACK, "PLANE_TRACK", 0, "Plane Track", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "MaskParent");
@@ -711,7 +709,6 @@ static void rna_def_maskSplinePoint(BlenderRNA *brna)
       {HD_ALIGN, "ALIGNED", 0, "Aligned Single", ""},
       {HD_ALIGN_DOUBLESIDE, "ALIGNED_DOUBLESIDE", 0, "Aligned", ""},
       {HD_FREE, "FREE", 0, "Free", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna_def_maskSplinePointUW(brna);
@@ -897,7 +894,6 @@ static void rna_def_maskSpline(BlenderRNA *brna)
   static const EnumPropertyItem spline_interpolation_items[] = {
       {MASK_SPLINE_INTERP_LINEAR, "LINEAR", 0, "Linear", ""},
       {MASK_SPLINE_INTERP_EASE, "EASE", 0, "Ease", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem spline_offset_mode_items[] = {
@@ -907,7 +903,6 @@ static void rna_def_maskSpline(BlenderRNA *brna)
        0,
        "Smooth",
        "Calculate feather offset as a second curve"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna_def_maskSplinePoint(brna);
@@ -977,7 +972,6 @@ static void rna_def_mask_layer(BlenderRNA *brna)
       {MASK_BLEND_MUL, "MUL", 0, "Multiply", ""},
       {MASK_BLEND_REPLACE, "REPLACE", 0, "Replace", ""},
       {MASK_BLEND_DIFFERENCE, "DIFFERENCE", 0, "Difference", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   static const EnumPropertyItem fill_solver_items[] = {
@@ -991,7 +985,6 @@ static void rna_def_mask_layer(BlenderRNA *brna)
        0,
        "Delaunay",
        "Constrained Delaunay Triangulation (CDT), robust with support for self-intersections"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna_def_maskSpline(brna);

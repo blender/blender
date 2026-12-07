@@ -29,7 +29,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_bake_pass_type_items[] = {
+static const EnumPropertyItem rna_enum_bake_pass_type_items_data[] = {
     {SCE_PASS_COMBINED, "COMBINED", 0, "Combined", ""},
     {SCE_PASS_AO, "AO", 0, "Ambient Occlusion", ""},
     {SCE_PASS_SHADOW, "SHADOW", 0, "Shadow", ""},
@@ -42,10 +42,11 @@ const EnumPropertyItem rna_enum_bake_pass_type_items[] = {
     {SCE_PASS_DIFFUSE_COLOR, "DIFFUSE", 0, "Diffuse", ""},
     {SCE_PASS_GLOSSY_COLOR, "GLOSSY", 0, "Glossy", ""},
     {SCE_PASS_TRANSM_COLOR, "TRANSMISSION", 0, "Transmission", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_bake_pass_type_items = rna_enum_bake_pass_type_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 
@@ -588,7 +589,6 @@ static void rna_def_render_engine(BlenderRNA *brna)
       {SOCK_FLOAT, "VALUE", 0, "Value", ""},
       {SOCK_VECTOR, "VECTOR", 0, "Vector", ""},
       {SOCK_RGBA, "COLOR", 0, "Color", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   rna::StructBuilder srna = rna::add_struct(brna, "RenderEngine");
@@ -707,7 +707,6 @@ static void rna_def_render_engine(BlenderRNA *brna)
   static const EnumPropertyItem use_backface_culling_items[] = {
       {RE_USE_BACKFACE_CULLING_NONE, "NONE", 0, "None", ""},
       {RE_USE_BACKFACE_CULLING_ALL, "ALL", 0, "All", ""},
-      {0, nullptr, 0, nullptr, nullptr},
   };
   func.add_enum("use_backface_culling")
       .label("Use Backface Culling")

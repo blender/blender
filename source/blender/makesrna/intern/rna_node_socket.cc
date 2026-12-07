@@ -25,7 +25,7 @@
 
 namespace blender {
 
-const EnumPropertyItem rna_enum_node_socket_type_items[] = {
+static const EnumPropertyItem rna_enum_node_socket_type_items_data[] = {
     {SOCK_CUSTOM, "CUSTOM", 0, "Custom", ""},
     {SOCK_FLOAT, "VALUE", ICON_NODE_SOCKET_FLOAT, "Value", ""},
     {SOCK_INT, "INT", ICON_NODE_SOCKET_INT, "Integer", ""},
@@ -52,10 +52,12 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {SOCK_SOUND, "SOUND", ICON_NODE_SOCKET_SOUND, "Sound", ""},
     {SOCK_INT_VECTOR, "INT_VECTOR", ICON_NODE_SOCKET_INT_VECTOR, "Integer Vector", ""},
     {SOCK_DYNAMIC, "DYNAMIC", ICON_NODE_SOCKET_DYNAMIC, "Dynamic", ""},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
-}
+const Span<EnumPropertyItem> rna_enum_node_socket_type_items =
+    rna_enum_node_socket_type_items_data;
+
+}  // namespace blender
 
 #ifdef RNA_RUNTIME
 
@@ -725,12 +727,10 @@ static void rna_NodeSocketStandard_value_and_relation_update(bContext *C, Pointe
   DEG_relations_tag_update(bmain);
 }
 
-const EnumPropertyItem *RNA_node_enum_definition_itemf(const bke::RuntimeNodeEnumItems &enum_items,
-                                                       bool *r_free)
+Span<EnumPropertyItem> RNA_node_enum_definition_itemf(const bke::RuntimeNodeEnumItems &enum_items,
+                                                      Vector<EnumPropertyItem> &r_items)
 {
   EnumPropertyItem tmp = {0};
-  EnumPropertyItem *result = nullptr;
-  int totitem = 0;
 
   for (const bke::RuntimeNodeEnumItem &item : enum_items.items) {
     tmp.value = item.identifier;
@@ -742,38 +742,28 @@ const EnumPropertyItem *RNA_node_enum_definition_itemf(const bke::RuntimeNodeEnu
     tmp.name = item.name.c_str();
     tmp.description = item.description.c_str();
 
-    RNA_enum_item_add(&result, &totitem, &tmp);
+    r_items.append(tmp);
   }
 
-  if (totitem == 0) {
-    *r_free = false;
-    return rna_enum_dummy_NULL_items;
-  }
-
-  RNA_enum_item_end(&result, &totitem);
-  *r_free = true;
-
-  return result;
+  return r_items;
 }
 
-const EnumPropertyItem *RNA_node_socket_menu_itemf(bContext * /*C*/,
-                                                   PointerRNA *ptr,
-                                                   PropertyRNA *prop,
-                                                   bool *r_free)
+Span<EnumPropertyItem> RNA_node_socket_menu_itemf(bContext * /*C*/,
+                                                  PointerRNA *ptr,
+                                                  PropertyRNA *prop,
+                                                  Vector<EnumPropertyItem> &r_items)
 {
   const bNodeSocket *socket = static_cast<bNodeSocket *>(ptr->data);
   if (!socket) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
   const bNodeSocketValueMenu *data = static_cast<bNodeSocketValueMenu *>(socket->default_value);
   if (!data->enum_items) {
-    *r_free = false;
     return rna_enum_dummy_NULL_items;
   }
   const char *socket_translation_context = bke::node_socket_translation_context(*socket);
   rna::PropertyBuilder(prop).translation_context(socket_translation_context);
-  return RNA_node_enum_definition_itemf(*data->enum_items, r_free);
+  return RNA_node_enum_definition_itemf(*data->enum_items, r_items);
 }
 
 std::optional<std::string> rna_NodeSocketString_filepath_filter(const bContext * /*C*/,
@@ -805,8 +795,7 @@ static void rna_def_node_socket(BlenderRNA *brna)
       {SOCK_DISPLAY_SHAPE_DIAMOND_DOT, "DIAMOND_DOT", 0, "Diamond with inner dot", ""},
       {SOCK_DISPLAY_SHAPE_LINE, "LINE", 0, "Line", ""},
       {SOCK_DISPLAY_SHAPE_VOLUME_GRID, "VOLUME_GRID", 0, "Volume Grid", ""},
-      {SOCK_DISPLAY_SHAPE_LIST, "LIST", 0, "List", ""},
-      {0, nullptr, 0, nullptr, nullptr}};
+      {SOCK_DISPLAY_SHAPE_LIST, "LIST", 0, "List", ""}};
 
   static const float default_draw_color[] = {0.0f, 0.0f, 0.0f, 1.0f};
 

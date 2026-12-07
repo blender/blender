@@ -127,7 +127,7 @@ static void initialize_volume_component_from_points(GeoNodeExecParams &params,
 
 NODE_STORAGE_FUNCS(NodeGeometryPointsToVolume)
 
-static EnumPropertyItem resolution_mode_items[] = {
+static const EnumPropertyItem resolution_mode_items[] = {
     {GEO_NODE_POINTS_TO_VOLUME_RESOLUTION_MODE_AMOUNT,
      "VOXEL_AMOUNT",
      0,
@@ -139,7 +139,6 @@ static EnumPropertyItem resolution_mode_items[] = {
 
      CTX_N_(BLT_I18NCONTEXT_COUNTABLE, "Size"),
      N_("Specify the voxel side length")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

@@ -343,7 +343,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  static EnumPropertyItem mode_items[] = {
+  static const EnumPropertyItem mode_items[] = {
       {GEO_NODE_CURVE_RESAMPLE_EVALUATED,
        "EVALUATED",
        0,
@@ -360,7 +360,6 @@ static void node_rna(StructRNA *srna)
        0,
        "Length",
        "Sample each spline by splitting it into segments with the specified length"},
-      {0, nullptr, 0, nullptr, nullptr},
   };
 
   RNA_def_node_enum(srna,

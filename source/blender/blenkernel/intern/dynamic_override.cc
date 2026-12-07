@@ -1451,27 +1451,18 @@ static PropertyRNA *dynamic_override_copy_rna_property_definition(
       break;
     }
     case PROP_ENUM: {
-      const EnumPropertyItem *items;
-      int tot_items;
-      bool items_free;
-      RNA_property_enum_items(nullptr, &ptr_orig, prop_orig, &items, &tot_items, &items_free);
-
-      const EnumPropertyItem *items_iter = items;
+      Vector<EnumPropertyItem> items_buffer;
+      const Span<EnumPropertyItem> items = RNA_property_enum_items(
+          nullptr, &ptr_orig, prop_orig, items_buffer);
       MutableSpan<EnumPropertyItem> array_items =
-          generated->scope.allocator().allocate_array<EnumPropertyItem>(tot_items + 1);
-      for (EnumPropertyItem &item : array_items) {
-        item = *items_iter;
-        items_iter++;
-      }
-      if (items_free) {
-        MEM_delete(items);
-      }
+          generated->scope.allocator().allocate_array<EnumPropertyItem>(items.size());
+      array_items.copy_from(items);
 
       rna::EnumPropertyBuilder builder = (prop_flag & PROP_ENUM_FLAG) ?
                                              srna_builder.add_enum_flag(identifier, prop_subtype) :
                                              srna_builder.add_enum(identifier, prop_subtype);
       dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
-      prop = builder.items(array_items.data())
+      prop = builder.items(array_items)
                  .default_value(RNA_property_enum_get_default(&ptr_orig, prop_orig));
       break;
     }

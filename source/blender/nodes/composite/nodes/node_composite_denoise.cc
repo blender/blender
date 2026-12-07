@@ -44,8 +44,7 @@ static const EnumPropertyItem prefilter_items[] = {
      0,
      N_("Accurate"),
      N_("Prefilter noisy guiding passes before denoising image. Improves quality when guiding "
-        "passes are noisy using extra processing time.")},
-    {0, nullptr, 0, nullptr, nullptr}};
+        "passes are noisy using extra processing time.")}};
 
 static const EnumPropertyItem quality_items[] = {
     {CMP_NODE_DENOISE_QUALITY_SCENE,
@@ -59,8 +58,7 @@ static const EnumPropertyItem quality_items[] = {
      0,
      N_("Balanced"),
      N_("Balanced between performance and quality")},
-    {CMP_NODE_DENOISE_QUALITY_FAST, "FAST", 0, "Fast", "High performance"},
-    {0, nullptr, 0, nullptr, nullptr}};
+    {CMP_NODE_DENOISE_QUALITY_FAST, "FAST", 0, "Fast", "High performance"}};
 
 static void node_declare(NodeDeclarationBuilder &b)
 {

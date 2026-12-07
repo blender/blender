@@ -169,7 +169,6 @@ void paint_stroke_operator_properties(wmOperatorType *ot)
        0,
        "Invert",
        "Invert action of brush for duration of stroke"},
-      {0},
   };
 
   static const EnumPropertyItem temporary_brush_toggle_items[] = {
@@ -189,7 +188,6 @@ void paint_stroke_operator_properties(wmOperatorType *ot)
        0,
        "Mask",
        "Switch to mask brush for duration of stroke"},
-      {0},
   };
 
   rna::StructBuilder srna = ot->srna;

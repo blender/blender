@@ -37,7 +37,6 @@ static const EnumPropertyItem type_items[] = {
      N_("Conjoint Over"),
      N_("The foreground goes over the background according to the alpha of the foreground but the "
         "foreground completely covers the background if it is more opaque")},
-    {0, nullptr, 0, nullptr, nullptr},
 };
 
 static void node_declare(NodeDeclarationBuilder &b)

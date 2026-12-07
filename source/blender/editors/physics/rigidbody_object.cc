@@ -432,14 +432,12 @@ static const int NUM_RB_MATERIAL_PRESETS = sizeof(RB_MATERIAL_DENSITY_TABLE) /
  * - Although there is a runtime cost, this has a lower maintenance cost
  *   in the long run than other two-list solutions...
  */
-static const EnumPropertyItem *rigidbody_materials_itemf(bContext * /*C*/,
-                                                         PointerRNA * /*ptr*/,
-                                                         PropertyRNA * /*prop*/,
-                                                         bool *r_free)
+static Span<EnumPropertyItem> rigidbody_materials_itemf(bContext * /*C*/,
+                                                        PointerRNA * /*ptr*/,
+                                                        PropertyRNA * /*prop*/,
+                                                        Vector<EnumPropertyItem> &r_items)
 {
   EnumPropertyItem item_tmp = {0};
-  EnumPropertyItem *item = nullptr;
-  int totitem = 0;
   int i = 0;
 
   /* add each preset to the list */
@@ -449,7 +447,7 @@ static const EnumPropertyItem *rigidbody_materials_itemf(bContext * /*C*/,
     item_tmp.identifier = preset->name;
     item_tmp.name = IFACE_(preset->name);
     item_tmp.value = i;
-    RNA_enum_item_add(&item, &totitem, &item_tmp);
+    r_items.append(item_tmp);
   }
 
   /* add special "custom" entry to the end of the list */
@@ -457,13 +455,10 @@ static const EnumPropertyItem *rigidbody_materials_itemf(bContext * /*C*/,
     item_tmp.identifier = "Custom";
     item_tmp.name = IFACE_("Custom");
     item_tmp.value = -1;
-    RNA_enum_item_add(&item, &totitem, &item_tmp);
+    r_items.append(item_tmp);
   }
 
-  RNA_enum_item_end(&item, &totitem);
-  *r_free = true;
-
-  return item;
+  return r_items;
 }
 
 /* ------------------------------------------ */

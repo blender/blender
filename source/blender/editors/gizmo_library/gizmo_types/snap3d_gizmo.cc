@@ -318,16 +318,16 @@ static void GIZMO_GT_snap_3d(wmGizmoType *gzt)
 
   gzt->struct_size = sizeof(SnapGizmo3D);
 
-  const EnumPropertyItem *rna_enum_snap_element_items;
+  Span<EnumPropertyItem> rna_enum_snap_element_items;
   {
     /* Get Snap Element Items enum. */
-    bool free;
+    Vector<EnumPropertyItem> items_buffer;
     PointerRNA toolsettings_ptr = RNA_pointer_create_discrete(nullptr, RNA_ToolSettings, nullptr);
     PropertyRNA *prop = RNA_struct_find_property(&toolsettings_ptr, "snap_elements");
-    RNA_property_enum_items(
-        nullptr, &toolsettings_ptr, prop, &rna_enum_snap_element_items, nullptr, &free);
+    rna_enum_snap_element_items = RNA_property_enum_items(
+        nullptr, &toolsettings_ptr, prop, items_buffer);
 
-    BLI_assert(free == false);
+    BLI_assert(items_buffer.is_empty());
   }
 
   /* Setup. */
