@@ -1107,9 +1107,10 @@ static bool update_gsplat_std_point_attribute_offset_and_flag(const DeviceScene 
       find_attribute(dscene.attributes_map.data(), attr_map_offset, PRIMITIVE_GSPLAT, std).offset;
 
   /* The function is only working correctly for attributes that are required.
-   * Also check that the most significant bit is not set, as it will be lost during encoding. */
+   * Also check that the offset fits in 31 bits, as one bit is lost during encoding. The offset
+   * can be negative since point cloud attribute offsets are relative to the primitive offset. */
   assert(offset != ATTR_STD_NOT_FOUND);
-  assert((uint(offset) >> 31U) == 0);
+  assert(offset > -(1 << 30) && offset < (1 << 30));
 
   const int offset_and_flag = (offset << 1) | (attribute ? attribute->has_motion() : 0);
 
