@@ -675,7 +675,8 @@ static void rna_def_material_greasepencil(BlenderRNA *brna)
       prop, "Unused but kept for compatibility with older versions of Blender.", 503, 600);
 
   /* Gradient */
-  prop = RNA_def_property(srna, "gradient", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "gradient", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "gradient");
   RNA_def_property_pointer_funcs(
       prop, "rna_grease_pencil_gradient_get", nullptr, nullptr, nullptr);

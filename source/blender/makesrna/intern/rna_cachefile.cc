@@ -177,9 +177,8 @@ static void rna_def_alembic_object_path(BlenderRNA *brna)
 }
 
 /* cachefile.object_paths */
-static void rna_def_cachefile_object_paths(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_cachefile_object_paths(BlenderRNA *brna)
 {
-  RNA_def_property_srna(cprop, "CacheObjectPaths");
   StructRNA *srna = RNA_def_struct(brna, "CacheObjectPaths", nullptr);
   RNA_def_struct_sdna(srna, "CacheFile");
   RNA_def_struct_ui_text(srna, "Object Paths", "Collection of object paths");
@@ -370,7 +369,7 @@ static void rna_def_cachefile(BlenderRNA *brna)
 
   RNA_define_lib_overridable(false);
 
-  rna_def_cachefile_object_paths(brna, prop);
+  rna_def_cachefile_object_paths(brna);
 
   rna_def_animdata_common(srna);
 }

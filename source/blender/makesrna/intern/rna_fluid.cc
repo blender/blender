@@ -2636,7 +2636,7 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
       prop, "Scale", "Multiplier for scaling the selected field to color map");
   RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
 
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "coba");
   RNA_def_property_struct_type(prop, "ColorRamp");
   RNA_def_property_ui_text(prop, "Color Ramp", "");

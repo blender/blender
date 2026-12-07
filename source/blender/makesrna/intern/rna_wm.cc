@@ -2200,28 +2200,28 @@ static void rna_def_operator_options_runtime(BlenderRNA *brna)
   RNA_def_struct_ui_text(srna, "Operator Options", "Runtime options");
   RNA_def_struct_sdna(srna, "wmOperator");
 
-  prop = RNA_def_property(srna, "is_grab_cursor", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "is_grab_cursor", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", OP_IS_MODAL_GRAB_CURSOR);
   RNA_def_property_ui_text(prop, "Grab Cursor", "True when the cursor is grabbed");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_invoke", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "is_invoke", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", OP_IS_INVOKE);
   RNA_def_property_ui_text(
       prop, "Invoke", "True when invoked (even if only the execute callbacks available)");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_repeat", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "is_repeat", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", OP_IS_REPEAT);
   RNA_def_property_ui_text(prop, "Repeat", "True when run from the 'Adjust Last Operation' panel");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "is_repeat_last", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "is_repeat_last", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", OP_IS_REPEAT_LAST);
   RNA_def_property_ui_text(prop, "Repeat Call", "True when run from the operator 'Repeat Last'");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
-  prop = RNA_def_property(srna, "use_cursor_region", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "use_cursor_region", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", OP_IS_MODAL_CURSOR_REGION);
   RNA_def_property_ui_text(
       prop, "Focus Region", "Enable to use the region under the cursor for modal execution");
@@ -2768,11 +2768,11 @@ static void rna_def_window_stereo3d(BlenderRNA *brna)
   RNA_def_property_enum_items(prop, rna_enum_stereo3d_interlace_type_items);
   RNA_def_property_ui_text(prop, "Interlace Type", "");
 
-  prop = RNA_def_property(srna, "use_interlace_swap", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "use_interlace_swap", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", S3D_INTERLACE_SWAP);
   RNA_def_property_ui_text(prop, "Swap Left/Right", "Swap left and right stereo channels");
 
-  prop = RNA_def_property(srna, "use_sidebyside_crosseyed", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "use_sidebyside_crosseyed", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", S3D_SIDEBYSIDE_CROSSEYED);
   RNA_def_property_ui_text(prop, "Cross-Eyed", "Right eye should see left image and vice versa");
 }
@@ -2920,13 +2920,13 @@ static void rna_def_wm_keyconfigs(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_property_flag(prop, PROP_EDITABLE);
   RNA_def_property_ui_text(prop, "Active KeyConfig", "Active key configuration (preset)");
 
-  prop = RNA_def_property(srna, "default", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "default", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_funcs(
       prop, "rna_WindowManager_default_keyconfig_get", nullptr, nullptr, nullptr);
   RNA_def_property_struct_type(prop, "KeyConfig");
   RNA_def_property_ui_text(prop, "Default Key Configuration", "Default builtin key configuration");
 
-  prop = RNA_def_property(srna, "addon", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "addon", PROP_POINTER, PROP_NONE);
   RNA_def_property_struct_type(prop, "KeyConfig");
   RNA_def_property_pointer_funcs(
       prop, "rna_WindowManager_addon_keyconfig_get", nullptr, nullptr, nullptr);
@@ -2936,7 +2936,7 @@ static void rna_def_wm_keyconfigs(BlenderRNA *brna, PropertyRNA *cprop)
       "Key configuration that can be extended by add-ons, and is added to the active "
       "configuration when handling events");
 
-  prop = RNA_def_property(srna, "user", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "user", PROP_POINTER, PROP_NONE);
   RNA_def_property_struct_type(prop, "KeyConfig");
   RNA_def_property_pointer_funcs(
       prop, "rna_WindowManager_user_keyconfig_get", nullptr, nullptr, nullptr);

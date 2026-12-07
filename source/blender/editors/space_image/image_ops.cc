@@ -2878,7 +2878,6 @@ void IMAGE_OT_new(wmOperatorType *ot)
                   false,
                   "32-bit Float",
                   "Create image with 32-bit floating-point bit depth");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
   prop = RNA_def_boolean(
       ot->srna, "use_stereo_3d", false, "Stereo 3D", "Create an image with left and right views");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
