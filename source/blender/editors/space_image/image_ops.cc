@@ -3244,6 +3244,15 @@ static wmOperatorStatus image_invert_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
+  if (ibuf->channels != 4) {
+    BKE_reportf(op->reports,
+                RPT_ERROR_INVALID_INPUT,
+                "Expected an Image with 4 channels (found %i)",
+                ibuf->channels);
+    BKE_image_release_ibuf(ima, ibuf, nullptr);
+    return OPERATOR_CANCELLED;
+  }
+
   ED_image_undo_push_begin_with_image(op->type->name, ima, ibuf, &iuser);
 
   if (is_paint) {
