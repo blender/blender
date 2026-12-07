@@ -112,6 +112,9 @@ void aligned_free(void *ptr)
 
 void MEM_delete_void(void *vmemh)
 {
+  if (vmemh == nullptr) {
+    return;
+  }
   mem_freeN_ex(vmemh, DestructorType::Trivial);
 }
 
