@@ -44,11 +44,6 @@
 
 namespace blender {
 
-/* Disabled duplicating strings because the array can still be freed and
- * the strings from it referenced, for now we can't support dynamically
- * created strings from Python. */
-// #define USE_ENUM_COPY_STRINGS
-
 /* -------------------------------------------------------------------- */
 /** \name Shared Enums & Docstrings
  * \{ */
@@ -2547,23 +2542,6 @@ static bool py_long_as_int(PyObject *py_long, int *r_int)
   return false;
 }
 
-#ifdef USE_ENUM_COPY_STRINGS
-/* copies orig to buf, then sets orig to buf, returns copy length */
-static size_t strswapbufcpy(char *buf, const char **orig)
-{
-  const char *src = *orig;
-  char *dst = buf;
-  size_t i = 0;
-  *orig = buf;
-  while ((*dst = *src)) {
-    dst++;
-    src++;
-    i++;
-  }
-  return i + 1; /* include '\0' */
-}
-#endif
-
 static int icon_id_from_name(const char *name)
 {
   const EnumPropertyItem *item;
@@ -2579,6 +2557,7 @@ static int icon_id_from_name(const char *name)
   return 0;
 }
 
+/** Strings are not copied, they point into the Python objects in \a seq_fast. */
 static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
                                                   const bool is_enum_flag,
                                                   PyObject *default_py,
@@ -2589,9 +2568,6 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
   const Py_ssize_t seq_len = PySequence_Fast_GET_SIZE(seq_fast);
   PyObject **seq_fast_items = PySequence_Fast_ITEMS(seq_fast);
   int i;
-#ifdef USE_ENUM_COPY_STRINGS
-  Py_ssize_t totbuf = 0;
-#endif
   short default_used = 0;
   const char *default_str_cmp = nullptr;
   int default_int_cmp = 0;
@@ -2635,17 +2611,14 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
     EnumPropertyItem tmp = {0, "", 0, "", ""};
     const char *tmp_icon = nullptr;
     Py_ssize_t item_size;
-    Py_ssize_t id_str_len;
-    Py_ssize_t name_str_len;
-    Py_ssize_t desc_str_len;
 
     item = seq_fast_items[i];
 
     if (PyTuple_CheckExact(item) && (item_size = PyTuple_GET_SIZE(item)) &&
         (item_size >= 3 && item_size <= 5) &&
-        (tmp.identifier = PyUnicode_AsUTF8AndSize(PyTuple_GET_ITEM(item, 0), &id_str_len)) &&
-        (tmp.name = PyUnicode_AsUTF8AndSize(PyTuple_GET_ITEM(item, 1), &name_str_len)) &&
-        (tmp.description = PyUnicode_AsUTF8AndSize(PyTuple_GET_ITEM(item, 2), &desc_str_len)) &&
+        (tmp.identifier = PyUnicode_AsUTF8(PyTuple_GET_ITEM(item, 0))) &&
+        (tmp.name = PyUnicode_AsUTF8(PyTuple_GET_ITEM(item, 1))) &&
+        (tmp.description = PyUnicode_AsUTF8(PyTuple_GET_ITEM(item, 2))) &&
         /* TODO: number isn't ensured to be unique from the script author. */
         (item_size != 4 || py_long_as_int(PyTuple_GET_ITEM(item, 3), &tmp.value)) &&
         (item_size != 5 || ((py_long_as_int(PyTuple_GET_ITEM(item, 3), &tmp.icon) ||
@@ -2682,11 +2655,6 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
       }
 
       items[i] = tmp;
-
-#ifdef USE_ENUM_COPY_STRINGS
-      /* Calculate combine string length. */
-      totbuf += id_str_len + name_str_len + desc_str_len + 3; /* 3 is for '\0's */
-#endif
     }
     else if (item == Py_None) {
       /* Only set since the rest is cleared. */
@@ -2731,26 +2699,9 @@ static const EnumPropertyItem *enum_items_from_py(PyObject *seq_fast,
     }
   }
 
-#ifdef USE_ENUM_COPY_STRINGS
-  /* This would all work perfectly _but_ the python strings may be freed immediately after use,
-   * so we need to duplicate them, ugh. annoying because it works most of the time without this. */
-  {
-    EnumPropertyItem *items_dup = MEM_new_uninitialized(
-        (sizeof(EnumPropertyItem) * (seq_len + 1)) + (sizeof(char) * totbuf),
-        "enum_items_from_py2");
-    EnumPropertyItem *items_ptr = items_dup;
-    char *buf = ((char *)items_dup) + (sizeof(EnumPropertyItem) * (seq_len + 1));
-    memcpy(items_dup, items, sizeof(EnumPropertyItem) * (seq_len + 1));
-    for (i = 0; i < seq_len; i++, items_ptr++) {
-      buf += strswapbufcpy(buf, &items_ptr->identifier);
-      buf += strswapbufcpy(buf, &items_ptr->name);
-      buf += strswapbufcpy(buf, &items_ptr->description);
-    }
-    MEM_delete(items);
-    items = items_dup;
-  }
-/* end string duplication */
-#endif
+  /* NOTE: Python strings may be freed immediately after use, so we really need to
+   * duplicate them, but are not doing currently. This is documented as a known bug
+   * in the API docs. */
 
   return items;
 }
