@@ -45,7 +45,7 @@ static void assign_material_to_id_geometry(ID *id,
                                            MutableAttributeAccessor &attributes,
                                            const AttrDomain domain,
                                            Material *material,
-                                           SharedCache<std::optional<int>> &max_index_cache)
+                                           const FunctionRef<void(int)> set_max_index)
 {
   const int domain_size = attributes.domain_size(domain);
   fn::FieldEvaluator selection_evaluator{field_context, domain_size};
@@ -74,7 +74,7 @@ static void assign_material_to_id_geometry(ID *id,
   if (selection.size() == domain_size) {
     attributes.remove("material_index");
     attributes.add<int>("material_index", domain, bke::AttributeInitValue(new_index));
-    max_index_cache.ensure([&](std::optional<int> &data) { data = new_index; });
+    set_max_index(new_index);
   }
   else {
     SpanAttributeWriter<int> indices = attributes.ensure_for_write_span<int>("material_index",
@@ -82,7 +82,7 @@ static void assign_material_to_id_geometry(ID *id,
     index_mask::masked_fill(indices.span, new_index, selection);
     indices.finish();
     if (new_index == orig_materials_num) {
-      max_index_cache.ensure([&](std::optional<int> &data) { data = new_index; });
+      set_max_index(new_index);
     }
   }
 }
@@ -115,7 +115,10 @@ static void node_geo_exec(GeoNodeExecParams params)
                                        attributes,
                                        AttrDomain::Face,
                                        material,
-                                       mesh->runtime->max_material_index);
+                                       [&](const int max_index) {
+                                         mesh->runtime->max_material_index.ensure(
+                                             [&](std::optional<int> &data) { data = max_index; });
+                                       });
       }
     }
     if (Volume *volume = geometry_set.get_volume_for_write()) {
@@ -140,7 +143,10 @@ static void node_geo_exec(GeoNodeExecParams params)
                                      attributes,
                                      AttrDomain::Curve,
                                      material,
-                                     curves.runtime->max_material_index_cache);
+                                     [&](const int max_index) {
+                                       curves.runtime->max_material_index_cache.ensure(
+                                           [&](std::optional<int> &data) { data = max_index; });
+                                     });
     }
     if (GreasePencil *grease_pencil = geometry_set.get_grease_pencil_for_write()) {
       using namespace blender::bke::greasepencil;
@@ -163,7 +169,10 @@ static void node_geo_exec(GeoNodeExecParams params)
                                        attributes,
                                        AttrDomain::Curve,
                                        material,
-                                       curves.runtime->max_material_index_cache);
+                                       [&](const int max_index) {
+                                         curves.runtime->max_material_index_cache.ensure(
+                                             [&](std::optional<int> &data) { data = max_index; });
+                                       });
       }
     }
   });
