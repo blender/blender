@@ -158,7 +158,7 @@ CREATE_INFO_VARIANT(overlay_edit_curves_point_clipped, overlay_edit_curves_point
 /** \name Edit Particle
  * \{ */
 
-GPU_SHADER_CREATE_INFO(overlay_edit_particle_strand)
+GPU_SHADER_CREATE_INFO(overlay_edit_curves_line)
 DO_STATIC_COMPILATION()
 VERTEX_IN(0, float3, pos)
 VERTEX_IN(1, float, selection)
@@ -177,9 +177,7 @@ ADDITIONAL_INFO(draw_modelmat)
 ADDITIONAL_INFO(draw_globals)
 GPU_SHADER_CREATE_END()
 
-CREATE_INFO_VARIANT(overlay_edit_particle_strand_clipped,
-                    overlay_edit_particle_strand,
-                    drw_clipped)
+CREATE_INFO_VARIANT(overlay_edit_curves_line_clipped, overlay_edit_curves_line, drw_clipped)
 
 /** \} */
 

@@ -454,9 +454,9 @@ class ShaderModule {
   StaticShader attribute_viewer_curves = shader_clippable("overlay_viewer_attribute_curves");
   StaticShader background_fill = {"overlay_background"};
   StaticShader background_clip_bound = {"overlay_clipbound"};
-  StaticShader curve_edit_points = shader_clippable("overlay_edit_curves_point");
-  StaticShader curve_edit_line = shader_clippable("overlay_edit_particle_strand");
-  StaticShader curve_edit_handles = shader_clippable("overlay_edit_curves_handle");
+  StaticShader curves_edit_points = shader_clippable("overlay_edit_curves_point");
+  StaticShader curves_edit_line = shader_clippable("overlay_edit_curves_line");
+  StaticShader curves_edit_handles = shader_clippable("overlay_edit_curves_handle");
   StaticShader facing = shader_clippable("overlay_facing");
   StaticShader grid = {"overlay_grid_next"};
   StaticShader grid_background = {"overlay_grid_background"};
@@ -696,9 +696,9 @@ struct Resources : public select::SelectMap {
     shaders->attribute_viewer_mesh.ensure_compile_async();
     shaders->attribute_viewer_pointcloud.ensure_compile_async();
     shaders->background_fill.ensure_compile_async();
-    shaders->curve_edit_handles.ensure_compile_async();
-    shaders->curve_edit_line.ensure_compile_async();
-    shaders->curve_edit_points.ensure_compile_async();
+    shaders->curves_edit_handles.ensure_compile_async();
+    shaders->curves_edit_line.ensure_compile_async();
+    shaders->curves_edit_points.ensure_compile_async();
     shaders->depth_curves.ensure_compile_async();
     shaders->depth_grease_pencil.ensure_compile_async();
     shaders->depth_mesh.ensure_compile_async();

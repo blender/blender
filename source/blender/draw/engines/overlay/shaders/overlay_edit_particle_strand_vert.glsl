@@ -4,7 +4,7 @@
 
 #include "infos/overlay_edit_mode_infos.hh"
 
-VERTEX_SHADER_CREATE_INFO(overlay_edit_particle_strand)
+VERTEX_SHADER_CREATE_INFO(overlay_edit_curves_line)
 
 #include "draw_model_lib.glsl"
 #include "draw_view_clipping_lib.glsl"
