@@ -162,6 +162,15 @@ struct ImBufGPU {
   blender::Mutex mutex;
 };
 
+struct ImBufMetadata {
+  /** Resolution in pixels per meter. Multiply by `0.0254` for DPI. */
+  double ppm[2] = {0.0, 0.0};
+
+  /** Frame rate in frames per second. */
+  int frs_sec = 0;
+  float frs_sec_base = 1.0f;
+};
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -242,8 +251,7 @@ struct ImBuf {
    * undo is possible. */
   std::atomic<imbuf::ChangesetID> full_update_changeset_id = -1;
 
-  /** Resolution in pixels per meter. Multiply by `0.0254` for DPI. */
-  double ppm[2] = {0.0, 0.0};
+  struct ImBufMetadata meta;
 
   /** Amount of dithering to apply, when converting float -> byte. */
   float dither = 0.0f;

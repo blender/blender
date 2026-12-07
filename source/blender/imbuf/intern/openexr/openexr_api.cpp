@@ -535,8 +535,13 @@ static bool openexr_metadata_skip_write(const char *name, const bool is_multi)
    * that wrote the file and the type (scanline, tiled, deep).
    *
    * Multi-layer name and view are skipped, see #openexr_metadata_skip_read. */
-  return STR_ELEM(
-             name, "compression", "colorInteropID", "Software", "BlenderMultiChannel", "type") ||
+  return STR_ELEM(name,
+                  "compression",
+                  "colorInteropID",
+                  "framesPerSecond",
+                  "Software",
+                  "BlenderMultiChannel",
+                  "type") ||
          (is_multi && STR_ELEM(name, "name", "view"));
 }
 
@@ -561,6 +566,16 @@ static void openexr_header_metadata_pixelinfo(Header *header, const double ppm[2
     /* Convert meters to inches. */
     addXDensity(*header, ppm[0] * 0.0254);
     header->pixelAspectRatio() = math::safe_divide(ppm[1], ppm[0]);
+  }
+}
+
+static void openexr_header_metadata_fps(Header *header, const int frs, const float frs_base)
+{
+  if (frs > 0) {
+    const Rational fps = (frs_base == 1.001f) ? Rational(frs * 1000, 1001) :
+                                                Rational(double(frs) / double(frs_base));
+
+    header->insert("framesPerSecond", TypedAttribute<Rational>(fps));
   }
 }
 
@@ -675,7 +690,8 @@ static void save_setup_header(const ImBuf *ibuf,
   const int compression = ibuf->foptions.flag & OPENEXR_CODEC_MASK;
   openexr_header_compression(&header, compression, ibuf->foptions.quality);
   openexr_header_metadata_global(&header, ibuf->metadata());
-  openexr_header_metadata_pixelinfo(&header, ibuf->ppm);
+  openexr_header_metadata_pixelinfo(&header, ibuf->meta.ppm);
+  openexr_header_metadata_fps(&header, ibuf->meta.frs_sec, ibuf->meta.frs_sec_base);
   openexr_header_metadata_colorspace(&header, ibuf);
 
   /* create channels */
@@ -1039,7 +1055,7 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
                        const char *filepath,
                        int width,
                        int height,
-                       const double ppm[2],
+                       const ImBufMetadata *meta,
                        int compress,
                        int quality,
                        const StampData *stamp)
@@ -1061,7 +1077,7 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
     openexr_header_compression(&header, compress, quality);
     handle->half_max_val = compression_half_max(compress, quality);
 
-    openexr_header_metadata_pixelinfo(&header, ppm);
+    openexr_header_metadata_pixelinfo(&header, meta->ppm);
 
     if (!handle->write_multipart) {
       /* If we're writing single part, we can only add one colorspace even if there are
@@ -1095,6 +1111,7 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
          * be bad to duplicate many times. */
         if (part_headers.is_empty()) {
           openexr_header_metadata_multi(handle, part_header, stamp);
+          openexr_header_metadata_fps(&part_header, meta->frs_sec, meta->frs_sec_base);
         }
 
         /* When writing multipart, set name, view, type and colorspace in each part.
@@ -2278,9 +2295,41 @@ static bool exr_get_ppm(MultiPartInputFile &file, double ppm[2])
   }
 }
 
-bool IMB_exr_get_ppm(ExrReadHandle *handle, double ppm[2])
+static bool exr_get_fps(const MultiPartInputFile &file, int *frs, float *frs_base)
 {
-  return exr_get_ppm(*handle->ifile, ppm);
+  try {
+    const Header &header = file.header(0);
+    if (!hasFramesPerSecond(header)) {
+      return false;
+    }
+    const Imf::Rational fps = framesPerSecond(header);
+    if (fps.n <= 0 || fps.d == 0) {
+      return false;
+    }
+    *frs = fps.n;
+    *frs_base = float(fps.d);
+    return true;
+  }
+  catch (const std::exception &exc) {
+    CLOG_ERROR(&LOG, "%s: %s", __func__, exc.what());
+    return false;
+  }
+  catch (...) { /* Catch-all for RTTI or symbol visibility mismatches. */
+    CLOG_ERROR(&LOG, "Unknown error in %s", __func__);
+    return false;
+  }
+}
+
+bool IMB_exr_get_image_metadata(ExrReadHandle *handle, ImBufMetadata *meta)
+{
+  if (handle == nullptr || meta == nullptr) {
+    return false;
+  }
+
+  exr_get_ppm(*handle->ifile, meta->ppm);
+  exr_get_fps(*handle->ifile, &meta->frs_sec, &meta->frs_sec_base);
+
+  return true;
 }
 
 static void get_exr_display_window(const MultiPartInputFile &file,
@@ -2324,7 +2373,8 @@ static void imb_exr_set_ibuf_display_window(MultiPartInputFile &file, ImBuf *ibu
 {
   ibuf->flags |= ImBufFlags::HasDisplayWindow;
   get_exr_display_window(file, ibuf->display_size, ibuf->display_offset, ibuf->data_offset);
-  exr_get_ppm(file, ibuf->ppm);
+  exr_get_ppm(file, ibuf->meta.ppm);
+  exr_get_fps(file, &ibuf->meta.frs_sec, &ibuf->meta.frs_sec_base);
 }
 
 ExrReadHandle *IMB_exr_open_multilayer(const char *filepath)

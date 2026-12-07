@@ -557,8 +557,8 @@ static void rna_Image_resolution_get(PointerRNA *ptr, float *values)
 
   ibuf = BKE_image_acquire_ibuf(im, nullptr, &lock);
   if (ibuf) {
-    values[0] = ibuf->ppm[0];
-    values[1] = ibuf->ppm[1];
+    values[0] = ibuf->meta.ppm[0];
+    values[1] = ibuf->meta.ppm[1];
   }
   else {
     values[0] = 0;
@@ -576,8 +576,8 @@ static void rna_Image_resolution_set(PointerRNA *ptr, const float *values)
 
   ibuf = BKE_image_acquire_ibuf(im, nullptr, &lock);
   if (ibuf) {
-    ibuf->ppm[0] = values[0];
-    ibuf->ppm[1] = values[1];
+    ibuf->meta.ppm[0] = values[0];
+    ibuf->meta.ppm[1] = values[1];
   }
 
   BKE_image_release_ibuf(im, ibuf, lock);

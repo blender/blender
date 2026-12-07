@@ -244,8 +244,8 @@ static ImBuf *get_oiio_ibuf(ImageInput *in, const ReadContext &ctx, ImFileColorS
       else if (unit == "cm") {
         scale = 100.0;
       }
-      ibuf->ppm[0] = scale * x_res;
-      ibuf->ppm[1] = scale * y_res;
+      ibuf->meta.ppm[0] = scale * x_res;
+      ibuf->meta.ppm[1] = scale * y_res;
     }
 
     /* Transfer metadata to the ibuf if necessary. */
@@ -521,18 +521,18 @@ ImageSpec imb_create_write_spec(const WriteContext &ctx, int file_channels, Type
     }
   }
 
-  if (ctx.ibuf->ppm[0] > 0.0 && ctx.ibuf->ppm[1] > 0.0) {
+  if (ctx.ibuf->meta.ppm[0] > 0.0 && ctx.ibuf->meta.ppm[1] > 0.0) {
     if (STREQ(ctx.file_format, "bmp")) {
       /* BMP only supports meters as integers. */
       file_spec.attribute("ResolutionUnit", "m");
-      file_spec.attribute("XResolution", int(round(ctx.ibuf->ppm[0])));
-      file_spec.attribute("YResolution", int(round(ctx.ibuf->ppm[1])));
+      file_spec.attribute("XResolution", int(round(ctx.ibuf->meta.ppm[0])));
+      file_spec.attribute("YResolution", int(round(ctx.ibuf->meta.ppm[1])));
     }
     else {
       /* More OIIO formats support inch than meter. */
       file_spec.attribute("ResolutionUnit", "in");
-      file_spec.attribute("XResolution", float(ctx.ibuf->ppm[0] * 0.0254));
-      file_spec.attribute("YResolution", float(ctx.ibuf->ppm[1] * 0.0254));
+      file_spec.attribute("XResolution", float(ctx.ibuf->meta.ppm[0] * 0.0254));
+      file_spec.attribute("YResolution", float(ctx.ibuf->meta.ppm[1] * 0.0254));
     }
   }
 

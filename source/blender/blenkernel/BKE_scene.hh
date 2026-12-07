@@ -31,6 +31,7 @@ struct TransformOrientation;
 struct TransformOrientationSlot;
 struct UnitSettings;
 struct ViewLayer;
+struct ImBufMetadata;
 
 enum eSceneCopyMethod {
   SCE_COPY_NEW = 0,
@@ -337,6 +338,7 @@ int BKE_scene_multiview_num_videos_get(const RenderData *rd, const ImageFormatDa
  * Calculate the final pixels-per-meter, from the scenes PPM & aspect data.
  */
 void BKE_scene_ppm_get(const RenderData *rd, double r_ppm[2]);
+void BKE_scene_image_metadata_get(const RenderData *rd, ImBufMetadata *meta);
 
 /* depsgraph */
 void BKE_scene_allocate_depsgraph_hash(Scene *scene);

@@ -589,7 +589,7 @@ static PyObject *py_imbuf_ppm_get(Py_ImBuf *self, void * /*closure*/)
 {
   PY_IMBUF_CHECK_OBJ(self);
   ImBuf *ibuf = self->ibuf;
-  return PyC_Tuple_Pack_F64({ibuf->ppm[0], ibuf->ppm[1]});
+  return PyC_Tuple_Pack_F64({ibuf->meta.ppm[0], ibuf->meta.ppm[1]});
 }
 
 static int py_imbuf_ppm_set(Py_ImBuf *self, PyObject *value, void * /*closure*/)
@@ -607,8 +607,8 @@ static int py_imbuf_ppm_set(Py_ImBuf *self, PyObject *value, void * /*closure*/)
   }
 
   ImBuf *ibuf = self->ibuf;
-  ibuf->ppm[0] = ppm[0];
-  ibuf->ppm[1] = ppm[1];
+  ibuf->meta.ppm[0] = ppm[0];
+  ibuf->meta.ppm[1] = ppm[1];
   return 0;
 }
 

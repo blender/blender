@@ -4230,7 +4230,7 @@ static ImBuf *image_load_sequence_multilayer(Image *ima,
       IMB_refImBuf(ibuf);
 
       BKE_imbuf_stamp_info(ima->rr, ibuf);
-      copy_v2_v2_db(ibuf->ppm, ima->rr->ppm);
+      ibuf->meta = ima->rr->meta;
 
       image_init_after_load(ima, iuser, ibuf);
       ibuf->fileframe = frame;
@@ -4622,7 +4622,7 @@ static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
       image_init_after_load(ima, iuser, ibuf);
 
       BKE_imbuf_stamp_info(ima->rr, ibuf);
-      copy_v2_v2_db(ibuf->ppm, ima->rr->ppm);
+      ibuf->meta = ima->rr->meta;
 
       imagecache_put(ima,
                      ImageCacheKey{.view = image_effective_view(ima, iuser),
