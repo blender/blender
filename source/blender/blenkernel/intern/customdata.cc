@@ -4121,8 +4121,9 @@ bool CustomData_verify_versions(CustomData *data, const int index)
   CustomDataLayer *layer = &data->layers[index];
   bool keeplayer = true;
 
-  if (layer->type >= CD_NUMTYPES) {
-    keeplayer = false; /* unknown layer type from future version */
+  if (layer->type < 0 || layer->type >= CD_NUMTYPES) {
+    /* Unknown layer type from future version, or corrupt file. */
+    keeplayer = false;
   }
   else {
     typeInfo = layerType_getInfo(eCustomDataType(layer->type));
@@ -4978,9 +4979,23 @@ void CustomData_blend_read(BlendDataReader *reader, CustomData *data, const int 
 
   BLO_read_struct(reader, CustomDataExternal, &data->external);
 
+  /* Layers of the same type must be adjacent for the type map. Valid files may not have them
+   * sorted, as versioning changed point cloud layer types in place. */
+  MutableSpan<CustomDataLayer> layers_to_sort(data->layers, data->totlayer);
+  const auto type_less = [](const CustomDataLayer &a, const CustomDataLayer &b) {
+    return a.type < b.type;
+  };
+  if (!std::is_sorted(layers_to_sort.begin(), layers_to_sort.end(), type_less)) [[unlikely]] {
+    std::stable_sort(layers_to_sort.begin(), layers_to_sort.end(), type_less);
+  }
+
   int i = 0;
   while (i < data->totlayer) {
     CustomDataLayer *layer = &data->layers[i];
+
+    if (layer->type < 0) [[unlikely]] {
+      BLO_read_data_invalidate(reader, "Corrupt .blend file, invalid custom data layer type");
+    }
 
     if (layer->flag & CD_FLAG_EXTERNAL) {
       layer->flag &= ~CD_FLAG_IN_MEMORY;
@@ -5008,6 +5023,26 @@ void CustomData_blend_read(BlendDataReader *reader, CustomData *data, const int 
   data->maxlayer = data->totlayer;
 
   CustomData_update_typemap(data);
+
+  /* Active layers are offsets from the first layer of their type, check they are in range to
+   * avoid out of bounds access with corrupt files. */
+  for (int first_index = 0; first_index < data->totlayer;) {
+    const int type = data->layers[first_index].type;
+    int layers_num = 1;
+    while (first_index + layers_num < data->totlayer &&
+           data->layers[first_index + layers_num].type == type)
+    {
+      layers_num++;
+    }
+    for (CustomDataLayer &layer : MutableSpan(data->layers + first_index, layers_num)) {
+      for (int *active : {&layer.active, &layer.active_rnd}) {
+        if (*active < 0 || *active >= layers_num) [[unlikely]] {
+          *active = 0;
+        }
+      }
+    }
+    first_index += layers_num;
+  }
 }
 
 /** \} */
