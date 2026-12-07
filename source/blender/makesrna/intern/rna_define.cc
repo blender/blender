@@ -5083,7 +5083,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
     case PROP_BOOLEAN: {
       BoolPropertyRNA *bprop = reinterpret_cast<BoolPropertyRNA *>(prop);
 
-      if (bprop->defaultarray) {
+      if (bprop->defaultarray && !(prop->flag_internal & PROP_INTERN_FREE_DEFAULT_ARRAY)) {
         bool *array = MEM_new_array_uninitialized<bool>(size_t(prop->totarraylength),
                                                         "RNA_def_property_store");
         memcpy(array, bprop->defaultarray, sizeof(bool) * prop->totarraylength);
@@ -5094,7 +5094,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
     case PROP_INT: {
       IntPropertyRNA *iprop = reinterpret_cast<IntPropertyRNA *>(prop);
 
-      if (iprop->defaultarray) {
+      if (iprop->defaultarray && !(prop->flag_internal & PROP_INTERN_FREE_DEFAULT_ARRAY)) {
         int *array = MEM_new_array_uninitialized<int>(size_t(prop->totarraylength),
                                                       "RNA_def_property_store");
         memcpy(array, iprop->defaultarray, sizeof(int) * prop->totarraylength);
@@ -5128,7 +5128,7 @@ void RNA_def_property_duplicate_pointers(StructOrFunctionRNA * /*cont_*/, Proper
     case PROP_FLOAT: {
       FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop);
 
-      if (fprop->defaultarray) {
+      if (fprop->defaultarray && !(prop->flag_internal & PROP_INTERN_FREE_DEFAULT_ARRAY)) {
         float *array = MEM_new_array_uninitialized<float>(size_t(prop->totarraylength),
                                                           "RNA_def_property_store");
         memcpy(array, fprop->defaultarray, sizeof(float) * prop->totarraylength);
@@ -5234,6 +5234,21 @@ void RNA_def_property_free_pointers(PropertyRNA *prop)
         }
         break;
       }
+      default:
+        break;
+    }
+  }
+  else if (prop->flag_internal & PROP_INTERN_FREE_DEFAULT_ARRAY) {
+    switch (prop->type) {
+      case PROP_BOOLEAN:
+        MEM_delete(reinterpret_cast<BoolPropertyRNA *>(prop)->defaultarray);
+        break;
+      case PROP_INT:
+        MEM_delete(reinterpret_cast<IntPropertyRNA *>(prop)->defaultarray);
+        break;
+      case PROP_FLOAT:
+        MEM_delete(reinterpret_cast<FloatPropertyRNA *>(prop)->defaultarray);
+        break;
       default:
         break;
     }

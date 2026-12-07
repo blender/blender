@@ -95,6 +95,9 @@ struct PropertyDefRNA {
   int64_t booleanbit = 0;
   bool booleannegative = false;
 
+  /** Added as a property that is not an array, so mapping to a DNA array is an error. */
+  bool scalar = false;
+
   /* not to be confused with PROP_ENUM_FLAG
    * this only allows one of the flags to be set at a time, clearing all others */
   int enumbitflags = 0;

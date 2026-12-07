@@ -2723,6 +2723,15 @@ static void rna_auto_types()
     }
 
     for (PropertyDefRNA &dp : ds->cont.properties) {
+      if (dp.scalar && dp.prop->arraydimension && !dp.dnaname.is_empty()) {
+        CLOG_ERROR(&LOG,
+                   "%s.%s maps to DNA array \"%s\", add as array property instead.",
+                   ds->srna->identifier.c_str(),
+                   dp.prop->identifier.c_str(),
+                   dp.dnaname.c_str());
+        DefRNA.error = true;
+      }
+
       if (!dp.dnastructname.is_empty()) {
         if (dp.dnastructname == "Screen") {
           dp.dnastructname = "bScreen";

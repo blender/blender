@@ -64,6 +64,8 @@ enum PropertyFlagIntern : int16_t {
    * See also #StructFlag::STRUCT_RNA_DEFINITION for details.
    */
   PROP_INTERN_RNA_DEFINITION = (1 << 7),
+  /** Default array owned by the property, freed along with it. */
+  PROP_INTERN_FREE_DEFAULT_ARRAY = (1 << 8),
 };
 ENUM_OPERATORS(PropertyFlagIntern)
 
