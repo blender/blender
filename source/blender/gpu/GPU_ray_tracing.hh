@@ -42,6 +42,7 @@ class TopLevelAS {
 
   virtual InstanceID add_instance(const BottomLevelAS &blas,
                                   const float4x4 &mat,
+                                  uint32_t custom_index = 0,
                                   uint8_t mask = 0xFF) = 0;
   virtual void update_instance(InstanceID instance_id,
                                const float4x4 &mat,

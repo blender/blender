@@ -155,10 +155,12 @@ MTLTopLevelAS::~MTLTopLevelAS()
 
 InstanceID MTLTopLevelAS::add_instance(const BottomLevelAS &blas,
                                        const float4x4 &mat,
+                                       uint32_t custom_index,
                                        uint8_t mask)
 {
+  BLI_assert_msg(custom_index < (1u << 24), "Instance custom index is limited to 24 bits.");
   InstanceID id = {int64_t(instances_.size())};
-  instances_.append({mat, static_cast<const MTLBottomLevelAS *>(&blas), mask});
+  instances_.append({mat, static_cast<const MTLBottomLevelAS *>(&blas), custom_index, mask});
   is_dirty_ = true;
   needs_rebuild_ = true;
   return id;
@@ -223,8 +225,7 @@ void MTLTopLevelAS::build()
       descs[i].mask = (blas != nil) ? inst.mask : 0;
       descs[i].intersectionFunctionTableOffset = 0;
       descs[i].accelerationStructureIndex = uint32_t(i);
-      /* Per-instance custom index; hardcoded 0 to match Vulkan until add_instance exposes it. */
-      descs[i].userID = 0;
+      descs[i].userID = inst.custom_index;
       [blas_array addObject:(blas != nil) ? blas : fallback_blas];
     }
     desc.instanceCount = descs_count;
