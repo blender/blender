@@ -419,7 +419,7 @@ void BKE_mask_spline_feather_collapse_inner_loops(MaskSpline *spline,
 
       feather_bucket_add_edge(end_bucket, start, end);
       feather_bucket_add_edge(diagonal_bucket_a, start, end);
-      feather_bucket_add_edge(diagonal_bucket_a, start, end);
+      feather_bucket_add_edge(diagonal_bucket_b, start, end);
     }
   }
 
