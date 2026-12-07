@@ -29,6 +29,7 @@
 #  include "BLT_translation.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 #  include "RNA_enum_types.hh"
 
@@ -137,15 +138,14 @@ void WM_OT_otio_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.otio", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("").default_value("*.otio").hidden();
 
-  RNA_def_boolean(ot->srna,
-                  "use_resolve_metadata",
-                  false,
-                  "Export DaVinci Resolve Metadata",
-                  "Write additional metadata so DaVinci Resolve can recreate generated strips, "
-                  "transforms, blending, audio levels and more");
+  srna.add_bool("use_resolve_metadata")
+      .label("Export DaVinci Resolve Metadata")
+      .description(
+          "Write additional metadata so DaVinci Resolve can recreate generated strips, "
+          "transforms, blending, audio levels and more");
 }
 
 static wmOperatorStatus wm_otio_import_invoke(bContext *C, wmOperator *op, const wmEvent *event)
@@ -214,8 +214,8 @@ void WM_OT_otio_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.otio", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("").default_value("*.otio").hidden();
 }
 
 namespace ed::io {

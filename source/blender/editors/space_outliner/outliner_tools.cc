@@ -87,6 +87,7 @@
 #include "../../blender/blenloader/BLO_readfile.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -785,7 +786,8 @@ void OUTLINER_OT_scene_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_scene_op_types, 0, "Scene Operation", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Scene Operation").items(prop_scene_op_types);
 }
 
 /** \} */
@@ -2092,13 +2094,12 @@ void OUTLINER_OT_liboverride_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  RNA_def_enum(ot->srna, "type", prop_liboverride_op_types, 0, "Library Override Operation", "");
-  ot->prop = RNA_def_enum(ot->srna,
-                          "selection_set",
-                          prop_lib_op_selection_set,
-                          0,
-                          "Selection Set",
-                          "Over which part of the tree items to apply the operation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type").label("Library Override Operation").items(prop_liboverride_op_types);
+  ot->prop = srna.add_enum("selection_set")
+                 .label("Selection Set")
+                 .description("Over which part of the tree items to apply the operation")
+                 .items(prop_lib_op_selection_set);
 }
 
 void OUTLINER_OT_liboverride_troubleshoot_operation(wmOperatorType *ot)
@@ -2115,18 +2116,14 @@ void OUTLINER_OT_liboverride_troubleshoot_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          prop_liboverride_troubleshoot_op_types,
-                          0,
-                          "Library Override Troubleshoot Operation",
-                          "");
-  RNA_def_enum(ot->srna,
-               "selection_set",
-               prop_lib_op_selection_set,
-               0,
-               "Selection Set",
-               "Over which part of the tree items to apply the operation");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Library Override Troubleshoot Operation")
+                 .items(prop_liboverride_troubleshoot_op_types);
+  srna.add_enum("selection_set")
+      .label("Selection Set")
+      .description("Over which part of the tree items to apply the operation")
+      .items(prop_lib_op_selection_set);
 }
 
 static void outliner_do_liboverride_property_selection_set(bContext *C,
@@ -2890,7 +2887,8 @@ void OUTLINER_OT_object_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_object_op_types, 0, "Object Operation", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Object Operation").items(prop_object_op_types);
 }
 
 /** \} */
@@ -3053,9 +3051,11 @@ void OUTLINER_OT_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "hierarchy", false, "Hierarchy", "Delete child objects and collections");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("hierarchy")
+      .label("Hierarchy")
+      .description("Delete child objects and collections")
+      .skip_save();
 }
 
 /** \} */
@@ -3411,8 +3411,11 @@ void OUTLINER_OT_id_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_id_op_types, 0, "ID Data Operation", "");
-  RNA_def_enum_funcs(ot->prop, outliner_id_operation_itemf);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("ID Data Operation")
+                 .items(prop_id_op_types)
+                 .items_func(outliner_id_operation_itemf);
 }
 
 /** \} */
@@ -3499,8 +3502,8 @@ void OUTLINER_OT_lib_operation(wmOperatorType *ot)
   ot->exec = outliner_lib_operation_exec;
   ot->poll = outliner_operation_tree_element_poll;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", outliner_lib_op_type_items, 0, "Library Operation", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Library Operation").items(outliner_lib_op_type_items);
 }
 
 /** \} */
@@ -3604,9 +3607,12 @@ void OUTLINER_OT_action_set(wmOperatorType *ot)
 
   /* props */
   /* TODO: this would be nicer as an ID-pointer... */
-  prop = RNA_def_enum(ot->srna, "action", rna_enum_dummy_NULL_items, 0, "Action", "");
-  RNA_def_enum_funcs(prop, RNA_action_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("action")
+             .label("Action")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_action_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -3720,7 +3726,8 @@ void OUTLINER_OT_animdata_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_animdata_op_types, 0, "Animation Operation", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Animation Operation").items(prop_animdata_op_types);
 }
 
 /** \} */
@@ -3765,8 +3772,8 @@ void OUTLINER_OT_constraint_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", prop_constraint_op_types, 0, "Constraint Operation", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Constraint Operation").items(prop_constraint_op_types);
 }
 
 /** \} */
@@ -3817,7 +3824,8 @@ void OUTLINER_OT_modifier_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_modifier_op_types, 0, "Modifier Operation", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Modifier Operation").items(prop_modifier_op_types);
 }
 
 /** \} */
@@ -3964,8 +3972,11 @@ void OUTLINER_OT_data_operation(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_DEFAULT_items, 0, "Data Operation", "");
-  RNA_def_enum_funcs(ot->prop, outliner_data_op_sets_enum_item_fn);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Data Operation")
+                 .items(rna_enum_dummy_DEFAULT_items)
+                 .items_func(outliner_data_op_sets_enum_item_fn);
 }
 
 /** \} */

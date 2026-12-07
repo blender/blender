@@ -13,6 +13,7 @@
 #include "BLI_kdopbvh.hh"
 #include "BLI_math_geom_c.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DNA_constraint_types.h"
@@ -811,10 +812,9 @@ static bool rna_Object_update_from_editmode(Object *ob, Main *bmain)
 
 namespace blender {
 
-void RNA_api_object(StructRNA *srna)
+void RNA_api_object(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func;
 
   static const EnumPropertyItem mesh_type_items[] = {
       {eModifierMode_Realtime, "PREVIEW", 0, "Preview", "Apply modifier preview settings"},
@@ -832,518 +832,551 @@ void RNA_api_object(StructRNA *srna)
 #  endif
 
   /* Special wrapper to access the base selection value */
-  func = RNA_def_function(srna, "select_get", "rna_Object_select_get");
-  RNA_def_function_ui_description(
-      func, "Test if the object is selected. The selection state is per view layer.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  parm = RNA_def_boolean(func, "result", false, "", "Object selected");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("select_get", "rna_Object_select_get");
+  func.description("Test if the object is selected. The selection state is per view layer.")
+      .use_context();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
+  func.add_bool("result").label("").description("Object selected").function_return();
 
-  func = RNA_def_function(srna, "select_set", "rna_Object_select_set");
-  RNA_def_function_ui_description(
-      func, "Select or deselect the object. The selection state is per view layer.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_boolean(func, "state", false, "", "Selection state to define");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  func = srna.add_function("select_set", "rna_Object_select_set");
+  func.description("Select or deselect the object. The selection state is per view layer.")
+      .use_context()
+      .use_reports();
+  func.add_bool("state").label("").description("Selection state to define").required();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "hide_get", "rna_Object_hide_get");
-  RNA_def_function_ui_description(
-      func,
-      "Test if the object is hidden for viewport editing. This hiding state is per view layer.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  parm = RNA_def_boolean(func, "result", false, "", "Object hidden");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("hide_get", "rna_Object_hide_get");
+  func.description(
+          "Test if the object is hidden for viewport editing. This hiding state is per view "
+          "layer.")
+      .use_context();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
+  func.add_bool("result").label("").description("Object hidden").function_return();
 
-  func = RNA_def_function(srna, "hide_set", "rna_Object_hide_set");
-  RNA_def_function_ui_description(
-      func, "Hide the object for viewport editing. This hiding state is per view layer.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_boolean(func, "state", false, "", "Hide state to define");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  func = srna.add_function("hide_set", "rna_Object_hide_set");
+  func.description("Hide the object for viewport editing. This hiding state is per view layer.")
+      .use_context()
+      .use_reports();
+  func.add_bool("state").label("").description("Hide state to define").required();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "visible_get", "rna_Object_visible_get");
-  RNA_def_function_ui_description(func,
-                                  "Test if the object is visible in the 3D viewport, taking into "
-                                  "account all visibility settings");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  parm = RNA_def_pointer(
-      func, "viewport", "SpaceView3D", "", "Use this instead of the active 3D viewport");
-  parm = RNA_def_boolean(func, "result", false, "", "Object visible");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("visible_get", "rna_Object_visible_get");
+  func.description(
+          "Test if the object is visible in the 3D viewport, taking into "
+          "account all visibility settings")
+      .use_context();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
+  func.add_pointer("viewport")
+      .struct_type("SpaceView3D")
+      .label("")
+      .description("Use this instead of the active 3D viewport");
+  func.add_bool("result").label("").description("Object visible").function_return();
 
-  func = RNA_def_function(srna, "holdout_get", "rna_Object_holdout_get");
-  RNA_def_function_ui_description(func, "Test if object is masked in the view layer");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  parm = RNA_def_boolean(func, "result", false, "", "Object holdout");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("holdout_get", "rna_Object_holdout_get");
+  func.description("Test if object is masked in the view layer").use_context();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
+  func.add_bool("result").label("").description("Object holdout").function_return();
 
-  func = RNA_def_function(srna, "indirect_only_get", "rna_Object_indirect_only_get");
-  RNA_def_function_ui_description(func,
-                                  "Test if object is set to contribute only indirectly (through "
-                                  "shadows and reflections) in the view layer");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "view_layer", "ViewLayer", "", "Use this instead of the active view layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  parm = RNA_def_boolean(func, "result", false, "", "Object indirect only");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("indirect_only_get", "rna_Object_indirect_only_get");
+  func.description(
+          "Test if object is set to contribute only indirectly (through "
+          "shadows and reflections) in the view layer")
+      .use_context();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("Use this instead of the active view layer")
+      .rna_pointer();
+  func.add_bool("result").label("").description("Object indirect only").function_return();
 
   /* Local View */
-  func = RNA_def_function(srna, "local_view_get", "rna_Object_local_view_get");
-  RNA_def_function_ui_description(func, "Get the local view state for this object");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "viewport", "SpaceView3D", "", "Viewport in local view");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "", "Object local view state");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("local_view_get", "rna_Object_local_view_get");
+  func.description("Get the local view state for this object").use_reports();
+  func.add_pointer("viewport")
+      .struct_type("SpaceView3D")
+      .label("")
+      .description("Viewport in local view")
+      .never_null()
+      .required();
+  func.add_bool("result").label("").description("Object local view state").function_return();
 
-  func = RNA_def_function(srna, "local_view_set", "rna_Object_local_view_set");
-  RNA_def_function_ui_description(func, "Set the local view state for this object");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "viewport", "SpaceView3D", "", "Viewport in local view");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR | PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "state", false, "", "Local view state to define");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("local_view_set", "rna_Object_local_view_set");
+  func.description("Set the local view state for this object").use_reports();
+  func.add_pointer("viewport")
+      .struct_type("SpaceView3D")
+      .label("")
+      .description("Viewport in local view")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_bool("state").label("").description("Local view state to define").required();
 
   /* Viewport */
-  func = RNA_def_function(srna, "visible_in_viewport_get", "rna_Object_visible_in_viewport_get");
-  RNA_def_function_ui_description(
-      func, "Check for local view and local collections for this viewport and object");
-  parm = RNA_def_pointer(func, "viewport", "SpaceView3D", "", "Viewport in local collections");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "", "Object viewport visibility");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("visible_in_viewport_get", "rna_Object_visible_in_viewport_get");
+  func.description("Check for local view and local collections for this viewport and object");
+  func.add_pointer("viewport")
+      .struct_type("SpaceView3D")
+      .label("")
+      .description("Viewport in local collections")
+      .never_null()
+      .required();
+  func.add_bool("result").label("").description("Object viewport visibility").function_return();
 
   /* Matrix space conversion */
-  func = RNA_def_function(srna, "convert_space", "rna_Object_mat_convert_space");
-  RNA_def_function_ui_description(
-      func, "Convert (transform) the given matrix from one space to another");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func,
-      "pose_bone",
-      "PoseBone",
-      "",
-      "Bone to use to define spaces (may be None, in which case only the two 'WORLD' and "
-      "'LOCAL' spaces are usable)");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  parm = RNA_def_property(func, "matrix_return", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The transformed matrix");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_enum(func,
-                      "from_space",
-                      space_items,
-                      CONSTRAINT_SPACE_WORLD,
-                      "",
-                      "The space in which 'matrix' is currently");
-  parm = RNA_def_enum(func,
-                      "to_space",
-                      space_items,
-                      CONSTRAINT_SPACE_WORLD,
-                      "",
-                      "The space to which you want to transform 'matrix'");
+  func = srna.add_function("convert_space", "rna_Object_mat_convert_space");
+  func.description("Convert (transform) the given matrix from one space to another").use_reports();
+  func.add_pointer("pose_bone")
+      .struct_type("PoseBone")
+      .label("")
+      .description(
+          "Bone to use to define spaces (may be None, in which case only the two 'WORLD' and "
+          "'LOCAL' spaces are usable)");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The matrix to transform");
+  func.add_float_array("matrix_return", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The transformed matrix")
+      .function_output();
+  func.add_enum("from_space")
+      .label("")
+      .description("The space in which 'matrix' is currently")
+      .items(space_items)
+      .default_value(CONSTRAINT_SPACE_WORLD);
+  func.add_enum("to_space")
+      .label("")
+      .description("The space to which you want to transform 'matrix'")
+      .items(space_items)
+      .default_value(CONSTRAINT_SPACE_WORLD);
 
   /* Camera-related operations */
-  func = RNA_def_function(srna, "calc_matrix_camera", "rna_Object_calc_matrix_camera");
-  RNA_def_function_ui_description(func,
-                                  "Generate the camera projection matrix of this object "
-                                  "(mostly useful for Camera and Light types)");
-  parm = RNA_def_pointer(
-      func, "depsgraph", "Depsgraph", "", "Depsgraph to get evaluated data from");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "result", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The camera projection matrix");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_int(func, "x", 1, 0, INT_MAX, "", "Width of the render area", 0, 10000);
-  parm = RNA_def_int(func, "y", 1, 0, INT_MAX, "", "Height of the render area", 0, 10000);
-  parm = RNA_def_float(
-      func, "scale_x", 1.0f, 1.0e-6f, FLT_MAX, "", "Width scaling factor", 1.0e-2f, 100.0f);
-  parm = RNA_def_float(
-      func, "scale_y", 1.0f, 1.0e-6f, FLT_MAX, "", "Height scaling factor", 1.0e-2f, 100.0f);
+  func = srna.add_function("calc_matrix_camera", "rna_Object_calc_matrix_camera");
+  func.description(
+      "Generate the camera projection matrix of this object "
+      "(mostly useful for Camera and Light types)");
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Depsgraph to get evaluated data from")
+      .required();
+  func.add_float_array("result", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The camera projection matrix")
+      .function_output();
+  func.add_int("x")
+      .label("")
+      .description("Width of the render area")
+      .default_value(1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000);
+  func.add_int("y")
+      .label("")
+      .description("Height of the render area")
+      .default_value(1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000);
+  func.add_float("scale_x")
+      .label("")
+      .description("Width scaling factor")
+      .default_value(1.0f)
+      .range(1.0e-6f, FLT_MAX)
+      .soft_range(1.0e-2f, 100.0f)
+      .step(1);
+  func.add_float("scale_y")
+      .label("")
+      .description("Height scaling factor")
+      .default_value(1.0f)
+      .range(1.0e-6f, FLT_MAX)
+      .soft_range(1.0e-2f, 100.0f)
+      .step(1);
 
-  func = RNA_def_function(srna, "camera_fit_coords", "rna_Object_camera_fit_coords");
-  RNA_def_function_ui_description(func,
-                                  "Compute the coordinate (and scale for ortho cameras) "
-                                  "given object should be to 'see' all given coordinates");
-  parm = RNA_def_pointer(
-      func, "depsgraph", "Depsgraph", "", "Depsgraph to get evaluated data from");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_array(func,
-                             "coordinates",
-                             1,
-                             nullptr,
-                             -FLT_MAX,
-                             FLT_MAX,
-                             "",
-                             "Coordinates to fit in",
-                             -FLT_MAX,
-                             FLT_MAX);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
-  parm = RNA_def_property(func, "co_return", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(parm, "", "The location to aim to be able to see all given points");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
-  parm = RNA_def_property(func, "scale_return", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
-      parm, "", "The ortho scale to aim to be able to see all given points (if relevant)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func = srna.add_function("camera_fit_coords", "rna_Object_camera_fit_coords");
+  func.description(
+      "Compute the coordinate (and scale for ortho cameras) "
+      "given object should be to 'see' all given coordinates");
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Depsgraph to get evaluated data from")
+      .required();
+  func.add_float_array("coordinates", 1)
+      .dynamic()
+      .label("")
+      .description("Coordinates to fit in")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_float_array("co_return", 3, PROP_XYZ)
+      .label("")
+      .description("The location to aim to be able to see all given points")
+      .output();
+  func.add_float("scale_return")
+      .label("")
+      .description("The ortho scale to aim to be able to see all given points (if relevant)")
+      .output();
 
   /* Crazy-space access. */
 
-  func = RNA_def_function(srna, "crazyspace_eval", "rna_Object_crazyspace_eval");
-  RNA_def_function_ui_description(
-      func,
-      "Compute orientation mapping between vertices of an original object and object with shape "
-      "keys and deforming modifiers applied. "
-      "The evaluation is to be freed with the crazyspace_eval_clear function");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "depsgraph", "Depsgraph", "Dependency Graph", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "scene", "Scene", "Scene", "Scene of the object");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("crazyspace_eval", "rna_Object_crazyspace_eval");
+  func.description(
+          "Compute orientation mapping between vertices of an original object and object with "
+          "shape "
+          "keys and deforming modifiers applied. "
+          "The evaluation is to be freed with the crazyspace_eval_clear function")
+      .use_reports();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("Dependency Graph")
+      .description("Evaluated dependency graph")
+      .required();
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("Scene")
+      .description("Scene of the object")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "crazyspace_displacement_to_deformed",
-                          "rna_Object_crazyspace_displacement_to_deformed");
-  RNA_def_function_ui_description(
-      func, "Convert displacement vector from non-deformed object space to deformed object space");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_property(func, "vertex_index", PROP_INT, PROP_NONE);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "displacement", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  parm = RNA_def_property(func, "displacement_deformed", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("crazyspace_displacement_to_deformed",
+                           "rna_Object_crazyspace_displacement_to_deformed");
+  func.description(
+          "Convert displacement vector from non-deformed object space to deformed object space")
+      .use_reports();
+  func.add_int("vertex_index").required();
+  func.add_float_array("displacement", 3, PROP_XYZ);
+  func.add_float_array("displacement_deformed", 3, PROP_XYZ).function_output();
 
-  func = RNA_def_function(srna,
-                          "crazyspace_displacement_to_original",
-                          "rna_Object_crazyspace_displacement_to_original");
-  RNA_def_function_ui_description(
-      func, "Convert displacement vector from deformed object space to non-deformed object space");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_property(func, "vertex_index", PROP_INT, PROP_NONE);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "displacement", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  parm = RNA_def_property(func, "displacement_original", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("crazyspace_displacement_to_original",
+                           "rna_Object_crazyspace_displacement_to_original");
+  func.description(
+          "Convert displacement vector from deformed object space to non-deformed object space")
+      .use_reports();
+  func.add_int("vertex_index").required();
+  func.add_float_array("displacement", 3, PROP_XYZ);
+  func.add_float_array("displacement_original", 3, PROP_XYZ).function_output();
 
-  func = RNA_def_function(srna, "crazyspace_eval_clear", "rna_Object_crazyspace_eval_clear");
-  RNA_def_function_ui_description(func, "Free evaluated state of crazyspace");
+  func = srna.add_function("crazyspace_eval_clear", "rna_Object_crazyspace_eval_clear");
+  func.description("Free evaluated state of crazyspace");
 
   /* mesh */
-  func = RNA_def_function(srna, "to_mesh", "rna_Object_to_mesh");
-  RNA_def_function_ui_description(
-      func,
-      "Create a Mesh data-block from the current state of the object. The object owns the "
-      "data-block. To force free it use to_mesh_clear(). "
-      "The result is temporary and cannot be used by objects from the main database.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_boolean(func,
-                  "preserve_all_data_layers",
-                  false,
-                  "",
-                  "Preserve all data layers in the mesh, like UV maps and vertex groups. "
-                  "By default Blender only computes the subset of data layers needed for viewport "
-                  "display and rendering, for better performance.");
-  RNA_def_pointer(
-      func,
-      "depsgraph",
-      "Depsgraph",
-      "Dependency Graph",
-      "Evaluated dependency graph which is required when preserve_all_data_layers is true");
-  parm = RNA_def_pointer(func, "mesh", "Mesh", "", "Mesh created from object");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("to_mesh", "rna_Object_to_mesh");
+  func.description(
+          "Create a Mesh data-block from the current state of the object. The object owns the "
+          "data-block. To force free it use to_mesh_clear(). "
+          "The result is temporary and cannot be used by objects from the main database.")
+      .use_reports();
+  func.add_bool("preserve_all_data_layers")
+      .label("")
+      .description(
+          "Preserve all data layers in the mesh, like UV maps and vertex groups. "
+          "By default Blender only computes the subset of data layers needed for viewport "
+          "display and rendering, for better performance.");
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("Dependency Graph")
+      .description(
+          "Evaluated dependency graph which is required when preserve_all_data_layers is true");
+  func.add_pointer("mesh")
+      .struct_type("Mesh")
+      .label("")
+      .description("Mesh created from object")
+      .function_return();
 
-  func = RNA_def_function(srna, "to_mesh_clear", "rna_Object_to_mesh_clear");
-  RNA_def_function_ui_description(func, "Clears mesh data-block created by to_mesh()");
+  func = srna.add_function("to_mesh_clear", "rna_Object_to_mesh_clear");
+  func.description("Clears mesh data-block created by to_mesh()");
 
   /* curve */
-  func = RNA_def_function(srna, "to_curve", "rna_Object_to_curve");
-  RNA_def_function_ui_description(
-      func,
-      "Create a Curve data-block from the current state of the object. This only works for curve "
-      "and text objects. The object owns the data-block. To force free it, use to_curve_clear(). "
-      "The result is temporary and cannot be used by objects from the main database.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "depsgraph", "Depsgraph", "Dependency Graph", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func,
-                  "apply_modifiers",
-                  false,
-                  "",
-                  "Apply the deform modifiers on the control points of the curve. This is only "
-                  "supported for curve objects.");
-  parm = RNA_def_pointer(func, "curve", "Curve", "", "Curve created from object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("to_curve", "rna_Object_to_curve");
+  func.description(
+          "Create a Curve data-block from the current state of the object. This only works for "
+          "curve "
+          "and text objects. The object owns the data-block. To force free it, use "
+          "to_curve_clear(). "
+          "The result is temporary and cannot be used by objects from the main database.")
+      .use_reports();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("Dependency Graph")
+      .description("Evaluated dependency graph")
+      .required();
+  func.add_bool("apply_modifiers")
+      .label("")
+      .description(
+          "Apply the deform modifiers on the control points of the curve. This is only "
+          "supported for curve objects.");
+  func.add_pointer("curve")
+      .struct_type("Curve")
+      .label("")
+      .description("Curve created from object")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "to_curve_clear", "rna_Object_to_curve_clear");
-  RNA_def_function_ui_description(func, "Clears curve data-block created by to_curve()");
+  func = srna.add_function("to_curve_clear", "rna_Object_to_curve_clear");
+  func.description("Clears curve data-block created by to_curve()");
 
   /* Armature */
-  func = RNA_def_function(srna, "find_armature", "BKE_modifiers_is_deformed_by_armature");
-  RNA_def_function_ui_description(
-      func, "Find armature influencing this object as a parent or via a modifier");
-  parm = RNA_def_pointer(
-      func, "ob_arm", "Object", "", "Armature object influencing this object or None");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_armature", "BKE_modifiers_is_deformed_by_armature");
+  func.description("Find armature influencing this object as a parent or via a modifier");
+  func.add_pointer("ob_arm")
+      .struct_type("Object")
+      .label("")
+      .description("Armature object influencing this object or None")
+      .function_return();
 
   /* Shape key */
-  func = RNA_def_function(srna, "shape_key_add", "rna_Object_shape_key_add");
-  RNA_def_function_ui_description(func, "Add shape key to this object");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_string(func, "name", "Key", 0, "", "Unique name for the new key-block"); /* optional */
-  RNA_def_boolean(func, "from_mix", true, "", "Create new shape from existing mix of shapes");
-  parm = RNA_def_pointer(func, "key", "ShapeKey", "", "New shape key-block");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("shape_key_add", "rna_Object_shape_key_add");
+  func.description("Add shape key to this object").use_context().use_reports();
+  func.add_string("name")
+      .label("")
+      .description("Unique name for the new key-block")
+      .default_value("Key"); /* optional */
+  func.add_bool("from_mix")
+      .label("")
+      .description("Create new shape from existing mix of shapes")
+      .default_value(true);
+  func.add_pointer("key")
+      .struct_type("ShapeKey")
+      .label("")
+      .description("New shape key-block")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "shape_key_remove", "rna_Object_shape_key_remove");
-  RNA_def_function_ui_description(func, "Remove a Shape Key from this object");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "key", "ShapeKey", "", "Key-block to be removed");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("shape_key_remove", "rna_Object_shape_key_remove");
+  func.description("Remove a Shape Key from this object").use_main().use_reports();
+  func.add_pointer("key")
+      .struct_type("ShapeKey")
+      .label("")
+      .description("Key-block to be removed")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "shape_key_clear", "rna_Object_shape_key_clear");
-  RNA_def_function_ui_description(func, "Remove all Shape Keys from this object");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
+  func = srna.add_function("shape_key_clear", "rna_Object_shape_key_clear");
+  func.description("Remove all Shape Keys from this object").use_main();
 
-  func = RNA_def_function(srna, "shape_keys_selected", "rna_Object_shape_keys_selected");
-  RNA_def_function_ui_description(func, "Return selected shape keys");
+  func = srna.add_function("shape_keys_selected", "rna_Object_shape_keys_selected");
+  func.description("Return selected shape keys");
 
-  parm = RNA_def_property(func, "keyblocks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(parm, "ShapeKey");
-  RNA_def_function_return(func, parm);
+  func.add_collection("keyblocks").struct_type("ShapeKey").function_return();
 
   /* Ray Cast */
-  func = RNA_def_function(srna, "ray_cast", "rna_Object_ray_cast");
-  RNA_def_function_ui_description(
-      func,
-      "Cast a ray onto evaluated geometry, in object space "
-      "(using context's or provided depsgraph to get evaluated mesh if needed)");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  func = srna.add_function("ray_cast", "rna_Object_ray_cast");
+  func.description(
+          "Cast a ray onto evaluated geometry, in object space "
+          "(using context's or provided depsgraph to get evaluated mesh if needed)")
+      .use_context()
+      .use_reports();
 
   /* ray start and end */
-  parm = RNA_def_float_vector(func,
-                              "origin",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "",
-                              "Origin of the ray, in object space",
-                              -1e4,
-                              1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
-                              "direction",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "",
-                              "Direction of the ray, in object space",
-                              -1e4,
-                              1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(func,
-                "distance",
-                BVH_RAYCAST_DIST_MAX,
-                0.0,
-                BVH_RAYCAST_DIST_MAX,
-                "",
-                "Maximum distance",
-                0.0,
-                BVH_RAYCAST_DIST_MAX);
-  parm = RNA_def_pointer(
-      func,
-      "depsgraph",
-      "Depsgraph",
-      "",
-      "Depsgraph to use to get evaluated data, when called from original object "
-      "(only needed if current Context's depsgraph is not suitable)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  func.add_float_array("origin", 3, PROP_XYZ)
+      .label("")
+      .description("Origin of the ray, in object space")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
+  func.add_float_array("direction", 3, PROP_XYZ)
+      .label("")
+      .description("Direction of the ray, in object space")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
+  func.add_float("distance")
+      .label("")
+      .description("Maximum distance")
+      .default_value(BVH_RAYCAST_DIST_MAX)
+      .range(0.0, BVH_RAYCAST_DIST_MAX)
+      .step(1);
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description(
+          "Depsgraph to use to get evaluated data, when called from original object "
+          "(only needed if current Context's depsgraph is not suitable)")
+      .rna_pointer();
 
   /* return location and normal */
-  parm = RNA_def_boolean(
-      func, "result", false, "", "Whether the ray successfully hit the geometry");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "location",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Location",
-                              "The hit location of this ray cast",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "normal",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Normal",
-                              "The face normal at the ray cast hit location",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_int(
-      func, "index", 0, 0, 0, "", "The face index, -1 when original data isn't available", 0, 0);
-  RNA_def_function_output(func, parm);
+  func.add_bool("result")
+      .label("")
+      .description("Whether the ray successfully hit the geometry")
+      .function_output();
+  func.add_float_array("location", 3, PROP_XYZ)
+      .label("Location")
+      .description("The hit location of this ray cast")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_float_array("normal", 3, PROP_XYZ)
+      .label("Normal")
+      .description("The face normal at the ray cast hit location")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_int("index")
+      .label("")
+      .description("The face index, -1 when original data isn't available")
+      .soft_range(0, 0)
+      .function_output();
 
   /* Nearest Point */
-  func = RNA_def_function(srna, "closest_point_on_mesh", "rna_Object_closest_point_on_mesh");
-  RNA_def_function_ui_description(
-      func,
-      "Find the nearest point on evaluated geometry, in object space "
-      "(using context's or provided depsgraph to get evaluated mesh if needed)");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  func = srna.add_function("closest_point_on_mesh", "rna_Object_closest_point_on_mesh");
+  func.description(
+          "Find the nearest point on evaluated geometry, in object space "
+          "(using context's or provided depsgraph to get evaluated mesh if needed)")
+      .use_context()
+      .use_reports();
 
   /* location of point for test and max distance */
-  parm = RNA_def_float_vector(func,
-                              "origin",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "",
-                              "Point to find closest geometry from (in object space)",
-                              -1e4,
-                              1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_float_array("origin", 3, PROP_XYZ)
+      .label("")
+      .description("Point to find closest geometry from (in object space)")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
   /* default is sqrt(FLT_MAX) */
-  RNA_def_float(
-      func, "distance", 1.844674352395373e+19, 0.0, FLT_MAX, "", "Maximum distance", 0.0, FLT_MAX);
-  parm = RNA_def_pointer(
-      func,
-      "depsgraph",
-      "Depsgraph",
-      "",
-      "Depsgraph to use to get evaluated data, when called from original object "
-      "(only needed if current Context's depsgraph is not suitable)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  func.add_float("distance")
+      .label("")
+      .description("Maximum distance")
+      .default_value(1.844674352395373e+19)
+      .range(0.0, FLT_MAX)
+      .step(1);
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description(
+          "Depsgraph to use to get evaluated data, when called from original object "
+          "(only needed if current Context's depsgraph is not suitable)")
+      .rna_pointer();
 
   /* return location and normal */
-  parm = RNA_def_boolean(func, "result", false, "", "Whether closest point on geometry was found");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "location",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Location",
-                              "The location on the object closest to the point",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "normal",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Normal",
-                              "The face normal at the closest point",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
+  func.add_bool("result")
+      .label("")
+      .description("Whether closest point on geometry was found")
+      .function_output();
+  func.add_float_array("location", 3, PROP_XYZ)
+      .label("Location")
+      .description("The location on the object closest to the point")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_float_array("normal", 3, PROP_XYZ)
+      .label("Normal")
+      .description("The face normal at the closest point")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
 
-  parm = RNA_def_int(
-      func, "index", 0, 0, 0, "", "The face index, -1 when original data isn't available", 0, 0);
-  RNA_def_function_output(func, parm);
+  func.add_int("index")
+      .label("")
+      .description("The face index, -1 when original data isn't available")
+      .soft_range(0, 0)
+      .function_output();
 
   /* View */
 
   /* utility function for checking if the object is modified */
-  func = RNA_def_function(srna, "is_modified", "rna_Object_is_modified");
-  RNA_def_function_ui_description(func,
-                                  "Determine if this object is modified from the base mesh data");
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene in which to check the object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_enum(func, "settings", mesh_type_items, 0, "", "Modifier settings to apply");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "", "Whether the object is modified");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("is_modified", "rna_Object_is_modified");
+  func.description("Determine if this object is modified from the base mesh data");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("")
+      .description("Scene in which to check the object")
+      .never_null()
+      .required();
+  func.add_enum("settings")
+      .label("")
+      .description("Modifier settings to apply")
+      .items(mesh_type_items)
+      .required();
+  func.add_bool("result")
+      .label("")
+      .description("Whether the object is modified")
+      .function_return();
 
-  func = RNA_def_function(srna, "is_deform_modified", "rna_Object_is_deform_modified");
-  RNA_def_function_ui_description(
-      func, "Determine if this object is modified by a deformation from the base mesh data");
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene in which to check the object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_enum(func, "settings", mesh_type_items, 0, "", "Modifier settings to apply");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "", "Whether the object is deform-modified");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("is_deform_modified", "rna_Object_is_deform_modified");
+  func.description(
+      "Determine if this object is modified by a deformation from the base mesh data");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("")
+      .description("Scene in which to check the object")
+      .never_null()
+      .required();
+  func.add_enum("settings")
+      .label("")
+      .description("Modifier settings to apply")
+      .items(mesh_type_items)
+      .required();
+  func.add_bool("result")
+      .label("")
+      .description("Whether the object is deform-modified")
+      .function_return();
 
 #  ifndef NDEBUG
   /* mesh */
-  func = RNA_def_function(srna, "dm_info", "rna_Object_me_eval_info");
-  RNA_def_function_ui_description(
-      func,
-      "Returns a string for original/evaluated mesh data (debug builds only, "
-      "using context's or provided depsgraph to get evaluated mesh if needed)");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("dm_info", "rna_Object_me_eval_info");
+  func.description(
+          "Returns a string for original/evaluated mesh data (debug builds only, "
+          "using context's or provided depsgraph to get evaluated mesh if needed)")
+      .use_context();
 
-  parm = RNA_def_enum(func, "type", mesh_dm_info_items, 0, "", "Modifier settings to apply");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func,
-      "depsgraph",
-      "Depsgraph",
-      "",
-      "Depsgraph to use to get evaluated data, when called from original object "
-      "(only needed if current Context's depsgraph is not suitable)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  func.add_enum("type")
+      .label("")
+      .description("Modifier settings to apply")
+      .items(mesh_dm_info_items)
+      .required();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description(
+          "Depsgraph to use to get evaluated data, when called from original object "
+          "(only needed if current Context's depsgraph is not suitable)")
+      .rna_pointer();
   /* weak!, no way to return dynamic string type */
-  parm = RNA_def_string(
-      func, "result", nullptr, MESH_DM_INFO_STR_MAX, "", "Requested information");
-  RNA_def_parameter_flags(
-      parm, PROP_THICK_WRAP, ParameterFlag(0)); /* needed for string return value */
-  RNA_def_function_output(func, parm);
+  func.add_string("result")
+      .label("")
+      .description("Requested information")
+      .buffer(MESH_DM_INFO_STR_MAX) /* needed for string return value */
+      .function_output();
 #  endif /* !NDEBUG */
 
-  func = RNA_def_function(srna, "update_from_editmode", "rna_Object_update_from_editmode");
-  RNA_def_function_ui_description(func, "Load the objects edit-mode data into the object data");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
-  parm = RNA_def_boolean(func, "result", false, "", "Success");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("update_from_editmode", "rna_Object_update_from_editmode");
+  func.description("Load the objects edit-mode data into the object data").use_main();
+  func.add_bool("result").label("").description("Success").function_return();
 
-  func = RNA_def_function(srna, "cache_release", "BKE_object_free_caches");
-  RNA_def_function_ui_description(func,
-                                  "Release memory used by caches associated with this object. "
-                                  "Intended to be used by render engines only.");
+  func = srna.add_function("cache_release", "BKE_object_free_caches");
+  func.description(
+      "Release memory used by caches associated with this object. "
+      "Intended to be used by render engines only.");
 }
 
 }  // namespace blender

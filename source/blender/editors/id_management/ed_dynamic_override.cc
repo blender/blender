@@ -21,6 +21,7 @@
 #include "WM_api.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -63,8 +64,6 @@ static wmOperatorStatus dynoverride_remove_rule_exec(bContext *C, wmOperator *op
 
 static void SCENE_OT_dynoverride_remove_rule(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Remove Dynamic Override Rule";
   ot->idname = "SCENE_OT_dynoverride_remove_rule";
@@ -77,20 +76,19 @@ static void SCENE_OT_dynoverride_remove_rule(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna,
-                     "session_uid",
-                     0,
-                     INT32_MIN,
-                     INT32_MAX,
-                     "Session UID",
-                     "Session UID of the dynamic override to remove the rule from",
-                     INT32_MIN,
-                     INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("session_uid")
+      .label("Session UID")
+      .description("Session UID of the dynamic override to remove the rule from")
+      .range(INT32_MIN, INT32_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna, "rule_name", nullptr, 0, "Rule Name", "Name of the rule to be removed");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_string("rule_name")
+      .label("Rule Name")
+      .description("Name of the rule to be removed")
+      .hidden()
+      .skip_save();
 }
 
 static wmOperatorStatus dynoverride_remove_rule_property_exec(bContext *C, wmOperator *op)
@@ -138,8 +136,6 @@ static wmOperatorStatus dynoverride_remove_rule_property_exec(bContext *C, wmOpe
 
 static void SCENE_OT_dynoverride_remove_rule_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Remove Dynamic Override Rule Property";
   ot->idname = "SCENE_OT_dynoverride_remove_rule_property";
@@ -154,30 +150,27 @@ static void SCENE_OT_dynoverride_remove_rule_property(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna,
-                     "session_uid",
-                     0,
-                     INT32_MIN,
-                     INT32_MAX,
-                     "Session UID",
-                     "Session UID of the dynamic override to remove the rule from",
-                     INT32_MIN,
-                     INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("session_uid")
+      .label("Session UID")
+      .description("Session UID of the dynamic override to remove the rule from")
+      .range(INT32_MIN, INT32_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna, "rule_name", nullptr, 0, "Rule Name", "Name of the rule to be removed");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_string("rule_name")
+      .label("Rule Name")
+      .description("Name of the rule to be removed")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna,
-      "property_rna_path",
-      nullptr,
-      0,
-      "Property RNA Path",
-      "RNA path affected by the property to be removed (can also be a partial root RNA path, in "
-      "which case all properties under that path will be deleted)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_string("property_rna_path")
+      .label("Property RNA Path")
+      .description(
+          "RNA path affected by the property to be removed (can also be a partial root RNA path, "
+          "in which case all properties under that path will be deleted)")
+      .hidden()
+      .skip_save();
 }
 
 static wmOperatorStatus dynoverride_toggle_mute_rule_property_exec(bContext *C, wmOperator *op)
@@ -236,8 +229,6 @@ static wmOperatorStatus dynoverride_toggle_mute_rule_property_exec(bContext *C, 
 
 static void SCENE_OT_dynoverride_toggle_mute_rule_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "(Un)mute Dynamic Override Rule Property";
   ot->idname = "SCENE_OT_dynoverride_toggle_mute_rule_property";
@@ -252,30 +243,27 @@ static void SCENE_OT_dynoverride_toggle_mute_rule_property(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna,
-                     "session_uid",
-                     0,
-                     INT32_MIN,
-                     INT32_MAX,
-                     "Session UID",
-                     "Session UID of the dynamic override to mute the rule from",
-                     INT32_MIN,
-                     INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("session_uid")
+      .label("Session UID")
+      .description("Session UID of the dynamic override to mute the rule from")
+      .range(INT32_MIN, INT32_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna, "rule_name", nullptr, 0, "Rule Name", "Name of the rule to (un)mute");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_string("rule_name")
+      .label("Rule Name")
+      .description("Name of the rule to (un)mute")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna,
-      "property_rna_path",
-      nullptr,
-      0,
-      "Property RNA Path",
-      "RNA path of the property to be (un)muted (can also be a partial root RNA path, in "
-      "which case all properties under that path will be (un)muted)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_string("property_rna_path")
+      .label("Property RNA Path")
+      .description(
+          "RNA path of the property to be (un)muted (can also be a partial root RNA path, in "
+          "which case all properties under that path will be (un)muted)")
+      .hidden()
+      .skip_save();
 }
 
 void operatortypes_dynamic_override()

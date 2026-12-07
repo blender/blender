@@ -17,6 +17,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface.hh"
@@ -110,26 +111,20 @@ void MESH_OT_relax_edge_loops(wmOperatorType *ot)
   ot->poll = ED_operator_editmesh;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-  RNA_def_int(ot->srna,
-              "iterations",
-              1,
-              1,
-              25,
-              "Iterations",
-              "Number of times the loop is relaxed",
-              1,
-              25);
-  RNA_def_boolean(ot->srna,
-                  "even_spacing",
-                  true,
-                  "Space Evenly",
-                  "Distribute vertices at constant distances along the loop");
-  RNA_def_enum(ot->srna,
-               "interpolation",
-               prop_interpolation_items,
-               0,
-               "Interpolation",
-               "Algorithm used for interpolation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("iterations")
+      .label("Iterations")
+      .description("Number of times the loop is relaxed")
+      .default_value(1)
+      .range(1, 25);
+  srna.add_bool("even_spacing")
+      .label("Space Evenly")
+      .description("Distribute vertices at constant distances along the loop")
+      .default_value(true);
+  srna.add_enum("interpolation")
+      .label("Interpolation")
+      .description("Algorithm used for interpolation")
+      .items(prop_interpolation_items);
 }
 
 }  // namespace blender

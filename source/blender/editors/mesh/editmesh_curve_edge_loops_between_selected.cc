@@ -22,6 +22,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface.hh"
@@ -136,32 +137,33 @@ void MESH_OT_curve_edge_loops_between_selected(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_factor(
-      ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Curving factor", 0.0f, 1.0f);
-  RNA_def_enum(ot->srna,
-               "clamp_elevation",
-               prop_clamp_elevation_items,
-               CURVE_CLAMP_ELEVATION_NONE,
-               "Clamp Elevation",
-               "Restrictions on how the vertices can be moved "
-               "(wire edges are not supported)");
-  RNA_def_boolean(ot->srna,
-                  "extend_loop",
-                  false,
-                  "Extend Loop",
-                  "Extends the tool to work beyond the boundaries of the selected vertices");
-  RNA_def_boolean(ot->srna,
-                  "regular",
-                  true,
-                  "Space Evenly",
-                  "Distribute vertices at constant distances along the curve");
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
-  RNA_def_enum(ot->srna,
-               "interpolation",
-               prop_interpolation_items,
-               CURVE_INTERP_CUBIC,
-               "Interpolation",
-               "Algorithm used for interpolation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Curving factor")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_enum("clamp_elevation")
+      .label("Clamp Elevation")
+      .description(
+          "Restrictions on how the vertices can be moved "
+          "(wire edges are not supported)")
+      .items(prop_clamp_elevation_items)
+      .default_value(CURVE_CLAMP_ELEVATION_NONE);
+  srna.add_bool("extend_loop")
+      .label("Extend Loop")
+      .description("Extends the tool to work beyond the boundaries of the selected vertices");
+  srna.add_bool("regular")
+      .label("Space Evenly")
+      .description("Distribute vertices at constant distances along the curve")
+      .default_value(true);
+  srna.add_bool_array("lock", 3).label("Lock").description("Lock editing of the axis");
+  srna.add_enum("interpolation")
+      .label("Interpolation")
+      .description("Algorithm used for interpolation")
+      .items(prop_interpolation_items)
+      .default_value(CURVE_INTERP_CUBIC);
 }
 
 }  // namespace blender

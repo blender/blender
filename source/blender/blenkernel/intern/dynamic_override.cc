@@ -29,6 +29,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
@@ -1271,6 +1272,71 @@ struct GeneratedRuleSrnaData {
   }
 };
 
+/** Copy property flags of the original property, ignoring flags that don't apply to the type. */
+template<typename Builder>
+static void dynamic_override_copy_rna_property_flags(Builder &prop,
+                                                     const PropertyFlag flag,
+                                                     const PropertyOverrideFlag flag_override)
+{
+  /* Flags are added to the defaults of the new property, which may already be editable,
+   * animatable and never null. */
+  if (flag & PROP_EDITABLE) {
+    prop.editable();
+  }
+  if (flag & PROP_ANIMATABLE) {
+    prop.animatable();
+  }
+
+  prop.hidden((flag & PROP_HIDDEN) != 0)
+      .skip_save((flag & PROP_SKIP_SAVE) != 0)
+      .skip_preset((flag & PROP_SKIP_PRESET) != 0)
+      .library_editable((flag & PROP_LIB_EXCEPTION) != 0)
+      .no_deg_update((flag & PROP_NO_DEG_UPDATE) != 0)
+      .deg_sync_only((flag & PROP_DEG_SYNC_ONLY) != 0)
+      .force_geometry_eval((flag & PROP_FORCE_GEOMETRY_EVAL) != 0)
+      .force_undo((flag & PROP_FORCE_UNDO) != 0)
+      .overridable_library((flag_override & PROPOVERRIDE_OVERRIDABLE_LIBRARY) != 0)
+      .override_no_comparison((flag_override & PROPOVERRIDE_NO_COMPARISON) != 0)
+      .override_ignore((flag_override & PROPOVERRIDE_IGNORE) != 0);
+
+  if constexpr (std::is_same_v<Builder, rna::IntPropertyBuilder> ||
+                std::is_same_v<Builder, rna::IntArrayPropertyBuilder> ||
+                std::is_same_v<Builder, rna::FloatPropertyBuilder> ||
+                std::is_same_v<Builder, rna::FloatArrayPropertyBuilder>)
+  {
+    prop.proportional((flag & PROP_PROPORTIONAL) != 0)
+        .textedit_update((flag & PROP_TEXTEDIT_UPDATE) != 0);
+  }
+
+  if constexpr (std::is_same_v<Builder, rna::StringPropertyBuilder>) {
+    prop.textedit_update((flag & PROP_TEXTEDIT_UPDATE) != 0)
+        .never_unlink((flag & PROP_NEVER_UNLINK) != 0)
+        .path_output((flag & PROP_PATH_OUTPUT) != 0)
+        .path_supports_blend_relative((flag & PROP_PATH_SUPPORTS_BLEND_RELATIVE) != 0)
+        .path_supports_templates((flag & PROP_PATH_SUPPORTS_TEMPLATES) != 0);
+  }
+
+  if constexpr (std::is_same_v<Builder, rna::EnumPropertyBuilder>) {
+    prop.enum_no_context((flag & PROP_ENUM_NO_CONTEXT) != 0)
+        .enum_no_translate((flag & PROP_ENUM_NO_TRANSLATE) != 0);
+  }
+
+  if constexpr (std::is_same_v<Builder, rna::PointerPropertyBuilder>) {
+    prop.never_null((flag & PROP_NEVER_NULL) != 0)
+        .never_unlink((flag & PROP_NEVER_UNLINK) != 0)
+        .no_ownership((flag & PROP_PTR_NO_OWNERSHIP) != 0)
+        .id_self_check((flag & PROP_ID_SELF_CHECK) != 0)
+        .id_refcount((flag & PROP_ID_REFCOUNT) != 0);
+  }
+
+  if constexpr (std::is_same_v<Builder, rna::CollectionPropertyBuilder>) {
+    prop.never_null((flag & PROP_NEVER_NULL) != 0)
+        .no_ownership((flag & PROP_PTR_NO_OWNERSHIP) != 0)
+        .override_no_prop_name((flag_override & PROPOVERRIDE_NO_PROP_NAME) != 0)
+        .override_library_insertion((flag_override & PROPOVERRIDE_LIBRARY_INSERTION) != 0);
+  }
+}
+
 static PropertyRNA *dynamic_override_copy_rna_property_definition(
     std::unique_ptr<GeneratedRuleSrnaData> &generated,
     StructRNA *srna,
@@ -1278,92 +1344,109 @@ static PropertyRNA *dynamic_override_copy_rna_property_definition(
     PropertyRNA *prop_orig,
     const StringRefNull property_identifier)
 {
+  rna::StructBuilder srna_builder = srna;
+  const char *identifier = property_identifier.c_str();
   const PropertyType prop_type = RNA_property_type(prop_orig);
+  const PropertySubType prop_subtype = RNA_property_subtype(prop_orig);
   StructRNA *prop_ptr_type = RNA_property_pointer_type(&ptr_orig, prop_orig);
 
   const bool is_array = RNA_property_array_check(prop_orig);
   int array_dimension = 0;
   int array_tot_length = 0;
   int array_lengths[RNA_MAX_ARRAY_DIMENSION] = {0};
-
-  PropertyRNA *prop = RNA_def_property(
-      srna, property_identifier.c_str(), prop_type, RNA_property_subtype(prop_orig));
+  if (is_array) {
+    array_tot_length = RNA_property_array_length(&ptr_orig, prop_orig);
+    array_dimension = RNA_property_array_dimension(&ptr_orig, prop_orig, array_lengths);
+    BLI_assert(array_dimension <= RNA_MAX_ARRAY_DIMENSION);
+  }
+  const Span<int> array_lengths_span(array_lengths, array_dimension);
 
   /* TODO: Likely need more care here (clear some flags, etc.). */
-  PropertyFlag prop_flag = PropertyFlag(RNA_property_flag(prop_orig));
+  const PropertyFlag prop_flag = PropertyFlag(RNA_property_flag(prop_orig));
   /* TODO: 'context update' properties will not work well with generic liboverrides Main-based
    * update callback. Not clear currently if:
    *   - These type of properties should be supported at all by dynoverride?
    *   - DynOverride should be able to generate a context update callback for these?
    *   - Something else?
+   * Context update flags are not copied.
    */
-  prop_flag &= ~PropertyFlag(PROP_CONTEXT_UPDATE | PROP_CONTEXT_PROPERTY_UPDATE);
-  RNA_def_property_flag(prop, prop_flag);
-  RNA_def_property_override_flag(prop,
-                                 PropertyOverrideFlag(RNA_property_override_flag(prop_orig)));
-  if (prop_ptr_type != RNA_UnknownType) {
-    RNA_def_property_struct_runtime(srna, prop, prop_ptr_type);
-  }
+  const PropertyOverrideFlag prop_flag_override = PropertyOverrideFlag(
+      RNA_property_override_flag(prop_orig));
 
-  if (is_array) {
-    array_tot_length = RNA_property_array_length(&ptr_orig, prop_orig);
-    array_dimension = RNA_property_array_dimension(&ptr_orig, prop_orig, array_lengths);
-    BLI_assert(array_dimension <= RNA_MAX_ARRAY_DIMENSION);
-    RNA_def_property_multi_array(prop, array_dimension, array_lengths);
-  }
-
+  PropertyRNA *prop = nullptr;
   switch (prop_type) {
     case PROP_BOOLEAN: {
       if (is_array) {
         MutableSpan<bool> array_default = generated->scope.allocator().allocate_array<bool>(
             array_tot_length);
         RNA_property_boolean_get_default_array(&ptr_orig, prop_orig, array_default.data());
-        RNA_def_property_boolean_array_default(prop, array_default.data());
+        rna::BoolArrayPropertyBuilder builder = srna_builder.add_bool_array(
+            identifier, array_lengths_span, prop_subtype);
+        dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+        prop = builder.default_value(array_default);
       }
       else {
-        RNA_def_property_boolean_default(prop,
-                                         RNA_property_boolean_get_default(&ptr_orig, prop_orig));
+        rna::BoolPropertyBuilder builder = srna_builder.add_bool(identifier, prop_subtype);
+        dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+        prop = builder.default_value(RNA_property_boolean_get_default(&ptr_orig, prop_orig));
       }
       break;
     }
     case PROP_INT: {
       int min, max;
       RNA_property_int_range(&ptr_orig, prop_orig, &min, &max);
-      RNA_def_property_range(prop, double(min), double(max));
-
       int softmin, softmax, step;
       RNA_property_int_ui_range(&ptr_orig, prop_orig, &softmin, &softmax, &step);
-      RNA_def_property_ui_range(prop, double(softmin), double(softmax), double(step), -1);
 
       if (is_array) {
         MutableSpan<int> array_default = generated->scope.allocator().allocate_array<int>(
             array_tot_length);
         RNA_property_int_get_default_array(&ptr_orig, prop_orig, array_default.data());
-        RNA_def_property_int_array_default(prop, array_default.data());
+        rna::IntArrayPropertyBuilder builder = srna_builder.add_int_array(
+            identifier, array_lengths_span, prop_subtype);
+        dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+        prop = builder.range(min, max)
+                   .soft_range(softmin, softmax)
+                   .step(step)
+                   .default_value(array_default);
       }
       else {
-        RNA_def_property_int_default(prop, RNA_property_int_get_default(&ptr_orig, prop_orig));
+        rna::IntPropertyBuilder builder = srna_builder.add_int(identifier, prop_subtype);
+        dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+        prop = builder.range(min, max)
+                   .soft_range(softmin, softmax)
+                   .step(step)
+                   .default_value(RNA_property_int_get_default(&ptr_orig, prop_orig));
       }
       break;
     }
     case PROP_FLOAT: {
       float min, max;
       RNA_property_float_range(&ptr_orig, prop_orig, &min, &max);
-      RNA_def_property_range(prop, double(min), double(max));
-
       float softmin, softmax, step, precision;
       RNA_property_float_ui_range(&ptr_orig, prop_orig, &softmin, &softmax, &step, &precision);
-      RNA_def_property_ui_range(
-          prop, double(softmin), double(softmax), double(step), int(precision));
 
       if (is_array) {
         MutableSpan<float> array_default = generated->scope.allocator().allocate_array<float>(
             array_tot_length);
         RNA_property_float_get_default_array(&ptr_orig, prop_orig, array_default.data());
-        RNA_def_property_float_array_default(prop, array_default.data());
+        rna::FloatArrayPropertyBuilder builder = srna_builder.add_float_array(
+            identifier, array_lengths_span, prop_subtype);
+        dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+        prop = builder.range(min, max)
+                   .soft_range(softmin, softmax)
+                   .step(step)
+                   .precision(int(precision))
+                   .default_value(array_default);
       }
       else {
-        RNA_def_property_float_default(prop, RNA_property_float_get_default(&ptr_orig, prop_orig));
+        rna::FloatPropertyBuilder builder = srna_builder.add_float(identifier, prop_subtype);
+        dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+        prop = builder.range(min, max)
+                   .soft_range(softmin, softmax)
+                   .step(step)
+                   .precision(int(precision))
+                   .default_value(RNA_property_float_get_default(&ptr_orig, prop_orig));
       }
       break;
     }
@@ -1384,31 +1467,56 @@ static PropertyRNA *dynamic_override_copy_rna_property_definition(
         MEM_delete(items);
       }
 
-      RNA_def_property_enum_items(prop, array_items.data());
-
-      RNA_def_property_enum_default(prop, RNA_property_enum_get_default(&ptr_orig, prop_orig));
+      rna::EnumPropertyBuilder builder = (prop_flag & PROP_ENUM_FLAG) ?
+                                             srna_builder.add_enum_flag(identifier, prop_subtype) :
+                                             srna_builder.add_enum(identifier, prop_subtype);
+      dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+      prop = builder.items(array_items.data())
+                 .default_value(RNA_property_enum_get_default(&ptr_orig, prop_orig));
       break;
     }
-    case PROP_STRING:
-    case PROP_POINTER:
-    case PROP_COLLECTION:
+    case PROP_STRING: {
+      rna::StringPropertyBuilder builder = srna_builder.add_string(identifier, prop_subtype);
+      dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+      prop = builder;
       break;
+    }
+    case PROP_POINTER: {
+      rna::PointerPropertyBuilder builder = srna_builder.add_pointer(identifier, prop_subtype);
+      dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+      if (prop_ptr_type != RNA_UnknownType) {
+        builder.struct_type(prop_ptr_type);
+      }
+      prop = builder;
+      break;
+    }
+    case PROP_COLLECTION: {
+      rna::CollectionPropertyBuilder builder = srna_builder.add_collection(identifier,
+                                                                           prop_subtype);
+      dynamic_override_copy_rna_property_flags(builder, prop_flag, prop_flag_override);
+      if (prop_ptr_type != RNA_UnknownType) {
+        builder.struct_type(prop_ptr_type);
+      }
+      prop = builder;
+      break;
+    }
   }
 
   const StringRefNull ui_name = generated->scope.allocator().copy_string(
       RNA_property_ui_name_raw(prop_orig, &ptr_orig));
   const StringRefNull ui_description = generated->scope.allocator().copy_string(
       RNA_property_ui_description_raw(prop_orig, &ptr_orig));
-  RNA_def_property_ui_text(prop, ui_name.c_str(), ui_description.c_str());
 
   /* TODO generic update function may not work well in all cases. */
-  RNA_def_property_update_runtime(prop, [](Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr) {
-    DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
-    BLI_assert(rule->type == DynamicOverrideRuleType::IDData);
+  rna::PropertyBuilder(prop)
+      .label(ui_name.c_str())
+      .description(ui_description.c_str())
+      .update(NC_ID | NA_EDITED, [](Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr) {
+        DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
+        BLI_assert(rule->type == DynamicOverrideRuleType::IDData);
 
-    DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
-  });
-  RNA_def_property_update_notifier(prop, NC_ID | NA_EDITED);
+        DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
+      });
 
   return prop;
 }
@@ -1425,11 +1533,11 @@ static void dynamic_override_update_rules_srna(Main & /*bmain*/, DynamicOverride
 
     DynamicOverrideRuleIDData &iddata_rule = reinterpret_cast<DynamicOverrideRuleIDData &>(rule);
     auto generated = std::make_unique<GeneratedRuleSrnaData>();
-    generated->override_values_struct = RNA_def_struct_ptr(
+    generated->override_values_struct = rna::add_struct(
         generated->generated_rna,
         "DynamicOverrideRuleIDDataOverrideValuesRT",
         RNA_DynamicOverrideRuleIDDataOverrideValues);
-    generated->original_values_struct = RNA_def_struct_ptr(
+    generated->original_values_struct = rna::add_struct(
         generated->generated_rna,
         "DynamicOverrideRuleIDDataOriginalValuesRT",
         RNA_DynamicOverrideRuleIDDataOriginalValues);

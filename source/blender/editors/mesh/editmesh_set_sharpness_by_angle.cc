@@ -17,6 +17,7 @@
 #include "BKE_mesh_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph.hh"
@@ -83,23 +84,17 @@ void MESH_OT_set_sharpness_by_angle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_float_rotation(ot->srna,
-                                             "angle",
-                                             0,
-                                             nullptr,
-                                             math::AngleRadian::from_degree(0.01f).radian(),
-                                             math::AngleRadian::from_degree(180.0f).radian(),
-                                             "Angle",
-                                             "",
-                                             math::AngleRadian::from_degree(1.0f).radian(),
-                                             math::AngleRadian::from_degree(180.0f).radian());
-  RNA_def_property_float_default(prop, math::AngleRadian::from_degree(30.0f).radian());
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle", PROP_ANGLE)
+      .label("Angle")
+      .range(math::AngleRadian::from_degree(0.01f).radian(),
+             math::AngleRadian::from_degree(180.0f).radian())
+      .soft_range(math::AngleRadian::from_degree(1.0f).radian(),
+                  math::AngleRadian::from_degree(180.0f).radian())
+      .default_value(math::AngleRadian::from_degree(30.0f).radian());
 
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Add new sharp edges without clearing existing sharp edges");
+  srna.add_bool("extend").label("Extend").description(
+      "Add new sharp edges without clearing existing sharp edges");
 }
 
 }  // namespace blender::ed::mesh

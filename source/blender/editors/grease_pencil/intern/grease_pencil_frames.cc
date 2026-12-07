@@ -31,6 +31,7 @@
 #include "ED_markers.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -574,8 +575,6 @@ static wmOperatorStatus frame_clean_duplicate_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_insert_blank_frame(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Insert Blank Frame";
   ot->idname = "GREASE_PENCIL_OT_insert_blank_frame";
@@ -588,25 +587,21 @@ static void GREASE_PENCIL_OT_insert_blank_frame(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(
-      ot->srna, "all_layers", false, "All Layers", "Insert a blank frame in all editable layers");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna,
-                     "duration",
-                     0,
-                     0,
-                     MAXFRAME,
-                     "Duration",
-                     "WARNING: Has no effect currently, always behaves as if its value was `0`",
-                     0,
-                     100);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all_layers")
+      .label("All Layers")
+      .description("Insert a blank frame in all editable layers")
+      .skip_save();
+  srna.add_int("duration")
+      .label("Duration")
+      .description("WARNING: Has no effect currently, always behaves as if its value was `0`")
+      .range(0, MAXFRAME)
+      .soft_range(0, 100)
+      .hidden();
 }
 
 static void GREASE_PENCIL_OT_frame_clean_duplicate(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Delete Duplicate Frames";
   ot->idname = "GREASE_PENCIL_OT_frame_clean_duplicate";
@@ -619,9 +614,11 @@ static void GREASE_PENCIL_OT_frame_clean_duplicate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(
-      ot->srna, "selected", false, "Selected", "Only delete selected keyframes");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selected")
+      .label("Selected")
+      .description("Only delete selected keyframes")
+      .skip_save();
 }
 
 KeyframeClipboard &keyframe_clipboard()
@@ -889,8 +886,10 @@ static void GREASE_PENCIL_OT_frame_duplicate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "all", false, "Duplicate all", "Duplicate active keyframes of all layer");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("Duplicate all")
+      .description("Duplicate active keyframes of all layer");
 }
 
 static wmOperatorStatus grease_pencil_active_frame_delete_exec(bContext *C, wmOperator *op)
@@ -947,7 +946,8 @@ static void GREASE_PENCIL_OT_active_frame_delete(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "all", false, "Delete all", "Delete active keyframes of all layers");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all").label("Delete all").description("Delete active keyframes of all layers");
 }
 
 static bool grease_pencil_active_breakdown_frame_poll(bContext *C)

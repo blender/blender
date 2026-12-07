@@ -10,6 +10,7 @@
 
 #include "BKE_context.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -249,136 +250,115 @@ namespace blender {
 
 void RNA_def_context(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  srna = RNA_def_struct(brna, "Context", nullptr);
-  RNA_def_struct_ui_text(srna, "Context", "Current windowmanager and data context");
-  RNA_def_struct_sdna(srna, "bContext");
+  rna::StructBuilder srna = rna::add_struct(brna, "Context");
+  srna.label("Context").description("Current windowmanager and data context").sdna("bContext");
 
   /* WM */
-  prop = RNA_def_property(srna, "window_manager", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "WindowManager");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_manager_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("window_manager")
+      .editable(false)
+      .struct_type("WindowManager")
+      .funcs("rna_Context_manager_get");
 
-  prop = RNA_def_property(srna, "window", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Window");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_window_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("window").editable(false).struct_type("Window").funcs("rna_Context_window_get");
 
-  prop = RNA_def_property(srna, "workspace", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "WorkSpace");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_workspace_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("workspace")
+      .editable(false)
+      .struct_type("WorkSpace")
+      .funcs("rna_Context_workspace_get");
 
-  prop = RNA_def_property(srna, "screen", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Screen");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_screen_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("screen").editable(false).struct_type("Screen").funcs("rna_Context_screen_get");
 
-  prop = RNA_def_property(srna, "area", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Area");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_area_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("area").editable(false).struct_type("Area").funcs("rna_Context_area_get");
 
-  prop = RNA_def_property(srna, "space_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Space");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_space_data_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "",
-                           "The current space, may be None in background-mode, "
-                           "when the cursor is outside the window or "
-                           "when using menu-search");
+  srna.add_pointer("space_data")
+      .editable(false)
+      .struct_type("Space")
+      .funcs("rna_Context_space_data_get")
+      .label("")
+      .description(
+          "The current space, may be None in background-mode, "
+          "when the cursor is outside the window or "
+          "when using menu-search");
 
-  prop = RNA_def_property(srna, "region", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Region");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_region_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("region").editable(false).struct_type("Region").funcs("rna_Context_region_get");
 
-  prop = RNA_def_property(srna, "region_popup", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Region");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_region_popup_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Popup Region", "The temporary region for pop-ups (including menus and pop-overs)");
+  srna.add_pointer("region_popup")
+      .editable(false)
+      .struct_type("Region")
+      .funcs("rna_Context_region_popup_get")
+      .label("Popup Region")
+      .description("The temporary region for pop-ups (including menus and pop-overs)");
 
-  prop = RNA_def_property(srna, "region_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "RegionView3D");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_region_data_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("region_data")
+      .editable(false)
+      .struct_type("RegionView3D")
+      .funcs("rna_Context_region_data_get");
 
-  prop = RNA_def_property(srna, "gizmo_group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "GizmoGroup");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_gizmo_group_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("gizmo_group")
+      .editable(false)
+      .struct_type("GizmoGroup")
+      .funcs("rna_Context_gizmo_group_get");
 
-  prop = RNA_def_property(srna, "asset", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "AssetRepresentation");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_asset_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("asset")
+      .editable(false)
+      .struct_type("AssetRepresentation")
+      .funcs("rna_Context_asset_get");
 
   /* Data */
-  prop = RNA_def_property(srna, "blend_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "BlendData");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_main_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("blend_data")
+      .editable(false)
+      .struct_type("BlendData")
+      .funcs("rna_Context_main_get");
 
-  prop = RNA_def_property(srna, "scene", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Scene");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_scene_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("scene").editable(false).struct_type("Scene").funcs("rna_Context_scene_get");
 
-  prop = RNA_def_property(srna, "view_layer", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "ViewLayer");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_view_layer_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("view_layer")
+      .editable(false)
+      .struct_type("ViewLayer")
+      .funcs("rna_Context_view_layer_get");
 
-  prop = RNA_def_property(srna, "engine", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Context_engine_get", "rna_Context_engine_length", nullptr);
+  srna.add_string("engine").editable(false).funcs("rna_Context_engine_get",
+                                                  "rna_Context_engine_length");
 
-  prop = RNA_def_property(srna, "collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_collection_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("collection")
+      .editable(false)
+      .struct_type("Collection")
+      .funcs("rna_Context_collection_get");
 
-  prop = RNA_def_property(srna, "layer_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "LayerCollection");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Context_layer_collection_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("layer_collection")
+      .editable(false)
+      .struct_type("LayerCollection")
+      .funcs("rna_Context_layer_collection_get");
 
-  prop = RNA_def_property(srna, "tool_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "ToolSettings");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_tool_settings_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("tool_settings")
+      .editable(false)
+      .struct_type("ToolSettings")
+      .funcs("rna_Context_tool_settings_get");
 
-  prop = RNA_def_property(srna, "preferences", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Preferences");
-  RNA_def_property_pointer_funcs(prop, "rna_Context_preferences_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("preferences")
+      .editable(false)
+      .struct_type("Preferences")
+      .funcs("rna_Context_preferences_get");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_context_mode_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_funcs(prop, "rna_Context_mode_get", nullptr, nullptr);
+  srna.add_enum("mode")
+      .items(rna_enum_context_mode_items)
+      .editable(false)
+      .funcs("rna_Context_mode_get");
 
-  func = RNA_def_function(srna, "evaluated_depsgraph_get", "rna_Context_evaluated_depsgraph_get");
-  RNA_def_function_ui_description(
-      func,
+  rna::FunctionBuilder func = srna.add_function("evaluated_depsgraph_get",
+                                                "rna_Context_evaluated_depsgraph_get");
+  func.description(
       "Get the dependency graph for the current scene and view layer, to access to data-blocks "
       "with animation and modifiers applied. If any data-blocks have been edited, the dependency "
       "graph will be updated. This invalidates all references to evaluated data-blocks from the "
       "dependency graph.");
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Evaluated dependency graph")
+      .never_null()
+      .function_return();
 }
 
 }  // namespace blender

@@ -17,6 +17,7 @@
 #include "DNA_windowmanager_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -170,8 +171,6 @@ static wmOperatorStatus remove_compositor_effect_invoke(bContext *C,
 
 static void SCENE_OT_remove_compositor_effect(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Remove Scene Effect";
   ot->idname = "SCENE_OT_remove_compositor_effect";
   ot->description = "Remove a scene effect from the scene";
@@ -181,9 +180,13 @@ static void SCENE_OT_remove_compositor_effect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_string(
-      ot->srna, "name", "Name", MAX_NAME, "Name", "Name of the effect to remove");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the effect to remove")
+      .maxlength(MAX_NAME)
+      .default_value("Name")
+      .hidden();
 }
 
 /** \} */
@@ -245,14 +248,13 @@ static void SCENE_OT_duplicate_compositor_effect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_string(
-      ot->srna,
-      "name",
-      nullptr,
-      MAX_NAME,
-      "Name",
-      "Name of the effect to duplicate. If empty duplicate the active effect");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_string("name")
+                 .label("Name")
+                 .description(
+                     "Name of the effect to duplicate. If empty duplicate the active effect")
+                 .maxlength(MAX_NAME)
+                 .hidden();
 }
 
 /** \} */
@@ -306,11 +308,16 @@ static void SCENE_OT_move_compositor_effect_to_index(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the effect to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  RNA_def_int(
-      ot->srna, "index", 0, 0, INT_MAX, "Index", "The index to move the effect to", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the effect to edit")
+      .maxlength(MAX_NAME)
+      .hidden();
+  srna.add_int("index")
+      .label("Index")
+      .description("The index to move the effect to")
+      .range(0, INT_MAX);
 }
 
 /** \} */
@@ -358,9 +365,12 @@ static void SCENE_OT_set_active_compositor_effect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  ot->prop = RNA_def_string(
-      ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the strip effect to edit");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_string("name")
+                 .label("Name")
+                 .description("Name of the strip effect to edit")
+                 .maxlength(MAX_NAME)
+                 .hidden();
 }
 
 /** \} */
@@ -567,7 +577,7 @@ static void SCENE_OT_add_compositor_effect_node_group_asset(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ed::asset::operator_asset_reference_props_register(*ot->srna);
+  ed::asset::operator_asset_reference_props_register(ot->srna);
   WM_operator_properties_id_lookup(ot, false);
 }
 

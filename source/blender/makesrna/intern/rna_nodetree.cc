@@ -867,14 +867,16 @@ static StructRNA *rna_NodeTree_register(Main *bmain,
 
   nt->type = NTREE_CUSTOM;
 
-  nt->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), nt->idname.c_str(), RNA_NodeTree);
+  nt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), nt->idname.c_str(), RNA_NodeTree);
   nt->rna_ext.data = data;
   nt->rna_ext.call = call;
   nt->rna_ext.free = free;
   RNA_struct_blender_type_set(nt->rna_ext.srna, nt);
 
-  RNA_def_struct_ui_text(nt->rna_ext.srna, nt->ui_name.c_str(), nt->ui_description.c_str());
-  RNA_def_struct_ui_icon(nt->rna_ext.srna, nt->ui_icon);
+  rna::StructBuilder(nt->rna_ext.srna)
+      .label(nt->ui_name.c_str())
+      .description(nt->ui_description.c_str())
+      .icon(nt->ui_icon);
 
   nt->poll = (have_function[0]) ? rna_NodeTree_poll : nullptr;
   nt->update = (have_function[1]) ? rna_NodeTree_update_reg : nullptr;
@@ -1747,8 +1749,6 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
 {
   bke::bNodeType *nt;
   bNode dummy_node = {};
-  FunctionRNA *func;
-  PropertyRNA *parm;
   bool have_function[10];
 
   /* setup dummy node & node type to store static properties in */
@@ -1808,21 +1808,22 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
   nt = MEM_new<bke::bNodeType>(__func__, dummy_nt);
   nt->free_self = [](bke::bNodeType *type) { MEM_delete(type); };
 
-  nt->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), nt->idname.c_str(), basetype);
+  nt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), nt->idname.c_str(), basetype);
   nt->rna_ext.data = data;
   nt->rna_ext.call = call;
   nt->rna_ext.free = free;
   RNA_struct_blender_type_set(nt->rna_ext.srna, nt);
 
-  RNA_def_struct_ui_text(nt->rna_ext.srna, nt->ui_name.c_str(), nt->ui_description.c_str());
-  RNA_def_struct_ui_icon(nt->rna_ext.srna, nt->ui_icon);
+  rna::StructBuilder(nt->rna_ext.srna)
+      .label(nt->ui_name.c_str())
+      .description(nt->ui_description.c_str())
+      .icon(nt->ui_icon);
 
-  func = RNA_def_function_runtime(
-      nt->rna_ext.srna, "is_registered_node_type", rna_Node_is_registered_node_type_runtime);
-  RNA_def_function_ui_description(func, "True if a registered node type");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_SELF_TYPE);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = rna::StructBuilder(nt->rna_ext.srna)
+                                  .add_function("is_registered_node_type",
+                                                rna_Node_is_registered_node_type_runtime);
+  func.description("True if a registered node type").use_self_type();
+  func.add_bool("result").default_value(false).label("Result").description("").function_return();
 
   /* XXX bad level call! needed to initialize the basic draw functions ... */
   ED_init_custom_node_type(nt);
@@ -3134,13 +3135,12 @@ const EnumPropertyItem prop_image_extension[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-void rna_def_node_item_array_socket_item_common(StructRNA *srna,
+void rna_def_node_item_array_socket_item_common(rna::StructBuilder srna,
                                                 const char *accessor,
                                                 const bool add_socket_type,
                                                 const bool add_vector_socket_dimensions)
 {
   static LinearAllocator<> allocator;
-  PropertyRNA *prop;
 
   char name_set_func[128];
   SNPRINTF(name_set_func, "rna_Node_ItemArray_item_name_set<%s>", accessor);
@@ -3155,48 +3155,43 @@ void rna_def_node_item_array_socket_item_common(StructRNA *srna,
   char color_get_func[128];
   SNPRINTF(color_get_func, "rna_Node_ItemArray_item_color_get<%s>", accessor);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, nullptr, nullptr, allocator.copy_string(name_set_func).c_str());
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, item_update_func_ptr);
+  srna.add_string("name")
+      .funcs(nullptr, nullptr, allocator.copy_string(name_set_func).c_str())
+      .label("Name")
+      .name_property()
+      .update(NC_NODE | NA_EDITED, item_update_func_ptr);
 
   if (add_socket_type) {
-    prop = RNA_def_property(srna, "socket_type", PROP_ENUM, PROP_NONE);
-    RNA_def_property_enum_items(prop, rna_enum_node_socket_data_type_items);
-    RNA_def_property_enum_funcs(
-        prop, nullptr, nullptr, allocator.copy_string(socket_type_itemf).c_str());
-    RNA_def_property_ui_text(prop, "Socket Type", "");
-    RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-    RNA_def_property_update(prop, NC_NODE | NA_EDITED, item_update_func_ptr);
+    srna.add_enum("socket_type")
+        .items(rna_enum_node_socket_data_type_items)
+        .funcs(nullptr, nullptr, allocator.copy_string(socket_type_itemf).c_str())
+        .label("Socket Type")
+        .animatable(false)
+        .update(NC_NODE | NA_EDITED, item_update_func_ptr);
 
     if (add_vector_socket_dimensions) {
-      prop = RNA_def_property(srna, "vector_socket_dimensions", PROP_INT, PROP_NONE);
-      RNA_def_property_int_sdna(prop, nullptr, "vector_socket_dimensions");
-      RNA_def_property_range(prop, 2, 4);
-      RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-      RNA_def_property_ui_text(prop, "Dimensions", "Dimensions of the vector socket");
-      RNA_def_property_update(prop, NC_NODE | NA_EDITED, item_update_func_ptr);
+      srna.add_int("vector_socket_dimensions")
+          .sdna("vector_socket_dimensions")
+          .range(2, 4)
+          .animatable(false)
+          .label("Dimensions")
+          .description("Dimensions of the vector socket")
+          .update(NC_NODE | NA_EDITED, item_update_func_ptr);
     }
   }
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
-      prop, allocator.copy_string(color_get_func).c_str(), nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Color", "Color of the corresponding socket type in the node editor");
+  srna.add_float_array("color", 4, PROP_COLOR_GAMMA)
+      .funcs(allocator.copy_string(color_get_func).c_str())
+      .editable(false)
+      .label("Color")
+      .description("Color of the corresponding socket type in the node editor");
 }
 
-void rna_def_node_item_array_common_functions(StructRNA *srna,
+void rna_def_node_item_array_common_functions(rna::StructBuilder srna,
                                               const char *item_name,
                                               const char *accessor_name)
 {
   static LinearAllocator<> allocator;
-  PropertyRNA *parm;
-  FunctionRNA *func;
 
   char remove_call[128];
   SNPRINTF(remove_call, "rna_Node_ItemArray_remove<%s>", accessor_name);
@@ -3205,85 +3200,88 @@ void rna_def_node_item_array_common_functions(StructRNA *srna,
   char move_call[128];
   SNPRINTF(move_call, "rna_Node_ItemArray_move<%s>", accessor_name);
 
-  func = RNA_def_function(srna, "remove", allocator.copy_string(remove_call).c_str());
-  RNA_def_function_ui_description(func, "Remove an item");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", item_name, "Item", "The item to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("remove",
+                                                allocator.copy_string(remove_call).c_str());
+  func.description("Remove an item").use_self_id().use_main().use_reports();
+  func.add_pointer("item")
+      .struct_type(item_name)
+      .label("Item")
+      .description("The item to remove")
+      .never_null()
+      .required();
 
-  func = RNA_def_function(srna, "clear", allocator.copy_string(clear_call).c_str());
-  RNA_def_function_ui_description(func, "Remove all items");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  func = srna.add_function("clear", allocator.copy_string(clear_call).c_str());
+  func.description("Remove all items").use_self_id().use_main();
 
-  func = RNA_def_function(srna, "move", allocator.copy_string(move_call).c_str());
-  RNA_def_function_ui_description(func, "Move an item to another position");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  parm = RNA_def_int(
-      func, "from_index", -1, 0, INT_MAX, "From Index", "Index of the item to move", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(
-      func, "to_index", -1, 0, INT_MAX, "To Index", "Target index for the item", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move", allocator.copy_string(move_call).c_str());
+  func.description("Move an item to another position").use_self_id().use_main();
+  func.add_int("from_index")
+      .label("From Index")
+      .description("Index of the item to move")
+      .default_value(-1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
+  func.add_int("to_index")
+      .label("To Index")
+      .description("Target index for the item")
+      .default_value(-1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 }
 
-void rna_def_node_item_array_new_with_socket_and_name(StructRNA *srna,
+void rna_def_node_item_array_new_with_socket_and_name(rna::StructBuilder srna,
                                                       const char *item_name,
                                                       const char *accessor_name)
 {
   static LinearAllocator<> allocator;
-  PropertyRNA *parm;
-  FunctionRNA *func;
 
   char name[128];
   SNPRINTF(name, "rna_Node_ItemArray_new_with_socket_and_name<%s>", accessor_name);
 
-  func = RNA_def_function(srna, "new", allocator.copy_string(name).c_str());
-  RNA_def_function_ui_description(func, "Add an item at the end");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_enum(func,
-                      "socket_type",
-                      rna_enum_node_socket_data_type_items,
-                      SOCK_GEOMETRY,
-                      "Socket Type",
-                      "Socket type of the item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", allocator.copy_string(name).c_str());
+  func.description("Add an item at the end").use_self_id().use_main().use_reports();
+  func.add_enum("socket_type")
+      .label("Socket Type")
+      .description("Socket type of the item")
+      .items(rna_enum_node_socket_data_type_items)
+      .default_value(SOCK_GEOMETRY)
+      .required();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
   /* return value */
-  parm = RNA_def_pointer(func, "item", item_name, "Item", "New item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type(item_name)
+      .label("Item")
+      .description("New item")
+      .never_null()
+      .function_return();
 }
 
 /* -- Common nodes ---------------------------------------------------------- */
 
-static void def_group_input(BlenderRNA * /*brna*/, StructRNA * /*srna*/) {}
+static void def_group_input(BlenderRNA * /*brna*/, rna::StructBuilder /*srna*/) {}
 
-static void def_group_output(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_group_output(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "is_active_output", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_DO_OUTPUT);
-  RNA_def_property_ui_text(
-      prop, "Active Output", "True if this node is used as the active group output");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_GroupOutput_is_active_output_set");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("is_active_output")
+      .sdna("flag", NODE_DO_OUTPUT)
+      .label("Active Output")
+      .description("True if this node is used as the active group output")
+      .funcs(nullptr, "rna_GroupOutput_is_active_output_set")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-void def_group(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_group(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "node_tree", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "NodeTree");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_NodeGroup_node_tree_set", nullptr, "rna_NodeGroup_node_tree_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Node Tree", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeGroup_update");
+  srna.add_pointer("node_tree")
+      .sdna("id")
+      .struct_type("NodeTree")
+      .funcs(nullptr, "rna_NodeGroup_node_tree_set", nullptr, "rna_NodeGroup_node_tree_poll")
+      .editable()
+      .overridable_library()
+      .label("Node Tree")
+      .update(NC_NODE | NA_EDITED, "rna_NodeGroup_update");
 }
 
 static void def_custom_group(BlenderRNA *brna,
@@ -3293,203 +3291,174 @@ static void def_custom_group(BlenderRNA *brna,
                              const char *ui_desc,
                              const char *reg_func)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, struct_name, base_name);
-  RNA_def_struct_ui_text(srna, ui_name, ui_desc);
-  RNA_def_struct_sdna(srna, "bNode");
-
-  RNA_def_struct_register_funcs(srna, reg_func, "rna_Node_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, struct_name, base_name);
+  srna.label(ui_name).description(ui_desc).sdna("bNode").register_funcs(
+      reg_func, "rna_Node_unregister", nullptr);
 
   def_group(brna, srna);
 }
 
-static void def_frame(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_frame(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_pointer("text")
+      .sdna("id")
+      .struct_type("Text")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Text")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "text", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Text");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Text", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.sdna_from("NodeFrame", "storage").translation_context(BLT_I18NCONTEXT_ID_NODETREE);
 
-  RNA_def_struct_sdna_from(srna, "NodeFrame", "storage");
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_ID_NODETREE);
+  srna.add_bool("shrink")
+      .sdna("flag", NODE_FRAME_SHRINK)
+      .default_value(true)
+      .label("Shrink")
+      .description("Shrink the frame to minimal bounding box")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "shrink", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_FRAME_SHRINK);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Shrink", "Shrink the frame to minimal bounding box");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
-
-  prop = RNA_def_property(srna, "label_size", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "label_size");
-  RNA_def_property_range(prop, 8, 64);
-  RNA_def_property_int_default(prop, 20);
-  RNA_def_property_ui_text(prop, "Label Font Size", "Font size to use for displaying the label");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_FrameNode_label_size_update");
+  srna.add_int("label_size")
+      .sdna("label_size")
+      .range(8, 64)
+      .default_value(20)
+      .label("Label Font Size")
+      .description("Font size to use for displaying the label")
+      .update(NC_NODE | ND_DISPLAY, "rna_FrameNode_label_size_update");
 }
 
-void def_math(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_math(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_enum("operation")
+      .sdna("custom1")
+      .items(rna_enum_node_math_items)
+      .label("Operation")
+      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .update(NC_NODE | NA_EDITED, "rna_ShaderNode_socket_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "operation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "custom1");
-  RNA_def_property_enum_items(prop, rna_enum_node_math_items);
-  RNA_def_property_ui_text(prop, "Operation", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_ShaderNode_socket_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "use_clamp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "custom2", SHD_MATH_CLAMP);
-  RNA_def_property_ui_text(prop, "Clamp", "Clamp result of the node to 0.0 to 1.0 range");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("use_clamp")
+      .sdna("custom2", SHD_MATH_CLAMP)
+      .label("Clamp")
+      .description("Clamp result of the node to 0.0 to 1.0 range")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-void def_time(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_time(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "storage");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Curve", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("curve")
+      .sdna("storage")
+      .struct_type("CurveMapping")
+      .label("Curve")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-void def_rgb_curve(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_rgb_curve(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "mapping", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "storage");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Mapping", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("mapping")
+      .sdna("storage")
+      .struct_type("CurveMapping")
+      .label("Mapping")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-void def_colorramp(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_colorramp(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "storage");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(prop, "Color Ramp", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("color_ramp")
+      .sdna("storage")
+      .struct_type("ColorRamp")
+      .label("Color Ramp")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-void def_mix_rgb(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_mix_rgb(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_enum("blend_type")
+      .sdna("custom1")
+      .items(rna_enum_ramp_blend_items)
+      .label("Blending Mode")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "custom1");
-  RNA_def_property_enum_items(prop, rna_enum_ramp_blend_items);
-  RNA_def_property_ui_text(prop, "Blending Mode", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("use_alpha")
+      .sdna("custom2", SHD_MIXRGB_USE_ALPHA)
+      .label("Alpha")
+      .description("Include alpha of second input in this operation")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "custom2", SHD_MIXRGB_USE_ALPHA);
-  RNA_def_property_ui_text(prop, "Alpha", "Include alpha of second input in this operation");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "use_clamp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "custom2", SHD_MIXRGB_CLAMP);
-  RNA_def_property_ui_text(prop, "Clamp", "Clamp result of the node to 0.0 to 1.0 range");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("use_clamp")
+      .sdna("custom2", SHD_MIXRGB_CLAMP)
+      .label("Clamp")
+      .description("Clamp result of the node to 0.0 to 1.0 range")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
 /* -- Compositor Nodes ------------------------------------------------------ */
 
 static void def_cmp_cryptomatte_entry(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "CryptomatteEntry");
+  srna.sdna("CryptomatteEntry");
 
-  srna = RNA_def_struct(brna, "CryptomatteEntry", nullptr);
-  RNA_def_struct_sdna(srna, "CryptomatteEntry");
+  srna.add_float("encoded_hash").editable(false).sdna("encoded_hash");
 
-  prop = RNA_def_property(srna, "encoded_hash", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "encoded_hash");
-
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name").editable(false).label("Name").name_property();
 }
 
 /* -- Geometry Nodes --------------------------------------------------------- */
 
-void def_common_zone_input(BlenderRNA * /*brna*/, StructRNA *srna)
+void def_common_zone_input(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  srna.add_pointer("paired_output")
+      .struct_type("Node")
+      .editable(false)
+      .funcs("rna_Node_paired_output_get")
+      .label("Paired Output")
+      .description("Zone output node that this input node is paired with");
 
-  prop = RNA_def_property(srna, "paired_output", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_funcs(prop, "rna_Node_paired_output_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Paired Output", "Zone output node that this input node is paired with");
-
-  func = RNA_def_function(srna, "pair_with_output", "rna_Node_pair_with_output");
-  RNA_def_function_ui_description(func, "Pair a zone input node with an output node.");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "output_node", "NodeInternal", "Output Node", "Zone output node to pair with");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("pair_with_output", "rna_Node_pair_with_output");
+  func.description("Pair a zone input node with an output node.")
+      .use_self_id()
+      .use_reports()
+      .use_context();
+  func.add_pointer("output_node")
+      .struct_type("NodeInternal")
+      .label("Output Node")
+      .description("Zone output node to pair with")
+      .required();
   /* return value */
-  parm = RNA_def_boolean(
-      func, "result", false, "Result", "True if pairing the node was successful");
-  RNA_def_function_return(func, parm);
+  func.add_bool("result")
+      .label("Result")
+      .description("True if pairing the node was successful")
+      .function_return();
 }
 
-static void def_closure_input(BlenderRNA *brna, StructRNA *srna)
+static void def_closure_input(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  RNA_def_struct_sdna_from(srna, "NodeClosureInput", "storage");
+  srna.sdna_from("NodeClosureInput", "storage");
 
   def_common_zone_input(brna, srna);
 }
 
 static void rna_def_closure_input_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "NodeClosureInputItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Closure Input Item", "");
-  RNA_def_struct_sdna(srna, "NodeClosureInputItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeClosureInputItem");
+  srna.label("Closure Input Item").sdna("NodeClosureInputItem");
 
   rna_def_node_item_array_socket_item_common(srna, "ClosureInputItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop,
-      nullptr,
-      nullptr,
-      "rna_Node_ItemArray_structure_type_itemf<ClosureInputItemsAccessor>");
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<ClosureInputItemsAccessor>");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(
+          nullptr, nullptr, "rna_Node_ItemArray_structure_type_itemf<ClosureInputItemsAccessor>")
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<ClosureInputItemsAccessor>");
 }
 
 static void rna_def_closure_input_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeClosureInputItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Closure Input Items", "");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeClosureInputItems");
+  srna.label("Closure Input Items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeClosureInputItem", "ClosureInputItemsAccessor");
@@ -3499,34 +3468,24 @@ static void rna_def_closure_input_items(BlenderRNA *brna)
 
 static void rna_def_closure_output_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "NodeClosureOutputItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Closure Output Item", "");
-  RNA_def_struct_sdna(srna, "NodeClosureOutputItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeClosureOutputItem");
+  srna.label("Closure Output Item").sdna("NodeClosureOutputItem");
 
   rna_def_node_item_array_socket_item_common(srna, "ClosureOutputItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop,
-      nullptr,
-      nullptr,
-      "rna_Node_ItemArray_structure_type_itemf<ClosureOutputItemsAccessor>");
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<ClosureOutputItemsAccessor>");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(
+          nullptr, nullptr, "rna_Node_ItemArray_structure_type_itemf<ClosureOutputItemsAccessor>")
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<ClosureOutputItemsAccessor>");
 }
 
 static void rna_def_closure_output_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeClosureOutputItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Closure Output Items", "");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeClosureOutputItems");
+  srna.label("Closure Output Items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeClosureOutputItem", "ClosureOutputItemsAccessor");
@@ -3534,86 +3493,73 @@ static void rna_def_closure_output_items(BlenderRNA *brna)
       srna, "NodeClosureOutputItem", "ClosureOutputItemsAccessor");
 }
 
-static void def_closure_output(BlenderRNA *brna, StructRNA *srna)
+static void def_closure_output(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_closure_input_item(brna);
   rna_def_closure_input_items(brna);
 
   rna_def_closure_output_item(brna);
   rna_def_closure_output_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeClosureOutput", "storage");
+  srna.sdna_from("NodeClosureOutput", "storage");
 
-  prop = RNA_def_property(srna, "input_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "input_items.items", "input_items.items_num");
-  RNA_def_property_struct_type(prop, "NodeClosureInputItem");
-  RNA_def_property_srna(prop, "NodeClosureInputItems");
+  srna.add_collection("input_items")
+      .sdna("input_items.items", "input_items.items_num")
+      .struct_type("NodeClosureInputItem")
+      .srna("NodeClosureInputItems");
 
-  prop = RNA_def_property(srna, "output_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "output_items.items", "output_items.items_num");
-  RNA_def_property_struct_type(prop, "NodeClosureOutputItem");
-  RNA_def_property_srna(prop, "NodeClosureOutputItems");
+  srna.add_collection("output_items")
+      .sdna("output_items.items", "output_items.items_num")
+      .struct_type("NodeClosureOutputItem")
+      .srna("NodeClosureOutputItems");
 
-  prop = RNA_def_property(srna, "active_input_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "input_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_input_index", PROP_UNSIGNED)
+      .sdna("input_items.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_output_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "output_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_output_index", PROP_UNSIGNED)
+      .sdna("output_items.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "define_signature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_CLOSURE_FLAG_DEFINE_SIGNATURE);
-  RNA_def_property_ui_text(
-      prop,
-      "Define Signature",
-      "This zone defines a closure signature that should be used by other nodes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_bool("define_signature")
+      .sdna("flag", NODE_CLOSURE_FLAG_DEFINE_SIGNATURE)
+      .label("Define Signature")
+      .description("This zone defines a closure signature that should be used by other nodes")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_evaluate_closure_input_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "NodeEvaluateClosureInputItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Input Item", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeEvaluateClosureInputItem");
+  srna.label("Input Item");
 
   rna_def_node_item_array_socket_item_common(srna, "EvaluateClosureInputItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop,
-      nullptr,
-      nullptr,
-      "rna_Node_ItemArray_structure_type_itemf<EvaluateClosureInputItemsAccessor>");
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_update(prop,
-                          NC_NODE | NA_EDITED,
-                          "rna_Node_ItemArray_item_update<EvaluateClosureInputItemsAccessor>");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(nullptr,
+             nullptr,
+             "rna_Node_ItemArray_structure_type_itemf<EvaluateClosureInputItemsAccessor>")
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .update(NC_NODE | NA_EDITED,
+              "rna_Node_ItemArray_item_update<EvaluateClosureInputItemsAccessor>");
 }
 
 static void rna_def_evaluate_closure_input_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeEvaluateClosureInputItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Input Items", "");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeEvaluateClosureInputItems");
+  srna.label("Input Items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeEvaluateClosureInputItem", "EvaluateClosureInputItemsAccessor");
@@ -3623,37 +3569,26 @@ static void rna_def_evaluate_closure_input_items(BlenderRNA *brna)
 
 static void rna_def_evaluate_closure_output_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "NodeEvaluateClosureOutputItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Output Item", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeEvaluateClosureOutputItem");
+  srna.label("Output Item");
 
   rna_def_node_item_array_socket_item_common(srna, "EvaluateClosureOutputItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop,
-      nullptr,
-      nullptr,
-      "rna_Node_ItemArray_structure_type_itemf<EvaluateClosureOutputItemsAccessor>");
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_update(prop,
-                          NC_NODE | NA_EDITED,
-                          "rna_Node_ItemArray_item_update<EvaluateClosureOutputItemsAccessor>");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(nullptr,
+             nullptr,
+             "rna_Node_ItemArray_structure_type_itemf<EvaluateClosureOutputItemsAccessor>")
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .update(NC_NODE | NA_EDITED,
+              "rna_Node_ItemArray_item_update<EvaluateClosureOutputItemsAccessor>");
 }
 
 static void rna_def_evaluate_closure_output_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeEvaluateClosureOutputItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Output Items", "");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeEvaluateClosureOutputItems");
+  srna.label("Output Items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeEvaluateClosureOutputItem", "EvaluateClosureOutputItemsAccessor");
@@ -3661,85 +3596,73 @@ static void rna_def_evaluate_closure_output_items(BlenderRNA *brna)
       srna, "NodeEvaluateClosureOutputItem", "EvaluateClosureOutputItemsAccessor");
 }
 
-static void def_evaluate_closure(BlenderRNA *brna, StructRNA *srna)
+static void def_evaluate_closure(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_evaluate_closure_input_item(brna);
   rna_def_evaluate_closure_input_items(brna);
 
   rna_def_evaluate_closure_output_item(brna);
   rna_def_evaluate_closure_output_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeEvaluateClosure", "storage");
+  srna.sdna_from("NodeEvaluateClosure", "storage");
 
-  prop = RNA_def_property(srna, "input_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "input_items.items", "input_items.items_num");
-  RNA_def_property_struct_type(prop, "NodeEvaluateClosureInputItem");
-  RNA_def_property_ui_text(prop, "Input Items", "");
-  RNA_def_property_srna(prop, "NodeEvaluateClosureInputItems");
+  srna.add_collection("input_items")
+      .sdna("input_items.items", "input_items.items_num")
+      .struct_type("NodeEvaluateClosureInputItem")
+      .label("Input Items")
+      .srna("NodeEvaluateClosureInputItems");
 
-  prop = RNA_def_property(srna, "output_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "output_items.items", "output_items.items_num");
-  RNA_def_property_struct_type(prop, "NodeEvaluateClosureOutputItem");
-  RNA_def_property_ui_text(prop, "Output Items", "");
-  RNA_def_property_srna(prop, "NodeEvaluateClosureOutputItems");
+  srna.add_collection("output_items")
+      .sdna("output_items.items", "output_items.items_num")
+      .struct_type("NodeEvaluateClosureOutputItem")
+      .label("Output Items")
+      .srna("NodeEvaluateClosureOutputItems");
 
-  prop = RNA_def_property(srna, "active_input_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "input_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_input_index", PROP_UNSIGNED)
+      .sdna("input_items.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_output_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "output_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_output_index", PROP_UNSIGNED)
+      .sdna("output_items.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "define_signature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "flag", NODE_EVALUATE_CLOSURE_FLAG_DEFINE_SIGNATURE);
-  RNA_def_property_ui_text(
-      prop,
-      "Define Signature",
-      "This node defines a closure signature that should be used by other nodes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_bool("define_signature")
+      .sdna("flag", NODE_EVALUATE_CLOSURE_FLAG_DEFINE_SIGNATURE)
+      .label("Define Signature")
+      .description("This node defines a closure signature that should be used by other nodes")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_combine_bundle_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "NodeCombineBundleItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Combine Bundle Item", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeCombineBundleItem");
+  srna.label("Combine Bundle Item");
 
   rna_def_node_item_array_socket_item_common(srna, "CombineBundleItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop,
-      nullptr,
-      nullptr,
-      "rna_Node_ItemArray_structure_type_itemf<CombineBundleItemsAccessor>");
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<CombineBundleItemsAccessor>");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(
+          nullptr, nullptr, "rna_Node_ItemArray_structure_type_itemf<CombineBundleItemsAccessor>")
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<CombineBundleItemsAccessor>");
 }
 
 static void rna_def_combine_bundle_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeCombineBundleItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of combine bundle items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeCombineBundleItems");
+  srna.sdna("bNode").label("Items").description("Collection of combine bundle items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeCombineBundleItem", "CombineBundleItemsAccessor");
@@ -3747,68 +3670,56 @@ static void rna_def_combine_bundle_items(BlenderRNA *brna)
       srna, "NodeCombineBundleItem", "CombineBundleItemsAccessor");
 }
 
-static void def_combine_bundle(BlenderRNA *brna, StructRNA *srna)
+static void def_combine_bundle(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_combine_bundle_item(brna);
   rna_def_combine_bundle_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeCombineBundle", "storage");
+  srna.sdna_from("NodeCombineBundle", "storage");
 
-  prop = RNA_def_property(srna, "bundle_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "NodeCombineBundleItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeCombineBundleItems");
+  srna.add_collection("bundle_items")
+      .sdna("items", "items_num")
+      .struct_type("NodeCombineBundleItem")
+      .label("Items")
+      .srna("NodeCombineBundleItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "define_signature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_COMBINE_BUNDLE_FLAG_DEFINE_SIGNATURE);
-  RNA_def_property_ui_text(
-      prop,
-      "Define Signature",
-      "This node defines a bundle signature that should be used by other nodes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_bool("define_signature")
+      .sdna("flag", NODE_COMBINE_BUNDLE_FLAG_DEFINE_SIGNATURE)
+      .label("Define Signature")
+      .description("This node defines a bundle signature that should be used by other nodes")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_separate_bundle_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "NodeSeparateBundleItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Separate Bundle Item", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeSeparateBundleItem");
+  srna.label("Separate Bundle Item");
 
   rna_def_node_item_array_socket_item_common(srna, "SeparateBundleItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop,
-      nullptr,
-      nullptr,
-      "rna_Node_ItemArray_structure_type_itemf<SeparateBundleItemsAccessor>");
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<SeparateBundleItemsAccessor>");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(
+          nullptr, nullptr, "rna_Node_ItemArray_structure_type_itemf<SeparateBundleItemsAccessor>")
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<SeparateBundleItemsAccessor>");
 }
 
 static void rna_def_separate_bundle_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeSeparateBundleItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of separate bundle items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeSeparateBundleItems");
+  srna.sdna("bNode").label("Items").description("Collection of separate bundle items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeSeparateBundleItem", "SeparateBundleItemsAccessor");
@@ -3816,172 +3727,149 @@ static void rna_def_separate_bundle_items(BlenderRNA *brna)
       srna, "NodeSeparateBundleItem", "SeparateBundleItemsAccessor");
 }
 
-static void def_separate_bundle(BlenderRNA *brna, StructRNA *srna)
+static void def_separate_bundle(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_separate_bundle_item(brna);
   rna_def_separate_bundle_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeSeparateBundle", "storage");
+  srna.sdna_from("NodeSeparateBundle", "storage");
 
-  prop = RNA_def_property(srna, "bundle_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "NodeSeparateBundleItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeSeparateBundleItems");
+  srna.add_collection("bundle_items")
+      .sdna("items", "items_num")
+      .struct_type("NodeSeparateBundleItem")
+      .label("Items")
+      .srna("NodeSeparateBundleItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "define_signature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_SEPARATE_BUNDLE_FLAG_DEFINE_SIGNATURE);
-  RNA_def_property_ui_text(
-      prop,
-      "Define Signature",
-      "This node defines a bundle signature that should be used by other nodes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_bool("define_signature")
+      .sdna("flag", NODE_SEPARATE_BUNDLE_FLAG_DEFINE_SIGNATURE)
+      .label("Define Signature")
+      .description("This node defines a bundle signature that should be used by other nodes")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_shader_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "ShaderNode", "NodeInternal");
-  RNA_def_struct_ui_text(srna, "Shader Node", "Material shader node");
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_register_funcs(srna, "rna_ShaderNode_register", "rna_Node_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderNode", "NodeInternal");
+  srna.label("Shader Node")
+      .description("Material shader node")
+      .sdna("bNode")
+      .register_funcs("rna_ShaderNode_register", "rna_Node_unregister", nullptr);
 }
 
 static void rna_def_compositor_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "CompositorNode", "NodeInternal");
-  RNA_def_struct_ui_text(srna, "Compositor Node", "");
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_register_funcs(
-      srna, "rna_CompositorNode_register", "rna_Node_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "CompositorNode", "NodeInternal");
+  srna.label("Compositor Node")
+      .sdna("bNode")
+      .register_funcs("rna_CompositorNode_register", "rna_Node_unregister", nullptr);
 
   def_cmp_cryptomatte_entry(brna);
 }
 
 static void rna_def_texture_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "TextureNode", "NodeInternal");
-  RNA_def_struct_ui_text(srna, "Texture Node", "");
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_register_funcs(srna, "rna_TextureNode_register", "rna_Node_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "TextureNode", "NodeInternal");
+  srna.label("Texture Node")
+      .sdna("bNode")
+      .register_funcs("rna_TextureNode_register", "rna_Node_unregister", nullptr);
 }
 
 static void rna_def_geometry_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "GeometryNode", "NodeInternal");
-  RNA_def_struct_ui_text(srna, "Geometry Node", "");
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_register_funcs(srna, "rna_GeometryNode_register", "rna_Node_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNode", "NodeInternal");
+  srna.label("Geometry Node")
+      .sdna("bNode")
+      .register_funcs("rna_GeometryNode_register", "rna_Node_unregister", nullptr);
 }
 
 static void rna_def_function_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "FunctionNode", "NodeInternal");
-  RNA_def_struct_ui_text(srna, "Function Node", "");
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_register_funcs(srna, "rna_FunctionNode_register", "rna_Node_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "FunctionNode", "NodeInternal");
+  srna.label("Function Node")
+      .sdna("bNode")
+      .register_funcs("rna_FunctionNode_register", "rna_Node_unregister", nullptr);
 }
 
 /* -------------------------------------------------------------------------- */
 
-static void def_reroute(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_reroute(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  RNA_def_struct_sdna_from(srna, "NodeReroute", "storage");
+  srna.sdna_from("NodeReroute", "storage");
 
-  PropertyRNA *prop = RNA_def_property(srna, "socket_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type_idname");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_reroute_node_socket_type_set");
-  RNA_def_property_ui_text(prop, "Type of socket", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_string("socket_idname")
+      .sdna("type_idname")
+      .funcs(nullptr, nullptr, "rna_reroute_node_socket_type_set")
+      .label("Type of socket")
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
-static void def_implicit_conversion(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_implicit_conversion(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.sdna_from("NodeImplicitConversion", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeImplicitConversion", "storage");
+  srna.add_string("socket_idname")
+      .sdna("type_idname")
+      .funcs(nullptr, nullptr, "rna_implicit_conversion_node_socket_type_set")
+      .label("Type of socket")
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "socket_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type_idname");
-  RNA_def_property_string_funcs(
-      prop, nullptr, nullptr, "rna_implicit_conversion_node_socket_type_set");
-  RNA_def_property_ui_text(prop, "Type of socket", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
-
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_data_type_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeImplicitConversion_data_type_get",
-                              "rna_NodeImplicitConversion_data_type_set",
-                              "rna_NodeImplicitConversion_data_type_itemf");
-  RNA_def_property_enum_default(prop, SOCK_RGBA);
-  RNA_def_property_ui_text(prop, "Data Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum("data_type")
+      .items(rna_enum_node_socket_data_type_items)
+      .funcs("rna_NodeImplicitConversion_data_type_get",
+             "rna_NodeImplicitConversion_data_type_set",
+             "rna_NodeImplicitConversion_data_type_itemf")
+      .default_value(SOCK_RGBA)
+      .label("Data Type")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
-static void def_comment(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_comment(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.sdna_from("NodeComment", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeComment", "storage");
-
-  prop = RNA_def_property(srna, "text", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Text", "Text to show in the node");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_string("text")
+      .label("Text")
+      .description("Text to show in the node")
+      .textedit_update()
+      .update(NC_NODE | NA_EDITED);
 }
 
 static void rna_def_internal_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop, *parm;
-  FunctionRNA *func;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeInternalSocketTemplate");
+  srna.label("Socket Template").description("Type and default value of a node socket");
 
-  srna = RNA_def_struct(brna, "NodeInternalSocketTemplate", nullptr);
-  RNA_def_struct_ui_text(srna, "Socket Template", "Type and default value of a node socket");
+  srna.add_string("name")
+      .funcs("rna_NodeInternalSocketTemplate_name_get",
+             "rna_NodeInternalSocketTemplate_name_length")
+      .label("Name")
+      .description("Name of the socket")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeInternalSocketTemplate_name_get",
-                                "rna_NodeInternalSocketTemplate_name_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Name of the socket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("identifier")
+      .funcs("rna_NodeInternalSocketTemplate_identifier_get",
+             "rna_NodeInternalSocketTemplate_identifier_length")
+      .label("Identifier")
+      .description("Identifier of the socket")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeInternalSocketTemplate_identifier_get",
-                                "rna_NodeInternalSocketTemplate_identifier_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop, "Identifier", "Identifier of the socket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs(prop, "rna_NodeInternalSocketTemplate_type_get", nullptr, nullptr);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Data type of the socket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("type")
+      .funcs("rna_NodeInternalSocketTemplate_type_get")
+      .items(rna_enum_node_socket_type_items)
+      .label("Type")
+      .description("Data type of the socket")
+      .editable(false);
 
   /* XXX Workaround: Registered functions are not exposed in python by bpy,
    * it expects them to be registered from python and use the native implementation.
@@ -3992,134 +3880,137 @@ static void rna_def_internal_node(BlenderRNA *brna)
    * This type provides a usable basis for node types defined in C.
    */
 
-  srna = RNA_def_struct(brna, "NodeInternal", "Node");
-  RNA_def_struct_sdna(srna, "bNode");
+  srna = rna::add_struct(brna, "NodeInternal", "Node");
+  srna.sdna("bNode");
 
   /* poll */
-  func = RNA_def_function(srna, "poll", "rna_NodeInternal_poll");
-  RNA_def_function_ui_description(
-      func, "If non-null output is returned, the node type can be added to the tree");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_SELF_TYPE);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "node_tree", "NodeTree", "Node Tree", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("poll", "rna_NodeInternal_poll");
+  func.description("If non-null output is returned, the node type can be added to the tree")
+      .use_self_type();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("node_tree").struct_type("NodeTree").label("Node Tree").required();
 
-  func = RNA_def_function(srna, "poll_instance", "rna_NodeInternal_poll_instance");
-  RNA_def_function_ui_description(
-      func, "If non-null output is returned, the node can be added to the tree");
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "node_tree", "NodeTree", "Node Tree", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("poll_instance", "rna_NodeInternal_poll_instance");
+  func.description("If non-null output is returned, the node can be added to the tree");
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("node_tree").struct_type("NodeTree").label("Node Tree").required();
 
   /* update */
-  func = RNA_def_function(srna, "update", "rna_NodeInternal_update");
-  RNA_def_function_ui_description(
-      func, "Update on node graph topology changes (adding or removing nodes and links)");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_ALLOW_WRITE);
+  func = srna.add_function("update", "rna_NodeInternal_update");
+  func.description("Update on node graph topology changes (adding or removing nodes and links)")
+      .use_self_id()
+      .use_main()
+      .allow_write();
 
   /* draw buttons */
-  func = RNA_def_function(srna, "draw_buttons", "rna_NodeInternal_draw_buttons");
-  RNA_def_function_ui_description(func, "Draw node buttons");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "UILayout");
-  RNA_def_property_ui_text(parm, "Layout", "Layout in the UI");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_buttons", "rna_NodeInternal_draw_buttons");
+  func.description("Draw node buttons").use_self_id();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Layout in the UI")
+      .never_null()
+      .required();
 
   /* draw buttons extended */
-  func = RNA_def_function(srna, "draw_buttons_ext", "rna_NodeInternal_draw_buttons_ext");
-  RNA_def_function_ui_description(func, "Draw node buttons in the sidebar");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "UILayout");
-  RNA_def_property_ui_text(parm, "Layout", "Layout in the UI");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_buttons_ext", "rna_NodeInternal_draw_buttons_ext");
+  func.description("Draw node buttons in the sidebar").use_self_id();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Layout in the UI")
+      .never_null()
+      .required();
 }
 
-static void rna_def_node_sockets_api(BlenderRNA *brna, PropertyRNA *cprop, int in_out)
+static void rna_def_node_sockets_api(BlenderRNA *brna,
+                                     rna::CollectionPropertyBuilder cprop,
+                                     int in_out)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
   const char *structtype = (in_out == SOCK_IN ? "NodeInputs" : "NodeOutputs");
   const char *uiname = (in_out == SOCK_IN ? "Node Inputs" : "Node Outputs");
   const char *newfunc = (in_out == SOCK_IN ? "rna_Node_inputs_new" : "rna_Node_outputs_new");
   const char *clearfunc = (in_out == SOCK_IN ? "rna_Node_inputs_clear" : "rna_Node_outputs_clear");
   const char *movefunc = (in_out == SOCK_IN ? "rna_Node_inputs_move" : "rna_Node_outputs_move");
 
-  RNA_def_property_srna(cprop, structtype);
-  srna = RNA_def_struct(brna, structtype, nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, uiname, "Collection of Node Sockets");
+  cprop.srna(structtype);
+  rna::StructBuilder srna = rna::add_struct(brna, structtype);
+  srna.sdna("bNode").label(uiname).description("Collection of Node Sockets");
 
-  func = RNA_def_function(srna, "new", newfunc);
-  RNA_def_function_ui_description(func, "Add a socket to this node");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "type", nullptr, MAX_NAME, "Type", "Data type");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func, "identifier", nullptr, MAX_NAME, "Identifier", "Unique socket identifier");
-  RNA_def_boolean(
-      func, "use_multi_input", false, "", "Make the socket multi-input (valid for inputs only)");
+  rna::FunctionBuilder func = srna.add_function("new", newfunc);
+  func.description("Add a socket to this node").use_self_id().use_main().use_reports();
+  func.add_string("type").label("Type").description("Data type").maxlength(MAX_NAME).required();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_string("identifier")
+      .label("Identifier")
+      .description("Unique socket identifier")
+      .maxlength(MAX_NAME);
+  func.add_bool("use_multi_input")
+      .label("")
+      .description("Make the socket multi-input (valid for inputs only)");
   /* return value */
-  parm = RNA_def_pointer(func, "socket", "NodeSocket", "", "New socket");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("socket")
+      .struct_type("NodeSocket")
+      .label("")
+      .description("New socket")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_Node_socket_remove");
-  RNA_def_function_ui_description(func, "Remove a socket from this node");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "socket", "NodeSocket", "", "The socket to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("remove", "rna_Node_socket_remove");
+  func.description("Remove a socket from this node").use_self_id().use_main().use_reports();
+  func.add_pointer("socket")
+      .struct_type("NodeSocket")
+      .label("")
+      .description("The socket to remove")
+      .required();
 
-  func = RNA_def_function(srna, "clear", clearfunc);
-  RNA_def_function_ui_description(func, "Remove all sockets from this node");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  func = srna.add_function("clear", clearfunc);
+  func.description("Remove all sockets from this node").use_self_id().use_main().use_reports();
 
-  func = RNA_def_function(srna, "move", movefunc);
-  RNA_def_function_ui_description(func, "Move a socket to another position");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "from_index", -1, 0, INT_MAX, "From Index", "Index of the socket to move", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(
-      func, "to_index", -1, 0, INT_MAX, "To Index", "Target index for the socket", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move", movefunc);
+  func.description("Move a socket to another position").use_self_id().use_main().use_reports();
+  func.add_int("from_index")
+      .label("From Index")
+      .description("Index of the socket to move")
+      .default_value(-1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
+  func.add_int("to_index")
+      .label("To Index")
+      .description("Target index for the socket")
+      .default_value(-1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 }
 
 static void rna_def_node_panel_state(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodePanelState");
+  srna.sdna("bNodePanelState")
+      .label("Node Panel State")
+      .description("Expansion state of a panel in a node");
 
-  srna = RNA_def_struct(brna, "NodePanelState", nullptr);
-  RNA_def_struct_sdna(srna, "bNodePanelState");
-  RNA_def_struct_ui_text(srna, "Node Panel State", "Expansion state of a panel in a node");
+  srna.add_int("identifier")
+      .sdna("identifier")
+      .editable(false)
+      .label("Identifier")
+      .description("Unique identifier matching the panel's persistent_uid");
 
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "identifier");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Identifier", "Unique identifier matching the panel's persistent_uid");
-
-  prop = RNA_def_property(srna, "is_collapsed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_PANEL_COLLAPSED);
-  RNA_def_property_ui_text(prop, "Is Collapsed", "Whether the panel is collapsed");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_bool("is_collapsed")
+      .sdna("flag", NODE_PANEL_COLLAPSED)
+      .label("Is Collapsed")
+      .description("Whether the panel is collapsed")
+      .no_deg_update()
+      .update(NC_NODE | ND_DISPLAY);
 }
 
 static void rna_def_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
 
   static const EnumPropertyItem warning_propagation_items[] = {
       {NODE_WARNING_PROPAGATION_ALL,
@@ -4141,599 +4032,590 @@ static void rna_def_node(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Node", nullptr);
-  RNA_def_struct_ui_text(srna, "Node", "Node in a node tree");
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_icon(srna, ICON_NODE);
-  RNA_def_struct_refine_func(srna, "rna_Node_refine");
-  RNA_def_struct_path_func(srna, "rna_Node_path");
-  RNA_def_struct_register_funcs(srna, "rna_Node_register", "rna_Node_unregister", nullptr);
-  RNA_def_struct_idprops_func(srna, "rna_Node_idprops");
-  RNA_def_struct_system_idprops_func(srna, "rna_Node_system_idprops");
+  rna::StructBuilder srna = rna::add_struct(brna, "Node");
+  srna.label("Node")
+      .description("Node in a node tree")
+      .sdna("bNode")
+      .icon(ICON_NODE)
+      .refine_func("rna_Node_refine")
+      .path_func("rna_Node_path")
+      .register_funcs("rna_Node_register", "rna_Node_unregister", nullptr)
+      .idprops_func("rna_Node_idprops")
+      .system_idprops_func("rna_Node_system_idprops");
 
-  prop = RNA_def_property(srna, "type", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, "rna_node_type_get", "rna_node_type_length", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Type", "Legacy unique node type identifier, redundant with bl_idname property");
+  srna.add_string("type")
+      .funcs("rna_node_type_get", "rna_node_type_length")
+      .editable(false)
+      .label("Type")
+      .description("Legacy unique node type identifier, redundant with bl_idname property");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(prop, "rna_Node_location_get", "rna_Node_location_set", nullptr);
-  RNA_def_property_range(prop, -1000000.0f, 1000000.0f);
-  RNA_def_property_ui_text(prop, "Location", "Location of the node within its parent frame");
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .funcs("rna_Node_location_get", "rna_Node_location_set")
+      .range(-1000000.0f, 1000000.0f)
+      .label("Location")
+      .description("Location of the node within its parent frame")
+      .update(NC_NODE, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "location_absolute", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "location");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_range(prop, -1000000.0f, 1000000.0f);
-  RNA_def_property_ui_text(prop, "Absolute Location", "Location of the node in the entire canvas");
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_float_array("location_absolute", 2, PROP_XYZ)
+      .sdna("location")
+      .range(-1000000.0f, 1000000.0f)
+      .label("Absolute Location")
+      .description("Location of the node in the entire canvas")
+      .update(NC_NODE, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "width", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "width");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_Node_width_range");
-  RNA_def_property_ui_text(prop, "Width", "Width of the node");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_float("width", PROP_XYZ)
+      .sdna("width")
+      .funcs(nullptr, nullptr, "rna_Node_width_range")
+      .label("Width")
+      .description("Width of the node")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "height", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "height");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_Node_height_range");
-  RNA_def_property_ui_text(
-      prop,
-      "Height",
-      "Height of the node. This property holds true data only under certain circumstances, "
-      "e.g. for a Frame node after the node graph was displayed. For most types of nodes, "
-      "the displayed height is based on the node's contents and not reflected in this property.");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_float("height", PROP_XYZ)
+      .sdna("height")
+      .funcs(nullptr, nullptr, "rna_Node_height_range")
+      .label("Height")
+      .description(
+          "Height of the node. This property holds true data only under certain circumstances, "
+          "e.g. for a Frame node after the node graph was displayed. For most types of nodes, "
+          "the displayed height is based on the node's contents and not reflected in this "
+          "property.")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "dimensions", PROP_FLOAT, PROP_XYZ_LENGTH);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(prop, "rna_Node_dimensions_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Dimensions", "Absolute bounding box dimensions of the node after it was displayed");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float_array("dimensions", 2, PROP_XYZ_LENGTH)
+      .funcs("rna_Node_dimensions_get")
+      .label("Dimensions")
+      .description("Absolute bounding box dimensions of the node after it was displayed")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Unique node identifier");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Node_name_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_string("name")
+      .label("Name")
+      .description("Unique node identifier")
+      .name_property()
+      .funcs(nullptr, nullptr, "rna_Node_name_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "label");
-  RNA_def_property_ui_text(prop, "Label", "Optional custom node label");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_string("label")
+      .sdna("label")
+      .label("Label")
+      .description("Optional custom node label")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "inputs", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "inputs", nullptr);
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "rna_NodeInputs_lookup_string",
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "NodeSocket");
-  RNA_def_property_flag_hide_from_ui_workaround(prop);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Inputs", "");
+  prop =
+      srna.add_collection("inputs")
+          .sdna("inputs")
+          .funcs(
+              nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "rna_NodeInputs_lookup_string")
+          .struct_type("NodeSocket")
+          .overridable_library()
+          .label("Inputs")
+          .hide_from_ui_workaround();
   rna_def_node_sockets_api(brna, prop, SOCK_IN);
 
-  prop = RNA_def_property(srna, "outputs", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "outputs", nullptr);
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "rna_NodeOutputs_lookup_string",
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "NodeSocket");
-  RNA_def_property_flag_hide_from_ui_workaround(prop);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Outputs", "");
+  prop = srna.add_collection("outputs")
+             .sdna("outputs")
+             .funcs(nullptr,
+                    nullptr,
+                    nullptr,
+                    nullptr,
+                    nullptr,
+                    nullptr,
+                    "rna_NodeOutputs_lookup_string")
+             .struct_type("NodeSocket")
+             .overridable_library()
+             .label("Outputs")
+             .hide_from_ui_workaround();
   rna_def_node_sockets_api(brna, prop, SOCK_OUT);
 
-  prop = RNA_def_property(srna, "panel_states", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "panel_states_array", "num_panel_states");
-  RNA_def_property_struct_type(prop, "NodePanelState");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Panel States", "Expansion state of each panel in the node");
+  srna.add_collection("panel_states")
+      .sdna("panel_states_array", "num_panel_states")
+      .struct_type("NodePanelState")
+      .editable(false)
+      .label("Panel States")
+      .description("Expansion state of each panel in the node");
 
-  prop = RNA_def_property(srna, "internal_links", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Node_internal_links_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "NodeInternalLink");
-  RNA_def_property_ui_text(
-      prop, "Internal Links", "Internal input-to-output connections for muting");
+  srna.add_collection("internal_links")
+      .funcs("rna_Node_internal_links_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get")
+      .struct_type("NodeInternalLink")
+      .label("Internal Links")
+      .description("Internal input-to-output connections for muting");
 
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "parent");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_Node_parent_set", nullptr, "rna_Node_parent_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_ui_text(prop, "Parent", "Parent this node is attached to, e.g. a Frame node");
+  srna.add_pointer("parent")
+      .sdna("parent")
+      .funcs(nullptr, "rna_Node_parent_set", nullptr, "rna_Node_parent_poll")
+      .editable()
+      .no_ownership()
+      .override_no_comparison()
+      .struct_type("Node")
+      .label("Parent")
+      .description("Parent this node is attached to, e.g. a Frame node");
 
-  prop = RNA_def_property(srna, "warning_propagation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, warning_propagation_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Warning Propagation",
-      "The kinds of messages that should be propagated from this node to the parent group node");
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_enum("warning_propagation")
+      .items(warning_propagation_items)
+      .label("Warning Propagation")
+      .description(
+          "The kinds of messages that should be propagated from this node to the parent group "
+          "node")
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_custom_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_CUSTOM_COLOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Custom Color", "Use custom color for the node");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_bool("use_custom_color")
+      .sdna("flag", NODE_CUSTOM_COLOR)
+      .animatable(false)
+      .label("Custom Color")
+      .description("Use custom color for the node")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Color", "Custom color of the node body");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_float_array("color", 3, PROP_COLOR_GAMMA)
+      .range(0.0f, 1.0f)
+      .label("Color")
+      .description("Custom color of the node body")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "color_tag", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_color_tag_items);
-  RNA_def_property_enum_funcs(prop, "rna_Node_color_tag_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Color Tag", "Node header color tag");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("color_tag")
+      .items(rna_enum_node_color_tag_items)
+      .funcs("rna_Node_color_tag_get")
+      .label("Color Tag")
+      .description("Node header color tag")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SELECT);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Node_select_set");
-  RNA_def_property_ui_text(prop, "Select", "Node selection state");
-  RNA_def_property_update(prop, NC_NODE | NA_SELECTED, nullptr);
+  srna.add_bool("select")
+      .sdna("flag", SELECT)
+      .funcs(nullptr, "rna_Node_select_set")
+      .label("Select")
+      .description("Node selection state")
+      .update(NC_NODE | NA_SELECTED);
 
-  prop = RNA_def_property(srna, "show_options", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_OPTIONS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Options",
-      "Whether the node options are visible, e.g. the selected data-block of a node group node");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_bool("show_options")
+      .sdna("flag", NODE_OPTIONS)
+      .label("Show Options")
+      .description(
+          "Whether the node options are visible, e.g. the selected data-block of a node group "
+          "node")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "show_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_PREVIEW);
-  RNA_def_property_ui_text(prop, "Show Preview", "");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_bool("show_preview")
+      .sdna("flag", NODE_PREVIEW)
+      .label("Show Preview")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_COLLAPSED);
-  RNA_def_property_ui_text(prop, "Collapse", "Node collapsed state");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_bool("hide")
+      .sdna("flag", NODE_COLLAPSED)
+      .label("Collapse")
+      .description("Node collapsed state")
+      .update(NC_NODE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_MUTED);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Node_mute_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mute", "");
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("mute")
+      .sdna("flag", NODE_MUTED)
+      .funcs(nullptr, "rna_Node_mute_set")
+      .animatable(false)
+      .label("Mute")
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "show_texture", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_ACTIVE_TEXTURE);
-  RNA_def_property_ui_text(prop, "Show Texture", "Display node in viewport textured shading mode");
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("show_texture")
+      .sdna("flag", NODE_ACTIVE_TEXTURE)
+      .label("Show Texture")
+      .description("Display node in viewport textured shading mode")
+      .update("rna_Node_update");
 
   /* generic property update function */
-  func = RNA_def_function(srna, "socket_value_update", "rna_Node_socket_value_update");
-  RNA_def_function_ui_description(func, "Update after property changes");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("socket_value_update",
+                                                "rna_Node_socket_value_update");
+  func.description("Update after property changes").use_self_id();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "is_registered_node_type", "rna_Node_is_registered_node_type");
-  RNA_def_function_ui_description(func, "True if a registered node type");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_SELF_TYPE);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("is_registered_node_type", "rna_Node_is_registered_node_type");
+  func.description("True if a registered node type").use_self_type();
+  func.add_bool("result").label("Result").function_return();
 
   /* registration */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Node_bl_idname_get", "rna_Node_bl_idname_length", "rna_Node_bl_idname_set");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", "");
+  srna.add_string("bl_idname")
+      .funcs("rna_Node_bl_idname_get", "rna_Node_bl_idname_length", "rna_Node_bl_idname_set")
+      .registerable()
+      .label("ID Name");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Node_bl_label_get", "rna_Node_bl_label_length", "rna_Node_bl_label_set");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Label", "The node label");
+  srna.add_string("bl_label")
+      .funcs("rna_Node_bl_label_get", "rna_Node_bl_label_length", "rna_Node_bl_label_set")
+      .registerable()
+      .label("Label")
+      .description("The node label");
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_TRANSLATION);
-  RNA_def_property_string_funcs(prop,
-                                "rna_Node_bl_description_get",
-                                "rna_Node_bl_description_length",
-                                "rna_Node_bl_description_set");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  srna.add_string("bl_description", PROP_TRANSLATION)
+      .funcs("rna_Node_bl_description_get",
+             "rna_Node_bl_description_length",
+             "rna_Node_bl_description_set")
+      .registerable_optional();
 
-  prop = RNA_def_property(srna, "bl_icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "typeinfo->ui_icon");
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_enum_default(prop, ICON_NODE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Icon", "The node icon");
+  srna.add_enum("bl_icon")
+      .sdna("typeinfo->ui_icon")
+      .items(rna_enum_icon_items)
+      .default_value(ICON_NODE)
+      .registerable_optional()
+      .label("Icon")
+      .description("The node icon");
 
-  prop = RNA_def_property(srna, "bl_static_type", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, "rna_node_type_get", "rna_node_type_length", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Static Type",
-      "Legacy unique node type identifier, redundant with bl_idname property");
+  srna.add_string("bl_static_type")
+      .funcs("rna_node_type_get", "rna_node_type_length")
+      .editable(false)
+      .label("Static Type")
+      .description("Legacy unique node type identifier, redundant with bl_idname property");
 
   /* type-based size properties */
-  prop = RNA_def_property(srna, "bl_width_default", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "typeinfo->default_width");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Default Width", "Default width of the node when it is created");
+  srna.add_float("bl_width_default", PROP_UNSIGNED)
+      .sdna("typeinfo->default_width")
+      .registerable_optional()
+      .label("Default Width")
+      .description("Default width of the node when it is created");
 
-  prop = RNA_def_property(srna, "bl_width_min", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "typeinfo->minwidth");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Minimum Width", "When changing the node's size, it has at least this width");
+  srna.add_float("bl_width_min", PROP_UNSIGNED)
+      .sdna("typeinfo->minwidth")
+      .registerable_optional()
+      .label("Minimum Width")
+      .description("When changing the node's size, it has at least this width");
 
-  prop = RNA_def_property(srna, "bl_width_max", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "typeinfo->maxwidth");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Maximum Width", "When changing the node's size, it can have at most this width");
+  srna.add_float("bl_width_max", PROP_UNSIGNED)
+      .sdna("typeinfo->maxwidth")
+      .registerable_optional()
+      .label("Maximum Width")
+      .description("When changing the node's size, it can have at most this width");
 
-  prop = RNA_def_property(srna, "bl_height_default", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "typeinfo->height");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Default Height",
-      "Default height of the node when it is created (mostly unused, see Height)");
+  srna.add_float("bl_height_default", PROP_UNSIGNED)
+      .sdna("typeinfo->height")
+      .registerable_optional()
+      .label("Default Height")
+      .description("Default height of the node when it is created (mostly unused, see Height)");
 
-  prop = RNA_def_property(srna, "bl_height_min", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "typeinfo->minheight");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Minimum Height",
-      "When changing the node's size, it has at least this height (mostly unused, see Height)");
+  srna.add_float("bl_height_min", PROP_UNSIGNED)
+      .sdna("typeinfo->minheight")
+      .registerable_optional()
+      .label("Minimum Height")
+      .description(
+          "When changing the node's size, it has at least this height (mostly unused, see "
+          "Height)");
 
-  prop = RNA_def_property(srna, "bl_height_max", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "typeinfo->maxheight");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Maximum Height",
-                           "When changing the node's size, it can have at most this height "
-                           "(mostly unused, see Height)");
+  srna.add_float("bl_height_max", PROP_UNSIGNED)
+      .sdna("typeinfo->maxheight")
+      .registerable_optional()
+      .label("Maximum Height")
+      .description(
+          "When changing the node's size, it can have at most this height "
+          "(mostly unused, see Height)");
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(
-      func, "If non-null output is returned, the node type can be added to the tree");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "node_tree", "NodeTree", "Node Tree", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("poll");
+  func.description("If non-null output is returned, the node type can be added to the tree")
+      .no_self()
+      .registerable();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("node_tree").struct_type("NodeTree").label("Node Tree").required();
 
-  func = RNA_def_function(srna, "poll_instance", nullptr);
-  RNA_def_function_ui_description(
-      func, "If non-null output is returned, the node can be added to the tree");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "node_tree", "NodeTree", "Node Tree", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("poll_instance");
+  func.description("If non-null output is returned, the node can be added to the tree")
+      .registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("node_tree").struct_type("NodeTree").label("Node Tree").required();
 
   /* update */
-  func = RNA_def_function(srna, "update", nullptr);
-  RNA_def_function_ui_description(
-      func, "Update on node graph topology changes (adding or removing nodes and links)");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
+  func = srna.add_function("update");
+  func.description("Update on node graph topology changes (adding or removing nodes and links)")
+      .use_self_id()
+      .registerable_optional()
+      .allow_write();
 
   /* insert_link */
-  func = RNA_def_function(srna, "insert_link", nullptr);
-  RNA_def_function_ui_description(func, "Handle creation of a link to or from the node");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "link", "NodeLink", "Link", "Node link that will be inserted");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("insert_link");
+  func.description("Handle creation of a link to or from the node")
+      .use_self_id()
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("link")
+      .struct_type("NodeLink")
+      .label("Link")
+      .description("Node link that will be inserted")
+      .never_null()
+      .required();
 
   /* init */
-  func = RNA_def_function(srna, "init", nullptr);
-  RNA_def_function_ui_description(func, "Initialize a new instance of this node");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("init");
+  func.description("Initialize a new instance of this node").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* copy */
-  func = RNA_def_function(srna, "copy", nullptr);
-  RNA_def_function_ui_description(func,
-                                  "Initialize a new instance of this node from an existing node");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "node", "Node", "Node", "Existing node to copy");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("copy");
+  func.description("Initialize a new instance of this node from an existing node")
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("Node")
+      .description("Existing node to copy")
+      .never_null()
+      .required();
 
   /* free */
-  func = RNA_def_function(srna, "free", nullptr);
-  RNA_def_function_ui_description(func, "Clean up node on removal");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
+  func = srna.add_function("free");
+  func.description("Clean up node on removal").registerable_optional().allow_write();
 
   /* draw buttons */
-  func = RNA_def_function(srna, "draw_buttons", nullptr);
-  RNA_def_function_ui_description(func, "Draw node buttons");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "UILayout");
-  RNA_def_property_ui_text(parm, "Layout", "Layout in the UI");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_buttons");
+  func.description("Draw node buttons").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Layout in the UI")
+      .never_null()
+      .required();
 
   /* draw buttons extended */
-  func = RNA_def_function(srna, "draw_buttons_ext", nullptr);
-  RNA_def_function_ui_description(func, "Draw node buttons in the sidebar");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "UILayout");
-  RNA_def_property_ui_text(parm, "Layout", "Layout in the UI");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_buttons_ext");
+  func.description("Draw node buttons in the sidebar").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Layout in the UI")
+      .never_null()
+      .required();
 
   /* dynamic label */
-  func = RNA_def_function(srna, "draw_label", nullptr);
-  RNA_def_function_ui_description(func, "Returns a dynamic label string");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_string(func, "label", nullptr, MAX_NAME, "Label", "");
-  RNA_def_parameter_flags(
-      parm, PROP_THICK_WRAP, ParameterFlag(0)); /* needed for string return value */
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("draw_label");
+  func.description("Returns a dynamic label string").registerable_optional();
+  func.add_string("label")
+      .label("Label")
+      .buffer(MAX_NAME) /* needed for string return value */
+      .function_output();
 
-  func = RNA_def_function(srna,
-                          "debug_zone_body_lazy_function_graph",
-                          "rna_NodeTree_debug_zone_body_lazy_function_graph");
-  RNA_def_function_ui_description(
-      func, "Get the internal lazy-function graph for the body of this zone");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "dot_graph", nullptr, INT32_MAX, "Dot Graph", "Graph in dot format");
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
-  RNA_def_parameter_clear_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("debug_zone_body_lazy_function_graph",
+                           "rna_NodeTree_debug_zone_body_lazy_function_graph");
+  func.description("Get the internal lazy-function graph for the body of this zone")
+      .use_self_id()
+      .use_context();
+  func.add_string("dot_graph")
+      .label("Dot Graph")
+      .description("Graph in dot format")
+      .maxlength(INT32_MAX)
+      .allocated()
+      .never_null(false)
+      .function_output();
 
-  func = RNA_def_function(
-      srna, "debug_zone_lazy_function_graph", "rna_NodeTree_debug_zone_lazy_function_graph");
-  RNA_def_function_ui_description(func, "Get the internal lazy-function graph for this zone");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "dot_graph", nullptr, INT32_MAX, "Dot Graph", "Graph in dot format");
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
-  RNA_def_parameter_clear_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("debug_zone_lazy_function_graph",
+                           "rna_NodeTree_debug_zone_lazy_function_graph");
+  func.description("Get the internal lazy-function graph for this zone")
+      .use_self_id()
+      .use_context();
+  func.add_string("dot_graph")
+      .label("Dot Graph")
+      .description("Graph in dot format")
+      .maxlength(INT32_MAX)
+      .allocated()
+      .never_null(false)
+      .function_output();
 }
 
 static void rna_def_node_internal_link(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeInternalLink");
+  srna.label("Node Internal Link")
+      .description("Internal link used by muted nodes to connect input to output sockets");
 
-  srna = RNA_def_struct(brna, "NodeInternalLink", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Node Internal Link",
-                         "Internal link used by muted nodes to connect input to output sockets");
+  srna.add_pointer("from_socket")
+      .struct_type("NodeSocket")
+      .editable(false)
+      .no_ownership()
+      .override_no_comparison()
+      .funcs("rna_NodeInternalLink_from_socket_get")
+      .label("From Socket");
 
-  prop = RNA_def_property(srna, "from_socket", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeSocket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeInternalLink_from_socket_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "From Socket", "");
-
-  prop = RNA_def_property(srna, "to_socket", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeSocket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeInternalLink_to_socket_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "To Socket", "");
+  srna.add_pointer("to_socket")
+      .struct_type("NodeSocket")
+      .editable(false)
+      .no_ownership()
+      .override_no_comparison()
+      .funcs("rna_NodeInternalLink_to_socket_get")
+      .label("To Socket");
 }
 
 static void rna_def_node_link(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeLink");
+  srna.label("NodeLink")
+      .description("Link between nodes in a node tree")
+      .sdna("bNodeLink")
+      .icon(ICON_NODE);
 
-  srna = RNA_def_struct(brna, "NodeLink", nullptr);
-  RNA_def_struct_ui_text(srna, "NodeLink", "Link between nodes in a node tree");
-  RNA_def_struct_sdna(srna, "bNodeLink");
-  RNA_def_struct_ui_icon(srna, ICON_NODE);
+  srna.add_bool("is_valid")
+      .sdna("flag", NODE_LINK_VALID)
+      .label("Valid")
+      .description("Link is valid")
+      .update(NC_NODE | NA_EDITED);
 
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_LINK_VALID);
-  RNA_def_property_ui_text(prop, "Valid", "Link is valid");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_bool("is_muted")
+      .sdna("flag", NODE_LINK_MUTED)
+      .label("Muted")
+      .description("Link is muted and can be ignored")
+      .update(NC_NODE | NA_EDITED);
 
-  prop = RNA_def_property(srna, "is_muted", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_LINK_MUTED);
-  RNA_def_property_ui_text(prop, "Muted", "Link is muted and can be ignored");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_pointer("from_node")
+      .sdna("fromnode")
+      .struct_type("Node")
+      .editable(false)
+      .no_ownership()
+      .override_no_comparison()
+      .label("From node");
 
-  prop = RNA_def_property(srna, "from_node", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "fromnode");
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "From node", "");
+  srna.add_pointer("to_node")
+      .sdna("tonode")
+      .struct_type("Node")
+      .editable(false)
+      .no_ownership()
+      .override_no_comparison()
+      .label("To node");
 
-  prop = RNA_def_property(srna, "to_node", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tonode");
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "To node", "");
+  srna.add_pointer("from_socket")
+      .sdna("fromsock")
+      .struct_type("NodeSocket")
+      .editable(false)
+      .no_ownership()
+      .override_no_comparison()
+      .label("From socket");
 
-  prop = RNA_def_property(srna, "from_socket", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "fromsock");
-  RNA_def_property_struct_type(prop, "NodeSocket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "From socket", "");
+  srna.add_pointer("to_socket")
+      .sdna("tosock")
+      .struct_type("NodeSocket")
+      .editable(false)
+      .no_ownership()
+      .override_no_comparison()
+      .label("To socket");
 
-  prop = RNA_def_property(srna, "to_socket", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tosock");
-  RNA_def_property_struct_type(prop, "NodeSocket");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "To socket", "");
+  srna.add_bool("is_hidden")
+      .funcs("rna_NodeLink_is_hidden_get")
+      .editable(false)
+      .override_no_comparison()
+      .label("Is Hidden")
+      .description("Link is hidden due to invisible sockets");
 
-  prop = RNA_def_property(srna, "is_hidden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_NodeLink_is_hidden_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "Is Hidden", "Link is hidden due to invisible sockets");
+  srna.add_int("multi_input_sort_id", PROP_UNSIGNED)
+      .editable(false)
+      .label("Multi Input Sort ID")
+      .description(
+          "Used to sort multiple links coming into the same input. The highest ID is at the top.");
 
-  prop = RNA_def_property(srna, "multi_input_sort_id", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Multi Input Sort ID",
-      "Used to sort multiple links coming into the same input. The highest ID is at the top.");
-
-  func = RNA_def_function(
-      srna, "swap_multi_input_sort_id", "rna_NodeLink_swap_multi_input_sort_id");
-  RNA_def_function_ui_description(
-      func, "Swap the order of two links connected to the same multi-input socket");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func,
-                         "other",
-                         "NodeLink",
-                         "Other",
-                         "The other link. Must link to the same multi-input socket.");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("swap_multi_input_sort_id",
+                                                "rna_NodeLink_swap_multi_input_sort_id");
+  func.description("Swap the order of two links connected to the same multi-input socket")
+      .use_self_id()
+      .use_main()
+      .use_reports();
+  func.add_pointer("other")
+      .struct_type("NodeLink")
+      .label("Other")
+      .description("The other link. Must link to the same multi-input socket.")
+      .never_null()
+      .required();
 }
 
-static void rna_def_nodetree_nodes_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_nodetree_nodes_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm, *prop;
-  FunctionRNA *func;
+  cprop.srna("Nodes");
+  rna::StructBuilder srna = rna::add_struct(brna, "Nodes");
+  srna.sdna("bNodeTree").label("Nodes").description("Collection of Nodes");
 
-  RNA_def_property_srna(cprop, "Nodes");
-  srna = RNA_def_struct(brna, "Nodes", nullptr);
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_text(srna, "Nodes", "Collection of Nodes");
-
-  func = RNA_def_function(srna, "new", "rna_NodeTree_node_new");
-  RNA_def_function_ui_description(func, "Add a node to this node tree");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NodeTree_node_new");
+  func.description("Add a node to this node tree").use_context().use_reports();
   /* XXX warning note should eventually be removed,
    * added this here to avoid frequent confusion with API changes from "type" to "bl_idname"
    */
-  parm = RNA_def_string(
-      func,
-      "type",
-      nullptr,
-      MAX_NAME,
-      "Type",
-      "Type of node to add (Warning: should be same as node.bl_idname, not node.type!)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_string("type")
+      .label("Type")
+      .description(
+          "Type of node to add (Warning: should be same as node.bl_idname, not node.type!)")
+      .maxlength(MAX_NAME)
+      .required();
   /* return value */
-  parm = RNA_def_pointer(func, "node", "Node", "", "New node");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("")
+      .description("New node")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_NodeTree_node_remove");
-  RNA_def_function_ui_description(func, "Remove a node from this node tree");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "node", "Node", "", "The node to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_NodeTree_node_remove");
+  func.description("Remove a node from this node tree").use_main().use_reports();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("")
+      .description("The node to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "clear", "rna_NodeTree_node_clear");
-  RNA_def_function_ui_description(func, "Remove all nodes from this node tree");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  func = srna.add_function("clear", "rna_NodeTree_node_clear");
+  func.description("Remove all nodes from this node tree").use_main().use_reports();
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeTree_active_node_get", "rna_NodeTree_active_node_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Node", "Active node in this tree");
-  RNA_def_property_update(prop, NC_SCENE | ND_OB_ACTIVE, "rna_NodeTree_update");
+  srna.add_pointer("active")
+      .struct_type("Node")
+      .funcs("rna_NodeTree_active_node_get", "rna_NodeTree_active_node_set")
+      .editable()
+      .never_unlink()
+      .label("Active Node")
+      .description("Active node in this tree")
+      .update(NC_SCENE | ND_OB_ACTIVE, "rna_NodeTree_update");
 }
 
-static void rna_def_nodetree_link_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_nodetree_link_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  cprop.srna("NodeLinks");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeLinks");
+  srna.sdna("bNodeTree").label("Node Links").description("Collection of Node Links");
 
-  RNA_def_property_srna(cprop, "NodeLinks");
-  srna = RNA_def_struct(brna, "NodeLinks", nullptr);
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_text(srna, "Node Links", "Collection of Node Links");
-
-  func = RNA_def_function(srna, "new", "rna_NodeTree_link_new");
-  RNA_def_function_ui_description(func, "Add a node link to this node tree");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "input", "NodeSocket", "", "The input socket");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "output", "NodeSocket", "", "The output socket");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_boolean(func,
-                  "verify_limits",
-                  true,
-                  "Verify Limits",
-                  "Remove existing links if connection limit is exceeded");
-  RNA_def_boolean(func,
-                  "handle_dynamic_sockets",
-                  false,
-                  "Handle Dynamic Sockets",
-                  "Handle node specific features like virtual sockets");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NodeTree_link_new");
+  func.description("Add a node link to this node tree").use_main().use_reports();
+  func.add_pointer("input")
+      .struct_type("NodeSocket")
+      .label("")
+      .description("The input socket")
+      .never_null()
+      .required();
+  func.add_pointer("output")
+      .struct_type("NodeSocket")
+      .label("")
+      .description("The output socket")
+      .never_null()
+      .required();
+  func.add_bool("verify_limits")
+      .label("Verify Limits")
+      .description("Remove existing links if connection limit is exceeded")
+      .default_value(true);
+  func.add_bool("handle_dynamic_sockets")
+      .label("Handle Dynamic Sockets")
+      .description("Handle node specific features like virtual sockets");
   /* return */
-  parm = RNA_def_pointer(func, "link", "NodeLink", "", "New node link");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("link")
+      .struct_type("NodeLink")
+      .label("")
+      .description("New node link")
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_NodeTree_link_remove");
-  RNA_def_function_ui_description(func, "remove a node link from the node tree");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "link", "NodeLink", "", "The node link to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_NodeTree_link_remove");
+  func.description("remove a node link from the node tree").use_main().use_reports();
+  func.add_pointer("link")
+      .struct_type("NodeLink")
+      .label("")
+      .description("The node link to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "clear", "rna_NodeTree_link_clear");
-  RNA_def_function_ui_description(func, "remove all node links from the node tree");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  func = srna.add_function("clear", "rna_NodeTree_link_clear");
+  func.description("remove all node links from the node tree").use_main().use_reports();
 }
 
 static void rna_def_nodetree(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
 
   static const EnumPropertyItem static_type_items[] = {
       {NTREE_UNDEFINED,
@@ -4749,416 +4631,384 @@ static void rna_def_nodetree(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "NodeTree", "ID");
-  RNA_def_struct_ui_text(
-      srna,
-      "Node Tree",
-      "Node tree consisting of linked nodes used for shading, textures and compositing");
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_icon(srna, ICON_NODETREE);
-  RNA_def_struct_refine_func(srna, "rna_NodeTree_refine");
-  RNA_def_struct_register_funcs(srna, "rna_NodeTree_register", "rna_NodeTree_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeTree", "ID");
+  srna.label("Node Tree")
+      .description(
+          "Node tree consisting of linked nodes used for shading, textures and compositing")
+      .sdna("bNodeTree")
+      .icon(ICON_NODETREE)
+      .refine_func("rna_NodeTree_refine")
+      .register_funcs("rna_NodeTree_register", "rna_NodeTree_unregister", nullptr);
 
-  prop = RNA_def_property(srna, "color_tag", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_color_tag_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_NodeTree_color_tag_itemf");
-  RNA_def_property_ui_text(
-      prop, "Color Tag", "Color tag of the node group which influences the header color");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_enum("color_tag")
+      .items(rna_enum_node_color_tag_items)
+      .funcs(nullptr, nullptr, "rna_NodeTree_color_tag_itemf")
+      .label("Color Tag")
+      .description("Color tag of the node group which influences the header color")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "default_group_node_width", PROP_INT, PROP_NONE);
-  RNA_def_property_int_default(prop, bke::NodeWidth::Default);
-  RNA_def_property_range(prop, bke::NodeWidth::GroupMin, bke::NodeWidth::DefaultMax);
-  RNA_def_property_ui_text(
-      prop, "Default Group Node Width", "The width for newly created group nodes");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("default_group_node_width")
+      .default_value(bke::NodeWidth::Default)
+      .range(bke::NodeWidth::GroupMin, bke::NodeWidth::DefaultMax)
+      .label("Default Group Node Width")
+      .description("The width for newly created group nodes")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "view_center", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_sdna(prop, nullptr, "view_center");
-  RNA_def_property_ui_text(
-      prop, "View Center", "The current location (offset) of the view for this Node Tree");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float_array("view_center", 2, PROP_XYZ)
+      .sdna("view_center")
+      .label("View Center")
+      .description("The current location (offset) of the view for this Node Tree")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Description", "Description of the node tree");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_string("description")
+      .label("Description")
+      .description("Description of the node tree")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
   /* AnimData */
   rna_def_animdata_common(srna);
 
   /* Nodes Collection */
-  prop = RNA_def_property(srna, "nodes", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "nodes", nullptr);
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Nodes", "");
+  prop =
+      srna.add_collection("nodes").sdna("nodes").struct_type("Node").overridable_library().label(
+          "Nodes");
   rna_def_nodetree_nodes_api(brna, prop);
 
   /* NodeLinks Collection */
-  prop = RNA_def_property(srna, "links", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "links", nullptr);
-  RNA_def_property_struct_type(prop, "NodeLink");
-  RNA_def_property_ui_text(prop, "Links", "");
+  prop = srna.add_collection("links").sdna("links").struct_type("NodeLink").label("Links");
   rna_def_nodetree_link_api(brna, prop);
 
   /* Annotation */
-  prop = RNA_def_property(srna, "annotation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "gpd");
-  RNA_def_property_struct_type(prop, "Annotation");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Annotation", "Annotation data");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("annotation")
+      .sdna("gpd")
+      .struct_type("Annotation")
+      .funcs(nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Annotation")
+      .description("Annotation data")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, static_type_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Type",
-      "Node Tree type (deprecated, bl_idname is the actual node tree type identifier)");
+  srna.add_enum("type")
+      .editable(false)
+      .items(static_type_items)
+      .label("Type")
+      .description(
+          "Node Tree type (deprecated, bl_idname is the actual node tree type identifier)");
 
-  prop = RNA_def_property(srna, "interface", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tree_interface");
-  RNA_def_property_struct_type(prop, "NodeTreeInterface");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Interface", "Interface declaration for this node tree");
+  srna.add_pointer("interface")
+      .never_null()
+      .sdna("tree_interface")
+      .struct_type("NodeTreeInterface")
+      .editable(false)
+      .label("Interface")
+      .description("Interface declaration for this node tree");
   /* exposed as a function for runtime interface type properties */
-  func = RNA_def_function(srna, "interface_update", "rna_NodeTree_interface_update");
-  RNA_def_function_ui_description(func, "Updated node group interface");
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("interface_update",
+                                                "rna_NodeTree_interface_update");
+  func.description("Updated node group interface");
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "contains_tree", "rna_NodeTree_contains_tree");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("contains_tree", "rna_NodeTree_contains_tree");
+  func.description(
       "Check if the node tree contains another. Used to avoid creating recursive node groups.");
-  parm = RNA_def_pointer(
-      func, "sub_tree", "NodeTree", "Node Tree", "Node tree for recursive check");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "contained", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("sub_tree")
+      .struct_type("NodeTree")
+      .label("Node Tree")
+      .description("Node tree for recursive check")
+      .never_null()
+      .required();
+  func.add_bool("contained").function_return();
 
   /* registration */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeTree_bl_idname_get",
-                                "rna_NodeTree_bl_idname_length",
-                                "rna_NodeTree_bl_idname_set");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", "");
+  srna.add_string("bl_idname")
+      .funcs("rna_NodeTree_bl_idname_get",
+             "rna_NodeTree_bl_idname_length",
+             "rna_NodeTree_bl_idname_set")
+      .registerable()
+      .label("ID Name");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeTree_bl_label_get",
-                                "rna_NodeTree_bl_label_length",
-                                "rna_NodeTree_bl_label_set");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Label", "The node tree label");
+  srna.add_string("bl_label")
+      .funcs(
+          "rna_NodeTree_bl_label_get", "rna_NodeTree_bl_label_length", "rna_NodeTree_bl_label_set")
+      .registerable()
+      .label("Label")
+      .description("The node tree label");
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_TRANSLATION);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeTree_bl_description_get",
-                                "rna_NodeTree_bl_description_length",
-                                "rna_NodeTree_bl_description_set");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  srna.add_string("bl_description", PROP_TRANSLATION)
+      .funcs("rna_NodeTree_bl_description_get",
+             "rna_NodeTree_bl_description_length",
+             "rna_NodeTree_bl_description_set")
+      .registerable_optional();
 
-  prop = RNA_def_property(srna, "bl_icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "typeinfo->ui_icon");
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_enum_default(prop, ICON_NODETREE);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Icon", "The node tree icon");
+  srna.add_enum("bl_icon")
+      .sdna("typeinfo->ui_icon")
+      .items(rna_enum_icon_items)
+      .default_value(ICON_NODETREE)
+      .registerable()
+      .label("Icon")
+      .description("The node tree icon");
 
-  prop = RNA_def_property(srna, "bl_use_group_interface", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "typeinfo->no_group_interface", 1);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Use Group Interface",
-                           "Determines the visibility of some UI elements related to node groups");
+  srna.add_bool("bl_use_group_interface")
+      .sdna_negative("typeinfo->no_group_interface", 1)
+      .default_value(true)
+      .registerable_optional()
+      .label("Use Group Interface")
+      .description("Determines the visibility of some UI elements related to node groups");
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(func, "Check visibility in the editor");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
+  func = srna.add_function("poll");
+  func.description("Check visibility in the editor").no_self().registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_bool("visible").label("").function_return();
 
   /* update */
-  func = RNA_def_function(srna, "update", nullptr);
-  RNA_def_function_ui_description(func, "Update on editor changes");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
+  func = srna.add_function("update");
+  func.description("Update on editor changes").registerable_optional().allow_write();
 
   /* get a node tree from context */
-  func = RNA_def_function(srna, "get_from_context", nullptr);
-  RNA_def_function_ui_description(func, "Get a node tree from the context");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "result_1", "NodeTree", "Node Tree", "Active node tree from context");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(
-      func, "result_2", "ID", "Owner ID", "ID data-block that owns the node tree");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(
-      func, "result_3", "ID", "From ID", "Original ID data-block selected from the context");
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("get_from_context");
+  func.description("Get a node tree from the context").no_self().registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("result_1")
+      .struct_type("NodeTree")
+      .label("Node Tree")
+      .description("Active node tree from context")
+      .function_output();
+  func.add_pointer("result_2")
+      .struct_type("ID")
+      .label("Owner ID")
+      .description("ID data-block that owns the node tree")
+      .function_output();
+  func.add_pointer("result_3")
+      .struct_type("ID")
+      .label("From ID")
+      .description("Original ID data-block selected from the context")
+      .function_output();
 
   /* Check for support of a socket type with a type identifier. */
-  func = RNA_def_function(srna, "valid_socket_type", nullptr);
-  RNA_def_function_ui_description(func, "Check if the socket type is valid for the node tree");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_string(
-      func, "idname", "NodeSocket", MAX_NAME, "Socket Type", "Identifier of the socket type");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL | PROP_THICK_WRAP, PARM_REQUIRED);
-  RNA_def_function_return(func, RNA_def_boolean(func, "valid", false, "", ""));
+  func = srna.add_function("valid_socket_type");
+  func.description("Check if the socket type is valid for the node tree")
+      .no_self()
+      .registerable_optional();
+  func.add_string("idname")
+      .label("Socket Type")
+      .description("Identifier of the socket type")
+      .buffer(MAX_NAME)
+      .default_value("NodeSocket")
+      .never_null()
+      .required();
+  func.add_bool("valid").label("").function_return();
 
-  func = RNA_def_function(
-      srna, "debug_lazy_function_graph", "rna_NodeTree_debug_lazy_function_graph");
-  RNA_def_function_ui_description(func, "Get the internal lazy-function graph for this node tree");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "dot_graph", nullptr, INT32_MAX, "Dot Graph", "Graph in dot format");
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
-  RNA_def_parameter_clear_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("debug_lazy_function_graph", "rna_NodeTree_debug_lazy_function_graph");
+  func.description("Get the internal lazy-function graph for this node tree").use_context();
+  func.add_string("dot_graph")
+      .label("Dot Graph")
+      .description("Graph in dot format")
+      .maxlength(INT32_MAX)
+      .allocated()
+      .never_null(false)
+      .function_output();
 }
 
 static void rna_def_composite_nodetree(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "CompositorNodeTree", "NodeTree");
+  srna.label("Compositor Node Tree")
+      .description("Node tree consisting of linked nodes used for compositing")
+      .sdna("bNodeTree")
+      .icon(ICON_RENDERLAYERS);
 
-  srna = RNA_def_struct(brna, "CompositorNodeTree", "NodeTree");
-  RNA_def_struct_ui_text(
-      srna, "Compositor Node Tree", "Node tree consisting of linked nodes used for compositing");
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_icon(srna, ICON_RENDERLAYERS);
+  srna.add_bool("use_viewer_border")
+      .sdna("flag", NTREE_VIEWER_BORDER)
+      .label("Viewer Region")
+      .description(
+          "Unused but kept for compatibility reasons. Use boundaries for viewer "
+          "nodes and composite backdrop")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update");
 
-  prop = RNA_def_property(srna, "use_viewer_border", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NTREE_VIEWER_BORDER);
-  RNA_def_property_ui_text(prop,
-                           "Viewer Region",
-                           "Unused but kept for compatibility reasons. Use boundaries for viewer "
-                           "nodes and composite backdrop");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update");
+  srna.add_bool("is_strip_modifier")
+      .animatable(false)
+      .label("Strip Modifier")
+      .description("The node group is used as a sequencer strip modifier")
+      .funcs("rna_CompositorNodeTree_is_strip_modifier_get",
+             "rna_CompositorNodeTree_is_strip_modifier_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_strip_modifier", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Strip Modifier", "The node group is used as a sequencer strip modifier");
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_CompositorNodeTree_is_strip_modifier_get",
-                                 "rna_CompositorNodeTree_is_strip_modifier_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
-
-  prop = RNA_def_property(srna, "allow_usage_in_scene_compositor_effect", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Scene Effect", "The node group can be used as a scene compositor effect");
-  RNA_def_property_boolean_funcs(
-      prop,
-      "rna_CompositorNodeTree_allow_usage_in_scene_compositor_effect_get",
-      "rna_CompositorNodeTree_allow_usage_in_scene_compositor_effect_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("allow_usage_in_scene_compositor_effect")
+      .animatable(false)
+      .label("Scene Effect")
+      .description("The node group can be used as a scene compositor effect")
+      .funcs("rna_CompositorNodeTree_allow_usage_in_scene_compositor_effect_get",
+             "rna_CompositorNodeTree_allow_usage_in_scene_compositor_effect_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 }
 
 static void rna_def_shader_nodetree(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderNodeTree", "NodeTree");
+  srna.label("Shader Node Tree")
+      .description(
+          "Node tree consisting of linked nodes used for materials (and other shading "
+          "data-blocks)")
+      .sdna("bNodeTree")
+      .icon(ICON_MATERIAL);
 
-  srna = RNA_def_struct(brna, "ShaderNodeTree", "NodeTree");
-  RNA_def_struct_ui_text(
-      srna,
-      "Shader Node Tree",
-      "Node tree consisting of linked nodes used for materials (and other shading data-blocks)");
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_icon(srna, ICON_MATERIAL);
-
-  func = RNA_def_function(srna, "get_output_node", "ntreeShaderOutputNode");
-  RNA_def_function_ui_description(func,
-                                  "Return active shader output node for the specified target");
-  parm = RNA_def_enum(
-      func, "target", prop_shader_output_target_items, SHD_OUTPUT_ALL, "Target", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "node", "ShaderNode", "Node", "");
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("get_output_node", "ntreeShaderOutputNode");
+  func.description("Return active shader output node for the specified target");
+  func.add_enum("target")
+      .label("Target")
+      .items(prop_shader_output_target_items)
+      .default_value(SHD_OUTPUT_ALL)
+      .required();
+  func.add_pointer("node").struct_type("ShaderNode").label("Node").function_return();
 }
 
 static void rna_def_texture_nodetree(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "TextureNodeTree", "NodeTree");
-  RNA_def_struct_ui_text(
-      srna, "Texture Node Tree", "Node tree consisting of linked nodes used for textures");
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_icon(srna, ICON_TEXTURE);
+  rna::StructBuilder srna = rna::add_struct(brna, "TextureNodeTree", "NodeTree");
+  srna.label("Texture Node Tree")
+      .description("Node tree consisting of linked nodes used for textures")
+      .sdna("bNodeTree")
+      .icon(ICON_TEXTURE);
 }
 
 static void rna_def_geometry_nodetree(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeTree", "NodeTree");
+  srna.label("Geometry Node Tree")
+      .description("Node tree consisting of linked nodes used for geometries")
+      .sdna("bNodeTree")
+      .icon(ICON_NODETREE);
 
-  srna = RNA_def_struct(brna, "GeometryNodeTree", "NodeTree");
-  RNA_def_struct_ui_text(
-      srna, "Geometry Node Tree", "Node tree consisting of linked nodes used for geometries");
-  RNA_def_struct_sdna(srna, "bNodeTree");
-  RNA_def_struct_ui_icon(srna, ICON_NODETREE);
+  srna.add_bool("is_tool")
+      .animatable(false)
+      .label("Tool")
+      .description("The node group is used as a tool")
+      .funcs("rna_GeometryNodeTree_is_tool_get", "rna_GeometryNodeTree_is_tool_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_tool", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Tool", "The node group is used as a tool");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_tool_get", "rna_GeometryNodeTree_is_tool_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_string("node_tool_idname")
+      .animatable(false)
+      .label("Node Tool Identifier")
+      .description("Unique operator identifier for the node tool")
+      .funcs("rna_GeometryNodeTree_node_tool_idname_get",
+             "rna_GeometryNodeTree_node_tool_idname_length",
+             "rna_GeometryNodeTree_node_tool_idname_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "node_tool_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Node Tool Identifier", "Unique operator identifier for the node tool");
-  RNA_def_property_string_funcs(prop,
-                                "rna_GeometryNodeTree_node_tool_idname_get",
-                                "rna_GeometryNodeTree_node_tool_idname_length",
-                                "rna_GeometryNodeTree_node_tool_idname_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_modifier")
+      .animatable(false)
+      .label("Modifier")
+      .description("The node group is used as a geometry modifier")
+      .funcs("rna_GeometryNodeTree_is_modifier_get", "rna_GeometryNodeTree_is_modifier_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_modifier", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Modifier", "The node group is used as a geometry modifier");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_modifier_get", "rna_GeometryNodeTree_is_modifier_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_mode_object")
+      .animatable(false)
+      .label("Edit")
+      .description("The node group is used in object mode")
+      .funcs("rna_GeometryNodeTree_is_mode_object_get", "rna_GeometryNodeTree_is_mode_object_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_mode_object", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Edit", "The node group is used in object mode");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_mode_object_get", "rna_GeometryNodeTree_is_mode_object_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_mode_edit")
+      .animatable(false)
+      .label("Edit")
+      .description("The node group is used in edit mode")
+      .funcs("rna_GeometryNodeTree_is_mode_edit_get", "rna_GeometryNodeTree_is_mode_edit_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_mode_edit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Edit", "The node group is used in edit mode");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_mode_edit_get", "rna_GeometryNodeTree_is_mode_edit_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_mode_sculpt")
+      .animatable(false)
+      .label("Sculpt")
+      .description("The node group is used in sculpt mode")
+      .funcs("rna_GeometryNodeTree_is_mode_sculpt_get", "rna_GeometryNodeTree_is_mode_sculpt_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_mode_sculpt", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Sculpt", "The node group is used in sculpt mode");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_mode_sculpt_get", "rna_GeometryNodeTree_is_mode_sculpt_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_mode_paint")
+      .animatable(false)
+      .label("Paint")
+      .description("The node group is used in paint mode")
+      .funcs("rna_GeometryNodeTree_is_mode_paint_get", "rna_GeometryNodeTree_is_mode_paint_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_mode_paint", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Paint", "The node group is used in paint mode");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_mode_paint_get", "rna_GeometryNodeTree_is_mode_paint_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_type_mesh")
+      .animatable(false)
+      .label("Mesh")
+      .description("The node group is used for meshes")
+      .funcs("rna_GeometryNodeTree_is_type_mesh_get", "rna_GeometryNodeTree_is_type_mesh_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_type_mesh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mesh", "The node group is used for meshes");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_type_mesh_get", "rna_GeometryNodeTree_is_type_mesh_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_type_curve")
+      .animatable(false)
+      .label("Curves")
+      .description("The node group is used for curves")
+      .funcs("rna_GeometryNodeTree_is_type_curve_get", "rna_GeometryNodeTree_is_type_curve_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_type_curve", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Curves", "The node group is used for curves");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GeometryNodeTree_is_type_curve_get", "rna_GeometryNodeTree_is_type_curve_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_type_pointcloud")
+      .animatable(false)
+      .label("Point Cloud")
+      .description("The node group is used for point clouds")
+      .funcs("rna_GeometryNodeTree_is_type_pointcloud_get",
+             "rna_GeometryNodeTree_is_type_pointcloud_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_type_pointcloud", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Point Cloud", "The node group is used for point clouds");
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_GeometryNodeTree_is_type_pointcloud_get",
-                                 "rna_GeometryNodeTree_is_type_pointcloud_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("use_wait_for_click")
+      .animatable(false)
+      .label("Wait for Click")
+      .description("Wait for mouse click input before running the operator from a menu")
+      .funcs("rna_GeometryNodeTree_use_wait_for_click_get",
+             "rna_GeometryNodeTree_use_wait_for_click_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "use_wait_for_click", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Wait for Click",
-                           "Wait for mouse click input before running the operator from a menu");
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_GeometryNodeTree_use_wait_for_click_get",
-                                 "rna_GeometryNodeTree_use_wait_for_click_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+  srna.add_bool("is_type_grease_pencil")
+      .animatable(false)
+      .label("Grease Pencil")
+      .description("The node group is used for Grease Pencil")
+      .funcs("rna_GeometryNodeTree_is_type_grease_pencil_get",
+             "rna_GeometryNodeTree_is_type_grease_pencil_set")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  prop = RNA_def_property(srna, "is_type_grease_pencil", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Grease Pencil", "The node group is used for Grease Pencil");
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_GeometryNodeTree_is_type_grease_pencil_get",
-                                 "rna_GeometryNodeTree_is_type_grease_pencil_set");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
-
-  prop = RNA_def_property(srna, "show_modifier_manage_panel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_GeometryNodeTree_modifier_manage_panel_get",
-                                 "rna_GeometryNodeTree_modifier_manage_panel_set");
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", 0);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Manage Panel",
-      "Turn on the option to display the manage panel when creating a modifier");
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update");
+  srna.add_bool("show_modifier_manage_panel")
+      .funcs("rna_GeometryNodeTree_modifier_manage_panel_get",
+             "rna_GeometryNodeTree_modifier_manage_panel_set")
+      .sdna_negative("flag")
+      .animatable(false)
+      .label("Show Manage Panel")
+      .description("Turn on the option to display the manage panel when creating a modifier")
+      .update(NC_NODE | ND_DISPLAY, "rna_NodeTree_update");
 }
 
 StructRNA *define_specific_node(BlenderRNA *brna, const char *struct_name, const char *base_name)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, struct_name, base_name);
+  srna.sdna("bNode");
 
-  srna = RNA_def_struct(brna, struct_name, base_name);
-  RNA_def_struct_sdna(srna, "bNode");
-
-  func = RNA_def_function(srna, "is_registered_node_type", "rna_Node_is_registered_node_type");
-  RNA_def_function_ui_description(func, "True if a registered node type");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_SELF_TYPE);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("is_registered_node_type",
+                                                "rna_Node_is_registered_node_type");
+  func.description("True if a registered node type").use_self_type();
+  func.add_bool("result").label("Result").function_return();
 
   /* Exposes the socket template type lists in RNA for use in scripts
    * Only used in the C nodes and not exposed in the base class to
    * keep the namespace clean for py-nodes. */
-  func = RNA_def_function(srna, "input_template", "rna_NodeInternal_input_template");
-  RNA_def_function_ui_description(func, "Input socket template");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_SELF_TYPE);
-  parm = RNA_def_property(func, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Index", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "result", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "NodeInternalSocketTemplate");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("input_template", "rna_NodeInternal_input_template");
+  func.description("Input socket template").use_self_type();
+  func.add_int("index", PROP_UNSIGNED).label("Index").required();
+  func.add_pointer("result")
+      .struct_type("NodeInternalSocketTemplate")
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "output_template", "rna_NodeInternal_output_template");
-  RNA_def_function_ui_description(func, "Output socket template");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_SELF_TYPE);
-  parm = RNA_def_property(func, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Index", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "result", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "NodeInternalSocketTemplate");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("output_template", "rna_NodeInternal_output_template");
+  func.description("Output socket template").use_self_type();
+  func.add_int("index", PROP_UNSIGNED).label("Index").required();
+  func.add_pointer("result")
+      .struct_type("NodeInternalSocketTemplate")
+      .rna_pointer()
+      .function_return();
 
   return srna;
 }
@@ -5167,7 +5017,7 @@ static void rna_def_nodes(BlenderRNA *brna)
 {
   const auto define = [&](const char *base_name,
                           const char *struct_name,
-                          void (*func)(BlenderRNA *, StructRNA *) = nullptr) {
+                          void (*func)(BlenderRNA *, rna::StructBuilder) = nullptr) {
     StructRNA *srna = define_specific_node(brna, struct_name, base_name);
     if (func) {
       func(brna, srna);

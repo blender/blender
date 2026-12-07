@@ -43,6 +43,7 @@
 #include "BKE_scene.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph.hh"
@@ -1269,11 +1270,10 @@ void OBJECT_OT_simulation_nodes_cache_calculate_to_frame(wmOperatorType *ot)
   ot->modal = simulate_to_frame_modal;
   ot->poll = simulate_to_frame_poll;
 
-  RNA_def_boolean(ot->srna,
-                  "selected",
-                  false,
-                  "Selected",
-                  "Calculate all selected objects instead of just the active object");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selected")
+      .label("Selected")
+      .description("Calculate all selected objects instead of just the active object");
 }
 
 void OBJECT_OT_simulation_nodes_cache_bake(wmOperatorType *ot)
@@ -1287,7 +1287,8 @@ void OBJECT_OT_simulation_nodes_cache_bake(wmOperatorType *ot)
   ot->modal = bake_simulation_modal;
   ot->poll = bake_simulation_poll;
 
-  RNA_def_boolean(ot->srna, "selected", false, "Selected", "Bake cache on all selected objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selected").label("Selected").description("Bake cache on all selected objects");
 }
 
 void OBJECT_OT_simulation_nodes_cache_delete(wmOperatorType *ot)
@@ -1299,21 +1300,22 @@ void OBJECT_OT_simulation_nodes_cache_delete(wmOperatorType *ot)
   ot->exec = delete_baked_simulation_exec;
   ot->poll = ED_operator_object_active_editable;
 
-  RNA_def_boolean(ot->srna, "selected", false, "Selected", "Delete cache on all selected objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selected").label("Selected").description("Delete cache on all selected objects");
 }
 
 static void single_bake_operator_props(wmOperatorType *ot)
 {
   WM_operator_properties_id_lookup(ot, false);
 
-  RNA_def_string(ot->srna,
-                 "modifier_name",
-                 nullptr,
-                 0,
-                 "Modifier Name",
-                 "Name of the modifier that contains the node");
-  RNA_def_int(
-      ot->srna, "bake_id", 0, 0, INT32_MAX, "Bake ID", "Nested node id of the node", 0, INT32_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("modifier_name")
+      .label("Modifier Name")
+      .description("Name of the modifier that contains the node");
+  srna.add_int("bake_id")
+      .label("Bake ID")
+      .description("Nested node id of the node")
+      .range(0, INT32_MAX);
 }
 
 void OBJECT_OT_geometry_node_bake_single(wmOperatorType *ot)
@@ -1390,7 +1392,12 @@ void OBJECT_OT_geometry_node_bake_unpack_single(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna, "method", method_items, PF_USE_LOCAL, "Method", "How to unpack");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("method")
+      .label("Method")
+      .description("How to unpack")
+      .items(method_items)
+      .default_value(PF_USE_LOCAL);
 }
 
 }  // namespace ed::object::bake_simulation

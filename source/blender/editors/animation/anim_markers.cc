@@ -33,6 +33,7 @@
 #include "BKE_unit.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1280,10 +1281,13 @@ static void MARKER_OT_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
   /* rna storage */
-  RNA_def_int(ot->srna, "frames", 0, INT_MIN, INT_MAX, "Frames", "", INT_MIN, INT_MAX);
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "tweak", false, "Tweak", "Operator has been activated using a click-drag event");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frames").label("Frames").range(INT_MIN, INT_MAX);
+  srna.add_bool("tweak")
+      .label("Tweak")
+      .description("Operator has been activated using a click-drag event")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -1378,7 +1382,8 @@ static void MARKER_OT_duplicate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* rna storage */
-  RNA_def_int(ot->srna, "frames", 0, INT_MIN, INT_MAX, "Frames", "", INT_MIN, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frames").label("Frames").range(INT_MIN, INT_MAX);
 }
 
 /** \} */
@@ -1565,8 +1570,6 @@ static wmOperatorStatus ed_marker_select_exec(bContext *C, wmOperator *op)
 
 static void MARKER_OT_select(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Time Marker";
   ot->description = "Select time marker(s)";
@@ -1582,10 +1585,9 @@ static void MARKER_OT_select(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   WM_operator_properties_generic_select(ot);
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "camera", false, "Camera", "Select the camera");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection").skip_save();
+  srna.add_bool("camera").label("Camera").description("Select the camera").skip_save();
 }
 
 /** \} */
@@ -1689,9 +1691,11 @@ static void MARKER_OT_select_box(wmOperatorType *ot)
   WM_operator_properties_gesture_box(ot);
   WM_operator_properties_select_operation_simple(ot);
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "tweak", false, "Tweak", "Operator has been activated using a click-drag event");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("tweak")
+      .label("Tweak")
+      .description("Operator has been activated using a click-drag event")
+      .skip_save();
 }
 
 /** \} */
@@ -1842,9 +1846,12 @@ static void MARKER_OT_select_leftright(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* rna storage */
-  RNA_def_enum(
-      ot->srna, "mode", prop_markers_select_leftright_modes, MARKERS_LRSEL_LEFT, "Mode", "");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend Select", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(prop_markers_select_leftright_modes)
+      .default_value(MARKERS_LRSEL_LEFT);
+  srna.add_bool("extend").label("Extend Select");
 }
 
 /** \} */
@@ -1984,14 +1991,17 @@ static void MARKER_OT_rename(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_string(
-      ot->srna, "name", "RenamedMarker", sizeof(TimeMarker::name), "Name", "New name for marker");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_string("name")
+                 .label("Name")
+                 .description("New name for marker")
+                 .maxlength(sizeof(TimeMarker::name))
+                 .default_value("RenamedMarker");
 #if 0
-  RNA_def_boolean(ot->srna,
-                  "ensure_unique",
-                  0,
-                  "Ensure Unique",
-                  "Ensure that new name is unique within collection of markers");
+  rna::StructBuilder(ot->srna)
+      .add_bool("ensure_unique")
+      .label("Ensure Unique")
+      .description("Ensure that new name is unique within collection of markers");
 #endif
 }
 
@@ -2055,9 +2065,12 @@ static void MARKER_OT_make_links_scene(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "scene", rna_enum_dummy_NULL_items, 0, "Scene", "");
-  RNA_def_enum_funcs(prop, RNA_scene_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("scene")
+             .label("Scene")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_scene_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 

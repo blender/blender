@@ -52,6 +52,7 @@
 #include "BKE_unit.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -1164,55 +1165,41 @@ static wmOperatorStatus pose_slide_exec_common(bContext *C, wmOperator *op, tPos
  */
 static void pose_slide_opdef_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Weighting factor for which keyframe is favored more")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1)
+      .skip_save();
 
-  prop = RNA_def_float_factor(ot->srna,
-                              "factor",
-                              0.5f,
-                              0.0f,
-                              1.0f,
-                              "Factor",
-                              "Weighting factor for which keyframe is favored more",
-                              0.0,
-                              1.0);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("prev_frame")
+      .label("Previous Keyframe")
+      .description("Frame number of keyframe immediately before the current frame")
+      .range(MINAFRAME, MAXFRAME)
+      .soft_range(0, 50)
+      .skip_save();
 
-  prop = RNA_def_int(ot->srna,
-                     "prev_frame",
-                     0,
-                     MINAFRAME,
-                     MAXFRAME,
-                     "Previous Keyframe",
-                     "Frame number of keyframe immediately before the current frame",
-                     0,
-                     50);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("next_frame")
+      .label("Next Keyframe")
+      .description("Frame number of keyframe immediately after the current frame")
+      .range(MINAFRAME, MAXFRAME)
+      .soft_range(0, 50)
+      .skip_save();
 
-  prop = RNA_def_int(ot->srna,
-                     "next_frame",
-                     0,
-                     MINAFRAME,
-                     MAXFRAME,
-                     "Next Keyframe",
-                     "Frame number of keyframe immediately after the current frame",
-                     0,
-                     50);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-
-  prop = RNA_def_enum(ot->srna,
-                      "channels",
-                      prop_channels_types,
-                      PS_TFM_ALL,
-                      "Channels",
-                      "Set of properties that are affected");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
-                      "axis_lock",
-                      prop_axis_lock_types,
-                      ed::AXIS_MUTABLE_ALL,
-                      "Axis Lock",
-                      "Transform axis to restrict effects to");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_enum("channels")
+      .label("Channels")
+      .description("Set of properties that are affected")
+      .items(prop_channels_types)
+      .default_value(PS_TFM_ALL)
+      .skip_save();
+  srna.add_enum("axis_lock")
+      .label("Axis Lock")
+      .description("Transform axis to restrict effects to")
+      .items(prop_axis_lock_types)
+      .default_value(ed::AXIS_MUTABLE_ALL)
+      .skip_save();
 }
 
 /* ------------------------------------ */
@@ -1776,21 +1763,20 @@ void POSE_OT_propagate(wmOperatorType *ot)
 
   /* properties */
   /* TODO: add "fade out" control for tapering off amount of propagation as time goes by? */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "mode",
-                          terminate_items,
-                          POSE_PROPAGATE_NEXT_KEY,
-                          "Terminate Mode",
-                          "Method used to determine when to stop propagating pose to keyframes");
-  RNA_def_float(ot->srna,
-                "end_frame",
-                250.0,
-                FLT_MIN,
-                FLT_MAX,
-                "End Frame",
-                "Frame to stop propagating frames to (for 'Before Frame' mode)",
-                1.0,
-                250.0);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Terminate Mode")
+                 .description(
+                     "Method used to determine when to stop propagating pose to keyframes")
+                 .items(terminate_items)
+                 .default_value(POSE_PROPAGATE_NEXT_KEY);
+  srna.add_float("end_frame")
+      .label("End Frame")
+      .description("Frame to stop propagating frames to (for 'Before Frame' mode)")
+      .default_value(250.0)
+      .range(FLT_MIN, FLT_MAX)
+      .soft_range(1.0, 250.0)
+      .step(1);
 }
 
 /* **************************************************** */

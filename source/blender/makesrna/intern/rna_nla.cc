@@ -16,6 +16,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -782,37 +783,33 @@ static void rna_NlaTrack_solo_set(PointerRNA *ptr, bool value)
 
 namespace blender {
 
-static void rna_def_strip_fcurves(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_strip_fcurves(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "NlaStripFCurves");
-  srna = RNA_def_struct(brna, "NlaStripFCurves", nullptr);
-  RNA_def_struct_sdna(srna, "NlaStrip");
-  RNA_def_struct_ui_text(srna, "NLA-Strip F-Curves", "Collection of NLA strip F-Curves");
+  cprop.srna("NlaStripFCurves");
+  rna::StructBuilder srna = rna::add_struct(brna, "NlaStripFCurves");
+  srna.sdna("NlaStrip")
+      .label("NLA-Strip F-Curves")
+      .description("Collection of NLA strip F-Curves");
 
   /* `Strip.fcurves.find(...)`. */
-  func = RNA_def_function(srna, "find", "rna_NlaStrip_fcurve_find");
-  RNA_def_function_ui_description(
-      func,
-      "Find an F-Curve. Note that this function performs a linear scan "
-      "of all F-Curves in the NLA strip.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
+  rna::FunctionBuilder func = srna.add_function("find", "rna_NlaStrip_fcurve_find");
+  func.description(
+          "Find an F-Curve. Note that this function performs a linear scan "
+          "of all F-Curves in the NLA strip.")
+      .use_reports();
+  func.add_string("data_path").label("Data Path").description("F-Curve data path").required();
+  func.add_int("index").label("Index").description("Array index").range(0, INT_MAX);
 
-  parm = RNA_def_pointer(
-      func, "fcurve", "FCurve", "", "The found F-Curve, or None if it doesn't exist");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("fcurve")
+      .struct_type("FCurve")
+      .label("")
+      .description("The found F-Curve, or None if it doesn't exist")
+      .function_return();
 }
 
 static void rna_def_nlastrip(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   /* Enum definitions. */
@@ -833,489 +830,473 @@ static void rna_def_nlastrip(BlenderRNA *brna)
   };
 
   /* struct definition */
-  srna = RNA_def_struct(brna, "NlaStrip", nullptr);
-  RNA_def_struct_ui_text(srna, "NLA Strip", "A container referencing an existing Action");
-  RNA_def_struct_path_func(srna, "rna_NlaStrip_path");
-  RNA_def_struct_ui_icon(srna, ICON_NLA); /* XXX */
+  rna::StructBuilder srna = rna::add_struct(brna, "NlaStrip");
+  srna.label("NLA Strip")
+      .description("A container referencing an existing Action")
+      .path_func("rna_NlaStrip_path")
+      .icon(ICON_NLA); /* XXX */
 
   RNA_define_lib_overridable(true);
 
   /* name property */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_NlaStrip_name_set");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_string("name")
+      .label("Name")
+      .funcs(nullptr, nullptr, "rna_NlaStrip_name_set")
+      .name_property()
+      .update(NC_ANIMATION | ND_NLA); /* this will do? */
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_clear_flag(
-      prop, PROP_EDITABLE); /* XXX for now, not editable, since this is dangerous */
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_property_ui_text(prop, "Type", "Type of NLA Strip");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_enum("type")
+      .sdna("type")
+      .editable(false) /* XXX for now, not editable, since this is dangerous */
+      .items(prop_type_items)
+      .translation_context(BLT_I18NCONTEXT_ID_ACTION)
+      .label("Type")
+      .description("Type of NLA Strip")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "extrapolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "extendmode");
-  RNA_def_property_enum_items(prop, rna_enum_nla_mode_extend_items);
-  RNA_def_property_ui_text(
-      prop, "Extrapolation", "Action to take for gaps past the strip extents");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_enum("extrapolation")
+      .sdna("extendmode")
+      .items(rna_enum_nla_mode_extend_items)
+      .label("Extrapolation")
+      .description("Action to take for gaps past the strip extents")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "blendmode");
-  RNA_def_property_enum_items(prop, rna_enum_nla_mode_blend_items);
-  RNA_def_property_ui_text(
-      prop, "Blending", "Method used for combining strip's result with accumulated result");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_enum("blend_type")
+      .sdna("blendmode")
+      .items(rna_enum_nla_mode_blend_items)
+      .label("Blending")
+      .description("Method used for combining strip's result with accumulated result")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
   /* Strip extents */
-  prop = RNA_def_property(srna, "frame_start", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "start");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_start_frame_set", nullptr);
-  RNA_def_property_ui_text(prop, "Start Frame", "");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
-  /* The `frame_start` and `frame_end` properties should NOT be considered for library overrides,
-   * as their setters always enforce a valid state. While library overrides are applied, the
-   * intermediate state may be invalid, even when the end state is valid. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  srna.add_float("frame_start", PROP_TIME)
+      .sdna("start")
+      .funcs(nullptr, "rna_NlaStrip_start_frame_set")
+      .label("Start Frame")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update")
+      /* The `frame_start` and `frame_end` properties should NOT be considered for library
+       * overrides, as their setters always enforce a valid state. While library overrides are
+       * applied, the intermediate state may be invalid, even when the end state is valid. */
+      .override_no_comparison();
 
-  prop = RNA_def_property(srna, "frame_end", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "end");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_end_frame_set", nullptr);
-  RNA_def_property_ui_text(prop, "End Frame", "");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
-  /* The `frame_start` and `frame_end` properties should NOT be considered for library overrides,
-   * as their setters always enforce a valid state. While library overrides are applied, the
-   * intermediate state may be invalid, even when the end state is valid. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  srna.add_float("frame_end", PROP_TIME)
+      .sdna("end")
+      .funcs(nullptr, "rna_NlaStrip_end_frame_set")
+      .label("End Frame")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update")
+      /* The `frame_start` and `frame_end` properties should NOT be considered for library
+       * overrides, as their setters always enforce a valid state. While library overrides are
+       * applied, the intermediate state may be invalid, even when the end state is valid. */
+      .override_no_comparison();
 
   /* Strip extents without enforcing a valid state. */
-  prop = RNA_def_property(srna, "frame_start_raw", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "start");
-  RNA_def_property_ui_text(prop,
-                           "Start Frame (raw value)",
-                           "Same as frame_start, except that any value can be set, including ones "
-                           "that create an invalid state");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_float("frame_start_raw", PROP_TIME)
+      .sdna("start")
+      .label("Start Frame (raw value)")
+      .description(
+          "Same as frame_start, except that any value can be set, including ones "
+          "that create an invalid state")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
-  prop = RNA_def_property(srna, "frame_end_raw", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "end");
-  RNA_def_property_ui_text(prop,
-                           "End Frame (raw value)",
-                           "Same as frame_end, except that any value can be set, including ones "
-                           "that create an invalid state");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_float("frame_end_raw", PROP_TIME)
+      .sdna("end")
+      .label("End Frame (raw value)")
+      .description(
+          "Same as frame_end, except that any value can be set, including ones "
+          "that create an invalid state")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
   /* Strip extents, when called from UI elements : */
-  prop = RNA_def_property(srna, "frame_start_ui", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "start");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_frame_start_ui_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Start Frame (manipulated from UI)",
-      "Start frame of the NLA strip. Note: changing this value also updates the value of "
-      "the strip's end frame. If only the start frame should be changed, see the \"frame_start\" "
-      "property instead.");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
-  /* The `..._ui` properties should NOT be considered for library overrides. But they should *act*
-   * as if they are a overridable property since from a user perspective they are. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  srna.add_float("frame_start_ui", PROP_TIME)
+      .sdna("start")
+      .funcs(nullptr, "rna_NlaStrip_frame_start_ui_set")
+      .label("Start Frame (manipulated from UI)")
+      .description(
+          "Start frame of the NLA strip. Note: changing this value also updates the value of "
+          "the strip's end frame. If only the start frame should be changed, see the "
+          "\"frame_start\" "
+          "property instead.")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update")
+      /* The `..._ui` properties should NOT be considered for library overrides. But they should
+       * *act* as if they are a overridable property since from a user perspective they are. */
+      .override_ignore();
 
-  prop = RNA_def_property(srna, "frame_end_ui", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "end");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_frame_end_ui_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "End Frame (manipulated from UI)",
-      "End frame of the NLA strip. Note: changing this value also updates the value of "
-      "the strip's repeats or its action's end frame. If only the end frame should be "
-      "changed, see the \"frame_end\" property instead.");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
-  /* The `..._ui` properties should NOT be considered for library overrides. But they should *act*
-   * as if they are a overridable property since from a user perspective they are. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  srna.add_float("frame_end_ui", PROP_TIME)
+      .sdna("end")
+      .funcs(nullptr, "rna_NlaStrip_frame_end_ui_set")
+      .label("End Frame (manipulated from UI)")
+      .description(
+          "End frame of the NLA strip. Note: changing this value also updates the value of "
+          "the strip's repeats or its action's end frame. If only the end frame should be "
+          "changed, see the \"frame_end\" property instead.")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update")
+      /* The `..._ui` properties should NOT be considered for library overrides. But they should
+       * *act* as if they are a overridable property since from a user perspective they are. */
+      .override_ignore();
 
   /* Blending */
-  prop = RNA_def_property(srna, "blend_in", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "blendin");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_blend_in_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Blend In", "Number of frames at start of strip to fade in influence");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_float("blend_in")
+      .sdna("blendin")
+      .funcs(nullptr, "rna_NlaStrip_blend_in_set")
+      .label("Blend In")
+      .description("Number of frames at start of strip to fade in influence")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "blend_out", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "blendout");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_blend_out_set", nullptr);
-  RNA_def_property_ui_text(prop, "Blend Out", "");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_float("blend_out")
+      .sdna("blendout")
+      .funcs(nullptr, "rna_NlaStrip_blend_out_set")
+      .label("Blend Out")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "use_auto_blend", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_AUTO_BLENDS);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_NlaStrip_use_auto_blend_set");
-  RNA_def_property_ui_text(prop,
-                           "Auto Blend In/Out",
-                           "Number of frames for Blending In/Out is automatically determined from "
-                           "overlapping strips");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("use_auto_blend")
+      .sdna("flag", NLASTRIP_FLAG_AUTO_BLENDS)
+      .funcs(nullptr, "rna_NlaStrip_use_auto_blend_set")
+      .label("Auto Blend In/Out")
+      .description(
+          "Number of frames for Blending In/Out is automatically determined from "
+          "overlapping strips")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
   /* Action */
-  prop = RNA_def_property(srna, "action", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "act");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_NlaStrip_action_set", nullptr, "rna_Action_id_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_NlaStrip_action_editable");
-  RNA_def_property_ui_text(prop, "Action", "Action referenced by this strip");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_dependency_update");
+  srna.add_pointer("action")
+      .sdna("act")
+      .funcs(nullptr, "rna_NlaStrip_action_set", nullptr, "rna_Action_id_poll")
+      .editable()
+      .editable_func("rna_NlaStrip_action_editable")
+      .label("Action")
+      .description("Action referenced by this strip")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_dependency_update");
 
   /* This property is not necessary for the Python API (that is better off using
    * slot references/pointers directly), but it is needed for library overrides
    * to work. */
-  prop = RNA_def_property(srna, "action_slot_handle", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "action_slot_handle");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_NlaStrip_action_slot_handle_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Action Slot Handle",
-                           "A number that identifies which sub-set of the Action is considered "
-                           "to be for this NLA strip");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(
-      prop, "rna_NlaStrip_action_slot_handle_override_diff", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_NlaStrip_dependency_update");
+  srna.add_int("action_slot_handle")
+      .sdna("action_slot_handle")
+      .funcs(nullptr, "rna_NlaStrip_action_slot_handle_set")
+      .label("Action Slot Handle")
+      .description(
+          "A number that identifies which sub-set of the Action is considered "
+          "to be for this NLA strip")
+      .overridable_library()
+      .override_funcs("rna_NlaStrip_action_slot_handle_override_diff", nullptr, nullptr)
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_NlaStrip_dependency_update");
 
-  prop = RNA_def_property(srna, "last_slot_identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "last_slot_identifier");
-  RNA_def_property_ui_text(
-      prop,
-      "Last Action Slot Identifier",
-      "The identifier of the most recently assigned action slot. The slot identifies which "
-      "sub-set of the Action is considered to be for this strip, and its identifier is used to "
-      "find the right slot when assigning an Action.");
+  srna.add_string("last_slot_identifier")
+      .sdna("last_slot_identifier")
+      .label("Last Action Slot Identifier")
+      .description(
+          "The identifier of the most recently assigned action slot. The slot identifies which "
+          "sub-set of the Action is considered to be for this strip, and its identifier is used "
+          "to "
+          "find the right slot when assigning an Action.");
 
-  prop = RNA_def_property(srna, "action_slot", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Action Slot",
-      "The slot identifies which sub-set of the Action is considered to be for this "
-      "strip, and its name is used to find the right slot when assigning another Action");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NlaStrip_action_slot_get", "rna_NlaStrip_action_slot_set", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_NlaStrip_dependency_update");
-  /* `strip.action_slot` is exposed to RNA as a pointer for things like the action slot selector in
-   * the GUI. The ground truth of the assigned slot, however, is `action_slot_handle` declared
-   * above. That property is used for library override operations, and this pointer property should
-   * just be ignored.
-   *
-   * This needs PROPOVERRIDE_IGNORE; PROPOVERRIDE_NO_COMPARISON is not suitable here. This property
-   * should act as if it is an overridable property (as from the user's perspective, it is), but an
-   * override operation should not be created for it. It will be created for `action_slot_handle`,
-   * and that's enough. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  srna.add_pointer("action_slot")
+      .struct_type("ActionSlot")
+      .editable()
+      .animatable(false)
+      .label("Action Slot")
+      .description(
+          "The slot identifies which sub-set of the Action is considered to be for this "
+          "strip, and its name is used to find the right slot when assigning another Action")
+      .funcs("rna_NlaStrip_action_slot_get", "rna_NlaStrip_action_slot_set")
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_NlaStrip_dependency_update")
+      /* `strip.action_slot` is exposed to RNA as a pointer for things like the action slot
+       * selector in the GUI. The ground truth of the assigned slot, however, is
+       * `action_slot_handle` declared above. That property is used for library override
+       * operations, and this pointer property should just be ignored.
+       *
+       * This needs PROPOVERRIDE_IGNORE; PROPOVERRIDE_NO_COMPARISON is not suitable here. This
+       * property should act as if it is an overridable property (as from the user's perspective,
+       * it is), but an override operation should not be created for it. It will be created for
+       * `action_slot_handle`, and that's enough. */
+      .override_ignore();
 
-  prop = RNA_def_property(srna, "action_suitable_slots", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_iterator_nlastrip_action_suitable_slots_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop, "Action Slots", "The list of action slots suitable for this NLA strip");
+  srna.add_collection("action_suitable_slots")
+      .struct_type("ActionSlot")
+      .funcs("rna_iterator_nlastrip_action_suitable_slots_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get")
+      .label("Action Slots")
+      .description("The list of action slots suitable for this NLA strip");
 
   /* Action extents */
-  prop = RNA_def_property(srna, "action_frame_start", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "actstart");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_action_start_frame_set", nullptr);
-  RNA_def_property_ui_text(prop, "Action Start Frame", "First frame from action to use");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_float("action_frame_start", PROP_TIME)
+      .sdna("actstart")
+      .funcs(nullptr, "rna_NlaStrip_action_start_frame_set")
+      .label("Action Start Frame")
+      .description("First frame from action to use")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
-  prop = RNA_def_property(srna, "action_frame_end", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_float_sdna(prop, nullptr, "actend");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_action_end_frame_set", nullptr);
-  RNA_def_property_ui_text(prop, "Action End Frame", "Last frame from action to use");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_float("action_frame_end", PROP_TIME)
+      .sdna("actend")
+      .funcs(nullptr, "rna_NlaStrip_action_end_frame_set")
+      .label("Action End Frame")
+      .description("Last frame from action to use")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
   /* Action Reuse */
-  prop = RNA_def_property(srna, "repeat", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "repeat");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_repeat_set", nullptr);
-  /* these limits have currently be chosen arbitrarily, but could be extended
-   * (minimum should still be > 0 though) if needed... */
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0.1f, 1000.0f);
-  RNA_def_property_ui_text(prop, "Repeat", "Number of times to repeat the action range");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_float("repeat")
+      .sdna("repeat")
+      .funcs(nullptr, "rna_NlaStrip_repeat_set")
+      /* these limits have currently be chosen arbitrarily, but could be extended
+       * (minimum should still be > 0 though) if needed... */
+      .default_value(1.0f)
+      .range(0.1f, 1000.0f)
+      .label("Repeat")
+      .description("Number of times to repeat the action range")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_NlaStrip_scale_set", nullptr);
-  /* these limits can be extended, but beyond this, we can get some crazy+annoying bugs
-   * due to numeric errors */
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0.0001f, 1000.0f);
-  RNA_def_property_ui_text(prop, "Scale", "Scaling factor for action");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_float("scale")
+      .sdna("scale")
+      .funcs(nullptr, "rna_NlaStrip_scale_set")
+      /* these limits can be extended, but beyond this, we can get some crazy+annoying bugs
+       * due to numeric errors */
+      .default_value(1.0f)
+      .range(0.0001f, 1000.0f)
+      .label("Scale")
+      .description("Scaling factor for action")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
   /* Strip's F-Curves */
-  prop = RNA_def_property(srna, "fcurves", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "fcurves", nullptr);
-  RNA_def_property_struct_type(prop, "FCurve");
-  RNA_def_property_ui_text(
-      prop, "F-Curves", "F-Curves for controlling the strip's influence and timing");
+  prop = srna.add_collection("fcurves")
+             .sdna("fcurves")
+             .struct_type("FCurve")
+             .label("F-Curves")
+             .description("F-Curves for controlling the strip's influence and timing");
   rna_def_strip_fcurves(brna, prop);
 
   /* Strip's F-Modifiers */
-  prop = RNA_def_property(srna, "modifiers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FModifier");
-  RNA_def_property_ui_text(
-      prop, "Modifiers", "Modifiers affecting all the F-Curves in the referenced Action");
+  srna.add_collection("modifiers")
+      .struct_type("FModifier")
+      .label("Modifiers")
+      .description("Modifiers affecting all the F-Curves in the referenced Action");
 
   /* Strip's Sub-Strips (for Meta-Strips) */
-  prop = RNA_def_property(srna, "strips", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NlaStrip");
-  RNA_def_property_ui_text(
-      prop,
-      "NLA Strips",
-      "NLA Strips that this strip acts as a container for (if it is of type Meta)");
+  srna.add_collection("strips")
+      .struct_type("NlaStrip")
+      .label("NLA Strips")
+      .description("NLA Strips that this strip acts as a container for (if it is of type Meta)");
 
   /* Settings - Values necessary for evaluation */
-  prop = RNA_def_property(srna, "influence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Influence", "Amount the strip contributes to the current result");
+  prop = srna.add_float("influence", PROP_FACTOR)
+             .range(0.0f, 1.0f)
+             .label("Influence")
+             .description("Amount the strip contributes to the current result");
   /* XXX: Update temporarily disabled so that the property can be edited at all!
    * Even auto-key only applies after the curves have been re-evaluated,
    * causing the unkeyed values to be lost. */
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, /*"rna_NlaStrip_update"*/ nullptr);
+  rna::PropertyBuilder(prop).update(NC_ANIMATION | ND_NLA | NA_EDITED
+                                    /*"rna_NlaStrip_update"*/);
 
-  prop = RNA_def_property(srna, "strip_time", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_ui_text(prop, "Strip Time", "Frame of referenced Action to evaluate");
+  prop = srna.add_float("strip_time", PROP_TIME)
+             .label("Strip Time")
+             .description("Frame of referenced Action to evaluate");
   /* XXX: Update temporarily disabled so that the property can be edited at all!
    * Even auto-key only applies after the curves have been re-evaluated,
    * causing the unkeyed values to be lost. */
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, /*"rna_NlaStrip_update"*/ nullptr);
+  rna::PropertyBuilder(prop).update(NC_ANIMATION | ND_NLA | NA_EDITED
+                                    /*"rna_NlaStrip_update"*/);
 
   /* TODO: should the animated_influence/time settings be animatable themselves? */
-  prop = RNA_def_property(srna, "use_animated_influence", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_USR_INFLUENCE);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_NlaStrip_animated_influence_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Animated Influence",
-      "Influence setting is controlled by an F-Curve rather than automatically determined");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("use_animated_influence")
+      .sdna("flag", NLASTRIP_FLAG_USR_INFLUENCE)
+      .funcs(nullptr, "rna_NlaStrip_animated_influence_set")
+      .label("Animated Influence")
+      .description(
+          "Influence setting is controlled by an F-Curve rather than automatically determined")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "use_animated_time", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_USR_TIME);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_NlaStrip_animated_time_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Animated Strip Time",
-      "Strip time is controlled by an F-Curve rather than automatically determined");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("use_animated_time")
+      .sdna("flag", NLASTRIP_FLAG_USR_TIME)
+      .funcs(nullptr, "rna_NlaStrip_animated_time_set")
+      .label("Animated Strip Time")
+      .description("Strip time is controlled by an F-Curve rather than automatically determined")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "use_animated_time_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_USR_TIME_CYCLIC);
-  RNA_def_property_ui_text(
-      prop, "Cyclic Strip Time", "Cycle the animated time within the action start and end");
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
+  srna.add_bool("use_animated_time_cyclic")
+      .sdna("flag", NLASTRIP_FLAG_USR_TIME_CYCLIC)
+      .label("Cyclic Strip Time")
+      .description("Cycle the animated time within the action start and end")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_transform_update");
 
   /* settings */
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  /* can be made editable by hooking it up to the necessary NLA API methods */
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_ACTIVE);
-  RNA_def_property_ui_text(prop, "Active", "NLA Strip is active");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_bool("active")
+      /* can be made editable by hooking it up to the necessary NLA API methods */
+      .editable(false)
+      .sdna("flag", NLASTRIP_FLAG_ACTIVE)
+      .label("Active")
+      .description("NLA Strip is active")
+      .update(NC_ANIMATION | ND_NLA); /* this will do? */
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_SELECT);
-  RNA_def_property_ui_text(prop, "Select", "NLA Strip is selected");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_bool("select")
+      .sdna("flag", NLASTRIP_FLAG_SELECT)
+      .label("Select")
+      .description("NLA Strip is selected")
+      .update(NC_ANIMATION | ND_NLA); /* this will do? */
 
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_MUTED);
-  RNA_def_property_ui_icon(prop, ICON_CHECKBOX_HLT, -1);
-  RNA_def_property_ui_text(prop, "Mute", "Disable NLA Strip evaluation");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("mute")
+      .sdna("flag", NLASTRIP_FLAG_MUTED)
+      .icon(ICON_CHECKBOX_HLT, -1)
+      .label("Mute")
+      .description("Disable NLA Strip evaluation")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "use_reverse", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_REVERSE);
-  RNA_def_property_ui_text(prop,
-                           "Reversed",
-                           "NLA Strip is played back in reverse order (only when timing is "
-                           "automatically determined)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("use_reverse")
+      .sdna("flag", NLASTRIP_FLAG_REVERSE)
+      .label("Reversed")
+      .description(
+          "NLA Strip is played back in reverse order (only when timing is "
+          "automatically determined)")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "use_sync_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLASTRIP_FLAG_SYNC_LENGTH);
-  RNA_def_property_ui_text(prop,
-                           "Sync Action Length",
-                           "Update range of frames referenced from action "
-                           "after tweaking strip and its keyframes");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("use_sync_length")
+      .sdna("flag", NLASTRIP_FLAG_SYNC_LENGTH)
+      .label("Sync Action Length")
+      .description(
+          "Update range of frames referenced from action "
+          "after tweaking strip and its keyframes")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
   RNA_define_lib_overridable(false);
 }
 
-static void rna_api_nlatrack_strips(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_api_nlatrack_strips(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  cprop.srna("NlaStrips");
+  rna::StructBuilder srna = rna::add_struct(brna, "NlaStrips");
+  srna.sdna("NlaTrack").label("NLA Strips").description("Collection of NLA Strips");
 
-  RNA_def_property_srna(cprop, "NlaStrips");
-  srna = RNA_def_struct(brna, "NlaStrips", nullptr);
-  RNA_def_struct_sdna(srna, "NlaTrack");
-  RNA_def_struct_ui_text(srna, "NLA Strips", "Collection of NLA Strips");
-
-  func = RNA_def_function(srna, "new", "rna_NlaStrip_new_clip");
-  RNA_def_function_flag(func,
-                        FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a new Action-Clip strip to the track");
-  parm = RNA_def_string(func, "name", "NlaStrip", 0, "", "Name for the NLA Strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "start",
-                     0,
-                     INT_MIN,
-                     INT_MAX,
-                     "Start Frame",
-                     "Start frame for this strip",
-                     INT_MIN,
-                     INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "action", "Action", "", "Action to assign to this strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NlaStrip_new_clip");
+  func.use_self_id().use_main().use_context().use_reports().description(
+      "Add a new Action-Clip strip to the track");
+  func.add_string("name")
+      .label("")
+      .description("Name for the NLA Strip")
+      .default_value("NlaStrip")
+      .required();
+  func.add_int("start")
+      .label("Start Frame")
+      .description("Start frame for this strip")
+      .range(INT_MIN, INT_MAX)
+      .required();
+  func.add_pointer("action")
+      .struct_type("Action")
+      .label("")
+      .description("Action to assign to this strip")
+      .never_null()
+      .required();
   // Return type.
-  parm = RNA_def_pointer(func, "strip", "NlaStrip", "", "New NLA Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("strip")
+      .struct_type("NlaStrip")
+      .label("")
+      .description("New NLA Strip")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_sound", "rna_NlaStrip_new_sound");
-  RNA_def_function_flag(func,
-                        FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a new Sound strip to the track");
-  parm = RNA_def_string(func, "name", "NlaStrip", 0, "", "Name for the NLA Strip");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "start",
-                     0,
-                     INT_MIN,
-                     INT_MAX,
-                     "Start Frame",
-                     "Start frame for this strip",
-                     INT_MIN,
-                     INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("new_sound", "rna_NlaStrip_new_sound");
+  func.use_self_id().use_main().use_context().use_reports().description(
+      "Add a new Sound strip to the track");
+  func.add_string("name")
+      .label("")
+      .description("Name for the NLA Strip")
+      .default_value("NlaStrip")
+      .required();
+  func.add_int("start")
+      .label("Start Frame")
+      .description("Start frame for this strip")
+      .range(INT_MIN, INT_MAX)
+      .required();
   // Return type.
-  parm = RNA_def_pointer(func, "strip", "NlaStrip", "", "New NLA Strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("strip")
+      .struct_type("NlaStrip")
+      .label("")
+      .description("New NLA Strip")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_NlaStrip_remove");
-  RNA_def_function_flag(func,
-                        FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove a NLA Strip");
-  parm = RNA_def_pointer(func, "strip", "NlaStrip", "", "NLA Strip to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_NlaStrip_remove");
+  func.use_self_id().use_main().use_context().use_reports().description("Remove a NLA Strip");
+  func.add_pointer("strip")
+      .struct_type("NlaStrip")
+      .label("")
+      .description("NLA Strip to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_nlatrack(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "NlaTrack", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "NLA Track", "An animation layer containing Actions referenced as NLA strips");
-  RNA_def_struct_path_func(srna, "rna_NlaTrack_path");
-  RNA_def_struct_ui_icon(srna, ICON_NLA);
+  rna::StructBuilder srna = rna::add_struct(brna, "NlaTrack");
+  srna.label("NLA Track")
+      .description("An animation layer containing Actions referenced as NLA strips")
+      .path_func("rna_NlaTrack_path")
+      .icon(ICON_NLA);
 
   /* strips collection */
-  prop = RNA_def_property(srna, "strips", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NlaStrip");
-  /* We do not support inserting or removing strips in overrides of tracks for now. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "NLA Strips", "NLA Strips on this NLA-track");
+  prop = srna.add_collection("strips")
+             .struct_type("NlaStrip")
+             /* We do not support inserting or removing strips in overrides of tracks for now. */
+             .overridable_library()
+             .label("NLA Strips")
+             .description("NLA Strips on this NLA-track");
 
   rna_api_nlatrack_strips(brna, prop);
 
-  prop = RNA_def_boolean(srna,
-                         "is_override_data",
-                         false,
-                         "Override Track",
-                         "In a local override data, whether this NLA track comes from the linked "
-                         "reference data, or is local to the override");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", NLATRACK_OVERRIDELIBRARY_LOCAL);
+  srna.add_bool("is_override_data")
+      .label("Override Track")
+      .description(
+          "In a local override data, whether this NLA track comes from the linked "
+          "reference data, or is local to the override")
+      .editable(false)
+      .sdna_negative("flag", NLATRACK_OVERRIDELIBRARY_LOCAL);
 
   RNA_define_lib_overridable(true);
 
   /* name property */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_string("name").label("Name").name_property().update(NC_ANIMATION |
+                                                               ND_NLA); /* this will do? */
 
   /* settings */
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  /* can be made editable by hooking it up to the necessary NLA API methods */
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLATRACK_ACTIVE);
-  RNA_def_property_ui_text(prop, "Active", "NLA Track is active");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_bool("active")
+      /* can be made editable by hooking it up to the necessary NLA API methods */
+      .editable(false)
+      .sdna("flag", NLATRACK_ACTIVE)
+      .label("Active")
+      .description("NLA Track is active")
+      .update(NC_ANIMATION | ND_NLA); /* this will do? */
 
-  prop = RNA_def_property(srna, "is_solo", PROP_BOOLEAN, PROP_NONE);
-  /* can be made editable by hooking it up to the necessary NLA API methods */
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLATRACK_SOLO);
-  RNA_def_property_ui_text(
-      prop,
-      "Solo",
-      "NLA Track is evaluated itself (i.e. active Action and all other NLA Tracks in the "
-      "same AnimData block are disabled)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_NlaTrack_solo_set");
+  srna.add_bool("is_solo")
+      /* can be made editable by hooking it up to the necessary NLA API methods */
+      .sdna("flag", NLATRACK_SOLO)
+      .label("Solo")
+      .description(
+          "NLA Track is evaluated itself (i.e. active Action and all other NLA Tracks in the "
+          "same AnimData block are disabled)")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update")
+      .funcs(nullptr, "rna_NlaTrack_solo_set");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLATRACK_SELECTED);
-  RNA_def_property_ui_text(prop, "Select", "NLA Track is selected");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_bool("select")
+      .sdna("flag", NLATRACK_SELECTED)
+      .label("Select")
+      .description("NLA Track is selected")
+      .update(NC_ANIMATION | ND_NLA); /* this will do? */
 
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLATRACK_MUTED);
-  RNA_def_property_ui_text(prop, "Muted", "Disable NLA Track evaluation");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
+  srna.add_bool("mute")
+      .sdna("flag", NLATRACK_MUTED)
+      .label("Muted")
+      .description("Disable NLA Track evaluation")
+      .update(NC_ANIMATION | ND_NLA | NA_EDITED, "rna_NlaStrip_update");
 
-  prop = RNA_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NLATRACK_PROTECTED);
-  RNA_def_property_ui_text(prop, "Locked", "NLA Track is locked");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, nullptr); /* this will do? */
+  srna.add_bool("lock")
+      .sdna("flag", NLATRACK_PROTECTED)
+      .label("Locked")
+      .description("NLA Track is locked")
+      .update(NC_ANIMATION | ND_NLA); /* this will do? */
 
   RNA_define_lib_overridable(false);
 }

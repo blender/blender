@@ -11,6 +11,7 @@
 #include "BLI_path_utils.hh"
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -592,335 +593,289 @@ namespace blender {
 
 static void rna_def_asset_tag(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetTag");
+  srna.path_func("rna_AssetTag_path")
+      .label("Asset Tag")
+      .description("User defined tag (name token)");
 
-  srna = RNA_def_struct(brna, "AssetTag", nullptr);
-  RNA_def_struct_path_func(srna, "rna_AssetTag_path");
-  RNA_def_struct_ui_text(srna, "Asset Tag", "User defined tag (name token)");
-
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_editable_func(prop, "rna_AssetTag_editable");
-  RNA_def_property_string_maxlength(prop, MAX_NAME);
-  RNA_def_property_ui_text(prop, "Name", "The identifier that makes up this tag");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .editable_func("rna_AssetTag_editable")
+      .maxlength(MAX_NAME)
+      .label("Name")
+      .description("The identifier that makes up this tag")
+      .name_property();
 }
 
-static void rna_def_asset_tags_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_asset_tags_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "AssetTags");
-  srna = RNA_def_struct(brna, "AssetTags", nullptr);
-  RNA_def_struct_sdna(srna, "AssetMetaData");
-  RNA_def_struct_ui_text(srna, "Asset Tags", "Collection of custom asset tags");
+  cprop.srna("AssetTags");
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetTags");
+  srna.sdna("AssetMetaData").label("Asset Tags").description("Collection of custom asset tags");
 
   /* Tag collection */
-  func = RNA_def_function(srna, "new", "rna_AssetMetaData_tag_new");
-  RNA_def_function_ui_description(func, "Add a new tag to this asset");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
-                         "skip_if_exists",
-                         false,
-                         "Skip if Exists",
-                         "Do not add a new tag if one of the same type already exists");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_AssetMetaData_tag_new");
+  func.description("Add a new tag to this asset").use_self_id().use_reports();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_bool("skip_if_exists")
+      .label("Skip if Exists")
+      .description("Do not add a new tag if one of the same type already exists");
   /* return type */
-  parm = RNA_def_pointer(func, "tag", "AssetTag", "", "New tag");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("tag")
+      .struct_type("AssetTag")
+      .label("")
+      .description("New tag")
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_AssetMetaData_tag_remove");
-  RNA_def_function_ui_description(func, "Remove an existing tag from this asset");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
+  func = srna.add_function("remove", "rna_AssetMetaData_tag_remove");
+  func.description("Remove an existing tag from this asset").use_self_id().use_reports();
   /* tag to remove */
-  parm = RNA_def_pointer(func, "tag", "AssetTag", "", "Removed tag");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("tag")
+      .struct_type("AssetTag")
+      .label("")
+      .description("Removed tag")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_asset_data(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AssetMetaData", nullptr);
-  RNA_def_struct_path_func(srna, "rna_AssetMetaData_path");
-  RNA_def_struct_ui_text(srna, "Asset Data", "Additional data stored for an asset data-block");
-  //  RNA_def_struct_ui_icon(srna, ICON_ASSET); /* TODO: Icon doesn't exist! */
-  /* The struct has custom properties, but no pointer properties to other IDs! */
-  /* FIXME: These need to remain 'user-defined' properties for now, as they are _not_ accessible
-   * through RNA system.
-   * Current situation is not great, as these idprops are technically system-defined (users have no
-   * access/control over them), yet they behave as user-defined ones.
-   * Ultimately it's a similar issue as with the 'Node Modifier' - though not sure the same
-   * solution (actually using RNA access to them) would be desired here?. */
-  RNA_def_struct_idprops_func(srna, "rna_AssetMetaData_idprops");
-  RNA_def_struct_flag(srna, STRUCT_NO_DATABLOCK_IDPROPERTIES); /* Mandatory! */
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetMetaData");
+  srna.path_func("rna_AssetMetaData_path")
+      .label("Asset Data")
+      .description("Additional data stored for an asset data-block")
+      //  .icon(ICON_ASSET) /* TODO: Icon doesn't exist! */
+      /* The struct has custom properties, but no pointer properties to other IDs! */
+      /* FIXME: These need to remain 'user-defined' properties for now, as they are _not_
+       * accessible through RNA system. Current situation is not great, as these idprops are
+       * technically system-defined (users have no access/control over them), yet they behave as
+       * user-defined ones. Ultimately it's a similar issue as with the 'Node Modifier' - though
+       * not sure the same solution (actually using RNA access to them) would be desired here?. */
+      .idprops_func("rna_AssetMetaData_idprops")
+      .no_datablock_idproperties(); /* Mandatory! */
 
-  prop = RNA_def_property(srna, "author", PROP_STRING, PROP_NONE);
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetMetaData_author_get",
-                                "rna_AssetMetaData_author_length",
-                                "rna_AssetMetaData_author_set");
-  RNA_def_property_ui_text(prop, "Author", "Name of the creator of the asset");
+  srna.add_string("author")
+      .editable_func("rna_AssetMetaData_editable")
+      .funcs("rna_AssetMetaData_author_get",
+             "rna_AssetMetaData_author_length",
+             "rna_AssetMetaData_author_set")
+      .label("Author")
+      .description("Name of the creator of the asset");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetMetaData_description_get",
-                                "rna_AssetMetaData_description_length",
-                                "rna_AssetMetaData_description_set");
-  RNA_def_property_ui_text(
-      prop, "Description", "A description of the asset to be displayed for the user");
+  srna.add_string("description")
+      .editable_func("rna_AssetMetaData_editable")
+      .funcs("rna_AssetMetaData_description_get",
+             "rna_AssetMetaData_description_length",
+             "rna_AssetMetaData_description_set")
+      .label("Description")
+      .description("A description of the asset to be displayed for the user");
 
-  prop = RNA_def_property(srna, "copyright", PROP_STRING, PROP_NONE);
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetMetaData_copyright_get",
-                                "rna_AssetMetaData_copyright_length",
-                                "rna_AssetMetaData_copyright_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Copyright",
-      "Copyright notice for this asset. An empty copyright notice does not necessarily indicate "
-      "that this is copyright-free. Contact the author if any clarification is needed.");
+  srna.add_string("copyright")
+      .editable_func("rna_AssetMetaData_editable")
+      .funcs("rna_AssetMetaData_copyright_get",
+             "rna_AssetMetaData_copyright_length",
+             "rna_AssetMetaData_copyright_set")
+      .label("Copyright")
+      .description(
+          "Copyright notice for this asset. An empty copyright notice does not necessarily "
+          "indicate "
+          "that this is copyright-free. Contact the author if any clarification is needed.");
 
-  prop = RNA_def_property(srna, "license", PROP_STRING, PROP_NONE);
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetMetaData_license_get",
-                                "rna_AssetMetaData_license_length",
-                                "rna_AssetMetaData_license_set");
-  RNA_def_property_ui_text(prop,
-                           "License",
-                           "The type of license this asset is distributed under. An empty license "
-                           "name does not necessarily indicate that this is free of licensing "
-                           "terms. Contact the author if any clarification is needed.");
+  srna.add_string("license")
+      .editable_func("rna_AssetMetaData_editable")
+      .funcs("rna_AssetMetaData_license_get",
+             "rna_AssetMetaData_license_length",
+             "rna_AssetMetaData_license_set")
+      .label("License")
+      .description(
+          "The type of license this asset is distributed under. An empty license "
+          "name does not necessarily indicate that this is free of licensing "
+          "terms. Contact the author if any clarification is needed.");
 
-  prop = RNA_def_property(srna, "tags", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "AssetTag");
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_ui_text(prop,
-                           "Tags",
-                           "Custom tags (name tokens) for the asset, used for filtering and "
-                           "general asset management");
+  prop = srna.add_collection("tags")
+             .struct_type("AssetTag")
+             .editable_func("rna_AssetMetaData_editable")
+             .label("Tags")
+             .description(
+                 "Custom tags (name tokens) for the asset, used for filtering and "
+                 "general asset management");
   rna_def_asset_tags_api(brna, prop);
 
-  prop = RNA_def_property(srna, "active_tag", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop, nullptr, nullptr, "rna_AssetMetaData_active_tag_range");
-  RNA_def_property_ui_text(prop, "Active Tag", "Index of the tag set for editing");
+  srna.add_int("active_tag")
+      .funcs(nullptr, nullptr, "rna_AssetMetaData_active_tag_range")
+      .label("Active Tag")
+      .description("Index of the tag set for editing");
 
-  prop = RNA_def_property(srna, "catalog_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetMetaData_catalog_id_get",
-                                "rna_AssetMetaData_catalog_id_length",
-                                "rna_AssetMetaData_catalog_id_set");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_AssetMetaData_catalog_id_update");
-  RNA_def_property_ui_text(prop,
-                           "Catalog UUID",
-                           "Identifier for the asset's catalog, used by Blender to look up the "
-                           "asset's catalog path. Must be a UUID according to RFC4122.");
+  srna.add_string("catalog_id")
+      .funcs("rna_AssetMetaData_catalog_id_get",
+             "rna_AssetMetaData_catalog_id_length",
+             "rna_AssetMetaData_catalog_id_set")
+      .context_update()
+      .update("rna_AssetMetaData_catalog_id_update")
+      .label("Catalog UUID")
+      .description(
+          "Identifier for the asset's catalog, used by Blender to look up the "
+          "asset's catalog path. Must be a UUID according to RFC4122.");
 
-  prop = RNA_def_property(srna, "catalog_simple_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Catalog Simple Name",
-                           "Simple name of the asset's catalog, for debugging and "
-                           "data recovery purposes");
+  srna.add_string("catalog_simple_name")
+      .editable(false)
+      .label("Catalog Simple Name")
+      .description(
+          "Simple name of the asset's catalog, for debugging and "
+          "data recovery purposes");
 
-  prop = RNA_def_property(srna, "use_preferred_import_method", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ASSETDATA_USE_OWN_IMPORT_METHOD);
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_ui_text(
-      prop,
-      "Use Preferred Import Method",
-      "When \"Follow Asset or Preferences\" is selected for the import "
-      "method in the Asset Browser, use the preferred import method of this asset");
+  srna.add_bool("use_preferred_import_method")
+      .sdna("flag", ASSETDATA_USE_OWN_IMPORT_METHOD)
+      .editable_func("rna_AssetMetaData_editable")
+      .label("Use Preferred Import Method")
+      .description(
+          "When \"Follow Asset or Preferences\" is selected for the import "
+          "method in the Asset Browser, use the preferred import method of this asset");
 
-  prop = RNA_def_property(srna, "preferred_import_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_asset_import_method_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_AssetMetaData_preferred_import_method_itemf");
-  RNA_def_property_enum_default_func(prop, "rna_AssetMetaData_preferred_import_method_default");
-  RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
-  RNA_def_property_ui_text(prop,
-                           "Default Import Method",
-                           /* TODO */
-                           "");
+  prop = srna.add_enum("preferred_import_method")
+             .items(rna_enum_asset_import_method_items)
+             .funcs(nullptr, nullptr, "rna_AssetMetaData_preferred_import_method_itemf")
+             .default_func("rna_AssetMetaData_preferred_import_method_default")
+             .editable_func("rna_AssetMetaData_editable");
+  rna::PropertyBuilder(prop).label("Default Import Method").description(/* TODO */ "");
 }
 
 static void rna_def_asset_representation(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetRepresentation");
+  srna.label("Asset Representation")
+      .description(
+          "Information about an entity that makes it possible for the asset system "
+          "to deal with the entity as asset");
 
-  srna = RNA_def_struct(brna, "AssetRepresentation", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Asset Representation",
-                         "Information about an entity that makes it possible for the asset system "
-                         "to deal with the entity as asset");
+  srna.add_string("name", PROP_FILENAME)
+      .editable(false)
+      .funcs("rna_AssetRepresentation_name_get", "rna_AssetRepresentation_name_length")
+      .label("Name")
+      .name_property();
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_FILENAME);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_AssetRepresentation_name_get", "rna_AssetRepresentation_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_pointer("owner_asset_library")
+      .struct_type("AssetLibrary")
+      .funcs("rna_AssetRepresentation_owner_asset_library_get")
+      .label("Owner Asset Library")
+      .description("The asset library containing this asset");
 
-  prop = RNA_def_property(srna, "owner_asset_library", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "AssetLibrary");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_AssetRepresentation_owner_asset_library_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Owner Asset Library", "The asset library containing this asset");
+  srna.add_pointer("metadata")
+      .struct_type("AssetMetaData")
+      .funcs("rna_AssetRepresentation_metadata_get")
+      .label("Asset Metadata")
+      .description("Additional information about the asset");
 
-  prop = RNA_def_property(srna, "metadata", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "AssetMetaData");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_AssetRepresentation_metadata_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Asset Metadata", "Additional information about the asset");
-
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_AssetRepresentation_id_type_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Data-block Type",
+  srna.add_enum("id_type")
+      .items(rna_enum_id_type_items)
+      .funcs("rna_AssetRepresentation_id_type_get")
+      .editable(false)
+      .label("Data-block Type")
       /* Won't ever actually return 'NONE' currently, this is just for information for once non-ID
        * assets are supported. */
-      "The type of the data-block, if the asset represents one ('NONE' otherwise)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+      .description("The type of the data-block, if the asset represents one ('NONE' otherwise)")
+      .translation_context(BLT_I18NCONTEXT_ID_ID);
 
-  prop = RNA_def_property(srna, "local_id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_AssetRepresentation_local_id_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "",
-                           "The local data-block this asset represents; only valid if that is a "
-                           "data-block in this file");
+  srna.add_pointer("local_id")
+      .struct_type("ID")
+      .funcs("rna_AssetRepresentation_local_id_get")
+      .label("")
+      .description(
+          "The local data-block this asset represents; only valid if that is a "
+          "data-block in this file");
 
-  prop = RNA_def_property(srna, "full_library_path", PROP_STRING, PROP_FILENAME);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetRepresentation_full_library_path_get",
-                                "rna_AssetRepresentation_full_library_path_length",
-                                nullptr);
+  srna.add_string("full_library_path", PROP_FILENAME)
+      .editable(false)
+      .funcs("rna_AssetRepresentation_full_library_path_get",
+             "rna_AssetRepresentation_full_library_path_length")
+      .label("Full Library Path")
+      .description("Absolute path to the .blend file containing this asset");
 
-  RNA_def_property_ui_text(
-      prop, "Full Library Path", "Absolute path to the .blend file containing this asset");
+  srna.add_string("full_path", PROP_FILENAME)
+      .editable(false)
+      .funcs("rna_AssetRepresentation_full_path_get", "rna_AssetRepresentation_full_path_length")
+      .label("Full Path")
+      .description(
+          "Absolute path to the .blend file containing this asset extended with the path "
+          "of the asset inside the file");
 
-  prop = RNA_def_property(srna, "full_path", PROP_STRING, PROP_FILENAME);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetRepresentation_full_path_get",
-                                "rna_AssetRepresentation_full_path_length",
-                                nullptr);
-
-  RNA_def_property_ui_text(
-      prop,
-      "Full Path",
-      "Absolute path to the .blend file containing this asset extended with the path "
-      "of the asset inside the file");
-
-  prop = RNA_def_property(srna, "is_online", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_AssetRepresentation_is_online_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Is Online", "True if this asset is accessed via internet, not stored on disk");
+  srna.add_bool("is_online")
+      .editable(false)
+      .funcs("rna_AssetRepresentation_is_online_get")
+      .label("Is Online")
+      .description("True if this asset is accessed via internet, not stored on disk");
 }
 
 static void rna_def_asset_library_reference(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "AssetLibraryReference", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Asset Library Reference", "Identifier to refer to the asset library");
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetLibraryReference");
+  srna.label("Asset Library Reference").description("Identifier to refer to the asset library");
 }
 
 static void rna_def_asset_library(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "AssetLibrary", nullptr);
-  RNA_def_struct_ui_text(srna, "Asset Library", "Container for asset catalogs and assets");
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetLibrary");
+  srna.label("Asset Library").description("Container for asset catalogs and assets");
 
-  PropertyRNA *prop;
+  srna.add_enum("type")
+      .items(rna_enum_asset_library_type_items)
+      .funcs("rna_AssetLibrary_type_get")
+      .editable(false)
+      .label("Library Type");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_asset_library_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_AssetLibrary_type_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Library Type", "");
+  srna.add_bool("is_editable")
+      .funcs("rna_AssetLibrary_is_editable_get")
+      .editable(false)
+      .label("Is Editable")
+      .description(
+          "Assets and catalogs in this library can be edited from the current Blender instance");
 
-  prop = RNA_def_property(srna, "is_editable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_AssetLibrary_is_editable_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Is Editable",
-      "Assets and catalogs in this library can be edited from the current Blender instance");
+  srna.add_pointer("user_library")
+      .struct_type("UserAssetLibrary")
+      .editable(false)
+      .funcs("rna_AssetLibrary_user_library_get")
+      .label("User Library")
+      .description("The preferences entry defining this library, if there is one");
 
-  prop = RNA_def_property(srna, "user_library", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "UserAssetLibrary");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_AssetLibrary_user_library_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "User Library", "The preferences entry defining this library, if there is one");
+  rna::FunctionBuilder func = srna.add_function("online_assets_url",
+                                                "rna_AssetLibrary_online_assets_url");
+  func.no_self();
+  func.add_string("url")
+      .label("URL")
+      .description("Remote location of the Online Essentials library")
+      .function_return();
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "online_assets_url", "rna_AssetLibrary_online_assets_url");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(
-      func, "url", nullptr, 0, "URL", "Remote location of the Online Essentials library");
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(
-      srna, "online_assets_cache_path", "rna_AssetLibrary_online_assets_cache_path");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "path",
-                        nullptr,
-                        0,
-                        "Path",
-                        "Local location of the Online Essentials library's disk cache");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("online_assets_cache_path",
+                           "rna_AssetLibrary_online_assets_cache_path");
+  func.no_self();
+  func.add_string("path")
+      .label("Path")
+      .description("Local location of the Online Essentials library's disk cache")
+      .function_return();
 }
 
-PropertyRNA *rna_def_asset_library_ui_reference_common(StructRNA *srna,
-                                                       const char *get,
-                                                       const char *set)
+rna::EnumPropertyBuilder rna_def_asset_library_ui_reference_common(rna::StructBuilder srna,
+                                                                   const char *get,
+                                                                   const char *set)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "asset_library_reference", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_asset_library_type_items);
-  RNA_def_property_enum_funcs(prop, get, set, "rna_asset_library_ui_reference_itemf");
-
-  return prop;
+  return srna.add_enum("asset_library_reference")
+      .items(rna_enum_asset_library_type_items)
+      .funcs(get, set, "rna_asset_library_ui_reference_itemf");
 }
 
 static void rna_def_asset_weak_reference(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetWeakReference");
+  srna.label("Asset Weak Reference").description("Weak reference to some asset");
 
-  srna = RNA_def_struct(brna, "AssetWeakReference", nullptr);
-  RNA_def_struct_ui_text(srna, "Asset Weak Reference", "Weak reference to some asset");
+  srna.add_enum("asset_library_type").items(rna_enum_asset_library_type_items).editable(false);
 
-  prop = RNA_def_property(srna, "asset_library_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_asset_library_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("asset_library_identifier").editable(false);
 
-  prop = RNA_def_property(srna, "asset_library_identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "relative_asset_identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("relative_asset_identifier").editable(false);
 }
 
 void RNA_def_asset(BlenderRNA *brna)

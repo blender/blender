@@ -89,6 +89,7 @@
 #include "ED_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_types.hh"
@@ -349,7 +350,11 @@ void OBJECT_OT_hide_view_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "Select revealed objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select")
+      .label("Select")
+      .description("Select revealed objects")
+      .default_value(true);
 }
 
 static wmOperatorStatus object_hide_view_set_exec(bContext *C, wmOperator *op)
@@ -417,10 +422,12 @@ void OBJECT_OT_hide_view_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected objects")
+      .hidden()
+      .skip_save();
 }
 
 static wmOperatorStatus object_hide_collection_exec(bContext *C, wmOperator *op)
@@ -542,21 +549,17 @@ void OBJECT_OT_hide_collection(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  PropertyRNA *prop;
-  prop = RNA_def_int(ot->srna,
-                     "collection_index",
-                     COLLECTION_INVALID_INDEX,
-                     COLLECTION_INVALID_INDEX,
-                     INT_MAX,
-                     "Collection Index",
-                     "Index of the collection to change visibility",
-                     0,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle", "Toggle visibility");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend visibility");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("collection_index")
+      .label("Collection Index")
+      .description("Index of the collection to change visibility")
+      .default_value(COLLECTION_INVALID_INDEX)
+      .range(COLLECTION_INVALID_INDEX, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_bool("toggle").label("Toggle").description("Toggle visibility").hidden().skip_save();
+  srna.add_bool("extend").label("Extend").description("Extend visibility").hidden().skip_save();
 }
 
 /** \} */
@@ -1388,18 +1391,15 @@ void OBJECT_OT_paths_calculate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna,
-               "display_type",
-               rna_enum_motionpath_display_type_items,
-               MOTIONPATH_TYPE_RANGE,
-               "Display Type",
-               "");
-  RNA_def_enum(ot->srna,
-               "range",
-               rna_enum_motionpath_range_items,
-               MOTIONPATH_RANGE_SCENE,
-               "Computation Range",
-               "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("display_type")
+      .label("Display Type")
+      .items(rna_enum_motionpath_display_type_items)
+      .default_value(MOTIONPATH_TYPE_RANGE);
+  srna.add_enum("range")
+      .label("Computation Range")
+      .items(rna_enum_motionpath_range_items)
+      .default_value(MOTIONPATH_RANGE_SCENE);
 }
 
 /** \} */
@@ -1601,12 +1601,11 @@ void OBJECT_OT_paths_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "only_selected",
-                             false,
-                             "Only Selected",
-                             "Only clear motion paths of selected objects");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("only_selected")
+                 .label("Only Selected")
+                 .description("Only clear motion paths of selected objects")
+                 .skip_save();
 }
 
 /** \} */
@@ -1768,11 +1767,11 @@ void OBJECT_OT_shade_flat(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "keep_sharp_edges",
-                  true,
-                  "Keep Sharp Edges",
-                  "Don't remove sharp edges, which are redundant with faces shaded smooth");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_sharp_edges")
+      .label("Keep Sharp Edges")
+      .description("Don't remove sharp edges, which are redundant with faces shaded smooth")
+      .default_value(true);
 }
 
 void OBJECT_OT_shade_smooth(wmOperatorType *ot)
@@ -1789,11 +1788,11 @@ void OBJECT_OT_shade_smooth(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "keep_sharp_edges",
-                  true,
-                  "Keep Sharp Edges",
-                  "Don't remove sharp edges. Tagged edges will remain sharp");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_sharp_edges")
+      .label("Keep Sharp Edges")
+      .description("Don't remove sharp edges. Tagged edges will remain sharp")
+      .default_value(true);
 }
 
 void OBJECT_OT_shade_smooth_by_angle(wmOperatorType *ot)
@@ -1808,17 +1807,17 @@ void OBJECT_OT_shade_smooth_by_angle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_property(ot->srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(30.0f));
-  RNA_def_property_ui_text(
-      prop, "Angle", "Maximum angle between face normals that will be considered as smooth");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle", PROP_ANGLE)
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(30.0f))
+      .label("Angle")
+      .description("Maximum angle between face normals that will be considered as smooth");
 
-  RNA_def_boolean(ot->srna,
-                  "keep_sharp_edges",
-                  true,
-                  "Keep Sharp Edges",
-                  "Only add sharp edges instead of clearing existing tags first");
+  srna.add_bool("keep_sharp_edges")
+      .label("Keep Sharp Edges")
+      .description("Only add sharp edges instead of clearing existing tags first")
+      .default_value(true);
 }
 
 /** \} */
@@ -1983,20 +1982,18 @@ void OBJECT_OT_shade_auto_smooth(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_auto_smooth")
+      .label("Auto Smooth")
+      .description("Add modifier to set edge sharpness automatically")
+      .default_value(true)
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_auto_smooth",
-                         true,
-                         "Auto Smooth",
-                         "Add modifier to set edge sharpness automatically");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-
-  prop = RNA_def_property(ot->srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(30.0f));
-  RNA_def_property_ui_text(
-      prop, "Angle", "Maximum angle between face normals that will be considered as smooth");
+  srna.add_float("angle", PROP_ANGLE)
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(30.0f))
+      .label("Angle")
+      .description("Maximum angle between face normals that will be considered as smooth");
 }
 
 /** \} */
@@ -2151,8 +2148,6 @@ static wmOperatorStatus object_mode_set_exec(bContext *C, wmOperator *op)
 
 void OBJECT_OT_mode_set(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Set Object Mode";
   ot->description = "Sets the object interaction mode";
@@ -2165,13 +2160,15 @@ void OBJECT_OT_mode_set(wmOperatorType *ot)
   /* flags */
   ot->flag = 0; /* no register/undo here, leave it to operators being called */
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", rna_enum_object_mode_items, OB_MODE_OBJECT, "Mode", "");
-  RNA_def_enum_funcs(ot->prop, object_mode_set_itemf);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .items(rna_enum_object_mode_items)
+                 .default_value(OB_MODE_OBJECT)
+                 .items_func(object_mode_set_itemf)
+                 .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("toggle").label("Toggle").skip_save();
 }
 
 void OBJECT_OT_mode_set_with_submode(wmOperatorType *ot)
@@ -2184,10 +2181,12 @@ void OBJECT_OT_mode_set_with_submode(wmOperatorType *ot)
 
   /* properties */
   /* we could add other types - particle for eg. */
-  PropertyRNA *prop;
-  prop = RNA_def_enum_flag(
-      ot->srna, "mesh_select_mode", rna_enum_mesh_select_mode_items, 0, "Mesh Mode", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("mesh_select_mode")
+      .label("Mesh Mode")
+      .items(rna_enum_mesh_select_mode_items)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -2503,25 +2502,25 @@ void OBJECT_OT_move_to_collection(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
-                     "collection_uid",
-                     COLLECTION_INVALID_INDEX,
-                     COLLECTION_INVALID_INDEX,
-                     INT_MAX,
-                     "Collection UID",
-                     "Session UID of the collection to move to",
-                     0,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "is_new", false, "New", "Move objects to a new collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_string(ot->srna,
-                        "new_collection_name",
-                        nullptr,
-                        MAX_ID_NAME - 2,
-                        "Name",
-                        "Name of the newly added collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("collection_uid")
+      .label("Collection UID")
+      .description("Session UID of the collection to move to")
+      .default_value(COLLECTION_INVALID_INDEX)
+      .range(COLLECTION_INVALID_INDEX, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_bool("is_new")
+      .label("New")
+      .description("Move objects to a new collection")
+      .hidden()
+      .skip_save();
+  prop = srna.add_string("new_collection_name")
+             .label("Name")
+             .description("Name of the newly added collection")
+             .maxlength(MAX_ID_NAME - 2)
+             .skip_save();
   ot->prop = prop;
 }
 
@@ -2542,25 +2541,25 @@ void OBJECT_OT_link_to_collection(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
-                     "collection_uid",
-                     COLLECTION_INVALID_INDEX,
-                     COLLECTION_INVALID_INDEX,
-                     INT_MAX,
-                     "Collection UID",
-                     "Session UID of the collection to link to",
-                     0,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "is_new", false, "New", "Link objects to a new collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_string(ot->srna,
-                        "new_collection_name",
-                        nullptr,
-                        MAX_ID_NAME - 2,
-                        "Name",
-                        "Name of the newly added collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("collection_uid")
+      .label("Collection UID")
+      .description("Session UID of the collection to link to")
+      .default_value(COLLECTION_INVALID_INDEX)
+      .range(COLLECTION_INVALID_INDEX, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_bool("is_new")
+      .label("New")
+      .description("Link objects to a new collection")
+      .hidden()
+      .skip_save();
+  prop = srna.add_string("new_collection_name")
+             .label("Name")
+             .description("Name of the newly added collection")
+             .maxlength(MAX_ID_NAME - 2)
+             .skip_save();
   ot->prop = prop;
 }
 

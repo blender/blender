@@ -56,6 +56,7 @@
 #include "DEG_depsgraph_build.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
@@ -193,8 +194,6 @@ static wmOperatorStatus copy_data_path_button_exec(bContext *C, wmOperator *op)
 
 static void UI_OT_copy_data_path_button(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Copy Data Path";
   ot->idname = "UI_OT_copy_data_path_button";
@@ -208,8 +207,8 @@ static void UI_OT_copy_data_path_button(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna, "full_path", false, "full_path", "Copy full data path");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("full_path").label("full_path").description("Copy full data path").skip_save();
 }
 
 /** \} */
@@ -430,8 +429,11 @@ static void UI_OT_reset_default_button(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* properties */
-  RNA_def_boolean(
-      ot->srna, "all", true, "All", "Reset to default values all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Reset to default values all elements of the array")
+      .default_value(true);
 }
 
 /** \} */
@@ -607,7 +609,11 @@ static void UI_OT_override_add_button(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Add overrides for all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Add overrides for all elements of the array")
+      .default_value(true);
 }
 
 static bool override_remove_button_poll(bContext *C)
@@ -703,8 +709,11 @@ static void UI_OT_override_remove_button(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
-      ot->srna, "all", true, "All", "Reset to default values all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Reset to default values all elements of the array")
+      .default_value(true);
 }
 
 static void override_idtemplate_ids_get(
@@ -1080,7 +1089,11 @@ static void UI_OT_dynamic_override_add_button(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Add overrides for all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Add overrides for all elements of the array")
+      .default_value(true);
 }
 
 static bool dynamic_override_edit_button_poll(bContext *C)
@@ -1843,7 +1856,11 @@ static void UI_OT_copy_to_selected_button(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Copy to selected all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Copy to selected all elements of the array")
+      .default_value(true);
 }
 
 /** \} */
@@ -2113,8 +2130,9 @@ static void UI_OT_copy_driver_to_selected_button(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_boolean(
-      ot->srna, "all", false, "All", "Copy to selected the drivers of all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all").label("All").description(
+      "Copy to selected the drivers of all elements of the array");
 }
 
 /** \} */
@@ -2567,7 +2585,8 @@ static void UI_OT_button_execute(wmOperatorType *ot)
   ot->invoke = button_press_invoke;
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_boolean(ot->srna, "skip_depressed", false, "Skip Depressed", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("skip_depressed").label("Skip Depressed");
 }
 
 /** \} */
@@ -2698,12 +2717,19 @@ static void UI_OT_drop_color(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_float_color(
-      ot->srna, "color", 4, nullptr, 0.0, FLT_MAX, "Color", "Source color", 0.0, 1.0);
-  RNA_def_boolean(
-      ot->srna, "gamma", false, "Gamma Corrected", "The source color is gamma corrected");
-  RNA_def_boolean(
-      ot->srna, "has_alpha", false, "Has Alpha", "The source color contains an Alpha component");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("color", 4, PROP_COLOR)
+      .label("Color")
+      .description("Source color")
+      .range(0.0, FLT_MAX)
+      .soft_range(0.0, 1.0)
+      .step(1);
+  srna.add_bool("gamma")
+      .label("Gamma Corrected")
+      .description("The source color is gamma corrected");
+  srna.add_bool("has_alpha")
+      .label("Has Alpha")
+      .description("The source color contains an Alpha component");
 }
 
 /** \} */
@@ -2750,8 +2776,9 @@ static void UI_OT_drop_name(wmOperatorType *ot)
   ot->invoke = drop_name_invoke;
   ot->flag = OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_string(
-      ot->srna, "string", nullptr, 0, "String", "The string value to drop into the button");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("string").label("String").description(
+      "The string value to drop into the button");
 }
 
 /** \} */
@@ -3224,14 +3251,12 @@ static void UI_OT_view_item_select(wmOperatorType *ot)
   ot->flag = OPTYPE_INTERNAL;
 
   WM_operator_properties_generic_select(ot);
-  PropertyRNA *prop = RNA_def_boolean(ot->srna, "extend", false, "extend", "Extend Selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "range_select",
-                         false,
-                         "Range Select",
-                         "Select all between clicked and active items");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("extend").description("Extend Selection").skip_save();
+  srna.add_bool("range_select")
+      .label("Range Select")
+      .description("Select all between clicked and active items")
+      .skip_save();
 }
 /** \} */
 
@@ -3351,12 +3376,11 @@ static void UI_OT_view_item_navigate(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               direction_enum_items,
-               0,
-               "Navigation Direction",
-               "Direction in which to navigate and select next element.");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Navigation Direction")
+      .description("Direction in which to navigate and select next element.")
+      .items(direction_enum_items);
 }
 /** \} */
 
@@ -3432,12 +3456,11 @@ static void UI_OT_view_item_page_scroll(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "scroll_direction",
-               direction_enum_items,
-               0,
-               "Scroll Direction",
-               "Scroll to next/previous page in the list.");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("scroll_direction")
+      .label("Scroll Direction")
+      .description("Scroll to next/previous page in the list.")
+      .items(direction_enum_items);
 }
 /** \} */
 

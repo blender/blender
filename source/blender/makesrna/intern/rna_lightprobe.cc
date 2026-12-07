@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -84,106 +85,110 @@ static EnumPropertyItem lightprobe_type_items[] = {
 
 static void rna_def_lightprobe(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "LightProbe", "ID");
+  srna.refine_func("rna_LightProbe_refine")
+      .label("LightProbe")
+      .description("Light Probe data-block for lighting capture objects")
+      .icon(ICON_OUTLINER_DATA_LIGHTPROBE);
 
-  srna = RNA_def_struct(brna, "LightProbe", "ID");
-  RNA_def_struct_refine_func(srna, "rna_LightProbe_refine");
-  RNA_def_struct_ui_text(
-      srna, "LightProbe", "Light Probe data-block for lighting capture objects");
-  RNA_def_struct_ui_icon(srna, ICON_OUTLINER_DATA_LIGHTPROBE);
+  srna.add_enum("type")
+      .items(lightprobe_type_items)
+      .label("Type")
+      .description("Type of light probe")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, lightprobe_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of light probe");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float("clip_start", PROP_DISTANCE)
+      .sdna("clipsta")
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .label("Clip Start")
+      .description("Probe clip start, below which objects will not appear in reflections")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "clip_start", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipsta");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_ui_text(
-      prop, "Clip Start", "Probe clip start, below which objects will not appear in reflections");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_bool("show_clip")
+      .sdna("flag", LIGHTPROBE_FLAG_SHOW_CLIP_DIST)
+      .label("Clipping")
+      .description("Show the clipping distances in the 3D view")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "show_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_SHOW_CLIP_DIST);
-  RNA_def_property_ui_text(prop, "Clipping", "Show the clipping distances in the 3D view");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("show_influence")
+      .sdna("flag", LIGHTPROBE_FLAG_SHOW_INFLUENCE)
+      .label("Influence")
+      .description("Show the influence volume in the 3D view")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "show_influence", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_SHOW_INFLUENCE);
-  RNA_def_property_ui_text(prop, "Influence", "Show the influence volume in the 3D view");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
-
-  prop = RNA_def_property(srna, "influence_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "distinf");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Influence Distance", "Influence distance of the probe");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("influence_distance", PROP_DISTANCE)
+      .sdna("distinf")
+      .range(0.0f, FLT_MAX)
+      .label("Influence Distance")
+      .description("Influence distance of the probe")
+      .update(NC_MATERIAL | ND_SHADING);
 
 #  if 1 /* Deprecated: Remove in Blender 4.5 */
-  prop = RNA_def_property(srna, "visibility_buffer_bias", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vis_bias");
-  RNA_def_property_range(prop, 0.001f, 9999.0f);
-  RNA_def_property_ui_range(prop, 0.001f, 5.0f, 1.0, 3);
-  RNA_def_property_ui_text(
-      prop, "Visibility Bias", "Bias for reducing self shadowing (Deprecated)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("visibility_buffer_bias")
+      .sdna("vis_bias")
+      .range(0.001f, 9999.0f)
+      .soft_range(0.001f, 5.0f)
+      .step(1.0)
+      .label("Visibility Bias")
+      .description("Bias for reducing self shadowing (Deprecated)")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "visibility_bleed_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "vis_bleedbias");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
-                           "Visibility Bleed Bias",
-                           "Bias for reducing light-bleed on variance shadow maps (Deprecated)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("visibility_bleed_bias", PROP_FACTOR)
+      .sdna("vis_bleedbias")
+      .range(0.0f, 1.0f)
+      .label("Visibility Bleed Bias")
+      .description("Bias for reducing light-bleed on variance shadow maps (Deprecated)")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "visibility_blur", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "vis_blur");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Visibility Blur", "Filter size of the visibility blur (Deprecated)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("visibility_blur", PROP_FACTOR)
+      .sdna("vis_blur")
+      .range(0.0f, 1.0f)
+      .label("Visibility Blur")
+      .description("Filter size of the visibility blur (Deprecated)")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "visibility_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_pointer_sdna(prop, nullptr, "visibility_grp");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Visibility Collection", "Restrict objects visible for this probe (Deprecated)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_pointer("visibility_collection")
+      .struct_type("Collection")
+      .sdna("visibility_grp")
+      .editable()
+      .overridable_library()
+      .label("Visibility Collection")
+      .description("Restrict objects visible for this probe (Deprecated)")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "invert_visibility_collection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_INVERT_GROUP);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Invert Collection", "Invert visibility collection (Deprecated)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_bool("invert_visibility_collection")
+      .sdna("flag", LIGHTPROBE_FLAG_INVERT_GROUP)
+      .editable()
+      .label("Invert Collection")
+      .description("Invert visibility collection (Deprecated)")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 #  endif
 
   /* Data preview */
-  prop = RNA_def_property(srna, "show_data", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_SHOW_DATA);
-  RNA_def_property_ui_icon(prop, ICON_HIDE_ON, 1);
-  RNA_def_property_ui_text(
-      prop, "Display Data (Deprecated)", "Deprecated, use use_data_display instead");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("show_data")
+      .sdna("flag", LIGHTPROBE_FLAG_SHOW_DATA)
+      .icon(ICON_HIDE_ON, 1)
+      .label("Display Data (Deprecated)")
+      .description("Deprecated, use use_data_display instead")
+      .overridable_library()
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "use_data_display", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_SHOW_DATA);
-  RNA_def_property_ui_text(
-      prop, "Display Data", "Display sampled data in the viewport to debug captured light");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("use_data_display")
+      .sdna("flag", LIGHTPROBE_FLAG_SHOW_DATA)
+      .label("Display Data")
+      .description("Display sampled data in the viewport to debug captured light")
+      .overridable_library()
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "data_display_size", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "data_display_size");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.01f, 1.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Display Data Size", "Viewport display size of the sampled data");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("data_display_size", PROP_FACTOR)
+      .sdna("data_display_size")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.01f, 1.0f)
+      .step(1)
+      .label("Display Data Size")
+      .description("Viewport display size of the sampled data")
+      .update(NC_MATERIAL | ND_SHADING);
 
   /* common */
   rna_def_animdata_common(srna);
@@ -191,264 +196,267 @@ static void rna_def_lightprobe(BlenderRNA *brna)
 
 static void rna_def_lightprobe_plane(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "LightProbePlane", "LightProbe");
+  srna.sdna("LightProbe")
+      .label("Planar Probe")
+      .description("Light probe that captures incoming light from a single direction on a plane")
+      .icon(ICON_LIGHTPROBE_PLANE);
 
-  srna = RNA_def_struct(brna, "LightProbePlane", "LightProbe");
-  RNA_def_struct_sdna(srna, "LightProbe");
-  RNA_def_struct_ui_text(
-      srna,
-      "Planar Probe",
-      "Light probe that captures incoming light from a single direction on a plane");
-  RNA_def_struct_ui_icon(srna, ICON_LIGHTPROBE_PLANE);
-
-  prop = RNA_def_property(srna, "parallax_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "distpar");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop,
-                           "Parallax Radius",
-                           "Amount of parallax to use for reflections on Blended materials or "
-                           "Shader To RGB evaluation");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("parallax_distance", PROP_DISTANCE)
+      .sdna("distpar")
+      .range(0.0f, FLT_MAX)
+      .label("Parallax Radius")
+      .description(
+          "Amount of parallax to use for reflections on Blended materials or "
+          "Shader To RGB evaluation")
+      .update(NC_MATERIAL | ND_SHADING);
 }
 
 static void rna_def_lightprobe_sphere(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "LightProbeSphere", "LightProbe");
+  srna.sdna("LightProbe")
+      .label("Spherical Probe")
+      .description(
+          "Light probe that captures precise lighting from all directions at a single point in "
+          "space")
+      .icon(ICON_LIGHTPROBE_SPHERE);
 
-  srna = RNA_def_struct(brna, "LightProbeSphere", "LightProbe");
-  RNA_def_struct_sdna(srna, "LightProbe");
-  RNA_def_struct_ui_text(
-      srna,
-      "Spherical Probe",
-      "Light probe that captures precise lighting from all directions at a single point in space");
-  RNA_def_struct_ui_icon(srna, ICON_LIGHTPROBE_SPHERE);
+  srna.add_enum("influence_type")
+      .sdna("attenuation_type")
+      .items(parallax_type_items)
+      .label("Type")
+      .description("Type of influence volume")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "influence_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "attenuation_type");
-  RNA_def_property_enum_items(prop, parallax_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of influence volume");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("falloff", PROP_FACTOR)
+      .range(0.0f, 1.0f)
+      .label("Falloff")
+      .description("Control how fast the probe influence decreases")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "falloff", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Falloff", "Control how fast the probe influence decreases");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
-
-  prop = RNA_def_property(srna, "clip_end", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipend");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_ui_text(
-      prop, "Clip End", "Probe clip end, beyond which objects will not appear in reflections");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("clip_end", PROP_DISTANCE)
+      .sdna("clipend")
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .label("Clip End")
+      .description("Probe clip end, beyond which objects will not appear in reflections")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
   /* Custom parallax */
-  prop = RNA_def_property(srna, "use_custom_parallax", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_CUSTOM_PARALLAX);
-  RNA_def_property_ui_text(
-      prop, "Use Custom Parallax", "Enable custom settings for the parallax correction volume");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("use_custom_parallax")
+      .sdna("flag", LIGHTPROBE_FLAG_CUSTOM_PARALLAX)
+      .label("Use Custom Parallax")
+      .description("Enable custom settings for the parallax correction volume")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "show_parallax", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIGHTPROBE_FLAG_SHOW_PARALLAX);
-  RNA_def_property_ui_text(prop, "Parallax", "Show the parallax correction volume in the 3D view");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("show_parallax")
+      .sdna("flag", LIGHTPROBE_FLAG_SHOW_PARALLAX)
+      .label("Parallax")
+      .description("Show the parallax correction volume in the 3D view")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "parallax_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, parallax_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of parallax volume");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_enum("parallax_type")
+      .items(parallax_type_items)
+      .label("Type")
+      .description("Type of parallax volume")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "parallax_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "distpar");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Parallax Radius", "Lowest corner of the parallax bounding box");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_float("parallax_distance", PROP_DISTANCE)
+      .sdna("distpar")
+      .range(0.0f, FLT_MAX)
+      .label("Parallax Radius")
+      .description("Lowest corner of the parallax bounding box")
+      .update(NC_MATERIAL | ND_SHADING);
 }
 
 static void rna_def_lightprobe_volume(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "LightProbeVolume", "LightProbe");
+  srna.sdna("LightProbe")
+      .label("Volume Probe")
+      .description("Light probe that captures low frequency lighting inside a volume")
+      .icon(ICON_LIGHTPROBE_VOLUME);
 
-  srna = RNA_def_struct(brna, "LightProbeVolume", "LightProbe");
-  RNA_def_struct_sdna(srna, "LightProbe");
-  RNA_def_struct_ui_text(
-      srna, "Volume Probe", "Light probe that captures low frequency lighting inside a volume");
-  RNA_def_struct_ui_icon(srna, ICON_LIGHTPROBE_VOLUME);
-
-  prop = RNA_def_property(srna, "intensity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "intensity");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 3.0f, 1.0, 3);
-  RNA_def_property_ui_text(
-      prop, "Intensity", "Modify the intensity of the lighting captured by this probe");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("intensity")
+      .sdna("intensity")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 3.0f)
+      .step(1.0)
+      .label("Intensity")
+      .description("Modify the intensity of the lighting captured by this probe")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
   /* Irradiance grid */
-  prop = RNA_def_property(srna, "resolution_x", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "grid_resolution_x");
-  RNA_def_property_range(prop, 1, 256);
-  RNA_def_property_ui_text(
-      prop, "Resolution X", "Number of samples along the x axis of the volume");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_int("resolution_x")
+      .sdna("grid_resolution_x")
+      .range(1, 256)
+      .label("Resolution X")
+      .description("Number of samples along the x axis of the volume")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "resolution_y", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "grid_resolution_y");
-  RNA_def_property_range(prop, 1, 256);
-  RNA_def_property_ui_text(
-      prop, "Resolution Y", "Number of samples along the y axis of the volume");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_int("resolution_y")
+      .sdna("grid_resolution_y")
+      .range(1, 256)
+      .label("Resolution Y")
+      .description("Number of samples along the y axis of the volume")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "resolution_z", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "grid_resolution_z");
-  RNA_def_property_range(prop, 1, 256);
-  RNA_def_property_ui_text(
-      prop, "Resolution Z", "Number of samples along the z axis of the volume");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_int("resolution_z")
+      .sdna("grid_resolution_z")
+      .range(1, 256)
+      .label("Resolution Z")
+      .description("Number of samples along the z axis of the volume")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
   /* NOTE: We reuse the same DNA for this property for historical reason, but we want a different
    * name and tooltip for it. */
-  prop = RNA_def_property(srna, "capture_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipend");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 1);
-  RNA_def_property_ui_text(prop,
-                           "Capture Distance",
-                           "Distance around the probe volume that will be considered "
-                           "during the bake");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("capture_distance", PROP_DISTANCE)
+      .sdna("clipend")
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .precision(1)
+      .label("Capture Distance")
+      .description(
+          "Distance around the probe volume that will be considered "
+          "during the bake")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "normal_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_normal_bias");
-  RNA_def_property_ui_text(prop,
-                           "Normal Bias",
-                           "Offset sampling of the irradiance grid in "
-                           "the surface normal direction to reduce light bleeding");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("normal_bias", PROP_FACTOR)
+      .sdna("grid_normal_bias")
+      .label("Normal Bias")
+      .description(
+          "Offset sampling of the irradiance grid in "
+          "the surface normal direction to reduce light bleeding")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "view_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_view_bias");
-  RNA_def_property_ui_text(prop,
-                           "View Bias",
-                           "Offset sampling of the irradiance grid in "
-                           "the viewing direction to reduce light bleeding");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("view_bias", PROP_FACTOR)
+      .sdna("grid_view_bias")
+      .label("View Bias")
+      .description(
+          "Offset sampling of the irradiance grid in "
+          "the viewing direction to reduce light bleeding")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "facing_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_facing_bias");
-  RNA_def_property_ui_text(
-      prop, "Facing Bias", "Smoother irradiance interpolation but introduce light bleeding");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("facing_bias", PROP_FACTOR)
+      .sdna("grid_facing_bias")
+      .label("Facing Bias")
+      .description("Smoother irradiance interpolation but introduce light bleeding")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "bake_samples", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "grid_bake_samples");
-  RNA_def_property_ui_text(
-      prop, "Bake Samples", "Number of ray directions to evaluate when baking");
-  RNA_def_property_range(prop, 1, INT_MAX);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_int("bake_samples")
+      .sdna("grid_bake_samples")
+      .label("Bake Samples")
+      .description("Number of ray directions to evaluate when baking")
+      .range(1, INT_MAX)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "surface_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_surface_bias");
-  RNA_def_property_ui_text(
-      prop, "Surface Offset", "Moves capture points away from surfaces to prevent artifacts");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("surface_bias", PROP_FACTOR)
+      .sdna("grid_surface_bias")
+      .label("Surface Offset")
+      .description("Moves capture points away from surfaces to prevent artifacts")
+      .range(0.0f, 1.0f)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "escape_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_escape_bias");
-  RNA_def_property_ui_text(prop,
-                           "Search Distance",
-                           "Distance to search for valid capture positions to prevent "
-                           "lighting artifacts");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("escape_bias", PROP_FACTOR)
+      .sdna("grid_escape_bias")
+      .label("Search Distance")
+      .description(
+          "Distance to search for valid capture positions to prevent "
+          "lighting artifacts")
+      .range(0.0f, 1.0f)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "surfel_density", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "grid_surfel_density");
-  RNA_def_property_range(prop, 1, INT_MAX);
-  RNA_def_property_ui_text(
-      prop,
-      "Surfel Resolution",
-      "Number of surfels to spawn in one local unit distance (higher values improve quality)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_int("surfel_density")
+      .sdna("grid_surfel_density")
+      .range(1, INT_MAX)
+      .label("Surfel Resolution")
+      .description(
+          "Number of surfels to spawn in one local unit distance (higher values improve quality)")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "validity_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_validity_threshold");
-  RNA_def_property_ui_text(prop,
-                           "Validity Threshold",
-                           "Ratio of front-facing surface hits under which a grid sample will "
-                           "not be considered for lighting");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("validity_threshold", PROP_FACTOR)
+      .sdna("grid_validity_threshold")
+      .label("Validity Threshold")
+      .description(
+          "Ratio of front-facing surface hits under which a grid sample will "
+          "not be considered for lighting")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "dilation_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_dilation_threshold");
-  RNA_def_property_ui_text(prop,
-                           "Dilation Threshold",
-                           "Ratio of front-facing surface hits under which a grid sample will "
-                           "reuse neighbors grid sample lighting");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("dilation_threshold", PROP_FACTOR)
+      .sdna("grid_dilation_threshold")
+      .label("Dilation Threshold")
+      .description(
+          "Ratio of front-facing surface hits under which a grid sample will "
+          "reuse neighbors grid sample lighting")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "dilation_radius", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_dilation_radius");
-  RNA_def_property_ui_text(
-      prop,
-      "Dilation Radius",
-      "Radius in grid sample to search valid grid samples to copy into invalid grid samples");
-  RNA_def_property_range(prop, 1.0f, 5.0f);
-  RNA_def_property_ui_range(prop, 1.0f, 5.0f, 1, 2);
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("dilation_radius", PROP_FACTOR)
+      .sdna("grid_dilation_radius")
+      .label("Dilation Radius")
+      .description(
+          "Radius in grid sample to search valid grid samples to copy into invalid grid samples")
+      .range(1.0f, 5.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "capture_world", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "grid_flag", LIGHTPROBE_GRID_CAPTURE_WORLD);
-  RNA_def_property_ui_text(
-      prop,
-      "Capture World",
-      "Bake incoming light from the world instead of just the visibility "
-      "for more accurate lighting, but lose correct blending to surrounding irradiance volumes");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("capture_world")
+      .sdna("grid_flag", LIGHTPROBE_GRID_CAPTURE_WORLD)
+      .label("Capture World")
+      .description(
+          "Bake incoming light from the world instead of just the visibility "
+          "for more accurate lighting, but lose correct blending to surrounding irradiance "
+          "volumes")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "capture_indirect", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "grid_flag", LIGHTPROBE_GRID_CAPTURE_INDIRECT);
-  RNA_def_property_ui_text(prop,
-                           "Capture Indirect",
-                           "Bake light bounces from light sources for more accurate lighting");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("capture_indirect")
+      .sdna("grid_flag", LIGHTPROBE_GRID_CAPTURE_INDIRECT)
+      .label("Capture Indirect")
+      .description("Bake light bounces from light sources for more accurate lighting")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "capture_emission", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "grid_flag", LIGHTPROBE_GRID_CAPTURE_EMISSION);
-  RNA_def_property_ui_text(
-      prop, "Capture Emission", "Bake emissive surfaces for more accurate lighting");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, nullptr);
+  srna.add_bool("capture_emission")
+      .sdna("grid_flag", LIGHTPROBE_GRID_CAPTURE_EMISSION)
+      .label("Capture Emission")
+      .description("Bake emissive surfaces for more accurate lighting")
+      .update(NC_MATERIAL | ND_SHADING);
 
-  prop = RNA_def_property(srna, "clamp_direct", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_clamp_direct");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, 2);
-  RNA_def_property_ui_text(
-      prop, "Clamp Direct", "Clamp the direct lighting intensity to reduce noise (0 to disable)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("clamp_direct")
+      .sdna("grid_clamp_direct")
+      .range(0.0f, FLT_MAX)
+      .step(1)
+      .precision(2)
+      .label("Clamp Direct")
+      .description("Clamp the direct lighting intensity to reduce noise (0 to disable)")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 
-  prop = RNA_def_property(srna, "clamp_indirect", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_clamp_indirect");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, 2);
-  RNA_def_property_ui_text(prop,
-                           "Clamp Indirect",
-                           "Clamp the indirect lighting intensity to reduce noise (0 to disable)");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
+  srna.add_float("clamp_indirect")
+      .sdna("grid_clamp_indirect")
+      .range(0.0f, FLT_MAX)
+      .step(1)
+      .precision(2)
+      .label("Clamp Indirect")
+      .description("Clamp the indirect lighting intensity to reduce noise (0 to disable)")
+      .update(NC_MATERIAL | ND_SHADING, "rna_LightProbe_recalc");
 }
 
 void RNA_def_lightprobe(BlenderRNA *brna)

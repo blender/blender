@@ -19,6 +19,7 @@
 
 #include "BKE_animsys.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -228,208 +229,209 @@ namespace blender {
 
 static void rna_def_shader_fx_blur(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxBlur", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Gaussian Blur Effect", "Gaussian Blur effect");
-  RNA_def_struct_sdna(srna, "BlurShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxBlur", "ShaderFx");
+  srna.label("Gaussian Blur Effect")
+      .description("Gaussian Blur effect")
+      .sdna("BlurShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "size", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "radius");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Size", "Factor of Blur");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("size", 2, PROP_XYZ)
+      .sdna("radius")
+      .range(0.0f, FLT_MAX)
+      .label("Size")
+      .description("Factor of Blur")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "samples", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "samples");
-  RNA_def_property_range(prop, 0, 32);
-  RNA_def_property_ui_range(prop, 0, 32, 2, -1);
-  RNA_def_property_int_default(prop, 4);
-  RNA_def_property_ui_text(prop, "Samples", "Number of Blur Samples (zero, disable blur)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int("samples")
+      .sdna("samples")
+      .range(0, 32)
+      .step(2)
+      .default_value(4)
+      .label("Samples")
+      .description("Number of Blur Samples (zero, disable blur)")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Rotation", "Rotation of the effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("rotation", PROP_ANGLE)
+      .sdna("rotation")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Rotation")
+      .description("Rotation of the effect")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_dof_mode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_BLUR_DOF_MODE);
-  RNA_def_property_ui_text(prop, "Use as Depth Of Field", "Blur using camera depth of field");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_dof_mode")
+      .sdna("flag", FX_BLUR_DOF_MODE)
+      .label("Use as Depth Of Field")
+      .description("Blur using camera depth of field")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_colorize(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxColorize", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Colorize Effect", "Colorize effect");
-  RNA_def_struct_sdna(srna, "ColorizeShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxColorize", "ShaderFx");
+  srna.label("Colorize Effect")
+      .description("Colorize effect")
+      .sdna("ColorizeShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "factor");
-  RNA_def_property_range(prop, 0, 1.0);
-  RNA_def_property_ui_text(prop, "Factor", "Mix factor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("factor")
+      .sdna("factor")
+      .range(0, 1.0)
+      .label("Factor")
+      .description("Mix factor")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "low_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "low_color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Low Color", "First color used for effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("low_color", 4, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("low_color")
+      .label("Low Color")
+      .description("First color used for effect")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "high_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "high_color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "High Color", "Second color used for effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("high_color", 4, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("high_color")
+      .label("High Color")
+      .description("Second color used for effect")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_shaderfx_colorize_modes_items);
-  RNA_def_property_ui_text(prop, "Mode", "Effect mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_shaderfx_colorize_modes_items)
+      .label("Mode")
+      .description("Effect mode")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_wave(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_shaderfx_wave_type_items[] = {
       {0, "HORIZONTAL", 0, "Horizontal", ""},
       {1, "VERTICAL", 0, "Vertical", ""},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  srna = RNA_def_struct(brna, "ShaderFxWave", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Wave Deformation Effect", "Wave Deformation effect");
-  RNA_def_struct_sdna(srna, "WaveShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxWave", "ShaderFx");
+  srna.label("Wave Deformation Effect")
+      .description("Wave Deformation effect")
+      .sdna("WaveShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "orientation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "orientation");
-  RNA_def_property_enum_items(prop, prop_shaderfx_wave_type_items);
-  RNA_def_property_ui_text(prop, "Orientation", "Direction of the wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_enum("orientation")
+      .sdna("orientation")
+      .items(prop_shaderfx_wave_type_items)
+      .label("Orientation")
+      .description("Direction of the wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "amplitude");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Amplitude", "Amplitude of Wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("amplitude")
+      .sdna("amplitude")
+      .range(0, FLT_MAX)
+      .label("Amplitude")
+      .description("Amplitude of Wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "period", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "period");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Period", "Period of Wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("period")
+      .sdna("period")
+      .range(0, FLT_MAX)
+      .label("Period")
+      .description("Period of Wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "phase", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "phase");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Phase", "Phase Shift of Wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("phase")
+      .sdna("phase")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Phase")
+      .description("Phase Shift of Wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_pixel(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxPixel", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Pixelate Effect", "Pixelate effect");
-  RNA_def_struct_sdna(srna, "PixelShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxPixel", "ShaderFx");
+  srna.label("Pixelate Effect")
+      .description("Pixelate effect")
+      .sdna("PixelShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "size", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "size");
-  RNA_def_property_range(prop, 1, SHRT_MAX);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Size", "Pixel size");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int_array("size", 2, PROP_PIXEL)
+      .sdna("size")
+      .range(1, SHRT_MAX)
+      .label("Size")
+      .description("Pixel size")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_antialiasing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FX_PIXEL_FILTER_NEAREST);
-  RNA_def_property_ui_text(prop, "Antialiasing", "Antialias pixels");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_antialiasing")
+      .sdna_negative("flag", FX_PIXEL_FILTER_NEAREST)
+      .label("Antialiasing")
+      .description("Antialias pixels")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_rim(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxRim", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Rim Effect", "Rim effect");
-  RNA_def_struct_sdna(srna, "RimShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxRim", "ShaderFx");
+  srna.label("Rim Effect").description("Rim effect").sdna("RimShaderFxData").icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "offset", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "offset");
-  RNA_def_property_range(prop, SHRT_MIN, SHRT_MAX);
-  RNA_def_property_ui_text(prop, "Offset", "Offset of the rim");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int_array("offset", 2, PROP_PIXEL)
+      .sdna("offset")
+      .range(SHRT_MIN, SHRT_MAX)
+      .label("Offset")
+      .description("Offset of the rim")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "rim_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "rim_rgb");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Rim Color", "Color used for Rim");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("rim_color", 3, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("rim_rgb")
+      .label("Rim Color")
+      .description("Color used for Rim")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "mask_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "mask_rgb");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Mask Color", "Color that must be kept");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("mask_color", 3, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("mask_rgb")
+      .label("Mask Color")
+      .description("Color that must be kept")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_shaderfx_rim_modes_items);
-  RNA_def_property_ui_text(prop, "Mode", "Blend mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_shaderfx_rim_modes_items)
+      .label("Mode")
+      .description("Blend mode")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "blur", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "blur");
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Blur", "Number of pixels for blurring rim (set to 0 to disable)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int_array("blur", 2, PROP_PIXEL)
+      .sdna("blur")
+      .range(0, SHRT_MAX)
+      .label("Blur")
+      .description("Number of pixels for blurring rim (set to 0 to disable)")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "samples", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "samples");
-  RNA_def_property_range(prop, 0, 32);
-  RNA_def_property_ui_range(prop, 0, 32, 2, -1);
-  RNA_def_property_int_default(prop, 4);
-  RNA_def_property_ui_text(prop, "Samples", "Number of Blur Samples (zero, disable blur)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int("samples")
+      .sdna("samples")
+      .range(0, 32)
+      .step(2)
+      .default_value(4)
+      .label("Samples")
+      .description("Number of Blur Samples (zero, disable blur)")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
@@ -441,303 +443,326 @@ static void rna_def_shader_fx_shadow(BlenderRNA *brna)
       {1, "VERTICAL", 0, "Vertical", ""},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxShadow", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Shadow Effect", "Shadow effect");
-  RNA_def_struct_sdna(srna, "ShadowShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxShadow", "ShaderFx");
+  srna.label("Shadow Effect")
+      .description("Shadow effect")
+      .sdna("ShadowShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object to determine center of rotation");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_ShadowShaderFx_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_ShaderFx_dependency_update");
+  srna.add_pointer("object")
+      .label("Object")
+      .description("Object to determine center of rotation")
+      .funcs(nullptr, "rna_ShadowShaderFx_object_set")
+      .editable()
+      .id_self_check()
+      .update("rna_ShaderFx_dependency_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "offset");
-  RNA_def_property_range(prop, SHRT_MIN, SHRT_MAX);
-  RNA_def_property_ui_text(prop, "Offset", "Offset of the shadow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int_array("offset", 2, PROP_PIXEL)
+      .sdna("offset")
+      .range(SHRT_MIN, SHRT_MAX)
+      .label("Offset")
+      .description("Offset of the shadow")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Scale", "Scale of the shadow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("scale", 2, PROP_XYZ)
+      .sdna("scale")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Scale")
+      .description("Scale of the shadow")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "shadow_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "shadow_rgba");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Shadow Color", "Color used for Shadow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("shadow_color", 4, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("shadow_rgba")
+      .label("Shadow Color")
+      .description("Color used for Shadow")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "orientation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "orientation");
-  RNA_def_property_enum_items(prop, prop_shaderfx_shadow_type_items);
-  RNA_def_property_ui_text(prop, "Orientation", "Direction of the wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_enum("orientation")
+      .sdna("orientation")
+      .items(prop_shaderfx_shadow_type_items)
+      .label("Orientation")
+      .description("Direction of the wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "amplitude", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "amplitude");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Amplitude", "Amplitude of Wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("amplitude")
+      .sdna("amplitude")
+      .range(0, FLT_MAX)
+      .label("Amplitude")
+      .description("Amplitude of Wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "period", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "period");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Period", "Period of Wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("period")
+      .sdna("period")
+      .range(0, FLT_MAX)
+      .label("Period")
+      .description("Period of Wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "phase", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "phase");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Phase", "Phase Shift of Wave");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("phase")
+      .sdna("phase")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Phase")
+      .description("Phase Shift of Wave")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_range(prop, DEG2RAD(-360), DEG2RAD(360));
-  RNA_def_property_ui_range(prop, DEG2RAD(-360), DEG2RAD(360), 5, 2);
-  RNA_def_property_ui_text(prop, "Rotation", "Rotation around center or object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("rotation", PROP_ANGLE)
+      .sdna("rotation")
+      .range(DEG2RAD(-360), DEG2RAD(360))
+      .step(5)
+      .precision(2)
+      .label("Rotation")
+      .description("Rotation around center or object")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "blur", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "blur");
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Blur", "Number of pixels for blurring shadow (set to 0 to disable)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int_array("blur", 2, PROP_PIXEL)
+      .sdna("blur")
+      .range(0, SHRT_MAX)
+      .label("Blur")
+      .description("Number of pixels for blurring shadow (set to 0 to disable)")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "samples", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "samples");
-  RNA_def_property_range(prop, 0, 32);
-  RNA_def_property_ui_range(prop, 0, 32, 2, -1);
-  RNA_def_property_int_default(prop, 4);
-  RNA_def_property_ui_text(prop, "Samples", "Number of Blur Samples (zero, disable blur)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int("samples")
+      .sdna("samples")
+      .range(0, 32)
+      .step(2)
+      .default_value(4)
+      .label("Samples")
+      .description("Number of Blur Samples (zero, disable blur)")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_object", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_SHADOW_USE_OBJECT);
-  RNA_def_property_ui_text(prop, "Use Object", "Use object as center of rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_object")
+      .sdna("flag", FX_SHADOW_USE_OBJECT)
+      .label("Use Object")
+      .description("Use object as center of rotation")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_wave", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_SHADOW_USE_WAVE);
-  RNA_def_property_ui_text(prop, "Wave", "Use wave effect");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_wave")
+      .sdna("flag", FX_SHADOW_USE_WAVE)
+      .label("Wave")
+      .description("Use wave effect")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_glow(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxGlow", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Glow Effect", "Glow effect");
-  RNA_def_struct_sdna(srna, "GlowShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxGlow", "ShaderFx");
+  srna.label("Glow Effect")
+      .description("Glow effect")
+      .sdna("GlowShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "glow_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "glow_color");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Glow Color", "Color used for generated glow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("glow_color", 3, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("glow_color")
+      .label("Glow Color")
+      .description("Color used for generated glow")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "glow_color[3]");
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_ui_text(prop, "Opacity", "Effect Opacity");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("opacity", PROP_FACTOR)
+      .sdna("glow_color[3]")
+      .range(0.0, 1.0f)
+      .label("Opacity")
+      .description("Effect Opacity")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "select_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "select_color");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Select Color", "Color selected to apply glow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("select_color", 3, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("select_color")
+      .label("Select Color")
+      .description("Color selected to apply glow")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_shaderfx_glow_modes_items);
-  RNA_def_property_ui_text(prop, "Mode", "Glow mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_shaderfx_glow_modes_items)
+      .label("Mode")
+      .description("Glow mode")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "threshold");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1f, 3);
-  RNA_def_property_ui_text(prop, "Threshold", "Limit to select color for glow effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("threshold", PROP_FACTOR)
+      .sdna("threshold")
+      .range(0.0f, 1.0f)
+      .step(0.1f)
+      .label("Threshold")
+      .description("Limit to select color for glow effect")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   /* Use blur fields to make compatible with blur filter */
-  prop = RNA_def_property(srna, "size", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "blur");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Size", "Size of the effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float_array("size", 2, PROP_XYZ)
+      .sdna("blur")
+      .range(0.0f, FLT_MAX)
+      .label("Size")
+      .description("Size of the effect")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "samples", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "samples");
-  RNA_def_property_range(prop, 1, 32);
-  RNA_def_property_ui_range(prop, 1, 32, 2, -1);
-  RNA_def_property_int_default(prop, 4);
-  RNA_def_property_ui_text(prop, "Samples", "Number of Blur Samples");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int("samples")
+      .sdna("samples")
+      .range(1, 32)
+      .step(2)
+      .default_value(4)
+      .label("Samples")
+      .description("Number of Blur Samples")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_glow_under", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_GLOW_USE_ALPHA);
-  RNA_def_property_ui_text(
-      prop, "Glow Under", "Glow only areas with alpha (not supported with Regular blend mode)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_glow_under")
+      .sdna("flag", FX_GLOW_USE_ALPHA)
+      .label("Glow Under")
+      .description("Glow only areas with alpha (not supported with Regular blend mode)")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Rotation", "Rotation of the effect");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("rotation", PROP_ANGLE)
+      .sdna("rotation")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Rotation")
+      .description("Rotation of the effect")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   /* blend mode */
-  prop = RNA_def_property(srna, "blend_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "blend_mode");
-  RNA_def_property_enum_items(prop, rna_enum_glow_blend_modes_items);
-  RNA_def_property_ui_text(prop, "Blend Mode", "Blend mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_enum("blend_mode")
+      .sdna("blend_mode")
+      .items(rna_enum_glow_blend_modes_items)
+      .label("Blend Mode")
+      .description("Blend mode")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_swirl(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxSwirl", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Swirl Effect", "Swirl effect");
-  RNA_def_struct_sdna(srna, "SwirlShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxSwirl", "ShaderFx");
+  srna.label("Swirl Effect")
+      .description("Swirl effect")
+      .sdna("SwirlShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "radius", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "radius");
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(prop, "Radius", "Radius to apply");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_int("radius", PROP_PIXEL)
+      .sdna("radius")
+      .range(0, SHRT_MAX)
+      .label("Radius")
+      .description("Radius to apply")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "angle");
-  RNA_def_property_range(prop, DEG2RAD(-5 * 360), DEG2RAD(5 * 360));
-  RNA_def_property_ui_range(prop, DEG2RAD(-5 * 360), DEG2RAD(5 * 360), 5, 2);
-  RNA_def_property_ui_text(prop, "Angle", "Angle of rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_float("angle", PROP_ANGLE)
+      .sdna("angle")
+      .range(DEG2RAD(-5 * 360), DEG2RAD(5 * 360))
+      .step(5)
+      .precision(2)
+      .label("Angle")
+      .description("Angle of rotation")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_transparent", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_SWIRL_MAKE_TRANSPARENT);
-  RNA_def_property_ui_text(prop, "Transparent", "Make image transparent outside of radius");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_transparent")
+      .sdna("flag", FX_SWIRL_MAKE_TRANSPARENT)
+      .label("Transparent")
+      .description("Make image transparent outside of radius")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Object", "Object to determine center location");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_SwirlShaderFx_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_ShaderFx_dependency_update");
+  srna.add_pointer("object")
+      .label("Object")
+      .description("Object to determine center location")
+      .funcs(nullptr, "rna_SwirlShaderFx_object_set")
+      .editable()
+      .id_self_check()
+      .update("rna_ShaderFx_dependency_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_shader_fx_flip(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ShaderFxFlip", "ShaderFx");
-  RNA_def_struct_ui_text(srna, "Flip Effect", "Flip effect");
-  RNA_def_struct_sdna(srna, "FlipShaderFxData");
-  RNA_def_struct_ui_icon(srna, ICON_SHADERFX);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFxFlip", "ShaderFx");
+  srna.label("Flip Effect")
+      .description("Flip effect")
+      .sdna("FlipShaderFxData")
+      .icon(ICON_SHADERFX);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_flip_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_FLIP_HORIZONTAL);
-  RNA_def_property_ui_text(prop, "Horizontal", "Flip image horizontally");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_flip_x")
+      .sdna("flag", FX_FLIP_HORIZONTAL)
+      .label("Horizontal")
+      .description("Flip image horizontally")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
-  prop = RNA_def_property(srna, "use_flip_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FX_FLIP_VERTICAL);
-  RNA_def_property_ui_text(prop, "Vertical", "Flip image vertically");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
+  srna.add_bool("use_flip_y")
+      .sdna("flag", FX_FLIP_VERTICAL)
+      .label("Vertical")
+      .description("Flip image vertically")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
 
   RNA_define_lib_overridable(false);
 }
 
 void RNA_def_shader_fx(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* data */
-  srna = RNA_def_struct(brna, "ShaderFx", nullptr);
-  RNA_def_struct_ui_text(srna, "ShaderFx", "Effect affecting the Grease Pencil object");
-  RNA_def_struct_refine_func(srna, "rna_ShaderFx_refine");
-  RNA_def_struct_path_func(srna, "rna_ShaderFx_path");
-  RNA_def_struct_sdna(srna, "ShaderFxData");
+  rna::StructBuilder srna = rna::add_struct(brna, "ShaderFx");
+  srna.label("ShaderFx")
+      .description("Effect affecting the Grease Pencil object")
+      .refine_func("rna_ShaderFx_refine")
+      .path_func("rna_ShaderFx_path")
+      .sdna("ShaderFxData");
 
   /* strings */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_ShaderFx_name_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_ui_text(prop, "Name", "Effect name");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX | NA_RENAME, nullptr);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .funcs(nullptr, nullptr, "rna_ShaderFx_name_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .label("Name")
+      .description("Effect name")
+      .update(NC_OBJECT | ND_SHADERFX | NA_RENAME)
+      .name_property();
 
   /* enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_object_shaderfx_type_items);
-  RNA_def_property_ui_text(prop, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID); /* Abused, for "Light"... */
+  srna.add_enum("type")
+      .editable(false)
+      .sdna("type")
+      .items(rna_enum_object_shaderfx_type_items)
+      .label("Type")
+      .translation_context(BLT_I18NCONTEXT_ID_ID); /* Abused, for "Light"... */
 
   /* flags */
-  prop = RNA_def_property(srna, "show_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eShaderFxMode_Realtime);
-  RNA_def_property_ui_text(prop, "Realtime", "Display effect in viewport");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_ON, 1);
+  srna.add_bool("show_viewport")
+      .sdna("mode", eShaderFxMode_Realtime)
+      .label("Realtime")
+      .description("Display effect in viewport")
+      .library_editable()
+      .overridable_library()
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update")
+      .icon(ICON_RESTRICT_VIEW_ON, 1);
 
-  prop = RNA_def_property(srna, "show_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eShaderFxMode_Render);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Render", "Use effect during render");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_RENDER_ON, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, nullptr);
+  srna.add_bool("show_render")
+      .sdna("mode", eShaderFxMode_Render)
+      .overridable_library()
+      .label("Render")
+      .description("Use effect during render")
+      .icon(ICON_RESTRICT_RENDER_ON, 1)
+      .update(NC_OBJECT | ND_SHADERFX);
 
-  prop = RNA_def_property(srna, "show_in_editmode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eShaderFxMode_Editmode);
-  RNA_def_property_ui_text(prop, "Edit Mode", "Display effect in Edit mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update");
-  RNA_def_property_ui_icon(prop, ICON_EDITMODE_HLT, 0);
+  srna.add_bool("show_in_editmode")
+      .sdna("mode", eShaderFxMode_Editmode)
+      .label("Edit Mode")
+      .description("Display effect in Edit mode")
+      .update(NC_OBJECT | ND_SHADERFX, "rna_ShaderFx_update")
+      .icon(ICON_EDITMODE_HLT);
 
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ui_expand_flag", 0);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Expanded", "Set effect expansion in the user interface");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
+  srna.add_bool("show_expanded")
+      .no_deg_update()
+      .sdna("ui_expand_flag")
+      .overridable_library()
+      .label("Expanded")
+      .description("Set effect expansion in the user interface")
+      .icon(ICON_RIGHTARROW, 1);
 
   /* types */
   rna_def_shader_fx_blur(brna);

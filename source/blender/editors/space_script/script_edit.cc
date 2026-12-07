@@ -20,6 +20,7 @@
 #include "wm_event_system.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_screen.hh"
@@ -52,8 +53,6 @@ static wmOperatorStatus run_pyfile_exec(bContext *C, wmOperator *op)
 
 void SCRIPT_OT_python_file_run(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Run Python File";
   ot->description = "Run Python file";
@@ -65,8 +64,11 @@ void SCRIPT_OT_python_file_run(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  prop = RNA_def_string_file_path(ot->srna, "filepath", nullptr, FILE_MAX, "Path", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filepath", PROP_FILEPATH)
+      .label("Path")
+      .maxlength(FILE_MAX)
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
 }
 
 #ifdef WITH_PYTHON

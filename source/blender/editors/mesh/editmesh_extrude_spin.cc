@@ -19,6 +19,7 @@
 #include "BKE_report.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_types.hh"
@@ -167,8 +168,6 @@ static bool edbm_spin_poll_property(const bContext * /*C*/,
 
 void MESH_OT_spin(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Spin";
   ot->description =
@@ -185,40 +184,41 @@ void MESH_OT_spin(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "steps", 12, 0, 1000000, "Steps", "Steps", 0, 1000);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("steps")
+      .label("Steps")
+      .description("Steps")
+      .default_value(12)
+      .range(0, 1000000)
+      .soft_range(0, 1000);
 
-  prop = RNA_def_boolean(ot->srna, "dupli", false, "Use Duplicates", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("dupli").label("Use Duplicates").skip_save();
 
-  prop = RNA_def_float(ot->srna,
-                       "angle",
-                       DEG2RADF(90.0f),
-                       -1e12f,
-                       1e12f,
-                       "Angle",
-                       "Rotation for each step",
-                       DEG2RADF(-360.0f),
-                       DEG2RADF(360.0f));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
-  RNA_def_boolean(ot->srna,
-                  "use_auto_merge",
-                  true,
-                  "Auto Merge",
-                  "Merge first/last when the angle is a full revolution");
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
+  srna.add_float("angle")
+      .label("Angle")
+      .description("Rotation for each step")
+      .default_value(DEG2RADF(90.0f))
+      .range(-1e12f, 1e12f)
+      .soft_range(DEG2RADF(-360.0f), DEG2RADF(360.0f))
+      .step(1)
+      .subtype(PROP_ANGLE);
+  srna.add_bool("use_auto_merge")
+      .label("Auto Merge")
+      .description("Merge first/last when the angle is a full revolution")
+      .default_value(true);
+  srna.add_bool("use_normal_flip").label("Flip Normals");
 
-  RNA_def_float_vector_xyz(ot->srna,
-                           "center",
-                           3,
-                           nullptr,
-                           -1e12f,
-                           1e12f,
-                           "Center",
-                           "Center in global view space",
-                           -1e4f,
-                           1e4f);
-  RNA_def_float_vector(
-      ot->srna, "axis", 3, nullptr, -1.0f, 1.0f, "Axis", "Axis in global view space", -1.0f, 1.0f);
+  srna.add_float_array("center", 3, PROP_XYZ_LENGTH)
+      .label("Center")
+      .description("Center in global view space")
+      .range(-1e12f, 1e12f)
+      .soft_range(-1e4f, 1e4f)
+      .step(1);
+  srna.add_float_array("axis", 3, PROP_XYZ)
+      .label("Axis")
+      .description("Axis in global view space")
+      .range(-1.0f, 1.0f)
+      .step(1);
 
   WM_gizmogrouptype_append(MESH_GGT_spin);
 #ifdef USE_GIZMO

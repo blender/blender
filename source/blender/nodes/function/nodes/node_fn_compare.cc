@@ -15,6 +15,7 @@
 
 #include "IMB_colormanagement.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_enum_types.hh"
 
 #include "DEG_depsgraph_query.hh"
@@ -1062,7 +1063,7 @@ static void node_rna(StructRNA *srna)
                      is_supported_data_block_type(ntree, eNodeSocketDatatype(item.value));
             });
       });
-  RNA_def_property_update_runtime(prop, data_type_update);
+  rna::PropertyBuilder(prop).update(data_type_update);
 
   RNA_def_node_enum(srna,
                     "mode",

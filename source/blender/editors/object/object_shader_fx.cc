@@ -31,6 +31,7 @@
 #include "DEG_depsgraph_build.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -373,12 +374,14 @@ void OBJECT_OT_shaderfx_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_object_shaderfx_type_items, eShaderFxType_Blur, "Type", "");
-  RNA_def_enum_funcs(ot->prop, shaderfx_add_itemf);
-
-  /* Abused, for "Light"... */
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_object_shaderfx_type_items)
+                 .default_value(eShaderFxType_Blur)
+                 .items_func(shaderfx_add_itemf)
+                 /* Abused, for "Light"... */
+                 .translation_context(BLT_I18NCONTEXT_ID_ID);
 }
 
 /** \} */
@@ -389,16 +392,22 @@ void OBJECT_OT_shaderfx_add(wmOperatorType *ot)
 
 static void edit_shaderfx_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_string(
-      ot->srna, "shaderfx", nullptr, MAX_NAME, "Shader", "Name of the shaderfx to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("shaderfx")
+      .label("Shader")
+      .description("Name of the shaderfx to edit")
+      .maxlength(MAX_NAME)
+      .hidden();
 }
 
 static void edit_shaderfx_report_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "report", false, "Report", "Create a notification after the operation");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("report")
+      .label("Report")
+      .description("Create a notification after the operation")
+      .hidden()
+      .skip_save();
 }
 
 /**
@@ -663,8 +672,11 @@ void OBJECT_OT_shaderfx_move_to_index(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_shaderfx_properties(ot);
-  RNA_def_int(
-      ot->srna, "index", 0, 0, INT_MAX, "Index", "The index to move the effect to", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("The index to move the effect to")
+      .range(0, INT_MAX);
 }
 
 /** \} */

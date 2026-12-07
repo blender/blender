@@ -15,6 +15,7 @@
 #include "BKE_lib_override.hh"
 #include "BKE_nla.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -629,7 +630,7 @@ static StructRNA *rna_KeyingSetInfo_register(Main *bmain,
   memcpy(ksi, &dummy_ksi, sizeof(KeyingSetInfo));
 
   /* set RNA-extensions info */
-  ksi->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), ksi->idname, RNA_KeyingSetInfo);
+  ksi->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), ksi->idname, RNA_KeyingSetInfo);
   ksi->rna_ext.data = data;
   ksi->rna_ext.call = call;
   ksi->rna_ext.free = free;
@@ -1144,47 +1145,47 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
 namespace blender {
 
 /* helper function for Keying Set -> keying settings */
-static void rna_def_common_keying_flags(StructRNA *srna, short reg)
+static void rna_def_common_keying_flags(rna::StructBuilder srna, short reg)
 {
-  PropertyRNA *prop;
-
   /* override scene/userpref defaults? */
-  prop = RNA_def_property(srna, "use_insertkey_override_needed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingoverride", INSERTKEY_NEEDED);
-  RNA_def_property_ui_text(prop,
-                           "Override Insert Keyframes Default- Only Needed",
-                           "Override default setting to only insert keyframes where they're "
-                           "needed in the relevant F-Curves");
+  rna::BoolPropertyBuilder prop_override_needed =
+      srna.add_bool("use_insertkey_override_needed")
+          .sdna("keyingoverride", INSERTKEY_NEEDED)
+          .label("Override Insert Keyframes Default- Only Needed")
+          .description(
+              "Override default setting to only insert keyframes where they're "
+              "needed in the relevant F-Curves");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    prop_override_needed.registerable_optional();
   }
 
-  prop = RNA_def_property(srna, "use_insertkey_override_visual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingoverride", INSERTKEY_MATRIX);
-  RNA_def_property_ui_text(
-      prop,
-      "Override Insert Keyframes Default - Visual",
-      "Override default setting to insert keyframes based on 'visual transforms'");
+  rna::BoolPropertyBuilder prop_override_visual =
+      srna.add_bool("use_insertkey_override_visual")
+          .sdna("keyingoverride", INSERTKEY_MATRIX)
+          .label("Override Insert Keyframes Default - Visual")
+          .description(
+              "Override default setting to insert keyframes based on 'visual transforms'");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    prop_override_visual.registerable_optional();
   }
 
   /* value to override defaults with */
-  prop = RNA_def_property(srna, "use_insertkey_needed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingflag", INSERTKEY_NEEDED);
-  RNA_def_property_ui_text(prop,
-                           "Insert Keyframes - Only Needed",
-                           "Only insert keyframes where they're needed in the relevant F-Curves");
+  rna::BoolPropertyBuilder prop_needed =
+      srna.add_bool("use_insertkey_needed")
+          .sdna("keyingflag", INSERTKEY_NEEDED)
+          .label("Insert Keyframes - Only Needed")
+          .description("Only insert keyframes where they're needed in the relevant F-Curves");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    prop_needed.registerable_optional();
   }
 
-  prop = RNA_def_property(srna, "use_insertkey_visual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "keyingflag", INSERTKEY_MATRIX);
-  RNA_def_property_ui_text(
-      prop, "Insert Keyframes - Visual", "Insert keyframes based on 'visual transforms'");
+  rna::BoolPropertyBuilder prop_visual = srna.add_bool("use_insertkey_visual")
+                                             .sdna("keyingflag", INSERTKEY_MATRIX)
+                                             .label("Insert Keyframes - Visual")
+                                             .description(
+                                                 "Insert keyframes based on 'visual transforms'");
   if (reg) {
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    prop_visual.registerable_optional();
   }
 }
 
@@ -1199,39 +1200,31 @@ static void rna_def_common_keying_flags(StructRNA *srna, short reg)
 
 static void rna_def_keyingset_info(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  srna = RNA_def_struct(brna, "KeyingSetInfo", nullptr);
-  RNA_def_struct_sdna(srna, "KeyingSetInfo");
-  RNA_def_struct_ui_text(
-      srna, "Keying Set Info", "Callback function defines for builtin Keying Sets");
-  RNA_def_struct_refine_func(srna, "rna_KeyingSetInfo_refine");
-  RNA_def_struct_register_funcs(
-      srna, "rna_KeyingSetInfo_register", "rna_KeyingSetInfo_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "KeyingSetInfo");
+  srna.sdna("KeyingSetInfo")
+      .label("Keying Set Info")
+      .description("Callback function defines for builtin Keying Sets")
+      .refine_func("rna_KeyingSetInfo_refine")
+      .register_funcs("rna_KeyingSetInfo_register", "rna_KeyingSetInfo_unregister", nullptr);
 
   /* Properties --------------------- */
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", KEYINGSET_IDNAME_DOC);
+  srna.add_string("bl_idname")
+      .sdna("idname")
+      .registerable()
+      .label("ID Name")
+      .description(KEYINGSET_IDNAME_DOC);
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "UI Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  srna.add_string("bl_label").sdna("name").label("UI Name").name_property().registerable();
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Description", "A short description of the keying set");
+  srna.add_string("bl_description")
+      .sdna("description")
+      .maxlength(RNA_DYN_DESCR_MAX) /* else it uses the pointer size! */
+      .registerable_optional()
+      .label("Description")
+      .description("A short description of the keying set");
 
   /* Regarding why we don't use rna_def_common_keying_flags() here:
    * - Using it would keep this case in sync with the other places
@@ -1242,271 +1235,274 @@ static void rna_def_keyingset_info(BlenderRNA *brna)
    *   it makes more sense to expose these in a way more similar to
    *   other places featuring bl_idname/label/description (i.e. operators)
    */
-  prop = RNA_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "keyingflag");
-  RNA_def_property_enum_items(prop, rna_enum_keying_flag_items);
-  RNA_def_property_ui_text(prop, "Options", "Keying Set options to use when inserting keyframes");
+  srna.add_enum_flag("bl_options")
+      .registerable_optional()
+      .sdna("keyingflag")
+      .items(rna_enum_keying_flag_items)
+      .label("Options")
+      .description("Keying Set options to use when inserting keyframes");
 
   RNA_define_verify_sdna(true);
 
   /* Function Callbacks ------------- */
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(func, "Test if Keying Set can be used or not");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  RNA_def_function_return(func, RNA_def_boolean(func, "ok", true, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("poll");
+  func.description("Test if Keying Set can be used or not").registerable();
+  func.add_bool("ok").label("").default_value(true).function_return();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
   /* iterator */
-  func = RNA_def_function(srna, "iterator", nullptr);
-  RNA_def_function_ui_description(
-      func, "Call generate() on the structs which have properties to be keyframed");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "ks", "KeyingSet", "", "Keying set this iterator runs on");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("iterator");
+  func.description("Call generate() on the structs which have properties to be keyframed")
+      .registerable();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("ks")
+      .struct_type("KeyingSet")
+      .label("")
+      .description("Keying set this iterator runs on")
+      .required();
 
   /* generate */
-  func = RNA_def_function(srna, "generate", nullptr);
-  RNA_def_function_ui_description(
-      func, "Add Paths to the Keying Set to keyframe the properties of the given data");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "ks", "KeyingSet", "", "Keying set to add paths to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data to add paths from");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("generate");
+  func.description("Add Paths to the Keying Set to keyframe the properties of the given data")
+      .registerable();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("ks")
+      .struct_type("KeyingSet")
+      .label("")
+      .description("Keying set to add paths to")
+      .required();
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data to add paths from")
+      .never_null()
+      .required()
+      .rna_pointer();
 }
 
 static void rna_def_keyingset_path(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "KeyingSetPath", nullptr);
-  RNA_def_struct_sdna(srna, "KS_Path");
-  RNA_def_struct_ui_text(srna, "Keying Set Path", "Path to a setting for use in a Keying Set");
+  rna::StructBuilder srna = rna::add_struct(brna, "KeyingSetPath");
+  srna.sdna("KS_Path")
+      .label("Keying Set Path")
+      .description("Path to a setting for use in a Keying Set");
 
   /* ID */
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_ksPath_id_editable");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, "rna_ksPath_id_typef", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "ID-Block",
-                           "ID-Block that keyframes for Keying Set should be added to "
-                           "(for Absolute Keying Sets only)");
-  RNA_def_property_update(
-      prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
+  srna.add_pointer("id")
+      .struct_type("ID")
+      .editable()
+      .editable_func("rna_ksPath_id_editable")
+      .funcs(nullptr, nullptr, "rna_ksPath_id_typef")
+      .label("ID-Block")
+      .description(
+          "ID-Block that keyframes for Keying Set should be added to "
+          "(for Absolute Keying Sets only)")
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED); /* XXX: maybe a bit too noisy */
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "idtype");
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_enum_default(prop, ID_OB);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_ksPath_id_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_update(
-      prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
+  srna.add_enum("id_type")
+      .sdna("idtype")
+      .items(rna_enum_id_type_items)
+      .default_value(ID_OB)
+      .funcs(nullptr, "rna_ksPath_id_type_set")
+      .label("ID Type")
+      .description("Type of ID-block that can be used")
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED); /* XXX: maybe a bit too noisy */
 
   /* Group */
-  prop = RNA_def_property(srna, "group", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Group Name", "Name of Action Group to assign setting(s) for this path to");
-  RNA_def_property_update(
-      prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
+  srna.add_string("group")
+      .label("Group Name")
+      .description("Name of Action Group to assign setting(s) for this path to")
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED); /* XXX: maybe a bit too noisy */
 
   /* Grouping */
-  prop = RNA_def_property(srna, "group_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "groupmode");
-  RNA_def_property_enum_items(prop, rna_enum_keyingset_path_grouping_items);
-  RNA_def_property_ui_text(
-      prop, "Grouping Method", "Method used to define which Group-name to use");
-  RNA_def_property_update(
-      prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
+  srna.add_enum("group_method")
+      .sdna("groupmode")
+      .items(rna_enum_keyingset_path_grouping_items)
+      .label("Grouping Method")
+      .description("Method used to define which Group-name to use")
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED); /* XXX: maybe a bit too noisy */
 
   /* Path + Array Index */
-  prop = RNA_def_property(srna, "data_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_ksPath_RnaPath_get", "rna_ksPath_RnaPath_length", "rna_ksPath_RnaPath_set");
-  RNA_def_property_ui_text(prop, "Data Path", "Path to property setting");
-  RNA_def_struct_name_property(srna, prop); /* XXX this is the best indicator for now... */
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr);
+  srna.add_string("data_path")
+      .funcs("rna_ksPath_RnaPath_get", "rna_ksPath_RnaPath_length", "rna_ksPath_RnaPath_set")
+      .label("Data Path")
+      .description("Path to property setting")
+      .name_property() /* XXX this is the best indicator for now... */
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED);
 
   /* called 'index' when given as function arg */
-  prop = RNA_def_property(srna, "array_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "RNA Array Index", "Index to the specific setting if applicable");
-  RNA_def_property_update(
-      prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
+  srna.add_int("array_index")
+      .label("RNA Array Index")
+      .description("Index to the specific setting if applicable")
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED); /* XXX: maybe a bit too noisy */
 
   /* Flags */
-  prop = RNA_def_property(srna, "use_entire_array", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KSP_FLAG_WHOLE_ARRAY);
-  RNA_def_property_ui_text(
-      prop,
-      "Entire Array",
-      "When an 'array/vector' type is chosen (Location, Rotation, Color, etc.), "
-      "entire array is to be used");
-  RNA_def_property_update(
-      prop, NC_SCENE | ND_KEYINGSET | NA_EDITED, nullptr); /* XXX: maybe a bit too noisy */
+  srna.add_bool("use_entire_array")
+      .sdna("flag", KSP_FLAG_WHOLE_ARRAY)
+      .label("Entire Array")
+      .description(
+          "When an 'array/vector' type is chosen (Location, Rotation, Color, etc.), "
+          "entire array is to be used")
+      .update(NC_SCENE | ND_KEYINGSET | NA_EDITED); /* XXX: maybe a bit too noisy */
 
   /* Keyframing Settings */
   rna_def_common_keying_flags(srna, 0);
 }
 
 /* keyingset.paths */
-static void rna_def_keyingset_paths(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_keyingset_paths(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  PropertyRNA *prop;
-
-  RNA_def_property_srna(cprop, "KeyingSetPaths");
-  srna = RNA_def_struct(brna, "KeyingSetPaths", nullptr);
-  RNA_def_struct_sdna(srna, "KeyingSet");
-  RNA_def_struct_ui_text(srna, "Keying set paths", "Collection of keying set paths");
+  cprop.srna("KeyingSetPaths");
+  rna::StructBuilder srna = rna::add_struct(brna, "KeyingSetPaths");
+  srna.sdna("KeyingSet").label("Keying set paths").description("Collection of keying set paths");
 
   /* Add Path */
-  func = RNA_def_function(srna, "add", "rna_KeyingSet_paths_add");
-  RNA_def_function_ui_description(func, "Add a new path for the Keying Set");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  rna::FunctionBuilder func = srna.add_function("add", "rna_KeyingSet_paths_add");
+  func.description("Add a new path for the Keying Set").use_reports();
   /* return arg */
-  parm = RNA_def_pointer(
-      func, "ksp", "KeyingSetPath", "New Path", "Path created and added to the Keying Set");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("ksp")
+      .struct_type("KeyingSetPath")
+      .label("New Path")
+      .description("Path created and added to the Keying Set")
+      .function_return();
   /* ID-block for target */
-  parm = RNA_def_pointer(
-      func, "target_id", "ID", "Target ID", "ID data-block for the destination");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_pointer("target_id")
+      .struct_type("ID")
+      .label("Target ID")
+      .description("ID data-block for the destination")
+      .required();
   /* rna-path */
   /* XXX hopefully this is long enough */
-  parm = RNA_def_string(
-      func, "data_path", nullptr, 256, "Data-Path", "RNA-Path to destination property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_string("data_path")
+      .label("Data-Path")
+      .description("RNA-Path to destination property")
+      .maxlength(256)
+      .required();
   /* index (defaults to -1 for entire array) */
-  RNA_def_int(func,
-              "index",
-              -1,
-              -1,
-              INT_MAX,
-              "Index",
-              "The index of the destination property (i.e. axis of Location/Rotation/etc.), "
-              "or -1 for the entire array",
-              0,
-              INT_MAX);
+  func.add_int("index")
+      .label("Index")
+      .description(
+          "The index of the destination property (i.e. axis of Location/Rotation/etc.), "
+          "or -1 for the entire array")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX);
   /* grouping */
-  RNA_def_enum(func,
-               "group_method",
-               rna_enum_keyingset_path_grouping_items,
-               KSP_GROUP_KSNAME,
-               "Grouping Method",
-               "Method used to define which Group-name to use");
-  RNA_def_string(
-      func,
-      "group_name",
-      nullptr,
-      64,
-      "Group Name",
-      "Name of Action Group to assign destination to (only if grouping mode is to use this name)");
+  func.add_enum("group_method")
+      .label("Grouping Method")
+      .description("Method used to define which Group-name to use")
+      .items(rna_enum_keyingset_path_grouping_items)
+      .default_value(KSP_GROUP_KSNAME);
+  func.add_string("group_name")
+      .label("Group Name")
+      .description(
+          "Name of Action Group to assign destination to (only if grouping mode is to use this "
+          "name)")
+      .maxlength(64);
 
   /* Remove Path */
-  func = RNA_def_function(srna, "remove", "rna_KeyingSet_paths_remove");
-  RNA_def_function_ui_description(func, "Remove the given path from the Keying Set");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = srna.add_function("remove", "rna_KeyingSet_paths_remove");
+  func.description("Remove the given path from the Keying Set").use_reports();
   /* path to remove */
-  parm = RNA_def_pointer(func, "path", "KeyingSetPath", "Path", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("path")
+      .struct_type("KeyingSetPath")
+      .label("Path")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* Remove All Paths */
-  func = RNA_def_function(srna, "clear", "rna_KeyingSet_paths_clear");
-  RNA_def_function_ui_description(func, "Remove all the paths from the Keying Set");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = srna.add_function("clear", "rna_KeyingSet_paths_clear");
+  func.description("Remove all the paths from the Keying Set").use_reports();
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "KeyingSetPath");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_KeyingSet_active_ksPath_editable");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_KeyingSet_active_ksPath_get",
-                                 "rna_KeyingSet_active_ksPath_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_ui_text(
-      prop, "Active Keying Set", "Active Keying Set used to insert/delete keyframes");
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET, nullptr);
+  srna.add_pointer("active")
+      .struct_type("KeyingSetPath")
+      .editable()
+      .editable_func("rna_KeyingSet_active_ksPath_editable")
+      .funcs("rna_KeyingSet_active_ksPath_get", "rna_KeyingSet_active_ksPath_set")
+      .label("Active Keying Set")
+      .description("Active Keying Set used to insert/delete keyframes")
+      .update(NC_SCENE | ND_KEYINGSET);
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "active_path");
-  RNA_def_property_int_funcs(prop,
-                             "rna_KeyingSet_active_ksPath_index_get",
-                             "rna_KeyingSet_active_ksPath_index_set",
-                             "rna_KeyingSet_active_ksPath_index_range");
-  RNA_def_property_ui_text(prop, "Active Path Index", "Current Keying Set index");
+  srna.add_int("active_index")
+      .sdna("active_path")
+      .funcs("rna_KeyingSet_active_ksPath_index_get",
+             "rna_KeyingSet_active_ksPath_index_set",
+             "rna_KeyingSet_active_ksPath_index_range")
+      .label("Active Path Index")
+      .description("Current Keying Set index");
 }
 
 static void rna_def_keyingset(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "KeyingSet", nullptr);
-  RNA_def_struct_ui_text(srna, "Keying Set", "Settings that should be keyframed together");
+  rna::StructBuilder srna = rna::add_struct(brna, "KeyingSet");
+  srna.label("Keying Set").description("Settings that should be keyframed together");
 
   /* Id/Label */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", KEYINGSET_IDNAME_DOC);
+  prop = srna.add_string("bl_idname")
+             .sdna("idname")
+             .registerable()
+             .label("ID Name")
+             .description(KEYINGSET_IDNAME_DOC);
   /* NOTE: disabled, as ID name shouldn't be editable */
 #  if 0
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_RENAME, nullptr);
+  rna::PropertyBuilder(prop).update(NC_SCENE | ND_KEYINGSET | NA_RENAME);
 #  endif
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_KeyingSet_name_set");
-  RNA_def_property_ui_text(prop, "UI Name", "");
-  RNA_def_struct_ui_icon(srna, ICON_KEYINGSET);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_SCENE | ND_KEYINGSET | NA_RENAME, nullptr);
+  srna.add_string("bl_label")
+      .sdna("name")
+      .funcs(nullptr, nullptr, "rna_KeyingSet_name_set")
+      .label("UI Name")
+      .name_property()
+      .update(NC_SCENE | ND_KEYINGSET | NA_RENAME);
+  srna.icon(ICON_KEYINGSET);
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_ui_text(prop, "Description", "A short description of the keying set");
+  srna.add_string("bl_description")
+      .sdna("description")
+      .maxlength(RNA_DYN_DESCR_MAX) /* else it uses the pointer size! */
+      .label("Description")
+      .description("A short description of the keying set");
 
   /* KeyingSetInfo (Type Info) for Builtin Sets only. */
-  prop = RNA_def_property(srna, "type_info", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "KeyingSetInfo");
-  RNA_def_property_pointer_funcs(prop, "rna_KeyingSet_typeinfo_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Type Info", "Callback function defines for built-in Keying Sets");
+  srna.add_pointer("type_info")
+      .struct_type("KeyingSetInfo")
+      .funcs("rna_KeyingSet_typeinfo_get")
+      .label("Type Info")
+      .description("Callback function defines for built-in Keying Sets");
 
   /* Paths */
-  prop = RNA_def_property(srna, "paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "paths", nullptr);
-  RNA_def_property_struct_type(prop, "KeyingSetPath");
-  RNA_def_property_ui_text(
-      prop, "Paths", "Keying Set Paths to define settings that get keyframed together");
+  prop = srna.add_collection("paths")
+             .sdna("paths")
+             .struct_type("KeyingSetPath")
+             .label("Paths")
+             .description("Keying Set Paths to define settings that get keyframed together");
   rna_def_keyingset_paths(brna, prop);
 
   /* Flags */
-  prop = RNA_def_property(srna, "is_path_absolute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KEYINGSET_ABSOLUTE);
-  RNA_def_property_ui_text(prop,
-                           "Absolute",
-                           "Keying Set defines specific paths/settings to be keyframed "
-                           "(i.e. is not reliant on context info)");
+  srna.add_bool("is_path_absolute")
+      .editable(false)
+      .sdna("flag", KEYINGSET_ABSOLUTE)
+      .label("Absolute")
+      .description(
+          "Keying Set defines specific paths/settings to be keyframed "
+          "(i.e. is not reliant on context info)");
 
   /* Keyframing Flags */
   rna_def_common_keying_flags(srna, 0);
@@ -1518,220 +1514,219 @@ static void rna_def_keyingset(BlenderRNA *brna)
 #  undef KEYINGSET_IDNAME_DOC
 /* --- */
 
-static void rna_api_animdata_nla_tracks(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_api_animdata_nla_tracks(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
 
-  PropertyRNA *prop;
+  cprop.srna("NlaTracks");
+  rna::StructBuilder srna = rna::add_struct(brna, "NlaTracks");
+  srna.sdna("AnimData").label("NLA Tracks").description("Collection of NLA Tracks");
 
-  RNA_def_property_srna(cprop, "NlaTracks");
-  srna = RNA_def_struct(brna, "NlaTracks", nullptr);
-  RNA_def_struct_sdna(srna, "AnimData");
-  RNA_def_struct_ui_text(srna, "NLA Tracks", "Collection of NLA Tracks");
-
-  func = RNA_def_function(srna, "new", "rna_NlaTrack_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Add a new NLA Track");
-  RNA_def_pointer(func, "prev", "NlaTrack", "", "NLA Track to add the new one after");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NlaTrack_new");
+  func.use_self_id().use_main().use_context().description("Add a new NLA Track");
+  func.add_pointer("prev")
+      .struct_type("NlaTrack")
+      .label("")
+      .description("NLA Track to add the new one after");
   /* return type */
-  parm = RNA_def_pointer(func, "track", "NlaTrack", "", "New NLA Track");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("track")
+      .struct_type("NlaTrack")
+      .label("")
+      .description("New NLA Track")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_NlaTrack_remove");
-  RNA_def_function_flag(func,
-                        FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Remove a NLA Track");
-  parm = RNA_def_pointer(func, "track", "NlaTrack", "", "NLA Track to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_NlaTrack_remove");
+  func.use_self_id().use_reports().use_main().use_context().description("Remove a NLA Track");
+  func.add_pointer("track")
+      .struct_type("NlaTrack")
+      .label("")
+      .description("NLA Track to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NlaTrack");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NlaTrack_active_get", "rna_NlaTrack_active_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Track", "Active NLA Track");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  /* XXX: should (but doesn't) update the active track in the NLA window */
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA | NA_SELECTED, nullptr);
+  srna.add_pointer("active")
+      .struct_type("NlaTrack")
+      .funcs("rna_NlaTrack_active_get", "rna_NlaTrack_active_set")
+      .editable()
+      .label("Active Track")
+      .description("Active NLA Track")
+      .translation_context(BLT_I18NCONTEXT_ID_ACTION)
+      /* XXX: should (but doesn't) update the active track in the NLA window */
+      .update(NC_ANIMATION | ND_NLA | NA_SELECTED);
 }
 
-static void rna_api_animdata_drivers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_api_animdata_drivers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
   // PropertyRNA *prop;
 
-  RNA_def_property_srna(cprop, "AnimDataDrivers");
-  srna = RNA_def_struct(brna, "AnimDataDrivers", nullptr);
-  RNA_def_struct_sdna(srna, "AnimData");
-  RNA_def_struct_ui_text(srna, "Drivers", "Collection of Driver F-Curves");
+  cprop.srna("AnimDataDrivers");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnimDataDrivers");
+  srna.sdna("AnimData").label("Drivers").description("Collection of Driver F-Curves");
 
   /* Match: ActionFCurves.new/remove */
 
   /* AnimData.drivers.new(...) */
-  func = RNA_def_function(srna, "new", "rna_Driver_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  parm = RNA_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path to use");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Driver_new");
+  func.use_self_id().use_reports().use_main();
+  func.add_string("data_path")
+      .label("Data Path")
+      .description("F-Curve data path to use")
+      .required();
+  func.add_int("index").label("Index").description("Array index").range(0, INT_MAX);
   /* return type */
-  parm = RNA_def_pointer(func, "driver", "FCurve", "", "Newly Driver F-Curve");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("driver")
+      .struct_type("FCurve")
+      .label("")
+      .description("Newly Driver F-Curve")
+      .never_null()
+      .function_return();
 
   /* AnimData.drivers.remove(...) */
-  func = RNA_def_function(srna, "remove", "rna_Driver_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  parm = RNA_def_pointer(func, "driver", "FCurve", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("remove", "rna_Driver_remove");
+  func.use_reports().use_main();
+  func.add_pointer("driver").struct_type("FCurve").label("").never_null().required();
 
   /* AnimData.drivers.from_existing(...) */
-  func = RNA_def_function(srna, "from_existing", "rna_Driver_from_existing");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Add a new driver given an existing one");
-  RNA_def_pointer(func,
-                  "src_driver",
-                  "FCurve",
-                  "",
-                  "Existing Driver F-Curve to use as template for a new one");
+  func = srna.add_function("from_existing", "rna_Driver_from_existing");
+  func.use_context().description("Add a new driver given an existing one");
+  func.add_pointer("src_driver")
+      .struct_type("FCurve")
+      .label("")
+      .description("Existing Driver F-Curve to use as template for a new one");
   /* return type */
-  parm = RNA_def_pointer(func, "driver", "FCurve", "", "New Driver F-Curve");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("driver")
+      .struct_type("FCurve")
+      .label("")
+      .description("New Driver F-Curve")
+      .function_return();
 
   /* AnimData.drivers.find(...) */
-  func = RNA_def_function(srna, "find", "rna_Driver_find");
-  RNA_def_function_ui_description(
-      func,
-      "Find a driver F-Curve. Note that this function performs a linear scan "
-      "of all driver F-Curves.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "data_path", nullptr, 0, "Data Path", "F-Curve data path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Array index", 0, INT_MAX);
+  func = srna.add_function("find", "rna_Driver_find");
+  func.description(
+          "Find a driver F-Curve. Note that this function performs a linear scan "
+          "of all driver F-Curves.")
+      .use_reports();
+  func.add_string("data_path").label("Data Path").description("F-Curve data path").required();
+  func.add_int("index").label("Index").description("Array index").range(0, INT_MAX);
   /* return type */
-  parm = RNA_def_pointer(
-      func, "fcurve", "FCurve", "", "The found F-Curve, or None if it doesn't exist");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("fcurve")
+      .struct_type("FCurve")
+      .label("")
+      .description("The found F-Curve, or None if it doesn't exist")
+      .function_return();
 }
 
-void rna_def_animdata_common(StructRNA *srna)
+void rna_def_animdata_common(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "animation_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "adt");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_AnimaData_override_apply");
-  RNA_def_property_ui_text(prop, "Animation Data", "Animation data for this data-block");
+  srna.add_pointer("animation_data")
+      .sdna("adt")
+      .editable(false)
+      .overridable_library()
+      .override_funcs(nullptr, nullptr, "rna_AnimaData_override_apply")
+      .label("Animation Data")
+      .description("Animation data for this data-block");
 }
 
 static void rna_def_animdata(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AnimData", nullptr);
-  RNA_def_struct_ui_text(srna, "Animation Data", "Animation data for data-block");
-  RNA_def_struct_ui_icon(srna, ICON_ANIM_DATA);
-  RNA_def_struct_path_func(srna, "rna_AnimData_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnimData");
+  srna.label("Animation Data")
+      .description("Animation data for data-block")
+      .icon(ICON_ANIM_DATA)
+      .path_func("rna_AnimData_path");
 
   /* NLA */
-  prop = RNA_def_property(srna, "nla_tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "nla_tracks", nullptr);
-  RNA_def_property_struct_type(prop, "NlaTrack");
-  RNA_def_property_ui_text(prop, "NLA Tracks", "NLA Tracks (i.e. Animation Layers)");
-  RNA_def_property_override_flag(prop,
-                                 PROPOVERRIDE_OVERRIDABLE_LIBRARY |
-                                     PROPOVERRIDE_LIBRARY_INSERTION | PROPOVERRIDE_NO_PROP_NAME);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_NLA_tracks_override_apply");
+  prop = srna.add_collection("nla_tracks")
+             .sdna("nla_tracks")
+             .struct_type("NlaTrack")
+             .label("NLA Tracks")
+             .description("NLA Tracks (i.e. Animation Layers)")
+             .overridable_library()
+             .override_library_insertion()
+             .override_no_prop_name()
+             .override_funcs(nullptr, nullptr, "rna_NLA_tracks_override_apply");
 
   rna_api_animdata_nla_tracks(brna, prop);
 
   RNA_define_lib_overridable(true);
 
   /* Active Action */
-  prop = RNA_def_property(srna, "action", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Action");
-  /* this flag as well as the dynamic test must be defined for this to be editable... */
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_pointer_funcs(
-      prop,
-      /* Define a getter that is NULL-safe, so that an RNA_AnimData prop with `ptr->data = nullptr`
-       * can still be used to get the property. In that case it will always return nullptr, of
-       * course, but it won't crash Blender. */
-      "rna_AnimData_action_get",
-      /* Similarly, for the setter, the NULL-safety allows constructing the AnimData struct on
-       * assignment of this "action" property. This is possible because RNA has typed NULL
-       * pointers, and thus it knows which setter to call even when `ptr->data` is NULL. */
-      "rna_AnimData_action_set",
-      nullptr,
-      "rna_Action_id_poll");
-  RNA_def_property_editable_func(prop, "rna_AnimData_action_editable");
-  RNA_def_property_ui_text(prop, "Action", "Active Action for this data-block");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  srna.add_pointer("action")
+      .struct_type("Action")
+      /* this flag as well as the dynamic test must be defined for this to be editable... */
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .funcs(
+          /* Define a getter that is NULL-safe, so that an RNA_AnimData prop with
+           * `ptr->data = nullptr` can still be used to get the property. In that case it will
+           * always return nullptr, of course, but it won't crash Blender. */
+          "rna_AnimData_action_get",
+          /* Similarly, for the setter, the NULL-safety allows constructing the AnimData struct on
+           * assignment of this "action" property. This is possible because RNA has typed NULL
+           * pointers, and thus it knows which setter to call even when `ptr->data` is NULL. */
+          "rna_AnimData_action_set",
+          nullptr,
+          "rna_Action_id_poll")
+      .editable_func("rna_AnimData_action_editable")
+      .label("Action")
+      .description("Active Action for this data-block")
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
   /* Active Action Settings */
-  prop = RNA_def_property(srna, "action_extrapolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "act_extendmode");
-  RNA_def_property_enum_items(prop, rna_enum_nla_mode_extend_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Action Extrapolation",
-      "Action to take for gaps past the Active Action's range (when evaluating with NLA)");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update");
+  srna.add_enum("action_extrapolation")
+      .sdna("act_extendmode")
+      .items(rna_enum_nla_mode_extend_items)
+      .label("Action Extrapolation")
+      .description(
+          "Action to take for gaps past the Active Action's range (when evaluating with NLA)")
+      .update(NC_ANIMATION | ND_NLA, "rna_AnimData_update");
 
-  prop = RNA_def_property(srna, "action_blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "act_blendmode");
-  RNA_def_property_enum_items(prop, rna_enum_nla_mode_blend_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Action Blending",
-      "Method used for combining Active Action's result with result of NLA stack");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
+  srna.add_enum("action_blend_type")
+      .sdna("act_blendmode")
+      .items(rna_enum_nla_mode_blend_items)
+      .label("Action Blending")
+      .description("Method used for combining Active Action's result with result of NLA stack")
+      .update(NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
 
-  prop = RNA_def_property(srna, "action_influence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "act_influence");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
-                           "Action Influence",
-                           "Amount the Active Action contributes to the result of the NLA stack");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
+  srna.add_float("action_influence", PROP_FACTOR)
+      .sdna("act_influence")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .label("Action Influence")
+      .description("Amount the Active Action contributes to the result of the NLA stack")
+      .update(NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
 
   /* Temporary action slot for tweak mode. */
-  prop = RNA_def_property(srna, "action_tweak_storage", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tmpact");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_AnimData_tmpact_set", nullptr, "rna_Action_id_poll");
-  RNA_def_property_ui_text(prop,
-                           "Tweak Mode Action Storage",
-                           "Storage to temporarily hold the main action while in tweak mode");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  srna.add_pointer("action_tweak_storage")
+      .sdna("tmpact")
+      .hidden()
+      .editable()
+      .id_refcount()
+      .funcs(nullptr, "rna_AnimData_tmpact_set", nullptr, "rna_Action_id_poll")
+      .label("Tweak Mode Action Storage")
+      .description("Storage to temporarily hold the main action while in tweak mode")
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
   /* Temporary action slot for tweak mode. Just like `action_slot_handle` this is needed for
    * library overrides to work. */
-  prop = RNA_def_property(srna, "action_slot_handle_tweak_storage", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "tmp_slot_handle");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Tweak Mode Action Slot Storage",
-                           "Storage to temporarily hold the main action slot while in tweak mode");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  srna.add_int("action_slot_handle_tweak_storage")
+      .sdna("tmp_slot_handle")
+      .hidden()
+      .editable()
+      .label("Tweak Mode Action Slot Storage")
+      .description("Storage to temporarily hold the main action slot while in tweak mode")
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
   /* Drivers */
-  prop = RNA_def_property(srna, "drivers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "drivers", nullptr);
-  RNA_def_property_struct_type(prop, "FCurve");
-  RNA_def_property_ui_text(prop, "Drivers", "The Drivers/Expressions for this data-block");
+  prop = srna.add_collection("drivers")
+             .sdna("drivers")
+             .struct_type("FCurve")
+             .label("Drivers")
+             .description("The Drivers/Expressions for this data-block");
 
   RNA_define_lib_overridable(false);
 
@@ -1740,86 +1735,78 @@ static void rna_def_animdata(BlenderRNA *brna)
   RNA_define_lib_overridable(true);
 
   /* General Settings */
-  prop = RNA_def_property(srna, "use_nla", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", ADT_NLA_EVAL_OFF);
-  RNA_def_property_ui_text(
-      prop, "NLA Evaluation Enabled", "NLA stack is evaluated when evaluating this block");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
+  srna.add_bool("use_nla")
+      .sdna_negative("flag", ADT_NLA_EVAL_OFF)
+      .label("NLA Evaluation Enabled")
+      .description("NLA stack is evaluated when evaluating this block")
+      .update(NC_ANIMATION | ND_NLA, "rna_AnimData_update"); /* this will do? */
 
-  prop = RNA_def_property(srna, "use_tweak_mode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ADT_NLA_EDIT_ON);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_AnimData_tweakmode_set");
-  RNA_def_property_ui_text(
-      prop, "Use NLA Tweak Mode", "Whether to enable or disable tweak mode in NLA");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA, "rna_AnimData_update");
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_AnimData_tweakmode_override_apply");
+  srna.add_bool("use_tweak_mode")
+      .sdna("flag", ADT_NLA_EDIT_ON)
+      .funcs(nullptr, "rna_AnimData_tweakmode_set")
+      .label("Use NLA Tweak Mode")
+      .description("Whether to enable or disable tweak mode in NLA")
+      .update(NC_ANIMATION | ND_NLA, "rna_AnimData_update")
+      .override_funcs(nullptr, nullptr, "rna_AnimData_tweakmode_override_apply");
 
-  prop = RNA_def_property(srna, "use_pin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ADT_CURVES_ALWAYS_VISIBLE);
-  RNA_def_property_ui_text(prop, "Pin in Graph Editor", "");
-  RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
+  srna.add_bool("use_pin")
+      .no_deg_update()
+      .sdna("flag", ADT_CURVES_ALWAYS_VISIBLE)
+      .label("Pin in Graph Editor")
+      .update(NC_ANIMATION | ND_ANIMCHAN | NA_EDITED);
 
   /* This property is not necessary for the Python API (that is better off using
    * slot references/pointers directly), but it is needed for library overrides
    * to work. */
-  prop = RNA_def_property(srna, "action_slot_handle", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "slot_handle");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_AnimData_action_slot_handle_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Action Slot Handle",
-                           "A number that identifies which sub-set of the Action is considered "
-                           "to be for this data-block");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(
-      prop, "rna_AnimData_slot_handle_override_diff", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
+  srna.add_int("action_slot_handle")
+      .sdna("slot_handle")
+      .funcs(nullptr, "rna_AnimData_action_slot_handle_set")
+      .label("Action Slot Handle")
+      .description(
+          "A number that identifies which sub-set of the Action is considered "
+          "to be for this data-block")
+      .overridable_library()
+      .override_funcs("rna_AnimData_slot_handle_override_diff", nullptr, nullptr)
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_dependency_update");
 
-  prop = RNA_def_property(srna, "last_slot_identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "last_slot_identifier");
-  RNA_def_property_ui_text(
-      prop,
-      "Last Action Slot Identifier",
-      "The identifier of the most recently assigned action slot. The slot identifies which "
-      "sub-set of the Action is considered to be for this data-block, and its identifier is used "
-      "to find the right slot when assigning an Action.");
+  srna.add_string("last_slot_identifier")
+      .sdna("last_slot_identifier")
+      .label("Last Action Slot Identifier")
+      .description(
+          "The identifier of the most recently assigned action slot. The slot identifies which "
+          "sub-set of the Action is considered to be for this data-block, and its identifier is "
+          "used "
+          "to find the right slot when assigning an Action.");
 
-  prop = RNA_def_property(srna, "action_slot", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Action Slot",
-      "The slot identifies which sub-set of the Action is considered to be for this "
-      "data-block, and its name is used to find the right slot when assigning an Action");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_AnimData_action_slot_get", "rna_AnimData_action_slot_set", nullptr, nullptr);
-  RNA_def_property_update(
-      prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_action_slot_update");
-  /* `adt.action_slot` is exposed to RNA as a pointer for things like the action slot selector in
-   * the GUI. The ground truth of the assigned slot, however, is `action_slot_handle` declared
-   * above. That property is used for library override operations, and this pointer property should
-   * just be ignored.
-   *
-   * This needs PROPOVERRIDE_IGNORE; PROPOVERRIDE_NO_COMPARISON is not suitable here. This property
-   * should act as if it is an overridable property (as from the user's perspective, it is), but an
-   * override operation should not be created for it. It will be created for `action_slot_handle`,
-   * and that's enough. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  srna.add_pointer("action_slot")
+      .struct_type("ActionSlot")
+      .editable()
+      .animatable(false)
+      .label("Action Slot")
+      .description(
+          "The slot identifies which sub-set of the Action is considered to be for this "
+          "data-block, and its name is used to find the right slot when assigning an Action")
+      .funcs("rna_AnimData_action_slot_get", "rna_AnimData_action_slot_set")
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_AnimData_action_slot_update")
+      /* `adt.action_slot` is exposed to RNA as a pointer for things like the action slot selector
+       * in the GUI. The ground truth of the assigned slot, however, is `action_slot_handle`
+       * declared above. That property is used for library override operations, and this pointer
+       * property should just be ignored.
+       *
+       * This needs PROPOVERRIDE_IGNORE; PROPOVERRIDE_NO_COMPARISON is not suitable here. This
+       * property should act as if it is an overridable property (as from the user's perspective,
+       * it is), but an override operation should not be created for it. It will be created for
+       * `action_slot_handle`, and that's enough. */
+      .override_ignore();
 
-  prop = RNA_def_property(srna, "action_suitable_slots", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_iterator_animdata_action_suitable_slots_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Slots", "The list of slots in this animation data-block");
+  srna.add_collection("action_suitable_slots")
+      .struct_type("ActionSlot")
+      .funcs("rna_iterator_animdata_action_suitable_slots_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get")
+      .label("Slots")
+      .description("The list of slots in this animation data-block");
 
   RNA_define_lib_overridable(false);
 

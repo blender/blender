@@ -14,6 +14,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -324,7 +325,7 @@ static PointerRNA rna_Test_test_get(PointerRNA *ptr)
 namespace blender {
 
 /* local convenience types */
-using CollectionDefFunc = void(BlenderRNA *brna, PropertyRNA *cprop);
+using CollectionDefFunc = void(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
 
 struct MainCollectionDef {
   const char *identifier;
@@ -337,79 +338,67 @@ struct MainCollectionDef {
 
 static void rna_def_main_colorspace(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendFileColorspace");
+  srna.label("Blend-File Color Space")
+      .description("Information about the color space used for data-blocks in a blend file");
 
-  srna = RNA_def_struct(brna, "BlendFileColorspace", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Blend-File Color Space",
-                         "Information about the color space used for data-blocks in a blend file");
+  srna.add_enum("working_space")
+      .enum_no_context()
+      .editable(false)
+      .items(rna_enum_dummy_NULL_items)
+      .label("Working Space")
+      .description(
+          "Color space used for all scene linear colors in this file, and "
+          "for compositing, shader and geometry nodes processing")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .funcs("rna_MainColorspace_working_space_get",
+             nullptr,
+             "rna_MainColorspace_working_space_itemf");
 
-  prop = RNA_def_property(srna, "working_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_dummy_NULL_items);
-  RNA_def_property_ui_text(prop,
-                           "Working Space",
-                           "Color space used for all scene linear colors in this file, and "
-                           "for compositing, shader and geometry nodes processing");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_MainColorspace_working_space_get",
-                              nullptr,
-                              "rna_MainColorspace_working_space_itemf");
+  srna.add_string("working_space_interop_id")
+      .editable(false)
+      .label("Working Space Interop ID")
+      .description(
+          "Unique identifier for common color spaces, as defined by the Color Interop Forum. May "
+          "be "
+          "empty if there is no interop ID for the working space. Common values are "
+          "lin_rec709_scene, "
+          "lin_rec2020_scene and lin_ap1_scene (for ACEScg)")
+      .funcs("rna_MainColorspace_working_space_interop_id_get",
+             "rna_MainColorspace_working_space_interop_id_length");
+  srna.add_bool("is_missing_opencolorio_config")
+      .editable(false)
+      .funcs("rna_MainColorspace_is_missing_opencolorio_config_get")
+      .label("Missing OpenColorIO Configuration")
+      .description(
+          "A color space, view or display was not found, which likely means the "
+          "OpenColorIO config used to create this blend file is missing");
 
-  prop = RNA_def_property(srna, "working_space_interop_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Working Space Interop ID",
-      "Unique identifier for common color spaces, as defined by the Color Interop Forum. May be "
-      "empty if there is no interop ID for the working space. Common values are lin_rec709_scene, "
-      "lin_rec2020_scene and lin_ap1_scene (for ACEScg)");
-  RNA_def_property_string_funcs(prop,
-                                "rna_MainColorspace_working_space_interop_id_get",
-                                "rna_MainColorspace_working_space_interop_id_length",
-                                nullptr);
-  prop = RNA_def_property(srna, "is_missing_opencolorio_config", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MainColorspace_is_missing_opencolorio_config_get", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Missing OpenColorIO Configuration",
-                           "A color space, view or display was not found, which likely means the "
-                           "OpenColorIO config used to create this blend file is missing");
+  srna.add_bool("is_failed_opencolorio_config")
+      .editable(false)
+      .funcs("rna_MainColorspace_is_failed_opencolorio_config_get")
+      .label("Failed OpenColorIO Configuration")
+      .description("The requested OpenColorIO config failed to load");
 
-  prop = RNA_def_property(srna, "is_failed_opencolorio_config", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MainColorspace_is_failed_opencolorio_config_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Failed OpenColorIO Configuration", "The requested OpenColorIO config failed to load");
+  srna.add_string("ocio_config_path", PROP_FILEPATH)
+      .maxlength(FILE_MAX)
+      .editable(false)
+      .funcs("rna_MainColorspace_ocio_config_path_get",
+             "rna_MainColorspace_ocio_config_path_length")
+      .label("OpenColorIO Configuration")
+      .description("File path or URI of the OpenColorIO configuration currently in use");
 
-  prop = RNA_def_property(srna, "ocio_config_path", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_maxlength(prop, FILE_MAX);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_MainColorspace_ocio_config_path_get",
-                                "rna_MainColorspace_ocio_config_path_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop,
-                           "OpenColorIO Configuration",
-                           "File path or URI of the OpenColorIO configuration currently in use");
-
-  prop = RNA_def_property(srna, "ocio_config_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_ocio_config_source_items);
-  RNA_def_property_enum_funcs(prop, "rna_MainColorspace_ocio_config_source_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "OpenColorIO Configuration Source", "Where the OpenColorIO configuration came from");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_PREFERENCES);
+  srna.add_enum("ocio_config_source")
+      .editable(false)
+      .items(rna_enum_ocio_config_source_items)
+      .funcs("rna_MainColorspace_ocio_config_source_get")
+      .label("OpenColorIO Configuration Source")
+      .description("Where the OpenColorIO configuration came from")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_PREFERENCES);
 }
 
 void RNA_def_main(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   /* Plural must match ID-types in `readblenentry.cc`. */
@@ -653,63 +642,52 @@ void RNA_def_main(BlenderRNA *brna)
 
   int i;
 
-  srna = RNA_def_struct(brna, "BlendData", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Blend-File Data",
-                         "Main data structure representing a .blend file and all its data-blocks");
-  RNA_def_struct_ui_icon(srna, ICON_BLENDER);
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendData");
+  srna.label("Blend-File Data")
+      .description("Main data structure representing a .blend file and all its data-blocks")
+      .icon(ICON_BLENDER);
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_maxlength(prop, FILE_MAX);
-  RNA_def_property_string_funcs(
-      prop, "rna_Main_filepath_get", "rna_Main_filepath_length", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Filename", "Path to the .blend file");
+  srna.add_string("filepath", PROP_FILEPATH)
+      .maxlength(FILE_MAX)
+      .funcs("rna_Main_filepath_get", "rna_Main_filepath_length")
+      .editable(false)
+      .label("Filename")
+      .description("Path to the .blend file");
 
-  prop = RNA_def_property(srna, "is_dirty", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Main_is_dirty_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "File Has Unsaved Changes", "Have recent edits been saved to disk");
+  srna.add_bool("is_dirty")
+      .editable(false)
+      .funcs("rna_Main_is_dirty_get")
+      .label("File Has Unsaved Changes")
+      .description("Have recent edits been saved to disk");
 
-  prop = RNA_def_property(srna, "is_saved", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Main_is_saved_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "File is Saved", "Has the current session been saved to disk as a .blend file");
+  srna.add_bool("is_saved")
+      .editable(false)
+      .funcs("rna_Main_is_saved_get")
+      .label("File is Saved")
+      .description("Has the current session been saved to disk as a .blend file");
 
-  prop = RNA_def_property(srna, "use_autopack", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Main_use_autopack_get", "rna_Main_use_autopack_set");
-  RNA_def_property_ui_text(
-      prop, "Use Auto-Pack", "Automatically pack all external data into .blend file");
+  srna.add_bool("use_autopack")
+      .funcs("rna_Main_use_autopack_get", "rna_Main_use_autopack_set")
+      .label("Use Auto-Pack")
+      .description("Automatically pack all external data into .blend file");
 
-  prop = RNA_def_int_vector(srna,
-                            "version",
-                            3,
-                            nullptr,
-                            0,
-                            INT_MAX,
-                            "Version",
-                            "File format version the .blend file was saved with",
-                            0,
-                            INT_MAX);
-  RNA_def_property_int_funcs(prop, "rna_Main_version_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_THICK_WRAP);
+  prop = srna.add_int_array("version", 3, PROP_XYZ)
+             .label("Version")
+             .description("File format version the .blend file was saved with")
+             .range(0, INT_MAX)
+             .funcs("rna_Main_version_get")
+             .editable(false)
+             .py_copy();
 
   for (i = 0; lists[i].name; i++) {
-    prop = RNA_def_property(srna, lists[i].identifier, PROP_COLLECTION, PROP_NONE);
-    RNA_def_property_struct_type(prop, lists[i].type);
-    RNA_def_property_collection_funcs(prop,
-                                      lists[i].iter_begin,
-                                      "rna_iterator_listbase_next",
-                                      "rna_iterator_listbase_end",
-                                      "rna_iterator_listbase_get",
-                                      nullptr,
-                                      nullptr,
-                                      nullptr,
-                                      nullptr);
-    RNA_def_property_ui_text(prop, lists[i].name, lists[i].description);
+    prop = srna.add_collection(lists[i].identifier)
+               .struct_type(lists[i].type)
+               .funcs(lists[i].iter_begin,
+                      "rna_iterator_listbase_next",
+                      "rna_iterator_listbase_end",
+                      "rna_iterator_listbase_get")
+               .label(lists[i].name)
+               .description(lists[i].description);
 
     /* collection functions */
     CollectionDefFunc *func = lists[i].func;
@@ -720,40 +698,35 @@ void RNA_def_main(BlenderRNA *brna)
 
   rna_def_main_colorspace(brna);
 
-  prop = RNA_def_property(srna, "colorspace", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BlendFileColorspace");
-  RNA_def_property_pointer_funcs(prop, "rna_Main_colorspace_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Color Space",
-      "Information about the color space used for data-blocks in a blend file");
+  srna.add_pointer("colorspace")
+      .never_null()
+      .struct_type("BlendFileColorspace")
+      .funcs("rna_Main_colorspace_get")
+      .label("Color Space")
+      .description("Information about the color space used for data-blocks in a blend file");
 
-  prop = RNA_def_property(srna, "all_ids", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_iterator_BlendData_all_ids_begin",
-                                    "rna_iterator_BlendData_all_ids_next",
-                                    "rna_iterator_BlendData_all_ids_end",
-                                    "rna_iterator_BlendData_all_ids_get",
-                                    "rna_iterator_BlendData_all_ids_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "All Data-Blocks",
-      "Read-only list of all IDs listed in Blender data-base. Warning: Order is not guaranteed "
-      "and should be considered an internal implementation detail");
+  srna.add_collection("all_ids")
+      .editable(false)
+      .override_no_comparison(false)
+      .struct_type("ID")
+      .funcs("rna_iterator_BlendData_all_ids_begin",
+             "rna_iterator_BlendData_all_ids_next",
+             "rna_iterator_BlendData_all_ids_end",
+             "rna_iterator_BlendData_all_ids_get",
+             "rna_iterator_BlendData_all_ids_length")
+      .label("All Data-Blocks")
+      .description(
+          "Read-only list of all IDs listed in Blender data-base. Warning: Order is not "
+          "guaranteed "
+          "and should be considered an internal implementation detail");
 
-  prop = RNA_def_property(srna, "project", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "BlenderProject");
-  RNA_def_property_pointer_funcs(prop, "rna_Main_blender_project_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Project", "The currently active Blender project, if any");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_PREFERENCES);
+  srna.add_pointer("project")
+      .editable(false)
+      .struct_type("BlenderProject")
+      .funcs("rna_Main_blender_project_get")
+      .label("Project")
+      .description("The currently active Blender project, if any")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_PREFERENCES);
 
   RNA_api_main(srna);
 
@@ -761,9 +734,7 @@ void RNA_def_main(BlenderRNA *brna)
 
   RNA_define_verify_sdna(0);
 
-  prop = RNA_def_property(srna, "test", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Test");
-  RNA_def_property_pointer_funcs(prop, "rna_Test_test_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("test").struct_type("Test").funcs("rna_Test_test_get");
 
   RNA_define_verify_sdna(1);
 

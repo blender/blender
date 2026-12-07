@@ -29,6 +29,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -305,7 +306,8 @@ void PTCACHE_OT_bake_all(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "bake", true, "Bake", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("bake").label("Bake").default_value(true);
 }
 void PTCACHE_OT_free_bake_all(wmOperatorType *ot)
 {
@@ -363,7 +365,8 @@ void PTCACHE_OT_bake(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "bake", false, "Bake", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("bake").label("Bake");
 }
 void PTCACHE_OT_free_bake(wmOperatorType *ot)
 {

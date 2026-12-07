@@ -37,7 +37,7 @@ extern const EnumPropertyItem *rna_enum_attribute_domain_itemf(const AttributeOw
  * bit integers. So can't use the regular #EnumPropertyItem. Would be nice if RNA supported this
  * itself.
  *
- * Meant to be used with #RNA_def_property_boolean_sdna() which supports 64 bit flags as well.
+ * Meant to be used with #rna::BoolPropertyBuilder::sdna() which supports 64 bit flags as well.
  */
 struct IDFilterEnumPropertyItem {
   const uint64_t flag;

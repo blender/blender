@@ -12,6 +12,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -488,9 +489,9 @@ static StructRNA *rna_Gizmo_register(Main *bmain,
   }
 
   /* create a new gizmo type */
-  dummy_gt.rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), dummy_gt.idname, RNA_Gizmo);
+  dummy_gt.rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), dummy_gt.idname, RNA_Gizmo);
   /* gizmo properties are registered separately */
-  RNA_def_struct_flag(dummy_gt.rna_ext.srna, STRUCT_NO_IDPROPERTIES);
+  rna::StructBuilder(dummy_gt.rna_ext.srna).no_idproperties();
   dummy_gt.rna_ext.data = data;
   dummy_gt.rna_ext.call = call;
   dummy_gt.rna_ext.free = free;
@@ -884,11 +885,11 @@ static StructRNA *rna_GizmoGroup_register(Main *bmain,
   }
 
   /* create a new gizmogroup type */
-  dummy_wgt.rna_ext.srna = RNA_def_struct_ptr(
+  dummy_wgt.rna_ext.srna = rna::add_struct(
       &RNA_blender_rna_get(), dummy_wgt.idname, RNA_GizmoGroup);
 
   /* Gizmo group properties are registered separately. */
-  RNA_def_struct_flag(dummy_wgt.rna_ext.srna, STRUCT_NO_IDPROPERTIES);
+  rna::StructBuilder(dummy_wgt.rna_ext.srna).no_idproperties();
 
   dummy_wgt.rna_ext.data = data;
   dummy_wgt.rna_ext.call = call;
@@ -974,113 +975,102 @@ static void rna_GizmoGroup_gizmos_begin(CollectionPropertyIterator *iter, Pointe
 namespace blender {
 
 /* GizmoGroup.gizmos */
-static void rna_def_gizmos(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_gizmos(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("Gizmos");
+  rna::StructBuilder srna = rna::add_struct(brna, "Gizmos");
+  srna.sdna("wmGizmoGroup").label("Gizmos").description("Collection of gizmos");
 
-  RNA_def_property_srna(cprop, "Gizmos");
-  srna = RNA_def_struct(brna, "Gizmos", nullptr);
-  RNA_def_struct_sdna(srna, "wmGizmoGroup");
-  RNA_def_struct_ui_text(srna, "Gizmos", "Collection of gizmos");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_GizmoGroup_gizmo_new");
+  func.description("Add gizmo").use_reports();
+  func.add_string("type")
+      .label("")
+      .description("Gizmo identifier")
+      .default_value("Type") /* optional */
+      .required();
+  func.add_pointer("gizmo")
+      .struct_type("Gizmo")
+      .label("")
+      .description("New gizmo")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_GizmoGroup_gizmo_new");
-  RNA_def_function_ui_description(func, "Add gizmo");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "type", "Type", 0, "", "Gizmo identifier"); /* optional */
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "gizmo", "Gizmo", "", "New gizmo");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_GizmoGroup_gizmo_remove");
+  func.use_context().description("Delete gizmo");
+  func.add_pointer("gizmo")
+      .struct_type("Gizmo")
+      .label("")
+      .description("New gizmo")
+      .never_null()
+      .required();
 
-  func = RNA_def_function(srna, "remove", "rna_GizmoGroup_gizmo_remove");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Delete gizmo");
-  parm = RNA_def_pointer(func, "gizmo", "Gizmo", "", "New gizmo");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "clear", "rna_GizmoGroup_gizmo_clear");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Delete all gizmos");
+  func = srna.add_function("clear", "rna_GizmoGroup_gizmo_clear");
+  func.use_context().description("Delete all gizmos");
 }
 
-static void rna_def_gizmo(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_gizmo(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::FunctionBuilder func;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "Gizmo");
-  srna = RNA_def_struct(brna, "Gizmo", nullptr);
-  RNA_def_struct_sdna(srna, "wmGizmo");
-  RNA_def_struct_ui_text(srna, "Gizmo", "Collection of gizmos");
-  RNA_def_struct_refine_func(srna, "rna_Gizmo_refine");
+  cprop.srna("Gizmo");
+  rna::StructBuilder srna = rna::add_struct(brna, "Gizmo");
+  srna.sdna("wmGizmo")
+      .label("Gizmo")
+      .description("Collection of gizmos")
+      .refine_func("rna_Gizmo_refine");
 
 #  ifdef WITH_PYTHON
-  RNA_def_struct_register_funcs(
-      srna, "rna_Gizmo_register", "rna_Gizmo_unregister", "rna_Gizmo_instance");
+  srna.register_funcs("rna_Gizmo_register", "rna_Gizmo_unregister", "rna_Gizmo_instance");
 #  endif
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  srna.translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
 
-  prop = RNA_def_property(srna, "properties", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "GizmoProperties");
-  RNA_def_property_ui_text(prop, "Properties", "");
-  RNA_def_property_pointer_funcs(prop, "rna_Gizmo_properties_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("properties")
+      .never_null()
+      .struct_type("GizmoProperties")
+      .label("Properties")
+      .funcs("rna_Gizmo_properties_get");
 
   /* -------------------------------------------------------------------- */
   /* Registerable Variables */
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_string_maxlength(prop, MAX_NAME);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Gizmo_bl_idname_set");
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .maxlength(MAX_NAME)
+      .funcs(nullptr, nullptr, "rna_Gizmo_bl_idname_set")
+      // .editable(false)
+      .registerable();
 
   RNA_define_verify_sdna(true); /* not in sdna */
 
   /* wmGizmo.draw */
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw");
+  func.description("").registerable();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* wmGizmo.draw_select */
-  func = RNA_def_function(srna, "draw_select", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "select_id", 0, 0, INT_MAX, "", "", 0, INT_MAX);
+  func = srna.add_function("draw_select");
+  func.description("").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_int("select_id").label("").range(0, INT_MAX);
 
   /* wmGizmo.test_select */
-  func = RNA_def_function(srna, "test_select", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int_array(func,
-                           "location",
-                           2,
-                           nullptr,
-                           INT_MIN,
-                           INT_MAX,
-                           "Location",
-                           "Region coordinates",
-                           INT_MIN,
-                           INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(
-      func, "intersect_id", -1, -1, INT_MAX, "", "Use -1 to skip this gizmo", -1, INT_MAX);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("test_select");
+  func.description("").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_int_array("location", 2)
+      .label("Location")
+      .description("Region coordinates")
+      .range(INT_MIN, INT_MAX)
+      .required();
+  func.add_int("intersect_id")
+      .label("")
+      .description("Use -1 to skip this gizmo")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .function_return();
 
   /* wmGizmo.handler */
   static const EnumPropertyItem tweak_actions[] = {
@@ -1088,319 +1078,290 @@ static void rna_def_gizmo(BlenderRNA *brna, PropertyRNA *cprop)
       {WM_GIZMO_TWEAK_SNAP, "SNAP", 0, "Snap", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  func = RNA_def_function(srna, "modal", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "event", "Event", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("modal");
+  func.description("").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("event").struct_type("Event").label("").never_null().required();
   /* TODO: should be a enum-flag. */
-  parm = RNA_def_enum_flag(func, "tweak", tweak_actions, 0, "Tweak", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum_flag(
-      func, "result", rna_enum_operator_return_items, OPERATOR_FINISHED, "result", "");
-  RNA_def_function_return(func, parm);
+  func.add_enum_flag("tweak").label("Tweak").items(tweak_actions).required();
+  func.add_enum_flag("result")
+      .label("result")
+      .items(rna_enum_operator_return_items)
+      .default_value(OPERATOR_FINISHED)
+      .function_return();
   /* wmGizmo.property_update */
   /* TODO */
 
   /* wmGizmo.setup */
-  func = RNA_def_function(srna, "setup", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
+  func = srna.add_function("setup");
+  func.description("").registerable_optional().allow_write();
 
   /* wmGizmo.invoke */
-  func = RNA_def_function(srna, "invoke", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "event", "Event", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_enum_flag(
-      func, "result", rna_enum_operator_return_items, OPERATOR_FINISHED, "result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("invoke");
+  func.description("").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("event").struct_type("Event").label("").never_null().required();
+  func.add_enum_flag("result")
+      .label("result")
+      .items(rna_enum_operator_return_items)
+      .default_value(OPERATOR_FINISHED)
+      .function_return();
 
   /* wmGizmo.exit */
-  func = RNA_def_function(srna, "exit", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "cancel", false, "Cancel, otherwise confirm", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("exit");
+  func.description("").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_bool("cancel").label("Cancel, otherwise confirm").required();
 
   /* wmGizmo.cursor_get */
   /* TODO */
 
   /* wmGizmo.select_refresh */
-  func = RNA_def_function(srna, "select_refresh", nullptr);
-  RNA_def_function_ui_description(func, "");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
+  func = srna.add_function("select_refresh");
+  func.description("").registerable_optional().allow_write();
 
   /* -------------------------------------------------------------------- */
   /* Instance Variables */
 
-  prop = RNA_def_property(srna, "group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "GizmoGroup");
-  RNA_def_property_pointer_funcs(prop, "rna_Gizmo_group_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "", "Gizmo group this gizmo is a member of");
+  srna.add_pointer("group")
+      .editable(false)
+      .struct_type("GizmoGroup")
+      .funcs("rna_Gizmo_group_get")
+      .label("")
+      .description("Gizmo group this gizmo is a member of");
 
   /* Color & Alpha */
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop, "rna_Gizmo_color_get", "rna_Gizmo_color_set", nullptr);
+  srna.add_float_array("color", 3, PROP_COLOR_GAMMA)
+      .funcs("rna_Gizmo_color_get", "rna_Gizmo_color_set");
 
-  prop = RNA_def_property(srna, "alpha", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Alpha", "");
-  RNA_def_property_float_funcs(prop, "rna_Gizmo_alpha_get", "rna_Gizmo_alpha_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float("alpha")
+      .label("Alpha")
+      .funcs("rna_Gizmo_alpha_get", "rna_Gizmo_alpha_set")
+      .range(0.0f, 1.0f)
+      .update("rna_Gizmo_update_redraw");
 
   /* Color & Alpha (highlight) */
-  prop = RNA_def_property(srna, "color_highlight", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop, "rna_Gizmo_color_hi_get", "rna_Gizmo_color_hi_set", nullptr);
+  srna.add_float_array("color_highlight", 3, PROP_COLOR_GAMMA)
+      .funcs("rna_Gizmo_color_hi_get", "rna_Gizmo_color_hi_set");
 
-  prop = RNA_def_property(srna, "alpha_highlight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Alpha", "");
-  RNA_def_property_float_funcs(prop, "rna_Gizmo_alpha_hi_get", "rna_Gizmo_alpha_hi_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float("alpha_highlight")
+      .label("Alpha")
+      .funcs("rna_Gizmo_alpha_hi_get", "rna_Gizmo_alpha_hi_set")
+      .range(0.0f, 1.0f)
+      .update("rna_Gizmo_update_redraw");
 
-  prop = RNA_def_property(srna, "matrix_space", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(prop, "Space Matrix", "");
-  RNA_def_property_float_funcs(
-      prop, "rna_Gizmo_matrix_space_get", "rna_Gizmo_matrix_space_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float_array("matrix_space", {4, 4}, PROP_MATRIX)
+      .label("Space Matrix")
+      .funcs("rna_Gizmo_matrix_space_get", "rna_Gizmo_matrix_space_set")
+      .update("rna_Gizmo_update_redraw");
 
-  prop = RNA_def_property(srna, "matrix_basis", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(prop, "Basis Matrix", "");
-  RNA_def_property_float_funcs(
-      prop, "rna_Gizmo_matrix_basis_get", "rna_Gizmo_matrix_basis_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float_array("matrix_basis", {4, 4}, PROP_MATRIX)
+      .label("Basis Matrix")
+      .funcs("rna_Gizmo_matrix_basis_get", "rna_Gizmo_matrix_basis_set")
+      .update("rna_Gizmo_update_redraw");
 
-  prop = RNA_def_property(srna, "matrix_offset", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(prop, "Offset Matrix", "");
-  RNA_def_property_float_funcs(
-      prop, "rna_Gizmo_matrix_offset_get", "rna_Gizmo_matrix_offset_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float_array("matrix_offset", {4, 4}, PROP_MATRIX)
+      .label("Offset Matrix")
+      .funcs("rna_Gizmo_matrix_offset_get", "rna_Gizmo_matrix_offset_set")
+      .update("rna_Gizmo_update_redraw");
 
-  prop = RNA_def_property(srna, "matrix_world", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(prop, "Final World Matrix", "");
-  RNA_def_property_float_funcs(prop, "rna_Gizmo_matrix_world_get", nullptr, nullptr);
+  srna.add_float_array("matrix_world", {4, 4}, PROP_MATRIX)
+      .editable(false)
+      .label("Final World Matrix")
+      .funcs("rna_Gizmo_matrix_world_get");
 
-  prop = RNA_def_property(srna, "scale_basis", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Scale Basis", "");
-  RNA_def_property_float_funcs(
-      prop, "rna_Gizmo_scale_basis_get", "rna_Gizmo_scale_basis_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float("scale_basis")
+      .label("Scale Basis")
+      .funcs("rna_Gizmo_scale_basis_get", "rna_Gizmo_scale_basis_set")
+      .range(0.0f, FLT_MAX)
+      .update("rna_Gizmo_update_redraw");
 
-  prop = RNA_def_property(srna, "line_width", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_ui_text(prop, "Line Width", "");
-  RNA_def_property_float_funcs(
-      prop, "rna_Gizmo_line_width_get", "rna_Gizmo_line_width_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_float("line_width", PROP_PIXEL)
+      .label("Line Width")
+      .funcs("rna_Gizmo_line_width_get", "rna_Gizmo_line_width_set")
+      .range(0.0f, FLT_MAX)
+      .update("rna_Gizmo_update_redraw");
 
-  prop = RNA_def_property(srna, "select_bias", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Select Bias", "Depth bias used for selection");
-  RNA_def_property_float_funcs(
-      prop, "rna_Gizmo_select_bias_get", "rna_Gizmo_select_bias_set", nullptr);
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
+  srna.add_float("select_bias")
+      .label("Select Bias")
+      .description("Depth bias used for selection")
+      .funcs("rna_Gizmo_select_bias_get", "rna_Gizmo_select_bias_set")
+      .range(-FLT_MAX, FLT_MAX);
 
   /* wmGizmo.flag */
   /* WM_GIZMO_HIDDEN */
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Gizmo_flag_hide_get", "rna_Gizmo_flag_hide_set");
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("hide")
+      .funcs("rna_Gizmo_flag_hide_get", "rna_Gizmo_flag_hide_set")
+      .label("Hide")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_HIDDEN_SELECT */
-  prop = RNA_def_property(srna, "hide_select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_hide_select_get", "rna_Gizmo_flag_hide_select_set");
-  RNA_def_property_ui_text(prop, "Hide Select", "");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("hide_select")
+      .funcs("rna_Gizmo_flag_hide_select_get", "rna_Gizmo_flag_hide_select_set")
+      .label("Hide Select")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_HIDDEN_KEYMAP */
-  prop = RNA_def_property(srna, "hide_keymap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_hide_keymap_get", "rna_Gizmo_flag_hide_keymap_set");
-  RNA_def_property_ui_text(prop, "Hide Keymap", "Ignore the key-map for this gizmo");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("hide_keymap")
+      .funcs("rna_Gizmo_flag_hide_keymap_get", "rna_Gizmo_flag_hide_keymap_set")
+      .label("Hide Keymap")
+      .description("Ignore the key-map for this gizmo")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_MOVE_CURSOR */
-  prop = RNA_def_property(srna, "use_grab_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_grab_cursor_get", "rna_Gizmo_flag_use_grab_cursor_set");
-  RNA_def_property_ui_text(prop, "Grab Cursor", "");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_grab_cursor")
+      .funcs("rna_Gizmo_flag_use_grab_cursor_get", "rna_Gizmo_flag_use_grab_cursor_set")
+      .label("Grab Cursor")
+      .update("rna_Gizmo_update_redraw");
 
   /* WM_GIZMO_DRAW_HOVER */
-  prop = RNA_def_property(srna, "use_draw_hover", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_draw_hover_get", "rna_Gizmo_flag_use_draw_hover_set");
-  RNA_def_property_ui_text(prop, "Show Hover", "");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_draw_hover")
+      .funcs("rna_Gizmo_flag_use_draw_hover_get", "rna_Gizmo_flag_use_draw_hover_set")
+      .label("Show Hover")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_DRAW_MODAL */
-  prop = RNA_def_property(srna, "use_draw_modal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_draw_modal_get", "rna_Gizmo_flag_use_draw_modal_set");
-  RNA_def_property_ui_text(prop, "Show Active", "Show while dragging");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_draw_modal")
+      .funcs("rna_Gizmo_flag_use_draw_modal_get", "rna_Gizmo_flag_use_draw_modal_set")
+      .label("Show Active")
+      .description("Show while dragging")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_DRAW_VALUE */
-  prop = RNA_def_property(srna, "use_draw_value", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_draw_value_get", "rna_Gizmo_flag_use_draw_value_set");
-  RNA_def_property_ui_text(
-      prop, "Show Value", "Show an indicator for the current value while dragging");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_draw_value")
+      .funcs("rna_Gizmo_flag_use_draw_value_get", "rna_Gizmo_flag_use_draw_value_set")
+      .label("Show Value")
+      .description("Show an indicator for the current value while dragging")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_DRAW_OFFSET_SCALE */
-  prop = RNA_def_property(srna, "use_draw_offset_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_Gizmo_flag_use_draw_offset_scale_get",
-                                 "rna_Gizmo_flag_use_draw_offset_scale_set");
-  RNA_def_property_ui_text(
-      prop, "Scale Offset", "Scale the offset matrix (use to apply screen-space offset)");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_draw_offset_scale")
+      .funcs("rna_Gizmo_flag_use_draw_offset_scale_get",
+             "rna_Gizmo_flag_use_draw_offset_scale_set")
+      .label("Scale Offset")
+      .description("Scale the offset matrix (use to apply screen-space offset)")
+      .update("rna_Gizmo_update_redraw");
   /* WM_GIZMO_DRAW_NO_SCALE (negated) */
-  prop = RNA_def_property(srna, "use_draw_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_draw_scale_get", "rna_Gizmo_flag_use_draw_scale_set");
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Scale", "Use scale when calculating the matrix");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_draw_scale")
+      .funcs("rna_Gizmo_flag_use_draw_scale_get", "rna_Gizmo_flag_use_draw_scale_set")
+      .default_value(true)
+      .label("Scale")
+      .description("Use scale when calculating the matrix")
+      .update("rna_Gizmo_update_redraw");
 
   /* WM_GIZMO_SELECT_BACKGROUND */
-  prop = RNA_def_property(srna, "use_select_background", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_Gizmo_flag_use_select_background_get",
-                                 "rna_Gizmo_flag_use_select_background_set");
-  RNA_def_property_ui_text(prop, "Select Background", "Don't write into the depth buffer");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_select_background")
+      .funcs("rna_Gizmo_flag_use_select_background_get",
+             "rna_Gizmo_flag_use_select_background_set")
+      .label("Select Background")
+      .description("Don't write into the depth buffer")
+      .update("rna_Gizmo_update_redraw");
 
   /* WM_GIZMO_OPERATOR_TOOL_INIT */
-  prop = RNA_def_property(srna, "use_operator_tool_properties", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_Gizmo_flag_use_operator_tool_properties_get",
-                                 "rna_Gizmo_flag_use_operator_tool_properties_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Tool Property Init",
-      "Merge active tool properties on activation (does not overwrite existing)");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_operator_tool_properties")
+      .funcs("rna_Gizmo_flag_use_operator_tool_properties_get",
+             "rna_Gizmo_flag_use_operator_tool_properties_set")
+      .label("Tool Property Init")
+      .description("Merge active tool properties on activation (does not overwrite existing)")
+      .update("rna_Gizmo_update_redraw");
 
   /* WM_GIZMO_EVENT_HANDLE_ALL */
-  prop = RNA_def_property(srna, "use_event_handle_all", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_event_handle_all_get", "rna_Gizmo_flag_use_event_handle_all_set");
-  RNA_def_property_ui_text(prop,
-                           "Handle All Events",
-                           "When highlighted, "
-                           "do not pass events through to be handled by other keymaps");
-  RNA_def_property_update(prop, 0, "rna_Gizmo_update_redraw");
+  srna.add_bool("use_event_handle_all")
+      .funcs("rna_Gizmo_flag_use_event_handle_all_get", "rna_Gizmo_flag_use_event_handle_all_set")
+      .label("Handle All Events")
+      .description(
+          "When highlighted, "
+          "do not pass events through to be handled by other keymaps")
+      .update("rna_Gizmo_update_redraw");
 
   /* WM_GIZMO_NO_TOOLTIP (negated) */
-  prop = RNA_def_property(srna, "use_tooltip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_tooltip_get", "rna_Gizmo_flag_use_tooltip_set");
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Tooltip", "Use tooltips when hovering over this gizmo");
+  srna.add_bool("use_tooltip")
+      .funcs("rna_Gizmo_flag_use_tooltip_get", "rna_Gizmo_flag_use_tooltip_set")
+      .default_value(true)
+      .label("Use Tooltip")
+      .description("Use tooltips when hovering over this gizmo");
   /* No update needed. */
 
   /* WM_GIZMO_NEEDS_UNDO */
-  prop = RNA_def_property(srna, "use_undo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Gizmo_flag_use_undo_get", "rna_Gizmo_flag_use_undo_set");
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop, "Use Undo", "Push an undo step after each use of the gizmo");
+  srna.add_bool("use_undo")
+      .funcs("rna_Gizmo_flag_use_undo_get", "rna_Gizmo_flag_use_undo_set")
+      .default_value(false)
+      .label("Use Undo")
+      .description("Push an undo step after each use of the gizmo");
   /* No update needed. */
 
   /* wmGizmo.state (readonly) */
   /* WM_GIZMO_STATE_HIGHLIGHT */
-  prop = RNA_def_property(srna, "is_highlight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Gizmo_state_is_highlight_get", nullptr);
-  RNA_def_property_ui_text(prop, "Highlight", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_highlight")
+      .funcs("rna_Gizmo_state_is_highlight_get")
+      .label("Highlight")
+      .editable(false);
   /* WM_GIZMO_STATE_MODAL */
-  prop = RNA_def_property(srna, "is_modal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Gizmo_state_is_modal_get", nullptr);
-  RNA_def_property_ui_text(prop, "Highlight", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_modal")
+      .funcs("rna_Gizmo_state_is_modal_get")
+      .label("Highlight")
+      .editable(false);
   /* WM_GIZMO_STATE_SELECT */
   /* (note that setting is involved, needs to handle array) */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Gizmo_state_select_get", "rna_Gizmo_state_select_set");
-  RNA_def_property_ui_text(prop, "Select", "");
+  srna.add_bool("select")
+      .funcs("rna_Gizmo_state_select_get", "rna_Gizmo_state_select_set")
+      .label("Select");
 
   RNA_api_gizmo(srna);
 
-  srna = RNA_def_struct(brna, "GizmoProperties", nullptr);
-  RNA_def_struct_ui_text(srna, "Gizmo Properties", "Input properties of a Gizmo");
-  RNA_def_struct_refine_func(srna, "rna_GizmoProperties_refine");
-  RNA_def_struct_system_idprops_func(srna, "rna_GizmoProperties_idprops");
-  RNA_def_struct_flag(srna, STRUCT_NO_DATABLOCK_IDPROPERTIES);
+  srna = rna::add_struct(brna, "GizmoProperties");
+  srna.label("Gizmo Properties")
+      .description("Input properties of a Gizmo")
+      .refine_func("rna_GizmoProperties_refine")
+      .system_idprops_func("rna_GizmoProperties_idprops")
+      .no_datablock_idproperties();
 }
 
 static void rna_def_gizmogroup(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func;
 
-  srna = RNA_def_struct(brna, "GizmoGroup", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "GizmoGroup", "Storage of an operator being executed, or registered after execution");
-  RNA_def_struct_sdna(srna, "wmGizmoGroup");
-  RNA_def_struct_refine_func(srna, "rna_GizmoGroup_refine");
+  rna::StructBuilder srna = rna::add_struct(brna, "GizmoGroup");
+  srna.label("GizmoGroup")
+      .description("Storage of an operator being executed, or registered after execution")
+      .sdna("wmGizmoGroup")
+      .refine_func("rna_GizmoGroup_refine");
 #  ifdef WITH_PYTHON
-  RNA_def_struct_register_funcs(
-      srna, "rna_GizmoGroup_register", "rna_GizmoGroup_unregister", "rna_GizmoGroup_instance");
+  srna.register_funcs(
+      "rna_GizmoGroup_register", "rna_GizmoGroup_unregister", "rna_GizmoGroup_instance");
 #  endif
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  srna.translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
 
   /* -------------------------------------------------------------------- */
   /* Registration */
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_string_maxlength(prop, MAX_NAME);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_GizmoGroup_bl_idname_set");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .maxlength(MAX_NAME)
+      .funcs(nullptr, nullptr, "rna_GizmoGroup_bl_idname_set")
+      .registerable()
+      .name_property();
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->name");
-  RNA_def_property_string_maxlength(prop, MAX_NAME); /* else it uses the pointer size! */
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_GizmoGroup_bl_label_set");
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  srna.add_string("bl_label")
+      .sdna("type->name")
+      .maxlength(MAX_NAME) /* else it uses the pointer size! */
+      .funcs(nullptr, nullptr, "rna_GizmoGroup_bl_label_set")
+      // .editable(false)
+      .registerable();
 
-  prop = RNA_def_property(srna, "bl_space_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->gzmap_params.spaceid");
-  RNA_def_property_enum_items(prop, rna_enum_space_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Space Type", "The space where the panel is going to be used in");
+  srna.add_enum("bl_space_type")
+      .sdna("type->gzmap_params.spaceid")
+      .items(rna_enum_space_type_items)
+      .registerable()
+      .label("Space Type")
+      .description("The space where the panel is going to be used in");
 
-  prop = RNA_def_property(srna, "bl_region_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->gzmap_params.regionid");
-  RNA_def_property_enum_items(prop, rna_enum_region_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(
-      prop, "Region Type", "The region where the panel is going to be used in");
+  srna.add_enum("bl_region_type")
+      .sdna("type->gzmap_params.regionid")
+      .items(rna_enum_region_type_items)
+      .registerable()
+      .label("Region Type")
+      .description("The region where the panel is going to be used in");
 
-  prop = RNA_def_property(srna, "bl_owner_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->owner_id");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  srna.add_string("bl_owner_id").sdna("type->owner_id").registerable_optional();
 
   /* bl_options */
   static const EnumPropertyItem gizmogroup_flag_items[] = {
@@ -1445,90 +1406,73 @@ static void rna_def_gizmogroup(BlenderRNA *brna)
        "management"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  prop = RNA_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->flag");
-  RNA_def_property_enum_items(prop, gizmogroup_flag_items);
-  RNA_def_property_ui_text(prop, "Options", "Options for this operator type");
+  srna.add_enum_flag("bl_options")
+      .registerable_optional()
+      .sdna("type->flag")
+      .items(gizmogroup_flag_items)
+      .label("Options")
+      .description("Options for this operator type");
 
   RNA_define_verify_sdna(true); /* not in sdna */
 
   /* Functions */
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(func, "Test if the gizmo group can be called or not");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("poll");
+  func.description("Test if the gizmo group can be called or not")
+      .no_self()
+      .registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* setup_keymap */
-  func = RNA_def_function(srna, "setup_keymap", nullptr);
-  RNA_def_function_ui_description(
-      func, "Initialize keymaps for this gizmo group, use fallback keymap when not present");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "keyconfig", "KeyConfig", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("setup_keymap");
+  func.description("Initialize keymaps for this gizmo group, use fallback keymap when not present")
+      .no_self()
+      .registerable_optional();
+  func.add_pointer("keyconfig").struct_type("KeyConfig").label("").never_null().required();
   /* return */
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "", "");
-  RNA_def_property_flag(parm, PROP_NEVER_NULL);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("keymap").struct_type("KeyMap").label("").never_null().function_return();
 
   /* setup */
-  func = RNA_def_function(srna, "setup", nullptr);
-  RNA_def_function_ui_description(func, "Create gizmos function for the gizmo group");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("setup");
+  func.description("Create gizmos function for the gizmo group").registerable();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* refresh */
-  func = RNA_def_function(srna, "refresh", nullptr);
-  RNA_def_function_ui_description(
-      func, "Refresh data (called on common state changes such as selection)");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("refresh");
+  func.description("Refresh data (called on common state changes such as selection)")
+      .registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "draw_prepare", nullptr);
-  RNA_def_function_ui_description(func, "Run before each redraw");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_prepare");
+  func.description("Run before each redraw").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "invoke_prepare", nullptr);
-  RNA_def_function_ui_description(func, "Run before invoke");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "gizmo", "Gizmo", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("invoke_prepare");
+  func.description("Run before invoke").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("gizmo").struct_type("Gizmo").label("").never_null().required();
 
   /* -------------------------------------------------------------------- */
   /* Instance Variables */
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_GizmoGroup_name_get", "rna_GizmoGroup_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "");
+  srna.add_string("name")
+      .editable(false)
+      .funcs("rna_GizmoGroup_name_get", "rna_GizmoGroup_name_length")
+      .label("Name");
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "gizmos", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "gizmos", nullptr);
-  RNA_def_property_struct_type(prop, "Gizmo");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_GizmoGroup_gizmos_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-
-  RNA_def_property_ui_text(prop, "Gizmos", "List of gizmos in the Gizmo Map");
+  prop = srna.add_collection("gizmos")
+             .sdna("gizmos")
+             .struct_type("Gizmo")
+             .funcs("rna_GizmoGroup_gizmos_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get")
+             .label("Gizmos")
+             .description("List of gizmos in the Gizmo Map");
   rna_def_gizmo(brna, prop);
   rna_def_gizmos(brna, prop);
 
@@ -1536,11 +1480,12 @@ static void rna_def_gizmogroup(BlenderRNA *brna)
 
   RNA_api_gizmogroup(srna);
 
-  srna = RNA_def_struct(brna, "GizmoGroupProperties", nullptr);
-  RNA_def_struct_ui_text(srna, "Gizmo Group Properties", "Input properties of a Gizmo Group");
-  RNA_def_struct_refine_func(srna, "rna_GizmoGroupProperties_refine");
-  RNA_def_struct_system_idprops_func(srna, "rna_GizmoGroupProperties_idprops");
-  RNA_def_struct_flag(srna, STRUCT_NO_DATABLOCK_IDPROPERTIES);
+  srna = rna::add_struct(brna, "GizmoGroupProperties");
+  srna.label("Gizmo Group Properties")
+      .description("Input properties of a Gizmo Group")
+      .refine_func("rna_GizmoGroupProperties_refine")
+      .system_idprops_func("rna_GizmoGroupProperties_idprops")
+      .no_datablock_idproperties();
 }
 
 void RNA_def_wm_gizmo(BlenderRNA *brna)

@@ -24,6 +24,7 @@
 #include "ED_transform.hh"
 #include "ED_view3d.hh"
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "bmesh.hh"
@@ -232,31 +233,24 @@ void MESH_OT_rip_edge(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 3, PROP_XYZ)
+      .label("Location")
+      .description("World-space ray origin for extending vertices")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_float_vector(ot->srna,
-                              "location",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Location",
-                              "World-space ray origin for extending vertices",
-                              -1.0f,
-                              1.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-
-  prop = RNA_def_float_vector(ot->srna,
-                              "direction",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Direction",
-                              "World-space direction vector for extending vertices",
-                              -1.0f,
-                              1.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_float_array("direction", 3, PROP_XYZ)
+      .label("Direction")
+      .description("World-space direction vector for extending vertices")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 }
 
 }  // namespace blender

@@ -67,6 +67,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "IMB_colormanagement.hh"
@@ -601,16 +602,13 @@ void PAINT_OT_grab_clone(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "delta",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Delta",
-                       "Delta offset of clone image in 0.0 to 1.0 coordinates",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("delta", 2, PROP_XYZ)
+      .label("Delta")
+      .description("Delta offset of clone image in 0.0 to 1.0 coordinates")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */

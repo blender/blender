@@ -31,6 +31,7 @@
 #include "BKE_report.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -475,13 +476,15 @@ void ARMATURE_OT_calculate_roll(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_calc_roll_types, CALC_ROLL_TAN_POS_X, "Type", "");
-  RNA_def_boolean(ot->srna, "axis_flip", false, "Flip Axis", "Negate the alignment axis");
-  RNA_def_boolean(ot->srna,
-                  "axis_only",
-                  false,
-                  "Shortest Rotation",
-                  "Ignore the axis direction, use the shortest rotation to align");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_calc_roll_types)
+                 .default_value(CALC_ROLL_TAN_POS_X);
+  srna.add_bool("axis_flip").label("Flip Axis").description("Negate the alignment axis");
+  srna.add_bool("axis_only")
+      .label("Shortest Rotation")
+      .description("Ignore the axis direction, use the shortest rotation to align");
 }
 
 static wmOperatorStatus armature_roll_clear_exec(bContext *C, wmOperator *op)
@@ -543,16 +546,8 @@ void ARMATURE_OT_roll_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_rotation(ot->srna,
-                         "roll",
-                         0,
-                         nullptr,
-                         DEG2RADF(-360.0f),
-                         DEG2RADF(360.0f),
-                         "Roll",
-                         "",
-                         DEG2RADF(-360.0f),
-                         DEG2RADF(360.0f));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("roll", PROP_ANGLE).label("Roll").range(DEG2RADF(-360.0f), DEG2RADF(360.0f));
 }
 
 /** \} */
@@ -1561,8 +1556,10 @@ void ARMATURE_OT_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected");
 }
 
 /** \} */
@@ -1619,7 +1616,8 @@ void ARMATURE_OT_reveal(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select").label("Select").default_value(true);
 }
 
 /** \} */

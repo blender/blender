@@ -51,6 +51,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -303,11 +304,14 @@ void NODE_OT_add_reroute(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* properties */
-  PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("path")
+      .struct_type(RNA_OperatorMousePath)
+      .label("Path")
+      .hidden()
+      .skip_save();
   /* internal */
-  RNA_def_int(ot->srna, "cursor", WM_CURSOR_CROSS, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
+  srna.add_int("cursor").label("Cursor").default_value(WM_CURSOR_CROSS).range(0, INT_MAX);
 }
 
 /** \} */
@@ -464,9 +468,12 @@ void NODE_OT_add_group(wmOperatorType *ot)
 
   WM_operator_properties_id_lookup(ot, true);
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "show_datablock_in_node", true, "Show the data-block selector in the node", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("show_datablock_in_node")
+      .label("Show the data-block selector in the node")
+      .default_value(true)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -666,7 +673,7 @@ void NODE_OT_add_group_asset(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  asset::operator_asset_reference_props_register(*ot->srna);
+  asset::operator_asset_reference_props_register(ot->srna);
 }
 
 void NODE_OT_swap_group_asset(wmOperatorType *ot)
@@ -681,7 +688,7 @@ void NODE_OT_swap_group_asset(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  asset::operator_asset_reference_props_register(*ot->srna);
+  asset::operator_asset_reference_props_register(ot->srna);
 }
 
 /** \} */
@@ -1344,14 +1351,19 @@ void NODE_OT_add_import_node(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("directory", PROP_DIRPATH)
+      .label("Directory")
+      .description("Directory of the file")
+      .maxlength(FILE_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string_dir_path(
-      ot->srna, "directory", nullptr, FILE_MAX, "Directory", "Directory of the file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-
-  prop = RNA_def_collection_runtime(ot->srna, "files", RNA_OperatorFileListElement, "Files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_collection("files")
+      .struct_type(RNA_OperatorFileListElement)
+      .label("Files")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -1490,20 +1502,16 @@ void NODE_OT_add_group_input_node(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "only_selected_sockets",
-      true,
-      "Only Selected Sockets",
-      "Include only selected sockets/panels in the added group input node");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna,
-      "all_panel_contents",
-      false,
-      "All Panel Contents",
-      "Include sockets in all selected panels, even if they have a panel toggle");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("only_selected_sockets")
+      .label("Only Selected Sockets")
+      .description("Include only selected sockets/panels in the added group input node")
+      .default_value(true)
+      .skip_save();
+  srna.add_bool("all_panel_contents")
+      .label("All Panel Contents")
+      .description("Include sockets in all selected panels, even if they have a panel toggle")
+      .skip_save();
 }
 
 /** \} */
@@ -1615,12 +1623,19 @@ void NODE_OT_add_color(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_float_color(
-      ot->srna, "color", 4, nullptr, 0.0, FLT_MAX, "Color", "Source color", 0.0, 1.0);
-  RNA_def_boolean(
-      ot->srna, "gamma", false, "Gamma Corrected", "The source color is gamma corrected");
-  RNA_def_boolean(
-      ot->srna, "has_alpha", false, "Has Alpha", "The source color contains an Alpha component");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("color", 4, PROP_COLOR)
+      .label("Color")
+      .description("Source color")
+      .range(0.0, FLT_MAX)
+      .soft_range(0.0, 1.0)
+      .step(1);
+  srna.add_bool("gamma")
+      .label("Gamma Corrected")
+      .description("The source color is gamma corrected");
+  srna.add_bool("has_alpha")
+      .label("Has Alpha")
+      .description("The source color contains an Alpha component");
 }
 
 /** \} */
@@ -1689,8 +1704,6 @@ static const EnumPropertyItem *new_node_tree_type_itemf(bContext * /*C*/,
 
 void NODE_OT_new_node_tree(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "New Node Tree";
   ot->idname = "NODE_OT_new_node_tree";
@@ -1702,9 +1715,12 @@ void NODE_OT_new_node_tree(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Tree Type", "");
-  RNA_def_enum_funcs(prop, new_node_tree_type_itemf);
-  RNA_def_string(ot->srna, "name", "NodeTree", MAX_ID_NAME - 2, "Name", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Tree Type")
+      .items(rna_enum_dummy_NULL_items)
+      .items_func(new_node_tree_type_itemf);
+  srna.add_string("name").label("Name").maxlength(MAX_ID_NAME - 2).default_value("NodeTree");
 }
 
 /** \} */
@@ -1761,7 +1777,8 @@ void NODE_OT_new_compositing_node_group(wmOperatorType *ot)
   /* The default name of the new node tree can be translated if new data
    * translation is enabled, but since the user can choose it at invoke time,
    * the translation happens in the invoke callback instead of here. */
-  RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name").label("Name").maxlength(MAX_ID_NAME - 2);
 }
 
 /** \} */
@@ -1956,12 +1973,11 @@ void NODE_OT_new_compositor_sequencer_node_group(wmOperatorType *operator_type)
 
   operator_type->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(operator_type->srna,
-                 "name",
-                 DATA_("Sequencer Compositor Nodes"),
-                 MAX_ID_NAME - 2,
-                 "Name",
-                 "");
+  rna::StructBuilder srna = operator_type->srna;
+  srna.add_string("name")
+      .label("Name")
+      .maxlength(MAX_ID_NAME - 2)
+      .default_value(DATA_("Sequencer Compositor Nodes"));
 }
 
 /** \} */

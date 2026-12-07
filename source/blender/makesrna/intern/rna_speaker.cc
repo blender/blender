@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -43,104 +44,102 @@ namespace blender {
 
 static void rna_def_speaker(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Speaker", "ID");
+  srna.label("Speaker")
+      .description("Speaker data-block for 3D audio speaker objects")
+      .icon(ICON_SPEAKER);
 
-  srna = RNA_def_struct(brna, "Speaker", "ID");
-  RNA_def_struct_ui_text(srna, "Speaker", "Speaker data-block for 3D audio speaker objects");
-  RNA_def_struct_ui_icon(srna, ICON_SPEAKER);
+  srna.add_bool("muted")
+      .sdna("flag", SPK_MUTED)
+      .animatable(false)
+      .label("Mute")
+      .description("Mute the speaker")
+      .translation_context(BLT_I18NCONTEXT_ID_SOUND)
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "muted", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPK_MUTED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mute", "Mute the speaker");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
-
-  prop = RNA_def_property(srna, "sound", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Sound");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Sound", "Sound data-block used by this speaker");
+  srna.add_pointer("sound")
+      .struct_type("Sound")
+      .editable()
+      .animatable(false)
+      .overridable_library()
+      .label("Sound")
+      .description("Sound data-block used by this speaker");
 #  if 0
-  RNA_def_property_float_funcs(prop, nullptr, "rna_Speaker_sound_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  rna::FloatPropertyBuilder(prop).funcs(nullptr, "rna_Speaker_sound_set", nullptr);
+  rna::PropertyBuilder(prop).update("rna_Speaker_update");
 #  endif
 
-  prop = RNA_def_property(srna, "volume_max", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Maximum Volume", "Maximum volume, no matter how near the object is");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("volume_max", PROP_FACTOR)
+      .animatable(false)
+      .range(0.0f, 1.0f)
+      .label("Maximum Volume")
+      .description("Maximum volume, no matter how near the object is")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "volume_min", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Minimum Volume", "Minimum volume, no matter how far away the object is");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("volume_min", PROP_FACTOR)
+      .animatable(false)
+      .range(0.0f, 1.0f)
+      .label("Minimum Volume")
+      .description("Minimum volume, no matter how far away the object is")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "distance_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop,
-      "Maximum Distance",
-      "Maximum distance for volume calculation, no matter how far away the object is");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("distance_max")
+      .animatable(false)
+      .range(0.0f, FLT_MAX)
+      .label("Maximum Distance")
+      .description("Maximum distance for volume calculation, no matter how far away the object is")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "distance_reference", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Reference Distance", "Reference distance at which volume is 100%");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("distance_reference")
+      .animatable(false)
+      .range(0.0f, FLT_MAX)
+      .label("Reference Distance")
+      .description("Reference distance at which volume is 100%")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "attenuation", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Attenuation", "How strong the distance affects volume, depending on distance model");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("attenuation")
+      .animatable(false)
+      .range(0.0f, FLT_MAX)
+      .label("Attenuation")
+      .description("How strong the distance affects volume, depending on distance model")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "cone_angle_outer", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, 360.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Outer Cone Angle",
-      "Angle of the outer cone, in degrees, outside this cone the volume is "
-      "the outer cone volume, between inner and outer cone the volume is interpolated");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("cone_angle_outer")
+      .animatable(false)
+      .range(0.0f, 360.0f)
+      .label("Outer Cone Angle")
+      .description(
+          "Angle of the outer cone, in degrees, outside this cone the volume is "
+          "the outer cone volume, between inner and outer cone the volume is interpolated")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "cone_angle_inner", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, 360.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Inner Cone Angle",
-      "Angle of the inner cone, in degrees, inside the cone the volume is 100%");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("cone_angle_inner")
+      .animatable(false)
+      .range(0.0f, 360.0f)
+      .label("Inner Cone Angle")
+      .description("Angle of the inner cone, in degrees, inside the cone the volume is 100%")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "cone_volume_outer", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Outer Cone Volume", "Volume outside the outer cone");
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("cone_volume_outer", PROP_FACTOR)
+      .animatable(false)
+      .range(0.0f, 1.0f)
+      .label("Outer Cone Volume")
+      .description("Volume outside the outer cone")
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "volume", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Volume", "How loud the sound is");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("volume", PROP_FACTOR)
+      .range(0.0f, 1.0f)
+      .label("Volume")
+      .description("How loud the sound is")
+      .translation_context(BLT_I18NCONTEXT_ID_SOUND)
+      .update("rna_Speaker_update");
 
-  prop = RNA_def_property(srna, "pitch", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.1f, 10.0f);
-  RNA_def_property_ui_text(prop, "Pitch", "Playback pitch of the sound");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SOUND);
-  RNA_def_property_update(prop, 0, "rna_Speaker_update");
+  srna.add_float("pitch")
+      .range(0.1f, 10.0f)
+      .label("Pitch")
+      .description("Playback pitch of the sound")
+      .translation_context(BLT_I18NCONTEXT_ID_SOUND)
+      .update("rna_Speaker_update");
 
   /* common */
   rna_def_animdata_common(srna);

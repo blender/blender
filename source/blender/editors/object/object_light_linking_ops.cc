@@ -23,6 +23,7 @@
 #include "DNA_collection_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -197,12 +198,12 @@ void OBJECT_OT_light_linking_receivers_link(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "link_state",
-                          link_state_items,
-                          COLLECTION_LIGHT_LINKING_STATE_INCLUDE,
-                          "Link State",
-                          "State of the light linking");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("link_state")
+                 .label("Link State")
+                 .description("State of the light linking")
+                 .items(link_state_items)
+                 .default_value(COLLECTION_LIGHT_LINKING_STATE_INCLUDE);
 }
 
 void OBJECT_OT_light_linking_blockers_link(wmOperatorType *ot)
@@ -233,12 +234,12 @@ void OBJECT_OT_light_linking_blockers_link(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "link_state",
-                          link_state_items,
-                          COLLECTION_LIGHT_LINKING_STATE_INCLUDE,
-                          "Link State",
-                          "State of the shadow linking");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("link_state")
+                 .label("Link State")
+                 .description("State of the shadow linking")
+                 .items(link_state_items)
+                 .default_value(COLLECTION_LIGHT_LINKING_STATE_INCLUDE);
 }
 
 /** \} */

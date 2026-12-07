@@ -16,6 +16,7 @@
 
 #include "BKE_blendfile_link_append.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -244,82 +245,69 @@ namespace blender {
 
 static void rna_def_blendfile_import_library(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "BlendImportContextLibrary", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "BlendFile Import Context Library",
-      "Library (blend-file) reference in a BlendImportContext data. Currently only "
-      "exposed as read-only data for the pre/post blend-import handlers");
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendImportContextLibrary");
+  srna.label("BlendFile Import Context Library")
+      .description(
+          "Library (blend-file) reference in a BlendImportContext data. Currently only "
+          "exposed as read-only data for the pre/post blend-import handlers");
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_BlendImportContextLibrary_filepath_get",
-                                "rna_BlendImportContextLibrary_filepath_len",
-                                nullptr);
+  srna.add_string("filepath", PROP_FILEPATH)
+      .editable(false)
+      .funcs("rna_BlendImportContextLibrary_filepath_get",
+             "rna_BlendImportContextLibrary_filepath_len");
 
   RNA_define_verify_sdna(true); /* not in sdna */
 }
 
-static void RNA_def_blendfile_import_libraries(BlenderRNA *brna, PropertyRNA *cprop)
+static void RNA_def_blendfile_import_libraries(BlenderRNA *brna,
+                                               rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-
-  RNA_def_property_srna(cprop, "BlendImportContextLibraries");
-  srna = RNA_def_struct(brna, "BlendImportContextLibraries", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Blendfile Import Context Libraries",
-                         "Collection of source libraries, i.e. blendfile paths");
+  cprop.srna("BlendImportContextLibraries");
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendImportContextLibraries");
+  srna.label("Blendfile Import Context Libraries")
+      .description("Collection of source libraries, i.e. blendfile paths");
 }
 
 static void rna_def_blendfile_import_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "BlendImportContextItem", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "Blendfile Import Context Item",
-      "An item (representing a data-block) in a BlendImportContext data. Currently only "
-      "exposed as read-only data for the pre/post linking handlers");
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendImportContextItem");
+  srna.label("Blendfile Import Context Item")
+      .description(
+          "An item (representing a data-block) in a BlendImportContext data. Currently only "
+          "exposed as read-only data for the pre/post linking handlers");
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "ID Name", "ID name of the item");
-  RNA_def_property_string_funcs(
-      prop, "rna_BlendImportContextItem_name_get", "rna_BlendImportContextItem_name_len", nullptr);
+  srna.add_string("name")
+      .editable(false)
+      .label("ID Name")
+      .description("ID name of the item")
+      .funcs("rna_BlendImportContextItem_name_get", "rna_BlendImportContextItem_name_len");
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "ID Type", "ID type of the item");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_enum_funcs(prop, "rna_BlendImportContextItem_id_type_get", nullptr, nullptr);
+  srna.add_enum("id_type")
+      .items(rna_enum_id_type_items)
+      .editable(false)
+      .label("ID Type")
+      .description("ID type of the item")
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      .funcs("rna_BlendImportContextItem_id_type_get");
 
-  prop = RNA_def_property(srna, "source_libraries", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BlendImportContextLibrary");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Source Libraries",
-                           "List of libraries to search and import that ID from. The ID will be "
-                           "imported from the first file in that list that contains it");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_BlendImportContextItem_libraries_begin",
-                                    "rna_BlendImportContextItem_libraries_next",
-                                    "rna_BlendImportContextItem_libraries_end",
-                                    "rna_BlendImportContextItem_libraries_get",
-                                    "rna_BlendImportContextItem_libraries_len",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  prop = srna.add_collection("source_libraries")
+             .struct_type("BlendImportContextLibrary")
+             .editable(false)
+             .label("Source Libraries")
+             .description(
+                 "List of libraries to search and import that ID from. The ID will be "
+                 "imported from the first file in that list that contains it")
+             .funcs("rna_BlendImportContextItem_libraries_begin",
+                    "rna_BlendImportContextItem_libraries_next",
+                    "rna_BlendImportContextItem_libraries_end",
+                    "rna_BlendImportContextItem_libraries_get",
+                    "rna_BlendImportContextItem_libraries_len");
   RNA_def_blendfile_import_libraries(brna, prop);
 
   static const EnumPropertyItem blend_import_item_append_action_items[] = {
@@ -338,15 +326,14 @@ static void rna_def_blendfile_import_item(BlenderRNA *brna)
        "The linked ID had other unrelated usages, so it has been duplicated into a local copy"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  prop = RNA_def_property(srna, "append_action", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, blend_import_item_append_action_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Append Action",
-                           "How this item has been handled by the append operation. Only set if "
-                           "the data has been appended");
-  RNA_def_property_enum_funcs(
-      prop, "rna_BlendImportContextItem_append_action_get", nullptr, nullptr);
+  srna.add_enum("append_action")
+      .items(blend_import_item_append_action_items)
+      .editable(false)
+      .label("Append Action")
+      .description(
+          "How this item has been handled by the append operation. Only set if "
+          "the data has been appended")
+      .funcs("rna_BlendImportContextItem_append_action_get");
 
   static const EnumPropertyItem blend_import_item_import_info_items[] = {
       {LINK_APPEND_TAG_INDIRECT,
@@ -371,97 +358,81 @@ static void rna_def_blendfile_import_item(BlenderRNA *brna)
        "exclusive with `LIBOVERRIDE_DEPENDENCY`"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  prop = RNA_def_property(srna, "import_info", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, blend_import_item_import_info_items);
-  RNA_def_property_ui_text(
-      prop, "Import Info", "Various status info about an item after it has been imported");
-  RNA_def_property_enum_funcs(
-      prop, "rna_BlendImportContextItem_import_info_get", nullptr, nullptr);
+  srna.add_enum_flag("import_info")
+      .editable(false)
+      .items(blend_import_item_import_info_items)
+      .label("Import Info")
+      .description("Various status info about an item after it has been imported")
+      .funcs("rna_BlendImportContextItem_import_info_get");
 
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Imported ID",
-                           "The imported ID. None until it has been linked or appended. "
-                           "May be the same as ``reusable_local_id`` when appended");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_BlendImportContextItem_id_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("id")
+      .struct_type("ID")
+      .editable(false)
+      .label("Imported ID")
+      .description(
+          "The imported ID. None until it has been linked or appended. "
+          "May be the same as ``reusable_local_id`` when appended")
+      .funcs("rna_BlendImportContextItem_id_get");
 
-  prop = RNA_def_property(srna, "source_library", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Library");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Source Library",
-                           "Library ID representing the blendfile from which the ID was imported. "
-                           "None until the ID has been linked or appended");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_BlendImportContextItem_source_library_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("source_library")
+      .struct_type("Library")
+      .editable(false)
+      .label("Source Library")
+      .description(
+          "Library ID representing the blendfile from which the ID was imported. "
+          "None until the ID has been linked or appended")
+      .funcs("rna_BlendImportContextItem_source_library_get");
 
-  prop = RNA_def_property(srna, "library_override_id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Library Overridden ID",
-      "The library override of the linked ID. None until it has been created");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_BlendImportContextItem_library_override_id_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("library_override_id")
+      .struct_type("ID")
+      .editable(false)
+      .label("Library Overridden ID")
+      .description("The library override of the linked ID. None until it has been created")
+      .funcs("rna_BlendImportContextItem_library_override_id_get");
 
-  prop = RNA_def_property(srna, "reusable_local_id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Reusable Local ID",
-                           "The already existing local ID that may be reused in append & reuse "
-                           "case. None until it has been found");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_BlendImportContextItem_reusable_local_id_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("reusable_local_id")
+      .struct_type("ID")
+      .editable(false)
+      .label("Reusable Local ID")
+      .description(
+          "The already existing local ID that may be reused in append & reuse "
+          "case. None until it has been found")
+      .funcs("rna_BlendImportContextItem_reusable_local_id_get");
 
   RNA_define_verify_sdna(true); /* not in sdna */
 }
 
-static void rna_def_blendfile_import_items(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_blendfile_import_items(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-
-  RNA_def_property_srna(cprop, "BlendImportContextItems");
-  srna = RNA_def_struct(brna, "BlendImportContextItems", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Blendfile Import Context Items", "Collection of blendfile import context items");
+  cprop.srna("BlendImportContextItems");
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendImportContextItems");
+  srna.label("Blendfile Import Context Items")
+      .description("Collection of blendfile import context items");
 
   /* TODO: Add/Remove items _before_ doing link/append (i.e. for 'pre' handlers). */
 }
 
 static void rna_def_blendfile_import_context(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "BlendImportContext", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "Blendfile Import Context",
-      "Contextual data for a blendfile library/linked-data related operation. Currently "
-      "only exposed as read-only data for the pre/post blendimport handlers");
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendImportContext");
+  srna.label("Blendfile Import Context")
+      .description(
+          "Contextual data for a blendfile library/linked-data related operation. Currently "
+          "only exposed as read-only data for the pre/post blendimport handlers");
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
   /* NOTE: Cannot use just `items` here as this is a reserved Python dict method name. */
-  prop = RNA_def_property(srna, "import_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BlendImportContextItem");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_BlendImportContext_import_items_begin",
-                                    "rna_BlendImportContext_import_items_next",
-                                    "rna_BlendImportContext_import_items_end",
-                                    "rna_BlendImportContext_import_items_get",
-                                    "rna_BlendImportContext_import_items_len",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  prop = srna.add_collection("import_items")
+             .struct_type("BlendImportContextItem")
+             .editable(false)
+             .funcs("rna_BlendImportContext_import_items_begin",
+                    "rna_BlendImportContext_import_items_next",
+                    "rna_BlendImportContext_import_items_end",
+                    "rna_BlendImportContext_import_items_get",
+                    "rna_BlendImportContext_import_items_len");
   rna_def_blendfile_import_items(brna, prop);
 
   static const EnumPropertyItem blend_import_options_items[] = {
@@ -523,12 +494,12 @@ static void rna_def_blendfile_import_context(BlenderRNA *brna)
        "Instantiate collections as empties, instead of linking them into the current view layer"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  prop = RNA_def_property(srna, "options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, blend_import_options_items);
-  RNA_def_property_enum_funcs(prop, "rna_BlendImportContext_options_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "", "Options for this blendfile import operation");
+  srna.add_enum_flag("options")
+      .editable(false)
+      .items(blend_import_options_items)
+      .funcs("rna_BlendImportContext_options_get")
+      .label("")
+      .description("Options for this blendfile import operation");
 
   /* NOTE: Only stages currently exposed to handlers are listed here. */
   static const EnumPropertyItem blend_import_process_stage_items[] = {
@@ -545,11 +516,12 @@ static void rna_def_blendfile_import_context(BlenderRNA *brna)
        "All data has been imported and is available in the list of \"import_items\""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  prop = RNA_def_property(srna, "process_stage", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, blend_import_process_stage_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "", "Current stage of the import process");
-  RNA_def_property_enum_funcs(prop, "rna_BlendImportContext_process_stage_get", nullptr, nullptr);
+  srna.add_enum("process_stage")
+      .items(blend_import_process_stage_items)
+      .editable(false)
+      .label("")
+      .description("Current stage of the import process")
+      .funcs("rna_BlendImportContext_process_stage_get");
 
   RNA_define_verify_sdna(true); /* not in sdna */
 }

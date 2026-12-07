@@ -28,6 +28,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -151,12 +152,11 @@ void RIGIDBODY_OT_object_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          rna_enum_rigidbody_object_type_items,
-                          RBO_TYPE_ACTIVE,
-                          "Rigid Body Type",
-                          "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Rigid Body Type")
+                 .items(rna_enum_rigidbody_object_type_items)
+                 .default_value(RBO_TYPE_ACTIVE);
 }
 
 /* ************ Remove Rigid Body ************** */
@@ -254,12 +254,11 @@ void RIGIDBODY_OT_objects_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          rna_enum_rigidbody_object_type_items,
-                          RBO_TYPE_ACTIVE,
-                          "Rigid Body Type",
-                          "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Rigid Body Type")
+                 .items(rna_enum_rigidbody_object_type_items)
+                 .default_value(RBO_TYPE_ACTIVE);
 }
 
 /* ************ Remove Rigid Bodies ************** */
@@ -357,12 +356,11 @@ void RIGIDBODY_OT_shape_change(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          rna_enum_rigidbody_object_shape_items,
-                          RB_SHAPE_TRIMESH,
-                          "Rigid Body Shape",
-                          "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Rigid Body Shape")
+                 .items(rna_enum_rigidbody_object_shape_items)
+                 .default_value(RB_SHAPE_TRIMESH);
 }
 
 /* ************ Calculate Mass ************** */
@@ -537,10 +535,10 @@ static bool mass_calculate_poll_property(const bContext * /*C*/,
   if (STREQ(prop_id, "density")) {
     int material = RNA_enum_get(op->ptr, "material");
     if (material >= 0) {
-      RNA_def_property_clear_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+      rna::PropertyBuilder(const_cast<PropertyRNA *>(prop)).editable(false);
     }
     else {
-      RNA_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+      rna::PropertyBuilder(const_cast<PropertyRNA *>(prop)).editable();
     }
   }
 
@@ -549,8 +547,6 @@ static bool mass_calculate_poll_property(const bContext * /*C*/,
 
 void RIGIDBODY_OT_mass_calculate(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->idname = "RIGIDBODY_OT_mass_calculate";
   ot->name = "Calculate Mass";
@@ -566,25 +562,22 @@ void RIGIDBODY_OT_mass_calculate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = prop = RNA_def_enum(
-      ot->srna,
-      "material",
-      rna_enum_dummy_DEFAULT_items,
-      0,
-      "Material Preset",
-      "Type of material that objects are made of (determines material density)");
-  RNA_def_enum_funcs(prop, rigidbody_materials_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("material")
+                 .label("Material Preset")
+                 .description(
+                     "Type of material that objects are made of (determines material density)")
+                 .items(rna_enum_dummy_DEFAULT_items)
+                 .items_func(rigidbody_materials_itemf)
+                 .enum_no_translate();
 
-  RNA_def_float(ot->srna,
-                "density",
-                1.0,
-                FLT_MIN,
-                FLT_MAX,
-                "Density",
-                "Density value (kg/m^3), allows custom value if the 'Custom' preset is used",
-                1.0f,
-                2500.0f);
+  srna.add_float("density")
+      .label("Density")
+      .description("Density value (kg/m^3), allows custom value if the 'Custom' preset is used")
+      .default_value(1.0)
+      .range(FLT_MIN, FLT_MAX)
+      .soft_range(1.0f, 2500.0f)
+      .step(1);
 }
 
 /* ********************************************** */

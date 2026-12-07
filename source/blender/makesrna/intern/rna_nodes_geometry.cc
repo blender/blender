@@ -366,7 +366,7 @@ static void rna_SetGreasePencilDepth_depth_order_set(PointerRNA *ptr, int value)
 
 namespace blender {
 
-static void def_geo_image_texture(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_image_texture(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
   static const EnumPropertyItem fn_tex_prop_interpolation_items[] = {
       {SHD_INTERP_LINEAR, "Linear", 0, "Linear", "Linear interpolation"},
@@ -375,85 +375,91 @@ static void def_geo_image_texture(BlenderRNA * /*brna*/, StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  PropertyRNA *prop;
+  srna.sdna_from("NodeGeometryImageTexture", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryImageTexture", "storage");
+  srna.add_enum("interpolation")
+      .items(fn_tex_prop_interpolation_items)
+      .label("Interpolation")
+      .description("Method for smoothing values between pixels")
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, fn_tex_prop_interpolation_items);
-  RNA_def_property_ui_text(prop, "Interpolation", "Method for smoothing values between pixels");
-  RNA_def_property_update(prop, 0, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "extension", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_image_extension);
-  RNA_def_property_ui_text(
-      prop, "Extension", "How the image is extrapolated past its original bounds");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_enum("extension")
+      .items(prop_image_extension)
+      .label("Extension")
+      .description("How the image is extrapolated past its original bounds")
+      .translation_context(BLT_I18NCONTEXT_ID_IMAGE)
+      .update("rna_Node_update");
 }
 
-static void rna_def_geo_gizmo_transform(BlenderRNA * /*brna*/, StructRNA *srna)
+static void rna_def_geo_gizmo_transform(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.sdna_from("NodeGeometryTransformGizmo", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryTransformGizmo", "storage");
+  srna.add_bool("use_translation_x")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_TRANSLATION_X)
+      .default_value(true)
+      .label("Use Translation X")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_translation_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_TRANSLATION_X);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Translation X", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_translation_y")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_TRANSLATION_Y)
+      .default_value(true)
+      .label("Use Translation Y")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_translation_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_TRANSLATION_Y);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Translation Y", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_translation_z")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_TRANSLATION_Z)
+      .default_value(true)
+      .label("Use Translation Z")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_translation_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_TRANSLATION_Z);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Translation Z", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_rotation_x")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_ROTATION_X)
+      .default_value(true)
+      .label("Use Rotation X")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_rotation_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_ROTATION_X);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Rotation X", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_rotation_y")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_ROTATION_Y)
+      .default_value(true)
+      .label("Use Rotation Y")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_rotation_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_ROTATION_Y);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Rotation Y", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_rotation_z")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_ROTATION_Z)
+      .default_value(true)
+      .label("Use Rotation Z")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_rotation_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_ROTATION_Z);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Rotation Z", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_scale_x")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_SCALE_X)
+      .default_value(true)
+      .label("Use Scale X")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_scale_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_SCALE_X);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Scale X", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_scale_y")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_SCALE_Y)
+      .default_value(true)
+      .label("Use Scale Y")
+      .description(nullptr)
+      .update("rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_scale_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_SCALE_Y);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Scale Y", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "use_scale_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_TRANSFORM_GIZMO_USE_SCALE_Z);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Scale Z", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Node_update");
+  srna.add_bool("use_scale_z")
+      .sdna("flag", GEO_NODE_TRANSFORM_GIZMO_USE_SCALE_Z)
+      .default_value(true)
+      .label("Use Scale Z")
+      .description(nullptr)
+      .update("rna_Node_update");
 }
 
-static void def_geo_curve_sample(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_curve_sample(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
   static EnumPropertyItem mode_items[] = {
       {GEO_NODE_CURVE_SAMPLE_FACTOR,
@@ -469,37 +475,34 @@ static void def_geo_curve_sample(BlenderRNA * /*brna*/, StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryCurveSample", "storage");
+  srna.sdna_from("NodeGeometryCurveSample", "storage");
 
-  PropertyRNA *prop;
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Method for sampling input");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum("mode")
+      .items(mode_items)
+      .label("Mode")
+      .description("Method for sampling input")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "use_all_curves", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop,
-                           "All Curves",
-                           "Sample lengths based on the total length of all curves, rather than "
-                           "using a length inside each selected curve");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_bool("use_all_curves")
+      .label("All Curves")
+      .description(
+          "Sample lengths based on the total length of all curves, rather than "
+          "using a length inside each selected curve")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeAttributeType_type_with_socket_itemf");
-  RNA_def_property_enum_default(prop, CD_PROP_FLOAT);
-  RNA_def_property_ui_text(prop, "Data Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum("data_type")
+      .items(rna_enum_attribute_type_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeAttributeType_type_with_socket_itemf")
+      .default_value(CD_PROP_FLOAT)
+      .label("Data Type")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
-static void def_geo_distribute_points_on_faces(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_distribute_points_on_faces(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem rna_node_geometry_distribute_points_on_faces_mode_items[] = {
       {GEO_NODE_POINT_DISTRIBUTE_POINTS_ON_FACES_RANDOM,
        "RANDOM",
@@ -515,261 +518,235 @@ static void def_geo_distribute_points_on_faces(BlenderRNA * /*brna*/, StructRNA 
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "distribute_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "custom1");
-  RNA_def_property_enum_items(prop, rna_node_geometry_distribute_points_on_faces_mode_items);
-  RNA_def_property_enum_default(prop, GEO_NODE_POINT_DISTRIBUTE_POINTS_ON_FACES_RANDOM);
-  RNA_def_property_ui_text(prop, "Distribution Method", "Method to use for scattering points");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum("distribute_method")
+      .sdna("custom1")
+      .items(rna_node_geometry_distribute_points_on_faces_mode_items)
+      .default_value(GEO_NODE_POINT_DISTRIBUTE_POINTS_ON_FACES_RANDOM)
+      .label("Distribution Method")
+      .description("Method to use for scattering points")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "use_legacy_normal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "custom2", 1);
-  RNA_def_property_ui_text(prop,
-                           "Legacy Normal",
-                           "Output the normal and rotation values that have been output "
-                           "before the node started taking smooth normals into account");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_bool("use_legacy_normal")
+      .sdna("custom2", 1)
+      .label("Legacy Normal")
+      .description(
+          "Output the normal and rotation values that have been output "
+          "before the node started taking smooth normals into account")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
-static void def_geo_curve_set_handle_type(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_curve_set_handle_type(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.sdna_from("NodeGeometryCurveSetHandles", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryCurveSetHandles", "storage");
+  srna.add_enum("handle_type")
+      .sdna("handle_type")
+      .label("Handle Type")
+      .items(rna_node_geometry_curve_handle_type_items)
+      .default_value(GEO_NODE_CURVE_HANDLE_AUTO)
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "handle_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "handle_type");
-  RNA_def_property_ui_text(prop, "Handle Type", "");
-  RNA_def_property_enum_items(prop, rna_node_geometry_curve_handle_type_items);
-  RNA_def_property_enum_default(prop, GEO_NODE_CURVE_HANDLE_AUTO);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
-
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rna_enum_node_geometry_curve_handle_side_items);
-  RNA_def_property_enum_default(prop, GEO_NODE_CURVE_HANDLE_LEFT | GEO_NODE_CURVE_HANDLE_RIGHT);
-  RNA_def_property_ui_text(prop, "Mode", "Whether to update left and right handles");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum_flag("mode")
+      .animatable(false)
+      .items(rna_enum_node_geometry_curve_handle_side_items)
+      .default_value(GEO_NODE_CURVE_HANDLE_LEFT | GEO_NODE_CURVE_HANDLE_RIGHT)
+      .label("Mode")
+      .description("Whether to update left and right handles")
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
-static void def_geo_simulation_input(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_simulation_input(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  RNA_def_struct_sdna_from(srna, "NodeGeometrySimulationInput", "storage");
+  srna.sdna_from("NodeGeometrySimulationInput", "storage");
 
   def_common_zone_input(brna, srna);
 }
 
-static void def_geo_repeat_input(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_repeat_input(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  RNA_def_struct_sdna_from(srna, "NodeGeometryRepeatInput", "storage");
+  srna.sdna_from("NodeGeometryRepeatInput", "storage");
 
   def_common_zone_input(brna, srna);
 }
 
-static void def_geo_foreach_geometry_element_input(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_foreach_geometry_element_input(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  RNA_def_struct_sdna_from(srna, "NodeGeometryForeachGeometryElementInput", "storage");
+  srna.sdna_from("NodeGeometryForeachGeometryElementInput", "storage");
 
   def_common_zone_input(brna, srna);
 }
 
 static void rna_def_geo_simulation_state_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "SimulationStateItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Simulation Item", "");
-  RNA_def_struct_sdna(srna, "NodeSimulationItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "SimulationStateItem");
+  srna.label("Simulation Item").sdna("NodeSimulationItem");
 
   rna_def_node_item_array_socket_item_common(srna, "SimulationItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "attribute_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf");
-  RNA_def_property_ui_text(
-      prop,
-      "Attribute Domain",
-      "Domain where the field is captured if it is not already an attribute-field");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<SimulationItemsAccessor>");
+  srna.add_enum("attribute_domain")
+      .items(rna_enum_attribute_domain_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf")
+      .label("Attribute Domain")
+      .description("Domain where the field is captured if it is not already an attribute-field")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<SimulationItemsAccessor>");
 }
 
 static void rna_def_geo_simulation_state_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeGeometrySimulationOutputItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of simulation items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometrySimulationOutputItems");
+  srna.sdna("bNode").label("Items").description("Collection of simulation items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "SimulationStateItem", "SimulationItemsAccessor");
   rna_def_node_item_array_common_functions(srna, "SimulationStateItem", "SimulationItemsAccessor");
 }
 
-static void def_geo_simulation_output(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_simulation_output(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_simulation_state_item(brna);
   rna_def_geo_simulation_state_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometrySimulationOutput", "storage");
+  srna.sdna_from("NodeGeometrySimulationOutput", "storage");
 
-  prop = RNA_def_property(srna, "state_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "SimulationStateItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeGeometrySimulationOutputItems");
+  srna.add_collection("state_items")
+      .sdna("items", "items_num")
+      .struct_type("SimulationStateItem")
+      .label("Items")
+      .srna("NodeGeometrySimulationOutputItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .no_deg_update()
+      .animatable(false)
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SimulationStateItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<SimulationItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<SimulationItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("SimulationStateItem")
+      .funcs("rna_Node_ItemArray_active_get<SimulationItemsAccessor>",
+             "rna_Node_ItemArray_active_set<SimulationItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 }
 
-static void def_geo_merge_layers(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_merge_layers(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_grease_pencil_merge_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Determines how to choose which layers are merged");
-  RNA_def_property_enum_funcs(
-      prop, "rna_MergeLayers_mode_get", "rna_MergeLayers_mode_set", nullptr);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"Mode\"]'.", 503, 600);
+  srna.add_enum("mode")
+      .items(rna_enum_node_grease_pencil_merge_mode_items)
+      .label("Mode")
+      .description("Determines how to choose which layers are merged")
+      .funcs("rna_MergeLayers_mode_get", "rna_MergeLayers_mode_set")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update")
+      .deprecated("Replaced by '.inputs[\"Mode\"]'.", 503, 600);
 }
 
-static void def_geo_set_grease_pencil_color(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_set_grease_pencil_color(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_grease_pencil_stroke_type_items);
-  RNA_def_property_ui_text(prop, "Mode", "Set the color and opacity for strokes or fills");
-  RNA_def_property_enum_funcs(
-      prop, "rna_SetGreasePencilColor_mode_get", "rna_SetGreasePencilColor_mode_set", nullptr);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"Mode\"]'.", 503, 600);
+  srna.add_enum("mode")
+      .items(rna_enum_node_grease_pencil_stroke_type_items)
+      .label("Mode")
+      .description("Set the color and opacity for strokes or fills")
+      .funcs("rna_SetGreasePencilColor_mode_get", "rna_SetGreasePencilColor_mode_set")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update")
+      .deprecated("Replaced by '.inputs[\"Mode\"]'.", 503, 600);
 }
 
-static void def_geo_set_grease_pencil_depth(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_set_grease_pencil_depth(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "depth_order", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_stroke_depth_order_items);
-  RNA_def_property_ui_text(prop, "Depth Order", "");
-  RNA_def_property_enum_funcs(prop,
-                              "rna_SetGreasePencilDepth_depth_order_get",
-                              "rna_SetGreasePencilDepth_depth_order_set",
-                              nullptr);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"Depth Order\"]'.", 503, 600);
+  srna.add_enum("depth_order")
+      .items(rna_enum_stroke_depth_order_items)
+      .label("Depth Order")
+      .funcs("rna_SetGreasePencilDepth_depth_order_get",
+             "rna_SetGreasePencilDepth_depth_order_set")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update")
+      .deprecated("Replaced by '.inputs[\"Depth Order\"]'.", 503, 600);
 }
 
 static void rna_def_geo_repeat_item(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "RepeatItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Repeat Item", "");
-  RNA_def_struct_sdna(srna, "NodeRepeatItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "RepeatItem");
+  srna.label("Repeat Item").sdna("NodeRepeatItem");
 
   rna_def_node_item_array_socket_item_common(srna, "RepeatItemsAccessor", true);
 }
 
 static void rna_def_geo_repeat_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeGeometryRepeatOutputItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of repeat items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryRepeatOutputItems");
+  srna.sdna("bNode").label("Items").description("Collection of repeat items");
 
   rna_def_node_item_array_new_with_socket_and_name(srna, "RepeatItem", "RepeatItemsAccessor");
   rna_def_node_item_array_common_functions(srna, "RepeatItem", "RepeatItemsAccessor");
 }
 
-static void def_geo_repeat_output(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_repeat_output(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_repeat_item(brna);
   rna_def_geo_repeat_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryRepeatOutput", "storage");
+  srna.sdna_from("NodeGeometryRepeatOutput", "storage");
 
-  prop = RNA_def_property(srna, "repeat_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "RepeatItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeGeometryRepeatOutputItems");
+  srna.add_collection("repeat_items")
+      .sdna("items", "items_num")
+      .struct_type("RepeatItem")
+      .label("Items")
+      .srna("NodeGeometryRepeatOutputItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RepeatItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<RepeatItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<RepeatItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("RepeatItem")
+      .funcs("rna_Node_ItemArray_active_get<RepeatItemsAccessor>",
+             "rna_Node_ItemArray_active_set<RepeatItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "inspection_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_range(prop, 0, INT32_MAX, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Inspection Index",
-                           "Iteration index that is used by inspection features like the viewer "
-                           "node or socket inspection");
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_int("inspection_index")
+      .soft_range(0, INT32_MAX)
+      .label("Inspection Index")
+      .description(
+          "Iteration index that is used by inspection features like the viewer "
+          "node or socket inspection")
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_geo_viewer_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "NodeGeometryViewerItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Viewer Item", "");
-  RNA_def_struct_sdna(srna, "NodeGeometryViewerItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryViewerItem");
+  srna.label("Viewer Item").sdna("NodeGeometryViewerItem");
 
   rna_def_node_item_array_socket_item_common(srna, "GeoViewerItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "auto_remove", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_GEO_VIEWER_ITEM_FLAG_AUTO_REMOVE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Auto Remove", "Remove the item automatically when it is unlinked");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<GeoViewerItemsAccessor>");
+  srna.add_bool("auto_remove")
+      .sdna("flag", NODE_GEO_VIEWER_ITEM_FLAG_AUTO_REMOVE)
+      .no_deg_update()
+      .animatable(false)
+      .label("Auto Remove")
+      .description("Remove the item automatically when it is unlinked")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<GeoViewerItemsAccessor>");
 }
 
 static void rna_def_geo_viewer_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeGeometryViewerItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of viewer items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryViewerItems");
+  srna.sdna("bNode").label("Items").description("Collection of viewer items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeGeometryViewerItem", "GeoViewerItemsAccessor");
@@ -777,59 +754,56 @@ static void rna_def_geo_viewer_items(BlenderRNA *brna)
       srna, "NodeGeometryViewerItem", "GeoViewerItemsAccessor");
 }
 
-static void rna_def_geo_viewer(BlenderRNA *brna, StructRNA *srna)
+static void rna_def_geo_viewer(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_viewer_item(brna);
   rna_def_geo_viewer_items(brna);
 
-  prop = RNA_def_property(srna, "ui_shortcut", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "custom1");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Node_Viewer_shortcut_node_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_int_default(prop, NODE_VIEWER_SHORTCUT_NONE);
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_int("ui_shortcut")
+      .sdna("custom1")
+      .funcs(nullptr, "rna_Node_Viewer_shortcut_node_set")
+      .animatable(false)
+      .override_ignore()
+      .default_value(NODE_VIEWER_SHORTCUT_NONE)
+      .update(NC_NODE | ND_DISPLAY);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryViewer", "storage");
+  srna.sdna_from("NodeGeometryViewer", "storage");
 
-  prop = RNA_def_property(srna, "viewer_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "NodeGeometryViewerItem");
-  RNA_def_property_ui_text(prop, "Viewer Items", "");
-  RNA_def_property_srna(prop, "NodeGeometryViewerItems");
+  srna.add_collection("viewer_items")
+      .sdna("items", "items_num")
+      .struct_type("NodeGeometryViewerItem")
+      .label("Viewer Items")
+      .srna("NodeGeometryViewerItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeGeometryViewerItem");
-  RNA_def_property_ui_text(prop, "Active Item", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<GeoViewerItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<GeoViewerItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("NodeGeometryViewerItem")
+      .label("Active Item")
+      .editable()
+      .no_deg_update()
+      .funcs("rna_Node_ItemArray_active_get<GeoViewerItemsAccessor>",
+             "rna_Node_ItemArray_active_set<GeoViewerItemsAccessor>");
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_with_auto_items);
-  RNA_def_property_enum_default(prop, int(bke::AttrDomainSelection::Auto));
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Domain", "Domain to evaluate fields on");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("domain")
+      .items(rna_enum_attribute_domain_with_auto_items)
+      .default_value(int(bke::AttrDomainSelection::Auto))
+      .animatable(false)
+      .label("Domain")
+      .description("Domain to evaluate fields on")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
 static void rna_def_geo_foreach_geometry_element_input_item(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "ForeachGeometryElementInputItem", nullptr);
-  RNA_def_struct_ui_text(srna, "For Each Geometry Element Item", "");
-  RNA_def_struct_sdna(srna, "NodeForeachGeometryElementInputItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "ForeachGeometryElementInputItem");
+  srna.label("For Each Geometry Element Item").sdna("NodeForeachGeometryElementInputItem");
 
   rna_def_node_item_array_socket_item_common(
       srna, "ForeachGeometryElementInputItemsAccessor", true);
@@ -837,11 +811,8 @@ static void rna_def_geo_foreach_geometry_element_input_item(BlenderRNA *brna)
 
 static void rna_def_geo_foreach_geometry_element_input_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeGeometryForeachGeometryElementInputItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Input Items", "Collection of input items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryForeachGeometryElementInputItems");
+  srna.sdna("bNode").label("Input Items").description("Collection of input items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "ForeachGeometryElementInputItem", "ForeachGeometryElementInputItemsAccessor");
@@ -851,11 +822,8 @@ static void rna_def_geo_foreach_geometry_element_input_items(BlenderRNA *brna)
 
 static void rna_def_geo_foreach_geometry_element_main_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "ForeachGeometryElementMainItem", nullptr);
-  RNA_def_struct_ui_text(srna, "For Each Geometry Element Item", "");
-  RNA_def_struct_sdna(srna, "NodeForeachGeometryElementMainItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "ForeachGeometryElementMainItem");
+  srna.label("For Each Geometry Element Item").sdna("NodeForeachGeometryElementMainItem");
 
   rna_def_node_item_array_socket_item_common(
       srna, "ForeachGeometryElementMainItemsAccessor", true);
@@ -863,11 +831,8 @@ static void rna_def_geo_foreach_geometry_element_main_item(BlenderRNA *brna)
 
 static void rna_def_geo_foreach_geometry_element_main_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeGeometryForeachGeometryElementMainItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Main Items", "Collection of main items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryForeachGeometryElementMainItems");
+  srna.sdna("bNode").label("Main Items").description("Collection of main items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "ForeachGeometryElementMainItem", "ForeachGeometryElementMainItemsAccessor");
@@ -877,32 +842,25 @@ static void rna_def_geo_foreach_geometry_element_main_items(BlenderRNA *brna)
 
 static void rna_def_geo_foreach_geometry_element_generation_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ForeachGeometryElementGenerationItem", nullptr);
-  RNA_def_struct_ui_text(srna, "For Each Geometry Element Item", "");
-  RNA_def_struct_sdna(srna, "NodeForeachGeometryElementGenerationItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "ForeachGeometryElementGenerationItem");
+  srna.label("For Each Geometry Element Item").sdna("NodeForeachGeometryElementGenerationItem");
 
   rna_def_node_item_array_socket_item_common(
       srna, "ForeachGeometryElementGenerationItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Domain", "Domain that the field is evaluated on");
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_update(
-      prop,
-      NC_NODE | NA_EDITED,
-      "rna_Node_ItemArray_item_update<ForeachGeometryElementGenerationItemsAccessor>");
+  srna.add_enum("domain")
+      .label("Domain")
+      .description("Domain that the field is evaluated on")
+      .items(rna_enum_attribute_domain_items)
+      .update(NC_NODE | NA_EDITED,
+              "rna_Node_ItemArray_item_update<ForeachGeometryElementGenerationItemsAccessor>");
 }
 
 static void rna_def_geo_foreach_geometry_element_generation_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeGeometryForeachGeometryElementGenerationItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Generation Items", "Collection of generation items");
+  rna::StructBuilder srna = rna::add_struct(brna,
+                                            "NodeGeometryForeachGeometryElementGenerationItems");
+  srna.sdna("bNode").label("Generation Items").description("Collection of generation items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna,
@@ -913,10 +871,8 @@ static void rna_def_geo_foreach_geometry_element_generation_items(BlenderRNA *br
                                            "ForeachGeometryElementGenerationItemsAccessor");
 }
 
-static void def_geo_foreach_geometry_element_output(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_foreach_geometry_element_output(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_foreach_geometry_element_input_item(brna);
   rna_def_geo_foreach_geometry_element_input_items(brna);
 
@@ -926,81 +882,81 @@ static void def_geo_foreach_geometry_element_output(BlenderRNA *brna, StructRNA 
   rna_def_geo_foreach_geometry_element_generation_items(brna);
   rna_def_geo_foreach_geometry_element_generation_item(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryForeachGeometryElementOutput", "storage");
+  srna.sdna_from("NodeGeometryForeachGeometryElementOutput", "storage");
 
-  prop = RNA_def_property(srna, "input_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "input_items.items", "input_items.items_num");
-  RNA_def_property_struct_type(prop, "ForeachGeometryElementInputItem");
-  RNA_def_property_srna(prop, "NodeGeometryForeachGeometryElementInputItems");
+  srna.add_collection("input_items")
+      .sdna("input_items.items", "input_items.items_num")
+      .struct_type("ForeachGeometryElementInputItem")
+      .srna("NodeGeometryForeachGeometryElementInputItems");
 
-  prop = RNA_def_property(srna, "main_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "main_items.items", "main_items.items_num");
-  RNA_def_property_struct_type(prop, "ForeachGeometryElementMainItem");
-  RNA_def_property_srna(prop, "NodeGeometryForeachGeometryElementMainItems");
+  srna.add_collection("main_items")
+      .sdna("main_items.items", "main_items.items_num")
+      .struct_type("ForeachGeometryElementMainItem")
+      .srna("NodeGeometryForeachGeometryElementMainItems");
 
-  prop = RNA_def_property(srna, "generation_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(
-      prop, nullptr, "generation_items.items", "generation_items.items_num");
-  RNA_def_property_struct_type(prop, "ForeachGeometryElementGenerationItem");
-  RNA_def_property_srna(prop, "NodeGeometryForeachGeometryElementGenerationItems");
+  srna.add_collection("generation_items")
+      .sdna("generation_items.items", "generation_items.items_num")
+      .struct_type("ForeachGeometryElementGenerationItem")
+      .srna("NodeGeometryForeachGeometryElementGenerationItems");
 
-  prop = RNA_def_property(srna, "active_input_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "input_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_input_index", PROP_UNSIGNED)
+      .sdna("input_items.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_generation_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "generation_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_generation_index", PROP_UNSIGNED)
+      .sdna("generation_items.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_main_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "main_items.active_index");
-  RNA_def_property_ui_text(prop, "Active Main Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_main_index", PROP_UNSIGNED)
+      .sdna("main_items.active_index")
+      .label("Active Main Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Domain", "Geometry domain that is iterated over");
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("domain")
+      .label("Domain")
+      .description("Geometry domain that is iterated over")
+      .items(rna_enum_attribute_domain_items)
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "inspection_index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_range(prop, 0, INT32_MAX, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Inspection Index",
-                           "Iteration index that is used by inspection features like the viewer "
-                           "node or socket inspection");
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_int("inspection_index")
+      .soft_range(0, INT32_MAX)
+      .label("Inspection Index")
+      .description(
+          "Iteration index that is used by inspection features like the viewer "
+          "node or socket inspection")
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_geo_capture_attribute_item(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeGeometryCaptureAttributeItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Capture Attribute Item", "");
-  RNA_def_struct_sdna(srna, "NodeGeometryAttributeCaptureItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryCaptureAttributeItem");
+  srna.label("Capture Attribute Item").sdna("NodeGeometryAttributeCaptureItem");
 
   rna_def_node_item_array_socket_item_common(srna, "CaptureAttributeItemsAccessor", false);
-  PropertyRNA *prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_NodeGeometryCaptureAttributeItem_data_type_itemf");
-  RNA_def_property_ui_text(prop, "Data Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<CaptureAttributeItemsAccessor>");
+  srna.add_enum("data_type")
+      .items(rna_enum_attribute_type_items)
+      .funcs(nullptr, nullptr, "rna_NodeGeometryCaptureAttributeItem_data_type_itemf")
+      .label("Data Type")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED,
+              "rna_Node_ItemArray_item_update<CaptureAttributeItemsAccessor>");
 }
 
 static void rna_def_geo_capture_attribute_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeGeometryCaptureAttributeItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Items", "Collection of capture attribute items");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryCaptureAttributeItems");
+  srna.label("Items").description("Collection of capture attribute items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeGeometryCaptureAttributeItem", "CaptureAttributeItemsAccessor");
@@ -1008,128 +964,112 @@ static void rna_def_geo_capture_attribute_items(BlenderRNA *brna)
       srna, "NodeGeometryCaptureAttributeItem", "CaptureAttributeItemsAccessor");
 }
 
-static void rna_def_geo_capture_attribute(BlenderRNA *brna, StructRNA *srna)
+static void rna_def_geo_capture_attribute(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_capture_attribute_item(brna);
   rna_def_geo_capture_attribute_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryAttributeCapture", "storage");
+  srna.sdna_from("NodeGeometryAttributeCapture", "storage");
 
-  prop = RNA_def_property(srna, "capture_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "capture_items", "capture_items_num");
-  RNA_def_property_struct_type(prop, "NodeGeometryCaptureAttributeItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeGeometryCaptureAttributeItems");
+  srna.add_collection("capture_items")
+      .sdna("capture_items", "capture_items_num")
+      .struct_type("NodeGeometryCaptureAttributeItem")
+      .label("Items")
+      .srna("NodeGeometryCaptureAttributeItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeGeometryCaptureAttributeItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<CaptureAttributeItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<CaptureAttributeItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("NodeGeometryCaptureAttributeItem")
+      .funcs("rna_Node_ItemArray_active_get<CaptureAttributeItemsAccessor>",
+             "rna_Node_ItemArray_active_set<CaptureAttributeItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Domain", "Which domain to store the data in");
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf");
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_enum("domain")
+      .label("Domain")
+      .description("Which domain to store the data in")
+      .items(rna_enum_attribute_domain_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf")
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_geo_bake_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "NodeGeometryBakeItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Bake Item", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryBakeItem");
+  srna.label("Bake Item");
 
   rna_def_node_item_array_socket_item_common(srna, "BakeItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "attribute_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf");
-  RNA_def_property_ui_text(
-      prop,
-      "Attribute Domain",
-      "Domain where the field is captured if it is not already an attribute-field");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<BakeItemsAccessor>");
+  srna.add_enum("attribute_domain")
+      .items(rna_enum_attribute_domain_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf")
+      .label("Attribute Domain")
+      .description("Domain where the field is captured if it is not already an attribute-field")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<BakeItemsAccessor>");
 
-  prop = RNA_def_property(srna, "is_attribute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GEO_NODE_BAKE_ITEM_IS_ATTRIBUTE);
-  RNA_def_property_ui_text(prop, "Is Attribute", "Bake item is an attribute stored on a geometry");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<BakeItemsAccessor>");
+  srna.add_bool("is_attribute")
+      .sdna("flag", GEO_NODE_BAKE_ITEM_IS_ATTRIBUTE)
+      .label("Is Attribute")
+      .description("Bake item is an attribute stored on a geometry")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<BakeItemsAccessor>");
 }
 
 static void rna_def_geo_bake_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NodeGeometryBakeItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of bake items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryBakeItems");
+  srna.sdna("bNode").label("Items").description("Collection of bake items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeGeometryBakeItem", "BakeItemsAccessor");
   rna_def_node_item_array_common_functions(srna, "NodeGeometryBakeItem", "BakeItemsAccessor");
 }
 
-static void rna_def_geo_bake(BlenderRNA *brna, StructRNA *srna)
+static void rna_def_geo_bake(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_bake_item(brna);
   rna_def_geo_bake_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryBake", "storage");
+  srna.sdna_from("NodeGeometryBake", "storage");
 
-  prop = RNA_def_property(srna, "bake_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "NodeGeometryBakeItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeGeometryBakeItems");
+  srna.add_collection("bake_items")
+      .sdna("items", "items_num")
+      .struct_type("NodeGeometryBakeItem")
+      .label("Items")
+      .srna("NodeGeometryBakeItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeGeometryBakeItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<BakeItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<BakeItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("NodeGeometryBakeItem")
+      .funcs("rna_Node_ItemArray_active_get<BakeItemsAccessor>",
+             "rna_Node_ItemArray_active_set<BakeItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .animatable(false)
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 }
 
 static void rna_def_rasterize_points_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem type_items[] = {
       {GEO_NODE_RASTERIZE_POINTS_ITEM_TYPE_SCALAR,
        "SCALAR",
@@ -1144,213 +1084,183 @@ static void rna_def_rasterize_points_item(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "NodeGeometryRasterizePointsItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Rasterize Points Item", "");
-  RNA_def_struct_sdna(srna, "NodeGeometryRasterizePointsItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryRasterizePointsItem");
+  srna.label("Rasterize Points Item").sdna("NodeGeometryRasterizePointsItem");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, nullptr, nullptr, "rna_Node_ItemArray_item_name_set<RasterizePointsItemsAccessor>");
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<RasterizePointsItemsAccessor>");
+  srna.add_string("name")
+      .funcs(nullptr, nullptr, "rna_Node_ItemArray_item_name_set<RasterizePointsItemsAccessor>")
+      .label("Name")
+      .name_property()
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<RasterizePointsItemsAccessor>");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, type_items);
-  RNA_def_property_ui_text(prop, "Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<RasterizePointsItemsAccessor>");
+  srna.add_enum("type")
+      .items(type_items)
+      .label("Type")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<RasterizePointsItemsAccessor>");
 }
 
 static void rna_def_geo_rasterize_points_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeGeometryRasterizePointsItems");
+  srna.sdna("bNode").label("Items").description("Collection of grid items");
 
-  srna = RNA_def_struct(brna, "NodeGeometryRasterizePointsItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of grid items");
-
-  func = RNA_def_function(srna, "new", "rna_NodeGeometryRasterizePointsItems_new");
-  RNA_def_function_ui_description(func, "Add an a new point attribute item");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NodeGeometryRasterizePointsItems_new");
+  func.description("Add an a new point attribute item").use_self_id().use_main();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
   /* return value */
-  parm = RNA_def_pointer(func, "item", "NodeGeometryRasterizePointsItem", "Item", "New item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type("NodeGeometryRasterizePointsItem")
+      .label("Item")
+      .description("New item")
+      .never_null()
+      .function_return();
 
   rna_def_node_item_array_common_functions(
       srna, "NodeGeometryRasterizePointsItem", "RasterizePointsItemsAccessor");
 }
 
-static void def_geo_rasterize_points(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_rasterize_points(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_rasterize_points_item(brna);
   rna_def_geo_rasterize_points_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryRasterizePoints", "storage");
+  srna.sdna_from("NodeGeometryRasterizePoints", "storage");
 
-  prop = RNA_def_property(srna, "rasterize_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "NodeGeometryRasterizePointsItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeGeometryRasterizePointsItems");
+  srna.add_collection("rasterize_items")
+      .sdna("items", "items_num")
+      .struct_type("NodeGeometryRasterizePointsItem")
+      .label("Items")
+      .srna("NodeGeometryRasterizePointsItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeGeometryRasterizePointsItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<RasterizePointsItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<RasterizePointsItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("NodeGeometryRasterizePointsItem")
+      .funcs("rna_Node_ItemArray_active_get<RasterizePointsItemsAccessor>",
+             "rna_Node_ItemArray_active_set<RasterizePointsItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 }
 
 static void rna_def_index_switch_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "IndexSwitchItem");
+  srna.label("Index Switch Item").sdna("IndexSwitchItem");
 
-  StructRNA *srna = RNA_def_struct(brna, "IndexSwitchItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Index Switch Item", "");
-  RNA_def_struct_sdna(srna, "IndexSwitchItem");
-
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_range(prop, 0, INT32_MAX, 1, -1);
-  RNA_def_property_ui_text(prop, "Identifier", "Consistent identifier used for the item");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_int("identifier")
+      .soft_range(0, INT32_MAX)
+      .label("Identifier")
+      .description("Consistent identifier used for the item")
+      .editable(false)
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_geo_index_switch_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeIndexSwitchItems");
+  srna.sdna("bNode").label("Items").description("Collection of index_switch items");
 
-  srna = RNA_def_struct(brna, "NodeIndexSwitchItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of index_switch items");
-
-  func = RNA_def_function(srna, "new", "rna_NodeIndexSwitchItems_new");
-  RNA_def_function_ui_description(func, "Add an item at the end");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NodeIndexSwitchItems_new");
+  func.description("Add an item at the end").use_self_id().use_main();
   /* Return value. */
-  parm = RNA_def_pointer(func, "item", "IndexSwitchItem", "Item", "New item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type("IndexSwitchItem")
+      .label("Item")
+      .description("New item")
+      .never_null()
+      .function_return();
 
   rna_def_node_item_array_common_functions(srna, "IndexSwitchItem", "IndexSwitchItemsAccessor");
 }
 
-static void def_geo_index_switch(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_index_switch(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_index_switch_item(brna);
   rna_def_geo_index_switch_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeIndexSwitch", "storage");
+  srna.sdna_from("NodeIndexSwitch", "storage");
 
-  prop = RNA_def_property(srna, "index_switch_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "IndexSwitchItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeIndexSwitchItems");
+  srna.add_collection("index_switch_items")
+      .sdna("items", "items_num")
+      .struct_type("IndexSwitchItem")
+      .label("Items")
+      .srna("NodeIndexSwitchItems");
 }
 
 static void rna_def_combine_list_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "CombineListItem");
+  srna.label("Combine List Item").sdna("CombineListItem");
 
-  StructRNA *srna = RNA_def_struct(brna, "CombineListItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Combine List Item", "");
-  RNA_def_struct_sdna(srna, "CombineListItem");
-
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_range(prop, 0, INT32_MAX, 1, -1);
-  RNA_def_property_ui_text(prop, "Identifier", "Consistent identifier used for the item");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+  srna.add_int("identifier")
+      .soft_range(0, INT32_MAX)
+      .label("Identifier")
+      .description("Consistent identifier used for the item")
+      .editable(false)
+      .update(NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_geo_combine_list_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeCombineListItems");
+  srna.sdna("bNode").label("Items").description("Collection of combine list items");
 
-  srna = RNA_def_struct(brna, "NodeCombineListItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of combine list items");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NodeCombineListItems_new");
+  func.description("Add an item at the end").use_self_id().use_main();
 
-  func = RNA_def_function(srna, "new", "rna_NodeCombineListItems_new");
-  RNA_def_function_ui_description(func, "Add an item at the end");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-
-  parm = RNA_def_pointer(func, "item", "CombineListItem", "Item", "New item");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type("CombineListItem")
+      .label("Item")
+      .description("New item")
+      .function_return();
 
   rna_def_node_item_array_common_functions(srna, "CombineListItem", "CombineListItemsAccessor");
 }
 
-static void def_geo_combine_list(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_combine_list(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_combine_list_item(brna);
   rna_def_geo_combine_list_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeCombineList", "storage");
+  srna.sdna_from("NodeCombineList", "storage");
 
-  prop = RNA_def_property(srna, "combine_list_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "CombineListItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeCombineListItems");
+  srna.add_collection("combine_list_items")
+      .sdna("items", "items_num")
+      .struct_type("CombineListItem")
+      .label("Items")
+      .srna("NodeCombineListItems");
 }
 
 static void rna_def_geo_field_to_grid_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeFieldToGridItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Field to Grid Item", "");
-  RNA_def_struct_sdna(srna, "GeometryNodeFieldToGridItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeFieldToGridItem");
+  srna.label("Field to Grid Item").sdna("GeometryNodeFieldToGridItem");
 
   rna_def_node_item_array_socket_item_common(srna, "FieldToGridItemsAccessor", false);
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_data_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_NodeFieldToGridItem_data_type_itemf");
-  RNA_def_property_ui_text(prop, "Data Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<FieldToGridItemsAccessor>");
+  srna.add_enum("data_type")
+      .items(rna_enum_node_socket_data_type_items)
+      .funcs(nullptr, nullptr, "rna_NodeFieldToGridItem_data_type_itemf")
+      .label("Data Type")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<FieldToGridItemsAccessor>");
 
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("identifier").editable(false);
 }
 
 static void rna_def_geo_field_to_grid_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeFieldToGridItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Items", "Collection of field to grid items");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeFieldToGridItems");
+  srna.label("Items").description("Collection of field to grid items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "GeometryNodeFieldToGridItem", "FieldToGridItemsAccessor");
@@ -1360,28 +1270,22 @@ static void rna_def_geo_field_to_grid_items(BlenderRNA *brna)
 
 static void rna_def_geo_closure_to_list_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeClosureToListItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Closure to List Item", "");
-  RNA_def_struct_sdna(srna, "GeometryNodeClosureToListItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeClosureToListItem");
+  srna.label("Closure to List Item").sdna("GeometryNodeClosureToListItem");
 
   rna_def_node_item_array_socket_item_common(srna, "ClosureToListItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeClosureToListItem_structure_type_itemf");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeClosureToListItem_structure_type_itemf");
 
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("identifier").editable(false);
 }
 
 static void rna_def_geo_closure_to_list_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeClosureToListItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Items", "Collection of closure to list items");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeClosureToListItems");
+  srna.label("Items").description("Collection of closure to list items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "GeometryNodeClosureToListItem", "ClosureToListItemsAccessor");
@@ -1389,100 +1293,92 @@ static void rna_def_geo_closure_to_list_items(BlenderRNA *brna)
       srna, "GeometryNodeClosureToListItem", "ClosureToListItemsAccessor");
 }
 
-static void def_geo_closure_to_list(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_closure_to_list(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_closure_to_list_item(brna);
   rna_def_geo_closure_to_list_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "GeometryNodeClosureToList", "storage");
+  srna.sdna_from("GeometryNodeClosureToList", "storage");
 
-  prop = RNA_def_property(srna, "list_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "GeometryNodeClosureToListItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "GeometryNodeClosureToListItems");
+  srna.add_collection("list_items")
+      .sdna("items", "items_num")
+      .struct_type("GeometryNodeClosureToListItem")
+      .label("Items")
+      .srna("GeometryNodeClosureToListItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "GeometryNodeClosureToListItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<ClosureToListItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<ClosureToListItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("GeometryNodeClosureToListItem")
+      .funcs("rna_Node_ItemArray_active_get<ClosureToListItemsAccessor>",
+             "rna_Node_ItemArray_active_set<ClosureToListItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 }
 
-static void def_geo_field_to_grid(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_field_to_grid(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_field_to_grid_item(brna);
   rna_def_geo_field_to_grid_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "GeometryNodeFieldToGrid", "storage");
+  srna.sdna_from("GeometryNodeFieldToGrid", "storage");
 
-  prop = RNA_def_property(srna, "grid_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "GeometryNodeFieldToGridItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "GeometryNodeFieldToGridItems");
+  srna.add_collection("grid_items")
+      .sdna("items", "items_num")
+      .struct_type("GeometryNodeFieldToGridItem")
+      .label("Items")
+      .srna("GeometryNodeFieldToGridItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "GeometryNodeFieldToGridItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<FieldToGridItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<FieldToGridItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("GeometryNodeFieldToGridItem")
+      .funcs("rna_Node_ItemArray_active_get<FieldToGridItemsAccessor>",
+             "rna_Node_ItemArray_active_set<FieldToGridItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_data_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_NodeFieldToGridItem_data_type_itemf");
-  RNA_def_property_ui_text(prop, "Data Type", "Data type for topology grid");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum("data_type")
+      .items(rna_enum_node_socket_data_type_items)
+      .funcs(nullptr, nullptr, "rna_NodeFieldToGridItem_data_type_itemf")
+      .label("Data Type")
+      .description("Data type for topology grid")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
 static void rna_def_geo_field_to_list_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeFieldToListItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Field to List Item", "");
-  RNA_def_struct_sdna(srna, "GeometryNodeFieldToListItem");
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeFieldToListItem");
+  srna.label("Field to List Item").sdna("GeometryNodeFieldToListItem");
 
   rna_def_node_item_array_socket_item_common(srna, "FieldToListItemsAccessor", true);
 
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("identifier").editable(false);
 }
 
 static void rna_def_geo_field_to_list_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeFieldToListItems", nullptr);
-  RNA_def_struct_ui_text(srna, "Items", "Collection of field to list items");
-  RNA_def_struct_sdna(srna, "bNode");
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryNodeFieldToListItems");
+  srna.label("Items").description("Collection of field to list items").sdna("bNode");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "GeometryNodeFieldToListItem", "FieldToListItemsAccessor");
@@ -1490,278 +1386,249 @@ static void rna_def_geo_field_to_list_items(BlenderRNA *brna)
       srna, "GeometryNodeFieldToListItem", "FieldToListItemsAccessor");
 }
 
-static void def_geo_field_to_list(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_field_to_list(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_field_to_list_item(brna);
   rna_def_geo_field_to_list_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "GeometryNodeFieldToList", "storage");
+  srna.sdna_from("GeometryNodeFieldToList", "storage");
 
-  prop = RNA_def_property(srna, "list_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_num");
-  RNA_def_property_struct_type(prop, "GeometryNodeFieldToListItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "GeometryNodeFieldToListItems");
+  srna.add_collection("list_items")
+      .sdna("items", "items_num")
+      .struct_type("GeometryNodeFieldToListItem")
+      .label("Items")
+      .srna("GeometryNodeFieldToListItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "GeometryNodeFieldToListItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<FieldToListItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<FieldToListItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NO_DEG_UPDATE);
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("GeometryNodeFieldToListItem")
+      .funcs("rna_Node_ItemArray_active_get<FieldToListItemsAccessor>",
+             "rna_Node_ItemArray_active_set<FieldToListItemsAccessor>")
+      .editable()
+      .no_deg_update()
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .update(NC_NODE);
 }
 
-static void def_geo_curve_handle_type_selection(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_curve_handle_type_selection(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.sdna_from("NodeGeometryCurveSelectHandles", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometryCurveSelectHandles", "storage");
+  srna.add_enum("handle_type")
+      .sdna("handle_type")
+      .label("Handle Type")
+      .items(rna_node_geometry_curve_handle_type_items)
+      .default_value(GEO_NODE_CURVE_HANDLE_AUTO)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "handle_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "handle_type");
-  RNA_def_property_ui_text(prop, "Handle Type", "");
-  RNA_def_property_enum_items(prop, rna_node_geometry_curve_handle_type_items);
-  RNA_def_property_enum_default(prop, GEO_NODE_CURVE_HANDLE_AUTO);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
-
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_enum_items(prop, rna_enum_node_geometry_curve_handle_side_items);
-  RNA_def_property_enum_default(prop, GEO_NODE_CURVE_HANDLE_LEFT | GEO_NODE_CURVE_HANDLE_RIGHT);
-  RNA_def_property_ui_text(prop, "Mode", "Whether to check the type of left and right handles");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum_flag("mode")
+      .items(rna_enum_node_geometry_curve_handle_side_items)
+      .default_value(GEO_NODE_CURVE_HANDLE_LEFT | GEO_NODE_CURVE_HANDLE_RIGHT)
+      .label("Mode")
+      .description("Whether to check the type of left and right handles")
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 }
 
-static void def_geo_sample_index(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_sample_index(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.sdna_from("NodeGeometrySampleIndex", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeGeometrySampleIndex", "storage");
+  srna.add_enum("data_type")
+      .items(rna_enum_attribute_type_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeAttributeType_type_with_socket_itemf")
+      .default_value(CD_PROP_FLOAT)
+      .label("Data Type")
+      .animatable(false)
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeAttributeType_type_with_socket_itemf");
-  RNA_def_property_enum_default(prop, CD_PROP_FLOAT);
-  RNA_def_property_ui_text(prop, "Data Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
+  srna.add_enum("domain")
+      .items(rna_enum_attribute_domain_items)
+      .funcs(nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf")
+      .default_value(int(bke::AttrDomain::Point))
+      .label("Domain")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf");
-  RNA_def_property_enum_default(prop, int(bke::AttrDomain::Point));
-  RNA_def_property_ui_text(prop, "Domain", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "clamp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop,
-                           "Clamp",
-                           "Clamp the indices to the size of the attribute domain instead of "
-                           "outputting a default value for invalid indices");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("clamp")
+      .label("Clamp")
+      .description(
+          "Clamp the indices to the size of the attribute domain instead of "
+          "outputting a default value for invalid indices")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_input_material(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_input_material(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "material", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Material", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("material")
+      .sdna("id")
+      .struct_type("Material")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Material")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_input_collection(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_input_collection(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Collection", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("collection")
+      .sdna("id")
+      .struct_type("Collection")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Collection")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_input_font(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_input_font(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "font", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "VectorFont");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Font", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("font")
+      .sdna("id")
+      .struct_type("VectorFont")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Font")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_input_normal(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_input_normal(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "legacy_corner_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "custom1", 1);
-  RNA_def_property_ui_text(
-      prop,
-      "Flat Corner Normals",
-      "Always use face normals for the face corner domain, matching old behavior of the node");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("legacy_corner_normals")
+      .sdna("custom1", 1)
+      .label("Flat Corner Normals")
+      .description(
+          "Always use face normals for the face corner domain, matching old behavior of the node")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_input_object(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_input_object(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Object", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("object")
+      .sdna("id")
+      .struct_type("Object")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Object")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_input_sound(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_input_sound(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "sound", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Sound");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Sound", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("sound")
+      .sdna("id")
+      .struct_type("Sound")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Sound")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_geo_image(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_geo_image(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Image");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Image", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
+  srna.add_pointer("image")
+      .sdna("id")
+      .struct_type("Image")
+      .editable()
+      .id_refcount()
+      .label("Image")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update")
+      .funcs(nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 }
 
 static void rna_def_geo_menu_switch_item(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeEnumItem");
+  srna.label("Enum Item");
 
-  StructRNA *srna = RNA_def_struct(brna, "NodeEnumItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Enum Item", "");
+  srna.add_string("name")
+      .funcs(nullptr, nullptr, "rna_Node_ItemArray_item_name_set<MenuSwitchItemsAccessor>")
+      .label("Name")
+      .name_property()
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<MenuSwitchItemsAccessor>");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, nullptr, nullptr, "rna_Node_ItemArray_item_name_set<MenuSwitchItemsAccessor>");
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<MenuSwitchItemsAccessor>");
-
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_ui_text(prop, "Description", "");
-  RNA_def_property_update(
-      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<MenuSwitchItemsAccessor>");
+  srna.add_string("description")
+      .sdna("description")
+      .label("Description")
+      .update(NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<MenuSwitchItemsAccessor>");
 }
 
 static void rna_def_geo_menu_switch_items(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeMenuSwitchItems");
+  srna.sdna("bNode")
+      .label("Enum Definition Items")
+      .description("Collection of items that make up an enum");
 
-  srna = RNA_def_struct(brna, "NodeMenuSwitchItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(
-      srna, "Enum Definition Items", "Collection of items that make up an enum");
-
-  func = RNA_def_function(srna, "new", "rna_NodeMenuSwitchItems_new");
-  RNA_def_function_ui_description(func, "Add an a new enum item");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_NodeMenuSwitchItems_new");
+  func.description("Add an a new enum item").use_self_id().use_main();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
   /* return value */
-  parm = RNA_def_pointer(func, "item", "NodeEnumItem", "Item", "New item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type("NodeEnumItem")
+      .label("Item")
+      .description("New item")
+      .never_null()
+      .function_return();
 
   rna_def_node_item_array_common_functions(srna, "NodeEnumItem", "MenuSwitchItemsAccessor");
 }
 
-static void def_geo_menu_switch(BlenderRNA *brna, StructRNA *srna)
+static void def_geo_menu_switch(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_geo_menu_switch_item(brna);
   rna_def_geo_menu_switch_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeMenuSwitch", "storage");
+  srna.sdna_from("NodeMenuSwitch", "storage");
 
-  prop = RNA_def_property(srna, "enum_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(
-      prop, nullptr, "enum_definition.items_array", "enum_definition.items_num");
-  RNA_def_property_struct_type(prop, "NodeEnumItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeMenuSwitchItems");
+  srna.add_collection("enum_items")
+      .sdna("enum_definition.items_array", "enum_definition.items_num")
+      .struct_type("NodeEnumItem")
+      .label("Items")
+      .srna("NodeMenuSwitchItems");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "enum_definition.active_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("enum_definition.active_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeEnumItem");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Node_ItemArray_active_get<MenuSwitchItemsAccessor>",
-                                 "rna_Node_ItemArray_active_set<MenuSwitchItemsAccessor>",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Item", "Active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active_item")
+      .struct_type("NodeEnumItem")
+      .funcs("rna_Node_ItemArray_active_get<MenuSwitchItemsAccessor>",
+             "rna_Node_ItemArray_active_set<MenuSwitchItemsAccessor>")
+      .editable()
+      .label("Active Item")
+      .description("Active item")
+      .update(NC_NODE);
 
   /* This exists only for backward compatibility. */
-  prop = RNA_def_property(srna, "enum_definition", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Node");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeMenuSwitch_enum_definition_get", nullptr, nullptr, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop,
-                           "Enum Definition (deprecated)",
-                           "The enum definition can now be accessed directly on the node. This "
-                           "exists for backward compatibility.");
+  srna.add_pointer("enum_definition")
+      .struct_type("Node")
+      .funcs("rna_NodeMenuSwitch_enum_definition_get")
+      .override_no_comparison()
+      .label("Enum Definition (deprecated)")
+      .description(
+          "The enum definition can now be accessed directly on the node. This "
+          "exists for backward compatibility.");
 }
 
 void RNA_def_nodes_geometry(BlenderRNA *brna)
 {
   const auto define = [&](const char *base_name,
                           const char *struct_name,
-                          void (*func)(BlenderRNA *, StructRNA *) = nullptr) {
+                          void (*func)(BlenderRNA *, rna::StructBuilder) = nullptr) {
     StructRNA *srna = define_specific_node(brna, struct_name, base_name);
     if (func) {
       func(brna, srna);

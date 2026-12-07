@@ -28,6 +28,9 @@ class AssetLibrary;
 class AssetRepresentation;
 }  // namespace asset_system
 
+namespace rna {
+class StructBuilder;
+}
 namespace ui {
 struct Layout;
 }  // namespace ui
@@ -61,7 +64,7 @@ void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
 void operator_asset_reference_props_set(const asset_system::AssetRepresentation &asset,
                                         PointerRNA &ptr);
 bool operator_asset_reference_props_is_set(PointerRNA &ptr);
-void operator_asset_reference_props_register(StructRNA &srna);
+void operator_asset_reference_props_register(rna::StructBuilder srna);
 /**
  * Create a weak reference from the #operator_asset_reference_props_register properties.
  */

@@ -39,6 +39,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "paint_intern.hh"
@@ -926,11 +927,11 @@ static wmOperatorStatus uv_sculpt_stroke_modal(bContext *C, wmOperator *op, cons
 
 static void register_common_props(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_boolean(
-      ot->srna, "use_invert", false, "Invert", "Invert action for the duration of the stroke");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_invert")
+      .label("Invert")
+      .description("Invert action for the duration of the stroke")
+      .skip_save();
 }
 
 void SCULPT_OT_uv_sculpt_grab(wmOperatorType *ot)
@@ -977,12 +978,12 @@ void SCULPT_OT_uv_sculpt_relax(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "relax_method",
-               relax_method_items,
-               UV_SCULPT_BRUSH_TYPE_RELAX_LAPLACIAN,
-               "Relax Method",
-               "Algorithm used for UV relaxation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("relax_method")
+      .label("Relax Method")
+      .description("Algorithm used for UV relaxation")
+      .items(relax_method_items)
+      .default_value(UV_SCULPT_BRUSH_TYPE_RELAX_LAPLACIAN);
 }
 
 void SCULPT_OT_uv_sculpt_pinch(wmOperatorType *ot)

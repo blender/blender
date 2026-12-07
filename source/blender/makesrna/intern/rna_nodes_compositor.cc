@@ -585,145 +585,138 @@ static const EnumPropertyItem node_ycc_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static void def_node_image_user(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_node_image_user(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_int("frame_duration")
+      .sdna("frames")
+      .range(0, MAXFRAMEF)
+      .label("Frames")
+      .description("Number of images of a movie to use") /* copied from the rna_image.cc */
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "frame_duration", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "frames");
-  RNA_def_property_range(prop, 0, MAXFRAMEF);
-  RNA_def_property_ui_text(
-      prop, "Frames", "Number of images of a movie to use"); /* copied from the rna_image.cc */
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_int("frame_start")
+      .sdna("sfra")
+      .range(MINAFRAMEF, MAXFRAMEF)
+      /* copied from the rna_image.cc */
+      .label("Start Frame")
+      .description("Global starting frame of the movie/sequence, assuming first picture has a #1")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sfra");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  /* copied from the rna_image.cc */
-  RNA_def_property_ui_text(
-      prop,
-      "Start Frame",
-      "Global starting frame of the movie/sequence, assuming first picture has a #1");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_int("frame_offset")
+      .sdna("offset")
+      .range(MINAFRAMEF, MAXFRAMEF)
+      /* copied from the rna_image.cc */
+      .label("Offset")
+      .description("Offset the number of the frame to use in the animation")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "frame_offset", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "offset");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  /* copied from the rna_image.cc */
-  RNA_def_property_ui_text(
-      prop, "Offset", "Offset the number of the frame to use in the animation");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("use_cyclic")
+      .sdna("cycl", 1)
+      .label("Cyclic")
+      .description("Cycle the images in the movie") /* copied from the rna_image.cc */
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cycl", 1);
-  RNA_def_property_ui_text(
-      prop, "Cyclic", "Cycle the images in the movie"); /* copied from the rna_image.cc */
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("use_auto_refresh")
+      .sdna("flag", IMA_ANIM_ALWAYS)
+      /* copied from the rna_image.cc */
+      .label("Auto-Refresh")
+      .description("Always refresh image on frame changes")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_auto_refresh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IMA_ANIM_ALWAYS);
-  /* copied from the rna_image.cc */
-  RNA_def_property_ui_text(prop, "Auto-Refresh", "Always refresh image on frame changes");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("layer")
+      .sdna("layer")
+      .items(prop_image_layer_items)
+      .funcs(nullptr, nullptr, "rna_Node_image_layer_itemf")
+      .enum_no_translate()
+      .label("Layer")
+      .update(NC_NODE | NA_EDITED, "rna_Node_image_layer_view_update");
 
-  prop = RNA_def_property(srna, "layer", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "layer");
-  RNA_def_property_enum_items(prop, prop_image_layer_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Node_image_layer_itemf");
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
-  RNA_def_property_ui_text(prop, "Layer", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_image_layer_view_update");
+  srna.add_bool("has_layers")
+      .funcs("rna_Node_image_has_layers_get")
+      .editable(false)
+      .label("Has Layers")
+      .description("True if this image has any named layer");
 
-  prop = RNA_def_property(srna, "has_layers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Node_image_has_layers_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Has Layers", "True if this image has any named layer");
+  srna.add_enum("view")
+      .sdna("view")
+      .items(prop_image_view_items)
+      .funcs(nullptr, nullptr, "rna_Node_image_view_itemf")
+      .enum_no_translate()
+      .label("View")
+      .update(NC_NODE | NA_EDITED, "rna_Node_image_layer_view_update");
 
-  prop = RNA_def_property(srna, "view", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "view");
-  RNA_def_property_enum_items(prop, prop_image_view_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Node_image_view_itemf");
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
-  RNA_def_property_ui_text(prop, "View", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_image_layer_view_update");
-
-  prop = RNA_def_property(srna, "has_views", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Node_image_has_views_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Has View", "True if this image has multiple views");
+  srna.add_bool("has_views")
+      .funcs("rna_Node_image_has_views_get")
+      .editable(false)
+      .label("Has View")
+      .description("True if this image has multiple views");
 }
 
-static void def_cmp_image(BlenderRNA *brna, StructRNA *srna)
+static void def_cmp_image(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Image");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Image", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Image_Node_update_id");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
+  srna.add_pointer("image")
+      .sdna("id")
+      .struct_type("Image")
+      .editable()
+      .overridable_library()
+      .label("Image")
+      .update(NC_NODE | NA_EDITED, "rna_Image_Node_update_id")
+      .funcs(nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 
   /* NOTE: Image user properties used in the UI are redefined in def_node_image_user,
    * to trigger correct updates of the node editor. RNA design problem that prevents
    * updates from nested structs. */
-  RNA_def_struct_sdna_from(srna, "ImageUser", "storage");
+  srna.sdna_from("ImageUser", "storage");
   def_node_image_user(brna, srna);
 }
 
-static void def_cmp_render_layers(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_render_layers(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_pointer("scene")
+      .sdna("id")
+      .funcs(nullptr, "rna_Node_scene_set")
+      .struct_type("Scene")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Scene")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "scene", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_Node_scene_set", nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "Scene");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Scene", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-
-  prop = RNA_def_property(srna, "layer", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "custom1");
-  RNA_def_property_enum_items(prop, prop_view_layer_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Node_view_layer_itemf");
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
-  RNA_def_property_ui_text(prop, "Layer", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_enum("layer")
+      .sdna("custom1")
+      .items(prop_view_layer_items)
+      .funcs(nullptr, nullptr, "rna_Node_view_layer_itemf")
+      .enum_no_translate()
+      .label("Layer")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 }
 
 static void rna_def_cmp_file_output_item(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeCompositorFileOutputItem", nullptr);
-  RNA_def_struct_ui_text(srna, "File Output Item", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeCompositorFileOutputItem");
+  srna.label("File Output Item");
 
   rna_def_node_item_array_socket_item_common(srna, "FileOutputItemsAccessor", true, true);
 
-  PropertyRNA *prop = RNA_def_property(srna, "override_node_format", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "override_node_format", 1);
-  RNA_def_property_ui_text(prop,
-                           "Override Node Format",
-                           "Use a different format instead of the node format for this file");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_bool("override_node_format")
+      .sdna("override_node_format", 1)
+      .label("Override Node Format")
+      .description("Use a different format instead of the node format for this file")
+      .update(NC_NODE | NA_EDITED);
 
-  prop = RNA_def_property(srna, "save_as_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "save_as_render", 1);
-  RNA_def_property_ui_text(
-      prop, "Save as Render", "Apply render part of display transform when saving byte image");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_bool("save_as_render")
+      .sdna("save_as_render", 1)
+      .label("Save as Render")
+      .description("Apply render part of display transform when saving byte image")
+      .update(NC_NODE | NA_EDITED);
 
-  prop = RNA_def_property(srna, "format", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ImageFormatSettings");
+  srna.add_pointer("format").never_null().struct_type("ImageFormatSettings");
 }
 
 static void rna_def_cmp_file_output_items(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "NodeCompositorFileOutputItems", nullptr);
-  RNA_def_struct_sdna(srna, "bNode");
-  RNA_def_struct_ui_text(srna, "Items", "Collection of file output items");
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeCompositorFileOutputItems");
+  srna.sdna("bNode").label("Items").description("Collection of file output items");
 
   rna_def_node_item_array_new_with_socket_and_name(
       srna, "NodeCompositorFileOutputItem", "FileOutputItemsAccessor");
@@ -731,137 +724,133 @@ static void rna_def_cmp_file_output_items(BlenderRNA *brna)
       srna, "NodeCompositorFileOutputItem", "FileOutputItemsAccessor");
 }
 
-static void def_cmp_file_output(BlenderRNA *brna, StructRNA *srna)
+static void def_cmp_file_output(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   rna_def_cmp_file_output_item(brna);
   rna_def_cmp_file_output_items(brna);
 
-  RNA_def_struct_sdna_from(srna, "NodeCompositorFileOutput", "storage");
+  srna.sdna_from("NodeCompositorFileOutput", "storage");
 
-  prop = RNA_def_property(srna, "file_output_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", "items_count");
-  RNA_def_property_struct_type(prop, "NodeCompositorFileOutputItem");
-  RNA_def_property_ui_text(prop, "Items", "");
-  RNA_def_property_srna(prop, "NodeCompositorFileOutputItems");
+  srna.add_collection("file_output_items")
+      .sdna("items", "items_count")
+      .struct_type("NodeCompositorFileOutputItem")
+      .label("Items")
+      .srna("NodeCompositorFileOutputItems");
 
-  prop = RNA_def_property(srna, "active_item_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_item_index");
-  RNA_def_property_ui_text(prop, "Active Item Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_int("active_item_index", PROP_UNSIGNED)
+      .sdna("active_item_index")
+      .label("Active Item Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .no_deg_update()
+      .update(NC_NODE | NA_EDITED);
 
-  prop = RNA_def_property(srna, "directory", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "directory");
-  RNA_def_property_ui_text(prop, "Directory", "The directory where the image will be written");
-  RNA_def_property_flag(
-      prop, PROP_PATH_OUTPUT | PROP_PATH_SUPPORTS_BLEND_RELATIVE | PROP_PATH_SUPPORTS_TEMPLATES);
-  RNA_def_property_path_template_type(prop, PROP_VARIABLES_RENDER_OUTPUT);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_string("directory", PROP_DIRPATH)
+      .sdna("directory")
+      .label("Directory")
+      .description("The directory where the image will be written")
+      .path_output()
+      .path_supports_blend_relative()
+      .path_supports_templates()
+      .path_template_type(PROP_VARIABLES_RENDER_OUTPUT)
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "file_name", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "file_name");
-  RNA_def_property_ui_text(prop,
-                           "File Name",
-                           "The base name of the file. Other information might be included in the "
-                           "final file name depending on the node options");
-  RNA_def_property_flag(prop, PROP_PATH_OUTPUT | PROP_PATH_SUPPORTS_TEMPLATES);
-  RNA_def_property_path_template_type(prop, PROP_VARIABLES_RENDER_OUTPUT);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_string("file_name", PROP_FILEPATH)
+      .sdna("file_name")
+      .label("File Name")
+      .description(
+          "The base name of the file. Other information might be included in the "
+          "final file name depending on the node options")
+      .path_output()
+      .path_supports_templates()
+      .path_template_type(PROP_VARIABLES_RENDER_OUTPUT)
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "format", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ImageFormatSettings");
+  srna.add_pointer("format").never_null().struct_type("ImageFormatSettings");
 
-  prop = RNA_def_property(srna, "save_as_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "save_as_render", 1);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop, "Save as Render", "Apply render part of display transform when saving byte image");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_bool("save_as_render")
+      .sdna("save_as_render", 1)
+      .default_value(true)
+      .label("Save as Render")
+      .description("Apply render part of display transform when saving byte image")
+      .update(NC_NODE | NA_EDITED);
 
-  prop = RNA_def_property(srna, "use_file_extension", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "use_file_extension", 1);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop,
-      "File Extensions",
-      "Add the file format extensions to the saved file name (eg: filename + .jpg)");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, nullptr);
+  srna.add_bool("use_file_extension")
+      .sdna("use_file_extension", 1)
+      .default_value(true)
+      .label("File Extensions")
+      .description("Add the file format extensions to the saved file name (eg: filename + .jpg)")
+      .update(NC_NODE | NA_EDITED);
 }
 
-static void def_cmp_convert_color_space(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_convert_color_space(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-  RNA_def_struct_sdna_from(srna, "NodeConvertColorSpace", "storage");
+  srna.sdna_from("NodeConvertColorSpace", "storage");
 
-  prop = RNA_def_property(srna, "from_color_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_convert_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeConvertColorSpace_from_color_space_get",
-                              "rna_NodeConvertColorSpace_from_color_space_set",
-                              "rna_NodeConvertColorSpace_color_space_itemf");
-  RNA_def_property_ui_text(prop, "From", "Color space of the input image");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("from_color_space")
+      .enum_no_context()
+      .items(rna_enum_color_space_convert_default_items)
+      .funcs("rna_NodeConvertColorSpace_from_color_space_get",
+             "rna_NodeConvertColorSpace_from_color_space_set",
+             "rna_NodeConvertColorSpace_color_space_itemf")
+      .label("From")
+      .description("Color space of the input image")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "from_interop_id", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_interop_id_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeConvertColorSpace_from_interop_id_get",
-                              "rna_NodeConvertColorSpace_from_interop_id_set",
-                              "rna_NodeConvertColorSpace_interop_id_itemf");
-  RNA_def_property_ui_text(prop, "From Interop ID", "Interop ID of the input color space");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("from_interop_id")
+      .enum_no_context()
+      .items(rna_enum_color_space_interop_id_default_items)
+      .funcs("rna_NodeConvertColorSpace_from_interop_id_get",
+             "rna_NodeConvertColorSpace_from_interop_id_set",
+             "rna_NodeConvertColorSpace_interop_id_itemf")
+      .label("From Interop ID")
+      .description("Interop ID of the input color space")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "to_color_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_convert_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeConvertColorSpace_to_color_space_get",
-                              "rna_NodeConvertColorSpace_to_color_space_set",
-                              "rna_NodeConvertColorSpace_color_space_itemf");
-  RNA_def_property_ui_text(prop, "To", "Color space of the output image");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("to_color_space")
+      .enum_no_context()
+      .items(rna_enum_color_space_convert_default_items)
+      .funcs("rna_NodeConvertColorSpace_to_color_space_get",
+             "rna_NodeConvertColorSpace_to_color_space_set",
+             "rna_NodeConvertColorSpace_color_space_itemf")
+      .label("To")
+      .description("Color space of the output image")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "to_interop_id", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_interop_id_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeConvertColorSpace_to_interop_id_get",
-                              "rna_NodeConvertColorSpace_to_interop_id_set",
-                              "rna_NodeConvertColorSpace_interop_id_itemf");
-  RNA_def_property_ui_text(prop, "To Interop ID", "Interop ID of the output color space");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("to_interop_id")
+      .enum_no_context()
+      .items(rna_enum_color_space_interop_id_default_items)
+      .funcs("rna_NodeConvertColorSpace_to_interop_id_get",
+             "rna_NodeConvertColorSpace_to_interop_id_set",
+             "rna_NodeConvertColorSpace_interop_id_itemf")
+      .label("To Interop ID")
+      .description("Interop ID of the output color space")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_convert_to_display(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_convert_to_display(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-  RNA_def_struct_sdna_from(srna, "NodeConvertToDisplay", "storage");
+  srna.sdna_from("NodeConvertToDisplay", "storage");
 
-  prop = RNA_def_property(srna, "view_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "view_settings");
-  RNA_def_property_struct_type(prop, "ColorManagedViewSettings");
-  RNA_def_property_ui_text(prop, "View Settings", "Color management view transform settings");
+  srna.add_pointer("view_settings")
+      .never_null()
+      .sdna("view_settings")
+      .struct_type("ColorManagedViewSettings")
+      .label("View Settings")
+      .description("Color management view transform settings");
 
-  prop = RNA_def_property(srna, "display_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "display_settings");
-  RNA_def_property_struct_type(prop, "ColorManagedDisplaySettings");
-  RNA_def_property_ui_text(prop, "Display Settings", "Color management display device settings");
+  srna.add_pointer("display_settings")
+      .never_null()
+      .sdna("display_settings")
+      .struct_type("ColorManagedDisplaySettings")
+      .label("Display Settings")
+      .description("Color management display device settings");
 }
 
-static void def_cmp_defocus(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_defocus(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem bokeh_items[] = {
       {8, "OCTAGON", 0, "Octagonal", "8 sides"},
       {7, "HEPTAGON", 0, "Heptagonal", "7 sides"},
@@ -873,109 +862,100 @@ static void def_cmp_defocus(BlenderRNA * /*brna*/, StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "scene", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_Node_scene_set", nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "Scene");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Scene", "Scene from which to select the active camera (render scene if undefined)");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_pointer("scene")
+      .sdna("id")
+      .funcs(nullptr, "rna_Node_scene_set")
+      .struct_type("Scene")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Scene")
+      .description("Scene from which to select the active camera (render scene if undefined)")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  RNA_def_struct_sdna_from(srna, "NodeDefocus", "storage");
+  srna.sdna_from("NodeDefocus", "storage");
 
-  prop = RNA_def_property(srna, "bokeh", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "bktype");
-  RNA_def_property_enum_items(prop, bokeh_items);
-  RNA_def_property_ui_text(prop, "Bokeh Type", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("bokeh")
+      .sdna("bktype")
+      .items(bokeh_items)
+      .label("Bokeh Type")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_range(prop, 0.0f, DEG2RADF(90.0f));
-  RNA_def_property_ui_text(prop, "Angle", "Bokeh shape rotation offset");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_float("angle", PROP_ANGLE)
+      .sdna("rotation")
+      .range(0.0f, DEG2RADF(90.0f))
+      .label("Angle")
+      .description("Bokeh shape rotation offset")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "f_stop", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "fstop");
-  RNA_def_property_range(prop, 0.0f, 128.0f);
-  RNA_def_property_float_default(prop, 128.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "F-Stop",
-      "Amount of focal blur, 128 (infinity) is perfect focus, half the value doubles "
-      "the blur radius");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_float("f_stop")
+      .sdna("fstop")
+      .range(0.0f, 128.0f)
+      .default_value(128.0f)
+      .label("F-Stop")
+      .description(
+          "Amount of focal blur, 128 (infinity) is perfect focus, half the value doubles "
+          "the blur radius")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "blur_max", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_float_sdna(prop, nullptr, "maxblur");
-  RNA_def_property_range(prop, 0.0f, 10000.0f);
-  RNA_def_property_float_default(prop, 16.0f);
-  RNA_def_property_ui_text(prop, "Max Blur", "Blur limit, maximum CoC radius");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_float("blur_max", PROP_PIXEL)
+      .sdna("maxblur")
+      .range(0.0f, 10000.0f)
+      .default_value(16.0f)
+      .label("Max Blur")
+      .description("Blur limit, maximum CoC radius")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "use_zbuffer", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "no_zbuf", 1);
-  RNA_def_property_ui_text(prop,
-                           "Use Z-Buffer",
-                           "Disable when using an image as input instead of actual z-buffer "
-                           "(auto enabled if node not image based, eg. time node)");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_bool("use_zbuffer")
+      .sdna_negative("no_zbuf", 1)
+      .label("Use Z-Buffer")
+      .description(
+          "Disable when using an image as input instead of actual z-buffer "
+          "(auto enabled if node not image based, eg. time node)")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "z_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Z-Scale",
-      "Scale the Z input when not using a z-buffer, controls maximum blur designated "
-      "by the color white or input value 1");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_float("z_scale")
+      .sdna("scale")
+      .range(0.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("Z-Scale")
+      .description(
+          "Scale the Z input when not using a z-buffer, controls maximum blur designated "
+          "by the color white or input value 1")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_colorbalance(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_colorbalance(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_float_array("input_whitepoint", 3, PROP_COLOR)
+      .funcs("rna_NodeColorBalance_input_whitepoint_get",
+             "rna_NodeColorBalance_input_whitepoint_set")
+      .label("Input White Point")
+      .description(
+          "The color which gets mapped to white "
+          "(automatically converted to/from temperature and tint)")
+      .update(NC_WINDOW, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "input_whitepoint", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop,
-                               "rna_NodeColorBalance_input_whitepoint_get",
-                               "rna_NodeColorBalance_input_whitepoint_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Input White Point",
-                           "The color which gets mapped to white "
-                           "(automatically converted to/from temperature and tint)");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "output_whitepoint", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop,
-                               "rna_NodeColorBalance_output_whitepoint_get",
-                               "rna_NodeColorBalance_output_whitepoint_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Output White Point",
-                           "The color which gets white gets mapped to "
-                           "(automatically converted to/from temperature and tint)");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_Node_update");
+  srna.add_float_array("output_whitepoint", 3, PROP_COLOR)
+      .funcs("rna_NodeColorBalance_output_whitepoint_get",
+             "rna_NodeColorBalance_output_whitepoint_set")
+      .label("Output White Point")
+      .description(
+          "The color which gets white gets mapped to "
+          "(automatically converted to/from temperature and tint)")
+      .update(NC_WINDOW, "rna_Node_update");
 }
 
-static void def_cmp_huecorrect(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_huecorrect(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "mapping", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "storage");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Mapping", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_pointer("mapping")
+      .sdna("storage")
+      .struct_type("CurveMapping")
+      .label("Mapping")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_combsep_color(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_combsep_color(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
   static const EnumPropertyItem mode_items[] = {
       {CMP_NODE_COMBSEP_COLOR_RGB,
@@ -1007,200 +987,179 @@ static void def_cmp_combsep_color(BlenderRNA * /*brna*/, StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  PropertyRNA *prop;
+  srna.sdna_from("NodeCMPCombSepColor", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeCMPCombSepColor", "storage");
+  srna.add_enum("mode")
+      .items(mode_items)
+      .label("Mode")
+      .description("Mode of color processing")
+      .update(NC_NODE | NA_EDITED, "rna_Node_socket_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Mode of color processing");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
-
-  prop = RNA_def_property(srna, "ycc_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, node_ycc_items);
-  RNA_def_property_enum_default(prop, 1); /* ITU BT.709 */
-  RNA_def_property_ui_text(prop, "Color Space", "Color space used for YCbCrA processing");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("ycc_mode")
+      .items(node_ycc_items)
+      .default_value(1) /* ITU BT.709 */
+      .label("Color Space")
+      .description("Color space used for YCbCrA processing")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_movieclip(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_movieclip(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_pointer("clip")
+      .sdna("id")
+      .struct_type("MovieClip")
+      .editable()
+      .overridable_library()
+      .label("Movie Clip")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "MovieClip");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Movie Clip", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
-
-  RNA_def_struct_sdna_from(srna, "MovieClipUser", "storage");
+  srna.sdna_from("MovieClipUser", "storage");
 }
 
-static void def_cmp_stabilize2d(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_stabilize2d(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "MovieClip");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Movie Clip", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_pointer("clip")
+      .sdna("id")
+      .struct_type("MovieClip")
+      .editable()
+      .overridable_library()
+      .label("Movie Clip")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 }
 
-static void def_cmp_moviedistortion(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_moviedistortion(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "MovieClip");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Movie Clip", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_pointer("clip")
+      .sdna("id")
+      .struct_type("MovieClip")
+      .editable()
+      .overridable_library()
+      .label("Movie Clip")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 }
 
-static void def_cmp_mask(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_mask(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "mask", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "Mask");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Mask", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_pointer("mask")
+      .sdna("id")
+      .struct_type("Mask")
+      .editable()
+      .overridable_library()
+      .label("Mask")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 }
 
-static void def_cmp_viewer(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_viewer(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop = RNA_def_property(srna, "ui_shortcut", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "custom1");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Node_Viewer_shortcut_node_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_int_default(prop, NODE_VIEWER_SHORTCUT_NONE);
-  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
+  srna.add_int("ui_shortcut")
+      .sdna("custom1")
+      .funcs(nullptr, "rna_Node_Viewer_shortcut_node_set")
+      .animatable(false)
+      .override_ignore()
+      .default_value(NODE_VIEWER_SHORTCUT_NONE)
+      .update(NC_NODE | ND_DISPLAY);
 }
 
-static void def_cmp_keyingscreen(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_keyingscreen(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_pointer("clip")
+      .sdna("id")
+      .struct_type("MovieClip")
+      .editable()
+      .overridable_library()
+      .label("Movie Clip")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "MovieClip");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Movie Clip", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.sdna_from("NodeKeyingScreenData", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeKeyingScreenData", "storage");
-
-  prop = RNA_def_property(srna, "tracking_object", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "tracking_object");
-  RNA_def_property_ui_text(prop, "Tracking Object", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_string("tracking_object")
+      .sdna("tracking_object")
+      .label("Tracking Object")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_trackpos(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_trackpos(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_pointer("clip")
+      .sdna("id")
+      .struct_type("MovieClip")
+      .editable()
+      .overridable_library()
+      .label("Movie Clip")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "MovieClip");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Movie Clip", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.sdna_from("NodeTrackPosData", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodeTrackPosData", "storage");
+  srna.add_string("tracking_object")
+      .sdna("tracking_object")
+      .label("Tracking Object")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "tracking_object", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "tracking_object");
-  RNA_def_property_ui_text(prop, "Tracking Object", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "track_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "track_name");
-  RNA_def_property_ui_text(prop, "Track", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_string("track_name")
+      .sdna("track_name")
+      .label("Track")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_planetrackdeform(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_planetrackdeform(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_pointer("clip")
+      .sdna("id")
+      .struct_type("MovieClip")
+      .editable()
+      .overridable_library()
+      .label("Movie Clip")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "id");
-  RNA_def_property_struct_type(prop, "MovieClip");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Movie Clip", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.sdna_from("NodePlaneTrackDeformData", "storage");
 
-  RNA_def_struct_sdna_from(srna, "NodePlaneTrackDeformData", "storage");
+  srna.add_string("tracking_object")
+      .sdna("tracking_object")
+      .label("Tracking Object")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "tracking_object", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "tracking_object");
-  RNA_def_property_ui_text(prop, "Tracking Object", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-
-  prop = RNA_def_property(srna, "plane_track_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "plane_track_name");
-  RNA_def_property_ui_text(prop, "Plane Track", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_string("plane_track_name")
+      .sdna("plane_track_name")
+      .label("Plane Track")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 }
 
-static void def_cmp_cryptomatte_common(BlenderRNA * /*brna*/, StructRNA *srna)
+static void def_cmp_cryptomatte_common(BlenderRNA * /*brna*/, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_string("matte_id")
+      .funcs("rna_NodeCryptomatte_matte_get",
+             "rna_NodeCryptomatte_matte_length",
+             "rna_NodeCryptomatte_matte_set")
+      .label("Matte Objects")
+      .description("List of object and material crypto IDs to include in matte")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "matte_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeCryptomatte_matte_get",
-                                "rna_NodeCryptomatte_matte_length",
-                                "rna_NodeCryptomatte_matte_set");
-  RNA_def_property_ui_text(
-      prop, "Matte Objects", "List of object and material crypto IDs to include in matte");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_float_array("add", 3, PROP_COLOR)
+      .sdna("runtime.add")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Add")
+      .description("Add object or material to matte, by picking a color from the Pick output")
+      .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT)
+      .update(NC_NODE | NA_EDITED, "rna_NodeCryptomatte_update_add");
 
-  prop = RNA_def_property(srna, "add", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "runtime.add");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Add", "Add object or material to matte, by picking a color from the Pick output");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeCryptomatte_update_add");
-
-  prop = RNA_def_property(srna, "remove", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "runtime.remove");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop,
-      "Remove",
-      "Remove object or material from matte, by picking a color from the Pick output");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeCryptomatte_update_remove");
+  srna.add_float_array("remove", 3, PROP_COLOR)
+      .sdna("runtime.remove")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Remove")
+      .description("Remove object or material from matte, by picking a color from the Pick output")
+      .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT)
+      .update(NC_NODE | NA_EDITED, "rna_NodeCryptomatte_update_remove");
 }
 
-static void def_cmp_cryptomatte_legacy(BlenderRNA *brna, StructRNA *srna)
+static void def_cmp_cryptomatte_legacy(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  RNA_def_struct_sdna_from(srna, "NodeCryptomatte", "storage");
+  srna.sdna_from("NodeCryptomatte", "storage");
   def_cmp_cryptomatte_common(brna, srna);
 }
 
-static void def_cmp_cryptomatte(BlenderRNA *brna, StructRNA *srna)
+static void def_cmp_cryptomatte(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem cryptomatte_source_items[] = {
       {CMP_NODE_CRYPTOMATTE_SOURCE_RENDER,
        "RENDER",
@@ -1214,58 +1173,59 @@ static void def_cmp_cryptomatte(BlenderRNA *brna, StructRNA *srna)
        "Use Cryptomatte passes from an image"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  prop = RNA_def_property(srna, "source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "custom1");
-  RNA_def_property_enum_items(prop, cryptomatte_source_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_NodeCryptomatte_source_set", nullptr);
-  RNA_def_property_ui_text(prop, "Source", "Where the Cryptomatte passes are loaded from");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_enum("source")
+      .sdna("custom1")
+      .items(cryptomatte_source_items)
+      .funcs(nullptr, "rna_NodeCryptomatte_source_set")
+      .label("Source")
+      .description("Where the Cryptomatte passes are loaded from")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "scene", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeCryptomatte_scene_get", "rna_NodeCryptomatte_scene_set", nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "Scene");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Scene", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_pointer("scene")
+      .funcs("rna_NodeCryptomatte_scene_get", "rna_NodeCryptomatte_scene_set")
+      .struct_type("Scene")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Scene")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_NodeCryptomatte_image_get",
-                                 "rna_NodeCryptomatte_image_set",
-                                 nullptr,
-                                 "rna_NodeCryptomatte_image_poll");
-  RNA_def_property_struct_type(prop, "Image");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Image", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  srna.add_pointer("image")
+      .funcs("rna_NodeCryptomatte_image_get",
+             "rna_NodeCryptomatte_image_set",
+             nullptr,
+             "rna_NodeCryptomatte_image_poll")
+      .struct_type("Image")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Image")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update_relations");
 
-  RNA_def_struct_sdna_from(srna, "NodeCryptomatte", "storage");
+  srna.sdna_from("NodeCryptomatte", "storage");
   def_cmp_cryptomatte_common(brna, srna);
 
-  prop = RNA_def_property(srna, "layer_name", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, node_cryptomatte_layer_name_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeCryptomatte_layer_name_get",
-                              "rna_NodeCryptomatte_layer_name_set",
-                              "rna_NodeCryptomatte_layer_name_itemf");
-  RNA_def_property_ui_text(prop, "Cryptomatte Layer", "What Cryptomatte layer is used");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  srna.add_enum("layer_name")
+      .items(node_cryptomatte_layer_name_items)
+      .funcs("rna_NodeCryptomatte_layer_name_get",
+             "rna_NodeCryptomatte_layer_name_set",
+             "rna_NodeCryptomatte_layer_name_itemf")
+      .label("Cryptomatte Layer")
+      .description("What Cryptomatte layer is used")
+      .update(NC_NODE | NA_EDITED, "rna_Node_update");
 
-  prop = RNA_def_property(srna, "entries", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "entries", nullptr);
-  RNA_def_property_struct_type(prop, "CryptomatteEntry");
-  RNA_def_property_ui_text(prop, "Mattes", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_collection("entries")
+      .sdna("entries")
+      .struct_type("CryptomatteEntry")
+      .label("Mattes")
+      .editable(false);
 
   /* Included here instead of defining image_user as a property of the node,
    * see def_cmp_image for details.
    * As mentioned in DNA_node_types.h, iuser is the first member of the Cryptomatte
    * storage type, so we can cast node->storage to ImageUser.
    * That is required since we can't define the properties from storage->iuser directly... */
-  RNA_def_struct_sdna_from(srna, "ImageUser", "storage");
+  srna.sdna_from("ImageUser", "storage");
   def_node_image_user(brna, srna);
 }
 
@@ -1273,7 +1233,7 @@ void RNA_def_nodes_compositor(BlenderRNA *brna)
 {
   const auto define = [&](const char *base_name,
                           const char *struct_name,
-                          void (*func)(BlenderRNA *, StructRNA *) = nullptr) {
+                          void (*func)(BlenderRNA *, rna::StructBuilder) = nullptr) {
     StructRNA *srna = define_specific_node(brna, struct_name, base_name);
     if (func) {
       func(brna, srna);

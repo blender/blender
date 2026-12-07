@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -67,60 +68,56 @@ namespace blender {
 
 static void rna_def_sound(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "Sound", "ID");
-  RNA_def_struct_sdna(srna, "bSound");
-  RNA_def_struct_ui_text(
-      srna, "Sound", "Sound data-block referencing an external or packed sound file");
-  RNA_def_struct_ui_icon(srna, ICON_SOUND);
+  rna::StructBuilder srna = rna::add_struct(brna, "Sound", "ID");
+  srna.sdna("bSound")
+      .label("Sound")
+      .description("Sound data-block referencing an external or packed sound file")
+      .icon(ICON_SOUND);
 
   // rna_def_ipo_common(srna);
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "File Path", "Sound sample file used by this Sound data-block");
-  RNA_def_property_update(prop, 0, "rna_Sound_update");
+  srna.add_string("filepath", PROP_FILEPATH)
+      .sdna("filepath")
+      .path_supports_blend_relative()
+      .label("File Path")
+      .description("Sound sample file used by this Sound data-block")
+      .update("rna_Sound_update");
 
-  prop = RNA_def_property(srna, "packed_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "packedfile");
-  RNA_def_property_ui_text(prop, "Packed File", "");
+  srna.add_pointer("packed_file").sdna("packedfile").label("Packed File");
 
-  prop = RNA_def_property(srna, "use_memory_cache", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", SOUND_FLAGS_CACHING);
-  RNA_def_property_ui_text(prop, "Caching", "The sound file is decoded and loaded into RAM");
-  RNA_def_property_update(prop, 0, "rna_Sound_caching_update");
+  srna.add_bool("use_memory_cache")
+      .sdna("flags", SOUND_FLAGS_CACHING)
+      .label("Caching")
+      .description("The sound file is decoded and loaded into RAM")
+      .update("rna_Sound_caching_update");
 
-  prop = RNA_def_property(srna, "use_mono", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", SOUND_FLAGS_MONO);
-  RNA_def_property_ui_text(
-      prop,
-      "Mono",
-      "If the file contains multiple audio channels they are rendered to a single one");
-  RNA_def_property_update(prop, 0, "rna_Sound_update");
+  srna.add_bool("use_mono")
+      .sdna("flags", SOUND_FLAGS_MONO)
+      .label("Mono")
+      .description(
+          "If the file contains multiple audio channels they are rendered to a single one")
+      .update("rna_Sound_update");
 
-  prop = RNA_def_property(srna, "track_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "stream_index");
-  RNA_def_property_range(prop, 0, 20);
-  RNA_def_property_ui_text(
-      prop,
-      "Track Index",
-      "For files with several audio tracks, use the track with the given index");
-  RNA_def_property_update(prop, 0, "rna_Sound_update");
+  srna.add_int("track_index")
+      .sdna("stream_index")
+      .range(0, 20)
+      .label("Track Index")
+      .description("For files with several audio tracks, use the track with the given index")
+      .update("rna_Sound_update");
 
-  prop = RNA_def_property(srna, "samplerate", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "samplerate");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Sample Rate", "Sample rate of the audio in Hz");
+  srna.add_int("samplerate")
+      .sdna("samplerate")
+      .editable(false)
+      .label("Sample Rate")
+      .description("Sample rate of the audio in Hz");
 
-  prop = RNA_def_property(srna, "channels", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "audio_channels");
-  RNA_def_property_enum_items(prop, rna_enum_audio_channels_items);
-  RNA_def_property_enum_default(prop, SOUND_CHANNELS_INVALID);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Audio channels", "Definition of audio channels");
+  srna.add_enum("channels")
+      .sdna("audio_channels")
+      .items(rna_enum_audio_channels_items)
+      .default_value(SOUND_CHANNELS_INVALID)
+      .editable(false)
+      .label("Audio channels")
+      .description("Definition of audio channels");
 
   RNA_api_sound(srna);
 }

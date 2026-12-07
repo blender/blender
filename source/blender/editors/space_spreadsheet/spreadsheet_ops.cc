@@ -16,6 +16,7 @@
 #include "BKE_context.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface_c.hh"
@@ -83,7 +84,8 @@ static void SPREADSHEET_OT_remove_row_filter_rule(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index").label("Index").range(0, INT_MAX);
 }
 
 static wmOperatorStatus select_component_domain_invoke(bContext *C,
@@ -112,16 +114,9 @@ static void SPREADSHEET_OT_change_spreadsheet_data_source(wmOperatorType *ot)
   ot->invoke = select_component_domain_invoke;
   ot->poll = ED_operator_spreadsheet_active;
 
-  RNA_def_int(ot->srna, "component_type", 0, 0, INT16_MAX, "Component Type", "", 0, INT16_MAX);
-  RNA_def_int(ot->srna,
-              "attribute_domain_type",
-              0,
-              0,
-              INT16_MAX,
-              "Attribute Domain Type",
-              "",
-              0,
-              INT16_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("component_type").label("Component Type").range(0, INT16_MAX);
+  srna.add_int("attribute_domain_type").label("Attribute Domain Type").range(0, INT16_MAX);
 
   ot->flag = OPTYPE_INTERNAL;
 }

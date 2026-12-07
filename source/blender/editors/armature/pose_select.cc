@@ -36,6 +36,7 @@
 #include "DEG_depsgraph.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_types.hh"
 
@@ -700,8 +701,6 @@ static bool pose_select_linked_pick_poll(bContext *C)
 
 void POSE_OT_select_linked_pick(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Connected";
   ot->idname = "POSE_OT_select_linked_pick";
@@ -717,12 +716,11 @@ void POSE_OT_select_linked_pick(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection instead of deselecting everything first")
+      .skip_save();
 }
 
 static wmOperatorStatus pose_select_linked_exec(bContext *C, wmOperator * /*op*/)
@@ -1118,7 +1116,11 @@ void POSE_OT_select_scaled(wmOperatorType *ot)
        "(Includes scale from parenting, constraints, and drivers)"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna, "scale", deform_items, int(BoneScale::NON_UNIFORM), "Scale", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("scale")
+      .label("Scale")
+      .items(deform_items)
+      .default_value(int(BoneScale::NON_UNIFORM));
 }
 
 /** \} */
@@ -1190,7 +1192,8 @@ void POSE_OT_select_deform(wmOperatorType *ot)
        "Select bones that have the 'deform' option disabled"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna, "mode", deform_items, int(BoneDeform::DEFORM), "Deform", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode").label("Deform").items(deform_items).default_value(int(BoneDeform::DEFORM));
 }
 
 /* -------------------------------------- */
@@ -1244,9 +1247,12 @@ void POSE_OT_select_hierarchy(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_enum(
-      ot->srna, "direction", direction_items, BONE_SELECT_PARENT, "Direction", "");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Direction")
+                 .items(direction_items)
+                 .default_value(BONE_SELECT_PARENT);
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 /* -------------------------------------- */
@@ -1619,12 +1625,10 @@ void POSE_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description(
+      "Extend selection instead of deselecting everything first");
+  ot->prop = srna.add_enum("type").label("Type").items(prop_select_grouped_types);
 }
 
 /* -------------------------------------- */
@@ -1739,9 +1743,9 @@ void POSE_OT_select_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
-      ot->srna, "only_active", false, "Active Only", "Only operate on the active bone");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("only_active").label("Active Only").description("Only operate on the active bone");
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 }  // namespace blender

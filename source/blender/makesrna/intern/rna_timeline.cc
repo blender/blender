@@ -10,6 +10,7 @@
 
 #include "DNA_scene_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -73,35 +74,34 @@ namespace blender {
 
 static void rna_def_timeline_marker(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "TimelineMarker", nullptr);
-  RNA_def_struct_sdna(srna, "TimeMarker");
-  RNA_def_struct_ui_text(srna, "Marker", "Marker for noting points in the timeline");
-  RNA_def_struct_system_idprops_func(srna, "rna_TimelineMarker_idprops");
+  rna::StructBuilder srna = rna::add_struct(brna, "TimelineMarker");
+  srna.sdna("TimeMarker")
+      .label("Marker")
+      .description("Marker for noting points in the timeline")
+      .system_idprops_func("rna_TimelineMarker_idprops");
 
   /* String values */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_update");
+  srna.add_string("name").label("Name").name_property().update("rna_TimelineMarker_update");
 
-  prop = RNA_def_property(srna, "frame", PROP_INT, PROP_TIME);
-  RNA_def_property_ui_text(prop, "Frame", "The frame on which the timeline marker appears");
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_frame_update");
+  srna.add_int("frame", PROP_TIME)
+      .label("Frame")
+      .description("The frame on which the timeline marker appears")
+      .update("rna_TimelineMarker_frame_update");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", 1 /*SELECT*/);
-  RNA_def_property_ui_text(prop, "Select", "Marker selection state");
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_update");
+  srna.add_bool("select")
+      .sdna("flag", 1 /*SELECT*/)
+      .label("Select")
+      .description("Marker selection state")
+      .update("rna_TimelineMarker_update");
 
-  prop = RNA_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Camera", "Camera that becomes active on this frame");
-  RNA_def_property_update(prop, 0, "rna_TimelineMarker_camera_update");
+  srna.add_pointer("camera")
+      .struct_type("Object")
+      .editable()
+      .id_self_check()
+      .overridable_library()
+      .label("Camera")
+      .description("Camera that becomes active on this frame")
+      .update("rna_TimelineMarker_camera_update");
 }
 
 void RNA_def_timeline_marker(BlenderRNA *brna)

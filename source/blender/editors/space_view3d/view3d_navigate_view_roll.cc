@@ -17,6 +17,7 @@
 #include "WM_api.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_screen.hh"
@@ -309,8 +310,6 @@ static wmOperatorStatus viewroll_invoke(bContext *C, wmOperator *op, const wmEve
 
 void VIEW3D_OT_view_roll(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "View Roll";
   ot->description = "Roll the view";
@@ -327,16 +326,13 @@ void VIEW3D_OT_view_roll(wmOperatorType *ot)
   ot->flag = 0;
 
   /* properties */
-  ot->prop = prop = RNA_def_float(
-      ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
-                      "type",
-                      prop_view_roll_items,
-                      0,
-                      "Roll Angle Source",
-                      "How roll angle is calculated");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("angle").label("Roll").range(-FLT_MAX, FLT_MAX).step(1).skip_save();
+  srna.add_enum("type")
+      .label("Roll Angle Source")
+      .description("How roll angle is calculated")
+      .items(prop_view_roll_items)
+      .skip_save();
 }
 
 /** \} */

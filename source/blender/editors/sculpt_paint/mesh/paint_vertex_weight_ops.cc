@@ -21,6 +21,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BKE_attribute.hh"
@@ -154,8 +155,11 @@ void PAINT_OT_weight_from_bones(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", type_items, 0, "Type", "Method to use for assigning weights");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Method to use for assigning weights")
+                 .items(type_items);
 }
 
 /** \} */
@@ -915,8 +919,6 @@ void PAINT_OT_weight_gradient(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Weight Gradient";
   ot->idname = "PAINT_OT_weight_gradient";
@@ -932,8 +934,8 @@ void PAINT_OT_weight_gradient(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  prop = RNA_def_enum(ot->srna, "type", gradient_types, 0, "Type", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type").label("Type").items(gradient_types).skip_save();
 
   WM_operator_properties_gesture_straightline(ot, WM_CURSOR_EDIT);
 }

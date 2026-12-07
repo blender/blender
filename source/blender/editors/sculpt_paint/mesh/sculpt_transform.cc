@@ -44,6 +44,7 @@
 #include "sculpt_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "bmesh.hh"
@@ -1036,31 +1037,24 @@ void SCULPT_OT_set_pivot_position(wmOperatorType *ot)
   ot->poll_property = set_pivot_position_poll_property;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-  RNA_def_enum(ot->srna,
-               "mode",
-               prop_sculpt_pivot_position_types,
-               int(PivotPositionMode::Unmasked),
-               "Mode",
-               "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(prop_sculpt_pivot_position_types)
+      .default_value(int(PivotPositionMode::Unmasked));
 
-  RNA_def_float(ot->srna,
-                "mouse_x",
-                0.0f,
-                0.0f,
-                FLT_MAX,
-                "Mouse Position X",
-                "Position of the mouse used for \"Surface\" and \"Active Vertex\" mode",
-                0.0f,
-                10000.0f);
-  RNA_def_float(ot->srna,
-                "mouse_y",
-                0.0f,
-                0.0f,
-                FLT_MAX,
-                "Mouse Position Y",
-                "Position of the mouse used for \"Surface\" and \"Active Vertex\" mode",
-                0.0f,
-                10000.0f);
+  srna.add_float("mouse_x")
+      .label("Mouse Position X")
+      .description("Position of the mouse used for \"Surface\" and \"Active Vertex\" mode")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10000.0f)
+      .step(1);
+  srna.add_float("mouse_y")
+      .label("Mouse Position Y")
+      .description("Position of the mouse used for \"Surface\" and \"Active Vertex\" mode")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10000.0f)
+      .step(1);
 }
 
 }  // namespace blender::ed::sculpt_paint

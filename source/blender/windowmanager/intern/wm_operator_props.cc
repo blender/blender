@@ -21,6 +21,7 @@
 #include "UI_resources.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -34,10 +35,13 @@ namespace blender {
 
 void WM_operator_properties_confirm_or_exec(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_boolean(ot->srna, "confirm", true, "Confirm", "Prompt for confirmation");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("confirm")
+      .label("Confirm")
+      .description("Prompt for confirmation")
+      .default_value(true)
+      .hidden()
+      .skip_save();
 }
 
 /**
@@ -72,8 +76,6 @@ void WM_operator_properties_filesel(wmOperatorType *ot,
                                     const short display,
                                     const short sort)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem file_display_items[] = {
       {FILE_DEFAULTDISPLAY,
        "DEFAULT",
@@ -94,138 +96,177 @@ void WM_operator_properties_filesel(wmOperatorType *ot,
       {0, nullptr, 0, nullptr, nullptr},
   };
 
+  rna::StructBuilder srna = ot->srna;
   if (flag & WM_FILESEL_FILEPATH) {
-    prop = RNA_def_string_file_path(
-        ot->srna, "filepath", nullptr, FILE_MAX, "File Path", "Path to file");
-    RNA_def_property_flag(prop, PROP_SKIP_PRESET);
+    srna.add_string("filepath", PROP_FILEPATH)
+        .label("File Path")
+        .description("Path to file")
+        .maxlength(FILE_MAX)
+        .skip_preset();
   }
 
   if (flag & WM_FILESEL_DIRECTORY) {
-    prop = RNA_def_string_dir_path(
-        ot->srna, "directory", nullptr, FILE_MAX, "Directory", "Directory of the file");
-    RNA_def_property_flag(prop, PROP_SKIP_PRESET);
+    srna.add_string("directory", PROP_DIRPATH)
+        .label("Directory")
+        .description("Directory of the file")
+        .maxlength(FILE_MAX)
+        .skip_preset();
   }
 
   if (flag & WM_FILESEL_FILENAME) {
-    prop = RNA_def_string_file_name(
-        ot->srna, "filename", nullptr, FILE_MAX, "File Name", "Name of the file");
-    RNA_def_property_flag(prop, PROP_SKIP_PRESET);
+    srna.add_string("filename", PROP_FILENAME)
+        .label("File Name")
+        .description("Name of the file")
+        .maxlength(FILE_MAX)
+        .skip_preset();
   }
 
   if (flag & WM_FILESEL_FILES) {
-    prop = RNA_def_collection_runtime(ot->srna, "files", RNA_OperatorFileListElement, "Files", "");
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE | PROP_SKIP_PRESET);
+    srna.add_collection("files")
+        .struct_type(RNA_OperatorFileListElement)
+        .label("Files")
+        .hidden()
+        .skip_save()
+        .skip_preset();
   }
 
   if ((flag & WM_FILESEL_SHOW_PROPS) == 0) {
-    prop = RNA_def_boolean(ot->srna,
-                           "hide_props_region",
-                           true,
-                           "Hide Operator Properties",
-                           "Collapse the region displaying the operator settings");
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+    srna.add_bool("hide_props_region")
+        .label("Hide Operator Properties")
+        .description("Collapse the region displaying the operator settings")
+        .default_value(true)
+        .hidden()
+        .skip_save();
   }
 
   /* NOTE: this is only used to check if we should highlight the filename area red when the
    * filepath is an existing file. */
-  prop = RNA_def_boolean(ot->srna,
-                         "check_existing",
-                         action == FILE_SAVE,
-                         "Check Existing",
-                         "Check and warn on overwriting existing files");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("check_existing")
+      .label("Check Existing")
+      .description("Check and warn on overwriting existing files")
+      .default_value(action == FILE_SAVE)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(
-      ot->srna, "filter_blender", (filter & FILE_TYPE_BLENDER) != 0, "Filter .blend files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "filter_backup",
-                         (filter & FILE_TYPE_BLENDER_BACKUP) != 0,
-                         "Filter backup .blend files",
-                         "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_image", (filter & FILE_TYPE_IMAGE) != 0, "Filter image files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_movie", (filter & FILE_TYPE_MOVIE) != 0, "Filter movie files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_python", (filter & FILE_TYPE_PYSCRIPT) != 0, "Filter Python files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_font", (filter & FILE_TYPE_FTFONT) != 0, "Filter font files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_sound", (filter & FILE_TYPE_SOUND) != 0, "Filter sound files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_text", (filter & FILE_TYPE_TEXT) != 0, "Filter text files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_archive", (filter & FILE_TYPE_ARCHIVE) != 0, "Filter archive files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_btx", (filter & FILE_TYPE_BTX) != 0, "Filter btx files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_alembic", (filter & FILE_TYPE_ALEMBIC) != 0, "Filter Alembic files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_usd", (filter & FILE_TYPE_USD) != 0, "Filter USD files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_obj", (filter & FILE_TYPE_OBJECT_IO) != 0, "Filter OBJ files", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "filter_volume",
-                         (filter & FILE_TYPE_VOLUME) != 0,
-                         "Filter OpenVDB volume files",
-                         "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_folder", (filter & FILE_TYPE_FOLDER) != 0, "Filter folders", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "filter_blenlib", (filter & FILE_TYPE_BLENDERLIB) != 0, "Filter Blender IDs", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("filter_blender")
+      .label("Filter .blend files")
+      .default_value((filter & FILE_TYPE_BLENDER) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_backup")
+      .label("Filter backup .blend files")
+      .default_value((filter & FILE_TYPE_BLENDER_BACKUP) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_image")
+      .label("Filter image files")
+      .default_value((filter & FILE_TYPE_IMAGE) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_movie")
+      .label("Filter movie files")
+      .default_value((filter & FILE_TYPE_MOVIE) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_python")
+      .label("Filter Python files")
+      .default_value((filter & FILE_TYPE_PYSCRIPT) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_font")
+      .label("Filter font files")
+      .default_value((filter & FILE_TYPE_FTFONT) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_sound")
+      .label("Filter sound files")
+      .default_value((filter & FILE_TYPE_SOUND) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_text")
+      .label("Filter text files")
+      .default_value((filter & FILE_TYPE_TEXT) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_archive")
+      .label("Filter archive files")
+      .default_value((filter & FILE_TYPE_ARCHIVE) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_btx")
+      .label("Filter btx files")
+      .default_value((filter & FILE_TYPE_BTX) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_alembic")
+      .label("Filter Alembic files")
+      .default_value((filter & FILE_TYPE_ALEMBIC) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_usd")
+      .label("Filter USD files")
+      .default_value((filter & FILE_TYPE_USD) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_obj")
+      .label("Filter OBJ files")
+      .default_value((filter & FILE_TYPE_OBJECT_IO) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_volume")
+      .label("Filter OpenVDB volume files")
+      .default_value((filter & FILE_TYPE_VOLUME) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_folder")
+      .label("Filter folders")
+      .default_value((filter & FILE_TYPE_FOLDER) != 0)
+      .hidden()
+      .skip_save();
+  srna.add_bool("filter_blenlib")
+      .label("Filter Blender IDs")
+      .default_value((filter & FILE_TYPE_BLENDERLIB) != 0)
+      .hidden()
+      .skip_save();
 
   /* TODO: asset only filter? */
 
-  prop = RNA_def_int(
-      ot->srna,
-      "filemode",
-      type,
-      FILE_LOADLIB,
-      FILE_SPECIAL,
-      "File Browser Mode",
-      "The setting for the file browser mode to load a .blend file, a library or a special file",
-      FILE_LOADLIB,
-      FILE_SPECIAL);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_int("filemode")
+      .label("File Browser Mode")
+      .description(
+          "The setting for the file browser mode to load a .blend file, a library or a special "
+          "file")
+      .default_value(type)
+      .range(FILE_LOADLIB, FILE_SPECIAL)
+      .hidden()
+      .skip_save();
 
   if (flag & WM_FILESEL_RELPATH) {
-    RNA_def_boolean(ot->srna,
-                    "relative_path",
-                    true,
-                    "Relative Path",
-                    "Select the file relative to the blend file");
+    srna.add_bool("relative_path")
+        .label("Relative Path")
+        .description("Select the file relative to the blend file")
+        .default_value(true);
   }
 
   if ((filter & FILE_TYPE_IMAGE) || (filter & FILE_TYPE_MOVIE)) {
-    prop = RNA_def_boolean(ot->srna, "show_multiview", false, "Enable Multi-View", "");
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-    prop = RNA_def_boolean(ot->srna, "use_multiview", false, "Use Multi-View", "");
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+    srna.add_bool("show_multiview").label("Enable Multi-View").hidden().skip_save();
+    srna.add_bool("use_multiview").label("Use Multi-View").hidden().skip_save();
   }
 
-  prop = RNA_def_enum(ot->srna, "display_type", file_display_items, display, "Display Type", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_enum("display_type")
+      .label("Display Type")
+      .items(file_display_items)
+      .default_value(display)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_enum(
-      ot->srna, "sort_method", rna_enum_dummy_NULL_items, sort, "File sorting mode", "");
-  RNA_def_enum_funcs(prop, wm_operator_properties_filesel_sort_items_itemf);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_enum("sort_method")
+      .label("File sorting mode")
+      .items(rna_enum_dummy_NULL_items)
+      .default_value(sort)
+      .items_func(wm_operator_properties_filesel_sort_items_itemf)
+      .hidden()
+      .skip_save();
 }
 
 void WM_operator_properties_id_lookup_set_from_id(PointerRNA *ptr, const ID *id)
@@ -271,28 +312,22 @@ bool WM_operator_properties_id_lookup_is_set(PointerRNA *ptr)
 
 void WM_operator_properties_id_lookup(wmOperatorType *ot, const bool add_name_prop)
 {
-  PropertyRNA *prop;
-
+  rna::StructBuilder srna = ot->srna;
   if (add_name_prop) {
-    prop = RNA_def_string(ot->srna,
-                          "name",
-                          nullptr,
-                          MAX_ID_NAME - 2,
-                          "Name",
-                          "Name of the data-block to use by the operator");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+    srna.add_string("name")
+        .label("Name")
+        .description("Name of the data-block to use by the operator")
+        .maxlength(MAX_ID_NAME - 2)
+        .hidden()
+        .skip_save();
   }
 
-  prop = RNA_def_int(ot->srna,
-                     "session_uid",
-                     0,
-                     INT32_MIN,
-                     INT32_MAX,
-                     "Session UID",
-                     "Session UID of the data-block to use by the operator",
-                     INT32_MIN,
-                     INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_int("session_uid")
+      .label("Session UID")
+      .description("Session UID of the data-block to use by the operator")
+      .range(INT32_MIN, INT32_MAX)
+      .hidden()
+      .skip_save();
 }
 
 static void wm_operator_properties_select_action_ex(wmOperatorType *ot,
@@ -301,11 +336,15 @@ static void wm_operator_properties_select_action_ex(wmOperatorType *ot,
                                                     bool hide_gui)
 {
   PropertyRNA *prop;
-  prop = RNA_def_enum(
-      ot->srna, "action", select_actions, default_action, "Action", "Selection action to execute");
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("action")
+             .label("Action")
+             .description("Selection action to execute")
+             .items(select_actions)
+             .default_value(default_action);
 
   if (hide_gui) {
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+    rna::PropertyBuilder(prop).hidden().skip_save();
   }
 }
 
@@ -337,24 +376,18 @@ void WM_operator_properties_select_action_simple(wmOperatorType *ot,
 
 void WM_operator_properties_select_random(wmOperatorType *ot)
 {
-  RNA_def_float_factor(ot->srna,
-                       "ratio",
-                       0.5f,
-                       0.0f,
-                       1.0f,
-                       "Ratio",
-                       "Portion of items to select randomly",
-                       0.0f,
-                       1.0f);
-  RNA_def_int(ot->srna,
-              "seed",
-              0,
-              0,
-              INT_MAX,
-              "Random Seed",
-              "Seed for the random number generator",
-              0,
-              255);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("ratio", PROP_FACTOR)
+      .label("Ratio")
+      .description("Portion of items to select randomly")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_int("seed")
+      .label("Random Seed")
+      .description("Seed for the random number generator")
+      .range(0, INT_MAX)
+      .soft_range(0, 255);
 
   WM_operator_properties_select_action_simple(ot, SEL_SELECT, false);
 }
@@ -380,19 +413,13 @@ void WM_operator_properties_select_all(wmOperatorType *ot)
 
 void WM_operator_properties_border(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("xmin").label("X Min").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("xmax").label("X Max").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("ymin").label("Y Min").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("ymax").label("Y Max").range(INT_MIN, INT_MAX).hidden().skip_save();
 
-  prop = RNA_def_int(ot->srna, "xmin", 0, INT_MIN, INT_MAX, "X Min", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "xmax", 0, INT_MIN, INT_MAX, "X Max", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "ymin", 0, INT_MIN, INT_MAX, "Y Min", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "ymax", 0, INT_MIN, INT_MAX, "Y Max", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("wait_for_input").label("Wait for Input").default_value(true).hidden().skip_save();
 }
 
 void WM_operator_properties_border_to_rcti(wmOperator *op, rcti *r_rect)
@@ -418,33 +445,33 @@ Bounds<int2> WM_operator_properties_border_to_bounds(wmOperator *op)
 
 void WM_operator_properties_gesture_box_ex(wmOperatorType *ot, bool deselect, bool extend)
 {
-  PropertyRNA *prop;
-
   WM_operator_properties_border(ot);
 
+  rna::StructBuilder srna = ot->srna;
   if (deselect) {
-    prop = RNA_def_boolean(
-        ot->srna, "deselect", false, "Deselect", "Deselect rather than select items");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    srna.add_bool("deselect")
+        .label("Deselect")
+        .description("Deselect rather than select items")
+        .skip_save();
   }
   if (extend) {
-    prop = RNA_def_boolean(ot->srna,
-                           "extend",
-                           true,
-                           "Extend",
-                           "Extend selection instead of deselecting everything first");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    srna.add_bool("extend")
+        .label("Extend")
+        .description("Extend selection instead of deselecting everything first")
+        .default_value(true)
+        .skip_save();
   }
 }
 
 void WM_operator_properties_use_cursor_init(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(ot->srna,
-                                      "use_cursor_init",
-                                      true,
-                                      "Use Mouse Position",
-                                      "Allow the initial mouse position to be used");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_cursor_init")
+      .label("Use Mouse Position")
+      .description("Allow the initial mouse position to be used")
+      .default_value(true)
+      .hidden()
+      .skip_save();
 }
 
 void WM_operator_properties_gesture_box_select(wmOperatorType *ot)
@@ -466,8 +493,12 @@ void WM_operator_properties_select_operation(wmOperatorType *ot)
       {SEL_OP_AND, "AND", ICON_SELECT_INTERSECT, "Intersect", "Intersect existing selection"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  PropertyRNA *prop = RNA_def_enum(ot->srna, "mode", select_mode_items, SEL_OP_SET, "Mode", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(select_mode_items)
+      .default_value(SEL_OP_SET)
+      .skip_save();
 }
 
 void WM_operator_properties_select_operation_simple(wmOperatorType *ot)
@@ -478,8 +509,12 @@ void WM_operator_properties_select_operation_simple(wmOperatorType *ot)
       {SEL_OP_SUB, "SUB", ICON_SELECT_SUBTRACT, "Subtract", "Subtract existing selection"},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  PropertyRNA *prop = RNA_def_enum(ot->srna, "mode", select_mode_items, SEL_OP_SET, "Mode", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(select_mode_items)
+      .default_value(SEL_OP_SET)
+      .skip_save();
 }
 
 void WM_operator_properties_select_walk_direction(wmOperatorType *ot)
@@ -491,14 +526,12 @@ void WM_operator_properties_select_walk_direction(wmOperatorType *ot)
       {UI_SELECT_WALK_RIGHT, "RIGHT", 0, "Right", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  PropertyRNA *prop;
-  prop = RNA_def_enum(ot->srna,
-                      "direction",
-                      direction_items,
-                      0,
-                      "Walk Direction",
-                      "Select/Deselect element in this direction");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Walk Direction")
+      .description("Select/Deselect element in this direction")
+      .items(direction_items)
+      .skip_save();
 }
 
 void WM_operator_properties_generic_select(wmOperatorType *ot)
@@ -508,177 +541,144 @@ void WM_operator_properties_generic_select(wmOperatorType *ot)
    * an already selected one. Instead should make sure the operator executes modal then (see
    * #WM_generic_select_modal()), so that the exec callback can be called a second time on the
    * mouse release event to do this part. */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "wait_to_deselect_others", false, "Wait to Deselect Others", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("wait_to_deselect_others").label("Wait to Deselect Others").hidden().skip_save();
 
   /* Force the selection to act on mouse click, not press.
    * Necessary for some cases, but isn't used much. */
-  prop = RNA_def_boolean(ot->srna,
-                         "use_select_on_click",
-                         false,
-                         "Act on Click",
-                         "Instead of selecting on mouse press, wait to see if there's drag event. "
-                         "Otherwise select on mouse release");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("use_select_on_click")
+      .label("Act on Click")
+      .description(
+          "Instead of selecting on mouse press, wait to see if there's drag event. "
+          "Otherwise select on mouse release")
+      .hidden()
+      .skip_save();
 
-  RNA_def_int(ot->srna, "mouse_x", 0, INT_MIN, INT_MAX, "Mouse X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "mouse_y", 0, INT_MIN, INT_MAX, "Mouse Y", "", INT_MIN, INT_MAX);
+  srna.add_int("mouse_x").label("Mouse X").range(INT_MIN, INT_MAX);
+  srna.add_int("mouse_y").label("Mouse Y").range(INT_MIN, INT_MAX);
 }
 
 void WM_operator_properties_gesture_box_zoom(wmOperatorType *ot)
 {
   WM_operator_properties_border(ot);
 
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna, "zoom_out", false, "Zoom Out", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("zoom_out").label("Zoom Out").hidden().skip_save();
 }
 
 void WM_operator_properties_gesture_lasso(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "use_smooth_stroke",
-                         false,
-                         "Stabilize Stroke",
-                         "Selection lags behind mouse and follows a smoother path");
-  prop = RNA_def_float(ot->srna,
-                       "smooth_stroke_factor",
-                       0.75f,
-                       0.5f,
-                       0.99f,
-                       "Smooth Stroke Factor",
-                       "Higher values give a smoother stroke",
-                       0.5f,
-                       0.99f);
-  prop = RNA_def_int(ot->srna,
-                     "smooth_stroke_radius",
-                     35,
-                     10,
-                     200,
-                     "Smooth Stroke Radius",
-                     "Minimum distance from last point before selection continues",
-                     10,
-                     200);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("path")
+      .struct_type(RNA_OperatorMousePath)
+      .label("Path")
+      .hidden()
+      .skip_save();
+  srna.add_bool("use_smooth_stroke")
+      .label("Stabilize Stroke")
+      .description("Selection lags behind mouse and follows a smoother path");
+  srna.add_float("smooth_stroke_factor")
+      .label("Smooth Stroke Factor")
+      .description("Higher values give a smoother stroke")
+      .default_value(0.75f)
+      .range(0.5f, 0.99f)
+      .step(1);
+  srna.add_int("smooth_stroke_radius")
+      .label("Smooth Stroke Radius")
+      .description("Minimum distance from last point before selection continues")
+      .default_value(35)
+      .range(10, 200)
+      .subtype(PROP_PIXEL);
 }
 
 void WM_operator_properties_gesture_polyline(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("path")
+      .struct_type(RNA_OperatorMousePath)
+      .label("Path")
+      .hidden()
+      .skip_save();
 }
 
 void WM_operator_properties_gesture_straightline(wmOperatorType *ot, int cursor)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_int(ot->srna, "xstart", 0, INT_MIN, INT_MAX, "X Start", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "xend", 0, INT_MIN, INT_MAX, "X End", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "ystart", 0, INT_MIN, INT_MAX, "Y Start", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "yend", 0, INT_MIN, INT_MAX, "Y End", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "flip", false, "Flip", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("xstart").label("X Start").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("xend").label("X End").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("ystart").label("Y Start").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("yend").label("Y End").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_bool("flip").label("Flip").hidden().skip_save();
 
   if (cursor) {
-    prop = RNA_def_int(ot->srna,
-                       "cursor",
-                       cursor,
-                       0,
-                       INT_MAX,
-                       "Cursor",
-                       "Mouse cursor style to use during the modal operator",
-                       0,
-                       INT_MAX);
-    RNA_def_property_flag(prop, PROP_HIDDEN);
+    srna.add_int("cursor")
+        .label("Cursor")
+        .description("Mouse cursor style to use during the modal operator")
+        .default_value(cursor)
+        .range(0, INT_MAX)
+        .hidden();
   }
 }
 
 void WM_operator_properties_gesture_circle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   const int radius_default = 25;
 
-  prop = RNA_def_int(ot->srna, "x", 0, INT_MIN, INT_MAX, "X", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "y", 0, INT_MIN, INT_MAX, "Y", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  RNA_def_int(ot->srna, "radius", radius_default, 1, INT_MAX, "Radius", "", 1, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("x").label("X").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("y").label("Y").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("radius").label("Radius").default_value(radius_default).range(1, INT_MAX);
 
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("wait_for_input").label("Wait for Input").default_value(true).hidden().skip_save();
 }
 
 void WM_operator_properties_mouse_select(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection instead of deselecting everything first")
+      .skip_save();
+  srna.add_bool("deselect").label("Deselect").description("Remove from selection").skip_save();
+  srna.add_bool("toggle")
+      .label("Toggle Selection")
+      .description("Toggle the selection")
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "Remove from selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle Selection", "Toggle the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-
-  prop = RNA_def_boolean(ot->srna,
-                         "deselect_all",
-                         false,
-                         "Deselect On Nothing",
-                         "Deselect all when nothing under the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("deselect_all")
+      .label("Deselect On Nothing")
+      .description("Deselect all when nothing under the cursor")
+      .skip_save();
 
   /* TODO: currently only used for the 3D viewport. */
-  prop = RNA_def_boolean(ot->srna,
-                         "select_passthrough",
-                         false,
-                         "Only Select Unselected",
-                         "Ignore the select action when the element is already selected");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("select_passthrough")
+      .label("Only Select Unselected")
+      .description("Ignore the select action when the element is already selected")
+      .skip_save();
 }
 
 void WM_operator_properties_checker_interval(wmOperatorType *ot, bool nth_can_disable)
 {
   const int nth_default = nth_can_disable ? 0 : 1;
   const int nth_min = min_ii(nth_default, 1);
-  RNA_def_int(ot->srna,
-              "skip",
-              nth_default,
-              nth_min,
-              INT_MAX,
-              "Deselected",
-              "Number of deselected elements in the repetitive sequence",
-              nth_min,
-              100);
-  RNA_def_int(ot->srna,
-              "nth",
-              1,
-              1,
-              INT_MAX,
-              "Selected",
-              "Number of selected elements in the repetitive sequence",
-              1,
-              100);
-  RNA_def_int(ot->srna,
-              "offset",
-              0,
-              INT_MIN,
-              INT_MAX,
-              "Offset",
-              "Offset from the starting point",
-              -100,
-              100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("skip")
+      .label("Deselected")
+      .description("Number of deselected elements in the repetitive sequence")
+      .default_value(nth_default)
+      .range(nth_min, INT_MAX)
+      .soft_range(nth_min, 100);
+  srna.add_int("nth")
+      .label("Selected")
+      .description("Number of selected elements in the repetitive sequence")
+      .default_value(1)
+      .range(1, INT_MAX)
+      .soft_range(1, 100);
+  srna.add_int("offset")
+      .label("Offset")
+      .description("Offset from the starting point")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(-100, 100);
 }
 
 void WM_operator_properties_checker_interval_from_op(wmOperator *op,

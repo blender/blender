@@ -26,6 +26,7 @@
 #include "ED_clip.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph.hh"
@@ -430,13 +431,13 @@ void CLIP_OT_track_markers(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "backwards", false, "Backwards", "Do backwards tracking");
-  RNA_def_boolean(ot->srna,
-                  "sequence",
-                  false,
-                  "Track Sequence",
-                  "Track marker during image sequence rather than "
-                  "single image");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("backwards").label("Backwards").description("Do backwards tracking");
+  srna.add_bool("sequence")
+      .label("Track Sequence")
+      .description(
+          "Track marker during image sequence rather than "
+          "single image");
 }
 
 /********************** Refine track position operator *********************/
@@ -480,7 +481,8 @@ void CLIP_OT_refine_markers(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "backwards", false, "Backwards", "Do backwards tracking");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("backwards").label("Backwards").description("Do backwards tracking");
 }
 
 }  // namespace blender

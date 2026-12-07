@@ -27,6 +27,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_view2d.hh"
@@ -66,9 +67,15 @@ void SEQUENCER_OT_sample(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING;
 
   /* Not implemented. */
-  PropertyRNA *prop = RNA_def_int(ot->srna, "size", 1, 1, 128, "Sample Size", "", 1, 64);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("size")
+      .label("Sample Size")
+      .default_value(1)
+      .range(1, 128)
+      .soft_range(1, 64)
+      .subtype(PROP_PIXEL)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -380,15 +387,13 @@ void SEQUENCER_OT_view_zoom_ratio(wmOperatorType *ot)
   ot->poll = ED_operator_sequencer_active;
 
   /* Properties. */
-  RNA_def_float(ot->srna,
-                "ratio",
-                1.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Ratio",
-                "Zoom ratio, 1.0 is 1:1, higher is zoomed in, lower is zoomed out",
-                -FLT_MAX,
-                FLT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("ratio")
+      .label("Ratio")
+      .description("Zoom ratio, 1.0 is 1:1, higher is zoomed in, lower is zoomed out")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 }
 
 /** \} */

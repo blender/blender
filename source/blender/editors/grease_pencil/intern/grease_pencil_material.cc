@@ -21,6 +21,7 @@
 #include "ED_grease_pencil.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -122,8 +123,9 @@ static void GREASE_PENCIL_OT_material_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(
-      ot->srna, "invert", false, "Invert", "Hide inactive materials instead of the active one");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("invert").label("Invert").description(
+      "Hide inactive materials instead of the active one");
 }
 
 /** \} */
@@ -380,8 +382,6 @@ static wmOperatorStatus grease_pencil_material_copy_to_object_exec(bContext *C, 
 
 static void GREASE_PENCIL_OT_material_copy_to_object(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Copy Materials to Selected Object";
   ot->idname = "GREASE_PENCIL_OT_material_copy_to_object";
@@ -393,13 +393,13 @@ static void GREASE_PENCIL_OT_material_copy_to_object(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna,
-                         "only_active",
-                         true,
-                         "Only Active",
-                         "Append only active material, uncheck to append all materials");
-
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("only_active")
+      .label("Only Active")
+      .description("Append only active material, uncheck to append all materials")
+      .default_value(true)
+      .hidden()
+      .skip_save();
 }
 
 static wmOperatorStatus material_isolate_exec(bContext *C, wmOperator *op)
@@ -492,12 +492,12 @@ static void GREASE_PENCIL_OT_material_isolate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "affect_visibility",
-                  false,
-                  "Affect Visibility",
-                  "In addition to toggling "
-                  "the editability, also affect the visibility");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("affect_visibility")
+      .label("Affect Visibility")
+      .description(
+          "In addition to toggling "
+          "the editability, also affect the visibility");
 }
 
 /** \} */

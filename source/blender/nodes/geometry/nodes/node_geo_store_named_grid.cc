@@ -120,16 +120,15 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  PropertyRNA *prop;
-  prop = RNA_def_node_enum(srna,
-                           "data_type",
-                           "Data Type",
-                           "Type of grid data",
-                           rna_enum_volume_grid_data_type_items,
-                           NOD_inline_enum_accessors(custom1),
-                           VOLUME_GRID_FLOAT,
-                           grid_data_type_socket_items_filter_fn);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_VOLUME);
+  RNA_def_node_enum(srna,
+                    "data_type",
+                    "Data Type",
+                    "Type of grid data",
+                    rna_enum_volume_grid_data_type_items,
+                    NOD_inline_enum_accessors(custom1),
+                    VOLUME_GRID_FLOAT,
+                    grid_data_type_socket_items_filter_fn)
+      .translation_context(BLT_I18NCONTEXT_ID_VOLUME);
 }
 
 static void node_register()

@@ -21,6 +21,7 @@
 #include "DEG_depsgraph.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface.hh"
@@ -189,24 +190,17 @@ static void POINTCLOUD_OT_select_random(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "seed",
-              0,
-              INT32_MIN,
-              INT32_MAX,
-              "Seed",
-              "Source of randomness",
-              INT32_MIN,
-              INT32_MAX);
-  RNA_def_float(ot->srna,
-                "probability",
-                0.5f,
-                0.0f,
-                1.0f,
-                "Probability",
-                "Chance of every point being included in the selection",
-                0.0f,
-                1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("seed")
+      .label("Seed")
+      .description("Source of randomness")
+      .range(INT32_MIN, INT32_MAX);
+  srna.add_float("probability")
+      .label("Probability")
+      .description("Chance of every point being included in the selection")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 namespace pointcloud_delete {

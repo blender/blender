@@ -32,6 +32,7 @@
 #include "GPU_state.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -692,37 +693,28 @@ static void GIZMO_GT_dial_3d(wmGizmoType *gzt)
       {ED_GIZMO_DIAL_DRAW_FLAG_ANGLE_VALUE, "ANGLE_VALUE", 0, "Show Angle Value", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  RNA_def_enum_flag(gzt->srna, "draw_options", rna_enum_draw_options, 0, "Draw Options", "");
-  RNA_def_boolean(gzt->srna, "wrap_angle", true, "Wrap Angle", "");
-  RNA_def_float_factor(
-      gzt->srna, "arc_inner_factor", 0.0f, 0.0f, 1.0f, "Arc Inner Factor", "", 0.0f, 1.0f);
-  RNA_def_float_factor(gzt->srna,
-                       "arc_partial_angle",
-                       0.0f,
-                       0.0f,
-                       M_PI * 2,
-                       "Show Partial Dial",
-                       "",
-                       0.0f,
-                       M_PI * 2);
-  RNA_def_float_factor(gzt->srna,
-                       "incremental_angle",
-                       SNAP_INCREMENTAL_ANGLE,
-                       0.0f,
-                       M_PI * 2,
-                       "Incremental Angle",
-                       "Angle to snap in steps",
-                       0.0f,
-                       M_PI * 2);
-  RNA_def_float(gzt->srna,
-                "click_value",
-                0.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Click Value",
-                "Value to use for a single click action",
-                -FLT_MAX,
-                FLT_MAX);
+  rna::StructBuilder srna = gzt->srna;
+  srna.add_enum_flag("draw_options").label("Draw Options").items(rna_enum_draw_options);
+  srna.add_bool("wrap_angle").label("Wrap Angle").default_value(true);
+  srna.add_float("arc_inner_factor", PROP_FACTOR)
+      .label("Arc Inner Factor")
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("arc_partial_angle", PROP_FACTOR)
+      .label("Show Partial Dial")
+      .range(0.0f, M_PI * 2)
+      .step(1);
+  srna.add_float("incremental_angle", PROP_FACTOR)
+      .label("Incremental Angle")
+      .description("Angle to snap in steps")
+      .default_value(SNAP_INCREMENTAL_ANGLE)
+      .range(0.0f, M_PI * 2)
+      .step(1);
+  srna.add_float("click_value")
+      .label("Click Value")
+      .description("Value to use for a single click action")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 
   WM_gizmotype_target_property_def(gzt, "offset", PROP_FLOAT, 1);
 }

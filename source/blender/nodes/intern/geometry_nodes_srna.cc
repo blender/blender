@@ -23,6 +23,7 @@
 #include "BKE_node_runtime.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -102,11 +103,11 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
   const StringRefNull srna_identifier = r_generated.scope.allocator().copy_string(
       socket.identifier);
 
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, srna_identifier.c_str(), RNA_PropertyGroup);
-  RNA_def_struct_path_func_runtime(srna, rna_NodesModifierPropertyInput_path);
+  srna.path_func(rna_NodesModifierPropertyInput_path);
   if (stype.make_geometry_nodes_input_srna) {
-    stype.make_geometry_nodes_input_srna(tree, *srna, socket, r_generated);
+    stype.make_geometry_nodes_input_srna(tree, srna, socket, r_generated);
   }
 
   return srna;
@@ -114,7 +115,7 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
 
 static StructRNA *create_inputs_srna(const bNodeTree &tree, GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "GeometryNodesInterfaceInputs", RNA_PropertyGroup);
 
   for (const bNodeTreeInterfaceSocket *socket : tree.interface_inputs()) {
@@ -123,9 +124,10 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree, GeneratedTreeSrnaDat
       continue;
     }
     const StringRefNull identifier = r_generated.scope.allocator().copy_string(socket->identifier);
-    PropertyRNA *prop = RNA_def_pointer_runtime(
-        srna, identifier.c_str(), socket_srna, socket->name().c_str(), "");
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    srna.add_pointer(identifier.c_str())
+        .struct_type(socket_srna)
+        .label(socket->name().c_str())
+        .overridable_library();
   }
 
   return srna;
@@ -147,7 +149,7 @@ void geometry_nodes_property_update(Main * /*bmain*/, Scene * /*scene*/, Pointer
 
 static StructRNA *create_outputs_srna(const bNodeTree &tree, GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "GeometryNodesInterfaceOutputs", RNA_PropertyGroup);
 
   LinearAllocator<> &allocator = r_generated.scope.allocator();
@@ -163,20 +165,20 @@ static StructRNA *create_outputs_srna(const bNodeTree &tree, GeneratedTreeSrnaDa
     const StringRefNull description = allocator.copy_string(output->description());
     const StringRefNull default_value = allocator.copy_string(output->default_attribute_name);
 
-    StructRNA *output_srna = RNA_def_struct_ptr(
+    rna::StructBuilder output_srna = rna::add_struct(
         r_generated.generated_rna, identifier.c_str(), RNA_PropertyGroup);
-    RNA_def_struct_path_func_runtime(output_srna, rna_NodesModifierPropertyOutput_path);
-    PropertyRNA *prop = RNA_def_string(output_srna,
-                                       "attribute_name",
-                                       default_value.is_empty() ? nullptr : default_value.c_str(),
-                                       0,
-                                       name.c_str(),
-                                       description.c_str());
-    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
-    RNA_def_property_update_runtime(prop, geometry_nodes_property_update);
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    prop = RNA_def_pointer_runtime(srna, identifier.c_str(), output_srna, name.c_str(), "");
-    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    output_srna.path_func(rna_NodesModifierPropertyOutput_path);
+    output_srna.add_string("attribute_name")
+        .label(name.c_str())
+        .description(description.c_str())
+        .default_value(default_value.is_empty() ? nullptr : default_value.c_str())
+        .force_geometry_eval()
+        .update(geometry_nodes_property_update)
+        .overridable_library();
+    srna.add_pointer(identifier.c_str())
+        .struct_type(output_srna)
+        .label(name.c_str())
+        .overridable_library();
   }
 
   return srna;
@@ -184,7 +186,7 @@ static StructRNA *create_outputs_srna(const bNodeTree &tree, GeneratedTreeSrnaDa
 
 static StructRNA *create_panels_srna(const bNodeTree &tree, GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "GeometryNodesInterfacePanels", RNA_PropertyGroup);
 
   LinearAllocator<> &allocator = r_generated.scope.allocator();
@@ -197,12 +199,10 @@ static StructRNA *create_panels_srna(const bNodeTree &tree, GeneratedTreeSrnaDat
     const auto &panel = *reinterpret_cast<const bNodeTreeInterfacePanel *>(item);
     const StringRefNull identifier = allocator.copy_string(
         fmt::format("open_{}", panel.identifier));
-    PropertyRNA *prop = RNA_def_boolean(srna,
-                                        identifier.c_str(),
-                                        !(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED),
-                                        "Is Open",
-                                        "");
-    RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+    srna.add_bool(identifier.c_str())
+        .label("Is Open")
+        .default_value(!(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED))
+        .no_deg_update();
   }
 
   return srna;
@@ -215,7 +215,7 @@ std::shared_ptr<GeneratedTreeSrnaData> create_geometry_nodes_rna_for_modifier(
   auto generated = std::make_unique<GeneratedTreeSrnaData>();
   tree.ensure_interface_cache();
 
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       generated->generated_rna, "GeometryNodesModifierInterface", RNA_NodesModifierProperties);
   generated->properties_struct = srna;
 
@@ -223,15 +223,21 @@ std::shared_ptr<GeneratedTreeSrnaData> create_geometry_nodes_rna_for_modifier(
   StructRNA *outputs_srna = create_outputs_srna(tree, *generated);
   StructRNA *panels_srna = create_panels_srna(tree, *generated);
 
-  PropertyRNA *prop;
-  prop = RNA_def_pointer_runtime(
-      srna, "inputs", inputs_srna, "Inputs", "Settings for input sockets");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  prop = RNA_def_pointer_runtime(
-      srna, "outputs", outputs_srna, "Outputs", "Settings for output sockets");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  prop = RNA_def_pointer_runtime(srna, "panels", panels_srna, "Panels", "Settings for panels");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_pointer("inputs")
+      .struct_type(inputs_srna)
+      .label("Inputs")
+      .description("Settings for input sockets")
+      .overridable_library();
+  srna.add_pointer("outputs")
+      .struct_type(outputs_srna)
+      .label("Outputs")
+      .description("Settings for output sockets")
+      .overridable_library();
+  srna.add_pointer("panels")
+      .struct_type(panels_srna)
+      .label("Panels")
+      .description("Settings for panels")
+      .overridable_library();
 
   return generated;
 }

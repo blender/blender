@@ -6,6 +6,7 @@
  * \ingroup RNA
  */
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -106,7 +107,7 @@ static StructRNA *rna_USDHook_register(Main *bmain,
   *hook = dummy_hook;
 
   /* set RNA-extensions info */
-  hook->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), hook->idname, RNA_USDHook);
+  hook->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), hook->idname, RNA_USDHook);
   hook->rna_ext.data = data;
   hook->rna_ext.call = call;
   hook->rna_ext.free = free;
@@ -130,35 +131,32 @@ namespace blender {
 
 static void rna_def_usd_hook(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "USDHook", nullptr);
-  RNA_def_struct_ui_text(srna, "USD Hook", "Defines callback functions to extend USD IO");
-  RNA_def_struct_sdna(srna, "USDHook");
-  RNA_def_struct_refine_func(srna, "rna_USDHook_refine");
-  RNA_def_struct_register_funcs(srna, "rna_USDHook_register", "rna_USDHook_unregister", nullptr);
+  rna::StructBuilder srna = rna::add_struct(brna, "USDHook");
+  srna.label("USD Hook")
+      .description("Defines callback functions to extend USD IO")
+      .sdna("USDHook")
+      .refine_func("rna_USDHook_refine")
+      .register_funcs("rna_USDHook_register", "rna_USDHook_unregister", nullptr);
 
   ///* Properties --------------------- */
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "ID Name", "");
+  srna.add_string("bl_idname").sdna("idname").registerable().label("ID Name").description("");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "UI Name", "");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  srna.add_string("bl_label")
+      .sdna("name")
+      .label("UI Name")
+      .description("")
+      .name_property()
+      .registerable();
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Description", "A short description of the USD hook");
+  srna.add_string("bl_description")
+      .sdna("description")
+      .maxlength(RNA_DYN_DESCR_MAX) /* else it uses the pointer size! */
+      .registerable_optional()
+      .label("Description")
+      .description("A short description of the USD hook");
 }
 
 /* --- */

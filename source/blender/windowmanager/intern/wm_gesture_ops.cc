@@ -40,6 +40,7 @@
 #include "UI_view2d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 
 #define GESTURE_EDGE_PAN_INSIDE_PAD 2
 #define GESTURE_EDGE_PAN_OUTSIDE_PAD 0
@@ -721,8 +722,6 @@ static wmOperatorStatus gesture_lasso_exec(bContext *C, wmOperator *op)
 
 void WM_OT_lasso_gesture(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Lasso Gesture";
   ot->idname = "WM_OT_lasso_gesture";
   ot->description = "Draw a shape defined by the cursor";
@@ -735,8 +734,7 @@ void WM_OT_lasso_gesture(wmOperatorType *ot)
 
   ot->flag = OPTYPE_DEPENDS_ON_CURSOR;
 
-  prop = RNA_def_property(ot->srna, "path", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_runtime(ot->srna, prop, RNA_OperatorMousePath);
+  rna::StructBuilder(ot->srna).add_collection("path").struct_type(RNA_OperatorMousePath);
 }
 #endif
 
@@ -937,8 +935,6 @@ static wmOperatorStatus gesture_polyline_exec(bContext *C, wmOperator *op)
 
 void WM_OT_polyline_gesture(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Polyline Gesture";
   ot->idname = "WM_OT_polyline_gesture";
   ot->description = "Outline a selection area with each mouse click";
@@ -1272,8 +1268,6 @@ void WM_gesture_straightline_cancel(bContext *C, wmOperator *op)
 /* Template to copy from. */
 void WM_OT_straightline_gesture(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Straight Line Gesture";
   ot->idname = "WM_OT_straightline_gesture";
   ot->description = "Draw a straight line defined by the cursor";

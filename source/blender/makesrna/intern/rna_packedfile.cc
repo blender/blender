@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -55,21 +56,16 @@ namespace blender {
 
 void RNA_def_packedfile(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "PackedFile");
+  srna.label("Packed File").description("External file packed into the .blend file");
 
-  srna = RNA_def_struct(brna, "PackedFile", nullptr);
-  RNA_def_struct_ui_text(srna, "Packed File", "External file packed into the .blend file");
+  srna.add_int("size").editable(false).label("Size").description("Size of packed file in bytes");
 
-  prop = RNA_def_property(srna, "size", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Size", "Size of packed file in bytes");
-
-  prop = RNA_def_property(srna, "data", PROP_STRING, PROP_BYTESTRING);
-  RNA_def_property_string_funcs(
-      prop, "rna_PackedImage_data_get", "rna_PackedImage_data_len", nullptr);
-  RNA_def_property_ui_text(prop, "Data", "Raw data (bytes, exact content of the embedded file)");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("data", PROP_BYTESTRING)
+      .funcs("rna_PackedImage_data_get", "rna_PackedImage_data_len")
+      .label("Data")
+      .description("Raw data (bytes, exact content of the embedded file)")
+      .editable(false);
 }
 
 }  // namespace blender

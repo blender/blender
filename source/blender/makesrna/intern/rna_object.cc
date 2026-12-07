@@ -21,6 +21,7 @@
 
 #include "BKE_paint.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -2388,11 +2389,6 @@ namespace blender {
 
 static void rna_def_vertex_group(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
   static const EnumPropertyItem assign_mode_items[] = {
       {WEIGHT_REPLACE, "REPLACE", 0, "Replace", "Replace"},
       {WEIGHT_ADD, "ADD", 0, "Add", "Add"},
@@ -2400,63 +2396,81 @@ static void rna_def_vertex_group(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "VertexGroup", nullptr);
-  RNA_def_struct_sdna(srna, "bDeformGroup");
-  RNA_def_struct_ui_text(
-      srna, "Vertex Group", "Group of vertices, used for armature deform and other purposes");
-  RNA_def_struct_ui_icon(srna, ICON_GROUP_VERTEX);
+  rna::StructBuilder srna = rna::add_struct(brna, "VertexGroup");
+  srna.sdna("bDeformGroup")
+      .label("Vertex Group")
+      .description("Group of vertices, used for armature deform and other purposes")
+      .icon(ICON_GROUP_VERTEX);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Vertex group name");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_VertexGroup_name_set");
-  /* update data because modifiers may use #24761. */
-  RNA_def_property_update(
-      prop, NC_GEOM | ND_DATA | NA_RENAME, "rna_Object_internal_update_data_dependency");
+  srna.add_string("name")
+      .label("Name")
+      .description("Vertex group name")
+      .name_property()
+      .funcs(nullptr, nullptr, "rna_VertexGroup_name_set")
+      /* update data because modifiers may use #24761. */
+      .update(NC_GEOM | ND_DATA | NA_RENAME, "rna_Object_internal_update_data_dependency");
 
-  prop = RNA_def_property(srna, "lock_weight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "", "Maintain the relative weights for the group");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", 0);
-  /* update data because modifiers may use #24761. */
-  RNA_def_property_update(prop, NC_GEOM | ND_DATA | NA_RENAME, "rna_Object_internal_update_data");
+  srna.add_bool("lock_weight")
+      .label("")
+      .description("Maintain the relative weights for the group")
+      .sdna("flag")
+      /* update data because modifiers may use #24761. */
+      .update(NC_GEOM | ND_DATA | NA_RENAME, "rna_Object_internal_update_data");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_VertexGroup_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index number of the vertex group");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_VertexGroup_index_get")
+      .label("Index")
+      .description("Index number of the vertex group");
 
-  func = RNA_def_function(srna, "add", "rna_VertexGroup_vertex_add");
-  RNA_def_function_ui_description(func, "Add vertices to the group");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  rna::FunctionBuilder func = srna.add_function("add", "rna_VertexGroup_vertex_add");
+  func.description("Add vertices to the group").use_reports().use_self_id();
   /* TODO: see how array size of 0 works, this shouldn't be used. */
-  parm = RNA_def_int_array(func, "index", 1, nullptr, 0, 0, "", "List of indices", 0, 0);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
-  parm = RNA_def_float(func, "weight", 0, 0.0f, 1.0f, "", "Vertex weight", 0.0f, 1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "type", assign_mode_items, 0, "", "Vertex assign mode");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_int_array("index", 1)
+      .dynamic()
+      .label("")
+      .description("List of indices")
+      .soft_range(0, 0)
+      .required();
+  func.add_float("weight")
+      .label("")
+      .description("Vertex weight")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .required();
+  func.add_enum("type")
+      .label("")
+      .description("Vertex assign mode")
+      .items(assign_mode_items)
+      .required();
 
-  func = RNA_def_function(srna, "remove", "rna_VertexGroup_vertex_remove");
-  RNA_def_function_ui_description(func, "Remove vertices from the group");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
+  func = srna.add_function("remove", "rna_VertexGroup_vertex_remove");
+  func.description("Remove vertices from the group").use_reports().use_self_id();
   /* TODO: see how array size of 0 works, this shouldn't be used. */
-  parm = RNA_def_int_array(func, "index", 1, nullptr, 0, 0, "", "List of indices", 0, 0);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  func.add_int_array("index", 1)
+      .dynamic()
+      .label("")
+      .description("List of indices")
+      .soft_range(0, 0)
+      .required();
 
-  func = RNA_def_function(srna, "weight", "rna_VertexGroup_weight");
-  RNA_def_function_ui_description(func, "Get a vertex weight from the group");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  parm = RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "The index of the vertex", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func, "weight", 0, 0.0f, 1.0f, "", "Vertex weight", 0.0f, 1.0f);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("weight", "rna_VertexGroup_weight");
+  func.description("Get a vertex weight from the group").use_reports().use_self_id();
+  func.add_int("index")
+      .label("Index")
+      .description("The index of the vertex")
+      .range(0, INT_MAX)
+      .required();
+  func.add_float("weight")
+      .label("")
+      .description("Vertex weight")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .function_return();
 }
 
 static void rna_def_material_slot(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem link_items[] = {
       {1, "OBJECT", ICON_OBJECT_DATAMODE, "Object", ""},
       {0, "DATA", ICON_MESH_DATA, "Data", ""},
@@ -2467,387 +2481,389 @@ static void rna_def_material_slot(BlenderRNA *brna)
    * pointer data points to ob->mat + index, and we manually implement
    * get/set for the properties. */
 
-  srna = RNA_def_struct(brna, "MaterialSlot", nullptr);
-  RNA_def_struct_ui_text(srna, "Material Slot", "Material slot in an object");
-  RNA_def_struct_ui_icon(srna, ICON_MATERIAL_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "MaterialSlot");
+  srna.label("Material Slot").description("Material slot in an object").icon(ICON_MATERIAL_DATA);
 
   RNA_define_lib_overridable(true);
 
   /* WARNING! Order is crucial for override to work properly here... :/
    * 'link' must come before material pointer,
    * since it defines where (in object or obdata) that one is set! */
-  prop = RNA_def_property(srna, "link", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, link_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_MaterialSlot_link_get", "rna_MaterialSlot_link_set", nullptr);
-  RNA_def_property_ui_text(prop, "Link", "Link material to object or the object's data");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_MaterialSlot_update");
+  srna.add_enum("link")
+      .items(link_items)
+      .funcs("rna_MaterialSlot_link_get", "rna_MaterialSlot_link_set")
+      .label("Link")
+      .description("Link material to object or the object's data")
+      .update(NC_OBJECT | ND_DRAW, "rna_MaterialSlot_update");
 
-  prop = RNA_def_property(srna, "material", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_editable_func(prop, "rna_MaterialSlot_material_editable");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_MaterialSlot_material_get",
-                                 "rna_MaterialSlot_material_set",
-                                 nullptr,
-                                 "rna_MaterialSlot_material_poll");
-  RNA_def_property_ui_text(prop, "Material", "Material data-block used by this material slot");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_MaterialSlot_update");
+  srna.add_pointer("material")
+      .struct_type("Material")
+      .editable()
+      .id_refcount()
+      .editable_func("rna_MaterialSlot_material_editable")
+      .funcs("rna_MaterialSlot_material_get",
+             "rna_MaterialSlot_material_set",
+             nullptr,
+             "rna_MaterialSlot_material_poll")
+      .label("Material")
+      .description("Material data-block used by this material slot")
+      .update(NC_OBJECT | ND_DRAW, "rna_MaterialSlot_update");
 
-  prop = RNA_def_property(srna, "slot_index", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MaterialSlot_index_get", nullptr, nullptr);
+  srna.add_int("slot_index").editable(false).funcs("rna_MaterialSlot_index_get");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_MaterialSlot_name_get", "rna_MaterialSlot_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Material slot name");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .funcs("rna_MaterialSlot_name_get", "rna_MaterialSlot_name_length")
+      .label("Name")
+      .description("Material slot name")
+      .editable(false)
+      .override_ignore()
+      .overridable_library(false)
+      .name_property();
 
   RNA_define_lib_overridable(false);
 
-  RNA_def_struct_path_func(srna, "rna_MaterialSlot_path");
+  srna.path_func("rna_MaterialSlot_path");
 }
 
-static void rna_def_object_constraints(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_object_constraints(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "ObjectConstraints");
-  srna = RNA_def_struct(brna, "ObjectConstraints", nullptr);
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_ui_text(srna, "Object Constraints", "Collection of object constraints");
+  cprop.srna("ObjectConstraints");
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectConstraints");
+  srna.sdna("Object").label("Object Constraints").description("Collection of object constraints");
 
   /* Collection active property */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Constraint");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Object_active_constraint_get",
-                                 "rna_Object_active_constraint_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Constraint", "Active Object constraint");
+  srna.add_pointer("active")
+      .struct_type("Constraint")
+      .funcs("rna_Object_active_constraint_get", "rna_Object_active_constraint_set")
+      .editable()
+      .label("Active Constraint")
+      .description("Active Object constraint");
 
   /* Constraint collection */
-  func = RNA_def_function(srna, "new", "rna_Object_constraints_new");
-  RNA_def_function_ui_description(func, "Add a new constraint to this object");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Object_constraints_new");
+  func.description("Add a new constraint to this object").use_main();
   /* object to add */
-  parm = RNA_def_enum(
-      func, "type", rna_enum_constraint_type_items, 1, "", "Constraint type to add");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func,
-                 "name",
-                 nullptr,
-                 0,
-                 "",
-                 "Name of the new constraint. If empty, the name of the constraint type is used");
+  func.add_enum("type")
+      .label("")
+      .description("Constraint type to add")
+      .items(rna_enum_constraint_type_items)
+      .default_value(1)
+      .required();
+  func.add_string("name").label("").description(
+      "Name of the new constraint. If empty, the name of the constraint type is used");
   /* return type */
-  parm = RNA_def_pointer(func, "constraint", "Constraint", "", "New constraint");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("New constraint")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_Object_constraints_remove");
-  RNA_def_function_ui_description(func, "Remove a constraint from this object");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  func = srna.add_function("remove", "rna_Object_constraints_remove");
+  func.description("Remove a constraint from this object").use_main().use_reports();
   /* constraint to remove */
-  parm = RNA_def_pointer(func, "constraint", "Constraint", "", "Removed constraint");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("Removed constraint")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove_constraints", "rna_Object_constraints_remove_constraints");
-  RNA_def_function_ui_description(func,
-                                  "Remove multiple constraints from this object specified by "
-                                  "indices. If no indices are provided, remove all constraints.");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
-                           "indices",
-                           1,
-                           nullptr,
-                           INT_MIN,
-                           INT_MAX,
-                           "Indices",
-                           "The indices of the constraints to remove",
-                           0,
-                           INT_MAX);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  func = srna.add_function("remove_constraints", "rna_Object_constraints_remove_constraints");
+  func.description(
+          "Remove multiple constraints from this object specified by "
+          "indices. If no indices are provided, remove all constraints.")
+      .use_main()
+      .use_reports();
+  func.add_int_array("indices", 1)
+      .dynamic()
+      .label("Indices")
+      .description("The indices of the constraints to remove")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, INT_MAX);
 
-  func = RNA_def_function(srna, "clear", "rna_Object_constraints_clear");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Remove all constraint from this object");
+  func = srna.add_function("clear", "rna_Object_constraints_clear");
+  func.use_main().description("Remove all constraint from this object");
 
-  func = RNA_def_function(srna, "move", "rna_Object_constraints_move");
-  RNA_def_function_ui_description(func, "Move a constraint to a different position");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "from_index", -1, INT_MIN, INT_MAX, "From Index", "Index to move", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "to_index", -1, INT_MIN, INT_MAX, "To Index", "Target index", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move", "rna_Object_constraints_move");
+  func.description("Move a constraint to a different position").use_main().use_reports();
+  func.add_int("from_index")
+      .label("From Index")
+      .description("Index to move")
+      .default_value(-1)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
+  func.add_int("to_index")
+      .label("To Index")
+      .description("Target index")
+      .default_value(-1)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 
-  func = RNA_def_function(srna, "copy", "rna_Object_constraints_copy");
-  RNA_def_function_ui_description(func, "Add a new constraint that is a copy of the given one");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
+  func = srna.add_function("copy", "rna_Object_constraints_copy");
+  func.description("Add a new constraint that is a copy of the given one").use_main();
   /* constraint to copy */
-  parm = RNA_def_pointer(func,
-                         "constraint",
-                         "Constraint",
-                         "",
-                         "Constraint to copy - may belong to a different object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("Constraint to copy - may belong to a different object")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
   /* return type */
-  parm = RNA_def_pointer(func, "new_constraint", "Constraint", "", "New constraint");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("new_constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("New constraint")
+      .never_null()
+      .function_return();
 }
 
 /* object.modifiers */
-static void rna_def_object_modifiers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_object_modifiers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
+  rna::FunctionBuilder func;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-  PropertyRNA *prop;
-
-  RNA_def_property_srna(cprop, "ObjectModifiers");
-  srna = RNA_def_struct(brna, "ObjectModifiers", nullptr);
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_ui_text(srna, "Object Modifiers", "Collection of object modifiers");
+  cprop.srna("ObjectModifiers");
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectModifiers");
+  srna.sdna("Object").label("Object Modifiers").description("Collection of object modifiers");
 
 #  if 0
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EditBone");
-  RNA_def_property_pointer_sdna(prop, nullptr, "act_edbone");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active EditBone", "Armatures active edit bone");
-  // RNA_def_property_update(prop, 0, "rna_Armature_act_editbone_update");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_Armature_act_edit_bone_set", nullptr, nullptr);
+  srna.add_pointer("active")
+      .struct_type("EditBone")
+      .sdna("act_edbone")
+      .editable()
+      .label("Active EditBone")
+      .description("Armatures active edit bone")
+      // .update("rna_Armature_act_editbone_update")
+      .funcs(nullptr, "rna_Armature_act_edit_bone_set");
 
   /* TODO: redraw. */
   // RNA_def_property_collection_active(prop, prop_act);
 #  endif
 
   /* add modifier */
-  func = RNA_def_function(srna, "new", "rna_Object_modifier_new");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a new modifier");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "New name for the modifier");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("new", "rna_Object_modifier_new");
+  func.use_context().use_reports().description("Add a new modifier");
+  func.add_string("name")
+      .label("")
+      .description("New name for the modifier")
+      .default_value("Name")
+      .required();
   /* modifier to add */
-  parm = RNA_def_enum(
-      func, "type", rna_enum_object_modifier_type_items, 1, "", "Modifier type to add");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_enum("type")
+      .label("")
+      .description("Modifier type to add")
+      .items(rna_enum_object_modifier_type_items)
+      .default_value(1)
+      .required();
   /* return type */
-  parm = RNA_def_pointer(func, "modifier", "Modifier", "", "Newly created modifier");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("modifier")
+      .struct_type("Modifier")
+      .label("")
+      .description("Newly created modifier")
+      .function_return();
 
   /* remove modifier */
-  func = RNA_def_function(srna, "remove", "rna_Object_modifier_remove");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove an existing modifier from the object");
+  func = srna.add_function("remove", "rna_Object_modifier_remove");
+  func.use_context().use_reports().description("Remove an existing modifier from the object");
   /* modifier to remove */
-  parm = RNA_def_pointer(func, "modifier", "Modifier", "", "Modifier to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("modifier")
+      .struct_type("Modifier")
+      .label("")
+      .description("Modifier to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* clear all modifiers */
-  func = RNA_def_function(srna, "clear", "rna_Object_modifier_clear");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Remove all modifiers from the object");
+  func = srna.add_function("clear", "rna_Object_modifier_clear");
+  func.use_context().description("Remove all modifiers from the object");
 
   /* move a modifier */
-  func = RNA_def_function(srna, "move", "rna_Object_modifier_move");
-  RNA_def_function_ui_description(func, "Move a modifier to a different position");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "from_index", -1, INT_MIN, INT_MAX, "From Index", "Index to move", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "to_index", -1, INT_MIN, INT_MAX, "To Index", "Target index", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move", "rna_Object_modifier_move");
+  func.description("Move a modifier to a different position").use_reports();
+  func.add_int("from_index")
+      .label("From Index")
+      .description("Index to move")
+      .default_value(-1)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
+  func.add_int("to_index")
+      .label("To Index")
+      .description("Target index")
+      .default_value(-1)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 
   /* Active modifier. */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Modifier");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Object_active_modifier_get", "rna_Object_active_modifier_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Active Modifier", "The active modifier in the list");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_pointer("active")
+      .struct_type("Modifier")
+      .funcs("rna_Object_active_modifier_get", "rna_Object_active_modifier_set")
+      .editable()
+      .no_deg_update()
+      .overridable_library()
+      .label("Active Modifier")
+      .description("The active modifier in the list")
+      .update(NC_OBJECT | ND_MODIFIER);
 }
 
 /* object.shaderfxs */
-static void rna_def_object_shaderfxs(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_object_shaderfxs(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "ObjectShaderFx");
-  srna = RNA_def_struct(brna, "ObjectShaderFx", nullptr);
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_ui_text(srna, "Object Shader Effects", "Collection of object effects");
+  cprop.srna("ObjectShaderFx");
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectShaderFx");
+  srna.sdna("Object").label("Object Shader Effects").description("Collection of object effects");
 
   /* add shader_fx */
-  func = RNA_def_function(srna, "new", "rna_Object_shaderfx_new");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a new shader fx");
-  parm = RNA_def_string(func, "name", "Name", 0, "", "New name for the effect");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Object_shaderfx_new");
+  func.use_context().use_reports().description("Add a new shader fx");
+  func.add_string("name")
+      .label("")
+      .description("New name for the effect")
+      .default_value("Name")
+      .required();
   /* shader to add */
-  parm = RNA_def_enum(
-      func, "type", rna_enum_object_shaderfx_type_items, 1, "", "Effect type to add");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_enum("type")
+      .label("")
+      .description("Effect type to add")
+      .items(rna_enum_object_shaderfx_type_items)
+      .default_value(1)
+      .required();
   /* return type */
-  parm = RNA_def_pointer(func, "shader_fx", "ShaderFx", "", "Newly created effect");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("shader_fx")
+      .struct_type("ShaderFx")
+      .label("")
+      .description("Newly created effect")
+      .function_return();
 
   /* remove shader_fx */
-  func = RNA_def_function(srna, "remove", "rna_Object_shaderfx_remove");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove an existing effect from the object");
+  func = srna.add_function("remove", "rna_Object_shaderfx_remove");
+  func.use_context().use_reports().description("Remove an existing effect from the object");
   /* shader to remove */
-  parm = RNA_def_pointer(func, "shader_fx", "ShaderFx", "", "Effect to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("shader_fx")
+      .struct_type("ShaderFx")
+      .label("")
+      .description("Effect to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* clear all shader fx */
-  func = RNA_def_function(srna, "clear", "rna_Object_shaderfx_clear");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Remove all effects from the object");
+  func = srna.add_function("clear", "rna_Object_shaderfx_clear");
+  func.use_context().description("Remove all effects from the object");
 }
 
 /* object.particle_systems */
-static void rna_def_object_particle_systems(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_object_particle_systems(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-
-  PropertyRNA *prop;
 
   // FunctionRNA *func;
   // PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "ParticleSystems");
-  srna = RNA_def_struct(brna, "ParticleSystems", nullptr);
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_ui_text(srna, "Particle Systems", "Collection of particle systems");
+  cprop.srna("ParticleSystems");
+  rna::StructBuilder srna = rna::add_struct(brna, "ParticleSystems");
+  srna.sdna("Object").label("Particle Systems").description("Collection of particle systems");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ParticleSystem");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Object_active_particle_system_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Active Particle System", "Active particle system being displayed");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_pointer("active")
+      .struct_type("ParticleSystem")
+      .funcs("rna_Object_active_particle_system_get")
+      .label("Active Particle System")
+      .description("Active particle system being displayed")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Object_active_particle_system_index_get",
-                             "rna_Object_active_particle_system_index_set",
-                             "rna_Object_active_particle_system_index_range");
-  RNA_def_property_ui_text(
-      prop, "Active Particle System Index", "Index of active particle system slot");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_particle_update");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .animatable(false)
+      .funcs("rna_Object_active_particle_system_index_get",
+             "rna_Object_active_particle_system_index_set",
+             "rna_Object_active_particle_system_index_range")
+      .label("Active Particle System Index")
+      .description("Index of active particle system slot")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_particle_update");
 }
 
 /* object.vertex_groups */
-static void rna_def_object_vertex_groups(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_object_vertex_groups(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  PropertyRNA *prop;
+  cprop.srna("VertexGroups");
+  rna::StructBuilder srna = rna::add_struct(brna, "VertexGroups");
+  srna.sdna("Object").label("Vertex Groups").description("Collection of vertex groups");
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  srna.add_pointer("active")
+      .struct_type("VertexGroup")
+      .funcs("rna_Object_active_vertex_group_get", "rna_Object_active_vertex_group_set")
+      .editable()
+      .label("Active Vertex Group")
+      .description("Vertex groups of the object")
+      .update(NC_GEOM | ND_DATA, "rna_Object_vertex_groups_update");
 
-  RNA_def_property_srna(cprop, "VertexGroups");
-  srna = RNA_def_struct(brna, "VertexGroups", nullptr);
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_ui_text(srna, "Vertex Groups", "Collection of vertex groups");
-
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "VertexGroup");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Object_active_vertex_group_get",
-                                 "rna_Object_active_vertex_group_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Vertex Group", "Vertex groups of the object");
-  RNA_def_property_update(prop, NC_GEOM | ND_DATA, "rna_Object_vertex_groups_update");
-
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Object_active_vertex_group_index_get",
-                             "rna_Object_active_vertex_group_index_set",
-                             "rna_Object_active_vertex_group_index_range");
-  RNA_def_property_ui_text(
-      prop, "Active Vertex Group Index", "Active index in vertex group array");
-  RNA_def_property_update(prop, NC_GEOM | ND_DATA, "rna_Object_vertex_groups_update");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .animatable(false)
+      .funcs("rna_Object_active_vertex_group_index_get",
+             "rna_Object_active_vertex_group_index_set",
+             "rna_Object_active_vertex_group_index_range")
+      .label("Active Vertex Group Index")
+      .description("Active index in vertex group array")
+      .update(NC_GEOM | ND_DATA, "rna_Object_vertex_groups_update");
 
   /* vertex groups */ /* add_vertex_group */
-  func = RNA_def_function(srna, "new", "rna_Object_vgroup_new");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add vertex group to object");
-  RNA_def_string(func, "name", "Group", 0, "", "Vertex group name"); /* optional */
-  parm = RNA_def_pointer(func, "group", "VertexGroup", "", "New vertex group");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Object_vgroup_new");
+  func.use_main().use_reports().description("Add vertex group to object");
+  func.add_string("name")
+      .label("")
+      .description("Vertex group name")
+      .default_value("Group"); /* optional */
+  func.add_pointer("group")
+      .struct_type("VertexGroup")
+      .label("")
+      .description("New vertex group")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_Object_vgroup_remove");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Delete vertex group from object");
-  parm = RNA_def_pointer(func, "group", "VertexGroup", "", "Vertex group to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_Object_vgroup_remove");
+  func.use_main().use_reports().description("Delete vertex group from object");
+  func.add_pointer("group")
+      .struct_type("VertexGroup")
+      .label("")
+      .description("Vertex group to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "clear", "rna_Object_vgroup_clear");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Delete all vertex groups from object");
+  func = srna.add_function("clear", "rna_Object_vgroup_clear");
+  func.use_main().use_reports().description("Delete all vertex groups from object");
 }
 
 static void rna_def_object_display(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ObjectDisplay", nullptr);
-  RNA_def_struct_ui_text(srna, "Object Display", "Object display settings for 3D viewport");
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_nested(brna, srna, "Object");
-  RNA_def_struct_path_func(srna, "rna_ObjectDisplay_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectDisplay");
+  srna.label("Object Display")
+      .description("Object display settings for 3D viewport")
+      .sdna("Object")
+      .nested(brna, "Object")
+      .path_func("rna_ObjectDisplay_path");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "show_shadows", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "dtx", OB_DRAW_NO_SHADOW_CAST);
-  RNA_def_property_ui_text(prop, "Shadow", "Object cast shadows in the 3D viewport");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_shadows")
+      .sdna_negative("dtx", OB_DRAW_NO_SHADOW_CAST)
+      .label("Shadow")
+      .description("Object cast shadows in the 3D viewport")
+      .update(NC_OBJECT | ND_DRAW);
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_object_lineart(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_feature_line_usage_items[] = {
       {OBJECT_LRT_INHERIT, "INHERIT", 0, "Inherit", "Use settings from the parent collection"},
       {OBJECT_LRT_INCLUDE,
@@ -2883,180 +2899,182 @@ static void rna_def_object_lineart(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ObjectLineArt", nullptr);
-  RNA_def_struct_ui_text(srna, "Object Line Art", "Object Line Art settings");
-  RNA_def_struct_sdna(srna, "ObjectLineArt");
-  RNA_def_struct_path_func(srna, "rna_ObjectLineArt_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectLineArt");
+  srna.label("Object Line Art")
+      .description("Object Line Art settings")
+      .sdna("ObjectLineArt")
+      .path_func("rna_ObjectLineArt_path");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "usage", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_feature_line_usage_items);
-  RNA_def_property_ui_text(prop, "Usage", "How to use this object in Line Art calculation");
-  RNA_def_property_update(prop, 0, "rna_object_lineart_update");
+  srna.add_enum("usage")
+      .items(prop_feature_line_usage_items)
+      .label("Usage")
+      .description("How to use this object in Line Art calculation")
+      .update("rna_object_lineart_update");
 
-  prop = RNA_def_property(srna, "use_crease_override", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", OBJECT_LRT_OWN_CREASE);
-  RNA_def_property_ui_text(
-      prop, "Use Crease", "Use this object's crease setting to overwrite scene global");
-  RNA_def_property_update(prop, 0, "rna_object_lineart_update");
+  srna.add_bool("use_crease_override")
+      .sdna("flags", OBJECT_LRT_OWN_CREASE)
+      .label("Use Crease")
+      .description("Use this object's crease setting to overwrite scene global")
+      .update("rna_object_lineart_update");
 
-  prop = RNA_def_property(srna, "crease_threshold", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0, DEG2RAD(180.0f));
-  RNA_def_property_ui_range(prop, 0.0f, DEG2RAD(180.0f), 0.01f, 1);
-  RNA_def_property_ui_text(prop, "Crease", "Angles smaller than this will be treated as creases");
-  RNA_def_property_update(prop, 0, "rna_object_lineart_update");
+  srna.add_float("crease_threshold", PROP_ANGLE)
+      .range(0, DEG2RAD(180.0f))
+      .step(0.01f)
+      .precision(1)
+      .label("Crease")
+      .description("Angles smaller than this will be treated as creases")
+      .update("rna_object_lineart_update");
 
-  prop = RNA_def_property(srna, "use_intersection_priority_override", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", OBJECT_LRT_OWN_INTERSECTION_PRIORITY);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Intersection Priority",
-      "Use this object's intersection priority to override collection setting");
-  RNA_def_property_update(prop, 0, "rna_object_lineart_update");
+  srna.add_bool("use_intersection_priority_override")
+      .sdna("flags", OBJECT_LRT_OWN_INTERSECTION_PRIORITY)
+      .label("Use Intersection Priority")
+      .description("Use this object's intersection priority to override collection setting")
+      .update("rna_object_lineart_update");
 
-  prop = RNA_def_property(srna, "intersection_priority", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 255);
-  RNA_def_property_ui_text(prop,
-                           "Intersection Priority",
-                           "The intersection line will be included into the object with the "
-                           "higher intersection priority value");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_SHADING, "rna_object_lineart_update");
+  srna.add_int("intersection_priority")
+      .range(0, 255)
+      .label("Intersection Priority")
+      .description(
+          "The intersection line will be included into the object with the "
+          "higher intersection priority value")
+      .update(NC_GPENCIL | ND_SHADING, "rna_object_lineart_update");
 
   RNA_define_lib_overridable(false);
 }
 
-static void rna_def_object_visibility(StructRNA *srna)
+static void rna_def_object_visibility(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   /* Hide options. */
-  prop = RNA_def_property(srna, "hide_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_VIEWPORT);
-  RNA_def_property_ui_text(prop, "Disable in Viewports", "Globally disable in viewports");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, -1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
+  srna.add_bool("hide_viewport")
+      .sdna("visibility_flag", OB_HIDE_VIEWPORT)
+      .label("Disable in Viewports")
+      .description("Globally disable in viewports")
+      .icon(ICON_RESTRICT_VIEW_OFF, -1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
 
-  prop = RNA_def_property(srna, "hide_select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_SELECT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Disable Selection", "Disable selection in viewport");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_SELECT_OFF, -1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
+  srna.add_bool("hide_select")
+      .sdna("visibility_flag", OB_HIDE_SELECT)
+      .animatable(false)
+      .label("Disable Selection")
+      .description("Disable selection in viewport")
+      .icon(ICON_RESTRICT_SELECT_OFF, -1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
 
-  prop = RNA_def_property(srna, "hide_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_RENDER);
-  RNA_def_property_ui_text(prop, "Disable in Renders", "Globally disable in renders");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_RENDER_OFF, -1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
+  srna.add_bool("hide_render")
+      .sdna("visibility_flag", OB_HIDE_RENDER)
+      .label("Disable in Renders")
+      .description("Globally disable in renders")
+      .icon(ICON_RESTRICT_RENDER_OFF, -1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
 
-  prop = RNA_def_property(srna, "hide_probe_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_PROBE_VOLUME);
-  RNA_def_property_ui_text(prop, "Disable in Volume Probes", "Globally disable in volume probes");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("hide_probe_volume")
+      .sdna("visibility_flag", OB_HIDE_PROBE_VOLUME)
+      .label("Disable in Volume Probes")
+      .description("Globally disable in volume probes")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "hide_probe_sphere", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_PROBE_CUBEMAP);
-  RNA_def_property_ui_text(
-      prop, "Disable in Spherical Light Probes", "Globally disable in spherical light probes");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("hide_probe_sphere")
+      .sdna("visibility_flag", OB_HIDE_PROBE_CUBEMAP)
+      .label("Disable in Spherical Light Probes")
+      .description("Globally disable in spherical light probes")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "hide_probe_plane", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_PROBE_PLANAR);
-  RNA_def_property_ui_text(
-      prop, "Disable in Planar Light Probes", "Globally disable in planar light probes");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("hide_probe_plane")
+      .sdna("visibility_flag", OB_HIDE_PROBE_PLANAR)
+      .label("Disable in Planar Light Probes")
+      .description("Globally disable in planar light probes")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "hide_surface_pick", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HIDE_SURFACE_PICK);
-  RNA_def_property_ui_text(
-      prop,
-      "Disable in Surface Picking",
-      "Disable surface influence during selection, snapping and depth-picking operators. "
-      "Usually used to avoid semi-transparent objects to affect scene navigation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("hide_surface_pick")
+      .sdna("visibility_flag", OB_HIDE_SURFACE_PICK)
+      .label("Disable in Surface Picking")
+      .description(
+          "Disable surface influence during selection, snapping and depth-picking operators. "
+          "Usually used to avoid semi-transparent objects to affect scene navigation")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
   /* Instancer options. */
-  prop = RNA_def_property(srna, "show_instancer_for_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "duplicator_visibility_flag", OB_DUPLI_FLAG_RENDER);
-  RNA_def_property_ui_text(prop, "Render Instancer", "Make instancer visible when rendering");
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_DRAW, "rna_Object_duplicator_visibility_flag_update");
+  srna.add_bool("show_instancer_for_render")
+      .sdna("duplicator_visibility_flag", OB_DUPLI_FLAG_RENDER)
+      .label("Render Instancer")
+      .description("Make instancer visible when rendering")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_duplicator_visibility_flag_update");
 
-  prop = RNA_def_property(srna, "show_instancer_for_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "duplicator_visibility_flag", OB_DUPLI_FLAG_VIEWPORT);
-  RNA_def_property_ui_text(prop, "Display Instancer", "Make instancer visible in the viewport");
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_DRAW, "rna_Object_duplicator_visibility_flag_update");
+  srna.add_bool("show_instancer_for_viewport")
+      .sdna("duplicator_visibility_flag", OB_DUPLI_FLAG_VIEWPORT)
+      .label("Display Instancer")
+      .description("Make instancer visible in the viewport")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_duplicator_visibility_flag_update");
 
   /* Ray visibility. */
-  prop = RNA_def_property(srna, "visible_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_CAMERA);
-  RNA_def_property_ui_text(prop, "Camera Visibility", "Object visibility to camera rays");
-  RNA_def_property_ui_icon(prop, ICON_INDIRECT_ONLY_OFF, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_camera")
+      .sdna_negative("visibility_flag", OB_HIDE_CAMERA)
+      .label("Camera Visibility")
+      .description("Object visibility to camera rays")
+      .icon(ICON_INDIRECT_ONLY_OFF, 1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "visible_diffuse", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_DIFFUSE);
-  RNA_def_property_ui_text(prop, "Diffuse Visibility", "Object visibility to diffuse rays");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_diffuse")
+      .sdna_negative("visibility_flag", OB_HIDE_DIFFUSE)
+      .label("Diffuse Visibility")
+      .description("Object visibility to diffuse rays")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "visible_glossy", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_GLOSSY);
-  RNA_def_property_ui_text(prop, "Glossy Visibility", "Object visibility to glossy rays");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_glossy")
+      .sdna_negative("visibility_flag", OB_HIDE_GLOSSY)
+      .label("Glossy Visibility")
+      .description("Object visibility to glossy rays")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "visible_transmission", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_TRANSMISSION);
-  RNA_def_property_ui_text(
-      prop, "Transmission Visibility", "Object visibility to transmission rays");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_transmission")
+      .sdna_negative("visibility_flag", OB_HIDE_TRANSMISSION)
+      .label("Transmission Visibility")
+      .description("Object visibility to transmission rays")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "visible_volume_scatter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_VOLUME_SCATTER);
-  RNA_def_property_ui_text(
-      prop, "Volume Scatter Visibility", "Object visibility to volume scattering rays");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_volume_scatter")
+      .sdna_negative("visibility_flag", OB_HIDE_VOLUME_SCATTER)
+      .label("Volume Scatter Visibility")
+      .description("Object visibility to volume scattering rays")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "visible_shadow", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_SHADOW);
-  RNA_def_property_ui_text(prop, "Shadow Visibility", "Object visibility to shadow rays");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_shadow")
+      .sdna_negative("visibility_flag", OB_HIDE_SHADOW)
+      .label("Shadow Visibility")
+      .description("Object visibility to shadow rays")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
   /* Holdout and shadow catcher. */
-  prop = RNA_def_property(srna, "is_holdout", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_HOLDOUT);
-  RNA_def_property_ui_text(
-      prop,
-      "Holdout",
-      "Render objects as a holdout or matte, creating a hole in the image with zero alpha, to "
-      "fill out in compositing with real footage or another render");
-  RNA_def_property_ui_icon(prop, ICON_HOLDOUT_OFF, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
+  srna.add_bool("is_holdout")
+      .sdna("visibility_flag", OB_HOLDOUT)
+      .label("Holdout")
+      .description(
+          "Render objects as a holdout or matte, creating a hole in the image with zero alpha, to "
+          "fill out in compositing with real footage or another render")
+      .icon(ICON_HOLDOUT_OFF, 1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_hide_update");
 
-  prop = RNA_def_property(srna, "is_shadow_catcher", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", OB_SHADOW_CATCHER);
-  RNA_def_property_ui_text(
-      prop,
-      "Shadow Catcher",
-      "Only render shadows and reflections on this object, for compositing renders into real "
-      "footage. Objects with this setting are considered to already exist in the footage, "
-      "objects without it are synthetic objects being composited into it.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("is_shadow_catcher")
+      .sdna("visibility_flag", OB_SHADOW_CATCHER)
+      .label("Shadow Catcher")
+      .description(
+          "Only render shadows and reflections on this object, for compositing renders into real "
+          "footage. Objects with this setting are considered to already exist in the footage, "
+          "objects without it are synthetic objects being composited into it.")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "visible_raycast", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "visibility_flag", OB_HIDE_RAYCAST);
-  RNA_def_property_ui_text(
-      prop,
-      "Raycast Visibility",
-      "Object visibility to raycast rays. Implicitly false for Blended materials in EEVEE.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_bool("visible_raycast")
+      .sdna_negative("visibility_flag", OB_HIDE_RAYCAST)
+      .label("Raycast Visibility")
+      .description(
+          "Object visibility to raycast rays. Implicitly false for Blended materials in EEVEE.")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 }
 
 static void rna_def_object(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   static const EnumPropertyItem up_items[] = {
@@ -3091,503 +3109,490 @@ static void rna_def_object(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  static int boundbox_dimsize[] = {8, 3};
-
-  srna = RNA_def_struct(brna, "Object", "ID");
-  RNA_def_struct_ui_text(srna, "Object", "Object data-block defining an object in a scene");
-  RNA_def_struct_clear_flag(srna, STRUCT_ID_REFCOUNT);
-  RNA_def_struct_ui_icon(srna, ICON_OBJECT_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "Object", "ID");
+  srna.label("Object")
+      .description("Object data-block defining an object in a scene")
+      .id_refcount(false)
+      .icon(ICON_OBJECT_DATA);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Object_data_get", "rna_Object_data_set", "rna_Object_data_typef", nullptr);
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Data", "Object data");
-  RNA_def_property_update(prop, 0, "rna_Object_data_update");
+  srna.add_pointer("data")
+      .struct_type("ID")
+      .funcs("rna_Object_data_get", "rna_Object_data_set", "rna_Object_data_typef")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .editable()
+      .never_unlink()
+      .label("Data")
+      .description("Object data")
+      .update("rna_Object_data_update");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_object_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Type", "Type of object");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  srna.add_enum("type")
+      .sdna("type")
+      .items(rna_enum_object_type_items)
+      .editable(false)
+      .overridable_library(false)
+      .label("Type")
+      .description("Type of object")
+      .translation_context(BLT_I18NCONTEXT_ID_ID);
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_object_mode_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Mode", "Object interaction mode");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_object_mode_items)
+      .editable(false)
+      .label("Mode")
+      .description("Object interaction mode");
 
   /* for data access */
-  prop = RNA_def_property(srna, "bound_box", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_multi_array(prop, 2, boundbox_dimsize);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_float_funcs(prop, "rna_Object_boundbox_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Bounding Box",
-      "Object's bounding box in object-space coordinates, all values are -1.0 when "
-      "not available");
+  srna.add_float_array("bound_box", {8, 3})
+      .editable(false)
+      .overridable_library(false)
+      .override_no_comparison()
+      .funcs("rna_Object_boundbox_get")
+      .label("Bounding Box")
+      .description(
+          "Object's bounding box in object-space coordinates, all values are -1.0 when "
+          "not available");
 
   /* parent */
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_Object_parent_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Object_parent_override_apply");
-  RNA_def_property_ui_text(prop, "Parent", "Parent object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
+  srna.add_pointer("parent")
+      .funcs(nullptr, "rna_Object_parent_set")
+      .editable()
+      .id_self_check()
+      .override_funcs(nullptr, nullptr, "rna_Object_parent_override_apply")
+      .label("Parent")
+      .description("Parent object")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
 
-  prop = RNA_def_property(srna, "parent_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "partype");
-  RNA_def_property_enum_items(prop, parent_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_Object_parent_type_set", "rna_Object_parent_type_itemf");
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Object_parent_type_override_apply");
-  RNA_def_property_ui_text(prop, "Parent Type", "Type of parent relation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
+  srna.add_enum("parent_type")
+      .sdna_bitflag("partype")
+      .items(parent_type_items)
+      .funcs(nullptr, "rna_Object_parent_type_set", "rna_Object_parent_type_itemf")
+      .override_funcs(nullptr, nullptr, "rna_Object_parent_type_override_apply")
+      .label("Parent Type")
+      .description("Type of parent relation")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
 
-  prop = RNA_def_property(srna, "parent_vertices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "par1");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
-      prop, "Parent Vertices", "Indices of vertices in case of a vertex parenting relation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_int_array("parent_vertices", 3, PROP_UNSIGNED)
+      .sdna("par1")
+      .label("Parent Vertices")
+      .description("Indices of vertices in case of a vertex parenting relation")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "parent_bone", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "parsubstr");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Object_parent_bone_set");
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Object_parent_bone_override_apply");
-  RNA_def_property_ui_text(
-      prop, "Parent Bone", "Name of parent bone in case of a bone parenting relation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
+  srna.add_string("parent_bone")
+      .sdna("parsubstr")
+      .funcs(nullptr, nullptr, "rna_Object_parent_bone_set")
+      .override_funcs(nullptr, nullptr, "rna_Object_parent_bone_override_apply")
+      .label("Parent Bone")
+      .description("Name of parent bone in case of a bone parenting relation")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
 
-  prop = RNA_def_property(srna, "parent_bone_head_tail_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "parent_bone_head_tail_factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Parent Bone Head/Tail", "Position along the length of bone");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_float("parent_bone_head_tail_factor", PROP_FACTOR)
+      .sdna("parent_bone_head_tail_factor")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .label("Parent Bone Head/Tail")
+      .description("Position along the length of bone")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "use_parent_final_indices", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "transflag", OB_PARENT_USE_FINAL_INDICES);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Final Indices",
-      "Use the final evaluated indices rather than the original mesh indices");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_bool("use_parent_final_indices")
+      .sdna("transflag", OB_PARENT_USE_FINAL_INDICES)
+      .label("Use Final Indices")
+      .description("Use the final evaluated indices rather than the original mesh indices")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "use_camera_lock_parent", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "transflag", OB_TRANSFORM_ADJUST_ROOT_PARENT_FOR_VIEW_LOCK);
-  RNA_def_property_ui_text(prop,
-                           "Camera Parent Lock",
-                           "View Lock 3D viewport camera transformation affects the object's "
-                           "parent instead");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_bool("use_camera_lock_parent")
+      .sdna("transflag", OB_TRANSFORM_ADJUST_ROOT_PARENT_FOR_VIEW_LOCK)
+      .label("Camera Parent Lock")
+      .description(
+          "View Lock 3D viewport camera transformation affects the object's "
+          "parent instead")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
   /* Track and Up flags */
   /* XXX: these have been saved here for a bit longer (after old track was removed),
    *      since some other tools still refer to this */
-  prop = RNA_def_property(srna, "track_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "trackflag");
-  RNA_def_property_enum_items(prop, rna_enum_object_axis_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Track Axis",
-      "Axis that points in the 'forward' direction (applies to Instance Vertices when "
-      "Align to Vertex Normal is enabled)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_enum("track_axis")
+      .sdna("trackflag")
+      .items(rna_enum_object_axis_items)
+      .label("Track Axis")
+      .description(
+          "Axis that points in the 'forward' direction (applies to Instance Vertices when "
+          "Align to Vertex Normal is enabled)")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "up_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "upflag");
-  RNA_def_property_enum_items(prop, up_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Up Axis",
-      "Axis that points in the upward direction (applies to Instance Vertices when "
-      "Align to Vertex Normal is enabled)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_enum("up_axis")
+      .sdna("upflag")
+      .items(up_items)
+      .label("Up Axis")
+      .description(
+          "Axis that points in the upward direction (applies to Instance Vertices when "
+          "Align to Vertex Normal is enabled)")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
   /* materials */
-  prop = RNA_def_property(srna, "material_slots", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MaterialSlot");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_PROP_NAME);
-  /* Don't dereference the material slot pointer, it is the slot index encoded in a pointer. */
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Object_material_slots_begin",
-                                    "rna_Object_material_slots_next",
-                                    "rna_Object_material_slots_end",
-                                    "rna_Object_material_slots_get",
-                                    "rna_Object_material_slots_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Material Slots", "Material slots in the object");
+  srna.add_collection("material_slots")
+      .struct_type("MaterialSlot")
+      .override_no_prop_name()
+      /* Don't dereference the material slot pointer, it is the slot index encoded in a pointer. */
+      .funcs("rna_Object_material_slots_begin",
+             "rna_Object_material_slots_next",
+             "rna_Object_material_slots_end",
+             "rna_Object_material_slots_get",
+             "rna_Object_material_slots_length")
+      .label("Material Slots")
+      .description("Material slots in the object");
 
-  prop = RNA_def_property(srna, "active_material", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Object_active_material_get",
-                                 "rna_Object_active_material_set",
-                                 nullptr,
-                                 "rna_MaterialSlot_material_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_editable_func(prop, "rna_Object_active_material_editable");
-  RNA_def_property_ui_text(prop, "Active Material", "Active material being displayed");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_MaterialSlot_update");
+  srna.add_pointer("active_material")
+      .struct_type("Material")
+      .funcs("rna_Object_active_material_get",
+             "rna_Object_active_material_set",
+             nullptr,
+             "rna_MaterialSlot_material_poll")
+      .editable()
+      .id_refcount()
+      .editable_func("rna_Object_active_material_editable")
+      .label("Active Material")
+      .description("Active material being displayed")
+      .update(NC_OBJECT | ND_DRAW, "rna_MaterialSlot_update");
 
-  prop = RNA_def_property(srna, "active_material_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "actcol");
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Object_active_material_index_get",
-                             "rna_Object_active_material_index_set",
-                             "rna_Object_active_material_index_range");
-  RNA_def_property_ui_text(prop, "Active Material Index", "Index of active material slot");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING_LINKS, nullptr);
+  srna.add_int("active_material_index", PROP_UNSIGNED)
+      .sdna("actcol")
+      .no_deg_update()
+      .animatable(false)
+      .funcs("rna_Object_active_material_index_get",
+             "rna_Object_active_material_index_set",
+             "rna_Object_active_material_index_range")
+      .label("Active Material Index")
+      .description("Index of active material slot")
+      .update(NC_MATERIAL | ND_SHADING_LINKS);
 
   /* transform */
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "loc");
-  RNA_def_property_editable_array_func(prop, "rna_Object_location_editable");
-  RNA_def_property_ui_text(prop, "Location", "Location of the object");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("location", 3, PROP_TRANSLATION)
+      .sdna("loc")
+      .editable_item_func("rna_Object_location_editable")
+      .label("Location")
+      .description("Location of the object")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "rotation_quaternion", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_float_sdna(prop, nullptr, "quat");
-  RNA_def_property_editable_array_func(prop, "rna_Object_rotation_4d_editable");
-  RNA_def_property_ui_text(prop, "Quaternion Rotation", "Rotation in Quaternions");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("rotation_quaternion", 4, PROP_QUATERNION)
+      .sdna("quat")
+      .editable_item_func("rna_Object_rotation_4d_editable")
+      .label("Quaternion Rotation")
+      .description("Rotation in Quaternions")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* XXX: for axis-angle, it would have been nice to have 2 separate fields for UI purposes, but
    * having a single one is better for Keyframing and other property-management situations...
    */
-  prop = RNA_def_property(srna, "rotation_axis_angle", PROP_FLOAT, PROP_AXISANGLE);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
-      prop, "rna_Object_rotation_axis_angle_get", "rna_Object_rotation_axis_angle_set", nullptr);
-  RNA_def_property_editable_array_func(prop, "rna_Object_rotation_4d_editable");
-  RNA_def_property_float_array_default(prop, rna_default_axis_angle);
-  RNA_def_property_ui_text(
-      prop, "Axis-Angle Rotation", "Angle of Rotation for Axis-Angle rotation representation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("rotation_axis_angle", 4, PROP_AXISANGLE)
+      .funcs("rna_Object_rotation_axis_angle_get", "rna_Object_rotation_axis_angle_set")
+      .editable_item_func("rna_Object_rotation_4d_editable")
+      .default_value(rna_default_axis_angle)
+      .label("Axis-Angle Rotation")
+      .description("Angle of Rotation for Axis-Angle rotation representation")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "rotation_euler", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "rot");
-  RNA_def_property_editable_array_func(prop, "rna_Object_rotation_euler_editable");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Euler Rotation", "Rotation in Eulers");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("rotation_euler", 3, PROP_EULER)
+      .sdna("rot")
+      .editable_item_func("rna_Object_rotation_euler_editable")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(100)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Euler Rotation")
+      .description("Rotation in Eulers")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "rotation_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "rotmode");
-  RNA_def_property_enum_items(prop, rna_enum_object_rotation_mode_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Object_rotation_mode_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Rotation Mode",
+  srna.add_enum("rotation_mode")
+      .sdna("rotmode")
+      .items(rna_enum_object_rotation_mode_items)
+      .funcs(nullptr, "rna_Object_rotation_mode_set")
+      .label("Rotation Mode")
       /* This description is shared by other "rotation_mode" properties. */
-      "The kind of rotation to apply, values from other rotation modes are not used");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+      .description("The kind of rotation to apply, values from other rotation modes are not used")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  FunctionRNA *func = RNA_def_function(
-      srna, "convert_rotation_mode", "rna_Object_convert_rotation_mode");
-  RNA_def_function_ui_description(
-      func, "Changes the rotation mode and converts all animation to match that new mode");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  PropertyRNA *parm = RNA_def_enum(func,
-                                   "rotation_mode",
-                                   rna_enum_object_rotation_mode_items,
-                                   ROT_MODE_XYZ,
-                                   "Rotation Mode",
-                                   "The rotation mode to change to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
-                         "bake",
-                         false,
-                         "Bake",
-                         "Insert a key on every frame to ensure interpolation is preserved");
+  rna::FunctionBuilder func = srna.add_function("convert_rotation_mode",
+                                                "rna_Object_convert_rotation_mode");
+  func.description("Changes the rotation mode and converts all animation to match that new mode")
+      .use_context();
+  func.add_enum("rotation_mode")
+      .label("Rotation Mode")
+      .description("The rotation mode to change to")
+      .items(rna_enum_object_rotation_mode_items)
+      .default_value(ROT_MODE_XYZ)
+      .required();
+  func.add_bool("bake").label("Bake").description(
+      "Insert a key on every frame to ensure interpolation is preserved");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_editable_array_func(prop, "rna_Object_scale_editable");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, 3);
-  RNA_def_property_ui_text(prop, "Scale", "Scaling of the object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("scale", 3, PROP_XYZ)
+      .proportional()
+      .editable_item_func("rna_Object_scale_editable")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .label("Scale")
+      .description("Scaling of the object")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "dimensions", PROP_FLOAT, PROP_XYZ_LENGTH);
-  RNA_def_property_array(prop, 3);
-  /* Only as convenient helper for py API, and conflicts with animating scale. */
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
-      prop, "rna_Object_dimensions_get", "rna_Object_dimensions_set", nullptr);
-  RNA_def_property_ui_range(prop, 0.0f, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop,
-                           "Dimensions",
-                           "Absolute bounding box dimensions of the object.\n"
-                           "Warning: Assigning to it or its members multiple consecutive times "
-                           "will not work correctly, as this needs up-to-date evaluated data");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("dimensions", 3, PROP_XYZ_LENGTH)
+      /* Only as convenient helper for py API, and conflicts with animating scale. */
+      .animatable(false)
+      .override_no_comparison()
+      .overridable_library(false)
+      .funcs("rna_Object_dimensions_get", "rna_Object_dimensions_set")
+      .soft_range(0.0f, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Dimensions")
+      .description(
+          "Absolute bounding box dimensions of the object.\n"
+          "Warning: Assigning to it or its members multiple consecutive times "
+          "will not work correctly, as this needs up-to-date evaluated data")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* delta transforms */
-  prop = RNA_def_property(srna, "delta_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "dloc");
-  RNA_def_property_ui_text(
-      prop, "Delta Location", "Extra translation added to the location of the object");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("delta_location", 3, PROP_TRANSLATION)
+      .sdna("dloc")
+      .label("Delta Location")
+      .description("Extra translation added to the location of the object")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "delta_rotation_euler", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "drot");
-  RNA_def_property_ui_text(
-      prop,
-      "Delta Rotation (Euler)",
-      "Extra rotation added to the rotation of the object (when using Euler rotations)");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("delta_rotation_euler", 3, PROP_EULER)
+      .sdna("drot")
+      .label("Delta Rotation (Euler)")
+      .description(
+          "Extra rotation added to the rotation of the object (when using Euler rotations)")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(100)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "delta_rotation_quaternion", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_float_sdna(prop, nullptr, "dquat");
-  RNA_def_property_ui_text(
-      prop,
-      "Delta Rotation (Quaternion)",
-      "Extra rotation added to the rotation of the object (when using Quaternion rotations)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  prop = srna.add_float_array("delta_rotation_quaternion", 4, PROP_QUATERNION)
+             .sdna("dquat")
+             .label("Delta Rotation (Quaternion)")
+             .description(
+                 "Extra rotation added to the rotation of the object (when using Quaternion "
+                 "rotations)")
+             .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
 #  if 0 /* XXX not supported well yet... */
-  prop = RNA_def_property(srna, "delta_rotation_axis_angle", PROP_FLOAT, PROP_AXISANGLE);
-  /* FIXME: this is not a single field any more! (drotAxis and drotAngle) */
-  RNA_def_property_float_sdna(prop, nullptr, "dquat");
-  RNA_def_property_float_array_default(prop, rna_default_axis_angle);
-  RNA_def_property_ui_text(
-      prop,
-      "Delta Rotation (Axis Angle)",
-      "Extra rotation added to the rotation of the object (when using Axis-Angle rotations)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  prop = srna.add_float_array("delta_rotation_axis_angle", 4, PROP_AXISANGLE)
+      /* FIXME: this is not a single field any more! (drotAxis and drotAngle) */
+      .sdna("dquat")
+      .default_value(rna_default_axis_angle)
+      .label("Delta Rotation (Axis Angle)")
+      .description("Extra rotation added to the rotation of the object (when using Axis-Angle rotations)")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 #  endif
 
-  prop = RNA_def_property(srna, "delta_scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "dscale");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, 3);
-  RNA_def_property_ui_text(prop, "Delta Scale", "Extra scaling added to the scale of the object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("delta_scale", 3, PROP_XYZ)
+      .sdna("dscale")
+      .proportional()
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .label("Delta Scale")
+      .description("Extra scaling added to the scale of the object")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* transform locks */
-  prop = RNA_def_property(srna, "lock_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "protectflag", OB_LOCK_LOCX, 3);
-  RNA_def_property_ui_text(prop, "Lock Location", "Lock editing of location when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_bool_array("lock_location", 3)
+      .sdna_bitset("protectflag", OB_LOCK_LOCX)
+      .label("Lock Location")
+      .description("Lock editing of location when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "lock_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "protectflag", OB_LOCK_ROTX, 3);
-  RNA_def_property_ui_text(prop, "Lock Rotation", "Lock editing of rotation when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_bool_array("lock_rotation", 3)
+      .sdna_bitset("protectflag", OB_LOCK_ROTX)
+      .label("Lock Rotation")
+      .description("Lock editing of rotation when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* XXX this is sub-optimal - it really should be included above,
    *     but due to technical reasons we can't do this! */
-  prop = RNA_def_property(srna, "lock_rotation_w", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "protectflag", OB_LOCK_ROTW);
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_ui_text(
-      prop,
-      "Lock Rotation (4D Angle)",
-      "Lock editing of 'angle' component of four-component rotations when transforming");
+  srna.add_bool("lock_rotation_w")
+      .sdna("protectflag", OB_LOCK_ROTW)
+      .icon(ICON_UNLOCKED, 1)
+      .label("Lock Rotation (4D Angle)")
+      .description(
+          "Lock editing of 'angle' component of four-component rotations when transforming");
   /* XXX this needs a better name */
-  prop = RNA_def_property(srna, "lock_rotations_4d", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "protectflag", OB_LOCK_ROT4D);
-  RNA_def_property_ui_text(
-      prop,
-      "Lock Rotations (4D)",
-      "Lock editing of four component rotations by components (instead of as Eulers)");
+  srna.add_bool("lock_rotations_4d")
+      .sdna("protectflag", OB_LOCK_ROT4D)
+      .label("Lock Rotations (4D)")
+      .description(
+          "Lock editing of four component rotations by components (instead of as Eulers)");
 
-  prop = RNA_def_property(srna, "lock_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "protectflag", OB_LOCK_SCALEX, 3);
-  RNA_def_property_ui_text(prop, "Lock Scale", "Lock editing of scale when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_bool_array("lock_scale", 3)
+      .sdna_bitset("protectflag", OB_LOCK_SCALEX)
+      .label("Lock Scale")
+      .description("Lock editing of scale when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* matrix */
-  prop = RNA_def_property(srna, "matrix_world", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
-      prop, "rna_Object_matrix_world_get", "rna_Object_matrix_world_set", nullptr);
-  RNA_def_property_ui_text(prop, "Matrix World", "Worldspace transformation matrix");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_matrix_world_update");
+  srna.add_float_array("matrix_world", {4, 4}, PROP_MATRIX)
+      .animatable(false)
+      .override_no_comparison()
+      .overridable_library(false)
+      .funcs("rna_Object_matrix_world_get", "rna_Object_matrix_world_set")
+      .label("Matrix World")
+      .description("Worldspace transformation matrix")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_matrix_world_update");
 
-  prop = RNA_def_property(srna, "matrix_local", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop,
-      "Local Matrix",
-      "Parent relative transformation matrix.\n"
-      "Warning: Only takes into account object parenting, so e.g. in case of bone parenting "
-      "you get a matrix relative to the Armature object, not to the actual parent bone");
-  RNA_def_property_float_funcs(
-      prop, "rna_Object_matrix_local_get", "rna_Object_matrix_local_set", nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("matrix_local", {4, 4}, PROP_MATRIX)
+      .animatable(false)
+      .override_no_comparison()
+      .overridable_library(false)
+      .label("Local Matrix")
+      .description(
+          "Parent relative transformation matrix.\n"
+          "Warning: Only takes into account object parenting, so e.g. in case of bone parenting "
+          "you get a matrix relative to the Armature object, not to the actual parent bone")
+      .funcs("rna_Object_matrix_local_get", "rna_Object_matrix_local_set")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "matrix_basis", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop,
-                           "Input Matrix",
-                           "Matrix access to location, rotation and scale (including deltas), "
-                           "before constraints and parenting are applied");
-  RNA_def_property_float_funcs(
-      prop, "rna_Object_matrix_basis_get", "rna_Object_matrix_basis_set", nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("matrix_basis", {4, 4}, PROP_MATRIX)
+      .animatable(false)
+      .override_no_comparison()
+      .overridable_library(false)
+      .label("Input Matrix")
+      .description(
+          "Matrix access to location, rotation and scale (including deltas), "
+          "before constraints and parenting are applied")
+      .funcs("rna_Object_matrix_basis_get", "rna_Object_matrix_basis_set")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* Parent_inverse. */
-  prop = RNA_def_property(srna, "matrix_parent_inverse", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "parentinv");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
-      prop, "Parent Inverse Matrix", "Inverse of object's parent matrix at time of parenting");
-  RNA_def_property_update(prop, NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
+  srna.add_float_array("matrix_parent_inverse", {4, 4}, PROP_MATRIX)
+      .sdna("parentinv")
+      .label("Parent Inverse Matrix")
+      .description("Inverse of object's parent matrix at time of parenting")
+      .update(NC_OBJECT | ND_TRANSFORM, "rna_Object_internal_update");
 
   /* modifiers */
-  prop = RNA_def_property(srna, "modifiers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Modifier");
-  RNA_def_property_ui_text(
-      prop, "Modifiers", "Modifiers affecting the geometric data of the object");
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Object_modifiers_override_apply");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_LIBRARY_INSERTION);
+  prop = srna.add_collection("modifiers")
+             .struct_type("Modifier")
+             .label("Modifiers")
+             .description("Modifiers affecting the geometric data of the object")
+             .override_funcs(nullptr, nullptr, "rna_Object_modifiers_override_apply")
+             .override_library_insertion();
   rna_def_object_modifiers(brna, prop);
 
   /* Shader FX. */
-  prop = RNA_def_property(srna, "shader_effects", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "shader_fx", nullptr);
-  RNA_def_property_struct_type(prop, "ShaderFx");
-  RNA_def_property_ui_text(prop, "Shader Effects", "Effects affecting display of object");
+  prop = srna.add_collection("shader_effects")
+             .sdna("shader_fx")
+             .struct_type("ShaderFx")
+             .label("Shader Effects")
+             .description("Effects affecting display of object");
   RNA_define_lib_overridable(false);
   rna_def_object_shaderfxs(brna, prop);
   RNA_define_lib_overridable(true);
 
   /* constraints */
-  prop = RNA_def_property(srna, "constraints", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Constraint");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_LIBRARY_INSERTION);
-  RNA_def_property_ui_text(
-      prop, "Constraints", "Constraints affecting the transformation of the object");
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Object_constraints_override_apply");
+  prop = srna.add_collection("constraints")
+             .struct_type("Constraint")
+             .override_library_insertion()
+             .label("Constraints")
+             .description("Constraints affecting the transformation of the object")
+             .override_funcs(nullptr, nullptr, "rna_Object_constraints_override_apply");
 #  if 0
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "constraints__add",
-                                    "constraints__remove");
+  rna::CollectionPropertyBuilder(prop).funcs(nullptr,
+                                             nullptr,
+                                             nullptr,
+                                             nullptr,
+                                             nullptr,
+                                             nullptr,
+                                             nullptr,
+                                             "constraints__add",
+                                             "constraints__remove");
 #  endif
   rna_def_object_constraints(brna, prop);
 
   /* vertex groups */
-  prop = RNA_def_property(srna, "vertex_groups", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Object_vertex_groups_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "VertexGroup");
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Vertex Groups", "Vertex groups of the object");
+  prop = srna.add_collection("vertex_groups")
+             .funcs("rna_Object_vertex_groups_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get")
+             .struct_type("VertexGroup")
+             .overridable_library(false)
+             .label("Vertex Groups")
+             .description("Vertex groups of the object");
   rna_def_object_vertex_groups(brna, prop);
 
   /* empty */
-  prop = RNA_def_property(srna, "empty_display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "empty_drawtype");
-  RNA_def_property_enum_items(prop, rna_enum_object_empty_drawtype_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Object_empty_display_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Empty Display Type", "Viewport display style for empties");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("empty_display_type")
+      .sdna("empty_drawtype")
+      .items(rna_enum_object_empty_drawtype_items)
+      .funcs(nullptr, "rna_Object_empty_display_type_set")
+      .label("Empty Display Type")
+      .description("Viewport display style for empties")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "empty_display_size", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "empty_drawsize");
-  RNA_def_property_range(prop, 0.0001f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.01, 100, 1, 2);
-  RNA_def_property_ui_text(
-      prop, "Empty Display Size", "Size of display for empties in the viewport");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("empty_display_size", PROP_DISTANCE)
+      .sdna("empty_drawsize")
+      .range(0.0001f, 1000.0f)
+      .soft_range(0.01, 100)
+      .step(1)
+      .precision(2)
+      .label("Empty Display Size")
+      .description("Size of display for empties in the viewport")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "empty_image_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ima_ofs");
-  RNA_def_property_ui_text(prop, "Origin Offset", "Origin offset distance");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1f, 2);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float_array("empty_image_offset", 2)
+      .sdna("ima_ofs")
+      .label("Origin Offset")
+      .description("Origin offset distance")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1f)
+      .precision(2)
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "image_user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "iuser");
-  RNA_def_property_ui_text(
-      prop,
-      "Image User",
-      "Parameters defining which layer, pass and frame of the image is displayed");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_pointer("image_user")
+      .never_null()
+      .sdna("iuser")
+      .label("Image User")
+      .description("Parameters defining which layer, pass and frame of the image is displayed")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "empty_image_depth", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_object_empty_image_depth_items);
-  RNA_def_property_ui_text(
-      prop, "Empty Image Depth", "Determine which other objects will occlude the image");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("empty_image_depth")
+      .items(rna_enum_object_empty_image_depth_items)
+      .label("Empty Image Depth")
+      .description("Determine which other objects will occlude the image")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_empty_image_perspective", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "empty_image_visibility_flag", OB_EMPTY_IMAGE_HIDE_PERSPECTIVE);
-  RNA_def_property_ui_text(
-      prop, "Display in Perspective Mode", "Display image in perspective mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_empty_image_perspective")
+      .sdna_negative("empty_image_visibility_flag", OB_EMPTY_IMAGE_HIDE_PERSPECTIVE)
+      .label("Display in Perspective Mode")
+      .description("Display image in perspective mode")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_empty_image_orthographic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "empty_image_visibility_flag", OB_EMPTY_IMAGE_HIDE_ORTHOGRAPHIC);
-  RNA_def_property_ui_text(
-      prop, "Display in Orthographic Mode", "Display image in orthographic mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_empty_image_orthographic")
+      .sdna_negative("empty_image_visibility_flag", OB_EMPTY_IMAGE_HIDE_ORTHOGRAPHIC)
+      .label("Display in Orthographic Mode")
+      .description("Display image in orthographic mode")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_empty_image_only_axis_aligned", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "empty_image_visibility_flag", OB_EMPTY_IMAGE_HIDE_NON_AXIS_ALIGNED);
-  RNA_def_property_ui_text(prop,
-                           "Display Only Axis Aligned",
-                           "Only display the image when it is aligned with the view axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_empty_image_only_axis_aligned")
+      .sdna("empty_image_visibility_flag", OB_EMPTY_IMAGE_HIDE_NON_AXIS_ALIGNED)
+      .label("Display Only Axis Aligned")
+      .description("Only display the image when it is aligned with the view axis")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_empty_image_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "empty_image_flag", OB_EMPTY_IMAGE_USE_ALPHA_BLEND);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Alpha",
-      "Use alpha blending instead of alpha test (can produce sorting artifacts)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_empty_image_alpha")
+      .sdna("empty_image_flag", OB_EMPTY_IMAGE_USE_ALPHA_BLEND)
+      .label("Use Alpha")
+      .description("Use alpha blending instead of alpha test (can produce sorting artifacts)")
+      .update(NC_OBJECT | ND_DRAW);
 
   static const EnumPropertyItem prop_empty_image_side_items[] = {
       {0, "DOUBLE_SIDED", 0, "Both", ""},
@@ -3595,327 +3600,351 @@ static void rna_def_object(BlenderRNA *brna)
       {OB_EMPTY_IMAGE_HIDE_FRONT, "BACK", 0, "Back", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  prop = RNA_def_property(srna, "empty_image_side", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "empty_image_visibility_flag");
-  RNA_def_property_enum_items(prop, prop_empty_image_side_items);
-  RNA_def_property_ui_text(prop, "Empty Image Side", "Show front/back side");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("empty_image_side")
+      .sdna_bitflag("empty_image_visibility_flag")
+      .items(prop_empty_image_side_items)
+      .label("Empty Image Side")
+      .description("Show front/back side")
+      .translation_context(BLT_I18NCONTEXT_ID_IMAGE)
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "add_rest_position_attribute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "modifier_flag", OB_MODIFIER_FLAG_ADD_REST_POSITION);
-  RNA_def_property_ui_text(prop,
-                           "Add Rest Position",
-                           "Add a \"rest_position\" attribute that is a copy of the position "
-                           "attribute before shape keys and modifiers are evaluated");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_data");
+  srna.add_bool("add_rest_position_attribute")
+      .sdna("modifier_flag", OB_MODIFIER_FLAG_ADD_REST_POSITION)
+      .label("Add Rest Position")
+      .description(
+          "Add a \"rest_position\" attribute that is a copy of the position "
+          "attribute before shape keys and modifiers are evaluated")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_data");
 
   /* render */
-  prop = RNA_def_property(srna, "pass_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "index");
-  RNA_def_property_ui_text(
-      prop, "Pass Index", "Index number for the \"Object Index\" render pass");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_Object_internal_update_draw");
+  srna.add_int("pass_index", PROP_UNSIGNED)
+      .sdna("index")
+      .label("Pass Index")
+      .description("Index number for the \"Object Index\" render pass")
+      .update(NC_OBJECT, "rna_Object_internal_update_draw");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_ui_text(
-      prop, "Color", "Object color and alpha, used when the Object Color mode is enabled");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_float_array("color", 4, PROP_COLOR)
+      .label("Color")
+      .description("Object color and alpha, used when the Object Color mode is enabled")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
   /* physics */
-  prop = RNA_def_property(srna, "field", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pd");
-  RNA_def_property_struct_type(prop, "FieldSettings");
-  RNA_def_property_pointer_funcs(prop, "rna_Object_field_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Field Settings", "Settings for using the object as a field in physics simulation");
+  srna.add_pointer("field")
+      .sdna("pd")
+      .struct_type("FieldSettings")
+      .funcs("rna_Object_field_get")
+      .label("Field Settings")
+      .description("Settings for using the object as a field in physics simulation");
 
-  prop = RNA_def_property(srna, "collision", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pd");
-  RNA_def_property_struct_type(prop, "CollisionSettings");
-  RNA_def_property_pointer_funcs(prop, "rna_Object_collision_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Collision Settings",
-                           "Settings for using the object as a collider in physics simulation");
+  srna.add_pointer("collision")
+      .sdna("pd")
+      .struct_type("CollisionSettings")
+      .funcs("rna_Object_collision_get")
+      .label("Collision Settings")
+      .description("Settings for using the object as a collider in physics simulation");
 
-  prop = RNA_def_property(srna, "soft_body", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "soft");
-  RNA_def_property_struct_type(prop, "SoftBodySettings");
-  RNA_def_property_ui_text(prop, "Soft Body Settings", "Settings for soft body simulation");
+  srna.add_pointer("soft_body")
+      .sdna("soft")
+      .struct_type("SoftBodySettings")
+      .label("Soft Body Settings")
+      .description("Settings for soft body simulation");
 
-  prop = RNA_def_property(srna, "particle_systems", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "particlesystem", nullptr);
-  RNA_def_property_struct_type(prop, "ParticleSystem");
-  RNA_def_property_ui_text(prop, "Particle Systems", "Particle systems emitted from the object");
+  prop = srna.add_collection("particle_systems")
+             .sdna("particlesystem")
+             .struct_type("ParticleSystem")
+             .label("Particle Systems")
+             .description("Particle systems emitted from the object");
   rna_def_object_particle_systems(brna, prop);
 
-  prop = RNA_def_property(srna, "rigid_body", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "rigidbody_object");
-  RNA_def_property_struct_type(prop, "RigidBodyObject");
-  RNA_def_property_ui_text(prop, "Rigid Body Settings", "Settings for rigid body simulation");
+  srna.add_pointer("rigid_body")
+      .sdna("rigidbody_object")
+      .struct_type("RigidBodyObject")
+      .label("Rigid Body Settings")
+      .description("Settings for rigid body simulation");
 
-  prop = RNA_def_property(srna, "rigid_body_constraint", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "rigidbody_constraint");
-  RNA_def_property_struct_type(prop, "RigidBodyConstraint");
-  RNA_def_property_ui_text(prop, "Rigid Body Constraint", "Constraint constraining rigid bodies");
+  srna.add_pointer("rigid_body_constraint")
+      .sdna("rigidbody_constraint")
+      .struct_type("RigidBodyConstraint")
+      .label("Rigid Body Constraint")
+      .description("Constraint constraining rigid bodies");
 
-  prop = RNA_def_property(srna, "use_simulation_cache", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", OB_FLAG_USE_SIMULATION_CACHE);
-  RNA_def_property_ui_text(
-      prop, "Use Simulation Cache", "Cache frames during simulation nodes playback");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_simulation_cache")
+      .sdna("flag", OB_FLAG_USE_SIMULATION_CACHE)
+      .label("Use Simulation Cache")
+      .description("Cache frames during simulation nodes playback")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW);
 
   rna_def_object_visibility(srna);
 
   /* instancing */
-  prop = RNA_def_property(srna, "instance_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "transflag");
-  RNA_def_property_enum_items(prop, instance_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Object_instance_type_itemf");
-  RNA_def_property_ui_text(prop, "Instance Type", "If not None, object instancing method to use");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
+  srna.add_enum("instance_type")
+      .sdna_bitflag("transflag")
+      .items(instance_items)
+      .funcs(nullptr, nullptr, "rna_Object_instance_type_itemf")
+      .label("Instance Type")
+      .description("If not None, object instancing method to use")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
 
-  prop = RNA_def_property(srna, "use_instance_vertices_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "transflag", OB_DUPLIROT);
-  RNA_def_property_ui_text(
-      prop, "Orient with Normals", "Rotate instance according to vertex normal");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_instance_vertices_rotation")
+      .sdna("transflag", OB_DUPLIROT)
+      .label("Orient with Normals")
+      .description("Rotate instance according to vertex normal")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_instance_faces_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "transflag", OB_DUPLIFACES_SCALE);
-  RNA_def_property_ui_text(prop, "Scale to Face Sizes", "Scale instance based on face size");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_bool("use_instance_faces_scale")
+      .sdna("transflag", OB_DUPLIFACES_SCALE)
+      .label("Scale to Face Sizes")
+      .description("Scale instance based on face size")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "instance_faces_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "instance_faces_scale");
-  RNA_def_property_range(prop, 0.001f, 10000.0f);
-  RNA_def_property_ui_text(prop, "Instance Faces Scale", "Scale the face instance objects");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_float("instance_faces_scale")
+      .sdna("instance_faces_scale")
+      .range(0.001f, 10000.0f)
+      .label("Instance Faces Scale")
+      .description("Scale the face instance objects")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "instance_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_pointer_sdna(prop, nullptr, "instance_collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_Object_dup_collection_set", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Instance Collection", "Instance an existing collection");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
+  srna.add_pointer("instance_collection")
+      .struct_type("Collection")
+      .sdna("instance_collection")
+      .editable()
+      .id_refcount()
+      .funcs(nullptr, "rna_Object_dup_collection_set")
+      .label("Instance Collection")
+      .description("Instance an existing collection")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_dependency_update");
 
-  prop = RNA_def_property(srna, "is_instancer", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "transflag", OB_DUPLI);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_bool("is_instancer")
+      .sdna("transflag", OB_DUPLI)
+      .editable(false)
+      .override_no_comparison()
+      .overridable_library(false);
 
   /* drawing */
-  prop = RNA_def_property(srna, "display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "dt");
-  RNA_def_property_enum_items(prop, drawtype_items);
-  RNA_def_property_ui_text(prop, "Display As", "How to display object in viewport");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
+  srna.add_enum("display_type")
+      .sdna("dt")
+      .items(drawtype_items)
+      .label("Display As")
+      .description("How to display object in viewport")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update");
 
-  prop = RNA_def_property(srna, "show_bounds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_DRAWBOUNDOX);
-  RNA_def_property_ui_text(prop, "Display Bounds", "Display the object's bounds");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_bounds")
+      .sdna("dtx", OB_DRAWBOUNDOX)
+      .label("Display Bounds")
+      .description("Display the object's bounds")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "display_bounds_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "boundtype");
-  RNA_def_property_enum_items(prop, boundtype_items);
-  RNA_def_property_ui_text(prop, "Display Bounds Type", "Object boundary display type");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("display_bounds_type")
+      .sdna("boundtype")
+      .items(boundtype_items)
+      .label("Display Bounds Type")
+      .description("Object boundary display type")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_name", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_DRAWNAME);
-  RNA_def_property_ui_text(prop, "Display Name", "Display the object's name");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_name")
+      .sdna("dtx", OB_DRAWNAME)
+      .label("Display Name")
+      .description("Display the object's name")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_AXIS);
-  RNA_def_property_ui_text(prop, "Display Axes", "Display the object's origin and axes");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_axis")
+      .sdna("dtx", OB_AXIS)
+      .label("Display Axes")
+      .description("Display the object's origin and axes")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_texture_space", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_TEXSPACE);
-  RNA_def_property_ui_text(prop, "Display Texture Space", "Display the object's texture space");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_texture_space")
+      .sdna("dtx", OB_TEXSPACE)
+      .label("Display Texture Space")
+      .description("Display the object's texture space")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_wire", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_DRAWWIRE);
-  RNA_def_property_ui_text(
-      prop, "Display Wire", "Display the object's wireframe over solid shading");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_wire")
+      .sdna("dtx", OB_DRAWWIRE)
+      .label("Display Wire")
+      .description("Display the object's wireframe over solid shading")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_all_edges", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_DRAW_ALL_EDGES);
-  RNA_def_property_ui_text(prop, "Display All Edges", "Display all edges for mesh objects");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_all_edges")
+      .sdna("dtx", OB_DRAW_ALL_EDGES)
+      .label("Display All Edges")
+      .description("Display all edges for mesh objects")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_grease_pencil_lights", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_USE_GPENCIL_LIGHTS);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Lights", "Lights affect Grease Pencil object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_grease_pencil_update");
+  srna.add_bool("use_grease_pencil_lights")
+      .sdna("dtx", OB_USE_GPENCIL_LIGHTS)
+      .default_value(true)
+      .label("Use Lights")
+      .description("Lights affect Grease Pencil object")
+      .update(NC_OBJECT | ND_DRAW, "rna_grease_pencil_update");
 
-  prop = RNA_def_property(srna, "show_transparent", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_DRAWTRANSP);
-  RNA_def_property_ui_text(
-      prop, "Display Transparent", "Display material transparency in the object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_transparent")
+      .sdna("dtx", OB_DRAWTRANSP)
+      .label("Display Transparent")
+      .description("Display material transparency in the object")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_in_front", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "dtx", OB_DRAW_IN_FRONT);
-  RNA_def_property_ui_text(prop, "In Front", "Make the object display in front of others");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_grease_pencil_update");
+  srna.add_bool("show_in_front")
+      .sdna("dtx", OB_DRAW_IN_FRONT)
+      .label("In Front")
+      .description("Make the object display in front of others")
+      .update(NC_OBJECT | ND_DRAW, "rna_grease_pencil_update");
 
   /* pose */
-  prop = RNA_def_property(srna, "pose", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pose");
-  RNA_def_property_struct_type(prop, "Pose");
-  RNA_def_property_ui_text(prop, "Pose", "Current pose for armatures");
+  srna.add_pointer("pose").sdna("pose").struct_type("Pose").label("Pose").description(
+      "Current pose for armatures");
 
   /* shape keys */
-  prop = RNA_def_property(srna, "show_only_shape_key", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shapeflag", OB_SHAPE_LOCK);
-  RNA_def_property_ui_text(
-      prop, "Solo Active Shape Key", "Only show the active shape key at full value");
-  RNA_def_property_ui_icon(prop, ICON_SOLO_OFF, 1);
-  RNA_def_property_update(prop, 0, "rna_Object_internal_update_data");
+  srna.add_bool("show_only_shape_key")
+      .sdna("shapeflag", OB_SHAPE_LOCK)
+      .label("Solo Active Shape Key")
+      .description("Only show the active shape key at full value")
+      .icon(ICON_SOLO_OFF, 1)
+      .update("rna_Object_internal_update_data");
 
-  prop = RNA_def_property(srna, "use_shape_key_edit_mode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "shapeflag", OB_SHAPE_EDIT_MODE);
-  RNA_def_property_ui_text(
-      prop, "Shape Key Edit Mode", "Display shape keys in edit mode (for meshes only)");
-  RNA_def_property_ui_icon(prop, ICON_EDITMODE_HLT, 0);
-  RNA_def_property_update(prop, 0, "rna_Object_internal_update_data");
+  srna.add_bool("use_shape_key_edit_mode")
+      .sdna("shapeflag", OB_SHAPE_EDIT_MODE)
+      .label("Shape Key Edit Mode")
+      .description("Display shape keys in edit mode (for meshes only)")
+      .icon(ICON_EDITMODE_HLT)
+      .update("rna_Object_internal_update_data");
 
-  prop = RNA_def_property(srna, "active_shape_key", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ShapeKey");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE | PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Object_active_shape_key_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Shape Key", "Current shape key");
+  srna.add_pointer("active_shape_key")
+      .struct_type("ShapeKey")
+      .override_ignore()
+      .override_no_comparison()
+      .overridable_library(false)
+      .funcs("rna_Object_active_shape_key_get")
+      .label("Active Shape Key")
+      .description("Current shape key");
 
-  prop = RNA_def_property(srna, "active_shape_key_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "shapenr");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE); /* XXX this is really unpredictable... */
-  RNA_def_property_int_funcs(prop,
-                             "rna_Object_active_shape_key_index_get",
-                             "rna_Object_active_shape_key_index_set",
-                             "rna_Object_active_shape_key_index_range");
-  RNA_def_property_ui_text(prop, "Active Shape Key Index", "Current shape key index");
-  RNA_def_property_update(prop, 0, "rna_Object_active_shape_update");
+  srna.add_int("active_shape_key_index")
+      .sdna("shapenr")
+      .animatable(false) /* XXX this is really unpredictable... */
+      .funcs("rna_Object_active_shape_key_index_get",
+             "rna_Object_active_shape_key_index_set",
+             "rna_Object_active_shape_key_index_range")
+      .label("Active Shape Key Index")
+      .description("Current shape key index")
+      .update("rna_Object_active_shape_update");
 
   /* sculpt */
-  prop = RNA_def_property(srna, "use_dynamic_topology_sculpting", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Object_use_dynamic_topology_sculpting_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Dynamic Topology Sculpting", nullptr);
+  srna.add_bool("use_dynamic_topology_sculpting")
+      .funcs("rna_Object_use_dynamic_topology_sculpting_get")
+      .editable(false)
+      .label("Dynamic Topology Sculpting")
+      .description(nullptr);
 
   /* Base Settings */
-  prop = RNA_def_property(srna, "is_from_instancer", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "base_flag", BASE_FROM_DUPLI);
-  RNA_def_property_ui_text(prop, "Base from Instancer", "Object comes from a instancer");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_bool("is_from_instancer")
+      .sdna("base_flag", BASE_FROM_DUPLI)
+      .label("Base from Instancer")
+      .description("Object comes from a instancer")
+      .editable(false)
+      .override_no_comparison()
+      .overridable_library(false);
 
-  prop = RNA_def_property(srna, "is_from_set", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "base_flag", BASE_FROM_SET);
-  RNA_def_property_ui_text(prop, "Base from Set", "Object comes from a background set");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_bool("is_from_set")
+      .sdna("base_flag", BASE_FROM_SET)
+      .label("Base from Set")
+      .description("Object comes from a background set")
+      .editable(false)
+      .override_no_comparison()
+      .overridable_library(false);
 
   /* Object Display */
-  prop = RNA_def_property(srna, "display", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ObjectDisplay");
-  RNA_def_property_pointer_funcs(prop, "rna_Object_display_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Object Display", "Object display settings for 3D viewport");
+  srna.add_pointer("display")
+      .never_null()
+      .struct_type("ObjectDisplay")
+      .funcs("rna_Object_display_get")
+      .label("Object Display")
+      .description("Object display settings for 3D viewport");
 
   /* Line Art */
-  prop = RNA_def_property(srna, "lineart", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ObjectLineArt");
-  RNA_def_property_ui_text(prop, "Line Art", "Line Art settings for the object");
+  srna.add_pointer("lineart")
+      .never_null()
+      .struct_type("ObjectLineArt")
+      .label("Line Art")
+      .description("Line Art settings for the object");
 
   /* Mesh Symmetry Settings */
 
-  prop = RNA_def_property(srna, "use_mesh_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Object_mesh_symmetry_x_get", "rna_Object_mesh_symmetry_x_set");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "X", "Enable mesh symmetry in the X axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_mesh_mirror_x")
+      .funcs("rna_Object_mesh_symmetry_x_get", "rna_Object_mesh_symmetry_x_set")
+      .editable()
+      .label("X")
+      .description("Enable mesh symmetry in the X axis")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_mesh_mirror_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Object_mesh_symmetry_y_get", "rna_Object_mesh_symmetry_y_set");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_Object_mesh_symmetry_yz_editable");
-  RNA_def_property_ui_text(prop, "Y", "Enable mesh symmetry in the Y axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_mesh_mirror_y")
+      .funcs("rna_Object_mesh_symmetry_y_get", "rna_Object_mesh_symmetry_y_set")
+      .editable()
+      .editable_func("rna_Object_mesh_symmetry_yz_editable")
+      .label("Y")
+      .description("Enable mesh symmetry in the Y axis")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_mesh_mirror_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Object_mesh_symmetry_z_get", "rna_Object_mesh_symmetry_z_set");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_editable_func(prop, "rna_Object_mesh_symmetry_yz_editable");
-  RNA_def_property_ui_text(prop, "Z", "Enable mesh symmetry in the Z axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_mesh_mirror_z")
+      .funcs("rna_Object_mesh_symmetry_z_get", "rna_Object_mesh_symmetry_z_set")
+      .editable()
+      .editable_func("rna_Object_mesh_symmetry_yz_editable")
+      .label("Z")
+      .description("Enable mesh symmetry in the Z axis")
+      .update(NC_OBJECT | ND_DRAW);
 
   /* Lightgroup Membership */
-  prop = RNA_def_property(srna, "lightgroup", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_Object_lightgroup_get",
-                                "rna_Object_lightgroup_length",
-                                "rna_Object_lightgroup_set");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Lightgroup", "Lightgroup that the object belongs to");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
+  srna.add_string("lightgroup")
+      .funcs(
+          "rna_Object_lightgroup_get", "rna_Object_lightgroup_length", "rna_Object_lightgroup_set")
+      .editable()
+      .label("Lightgroup")
+      .description("Lightgroup that the object belongs to")
+      .update(NC_OBJECT | ND_DRAW, "rna_Object_internal_update_draw");
 
   /* Light Linking. */
-  prop = RNA_def_property(srna, "light_linking", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ObjectLightLinking");
-  RNA_def_property_pointer_funcs(prop, "rna_Object_light_linking_get", nullptr, nullptr, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(
-      prop, nullptr, nullptr, "rna_Object_light_linking_override_apply");
-  RNA_def_property_ui_text(prop, "Light Linking", "Light linking settings");
+  srna.add_pointer("light_linking")
+      .never_null()
+      .struct_type("ObjectLightLinking")
+      .funcs("rna_Object_light_linking_get")
+      .overridable_library()
+      .override_funcs(nullptr, nullptr, "rna_Object_light_linking_override_apply")
+      .label("Light Linking")
+      .description("Light linking settings");
 
   /* Shadow terminator. */
-  prop = RNA_def_property(srna, "shadow_terminator_normal_offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 10, 0.01f, 4);
-  RNA_def_property_ui_text(
-      prop,
-      "Shadow Terminator Normal Offset",
-      "Offset rays from the surface to reduce shadow terminator artifact on low poly geometry. "
-      "Only affect triangles that are affected by the geometry offset");
+  srna.add_float("shadow_terminator_normal_offset", PROP_DISTANCE)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0, 10)
+      .step(0.01f)
+      .precision(4)
+      .label("Shadow Terminator Normal Offset")
+      .description(
+          "Offset rays from the surface to reduce shadow terminator artifact on low poly "
+          "geometry. "
+          "Only affect triangles that are affected by the geometry offset")
+      .update(NC_OBJECT | ND_DRAW);
 
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("shadow_terminator_geometry_offset", PROP_FACTOR)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0, 1.0)
+      .step(1)
+      .precision(2)
+      .label("Shadow Terminator Geometry Offset")
+      .description(
+          "Offset rays from the surface to reduce shadow terminator artifact on "
+          "low poly geometry. Only affects triangles at grazing angles to light")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "shadow_terminator_geometry_offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
-  RNA_def_property_ui_text(prop,
-                           "Shadow Terminator Geometry Offset",
-                           "Offset rays from the surface to reduce shadow terminator artifact on "
-                           "low poly geometry. Only affects triangles at grazing angles to light");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
-
-  prop = RNA_def_property(srna, "shadow_terminator_shading_offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 2);
-  RNA_def_property_ui_text(
-      prop,
-      "Shadow Terminator Shading Offset",
-      "Push the shadow terminator towards the light to hide artifacts on low poly geometry");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("shadow_terminator_shading_offset", PROP_FACTOR)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0, 1.0)
+      .step(1)
+      .precision(2)
+      .label("Shadow Terminator Shading Offset")
+      .description(
+          "Push the shadow terminator towards the light to hide artifacts on low poly geometry")
+      .update(NC_OBJECT | ND_DRAW);
 
   RNA_define_lib_overridable(false);
 
@@ -3930,42 +3959,32 @@ static void rna_def_object(BlenderRNA *brna)
 
 static void rna_def_object_light_linking(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ObjectLightLinking", nullptr);
-  RNA_def_struct_ui_text(srna, "Object Light Linking", "");
-  RNA_def_struct_sdna(srna, "Object");
-  RNA_def_struct_nested(brna, srna, "Object");
-  RNA_def_struct_path_func(srna, "rna_ObjectLightLinking_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectLightLinking");
+  srna.label("Object Light Linking")
+      .sdna("Object")
+      .nested(brna, "Object")
+      .path_func("rna_ObjectLightLinking_path");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "receiver_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_LightLinking_receiver_collection_get",
-                                 "rna_LightLinking_receiver_collection_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Receiver Collection",
-                           "Collection which defines light linking relation of this emitter");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_LightLinking_collection_update");
+  srna.add_pointer("receiver_collection")
+      .struct_type("Collection")
+      .editable()
+      .id_refcount()
+      .funcs("rna_LightLinking_receiver_collection_get",
+             "rna_LightLinking_receiver_collection_set")
+      .label("Receiver Collection")
+      .description("Collection which defines light linking relation of this emitter")
+      .update(NC_OBJECT | ND_DRAW, "rna_LightLinking_collection_update");
 
-  prop = RNA_def_property(srna, "blocker_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_LightLinking_blocker_collection_get",
-                                 "rna_LightLinking_blocker_collection_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Blocker Collection",
-                           "Collection which defines objects which block light from this emitter");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_LightLinking_collection_update");
+  srna.add_pointer("blocker_collection")
+      .struct_type("Collection")
+      .editable()
+      .id_refcount()
+      .funcs("rna_LightLinking_blocker_collection_get", "rna_LightLinking_blocker_collection_set")
+      .label("Blocker Collection")
+      .description("Collection which defines objects which block light from this emitter")
+      .update(NC_OBJECT | ND_DRAW, "rna_LightLinking_collection_update");
 
   RNA_define_lib_overridable(false);
 }

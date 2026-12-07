@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -66,56 +67,46 @@ static void rna_Text_cursor_set(Text *text, int line, int ch, bool select)
 
 namespace blender {
 
-void RNA_api_text(StructRNA *srna)
+void RNA_api_text(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("clear", "rna_Text_clear");
+  func.description("clear the text block");
 
-  func = RNA_def_function(srna, "clear", "rna_Text_clear");
-  RNA_def_function_ui_description(func, "clear the text block");
+  func = srna.add_function("write", "rna_Text_write");
+  func.description("write text at the cursor location and advance to the end of the text block");
+  func.add_string("text")
+      .label("")
+      .description("New text for this data-block")
+      .default_value("Text")
+      .required();
 
-  func = RNA_def_function(srna, "write", "rna_Text_write");
-  RNA_def_function_ui_description(
-      func, "write text at the cursor location and advance to the end of the text block");
-  parm = RNA_def_string(func, "text", "Text", 0, "", "New text for this data-block");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("from_string", "rna_Text_from_string");
+  func.description("Replace text with this string.");
+  func.add_string("text").label("").default_value("Text").required();
 
-  func = RNA_def_function(srna, "from_string", "rna_Text_from_string");
-  RNA_def_function_ui_description(func, "Replace text with this string.");
-  parm = RNA_def_string(func, "text", "Text", 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("as_string", "rna_Text_as_string");
+  func.description("Return the text as a string");
+  func.add_string("text").label("").default_value("Text").allocated().output();
 
-  func = RNA_def_function(srna, "as_string", "rna_Text_as_string");
-  RNA_def_function_ui_description(func, "Return the text as a string");
-  parm = RNA_def_string(func, "text", "Text", 0, "", "");
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
+  func = srna.add_function("is_syntax_highlight_supported",
+                           "ED_text_is_syntax_highlight_supported");
+  func.add_bool("is_syntax_highlight_supported").label("").function_return();
+  func.description(
+      "Returns True if the editor supports syntax highlighting "
+      "for the current text data-block");
 
-  func = RNA_def_function(
-      srna, "is_syntax_highlight_supported", "ED_text_is_syntax_highlight_supported");
-  RNA_def_function_return(func,
-                          RNA_def_boolean(func, "is_syntax_highlight_supported", false, "", ""));
-  RNA_def_function_ui_description(func,
-                                  "Returns True if the editor supports syntax highlighting "
-                                  "for the current text data-block");
+  func = srna.add_function("select_set", "rna_Text_select_set");
+  func.description("Set selection range by line and character index");
+  func.add_int("line_start").label("Start Line").range(INT_MIN, INT_MAX).required();
+  func.add_int("char_start").label("Start Character").range(INT_MIN, INT_MAX).required();
+  func.add_int("line_end").label("End Line").range(INT_MIN, INT_MAX).required();
+  func.add_int("char_end").label("End Character").range(INT_MIN, INT_MAX).required();
 
-  func = RNA_def_function(srna, "select_set", "rna_Text_select_set");
-  RNA_def_function_ui_description(func, "Set selection range by line and character index");
-  parm = RNA_def_int(func, "line_start", 0, INT_MIN, INT_MAX, "Start Line", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(
-      func, "char_start", 0, INT_MIN, INT_MAX, "Start Character", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "line_end", 0, INT_MIN, INT_MAX, "End Line", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "char_end", 0, INT_MIN, INT_MAX, "End Character", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "cursor_set", "rna_Text_cursor_set");
-  RNA_def_function_ui_description(func, "Set cursor by line and (optionally) character index");
-  parm = RNA_def_int(func, "line", 0, 0, INT_MAX, "Line", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "character", 0, 0, INT_MAX, "Character", "", 0, INT_MAX);
-  RNA_def_boolean(func, "select", false, "", "Select when moving the cursor");
+  func = srna.add_function("cursor_set", "rna_Text_cursor_set");
+  func.description("Set cursor by line and (optionally) character index");
+  func.add_int("line").label("Line").range(0, INT_MAX).required();
+  func.add_int("character").label("Character").range(0, INT_MAX);
+  func.add_bool("select").label("").description("Select when moving the cursor");
 }
 
 }  // namespace blender

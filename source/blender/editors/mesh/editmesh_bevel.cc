@@ -28,6 +28,7 @@
 #include "BKE_unit.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -1051,8 +1052,6 @@ static void edbm_bevel_ui(bContext *C, wmOperator *op)
 
 void MESH_OT_bevel(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem offset_type_items[] = {
       {BEVEL_AMT_OFFSET, "OFFSET", 0, "Offset", "Amount is offset of new edges from original"},
       {BEVEL_AMT_WIDTH, "WIDTH", 0, "Width", "Amount is width of new face"},
@@ -1142,125 +1141,106 @@ void MESH_OT_bevel(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_GRAB_CURSOR_XY | OPTYPE_BLOCKING;
 
   /* properties */
-  RNA_def_enum(ot->srna,
-               "offset_type",
-               offset_type_items,
-               0,
-               "Width Type",
-               "The method for determining the size of the bevel");
-  prop = RNA_def_property(ot->srna, "offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0, 1e6);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 1, 3);
-  RNA_def_property_ui_text(prop, "Width", "Bevel amount");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("offset_type")
+      .label("Width Type")
+      .description("The method for determining the size of the bevel")
+      .items(offset_type_items);
+  srna.add_float("offset", PROP_DISTANCE)
+      .range(0.0, 1e6)
+      .soft_range(0.0, 100.0)
+      .step(1)
+      .label("Width")
+      .description("Bevel amount");
 
-  RNA_def_enum(ot->srna,
-               "profile_type",
-               prop_profile_type_items,
-               0,
-               "Profile Type",
-               "The type of shape used to rebuild a beveled section");
+  srna.add_enum("profile_type")
+      .label("Profile Type")
+      .description("The type of shape used to rebuild a beveled section")
+      .items(prop_profile_type_items);
 
-  prop = RNA_def_property(ot->srna, "offset_pct", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_range(prop, 0.0, 100);
-  RNA_def_property_ui_text(prop, "Width Percent", "Bevel amount for percentage method");
+  srna.add_float("offset_pct", PROP_PERCENTAGE)
+      .range(0.0, 100)
+      .label("Width Percent")
+      .description("Bevel amount for percentage method");
 
-  RNA_def_int(ot->srna,
-              "segments",
-              1,
-              1,
-              SEGMENTS_HARD_MAX,
-              "Segments",
-              "Segments for curved edge",
-              1,
-              100);
+  srna.add_int("segments")
+      .label("Segments")
+      .description("Segments for curved edge")
+      .default_value(1)
+      .range(1, SEGMENTS_HARD_MAX)
+      .soft_range(1, 100);
 
-  RNA_def_float(ot->srna,
-                "profile",
-                0.5f,
-                PROFILE_HARD_MIN,
-                1.0f,
-                "Profile",
-                "Controls profile shape (0.5 = round)",
-                PROFILE_HARD_MIN,
-                1.0f);
+  srna.add_float("profile")
+      .label("Profile")
+      .description("Controls profile shape (0.5 = round)")
+      .default_value(0.5f)
+      .range(PROFILE_HARD_MIN, 1.0f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "affect",
-               prop_affect_items,
-               BEVEL_AFFECT_EDGES,
-               "Affect",
-               "Affect edges or vertices");
+  srna.add_enum("affect")
+      .label("Affect")
+      .description("Affect edges or vertices")
+      .items(prop_affect_items)
+      .default_value(BEVEL_AFFECT_EDGES);
 
-  RNA_def_boolean(ot->srna,
-                  "clamp_overlap",
-                  false,
-                  "Clamp Overlap",
-                  "Do not allow beveled edges/vertices to overlap each other");
+  srna.add_bool("clamp_overlap")
+      .label("Clamp Overlap")
+      .description("Do not allow beveled edges/vertices to overlap each other");
 
-  RNA_def_boolean(
-      ot->srna, "loop_slide", true, "Loop Slide", "Prefer sliding along edges to even widths");
+  srna.add_bool("loop_slide")
+      .label("Loop Slide")
+      .description("Prefer sliding along edges to even widths")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna, "mark_seam", false, "Mark Seams", "Preserve seams along beveled edges");
-  RNA_def_boolean(
-      ot->srna, "mark_sharp", false, "Mark Sharp", "Preserve sharp edges along beveled edges");
+  srna.add_bool("mark_seam").label("Mark Seams").description("Preserve seams along beveled edges");
+  srna.add_bool("mark_sharp")
+      .label("Mark Sharp")
+      .description("Preserve sharp edges along beveled edges");
 
-  RNA_def_int(ot->srna,
-              "material",
-              -1,
-              -1,
-              INT_MAX,
-              "Material Index",
-              "Material for bevel faces (-1 means use adjacent faces)",
-              -1,
-              100);
+  srna.add_int("material")
+      .label("Material Index")
+      .description("Material for bevel faces (-1 means use adjacent faces)")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(-1, 100);
 
-  RNA_def_boolean(ot->srna,
-                  "harden_normals",
-                  false,
-                  "Harden Normals",
-                  "Match normals of new faces to adjacent faces");
+  srna.add_bool("harden_normals")
+      .label("Harden Normals")
+      .description("Match normals of new faces to adjacent faces");
 
-  RNA_def_enum(ot->srna,
-               "face_strength_mode",
-               face_strength_mode_items,
-               BEVEL_FACE_STRENGTH_NONE,
-               "Face Strength Mode",
-               "Whether to set face strength, and which faces to set face strength on");
+  srna.add_enum("face_strength_mode")
+      .label("Face Strength Mode")
+      .description("Whether to set face strength, and which faces to set face strength on")
+      .items(face_strength_mode_items)
+      .default_value(BEVEL_FACE_STRENGTH_NONE);
 
-  RNA_def_enum(ot->srna,
-               "miter_outer",
-               miter_outer_items,
-               BEVEL_MITER_SHARP,
-               "Outer Miter",
-               "Pattern to use for outside of miters");
+  srna.add_enum("miter_outer")
+      .label("Outer Miter")
+      .description("Pattern to use for outside of miters")
+      .items(miter_outer_items)
+      .default_value(BEVEL_MITER_SHARP);
 
-  RNA_def_enum(ot->srna,
-               "miter_inner",
-               miter_inner_items,
-               BEVEL_MITER_SHARP,
-               "Inner Miter",
-               "Pattern to use for inside of miters");
+  srna.add_enum("miter_inner")
+      .label("Inner Miter")
+      .description("Pattern to use for inside of miters")
+      .items(miter_inner_items)
+      .default_value(BEVEL_MITER_SHARP);
 
-  RNA_def_float(ot->srna,
-                "spread",
-                0.1f,
-                0.0f,
-                1e6f,
-                "Spread",
-                "Amount to spread arcs for arc inner miters",
-                0.0f,
-                100.0f);
+  srna.add_float("spread")
+      .label("Spread")
+      .description("Amount to spread arcs for arc inner miters")
+      .default_value(0.1f)
+      .range(0.0f, 1e6f)
+      .soft_range(0.0f, 100.0f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "vmesh_method",
-               vmesh_method_items,
-               BEVEL_VMESH_ADJ,
-               "Vertex Mesh Method",
-               "The method to use to create meshes at intersections");
+  srna.add_enum("vmesh_method")
+      .label("Vertex Mesh Method")
+      .description("The method to use to create meshes at intersections")
+      .items(vmesh_method_items)
+      .default_value(BEVEL_VMESH_ADJ);
 
-  prop = RNA_def_boolean(ot->srna, "release_confirm", false, "Confirm on Release", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("release_confirm").label("Confirm on Release").hidden().skip_save();
 }
 
 }  // namespace blender

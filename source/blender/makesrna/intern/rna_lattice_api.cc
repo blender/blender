@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -51,34 +52,36 @@ static void rna_Lattice_update_gpu_tag(Lattice *lt)
 
 namespace blender {
 
-void RNA_api_lattice(StructRNA *srna)
+void RNA_api_lattice(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("transform", "rna_Lattice_transform");
+  func.description("Transform lattice by a matrix");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .required();
+  func.add_bool("shape_keys").label("").description("Transform Shape Keys");
 
-  func = RNA_def_function(srna, "transform", "rna_Lattice_transform");
-  RNA_def_function_ui_description(func, "Transform lattice by a matrix");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
+  srna.add_function("update_gpu_tag", "rna_Lattice_update_gpu_tag");
 
-  RNA_def_function(srna, "update_gpu_tag", "rna_Lattice_update_gpu_tag");
-
-  func = RNA_def_function(srna, "unit_test_compare", "rna_Lattice_unit_test_compare");
-  RNA_def_pointer(func, "lattice", "Lattice", "", "Lattice to compare to");
-  RNA_def_float_factor(func,
-                       "threshold",
-                       FLT_EPSILON * 60,
-                       0.0f,
-                       FLT_MAX,
-                       "Threshold",
-                       "Comparison tolerance threshold",
-                       0.0f,
-                       FLT_MAX);
+  func = srna.add_function("unit_test_compare", "rna_Lattice_unit_test_compare");
+  func.add_pointer("lattice").struct_type("Lattice").label("").description(
+      "Lattice to compare to");
+  func.add_float("threshold", PROP_FACTOR)
+      .label("Threshold")
+      .description("Comparison tolerance threshold")
+      .default_value(FLT_EPSILON * 60)
+      .range(0.0f, FLT_MAX)
+      .step(1);
   /* return value */
-  parm = RNA_def_string(
-      func, "result", "nothing", 64, "Return value", "String description of result of comparison");
-  RNA_def_function_return(func, parm);
+  func.add_string("result")
+      .label("Return value")
+      .description("String description of result of comparison")
+      .maxlength(64)
+      .default_value("nothing")
+      .function_return();
 }
 
 }  // namespace blender

@@ -111,6 +111,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_types.hh"
@@ -6556,9 +6557,12 @@ void PAINT_OT_project_image(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum(ot->srna, "image", rna_enum_dummy_NULL_items, 0, "Image", "");
-  RNA_def_enum_funcs(prop, RNA_image_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("image")
+             .label("Image")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_image_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -6699,8 +6703,11 @@ void PAINT_OT_image_from_view(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER;
 
-  RNA_def_string_file_name(
-      ot->srna, "filepath", nullptr, FILE_MAX, "File Path", "Name of the file");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filepath", PROP_FILENAME)
+      .label("File Path")
+      .description("Name of the file")
+      .maxlength(FILE_MAX);
 }
 
 /* -------------------------------------------------------------------- */
@@ -7251,8 +7258,7 @@ static void texture_paint_add_texture_paint_slot_ui(bContext *C, wmOperator *op)
 
 void PAINT_OT_add_texture_paint_slot(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-  static float default_color[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+  static const float default_color[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
   static const EnumPropertyItem slot_type_items[3] = {
       {PAINT_CANVAS_SOURCE_IMAGE, "IMAGE", 0, "Image", ""},
@@ -7275,64 +7281,80 @@ void PAINT_OT_add_texture_paint_slot(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* Shared Properties */
-  prop = RNA_def_enum(ot->srna,
-                      "type",
-                      layer_type_items,
-                      0,
-                      "Material Layer Type",
-                      "Material layer type of new paint slot");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Material Layer Type")
+      .description("Material layer type of new paint slot")
+      .items(layer_type_items)
+      .hidden();
 
-  prop = RNA_def_enum(
-      ot->srna, "slot_type", slot_type_items, 0, "Slot Type", "Type of new paint slot");
+  srna.add_enum("slot_type")
+      .label("Slot Type")
+      .description("Type of new paint slot")
+      .items(slot_type_items);
 
-  prop = RNA_def_string(
-      ot->srna, "name", IMA_DEF_NAME, MAX_NAME, "Name", "Name for new paint slot source");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_string("name")
+      .label("Name")
+      .description("Name for new paint slot source")
+      .maxlength(MAX_NAME)
+      .default_value(IMA_DEF_NAME)
+      .skip_save();
 
-  prop = RNA_def_float_color(
-      ot->srna, "color", 4, nullptr, 0.0f, FLT_MAX, "Color", "Default fill color", 0.0f, 1.0f);
-  RNA_def_property_subtype(prop, PROP_COLOR_GAMMA);
-  RNA_def_property_float_array_default(prop, default_color);
+  srna.add_float_array("color", 4, PROP_COLOR)
+      .label("Color")
+      .description("Default fill color")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .subtype(PROP_COLOR_GAMMA)
+      .default_value(default_color);
 
   /* Image Properties */
-  prop = RNA_def_int(ot->srna, "width", 1024, 1, INT_MAX, "Width", "Image width", 1, 16384);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
+  srna.add_int("width")
+      .label("Width")
+      .description("Image width")
+      .default_value(1024)
+      .range(1, INT_MAX)
+      .soft_range(1, 16384)
+      .subtype(PROP_PIXEL);
 
-  prop = RNA_def_int(ot->srna, "height", 1024, 1, INT_MAX, "Height", "Image height", 1, 16384);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
+  srna.add_int("height")
+      .label("Height")
+      .description("Image height")
+      .default_value(1024)
+      .range(1, INT_MAX)
+      .soft_range(1, 16384)
+      .subtype(PROP_PIXEL);
 
-  RNA_def_boolean(ot->srna, "alpha", true, "Alpha", "Create an image with an alpha channel");
+  srna.add_bool("alpha")
+      .label("Alpha")
+      .description("Create an image with an alpha channel")
+      .default_value(true);
 
-  RNA_def_enum(ot->srna,
-               "generated_type",
-               rna_enum_image_generated_type_items,
-               IMA_GENTYPE_BLANK,
-               "Generated Type",
-               "Fill the image with a grid for UV map testing");
+  srna.add_enum("generated_type")
+      .label("Generated Type")
+      .description("Fill the image with a grid for UV map testing")
+      .items(rna_enum_image_generated_type_items)
+      .default_value(IMA_GENTYPE_BLANK);
 
-  RNA_def_boolean(ot->srna,
-                  "float",
-                  false,
-                  "32-bit Float",
-                  "Create image with 32-bit floating-point bit depth");
+  srna.add_bool("float")
+      .label("32-bit Float")
+      .description("Create image with 32-bit floating-point bit depth");
 
-  RNA_def_boolean(ot->srna, "tiled", false, "Tiled", "Create a tiled image");
+  srna.add_bool("tiled").label("Tiled").description("Create a tiled image");
 
   /* Color Attribute Properties */
-  RNA_def_enum(ot->srna,
-               "domain",
-               rna_enum_color_attribute_domain_items,
-               int(bke::AttrDomain::Point),
-               "Domain",
-               "Type of element that attribute is stored on");
+  srna.add_enum("domain")
+      .label("Domain")
+      .description("Type of element that attribute is stored on")
+      .items(rna_enum_color_attribute_domain_items)
+      .default_value(int(bke::AttrDomain::Point));
 
-  RNA_def_enum(ot->srna,
-               "data_type",
-               rna_enum_color_attribute_type_items,
-               CD_PROP_COLOR,
-               "Data Type",
-               "Type of data stored in attribute");
+  srna.add_enum("data_type")
+      .label("Data Type")
+      .description("Type of data stored in attribute")
+      .items(rna_enum_color_attribute_type_items)
+      .default_value(CD_PROP_COLOR);
 }
 
 /** \} */

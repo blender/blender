@@ -29,6 +29,8 @@
 
 #include "NOD_composite.hh"
 
+#include "RNA_builder.hh"
+
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
@@ -304,7 +306,7 @@ static void SEQUENCER_OT_strip_modifier_add_node_group(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  asset::operator_asset_reference_props_register(*ot->srna);
+  asset::operator_asset_reference_props_register(ot->srna);
   WM_operator_properties_id_lookup(ot, false);
 }
 

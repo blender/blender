@@ -37,6 +37,7 @@
 #include "ED_uvedit.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -76,21 +77,16 @@ struct UserData_UV {
 
 static void path_select_properties(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
-                  "use_face_step",
-                  false,
-                  "Face Stepping",
-                  "Traverse connected faces (includes diagonals and edge-rings)");
-  RNA_def_boolean(ot->srna,
-                  "use_topology_distance",
-                  false,
-                  "Topology Distance",
-                  "Find the minimum number of steps, ignoring spatial distance");
-  RNA_def_boolean(ot->srna,
-                  "use_fill",
-                  false,
-                  "Fill Region",
-                  "Select all paths between the source/destination elements");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_face_step")
+      .label("Face Stepping")
+      .description("Traverse connected faces (includes diagonals and edge-rings)");
+  srna.add_bool("use_topology_distance")
+      .label("Topology Distance")
+      .description("Find the minimum number of steps, ignoring spatial distance");
+  srna.add_bool("use_fill")
+      .label("Fill Region")
+      .description("Select all paths between the source/destination elements");
 
   WM_operator_properties_checker_interval(ot, true);
 }
@@ -774,8 +770,6 @@ static wmOperatorStatus uv_shortest_path_pick_exec(bContext *C, wmOperator *op)
 
 void UV_OT_shortest_path_pick(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Pick Shortest Path";
   ot->idname = "UV_OT_shortest_path_pick";
@@ -793,10 +787,21 @@ void UV_OT_shortest_path_pick(wmOperatorType *ot)
   path_select_properties(ot);
 
   /* use for redo */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("object_index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_int("index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */

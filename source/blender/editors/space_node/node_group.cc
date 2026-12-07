@@ -41,6 +41,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -187,8 +188,8 @@ void NODE_OT_group_edit(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(ot->srna, "exit", false, "Exit", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("exit").label("Exit").skip_save();
 }
 
 /** \} */
@@ -479,7 +480,8 @@ void NODE_OT_group_separate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "type", node_group_separate_types, NODE_GS_COPY, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type").label("Type").items(node_group_separate_types).default_value(NODE_GS_COPY);
 }
 
 /** \} */

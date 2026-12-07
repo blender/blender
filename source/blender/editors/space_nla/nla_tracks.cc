@@ -31,6 +31,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -342,8 +343,6 @@ static wmOperatorStatus nlatracks_mouseclick_invoke(bContext *C,
 
 void NLA_OT_channels_click(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Mouse Click on NLA Tracks";
   ot->idname = "NLA_OT_channels_click";
@@ -357,8 +356,10 @@ void NLA_OT_channels_click(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend Select", ""); /* SHIFTKEY */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend Select") /* SHIFTKEY */
+      .skip_save();
 }
 
 /* *********************************************** */
@@ -476,16 +477,15 @@ void NLA_OT_action_pushdown(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_int(ot->srna,
-                         "track_index",
-                         -1,
-                         -1,
-                         INT_MAX,
-                         "Track Index",
-                         "Index of NLA action track to perform pushdown operation on",
-                         0,
-                         INT_MAX);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_int("track_index")
+                 .label("Track Index")
+                 .description("Index of NLA action track to perform pushdown operation on")
+                 .default_value(-1)
+                 .range(-1, INT_MAX)
+                 .soft_range(0, INT_MAX)
+                 .hidden()
+                 .skip_save();
 }
 
 /* ******************** Action Unlink ******************************** */
@@ -535,8 +535,6 @@ static wmOperatorStatus nla_action_unlink_invoke(bContext *C, wmOperator *op, co
 
 void NLA_OT_action_unlink(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Unlink Action";
   ot->idname = "NLA_OT_action_unlink";
@@ -548,12 +546,11 @@ void NLA_OT_action_unlink(wmOperatorType *ot)
   ot->poll = nla_action_unlink_poll;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna,
-                         "force_delete",
-                         false,
-                         "Force Delete",
-                         "Clear Fake User and remove copy stashed in this data-block's NLA stack");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("force_delete")
+      .label("Force Delete")
+      .description("Clear Fake User and remove copy stashed in this data-block's NLA stack")
+      .skip_save();
 }
 
 /* ******************** Add Tracks Operator ***************************** */
@@ -696,11 +693,10 @@ void NLA_OT_tracks_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "above_selected",
-                  false,
-                  "Above Selected",
-                  "Add a new NLA Track above every existing selected one");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("above_selected")
+      .label("Above Selected")
+      .description("Add a new NLA Track above every existing selected one");
 }
 
 /* ******************** Delete Tracks Operator ***************************** */

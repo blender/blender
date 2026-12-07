@@ -53,6 +53,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -610,20 +611,27 @@ static bool edit_constraint_liboverride_allowed_poll(bContext *C)
 
 static void edit_constraint_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-  prop = RNA_def_string(
-      ot->srna, "constraint", nullptr, MAX_NAME, "Constraint", "Name of the constraint to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_enum(
-      ot->srna, "owner", constraint_owner_items, 0, "Owner", "The owner of this constraint");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("constraint")
+      .label("Constraint")
+      .description("Name of the constraint to edit")
+      .maxlength(MAX_NAME)
+      .hidden();
+  srna.add_enum("owner")
+      .label("Owner")
+      .description("The owner of this constraint")
+      .items(constraint_owner_items)
+      .hidden();
 }
 
 static void edit_constraint_report_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "report", false, "Report", "Create a notification after the operation");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("report")
+      .label("Report")
+      .description("Create a notification after the operation")
+      .hidden()
+      .skip_save();
 }
 
 static bool edit_constraint_invoke_properties(bContext *C,
@@ -1122,24 +1130,17 @@ void CONSTRAINT_OT_followpath_path_animate(wmOperatorType *ot)
 
   /* props */
   edit_constraint_properties(ot);
-  RNA_def_int(ot->srna,
-              "frame_start",
-              1,
-              MINAFRAME,
-              MAXFRAME,
-              "Start Frame",
-              "First frame of path animation",
-              MINAFRAME,
-              MAXFRAME);
-  RNA_def_int(ot->srna,
-              "length",
-              100,
-              0,
-              MAXFRAME,
-              "Length",
-              "Number of frames that path animation should take",
-              0,
-              MAXFRAME);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frame_start")
+      .label("Start Frame")
+      .description("First frame of path animation")
+      .default_value(1)
+      .range(MINAFRAME, MAXFRAME);
+  srna.add_int("length")
+      .label("Length")
+      .description("Number of frames that path animation should take")
+      .default_value(100)
+      .range(0, MAXFRAME);
 }
 
 /** \} */
@@ -2056,15 +2057,11 @@ void CONSTRAINT_OT_move_to_index(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
   edit_constraint_properties(ot);
-  RNA_def_int(ot->srna,
-              "index",
-              0,
-              0,
-              INT_MAX,
-              "Index",
-              "The index to move the constraint to",
-              0,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("The index to move the constraint to")
+      .range(0, INT_MAX);
 }
 
 /** \} */
@@ -2602,8 +2599,11 @@ void OBJECT_OT_constraint_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Type", "");
-  RNA_def_enum_funcs(prop, object_constraint_add_itemf);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Type")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(object_constraint_add_itemf);
   ot->prop = prop;
 }
 
@@ -2633,8 +2633,11 @@ void OBJECT_OT_constraint_add_with_targets(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_dummy_NULL_items, 0, "Type", "");
-  RNA_def_enum_funcs(prop, object_constraint_add_itemf);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Type")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(object_constraint_add_itemf);
   ot->prop = prop;
 }
 
@@ -2654,7 +2657,9 @@ void POSE_OT_constraint_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_constraint_type_items, 1, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop =
+      srna.add_enum("type").label("Type").items(rna_enum_constraint_type_items).default_value(1);
 }
 
 void POSE_OT_constraint_add_with_targets(wmOperatorType *ot)
@@ -2675,7 +2680,9 @@ void POSE_OT_constraint_add_with_targets(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_constraint_type_items, 1, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop =
+      srna.add_enum("type").label("Type").items(rna_enum_constraint_type_items).default_value(1);
 }
 
 /** \} */
@@ -2776,11 +2783,11 @@ void POSE_OT_ik_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "with_targets",
-                  true,
-                  "With Targets",
-                  "Assign IK Constraint with targets derived from the select bones/objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("with_targets")
+      .label("With Targets")
+      .description("Assign IK Constraint with targets derived from the select bones/objects")
+      .default_value(true);
 }
 
 /** \} */

@@ -11,6 +11,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -175,18 +176,15 @@ namespace blender {
 
 static void rna_def_text_line(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "TextLine");
+  srna.label("Text Line").description("Line of text in a Text data-block");
 
-  srna = RNA_def_struct(brna, "TextLine", nullptr);
-  RNA_def_struct_ui_text(srna, "Text Line", "Line of text in a Text data-block");
-
-  prop = RNA_def_property(srna, "body", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_TextLine_body_get", "rna_TextLine_body_length", "rna_TextLine_body_set");
-  RNA_def_property_ui_text(prop, "Line", "Text in the line");
-  RNA_def_property_update(prop, NC_TEXT | NA_EDITED, nullptr);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  srna.add_string("body")
+      .funcs("rna_TextLine_body_get", "rna_TextLine_body_length", "rna_TextLine_body_set")
+      .label("Line")
+      .description("Text in the line")
+      .update(NC_TEXT | NA_EDITED)
+      .translation_context(BLT_I18NCONTEXT_ID_TEXT);
 }
 
 static void rna_def_text(BlenderRNA *brna)
@@ -198,99 +196,97 @@ static void rna_def_text(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Text", "ID");
+  srna.label("Text")
+      .description("Text data-block referencing an external or packed text file")
+      .icon(ICON_TEXT)
+      .id_refcount(false);
 
-  srna = RNA_def_struct(brna, "Text", "ID");
-  RNA_def_struct_ui_text(
-      srna, "Text", "Text data-block referencing an external or packed text file");
-  RNA_def_struct_ui_icon(srna, ICON_TEXT);
-  RNA_def_struct_clear_flag(srna, STRUCT_ID_REFCOUNT);
+  srna.add_string("filepath")
+      .funcs("rna_Text_filepath_get", "rna_Text_filepath_length", "rna_Text_filepath_set")
+      .label("File Path")
+      .description("Filename of the text file");
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Text_filepath_get", "rna_Text_filepath_length", "rna_Text_filepath_set");
-  RNA_def_property_ui_text(prop, "File Path", "Filename of the text file");
+  srna.add_bool("is_dirty")
+      .sdna("flags", TXT_ISDIRTY)
+      .editable(false)
+      .label("Dirty")
+      .description("Text file has been edited since last save");
 
-  prop = RNA_def_property(srna, "is_dirty", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", TXT_ISDIRTY);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Dirty", "Text file has been edited since last save");
+  srna.add_bool("is_modified")
+      .editable(false)
+      .funcs("rna_Text_modified_get")
+      .translation_context(BLT_I18NCONTEXT_ID_TEXT)
+      .label("Modified")
+      .description("Text file on disk is different than the one in memory");
 
-  prop = RNA_def_property(srna, "is_modified", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Text_modified_get", nullptr);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
-  RNA_def_property_ui_text(
-      prop, "Modified", "Text file on disk is different than the one in memory");
+  srna.add_bool("is_in_memory")
+      .sdna("flags", TXT_ISMEM)
+      .editable(false)
+      .label("Memory")
+      .description("Text file is in memory, without a corresponding file on disk");
 
-  prop = RNA_def_property(srna, "is_in_memory", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", TXT_ISMEM);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Memory", "Text file is in memory, without a corresponding file on disk");
+  srna.add_bool("use_module")
+      .sdna("flags", TXT_ISSCRIPT)
+      .label("Register")
+      .description("Run this text as a Python script on loading");
 
-  prop = RNA_def_property(srna, "use_module", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", TXT_ISSCRIPT);
-  RNA_def_property_ui_text(prop, "Register", "Run this text as a Python script on loading");
+  srna.add_enum("indentation") /* as an enum */
+      .sdna_bitflag("flags")
+      .items(indentation_items)
+      .translation_context(BLT_I18NCONTEXT_ID_TEXT)
+      .label("Indentation")
+      .description("Use tabs or spaces for indentation");
 
-  prop = RNA_def_property(srna, "indentation", PROP_ENUM, PROP_NONE); /* as an enum */
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flags");
-  RNA_def_property_enum_items(prop, indentation_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
-  RNA_def_property_ui_text(prop, "Indentation", "Use tabs or spaces for indentation");
+  srna.add_collection("lines")
+      .struct_type("TextLine")
+      .label("Lines")
+      .description("Lines of text")
+      .translation_context(BLT_I18NCONTEXT_ID_TEXT);
 
-  prop = RNA_def_property(srna, "lines", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "TextLine");
-  RNA_def_property_ui_text(prop, "Lines", "Lines of text");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  srna.add_pointer("current_line")
+      .never_null()
+      .sdna("curl")
+      .editable(false)
+      .struct_type("TextLine")
+      .label("Current Line")
+      .description("Current line, and start line of selection if one exists");
 
-  prop = RNA_def_property(srna, "current_line", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curl");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "TextLine");
-  RNA_def_property_ui_text(
-      prop, "Current Line", "Current line, and start line of selection if one exists");
+  srna.add_int("current_character", PROP_UNSIGNED)
+      .range(0, INT_MAX)
+      .label("Current Character")
+      .description(
+          "Index of current character in current line, and also start index of "
+          "character in selection if one exists")
+      .funcs("rna_Text_current_character_get", "rna_Text_current_character_set")
+      .update(NC_TEXT | ND_CURSOR);
 
-  prop = RNA_def_property(srna, "current_character", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(prop,
-                           "Current Character",
-                           "Index of current character in current line, and also start index of "
-                           "character in selection if one exists");
-  RNA_def_property_int_funcs(
-      prop, "rna_Text_current_character_get", "rna_Text_current_character_set", nullptr);
-  RNA_def_property_update(prop, NC_TEXT | ND_CURSOR, nullptr);
+  srna.add_int("current_line_index")
+      .funcs("rna_Text_current_line_index_get", "rna_Text_current_line_index_set")
+      .label("Current Line Index")
+      .description("Index of current TextLine in TextLine collection")
+      .update(NC_TEXT | ND_CURSOR);
 
-  prop = RNA_def_property(srna, "current_line_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(
-      prop, "rna_Text_current_line_index_get", "rna_Text_current_line_index_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Current Line Index", "Index of current TextLine in TextLine collection");
-  RNA_def_property_update(prop, NC_TEXT | ND_CURSOR, nullptr);
+  srna.add_pointer("select_end_line")
+      .never_null()
+      .sdna("sell")
+      .editable(false)
+      .struct_type("TextLine")
+      .label("Selection End Line")
+      .description("End line of selection");
 
-  prop = RNA_def_property(srna, "select_end_line", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "sell");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "TextLine");
-  RNA_def_property_ui_text(prop, "Selection End Line", "End line of selection");
+  srna.add_int("select_end_line_index")
+      .funcs("rna_Text_select_end_line_index_get", "rna_Text_select_end_line_index_set")
+      .label("Select End Line Index")
+      .description("Index of last TextLine in selection")
+      .update(NC_TEXT | ND_CURSOR);
 
-  prop = RNA_def_property(srna, "select_end_line_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(
-      prop, "rna_Text_select_end_line_index_get", "rna_Text_select_end_line_index_set", nullptr);
-  RNA_def_property_ui_text(prop, "Select End Line Index", "Index of last TextLine in selection");
-  RNA_def_property_update(prop, NC_TEXT | ND_CURSOR, nullptr);
-
-  prop = RNA_def_property(srna, "select_end_character", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(prop,
-                           "Selection End Character",
-                           "Index of character after end of selection in the selection end line");
-  RNA_def_property_int_funcs(
-      prop, "rna_Text_select_end_character_get", "rna_Text_select_end_character_set", nullptr);
-  RNA_def_property_update(prop, NC_TEXT | ND_CURSOR, nullptr);
+  srna.add_int("select_end_character", PROP_UNSIGNED)
+      .range(0, INT_MAX)
+      .label("Selection End Character")
+      .description("Index of character after end of selection in the selection end line")
+      .funcs("rna_Text_select_end_character_get", "rna_Text_select_end_character_set")
+      .update(NC_TEXT | ND_CURSOR);
 
   RNA_api_text(srna);
 }

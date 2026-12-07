@@ -34,6 +34,7 @@
 #include "ED_view3d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -488,9 +489,11 @@ static void GREASE_PENCIL_OT_select_linked(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "deselect", false, "Deselect linked", "Deselect linked strokes");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect")
+      .label("Deselect linked")
+      .description("Deselect linked strokes")
+      .skip_save();
 }
 
 static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_Params &params)
@@ -563,11 +566,10 @@ static void GREASE_PENCIL_OT_select_linked_pick(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "deselect",
-                  false,
-                  "Deselect",
-                  "Deselect stroke points rather than selecting them");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect")
+      .label("Deselect")
+      .description("Deselect stroke points rather than selecting them");
 }
 
 static wmOperatorStatus select_random_exec(bContext *C, wmOperator *op)
@@ -659,11 +661,10 @@ static void GREASE_PENCIL_OT_select_alternate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "deselect_ends",
-                  false,
-                  "Deselect Ends",
-                  "(De)select the first and last point of each stroke");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect_ends")
+      .label("Deselect Ends")
+      .description("(De)select the first and last point of each stroke");
 }
 
 enum class SelectSimilarMode {
@@ -905,10 +906,18 @@ static void GREASE_PENCIL_OT_select_similar(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", select_similar_mode_items, int(SelectSimilarMode::LAYER), "Mode", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .items(select_similar_mode_items)
+                 .default_value(int(SelectSimilarMode::LAYER));
 
-  RNA_def_float(ot->srna, "threshold", 0.1f, 0.0f, FLT_MAX, "Threshold", "", 0.0f, 10.0f);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .default_value(0.1f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
 }
 
 static wmOperatorStatus select_ends_exec(bContext *C, wmOperator *op)
@@ -951,24 +960,16 @@ static void GREASE_PENCIL_OT_select_ends(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "amount_start",
-              0,
-              0,
-              INT32_MAX,
-              "Amount Start",
-              "Number of points to select from the start",
-              0,
-              INT32_MAX);
-  RNA_def_int(ot->srna,
-              "amount_end",
-              1,
-              0,
-              INT32_MAX,
-              "Amount End",
-              "Number of points to select from the end",
-              0,
-              INT32_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("amount_start")
+      .label("Amount Start")
+      .description("Number of points to select from the start")
+      .range(0, INT32_MAX);
+  srna.add_int("amount_end")
+      .label("Amount End")
+      .description("Number of points to select from the end")
+      .default_value(1)
+      .range(0, INT32_MAX);
 }
 
 static wmOperatorStatus select_fill_exec(bContext *C, wmOperator * /*op*/)
@@ -1205,8 +1206,6 @@ static wmOperatorStatus select_set_mode_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_set_selection_mode(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Select Mode";
   ot->idname = __func__;
   ot->description = "Change the selection mode for Grease Pencil strokes";
@@ -1216,9 +1215,12 @@ static void GREASE_PENCIL_OT_set_selection_mode(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = prop = RNA_def_enum(
-      ot->srna, "mode", rna_enum_grease_pencil_selectmode_items, 0, "Mode", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .items(rna_enum_grease_pencil_selectmode_items)
+                 .hidden()
+                 .skip_save();
 }
 
 static wmOperatorStatus grease_pencil_material_select_exec(bContext *C, wmOperator *op)
@@ -1293,8 +1295,12 @@ static void GREASE_PENCIL_OT_material_select(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "Unselect strokes");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("deselect")
+                 .label("Deselect")
+                 .description("Unselect strokes")
+                 .hidden()
+                 .skip_save();
 }
 
 static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wmOperator *op)
@@ -1370,8 +1376,6 @@ static const EnumPropertyItem select_by_stroke_type_items[] = {
 
 static void GREASE_PENCIL_OT_select_by_stroke_type(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Select By Stroke Type";
   ot->idname = "GREASE_PENCIL_OT_select_by_stroke_type";
   ot->description = "Select/Deselect all strokes or fills";
@@ -1381,11 +1385,10 @@ static void GREASE_PENCIL_OT_select_by_stroke_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", select_by_stroke_type_items, 0, "Type", "");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(select_by_stroke_type_items).skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "Unselect strokes");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("deselect").label("Deselect").description("Unselect strokes").skip_save();
 }
 
 }  // namespace ed::greasepencil

@@ -36,6 +36,7 @@
 #include "ED_uvedit.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -1011,17 +1012,14 @@ void UV_OT_rip(wmOperatorType *ot)
   ed::transform::properties_register(ot, P_MIRROR_DUMMY);
 
   /* properties */
-  RNA_def_float_vector(
-      ot->srna,
-      "location",
-      2,
-      nullptr,
-      -FLT_MAX,
-      FLT_MAX,
-      "Location",
-      "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds",
-      -100.0f,
-      100.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description(
+          "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1);
 }
 
 /** \} */

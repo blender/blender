@@ -23,6 +23,7 @@
 #  include "BLT_translation.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 
 #  include "ED_fileselect.hh"
@@ -67,31 +68,31 @@ static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_boolean(ot->srna, "use_fill", true, "Fill", "Export strokes with fill enabled");
-  RNA_def_enum(ot->srna,
-               "selected_object_type",
-               select_mode_items,
-               int(SelectMode::Active),
-               "Object",
-               "Which objects to include in the export");
-  ot->prop = RNA_def_enum(ot->srna,
-                          "frame_mode",
-                          frame_mode_items,
-                          int(FrameMode::Active),
-                          "Frames",
-                          "Which frames to include in the export");
-  RNA_def_float(ot->srna,
-                "stroke_sample",
-                0.0f,
-                0.0f,
-                100.0f,
-                "Sampling",
-                "Precision of stroke sampling. Low values mean a more precise result, and zero "
-                "disables sampling",
-                0.0f,
-                100.0f);
-  RNA_def_boolean(
-      ot->srna, "use_uniform_width", false, "Uniform Width", "Export strokes with uniform width");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_fill")
+      .label("Fill")
+      .description("Export strokes with fill enabled")
+      .default_value(true);
+  srna.add_enum("selected_object_type")
+      .label("Object")
+      .description("Which objects to include in the export")
+      .items(select_mode_items)
+      .default_value(int(SelectMode::Active));
+  ot->prop = srna.add_enum("frame_mode")
+                 .label("Frames")
+                 .description("Which frames to include in the export")
+                 .items(frame_mode_items)
+                 .default_value(int(FrameMode::Active));
+  srna.add_float("stroke_sample")
+      .label("Sampling")
+      .description(
+          "Precision of stroke sampling. Low values mean a more precise result, and zero "
+          "disables sampling")
+      .range(0.0f, 100.0f)
+      .step(1);
+  srna.add_bool("use_uniform_width")
+      .label("Uniform Width")
+      .description("Export strokes with uniform width");
 }
 
 #  endif
@@ -235,37 +236,30 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_int(ot->srna,
-              "resolution",
-              10,
-              1,
-              100000,
-              "Resolution",
-              "Resolution of the generated strokes",
-              1,
-              20);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("resolution")
+      .label("Resolution")
+      .description("Resolution of the generated strokes")
+      .default_value(10)
+      .range(1, 100000)
+      .soft_range(1, 20);
 
-  RNA_def_float(ot->srna,
-                "scale",
-                10.0f,
-                0.000001f,
-                1000000.0f,
-                "Scale",
-                "Scale of the final strokes",
-                0.001f,
-                100.0f);
+  srna.add_float("scale")
+      .label("Scale")
+      .description("Scale of the final strokes")
+      .default_value(10.0f)
+      .range(0.000001f, 1000000.0f)
+      .soft_range(0.001f, 100.0f)
+      .step(1);
 
-  RNA_def_boolean(ot->srna,
-                  "use_scene_unit",
-                  false,
-                  "Scene Unit",
-                  "Apply current scene's unit (as defined by unit scale) to imported data");
+  srna.add_bool("use_scene_unit")
+      .label("Scene Unit")
+      .description("Apply current scene's unit (as defined by unit scale) to imported data");
 
-  RNA_def_boolean(ot->srna,
-                  "recenter_bounds",
-                  true,
-                  "Center on Bounds",
-                  "Center the imported SVG on its bounding box");
+  srna.add_bool("recenter_bounds")
+      .label("Center on Bounds")
+      .description("Center the imported SVG on its bounding box")
+      .default_value(true);
 }
 
 /** \} */
@@ -458,11 +452,10 @@ void WM_OT_grease_pencil_export_svg(wmOperatorType *ot)
 
   ed::io::grease_pencil_export_common_props_definition(ot);
 
-  RNA_def_boolean(ot->srna,
-                  "use_clip_camera",
-                  false,
-                  "Clip Camera",
-                  "Clip drawings to camera size when exporting in camera view");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_clip_camera")
+      .label("Clip Camera")
+      .description("Clip drawings to camera size when exporting in camera view");
 }
 
 #  endif /* WITH_PUGIXML */

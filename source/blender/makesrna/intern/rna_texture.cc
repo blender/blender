@@ -15,6 +15,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -468,230 +469,236 @@ static void rna_def_texmapping(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "TexMapping");
+  srna.label("Texture Mapping").description("Texture coordinate mapping settings");
 
-  srna = RNA_def_struct(brna, "TexMapping", nullptr);
-  RNA_def_struct_ui_text(srna, "Texture Mapping", "Texture coordinate mapping settings");
+  srna.add_enum("vector_type")
+      .sdna("type")
+      .items(rna_enum_mapping_type_items)
+      .label("Type")
+      .description("Type of vector that the mapping transforms")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "vector_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_mapping_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of vector that the mapping transforms");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
-
-  prop = RNA_def_property(srna, "translation", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "loc");
-  RNA_def_property_ui_text(prop, "Location", "");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_float_array("translation", 3, PROP_TRANSLATION)
+      .sdna("loc")
+      .label("Location")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update("rna_Texture_mapping_update");
 
   /* Not PROP_XYZ, this is now in radians, no more degrees */
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "rot");
-  RNA_def_property_ui_text(prop, "Rotation", "");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_float_array("rotation", 3, PROP_EULER)
+      .sdna("rot")
+      .label("Rotation")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(100)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "size");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_text(prop, "Scale", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_float_array("scale", 3, PROP_XYZ)
+      .sdna("size")
+      .proportional()
+      .label("Scale")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "min", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "min");
-  RNA_def_property_ui_text(prop, "Minimum", "Minimum value for clipping");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_float_array("min", 3, PROP_XYZ)
+      .sdna("min")
+      .label("Minimum")
+      .description("Minimum value for clipping")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "max", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "max");
-  RNA_def_property_ui_text(prop, "Maximum", "Maximum value for clipping");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_float_array("max", 3, PROP_XYZ)
+      .sdna("max")
+      .label("Maximum")
+      .description("Maximum value for clipping")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "use_min", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEXMAP_CLIP_MIN);
-  RNA_def_property_ui_text(prop, "Has Minimum", "Whether to use minimum clipping value");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_bool("use_min")
+      .sdna("flag", TEXMAP_CLIP_MIN)
+      .label("Has Minimum")
+      .description("Whether to use minimum clipping value")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "use_max", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEXMAP_CLIP_MAX);
-  RNA_def_property_ui_text(prop, "Has Maximum", "Whether to use maximum clipping value");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_bool("use_max")
+      .sdna("flag", TEXMAP_CLIP_MAX)
+      .label("Has Maximum")
+      .description("Whether to use maximum clipping value")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "mapping_x", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projx");
-  RNA_def_property_enum_items(prop, prop_xyz_mapping_items);
-  RNA_def_property_ui_text(prop, "X Mapping", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_enum("mapping_x")
+      .sdna("projx")
+      .items(prop_xyz_mapping_items)
+      .label("X Mapping")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "mapping_y", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projy");
-  RNA_def_property_enum_items(prop, prop_xyz_mapping_items);
-  RNA_def_property_ui_text(prop, "Y Mapping", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_enum("mapping_y")
+      .sdna("projy")
+      .items(prop_xyz_mapping_items)
+      .label("Y Mapping")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "mapping_z", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projz");
-  RNA_def_property_enum_items(prop, prop_xyz_mapping_items);
-  RNA_def_property_ui_text(prop, "Z Mapping", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_enum("mapping_z")
+      .sdna("projz")
+      .items(prop_xyz_mapping_items)
+      .label("Z Mapping")
+      .update("rna_Texture_mapping_update");
 
-  prop = RNA_def_property(srna, "mapping", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_mapping_items);
-  RNA_def_property_ui_text(prop, "Mapping", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
-  RNA_def_property_update(prop, 0, "rna_Texture_mapping_update");
+  srna.add_enum("mapping")
+      .items(prop_mapping_items)
+      .label("Mapping")
+      .translation_context(BLT_I18NCONTEXT_ID_IMAGE)
+      .update("rna_Texture_mapping_update");
 }
 
 static void rna_def_colormapping(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ColorMapping");
+  srna.label("Color Mapping").description("Color mapping settings");
 
-  srna = RNA_def_struct(brna, "ColorMapping", nullptr);
-  RNA_def_struct_ui_text(srna, "Color Mapping", "Color mapping settings");
+  srna.add_bool("use_color_ramp")
+      .sdna("flag", COLORMAP_USE_RAMP)
+      .label("Use Color Ramp")
+      .description("Toggle color ramp operations")
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "use_color_ramp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", COLORMAP_USE_RAMP);
-  RNA_def_property_ui_text(prop, "Use Color Ramp", "Toggle color ramp operations");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_pointer("color_ramp")
+      .never_null()
+      .sdna("coba")
+      .struct_type("ColorRamp")
+      .label("Color Ramp")
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "coba");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(prop, "Color Ramp", "");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_float("brightness")
+      .sdna("bright")
+      .range(0, 2)
+      .step(1)
+      .label("Brightness")
+      .description("Adjust the brightness of the texture")
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "brightness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "bright");
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Brightness", "Adjust the brightness of the texture");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_float("contrast")
+      .range(0.0, 5)
+      .step(1)
+      .label("Contrast")
+      .description("Adjust the contrast of the texture")
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "contrast", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 5);
-  RNA_def_property_ui_range(prop, 0, 5, 1, 3);
-  RNA_def_property_ui_text(prop, "Contrast", "Adjust the contrast of the texture");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_float("saturation")
+      .range(0, 2)
+      .step(1)
+      .label("Saturation")
+      .description("Adjust the saturation of colors in the texture")
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "saturation", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Saturation", "Adjust the saturation of colors in the texture");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_enum("blend_type")
+      .items(blend_type_items)
+      .label("Blend Type")
+      .description("Mode used to mix with texture output color")
+      .translation_context(BLT_I18NCONTEXT_COLOR)
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, blend_type_items);
-  RNA_def_property_ui_text(prop, "Blend Type", "Mode used to mix with texture output color");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_float_array("blend_color", 3, PROP_COLOR)
+      .label("Color")
+      .description("Blend color to mix with texture output color")
+      .update("rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "blend_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Color", "Blend color to mix with texture output color");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
-
-  prop = RNA_def_property(srna, "blend_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Blend Factor", "");
-  RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
+  srna.add_float("blend_factor").label("Blend Factor").update("rna_Color_mapping_update");
 }
 
 static void rna_def_mtex(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "TextureSlot");
+  srna.sdna("MTex")
+      .label("Texture Slot")
+      .description("Texture slot defining the mapping and influence of a texture")
+      .path_func("rna_TextureSlot_path")
+      .icon(ICON_TEXTURE_DATA);
 
-  srna = RNA_def_struct(brna, "TextureSlot", nullptr);
-  RNA_def_struct_sdna(srna, "MTex");
-  RNA_def_struct_ui_text(
-      srna, "Texture Slot", "Texture slot defining the mapping and influence of a texture");
-  RNA_def_struct_path_func(srna, "rna_TextureSlot_path");
-  RNA_def_struct_ui_icon(srna, ICON_TEXTURE_DATA);
+  srna.add_pointer("texture")
+      .sdna("tex")
+      .struct_type("Texture")
+      .editable()
+      .context_update()
+      .overridable_library()
+      .label("Texture")
+      .description("Texture data-block used by this texture slot")
+      .update(NC_MATERIAL | ND_SHADING_LINKS, "rna_TextureSlotTexture_update");
 
-  prop = RNA_def_property(srna, "texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tex");
-  RNA_def_property_struct_type(prop, "Texture");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_CONTEXT_UPDATE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Texture", "Texture data-block used by this texture slot");
-  RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING_LINKS, "rna_TextureSlotTexture_update");
-
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_TextureSlot_name_get", "rna_TextureSlot_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Texture slot name");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_string("name")
+      .funcs("rna_TextureSlot_name_get", "rna_TextureSlot_name_length")
+      .label("Name")
+      .description("Texture slot name")
+      .editable(false)
+      .context_update()
+      .name_property()
+      .update("rna_TextureSlot_update");
 
   /* mapping */
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "ofs");
-  RNA_def_property_ui_range(prop, -10, 10, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(
-      prop, "Offset", "Fine tune of the texture mapping X, Y and Z locations");
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_float_array("offset", 3, PROP_TRANSLATION)
+      .sdna("ofs")
+      .soft_range(-10, 10)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .context_update()
+      .label("Offset")
+      .description("Fine tune of the texture mapping X, Y and Z locations")
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "size");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL | PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_range(prop, -100, 100, 10, 2);
-  RNA_def_property_ui_text(prop, "Size", "Set scaling for the texture's X, Y and Z sizes");
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_float_array("scale", 3, PROP_XYZ)
+      .sdna("size")
+      .proportional()
+      .context_update()
+      .soft_range(-100, 100)
+      .precision(2)
+      .label("Size")
+      .description("Set scaling for the texture's X, Y and Z sizes")
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "r");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(
-      prop,
-      "Color",
-      "Default color for textures that don't return RGB or when RGB to intensity is enabled");
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_float_array("color", 3, PROP_COLOR)
+      .sdna("r")
+      .context_update()
+      .label("Color")
+      .description(
+          "Default color for textures that don't return RGB or when RGB to intensity is enabled")
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "blend_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "blendtype");
-  RNA_def_property_enum_items(prop, blend_type_items);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Blend Type", "Mode used to apply the texture");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_enum("blend_type")
+      .sdna("blendtype")
+      .items(blend_type_items)
+      .context_update()
+      .label("Blend Type")
+      .description("Mode used to apply the texture")
+      .translation_context(BLT_I18NCONTEXT_COLOR)
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "default_value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "def_var");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_range(prop, 0, 1, 10, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Default Value",
-      "Value to use for Ref, Spec, Amb, Emit, Alpha, RayMir, TransLu and Hard");
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_float("default_value")
+      .sdna("def_var")
+      .context_update()
+      .soft_range(0, 1)
+      .label("Default Value")
+      .description("Value to use for Ref, Spec, Amb, Emit, Alpha, RayMir, TransLu and Hard")
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "output_node", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "which_output");
-  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_enum_funcs(
-      prop, "rna_TextureSlot_output_node_get", nullptr, "rna_TextureSlot_output_node_itemf");
-  RNA_def_property_ui_text(
-      prop, "Output Node", "Which output node to use, for node-based textures");
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_enum("output_node")
+      .sdna("which_output")
+      .items(rna_enum_dummy_DEFAULT_items)
+      .context_update()
+      .funcs("rna_TextureSlot_output_node_get", nullptr, "rna_TextureSlot_output_node_itemf")
+      .label("Output Node")
+      .description("Which output node to use, for node-based textures")
+      .update("rna_TextureSlot_update");
 }
 
-static void rna_def_filter_common(StructRNA *srna)
+static void rna_def_filter_common(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-  prop = RNA_def_property(srna, "filter_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "filtersize");
-  RNA_def_property_range(prop, 0.1, 50.0);
-  RNA_def_property_ui_range(prop, 0.1, 50.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Filter Size", "Multiply the filter size used by interpolation");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("filter_size")
+      .sdna("filtersize")
+      .range(0.1, 50.0)
+      .step(1)
+      .precision(2)
+      .label("Filter Size")
+      .description("Multiply the filter size used by interpolation")
+      .update("rna_Texture_update");
 }
 
 static const EnumPropertyItem prop_noise_basis_items[] = {
@@ -752,64 +759,64 @@ static const EnumPropertyItem prop_noise_type[] = {
 
 static void rna_def_texture_clouds(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_clouds_stype[] = {
       {TEX_DEFAULT, "GRAYSCALE", 0, "Grayscale", ""},
       {TEX_COLOR, "COLOR", 0, "Color", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CloudsTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Clouds Texture", "Procedural noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "CloudsTexture", "Texture");
+  srna.label("Clouds Texture").description("Procedural noise texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_depth", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "noisedepth");
-  RNA_def_property_range(prop, 0, 30);
-  RNA_def_property_ui_range(prop, 0, 24, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Depth", "Depth of the cloud calculation");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_int("noise_depth")
+      .sdna("noisedepth")
+      .range(0, 30)
+      .soft_range(0, 24)
+      .label("Noise Depth")
+      .description("Depth of the cloud calculation")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Basis", "Noise basis used for turbulence");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_basis")
+      .sdna("noisebasis")
+      .items(prop_noise_basis_items)
+      .label("Noise Basis")
+      .description("Noise basis used for turbulence")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisetype");
-  RNA_def_property_enum_items(prop, prop_noise_type);
-  RNA_def_property_ui_text(prop, "Noise Type", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_type")
+      .sdna("noisetype")
+      .items(prop_noise_type)
+      .label("Noise Type")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "cloud_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stype");
-  RNA_def_property_enum_items(prop, prop_clouds_stype);
-  RNA_def_property_ui_text(
-      prop, "Color", "Determine whether Noise returns grayscale or RGB values");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("cloud_type")
+      .sdna("stype")
+      .items(prop_clouds_stype)
+      .label("Color")
+      .description("Determine whether Noise returns grayscale or RGB values")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "nabla", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 0.1);
-  RNA_def_property_ui_range(prop, 0.001, 0.1, 1, 2);
-  RNA_def_property_ui_text(prop, "Nabla", "Size of derivative offset used for calculating normal");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("nabla")
+      .range(0.001, 0.1)
+      .step(1)
+      .precision(2)
+      .label("Nabla")
+      .description("Size of derivative offset used for calculating normal")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_wood(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_wood_stype[] = {
       {TEX_BAND, "BANDS", 0, "Bands", "Use standard wood texture in bands"},
       {TEX_RING, "RINGS", 0, "Rings", "Use wood texture in rings"},
@@ -825,61 +832,65 @@ static void rna_def_texture_wood(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "WoodTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Wood Texture", "Procedural noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "WoodTexture", "Texture");
+  srna.label("Wood Texture").description("Procedural noise texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "turbulence", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "turbul");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 200, 10, 2);
-  RNA_def_property_ui_text(prop, "Turbulence", "Turbulence of the bandnoise and ringnoise types");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("turbulence")
+      .sdna("turbul")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 200)
+      .precision(2)
+      .label("Turbulence")
+      .description("Turbulence of the bandnoise and ringnoise types")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Basis", "Noise basis used for turbulence");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_basis")
+      .sdna("noisebasis")
+      .items(prop_noise_basis_items)
+      .label("Noise Basis")
+      .description("Noise basis used for turbulence")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisetype");
-  RNA_def_property_enum_items(prop, prop_noise_type);
-  RNA_def_property_ui_text(prop, "Noise Type", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_type")
+      .sdna("noisetype")
+      .items(prop_noise_type)
+      .label("Noise Type")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "wood_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stype");
-  RNA_def_property_enum_items(prop, prop_wood_stype);
-  RNA_def_property_ui_text(prop, "Pattern", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("wood_type")
+      .sdna("stype")
+      .items(prop_wood_stype)
+      .label("Pattern")
+      .translation_context(BLT_I18NCONTEXT_ID_TEXTURE)
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_basis_2", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis2");
-  RNA_def_property_enum_items(prop, prop_wood_noisebasis2);
-  RNA_def_property_ui_text(prop, "Noise Basis 2", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_basis_2")
+      .sdna("noisebasis2")
+      .items(prop_wood_noisebasis2)
+      .label("Noise Basis 2")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "nabla", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 0.1);
-  RNA_def_property_ui_range(prop, 0.001, 0.1, 1, 2);
-  RNA_def_property_ui_text(prop, "Nabla", "Size of derivative offset used for calculating normal");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("nabla")
+      .range(0.001, 0.1)
+      .step(1)
+      .precision(2)
+      .label("Nabla")
+      .description("Size of derivative offset used for calculating normal")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_marble(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_marble_stype[] = {
       {TEX_SOFT, "SOFT", 0, "Soft", "Use soft marble"},
       {TEX_SHARP, "SHARP", 0, "Sharp", "Use more clearly defined marble"},
@@ -894,92 +905,96 @@ static void rna_def_texture_marble(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MarbleTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Marble Texture", "Procedural noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "MarbleTexture", "Texture");
+  srna.label("Marble Texture").description("Procedural noise texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "turbulence", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "turbul");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 200, 10, 2);
-  RNA_def_property_ui_text(prop, "Turbulence", "Turbulence of the bandnoise and ringnoise types");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("turbulence")
+      .sdna("turbul")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 200)
+      .precision(2)
+      .label("Turbulence")
+      .description("Turbulence of the bandnoise and ringnoise types")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_depth", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "noisedepth");
-  RNA_def_property_range(prop, 0, 30);
-  RNA_def_property_ui_range(prop, 0, 24, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Depth", "Depth of the cloud calculation");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_int("noise_depth")
+      .sdna("noisedepth")
+      .range(0, 30)
+      .soft_range(0, 24)
+      .label("Noise Depth")
+      .description("Depth of the cloud calculation")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisetype");
-  RNA_def_property_enum_items(prop, prop_noise_type);
-  RNA_def_property_ui_text(prop, "Noise Type", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_type")
+      .sdna("noisetype")
+      .items(prop_noise_type)
+      .label("Noise Type")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "marble_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stype");
-  RNA_def_property_enum_items(prop, prop_marble_stype);
-  RNA_def_property_ui_text(prop, "Pattern", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("marble_type")
+      .sdna("stype")
+      .items(prop_marble_stype)
+      .label("Pattern")
+      .translation_context(BLT_I18NCONTEXT_ID_TEXTURE)
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Basis", "Noise basis used for turbulence");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_basis")
+      .sdna("noisebasis")
+      .items(prop_noise_basis_items)
+      .label("Noise Basis")
+      .description("Noise basis used for turbulence")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_basis_2", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis2");
-  RNA_def_property_enum_items(prop, prop_marble_noisebasis2);
-  RNA_def_property_ui_text(prop, "Noise Basis 2", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_basis_2")
+      .sdna("noisebasis2")
+      .items(prop_marble_noisebasis2)
+      .label("Noise Basis 2")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "nabla", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 0.1);
-  RNA_def_property_ui_range(prop, 0.001, 0.1, 1, 2);
-  RNA_def_property_ui_text(prop, "Nabla", "Size of derivative offset used for calculating normal");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("nabla")
+      .range(0.001, 0.1)
+      .step(1)
+      .precision(2)
+      .label("Nabla")
+      .description("Size of derivative offset used for calculating normal")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_magic(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MagicTexture", "Texture");
+  srna.label("Magic Texture").description("Procedural noise texture").sdna("Tex");
 
-  srna = RNA_def_struct(brna, "MagicTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Magic Texture", "Procedural noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  srna.add_float("turbulence")
+      .sdna("turbul")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 200)
+      .precision(2)
+      .label("Turbulence")
+      .description("Turbulence of the noise")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "turbulence", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "turbul");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 200, 10, 2);
-  RNA_def_property_ui_text(prop, "Turbulence", "Turbulence of the noise");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
-
-  prop = RNA_def_property(srna, "noise_depth", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "noisedepth");
-  RNA_def_property_range(prop, 0, 30);
-  RNA_def_property_ui_range(prop, 0, 24, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Depth", "Depth of the noise");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_int("noise_depth")
+      .sdna("noisedepth")
+      .range(0, 30)
+      .soft_range(0, 24)
+      .label("Noise Depth")
+      .description("Depth of the noise")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_blend(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_blend_progression[] = {
       {TEX_LIN, "LINEAR", 0, "Linear", "Create a linear progression"},
       {TEX_QUAD, "QUADRATIC", 0, "Quadratic", "Create a quadratic progression"},
@@ -1001,28 +1016,26 @@ static void rna_def_texture_blend(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "BlendTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Blend Texture", "Procedural color blending texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "BlendTexture", "Texture");
+  srna.label("Blend Texture").description("Procedural color blending texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "progression", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stype");
-  RNA_def_property_enum_items(prop, prop_blend_progression);
-  RNA_def_property_ui_text(prop, "Progression", "Style of the color blending");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("progression")
+      .sdna("stype")
+      .items(prop_blend_progression)
+      .label("Progression")
+      .description("Style of the color blending")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "use_flip_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_flip_axis_items);
-  RNA_def_property_ui_text(prop, "Flip Axis", "Flip the texture's X and Y axis");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("use_flip_axis")
+      .sdna_bitflag("flag")
+      .items(prop_flip_axis_items)
+      .label("Flip Axis")
+      .description("Flip the texture's X and Y axis")
+      .update("rna_Texture_nodes_update");
 }
 
 static void rna_def_texture_stucci(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_stucci_stype[] = {
       {TEX_PLASTIC, "PLASTIC", 0, "Plastic", "Use standard stucci"},
       {TEX_WALLIN, "WALL_IN", 0, "Wall In", "Create Dimples"},
@@ -1030,58 +1043,57 @@ static void rna_def_texture_stucci(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "StucciTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Stucci Texture", "Procedural noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "StucciTexture", "Texture");
+  srna.label("Stucci Texture").description("Procedural noise texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "turbulence", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "turbul");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 200, 10, 2);
-  RNA_def_property_ui_text(prop, "Turbulence", "Turbulence of the noise");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("turbulence")
+      .sdna("turbul")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 200)
+      .precision(2)
+      .label("Turbulence")
+      .description("Turbulence of the noise")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Basis", "Noise basis used for turbulence");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("noise_basis")
+      .sdna("noisebasis")
+      .items(prop_noise_basis_items)
+      .label("Noise Basis")
+      .description("Noise basis used for turbulence")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisetype");
-  RNA_def_property_enum_items(prop, prop_noise_type);
-  RNA_def_property_ui_text(prop, "Noise Type", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("noise_type")
+      .sdna("noisetype")
+      .items(prop_noise_type)
+      .label("Noise Type")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "stucci_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stype");
-  RNA_def_property_enum_items(prop, prop_stucci_stype);
-  RNA_def_property_ui_text(prop, "Pattern", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("stucci_type")
+      .sdna("stype")
+      .items(prop_stucci_stype)
+      .label("Pattern")
+      .translation_context(BLT_I18NCONTEXT_ID_TEXTURE)
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_noise(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "NoiseTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Noise Texture", "Procedural noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "NoiseTexture", "Texture");
+  srna.label("Noise Texture").description("Procedural noise texture").sdna("Tex");
 }
 
 static void rna_def_texture_image(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_image_extension[] = {
       {TEX_EXTEND, "EXTEND", 0, "Extend", "Extend by repeating edge pixels of the image"},
       {TEX_CLIP, "CLIP", 0, "Clip", "Clip to image size and set exterior pixels as transparent"},
@@ -1095,160 +1107,173 @@ static void rna_def_texture_image(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ImageTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Image Texture", "");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "ImageTexture", "Texture");
+  srna.label("Image Texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "use_interpolation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "imaflag", TEX_INTERPOL);
-  RNA_def_property_ui_text(prop, "Interpolation", "Interpolate pixels using selected filter");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_interpolation")
+      .sdna("imaflag", TEX_INTERPOL)
+      .label("Interpolation")
+      .description("Interpolate pixels using selected filter")
+      .update("rna_Texture_update");
 
   /* XXX: I think flip_axis should be a generic Texture property,
    * enabled for all the texture types. */
-  prop = RNA_def_property(srna, "use_flip_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "imaflag", TEX_IMAROT);
-  RNA_def_property_ui_text(prop, "Flip Axis", "Flip the texture's X and Y axis");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_flip_axis")
+      .sdna("imaflag", TEX_IMAROT)
+      .label("Flip Axis")
+      .description("Flip the texture's X and Y axis")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "imaflag", TEX_USEALPHA);
-  RNA_def_property_ui_text(prop, "Use Alpha", "Use the alpha channel information in the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_alpha")
+      .sdna("imaflag", TEX_USEALPHA)
+      .label("Use Alpha")
+      .description("Use the alpha channel information in the image")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_calculate_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "imaflag", TEX_CALCALPHA);
-  RNA_def_property_ui_text(
-      prop, "Calculate Alpha", "Calculate an alpha channel based on RGB values in the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_calculate_alpha")
+      .sdna("imaflag", TEX_CALCALPHA)
+      .label("Calculate Alpha")
+      .description("Calculate an alpha channel based on RGB values in the image")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "invert_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_NEGALPHA);
-  RNA_def_property_ui_text(prop, "Invert Alpha", "Invert all the alpha values in the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("invert_alpha")
+      .sdna("flag", TEX_NEGALPHA)
+      .label("Invert Alpha")
+      .description("Invert all the alpha values in the image")
+      .update("rna_Texture_update");
 
   rna_def_filter_common(srna);
 
-  prop = RNA_def_property(srna, "extension", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "extend");
-  RNA_def_property_enum_items(prop, prop_image_extension);
-  RNA_def_property_ui_text(
-      prop, "Extension", "How the image is extrapolated past its original bounds");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("extension")
+      .sdna("extend")
+      .items(prop_image_extension)
+      .label("Extension")
+      .description("How the image is extrapolated past its original bounds")
+      .translation_context(BLT_I18NCONTEXT_ID_IMAGE)
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "repeat_x", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "xrepeat");
-  RNA_def_property_range(prop, 1, 512);
-  RNA_def_property_ui_text(prop, "Repeat X", "Repetition multiplier in the X direction");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_int("repeat_x")
+      .sdna("xrepeat")
+      .range(1, 512)
+      .label("Repeat X")
+      .description("Repetition multiplier in the X direction")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "repeat_y", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "yrepeat");
-  RNA_def_property_range(prop, 1, 512);
-  RNA_def_property_ui_text(prop, "Repeat Y", "Repetition multiplier in the Y direction");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_int("repeat_y")
+      .sdna("yrepeat")
+      .range(1, 512)
+      .label("Repeat Y")
+      .description("Repetition multiplier in the Y direction")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_REPEAT_XMIR);
-  RNA_def_property_ui_text(prop, "Mirror X", "Mirror the image repetition on the X direction");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_mirror_x")
+      .sdna("flag", TEX_REPEAT_XMIR)
+      .label("Mirror X")
+      .description("Mirror the image repetition on the X direction")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_mirror_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_REPEAT_YMIR);
-  RNA_def_property_ui_text(prop, "Mirror Y", "Mirror the image repetition on the Y direction");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_mirror_y")
+      .sdna("flag", TEX_REPEAT_YMIR)
+      .label("Mirror Y")
+      .description("Mirror the image repetition on the Y direction")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_checker_odd", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_CHECKER_ODD);
-  RNA_def_property_ui_text(prop, "Checker Odd", "Odd checker tiles");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_checker_odd")
+      .sdna("flag", TEX_CHECKER_ODD)
+      .label("Checker Odd")
+      .description("Odd checker tiles")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_checker_even", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_CHECKER_EVEN);
-  RNA_def_property_ui_text(prop, "Checker Even", "Even checker tiles");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_checker_even")
+      .sdna("flag", TEX_CHECKER_EVEN)
+      .label("Checker Even")
+      .description("Even checker tiles")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "checker_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "checkerdist");
-  RNA_def_property_range(prop, 0.0, 0.99);
-  RNA_def_property_ui_range(prop, 0.0, 0.99, 0.1, 2);
-  RNA_def_property_ui_text(prop, "Checker Distance", "Distance between checker tiles");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("checker_distance")
+      .sdna("checkerdist")
+      .range(0.0, 0.99)
+      .step(0.1)
+      .precision(2)
+      .label("Checker Distance")
+      .description("Distance between checker tiles")
+      .update("rna_Texture_update");
 
 #  if 0
 
   /* XXX: did this as an array, but needs better descriptions than "1 2 3 4"
    * perhaps a new sub-type could be added?
    * --I actually used single values for this, maybe change later with a RNA_Rect thing? */
-  prop = RNA_def_property(srna, "crop_rectangle", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cropxmin");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_range(prop, -10, 10);
-  RNA_def_property_ui_text(prop, "Crop Rectangle", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  PropertyRNA *prop = srna.add_float_array("crop_rectangle", 4)
+      .sdna("cropxmin")
+      .range(-10, 10)
+      .label("Crop Rectangle")
+      .update("rna_Texture_update");
 
 #  endif
 
-  prop = RNA_def_property(srna, "crop_min_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cropxmin");
-  RNA_def_property_range(prop, -10.0, 10.0);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Crop Minimum X", "Minimum X value to crop the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("crop_min_x")
+      .sdna("cropxmin")
+      .range(-10.0, 10.0)
+      .step(1)
+      .precision(2)
+      .label("Crop Minimum X")
+      .description("Minimum X value to crop the image")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "crop_min_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cropymin");
-  RNA_def_property_range(prop, -10.0, 10.0);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Crop Minimum Y", "Minimum Y value to crop the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("crop_min_y")
+      .sdna("cropymin")
+      .range(-10.0, 10.0)
+      .step(1)
+      .precision(2)
+      .label("Crop Minimum Y")
+      .description("Minimum Y value to crop the image")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "crop_max_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cropxmax");
-  RNA_def_property_range(prop, -10.0, 10.0);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Crop Maximum X", "Maximum X value to crop the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("crop_max_x")
+      .sdna("cropxmax")
+      .range(-10.0, 10.0)
+      .step(1)
+      .precision(2)
+      .label("Crop Maximum X")
+      .description("Maximum X value to crop the image")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "crop_max_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cropymax");
-  RNA_def_property_range(prop, -10.0, 10.0);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Crop Maximum Y", "Maximum Y value to crop the image");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("crop_max_y")
+      .sdna("cropymax")
+      .range(-10.0, 10.0)
+      .step(1)
+      .precision(2)
+      .label("Crop Maximum Y")
+      .description("Maximum Y value to crop the image")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ima");
-  RNA_def_property_struct_type(prop, "Image");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Image", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
+  srna.add_pointer("image")
+      .sdna("ima")
+      .struct_type("Image")
+      .editable()
+      .overridable_library()
+      .label("Image")
+      .update("rna_Texture_update")
+      .funcs(nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 
-  prop = RNA_def_property(srna, "image_user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "iuser");
-  RNA_def_property_ui_text(
-      prop,
-      "Image User",
-      "Parameters defining which layer, pass and frame of the image is displayed");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_pointer("image_user")
+      .never_null()
+      .sdna("iuser")
+      .label("Image User")
+      .description("Parameters defining which layer, pass and frame of the image is displayed")
+      .update("rna_Texture_update");
 
   /* Normal Map */
-  prop = RNA_def_property(srna, "use_normal_map", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "imaflag", TEX_NORMALMAP);
-  RNA_def_property_ui_text(prop, "Normal Map", "Use image RGB values for normal mapping");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_normal_map")
+      .sdna("imaflag", TEX_NORMALMAP)
+      .label("Normal Map")
+      .description("Use image RGB values for normal mapping")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_musgrave(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_musgrave_type[] = {
       {TEX_MFRACTAL, "MULTIFRACTAL", 0, "Multifractal", "Use Perlin noise as a basis"},
       {TEX_RIDGEDMF,
@@ -1266,83 +1291,98 @@ static void rna_def_texture_musgrave(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MusgraveTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Musgrave", "Procedural musgrave texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "MusgraveTexture", "Texture");
+  srna.label("Musgrave").description("Procedural musgrave texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "musgrave_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stype");
-  RNA_def_property_enum_items(prop, prop_musgrave_type);
-  RNA_def_property_ui_text(prop, "Type", "Fractal noise algorithm");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("musgrave_type")
+      .sdna("stype")
+      .items(prop_musgrave_type)
+      .label("Type")
+      .description("Fractal noise algorithm")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "dimension_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "mg_H");
-  RNA_def_property_range(prop, 0.0001, 2);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Highest Dimension", "Highest fractal dimension");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("dimension_max")
+      .sdna("mg_H")
+      .range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Highest Dimension")
+      .description("Highest fractal dimension")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "lacunarity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "mg_lacunarity");
-  RNA_def_property_range(prop, 0, 6);
-  RNA_def_property_ui_range(prop, 0, 6, 1, 2);
-  RNA_def_property_ui_text(prop, "Lacunarity", "Gap between successive frequencies");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("lacunarity")
+      .sdna("mg_lacunarity")
+      .range(0, 6)
+      .step(1)
+      .precision(2)
+      .label("Lacunarity")
+      .description("Gap between successive frequencies")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "octaves", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "mg_octaves");
-  RNA_def_property_range(prop, 0, 8);
-  RNA_def_property_ui_range(prop, 0, 8, 1, 2);
-  RNA_def_property_ui_text(prop, "Octaves", "Number of frequencies used");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("octaves")
+      .sdna("mg_octaves")
+      .range(0, 8)
+      .step(1)
+      .precision(2)
+      .label("Octaves")
+      .description("Number of frequencies used")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "mg_offset");
-  RNA_def_property_range(prop, 0, 6);
-  RNA_def_property_ui_range(prop, 0, 6, 1, 2);
-  RNA_def_property_ui_text(prop, "Offset", "The fractal offset");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("offset")
+      .sdna("mg_offset")
+      .range(0, 6)
+      .step(1)
+      .precision(2)
+      .label("Offset")
+      .description("The fractal offset")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "gain", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "mg_gain");
-  RNA_def_property_range(prop, 0, 6);
-  RNA_def_property_ui_range(prop, 0, 6, 1, 2);
-  RNA_def_property_ui_text(prop, "Gain", "The gain multiplier");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("gain")
+      .sdna("mg_gain")
+      .range(0, 6)
+      .step(1)
+      .precision(2)
+      .label("Gain")
+      .description("The gain multiplier")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_intensity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ns_outscale");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_range(prop, 0, 10, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Intensity", "Intensity of the noise");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_intensity")
+      .sdna("ns_outscale")
+      .range(0, 10)
+      .step(1)
+      .precision(2)
+      .label("Noise Intensity")
+      .description("Intensity of the noise")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Basis", "Noise basis used for turbulence");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("noise_basis")
+      .sdna("noisebasis")
+      .items(prop_noise_basis_items)
+      .label("Noise Basis")
+      .description("Noise basis used for turbulence")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "nabla", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 0.1);
-  RNA_def_property_ui_range(prop, 0.001, 0.1, 1, 2);
-  RNA_def_property_ui_text(prop, "Nabla", "Size of derivative offset used for calculating normal");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("nabla")
+      .range(0.001, 0.1)
+      .step(1)
+      .precision(2)
+      .label("Nabla")
+      .description("Size of derivative offset used for calculating normal")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_voronoi(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_distance_metric_items[] = {
       {TEX_DISTANCE, "DISTANCE", 0, "Actual Distance", "sqrt(x*x+y*y+z*z)"},
       {TEX_DISTANCE_SQUARED, "DISTANCE_SQUARED", 0, "Distance Squared", "(x*x+y*y+z*z)"},
@@ -1380,220 +1420,235 @@ static void rna_def_texture_voronoi(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "VoronoiTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Voronoi", "Procedural voronoi texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  rna::StructBuilder srna = rna::add_struct(brna, "VoronoiTexture", "Texture");
+  srna.label("Voronoi").description("Procedural voronoi texture").sdna("Tex");
 
-  prop = RNA_def_property(srna, "weight_1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vn_w1");
-  RNA_def_property_range(prop, -2, 2);
-  RNA_def_property_ui_text(prop, "Weight 1", "Voronoi feature weight 1");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("weight_1")
+      .sdna("vn_w1")
+      .range(-2, 2)
+      .label("Weight 1")
+      .description("Voronoi feature weight 1")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "weight_2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vn_w2");
-  RNA_def_property_range(prop, -2, 2);
-  RNA_def_property_ui_text(prop, "Weight 2", "Voronoi feature weight 2");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("weight_2")
+      .sdna("vn_w2")
+      .range(-2, 2)
+      .label("Weight 2")
+      .description("Voronoi feature weight 2")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "weight_3", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vn_w3");
-  RNA_def_property_range(prop, -2, 2);
-  RNA_def_property_ui_text(prop, "Weight 3", "Voronoi feature weight 3");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("weight_3")
+      .sdna("vn_w3")
+      .range(-2, 2)
+      .label("Weight 3")
+      .description("Voronoi feature weight 3")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "weight_4", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vn_w4");
-  RNA_def_property_range(prop, -2, 2);
-  RNA_def_property_ui_text(prop, "Weight 4", "Voronoi feature weight 4");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("weight_4")
+      .sdna("vn_w4")
+      .range(-2, 2)
+      .label("Weight 4")
+      .description("Voronoi feature weight 4")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "minkovsky_exponent", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vn_mexp");
-  RNA_def_property_range(prop, 0.01, 10);
-  RNA_def_property_ui_text(prop, "Minkowski Exponent", "Minkowski exponent");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("minkovsky_exponent")
+      .sdna("vn_mexp")
+      .range(0.01, 10)
+      .label("Minkowski Exponent")
+      .description("Minkowski exponent")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "distance_metric", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "vn_distm");
-  RNA_def_property_enum_items(prop, prop_distance_metric_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Distance Metric",
-      "Algorithm used to calculate distance of sample points to feature points");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("distance_metric")
+      .sdna("vn_distm")
+      .items(prop_distance_metric_items)
+      .label("Distance Metric")
+      .description("Algorithm used to calculate distance of sample points to feature points")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "vn_coltype");
-  RNA_def_property_enum_items(prop, prop_coloring_items);
-  RNA_def_property_ui_text(prop, "Coloring", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("color_mode")
+      .sdna("vn_coltype")
+      .items(prop_coloring_items)
+      .label("Coloring")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_intensity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ns_outscale");
-  RNA_def_property_range(prop, 0.01, 10);
-  RNA_def_property_ui_text(prop, "Noise Intensity", "Scales the intensity of the noise");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_intensity")
+      .sdna("ns_outscale")
+      .range(0.01, 10)
+      .label("Noise Intensity")
+      .description("Scales the intensity of the noise")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "nabla", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 0.1);
-  RNA_def_property_ui_range(prop, 0.001, 0.1, 1, 2);
-  RNA_def_property_ui_text(prop, "Nabla", "Size of derivative offset used for calculating normal");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("nabla")
+      .range(0.001, 0.1)
+      .step(1)
+      .precision(2)
+      .label("Nabla")
+      .description("Size of derivative offset used for calculating normal")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture_distorted_noise(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "DistortedNoiseTexture", "Texture");
+  srna.label("Distorted Noise").description("Procedural distorted noise texture").sdna("Tex");
 
-  srna = RNA_def_struct(brna, "DistortedNoiseTexture", "Texture");
-  RNA_def_struct_ui_text(srna, "Distorted Noise", "Procedural distorted noise texture");
-  RNA_def_struct_sdna(srna, "Tex");
+  srna.add_float("distortion")
+      .sdna("dist_amount")
+      .range(0, 10)
+      .label("Distortion Amount")
+      .description("Amount of distortion")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "distortion", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist_amount");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(prop, "Distortion Amount", "Amount of distortion");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("noise_scale")
+      .sdna("noisesize")
+      .range(0.0001, FLT_MAX)
+      .soft_range(0.0001, 2)
+      .step(1)
+      .precision(2)
+      .label("Noise Size")
+      .description("Scaling for noise input")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noisesize");
-  RNA_def_property_range(prop, 0.0001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001, 2, 1, 2);
-  RNA_def_property_ui_text(prop, "Noise Size", "Scaling for noise input");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_enum("noise_basis")
+      .sdna("noisebasis2")
+      .items(prop_noise_basis_items)
+      .label("Noise Basis")
+      .description("Noise basis used for turbulence")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_basis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis2");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Basis", "Noise basis used for turbulence");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_enum("noise_distortion")
+      .sdna("noisebasis")
+      .items(prop_noise_basis_items)
+      .label("Noise Distortion")
+      .description("Noise basis for the distortion")
+      .update("rna_Texture_nodes_update");
 
-  prop = RNA_def_property(srna, "noise_distortion", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "noisebasis");
-  RNA_def_property_enum_items(prop, prop_noise_basis_items);
-  RNA_def_property_ui_text(prop, "Noise Distortion", "Noise basis for the distortion");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
-
-  prop = RNA_def_property(srna, "nabla", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 0.1);
-  RNA_def_property_ui_range(prop, 0.001, 0.1, 1, 2);
-  RNA_def_property_ui_text(prop, "Nabla", "Size of derivative offset used for calculating normal");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("nabla")
+      .range(0.001, 0.1)
+      .step(1)
+      .precision(2)
+      .label("Nabla")
+      .description("Size of derivative offset used for calculating normal")
+      .update("rna_Texture_update");
 }
 
 static void rna_def_texture(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Texture", "ID");
+  srna.sdna("Tex")
+      .label("Texture")
+      .description("Texture data-block used by materials, lights, worlds and brushes")
+      .icon(ICON_TEXTURE_DATA)
+      .refine_func("rna_Texture_refine");
 
-  srna = RNA_def_struct(brna, "Texture", "ID");
-  RNA_def_struct_sdna(srna, "Tex");
-  RNA_def_struct_ui_text(
-      srna, "Texture", "Texture data-block used by materials, lights, worlds and brushes");
-  RNA_def_struct_ui_icon(srna, ICON_TEXTURE_DATA);
-  RNA_def_struct_refine_func(srna, "rna_Texture_refine");
+  srna.add_enum("type")
+      // .editable(false)
+      .sdna("type")
+      .items(rna_enum_texture_type_items)
+      .funcs(nullptr, "rna_Texture_type_set")
+      .label("Type")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_texture_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Texture_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Type", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_clamp")
+      .sdna_negative("flag", TEX_NO_CLAMP)
+      .label("Clamp")
+      .description(
+          "Set negative texture RGB and intensity values to zero, for some uses "
+          "like displacement this option can be disabled to get the full range")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_clamp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", TEX_NO_CLAMP);
-  RNA_def_property_ui_text(prop,
-                           "Clamp",
-                           "Set negative texture RGB and intensity values to zero, for some uses "
-                           "like displacement this option can be disabled to get the full range");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_color_ramp")
+      .sdna("flag", TEX_COLORBAND)
+      .funcs(nullptr, "rna_Texture_use_color_ramp_set")
+      .label("Use Color Ramp")
+      .description(
+          "Map the texture intensity to the color ramp. "
+          "Note that the alpha value is used for image textures, "
+          "enable \"Calculate Alpha\" for images without an alpha channel.")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "use_color_ramp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_COLORBAND);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Texture_use_color_ramp_set");
-  RNA_def_property_ui_text(prop,
-                           "Use Color Ramp",
-                           "Map the texture intensity to the color ramp. "
-                           "Note that the alpha value is used for image textures, "
-                           "enable \"Calculate Alpha\" for images without an alpha channel.");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_pointer("color_ramp")
+      .sdna("coba")
+      .struct_type("ColorRamp")
+      .label("Color Ramp")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "coba");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(prop, "Color Ramp", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("intensity")
+      .sdna("bright")
+      .range(0, 2)
+      .step(1)
+      .label("Brightness")
+      .description("Adjust the brightness of the texture")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "intensity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "bright");
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Brightness", "Adjust the brightness of the texture");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("contrast")
+      .range(0.0, 5)
+      .step(1)
+      .label("Contrast")
+      .description("Adjust the contrast of the texture")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "contrast", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 5);
-  RNA_def_property_ui_range(prop, 0, 5, 1, 3);
-  RNA_def_property_ui_text(prop, "Contrast", "Adjust the contrast of the texture");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
-
-  prop = RNA_def_property(srna, "saturation", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Saturation", "Adjust the saturation of colors in the texture");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("saturation")
+      .range(0, 2)
+      .step(1)
+      .label("Saturation")
+      .description("Adjust the saturation of colors in the texture")
+      .update("rna_Texture_update");
 
   /* RGB Factor */
-  prop = RNA_def_property(srna, "factor_red", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rfac");
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Factor Red", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("factor_red")
+      .sdna("rfac")
+      .range(0, 2)
+      .step(1)
+      .label("Factor Red")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "factor_green", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "gfac");
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Factor Green", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("factor_green")
+      .sdna("gfac")
+      .range(0, 2)
+      .step(1)
+      .label("Factor Green")
+      .update("rna_Texture_update");
 
-  prop = RNA_def_property(srna, "factor_blue", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "bfac");
-  RNA_def_property_range(prop, 0, 2);
-  RNA_def_property_ui_range(prop, 0, 2, 1, 3);
-  RNA_def_property_ui_text(prop, "Factor Blue", "");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_float("factor_blue")
+      .sdna("bfac")
+      .range(0, 2)
+      .step(1)
+      .label("Factor Blue")
+      .update("rna_Texture_update");
 
   /* Alpha for preview render */
-  prop = RNA_def_property(srna, "use_preview_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TEX_PRV_ALPHA);
-  RNA_def_property_ui_text(prop, "Show Alpha", "Show Alpha in Preview Render");
-  RNA_def_property_update(prop, 0, "rna_Texture_update");
+  srna.add_bool("use_preview_alpha")
+      .sdna("flag", TEX_PRV_ALPHA)
+      .label("Show Alpha")
+      .description("Show Alpha in Preview Render")
+      .update("rna_Texture_update");
 
   /* nodetree */
-  prop = RNA_def_property(srna, "use_nodes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "use_nodes", 1);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Use Nodes", "Make this a node-based texture");
-  RNA_def_property_update(prop, 0, "rna_Texture_use_nodes_update");
+  srna.add_bool("use_nodes")
+      .sdna("use_nodes", 1)
+      .context_update()
+      .label("Use Nodes")
+      .description("Make this a node-based texture")
+      .update("rna_Texture_use_nodes_update");
 
-  prop = RNA_def_property(srna, "node_tree", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "nodetree");
-  RNA_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Node Tree", "Node tree for node-based textures");
-  RNA_def_property_update(prop, 0, "rna_Texture_nodes_update");
+  srna.add_pointer("node_tree")
+      .sdna("nodetree")
+      .no_ownership(false)
+      .overridable_library()
+      .label("Node Tree")
+      .description("Node tree for node-based textures")
+      .update("rna_Texture_nodes_update");
 
   rna_def_animdata_common(srna);
 

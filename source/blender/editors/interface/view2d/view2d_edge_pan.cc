@@ -15,6 +15,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_view2d.hh"
@@ -327,62 +328,46 @@ void view2d_edge_pan_operator_properties_ex(wmOperatorType *ot,
                                             float delay,
                                             float zoom_influence)
 {
-  RNA_def_float(
-      ot->srna,
-      "inside_padding",
-      inside_pad,
-      0.0f,
-      100.0f,
-      "Inside Padding",
-      "Inside distance in UI units from the edge of the region within which to start panning",
-      0.0f,
-      100.0f);
-  RNA_def_float(
-      ot->srna,
-      "outside_padding",
-      outside_pad,
-      0.0f,
-      100.0f,
-      "Outside Padding",
-      "Outside distance in UI units from the edge of the region at which to stop panning",
-      0.0f,
-      100.0f);
-  RNA_def_float(ot->srna,
-                "speed_ramp",
-                speed_ramp,
-                0.0f,
-                100.0f,
-                "Speed Ramp",
-                "Width of the zone in UI units where speed increases with distance from the edge",
-                0.0f,
-                100.0f);
-  RNA_def_float(ot->srna,
-                "max_speed",
-                max_speed,
-                0.0f,
-                10000.0f,
-                "Max Speed",
-                "Maximum speed in UI units per second",
-                0.0f,
-                10000.0f);
-  RNA_def_float(ot->srna,
-                "delay",
-                delay,
-                0.0f,
-                10.0f,
-                "Delay",
-                "Delay in seconds before maximum speed is reached",
-                0.0f,
-                10.0f);
-  RNA_def_float(ot->srna,
-                "zoom_influence",
-                zoom_influence,
-                0.0f,
-                1.0f,
-                "Zoom Influence",
-                "Influence of the zoom factor on scroll speed",
-                0.0f,
-                1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("inside_padding")
+      .label("Inside Padding")
+      .description(
+          "Inside distance in UI units from the edge of the region within which to start panning")
+      .default_value(inside_pad)
+      .range(0.0f, 100.0f)
+      .step(1);
+  srna.add_float("outside_padding")
+      .label("Outside Padding")
+      .description(
+          "Outside distance in UI units from the edge of the region at which to stop panning")
+      .default_value(outside_pad)
+      .range(0.0f, 100.0f)
+      .step(1);
+  srna.add_float("speed_ramp")
+      .label("Speed Ramp")
+      .description(
+          "Width of the zone in UI units where speed increases with distance from the edge")
+      .default_value(speed_ramp)
+      .range(0.0f, 100.0f)
+      .step(1);
+  srna.add_float("max_speed")
+      .label("Max Speed")
+      .description("Maximum speed in UI units per second")
+      .default_value(max_speed)
+      .range(0.0f, 10000.0f)
+      .step(1);
+  srna.add_float("delay")
+      .label("Delay")
+      .description("Delay in seconds before maximum speed is reached")
+      .default_value(delay)
+      .range(0.0f, 10.0f)
+      .step(1);
+  srna.add_float("zoom_influence")
+      .label("Zoom Influence")
+      .description("Influence of the zoom factor on scroll speed")
+      .default_value(zoom_influence)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 void view2d_edge_pan_operator_init(bContext *C, View2DEdgePanData *vpd, wmOperator *op)

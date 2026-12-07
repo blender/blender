@@ -14,6 +14,7 @@
 
 #include "DNA_node_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_types.hh" /* For notifier defines */
@@ -113,23 +114,23 @@ struct BooleanRNAAccessors {
 const EnumPropertyItem *enum_items_filter(const EnumPropertyItem *original_item_array,
                                           FunctionRef<bool(const EnumPropertyItem &item)> fn);
 
-PropertyRNA *RNA_def_node_enum(StructRNA *srna,
-                               const char *identifier,
-                               const char *ui_name,
-                               const char *ui_description,
-                               const EnumPropertyItem *static_items,
-                               const EnumRNAAccessors accessors,
-                               std::optional<int> default_value = std::nullopt,
-                               const EnumPropertyItemFunc item_func = nullptr,
-                               bool allow_animation = false);
+rna::EnumPropertyBuilder RNA_def_node_enum(StructRNA *srna,
+                                           const char *identifier,
+                                           const char *ui_name,
+                                           const char *ui_description,
+                                           const EnumPropertyItem *static_items,
+                                           const EnumRNAAccessors accessors,
+                                           std::optional<int> default_value = std::nullopt,
+                                           const EnumPropertyItemFunc item_func = nullptr,
+                                           bool allow_animation = false);
 
-PropertyRNA *RNA_def_node_boolean(StructRNA *srna,
-                                  const char *identifier,
-                                  const char *ui_name,
-                                  const char *ui_description,
-                                  const BooleanRNAAccessors accessors,
-                                  std::optional<bool> default_value = std::nullopt,
-                                  bool allow_animation = false);
+rna::BoolPropertyBuilder RNA_def_node_boolean(StructRNA *srna,
+                                              const char *identifier,
+                                              const char *ui_name,
+                                              const char *ui_description,
+                                              const BooleanRNAAccessors accessors,
+                                              std::optional<bool> default_value = std::nullopt,
+                                              bool allow_animation = false);
 
 }  // namespace nodes
 }  // namespace blender

@@ -30,6 +30,7 @@
 #include "ED_select_utils.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "mask_intern.hh" /* own include */
@@ -598,16 +599,13 @@ void MASK_OT_add_vertex(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Location of vertex in normalized space",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Location of vertex in normalized space")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -697,16 +695,13 @@ void MASK_OT_add_feather_vertex(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Location of vertex in normalized space",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Location of vertex in normalized space")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -842,25 +837,18 @@ static wmOperatorStatus primitive_add_invoke(bContext *C,
 
 static void define_primitive_add_properties(wmOperatorType *ot)
 {
-  RNA_def_float(ot->srna,
-                "size",
-                100,
-                -FLT_MAX,
-                FLT_MAX,
-                "Size",
-                "Size of new primitive",
-                -FLT_MAX,
-                FLT_MAX);
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Location of new primitive",
-                       -FLT_MAX,
-                       FLT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("size")
+      .label("Size")
+      .description("Size of new primitive")
+      .default_value(100)
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Location of new primitive")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 }
 
 /** \} */

@@ -29,6 +29,9 @@ class MutableAttributeAccessor;
 namespace nodes::eval_log {
 class NodesEvalLog;
 }
+namespace rna {
+class StructBuilder;
+}
 
 namespace ed::geometry {
 
@@ -41,7 +44,7 @@ namespace ed::geometry {
 
 StringRefNull rna_property_name_for_type(bke::AttrType type);
 PropertyRNA *rna_property_for_type(PointerRNA &ptr, const bke::AttrType type);
-void register_rna_properties_for_attribute_types(StructRNA &srna);
+void register_rna_properties_for_attribute_types(rna::StructBuilder srna);
 GPointer rna_property_for_attribute_type_retrieve_value(PointerRNA &ptr,
                                                         const bke::AttrType type,
                                                         void *buffer);

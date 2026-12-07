@@ -40,6 +40,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "IMB_colormanagement.hh"
@@ -105,7 +106,13 @@ static void BRUSH_OT_scale_size(wmOperatorType *ot)
   /* flags */
   ot->flag = 0;
 
-  RNA_def_float(ot->srna, "scalar", 1, 0, 2, "Scalar", "Factor to scale brush size by", 0, 2);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("scalar")
+      .label("Scalar")
+      .description("Factor to scale brush size by")
+      .default_value(1)
+      .range(0, 2)
+      .step(1);
 }
 
 /***** Stencil Control *****/
@@ -387,11 +394,19 @@ static void BRUSH_OT_stencil_control(wmOperatorType *ot)
   /* flags */
   ot->flag = 0;
 
-  PropertyRNA *prop;
-  prop = RNA_def_enum(ot->srna, "mode", stencil_control_items, STENCIL_TRANSLATE, "Tool", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna, "texmode", stencil_texture_items, STENCIL_PRIMARY, "Tool", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Tool")
+      .items(stencil_control_items)
+      .default_value(STENCIL_TRANSLATE)
+      .hidden()
+      .skip_save();
+  srna.add_enum("texmode")
+      .label("Tool")
+      .items(stencil_texture_items)
+      .default_value(STENCIL_PRIMARY)
+      .hidden()
+      .skip_save();
 }
 
 static wmOperatorStatus stencil_fit_image_aspect_exec(bContext *C, wmOperator *op)
@@ -466,10 +481,18 @@ static void BRUSH_OT_stencil_fit_image_aspect(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_repeat", true, "Use Repeat", "Use repeat mapping values");
-  RNA_def_boolean(ot->srna, "use_scale", true, "Use Scale", "Use texture scale values");
-  RNA_def_boolean(
-      ot->srna, "mask", false, "Modify Mask Stencil", "Modify either the primary or mask stencil");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_repeat")
+      .label("Use Repeat")
+      .description("Use repeat mapping values")
+      .default_value(true);
+  srna.add_bool("use_scale")
+      .label("Use Scale")
+      .description("Use texture scale values")
+      .default_value(true);
+  srna.add_bool("mask")
+      .label("Modify Mask Stencil")
+      .description("Modify either the primary or mask stencil");
 }
 
 static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op)
@@ -519,8 +542,10 @@ static void BRUSH_OT_stencil_reset_transform(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "mask", false, "Modify Mask Stencil", "Modify either the primary or mask stencil");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("mask")
+      .label("Modify Mask Stencil")
+      .description("Modify either the primary or mask stencil");
 }
 
 /**************************** registration **********************************/

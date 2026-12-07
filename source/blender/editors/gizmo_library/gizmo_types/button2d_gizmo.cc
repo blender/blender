@@ -36,6 +36,7 @@
 #include "GPU_state.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -474,30 +475,25 @@ static void GIZMO_GT_button_2d(wmGizmoType *gzt)
       {ED_GIZMO_BUTTON_SHOW_HELPLINE, "HELPLINE", 0, "Help Line", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  PropertyRNA *prop;
 
-  RNA_def_enum_flag(gzt->srna, "draw_options", rna_enum_draw_options, 0, "Draw Options", "");
+  rna::StructBuilder srna = gzt->srna;
+  srna.add_enum_flag("draw_options").label("Draw Options").items(rna_enum_draw_options);
 
-  prop = RNA_def_property(gzt->srna, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
+  srna.add_enum("icon").items(rna_enum_icon_items);
 
-  RNA_def_property(gzt->srna, "icon_value", PROP_INT, PROP_UNSIGNED);
+  srna.add_int("icon_value", PROP_UNSIGNED);
 
   /* Passed to 'GPU_batch_tris_from_poly_2d_encoded' */
-  RNA_def_property(gzt->srna, "shape", PROP_STRING, PROP_BYTESTRING);
+  srna.add_string("shape", PROP_BYTESTRING);
 
   /* Currently only used for cursor display. */
-  RNA_def_boolean(gzt->srna, "show_drag", true, "Show Drag", "");
+  srna.add_bool("show_drag").label("Show Drag").default_value(true);
 
-  RNA_def_float(gzt->srna,
-                "backdrop_fill_alpha",
-                1.0f,
-                0.0f,
-                1.0,
-                "When below 1.0, draw the interior with a reduced alpha compared to the outline",
-                "",
-                0.0f,
-                1.0f);
+  srna.add_float("backdrop_fill_alpha")
+      .label("When below 1.0, draw the interior with a reduced alpha compared to the outline")
+      .default_value(1.0f)
+      .range(0.0f, 1.0)
+      .step(1);
 }
 
 void ED_gizmotypes_button_2d()

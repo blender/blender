@@ -29,6 +29,7 @@
 #include "ED_select_utils.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_view2d.hh"
@@ -691,31 +692,23 @@ void CLIP_OT_select(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection rather than clearing the existing selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "deselect_all",
-                         false,
-                         "Deselect On Nothing",
-                         "Deselect all when nothing under the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection rather than clearing the existing selection")
+      .skip_save();
+  srna.add_bool("deselect_all")
+      .label("Deselect On Nothing")
+      .description("Deselect all when nothing under the cursor")
+      .skip_save();
 
-  RNA_def_float_vector(
-      ot->srna,
-      "location",
-      2,
-      nullptr,
-      -FLT_MAX,
-      FLT_MAX,
-      "Location",
-      "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds",
-      -100.0f,
-      100.0f);
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description(
+          "Mouse location in normalized coordinates, 0.0 to 1.0 is within the image bounds")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1);
 }
 
 bool ED_clip_can_select(bContext *C)
@@ -1245,7 +1238,12 @@ void CLIP_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "group", select_group_items, 1, "Group", "Select tracks by group");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("group")
+      .label("Group")
+      .description("Select tracks by group")
+      .items(select_group_items)
+      .default_value(1);
 }
 
 /** \} */

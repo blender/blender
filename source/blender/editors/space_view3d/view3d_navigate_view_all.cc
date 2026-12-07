@@ -31,6 +31,7 @@
 #include "WM_message.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "view3d_intern.hh"
@@ -506,7 +507,8 @@ void VIEW3D_OT_view_all(wmOperatorType *ot)
 
   /* properties */
   view3d_operator_properties_common(ot, V3D_OP_PROP_USE_ALL_REGIONS);
-  RNA_def_boolean(ot->srna, "center", false, "Center", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("center").label("Center");
 }
 
 /** \} */

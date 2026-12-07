@@ -52,6 +52,7 @@
 #include "ED_uvedit.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -408,18 +409,22 @@ static void UV_OT_move_on_axis(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit_space_image;
 
   /* properties */
-  RNA_def_enum(ot->srna, "type", shift_items, int(UVMoveType::Udim), "Type", "Move Type");
-  RNA_def_enum(
-      ot->srna, "axis", axis_items, int(UVMoveDirection::X), "Axis", "Axis to move UVs on");
-  RNA_def_int(ot->srna,
-              "distance",
-              1,
-              INT_MIN,
-              INT_MAX,
-              "Distance",
-              "Distance to move UVs",
-              INT_MIN,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description("Move Type")
+      .items(shift_items)
+      .default_value(int(UVMoveType::Udim));
+  srna.add_enum("axis")
+      .label("Axis")
+      .description("Axis to move UVs on")
+      .items(axis_items)
+      .default_value(int(UVMoveDirection::X));
+  srna.add_int("distance")
+      .label("Distance")
+      .description("Distance to move UVs")
+      .default_value(1)
+      .range(INT_MIN, INT_MAX);
 }
 /** \} */
 
@@ -864,33 +869,34 @@ static void UV_OT_arrange_islands(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_enum(ot->srna,
-               "initial_position",
-               initial_position_items,
-               int(UVAlignInitialPosition::BoundingBox),
-               "Initial Position",
-               "Initial position to arrange islands from");
-  RNA_def_enum(ot->srna,
-               "axis",
-               axis_items,
-               int(UVAlignIslandAxis::Y),
-               "Axis",
-               "Axis to arrange UV islands on");
-  RNA_def_enum(ot->srna,
-               "align",
-               align_items,
-               int(UVAlignIslandMode::Min),
-               "Align",
-               "Location to align islands on");
-  RNA_def_enum(ot->srna,
-               "order",
-               sort_items,
-               int(UVAlignIslandOrder::LargeToSmall),
-               "Order",
-               "Order of islands");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("initial_position")
+      .label("Initial Position")
+      .description("Initial position to arrange islands from")
+      .items(initial_position_items)
+      .default_value(int(UVAlignInitialPosition::BoundingBox));
+  srna.add_enum("axis")
+      .label("Axis")
+      .description("Axis to arrange UV islands on")
+      .items(axis_items)
+      .default_value(int(UVAlignIslandAxis::Y));
+  srna.add_enum("align")
+      .label("Align")
+      .description("Location to align islands on")
+      .items(align_items)
+      .default_value(int(UVAlignIslandMode::Min));
+  srna.add_enum("order")
+      .label("Order")
+      .description("Order of islands")
+      .items(sort_items)
+      .default_value(int(UVAlignIslandOrder::LargeToSmall));
 
-  RNA_def_float(
-      ot->srna, "margin", 0.05f, 0.0f, 1.0f, "Margin", "Space between islands", 0.0f, 1.0f);
+  srna.add_float("margin")
+      .label("Margin")
+      .description("Space between islands")
+      .default_value(0.05f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 static void uv_weld(bContext *C)
@@ -1053,14 +1059,17 @@ static void UV_OT_align(wmOperatorType *ot)
   ot->poll_property = uv_align_poll_property;
 
   /* properties */
-  RNA_def_enum(
-      ot->srna, "axis", axis_items, UV_ALIGN_AUTO, "Axis", "Axis to align UV locations on");
-  RNA_def_enum(ot->srna,
-               "position_mode",
-               position_mode_items,
-               int(UVAlignPositionMode::Mean),
-               "Position Mode",
-               "Method of calculating the alignment position");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("axis")
+      .label("Axis")
+      .description("Axis to align UV locations on")
+      .items(axis_items)
+      .default_value(UV_ALIGN_AUTO);
+  srna.add_enum("position_mode")
+      .label("Position Mode")
+      .description("Method of calculating the alignment position")
+      .items(position_mode_items)
+      .default_value(int(UVAlignPositionMode::Mean));
 }
 
 /** \} */
@@ -1345,22 +1354,20 @@ static void UV_OT_remove_doubles(wmOperatorType *ot)
   ot->exec = uv_remove_doubles_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_float(ot->srna,
-                "threshold",
-                0.02f,
-                0.0f,
-                10.0f,
-                "Merge Distance",
-                "Maximum distance between welded vertices",
-                0.0f,
-                1.0f);
-  RNA_def_boolean(ot->srna,
-                  "use_unselected",
-                  false,
-                  "Unselected",
-                  "Merge selected to other unselected vertices");
-  RNA_def_boolean(
-      ot->srna, "use_shared_vertex", false, "Shared Vertex", "Weld UVs based on shared vertices");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("threshold")
+      .label("Merge Distance")
+      .description("Maximum distance between welded vertices")
+      .default_value(0.02f)
+      .range(0.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
+  srna.add_bool("use_unselected")
+      .label("Unselected")
+      .description("Merge selected to other unselected vertices");
+  srna.add_bool("use_shared_vertex")
+      .label("Shared Vertex")
+      .description("Weld UVs based on shared vertices");
 }
 
 /** \} */
@@ -1479,8 +1486,11 @@ static void UV_OT_snap_cursor(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit_space_image; /* requires space image */
 
   /* properties */
-  RNA_def_enum(
-      ot->srna, "target", target_items, 0, "Target", "Target to snap the selected UVs to");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("target")
+      .label("Target")
+      .description("Target to snap the selected UVs to")
+      .items(target_items);
 }
 
 /** \} */
@@ -1663,8 +1673,11 @@ static void UV_OT_snap_selected(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit_space_image;
 
   /* properties */
-  RNA_def_enum(
-      ot->srna, "target", target_items, 0, "Target", "Target to snap the selected UVs to");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("target")
+      .label("Target")
+      .description("Target to snap the selected UVs to")
+      .items(target_items);
 }
 
 /** \} */
@@ -1735,8 +1748,6 @@ static wmOperatorStatus uv_pin_exec(bContext *C, wmOperator *op)
 
 static void UV_OT_pin(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Pin";
   ot->description =
@@ -1749,15 +1760,15 @@ static void UV_OT_pin(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  prop = RNA_def_boolean(
-      ot->srna, "clear", false, "Clear", "Clear pinning for the selection instead of setting it");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "invert",
-                         false,
-                         "Invert",
-                         "Invert pinning for the selection instead of setting it");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear")
+      .label("Clear")
+      .description("Clear pinning for the selection instead of setting it")
+      .skip_save();
+  srna.add_bool("invert")
+      .label("Invert")
+      .description("Invert pinning for the selection instead of setting it")
+      .skip_save();
 }
 
 /** \} */
@@ -2244,8 +2255,10 @@ static void UV_OT_hide(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* props */
-  RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected");
 }
 
 /** \} */
@@ -2390,7 +2403,8 @@ static void UV_OT_reveal(wmOperatorType *ot)
   ot->exec = uv_reveal_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select").label("Select").default_value(true);
 }
 
 /** \} */
@@ -2453,16 +2467,13 @@ static void UV_OT_cursor_set(wmOperatorType *ot)
   ot->poll = ED_space_image_cursor_poll;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Cursor location in normalized (0.0 to 1.0) coordinates",
-                       -10.0f,
-                       10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Cursor location in normalized (0.0 to 1.0) coordinates")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-10.0f, 10.0f)
+      .step(1);
 }
 
 /** \} */
@@ -2558,8 +2569,12 @@ static void UV_OT_seams_from_islands(wmOperatorType *ot)
   ot->exec = uv_seams_from_islands_exec;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "mark_seams", true, "Mark Seams", "Mark boundary edges as seams");
-  RNA_def_boolean(ot->srna, "mark_sharp", false, "Mark Sharp", "Mark boundary edges as sharp");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("mark_seams")
+      .label("Mark Seams")
+      .description("Mark boundary edges as seams")
+      .default_value(true);
+  srna.add_bool("mark_sharp").label("Mark Sharp").description("Mark boundary edges as sharp");
 }
 
 /** \} */
@@ -2658,7 +2673,8 @@ static void UV_OT_mark_seam(wmOperatorType *ot)
   ot->invoke = uv_mark_seam_invoke;
   ot->poll = ED_operator_uvedit;
 
-  RNA_def_boolean(ot->srna, "clear", false, "Clear Seams", "Clear instead of marking seams");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear").label("Clear Seams").description("Clear instead of marking seams");
 }
 
 static bool uv_copy_mirrored_faces(const Scene *scene,
@@ -2852,23 +2868,21 @@ void UV_OT_copy_mirrored_faces(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "mesh_axis",
-               rna_enum_object_axis_flip_items,
-               OB_POSX,
-               "Mesh Axis",
-               "Mirror vertices based on mesh axis");
-  RNA_def_enum(
-      ot->srna, "uv_axis", rna_enum_axis_xy_items, 0, "UV Axis", "Axis to mirror UV coordinates");
-  RNA_def_int(ot->srna,
-              "precision",
-              3,
-              1,
-              16,
-              "Precision",
-              "Tolerance for finding vertex duplicates",
-              1,
-              16);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mesh_axis")
+      .label("Mesh Axis")
+      .description("Mirror vertices based on mesh axis")
+      .items(rna_enum_object_axis_flip_items)
+      .default_value(OB_POSX);
+  srna.add_enum("uv_axis")
+      .label("UV Axis")
+      .description("Axis to mirror UV coordinates")
+      .items(rna_enum_axis_xy_items);
+  srna.add_int("precision")
+      .label("Precision")
+      .description("Tolerance for finding vertex duplicates")
+      .default_value(3)
+      .range(1, 16);
 }
 
 /** \} */

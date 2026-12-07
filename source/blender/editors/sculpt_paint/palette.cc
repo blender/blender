@@ -11,6 +11,7 @@
 #include "DNA_windowmanager_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BLI_listbase.hh"
@@ -387,8 +388,6 @@ static wmOperatorStatus palette_extract_img_exec(bContext *C, wmOperator *op)
 
 void PALETTE_OT_extract_from_image(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Extract Palette from Image";
   ot->idname = "PALETTE_OT_extract_from_image";
@@ -402,8 +401,13 @@ void PALETTE_OT_extract_from_image(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "threshold", 1, 1, 1, "Threshold", "", 1, 1);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("threshold")
+      .label("Threshold")
+      .default_value(1)
+      .soft_range(1, 1)
+      .hidden()
+      .skip_save();
 }
 
 /* Sort Palette color by Hue and Saturation. */
@@ -499,7 +503,8 @@ void PALETTE_OT_sort(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", sort_type, 1, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(sort_type).default_value(1);
 }
 
 /* Move colors in palette. */
@@ -545,7 +550,8 @@ void PALETTE_OT_color_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(slot_move);
 }
 
 /* Join Palette swatches. */
@@ -610,6 +616,10 @@ void PALETTE_OT_join(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(ot->srna, "palette", nullptr, MAX_ID_NAME - 2, "Palette", "Name of the Palette");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("palette")
+      .label("Palette")
+      .description("Name of the Palette")
+      .maxlength(MAX_ID_NAME - 2);
 }
 }  // namespace blender

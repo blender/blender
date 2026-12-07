@@ -15,6 +15,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -319,9 +320,6 @@ namespace blender {
 
 static void rna_def_camera_background_image(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem bgpic_source_items[] = {
       {CAM_BGIMG_SOURCE_IMAGE, "IMAGE", 0, "Image", ""},
       {CAM_BGIMG_SOURCE_MOVIE, "MOVIE_CLIP", 0, "Movie Clip", ""},
@@ -341,174 +339,182 @@ static void rna_def_camera_background_image(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CameraBackgroundImage", nullptr);
-  RNA_def_struct_sdna(srna, "CameraBGImage");
-  RNA_def_struct_ui_text(
-      srna, "Background Image", "Image and settings for display in the 3D View background");
-  RNA_def_struct_path_func(srna, "rna_Camera_background_image_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "CameraBackgroundImage");
+  srna.sdna("CameraBGImage")
+      .label("Background Image")
+      .description("Image and settings for display in the 3D View background")
+      .path_func("rna_Camera_background_image_path");
 
-  prop = RNA_def_boolean(srna,
-                         "is_override_data",
-                         false,
-                         "Override Background Image",
-                         "In a local override camera, whether this background image comes from "
-                         "the linked reference camera, or is local to the override");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "flag", CAM_BGIMG_FLAG_OVERRIDE_LIBRARY_LOCAL);
+  srna.add_bool("is_override_data")
+      .label("Override Background Image")
+      .description(
+          "In a local override camera, whether this background image comes from "
+          "the linked reference camera, or is local to the override")
+      .editable(false)
+      .sdna_negative("flag", CAM_BGIMG_FLAG_OVERRIDE_LIBRARY_LOCAL);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "source");
-  RNA_def_property_enum_items(prop, bgpic_source_items);
-  RNA_def_property_ui_text(prop, "Background Source", "Data source used for background");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_enum("source")
+      .sdna("source")
+      .items(bgpic_source_items)
+      .label("Background Source")
+      .description("Data source used for background")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ima");
-  RNA_def_property_ui_text(prop, "Image", "Image displayed and edited in this space");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_pointer("image")
+      .sdna("ima")
+      .label("Image")
+      .description("Image displayed and edited in this space")
+      .editable()
+      .overridable_library()
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "clip");
-  RNA_def_property_ui_text(prop, "MovieClip", "Movie clip displayed and edited in this space");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_pointer("clip")
+      .sdna("clip")
+      .label("MovieClip")
+      .description("Movie clip displayed and edited in this space")
+      .editable()
+      .overridable_library()
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "image_user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ImageUser");
-  RNA_def_property_pointer_sdna(prop, nullptr, "iuser");
-  RNA_def_property_ui_text(
-      prop,
-      "Image User",
-      "Parameters defining which layer, pass and frame of the image is displayed");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_pointer("image_user")
+      .never_null()
+      .struct_type("ImageUser")
+      .sdna("iuser")
+      .label("Image User")
+      .description("Parameters defining which layer, pass and frame of the image is displayed")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "clip_user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieClipUser");
-  RNA_def_property_pointer_sdna(prop, nullptr, "cuser");
-  RNA_def_property_ui_text(
-      prop, "Clip User", "Parameters defining which frame of the movie clip is displayed");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_pointer("clip_user")
+      .never_null()
+      .struct_type("MovieClipUser")
+      .sdna("cuser")
+      .label("Clip User")
+      .description("Parameters defining which frame of the movie clip is displayed")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(prop, "Offset", "");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_float_array("offset", 2, PROP_XYZ)
+      .sdna("offset")
+      .label("Offset")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_ui_text(prop, "Scale", "Scale the background image");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 0.100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_float("scale")
+      .sdna("scale")
+      .label("Scale")
+      .description("Scale the background image")
+      .range(0.0, FLT_MAX)
+      .soft_range(0.0, 10.0)
+      .step(0.100)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rotation");
-  RNA_def_property_ui_text(
-      prop, "Rotation", "Rotation for the background image (ortho view only)");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_float("rotation", PROP_ANGLE)
+      .sdna("rotation")
+      .label("Rotation")
+      .description("Rotation for the background image (ortho view only)")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "use_flip_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_BGIMG_FLAG_FLIP_X);
-  RNA_def_property_ui_text(prop, "Flip Horizontally", "Flip the background image horizontally");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("use_flip_x")
+      .sdna("flag", CAM_BGIMG_FLAG_FLIP_X)
+      .label("Flip Horizontally")
+      .description("Flip the background image horizontally")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "use_flip_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_BGIMG_FLAG_FLIP_Y);
-  RNA_def_property_ui_text(prop, "Flip Vertically", "Flip the background image vertically");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("use_flip_y")
+      .sdna("flag", CAM_BGIMG_FLAG_FLIP_Y)
+      .label("Flip Vertically")
+      .description("Flip the background image vertically")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "alpha");
-  RNA_def_property_ui_text(
-      prop, "Opacity", "Image opacity to blend the image against the background color");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_float("alpha", PROP_FACTOR)
+      .sdna("alpha")
+      .label("Opacity")
+      .description("Image opacity to blend the image against the background color")
+      .range(0.0, 1.0)
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_BGIMG_FLAG_EXPANDED);
-  RNA_def_property_ui_text(prop, "Show Expanded", "Show the details in the user interface");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
+  srna.add_bool("show_expanded")
+      .no_deg_update()
+      .sdna("flag", CAM_BGIMG_FLAG_EXPANDED)
+      .label("Show Expanded")
+      .description("Show the details in the user interface")
+      .icon(ICON_RIGHTARROW, 1);
 
-  prop = RNA_def_property(srna, "use_camera_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_BGIMG_FLAG_CAMERACLIP);
-  RNA_def_property_ui_text(prop, "Camera Clip", "Use movie clip from active scene camera");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("use_camera_clip")
+      .sdna("flag", CAM_BGIMG_FLAG_CAMERACLIP)
+      .label("Camera Clip")
+      .description("Use movie clip from active scene camera")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_background_image", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CAM_BGIMG_FLAG_DISABLED);
-  RNA_def_property_ui_text(prop, "Show Background Image", "Show this image as background");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_background_image")
+      .sdna_negative("flag", CAM_BGIMG_FLAG_DISABLED)
+      .label("Show Background Image")
+      .description("Show this image as background")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_on_foreground", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_BGIMG_FLAG_FOREGROUND);
-  RNA_def_property_ui_text(
-      prop, "Show On Foreground", "Show this image in front of objects in viewport");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_on_foreground")
+      .sdna("flag", CAM_BGIMG_FLAG_FOREGROUND)
+      .label("Show On Foreground")
+      .description("Show this image in front of objects in viewport")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
   /* expose 1 flag as a enum of 2 items */
-  prop = RNA_def_property(srna, "display_depth", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, bgpic_display_depth_items);
-  RNA_def_property_ui_text(prop, "Depth", "Display under or over everything");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CAMERA);
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_enum("display_depth")
+      .sdna_bitflag("flag")
+      .items(bgpic_display_depth_items)
+      .label("Depth")
+      .description("Display under or over everything")
+      .translation_context(BLT_I18NCONTEXT_ID_CAMERA)
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
   /* expose 2 flags as a enum of 3 items */
-  prop = RNA_def_property(srna, "frame_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, bgpic_camera_frame_items);
-  RNA_def_property_enum_default(prop, CAM_BGIMG_FLAG_CAMERA_ASPECT);
-  RNA_def_property_ui_text(prop, "Frame Method", "How the image fits in the camera frame");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_enum("frame_method")
+      .sdna_bitflag("flag")
+      .items(bgpic_camera_frame_items)
+      .default_value(CAM_BGIMG_FLAG_CAMERA_ASPECT)
+      .label("Frame Method")
+      .description("How the image fits in the camera frame")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
   RNA_define_lib_overridable(false);
 }
 
-static void rna_def_camera_background_images(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_camera_background_images(BlenderRNA *brna,
+                                             rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("CameraBackgroundImages");
+  rna::StructBuilder srna = rna::add_struct(brna, "CameraBackgroundImages");
+  srna.sdna("Camera").label("Background Images").description("Collection of background images");
 
-  RNA_def_property_srna(cprop, "CameraBackgroundImages");
-  srna = RNA_def_struct(brna, "CameraBackgroundImages", nullptr);
-  RNA_def_struct_sdna(srna, "Camera");
-  RNA_def_struct_ui_text(srna, "Background Images", "Collection of background images");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Camera_background_images_new");
+  func.description("Add new background image");
+  func.add_pointer("image")
+      .struct_type("CameraBackgroundImage")
+      .label("")
+      .description("Image displayed as viewport background")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_Camera_background_images_new");
-  RNA_def_function_ui_description(func, "Add new background image");
-  parm = RNA_def_pointer(
-      func, "image", "CameraBackgroundImage", "", "Image displayed as viewport background");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_Camera_background_images_remove");
+  func.description("Remove background image").use_reports();
+  func.add_pointer("image")
+      .struct_type("CameraBackgroundImage")
+      .label("")
+      .description("Image displayed as viewport background")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_Camera_background_images_remove");
-  RNA_def_function_ui_description(func, "Remove background image");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "image", "CameraBackgroundImage", "", "Image displayed as viewport background");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "clear", "rna_Camera_background_images_clear");
-  RNA_def_function_ui_description(func, "Remove all background images");
+  func = srna.add_function("clear", "rna_Camera_background_images_clear");
+  func.description("Remove all background images");
 }
 
 static void rna_def_camera_stereo_data(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem convergence_mode_items[] = {
       {CAM_S3D_OFFAXIS, "OFFAXIS", 0, "Off-Axis", "Off-axis frustums converging in a plane"},
       {CAM_S3D_PARALLEL, "PARALLEL", 0, "Parallel", "Parallel cameras with no convergence"},
@@ -527,143 +533,145 @@ static void rna_def_camera_stereo_data(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CameraStereoData", nullptr);
-  RNA_def_struct_sdna(srna, "CameraStereoSettings");
-  RNA_def_struct_nested(brna, srna, "Camera");
-  RNA_def_struct_ui_text(srna, "Stereo", "Stereoscopy settings for a Camera data-block");
+  rna::StructBuilder srna = rna::add_struct(brna, "CameraStereoData");
+  srna.sdna("CameraStereoSettings")
+      .nested(brna, "Camera")
+      .label("Stereo")
+      .description("Stereoscopy settings for a Camera data-block");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "convergence_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, convergence_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("convergence_mode")
+      .items(convergence_mode_items)
+      .label("Mode")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "pivot", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, pivot_items);
-  RNA_def_property_ui_text(prop, "Pivot", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("pivot").items(pivot_items).label("Pivot").update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "interocular_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1e4f, 1, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Interocular Distance",
-      "Set the distance between the eyes - the stereo plane distance / 30 should be fine");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("interocular_distance", PROP_DISTANCE)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1e4f)
+      .step(1)
+      .label("Interocular Distance")
+      .description(
+          "Set the distance between the eyes - the stereo plane distance / 30 should be fine")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "convergence_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.00001f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.00001f, 15.0f, 1, 3);
-  RNA_def_property_ui_text(prop,
-                           "Convergence Plane Distance",
-                           "The converge point for the stereo cameras "
-                           "(often the distance between a projector and the projection screen)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("convergence_distance", PROP_DISTANCE)
+      .range(0.00001f, FLT_MAX)
+      .soft_range(0.00001f, 15.0f)
+      .step(1)
+      .label("Convergence Plane Distance")
+      .description(
+          "The converge point for the stereo cameras "
+          "(often the distance between a projector and the projection screen)")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_spherical_stereo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_S3D_SPHERICAL);
-  RNA_def_property_ui_text(prop,
-                           "Spherical Stereo",
-                           "Render every pixel rotating the camera around the "
-                           "middle of the interocular distance");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_spherical_stereo")
+      .sdna("flag", CAM_S3D_SPHERICAL)
+      .label("Spherical Stereo")
+      .description(
+          "Render every pixel rotating the camera around the "
+          "middle of the interocular distance")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_pole_merge", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_S3D_POLE_MERGE);
-  RNA_def_property_ui_text(
-      prop, "Use Pole Merge", "Fade interocular distance to 0 after the given cutoff angle");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_pole_merge")
+      .sdna("flag", CAM_S3D_POLE_MERGE)
+      .label("Use Pole Merge")
+      .description("Fade interocular distance to 0 after the given cutoff angle")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "pole_merge_angle_from", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, M_PI_2);
-  RNA_def_property_ui_text(
-      prop, "Pole Merge Start Angle", "Angle at which interocular distance starts to fade to 0");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("pole_merge_angle_from", PROP_ANGLE)
+      .range(0.0f, M_PI_2)
+      .label("Pole Merge Start Angle")
+      .description("Angle at which interocular distance starts to fade to 0")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "pole_merge_angle_to", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.0f, M_PI_2);
-  RNA_def_property_ui_text(
-      prop, "Pole Merge End Angle", "Angle at which interocular distance is 0");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("pole_merge_angle_to", PROP_ANGLE)
+      .range(0.0f, M_PI_2)
+      .label("Pole Merge End Angle")
+      .description("Angle at which interocular distance is 0")
+      .update(NC_OBJECT | ND_DRAW);
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_camera_dof_settings_data(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "CameraDOFSettings", nullptr);
-  RNA_def_struct_sdna(srna, "CameraDOFSettings");
-  RNA_def_struct_path_func(srna, "rna_CameraDOFSettings_path");
-  RNA_def_struct_ui_text(srna, "Depth of Field", "Depth of Field settings");
+  rna::StructBuilder srna = rna::add_struct(brna, "CameraDOFSettings");
+  srna.sdna("CameraDOFSettings")
+      .path_func("rna_CameraDOFSettings_path")
+      .label("Depth of Field")
+      .description("Depth of Field settings");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_dof", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_DOF_ENABLED);
-  RNA_def_property_ui_text(prop, "Depth of Field", "Use Depth of Field");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  srna.add_bool("use_dof")
+      .sdna("flag", CAM_DOF_ENABLED)
+      .label("Depth of Field")
+      .description("Use Depth of Field")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
 
-  prop = RNA_def_property(srna, "focus_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_pointer_sdna(prop, nullptr, "focus_object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Focus Object", "Use this object to define the depth of field focal point");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dependency_update");
+  srna.add_pointer("focus_object")
+      .struct_type("Object")
+      .sdna("focus_object")
+      .editable()
+      .overridable_library()
+      .label("Focus Object")
+      .description("Use this object to define the depth of field focal point")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dependency_update");
 
-  prop = RNA_def_property(srna, "focus_subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "focus_subtarget");
-  RNA_def_property_ui_text(
-      prop, "Focus Bone", "Use this armature bone to define the depth of field focal point");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dependency_update");
+  srna.add_string("focus_subtarget")
+      .sdna("focus_subtarget")
+      .label("Focus Bone")
+      .description("Use this armature bone to define the depth of field focal point")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dependency_update");
 
-  prop = RNA_def_property(srna, "focus_distance", PROP_FLOAT, PROP_DISTANCE);
-  // RNA_def_property_pointer_sdna(prop, nullptr, "focus_distance");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 5000.0f, 1, 4);
-  RNA_def_property_ui_text(
-      prop, "Focus Distance", "Distance to the focus point for depth of field");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  srna.add_float("focus_distance", PROP_DISTANCE)
+      // .sdna("focus_distance")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 5000.0f)
+      .step(1)
+      .precision(4)
+      .label("Focus Distance")
+      .description("Distance to the focus point for depth of field")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
 
-  prop = RNA_def_property(srna, "aperture_fstop", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop,
-      "F-Stop",
-      "F-Stop ratio (lower numbers give more defocus, higher numbers give a sharper image)");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.1f, 128.0f, 10, 1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  srna.add_float("aperture_fstop")
+      .label("F-Stop")
+      .description(
+          "F-Stop ratio (lower numbers give more defocus, higher numbers give a sharper image)")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.1f, 128.0f)
+      .precision(1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
 
-  prop = RNA_def_property(srna, "aperture_blades", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Blades", "Number of blades in aperture for polygonal bokeh (at least 3)");
-  RNA_def_property_range(prop, 0, 16);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_CameraDOFSettings_aperture_blades_set", nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  srna.add_int("aperture_blades")
+      .label("Blades")
+      .description("Number of blades in aperture for polygonal bokeh (at least 3)")
+      .range(0, 16)
+      .funcs(nullptr, "rna_CameraDOFSettings_aperture_blades_set")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
 
-  prop = RNA_def_property(srna, "aperture_rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_text(prop, "Rotation", "Rotation of blades in aperture");
-  RNA_def_property_range(prop, -M_PI, M_PI);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  srna.add_float("aperture_rotation", PROP_ANGLE)
+      .label("Rotation")
+      .description("Rotation of blades in aperture")
+      .range(-M_PI, M_PI)
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
 
-  prop = RNA_def_property(srna, "aperture_ratio", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Ratio", "Distortion to simulate anamorphic lens bokeh");
-  RNA_def_property_range(prop, 0.01f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.01f, 2.0f, 0.1, 3);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  srna.add_float("aperture_ratio")
+      .label("Ratio")
+      .description("Distortion to simulate anamorphic lens bokeh")
+      .range(0.01f, FLT_MAX)
+      .soft_range(0.01f, 2.0f)
+      .step(0.1)
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
 
   RNA_define_lib_overridable(false);
 }
 
 void RNA_def_camera(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
   static const EnumPropertyItem prop_type_items[] = {
       {CAM_PERSP, "PERSP", 0, "Perspective", ""},
@@ -739,391 +747,439 @@ void RNA_def_camera(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Camera", "ID");
-  RNA_def_struct_ui_text(srna, "Camera", "Camera data-block for storing camera settings");
-  RNA_def_struct_ui_icon(srna, ICON_CAMERA_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "Camera", "ID");
+  srna.label("Camera")
+      .description("Camera data-block for storing camera settings")
+      .icon(ICON_CAMERA_DATA);
 
   RNA_define_lib_overridable(true);
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Camera types");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_enum("type")
+      .items(prop_type_items)
+      .label("Type")
+      .description("Camera types")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "sensor_fit", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "sensor_fit");
-  RNA_def_property_enum_items(prop, sensor_fit_items);
-  RNA_def_property_ui_text(
-      prop, "Sensor Fit", "Method to fit image and field of view angle inside the sensor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_enum("sensor_fit")
+      .sdna("sensor_fit")
+      .items(sensor_fit_items)
+      .label("Sensor Fit")
+      .description("Method to fit image and field of view angle inside the sensor")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
   /* Number values */
 
-  prop = RNA_def_property(srna, "passepartout_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "passepartalpha");
-  RNA_def_property_ui_text(
-      prop, "Passepartout Alpha", "Opacity (alpha) of the darkened overlay in Camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_float("passepartout_alpha", PROP_FACTOR)
+      .sdna("passepartalpha")
+      .label("Passepartout Alpha")
+      .description("Opacity (alpha) of the darkened overlay in Camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "angle_x", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, DEG2RAD(0.367), DEG2RAD(172.847));
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Horizontal FOV", "Camera lens horizontal field of view");
-  RNA_def_property_float_funcs(prop, "rna_Camera_angle_x_get", "rna_Camera_angle_x_set", nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("angle_x", PROP_ANGLE)
+      .range(DEG2RAD(0.367), DEG2RAD(172.847))
+      .animatable(false)
+      .label("Horizontal FOV")
+      .description("Camera lens horizontal field of view")
+      .funcs("rna_Camera_angle_x_get", "rna_Camera_angle_x_set")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "angle_y", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, DEG2RAD(0.367), DEG2RAD(172.847));
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertical FOV", "Camera lens vertical field of view");
-  RNA_def_property_float_funcs(prop, "rna_Camera_angle_y_get", "rna_Camera_angle_y_set", nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("angle_y", PROP_ANGLE)
+      .range(DEG2RAD(0.367), DEG2RAD(172.847))
+      .animatable(false)
+      .label("Vertical FOV")
+      .description("Camera lens vertical field of view")
+      .funcs("rna_Camera_angle_y_get", "rna_Camera_angle_y_set")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, DEG2RAD(0.367), DEG2RAD(172.847));
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Field of View", "Camera lens field of view");
-  RNA_def_property_float_funcs(prop, "rna_Camera_angle_get", "rna_Camera_angle_set", nullptr);
-  RNA_def_property_float_default(prop, 0.6911504f);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("angle", PROP_ANGLE)
+      .range(DEG2RAD(0.367), DEG2RAD(172.847))
+      .animatable(false)
+      .label("Field of View")
+      .description("Camera lens field of view")
+      .funcs("rna_Camera_angle_get", "rna_Camera_angle_set")
+      .default_value(0.6911504f)
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "clip_start", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_ui_text(prop, "Clip Start", "Camera near clipping distance");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("clip_start", PROP_DISTANCE)
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .label("Clip Start")
+      .description("Camera near clipping distance")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "clip_end", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_ui_text(prop, "Clip End", "Camera far clipping distance");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("clip_end", PROP_DISTANCE)
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .label("Clip End")
+      .description("Camera far clipping distance")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "lens", PROP_FLOAT, PROP_DISTANCE_CAMERA);
-  RNA_def_property_float_sdna(prop, nullptr, "lens");
-  RNA_def_property_range(prop, 1.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 1.0f, 5000.0f, 100, 4);
-  RNA_def_property_ui_text(
-      prop, "Focal Length", "Perspective Camera focal length value in millimeters");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("lens", PROP_DISTANCE_CAMERA)
+      .sdna("lens")
+      .range(1.0f, FLT_MAX)
+      .soft_range(1.0f, 5000.0f)
+      .step(100)
+      .precision(4)
+      .label("Focal Length")
+      .description("Perspective Camera focal length value in millimeters")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "sensor_width", PROP_FLOAT, PROP_DISTANCE_CAMERA);
-  RNA_def_property_float_sdna(prop, nullptr, "sensor_x");
-  RNA_def_property_range(prop, 1.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 1.0f, 100.0f, 100, 4);
-  RNA_def_property_ui_text(
-      prop, "Sensor Width", "Horizontal size of the image sensor area in millimeters");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("sensor_width", PROP_DISTANCE_CAMERA)
+      .sdna("sensor_x")
+      .range(1.0f, FLT_MAX)
+      .soft_range(1.0f, 100.0f)
+      .step(100)
+      .precision(4)
+      .label("Sensor Width")
+      .description("Horizontal size of the image sensor area in millimeters")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "sensor_height", PROP_FLOAT, PROP_DISTANCE_CAMERA);
-  RNA_def_property_float_sdna(prop, nullptr, "sensor_y");
-  RNA_def_property_range(prop, 1.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 1.0f, 100.0f, 100, 4);
-  RNA_def_property_ui_text(
-      prop, "Sensor Height", "Vertical size of the image sensor area in millimeters");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("sensor_height", PROP_DISTANCE_CAMERA)
+      .sdna("sensor_y")
+      .range(1.0f, FLT_MAX)
+      .soft_range(1.0f, 100.0f)
+      .step(100)
+      .precision(4)
+      .label("Sensor Height")
+      .description("Vertical size of the image sensor area in millimeters")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "ortho_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ortho_scale");
-  RNA_def_property_range(prop, FLT_MIN, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 10000.0f, 10, 3);
-  RNA_def_property_ui_text(
-      prop, "Orthographic Scale", "Orthographic Camera scale (similar to zoom)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("ortho_scale")
+      .sdna("ortho_scale")
+      .range(FLT_MIN, FLT_MAX)
+      .soft_range(0.001f, 10000.0f)
+      .label("Orthographic Scale")
+      .description("Orthographic Camera scale (similar to zoom)")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "display_size", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "drawsize");
-  RNA_def_property_range(prop, 0.01f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.01, 100, 1, 2);
-  RNA_def_property_ui_text(
-      prop, "Display Size", "Apparent size of the Camera object in the 3D View");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("display_size", PROP_DISTANCE)
+      .sdna("drawsize")
+      .range(0.01f, 1000.0f)
+      .soft_range(0.01, 100)
+      .step(1)
+      .precision(2)
+      .label("Display Size")
+      .description("Apparent size of the Camera object in the 3D View")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "shift_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "shiftx");
-  RNA_def_property_ui_range(prop, -2.0, 2.0, 1, 3);
-  RNA_def_property_ui_text(prop, "Shift X", "Camera horizontal shift");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("shift_x")
+      .sdna("shiftx")
+      .soft_range(-2.0, 2.0)
+      .step(1)
+      .label("Shift X")
+      .description("Camera horizontal shift")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "shift_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "shifty");
-  RNA_def_property_ui_range(prop, -2.0, 2.0, 1, 3);
-  RNA_def_property_ui_text(prop, "Shift Y", "Camera vertical shift");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("shift_y")
+      .sdna("shifty")
+      .soft_range(-2.0, 2.0)
+      .step(1)
+      .label("Shift Y")
+      .description("Camera vertical shift")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
   /* Stereo Settings */
-  prop = RNA_def_property(srna, "stereo", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "stereo");
-  RNA_def_property_struct_type(prop, "CameraStereoData");
-  RNA_def_property_ui_text(prop, "Stereo", "");
+  srna.add_pointer("stereo")
+      .never_null()
+      .sdna("stereo")
+      .struct_type("CameraStereoData")
+      .label("Stereo");
 
   /* flag */
-  prop = RNA_def_property(srna, "show_limits", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOWLIMITS);
-  RNA_def_property_ui_text(
-      prop, "Show Limits", "Display the clipping range and focus point on the camera");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_limits")
+      .sdna("flag", CAM_SHOWLIMITS)
+      .label("Show Limits")
+      .description("Display the clipping range and focus point on the camera")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_mist", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOWMIST);
-  RNA_def_property_ui_text(
-      prop, "Show Mist", "Display a line from the Camera to indicate the mist area");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_mist")
+      .sdna("flag", CAM_SHOWMIST)
+      .label("Show Mist")
+      .description("Display a line from the Camera to indicate the mist area")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_passepartout", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOWPASSEPARTOUT);
-  RNA_def_property_ui_text(
-      prop, "Show Passepartout", "Show a darkened overlay outside the image area in Camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_passepartout")
+      .sdna("flag", CAM_SHOWPASSEPARTOUT)
+      .label("Show Passepartout")
+      .description("Show a darkened overlay outside the image area in Camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_safe_areas", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOW_SAFE_MARGINS);
-  RNA_def_property_ui_text(
-      prop, "Show Safe Areas", "Show TV title safe and action safe areas in Camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_safe_areas")
+      .sdna("flag", CAM_SHOW_SAFE_MARGINS)
+      .label("Show Safe Areas")
+      .description("Show TV title safe and action safe areas in Camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_safe_center", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOW_SAFE_CENTER);
-  RNA_def_property_ui_text(prop,
-                           "Show Center-Cut Safe Areas",
-                           "Show safe areas to fit content in a different aspect ratio");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_safe_center")
+      .sdna("flag", CAM_SHOW_SAFE_CENTER)
+      .label("Show Center-Cut Safe Areas")
+      .description("Show safe areas to fit content in a different aspect ratio")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_name", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOWNAME);
-  RNA_def_property_ui_text(prop, "Show Name", "Show the active Camera's name in Camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_name")
+      .sdna("flag", CAM_SHOWNAME)
+      .label("Show Name")
+      .description("Show the active Camera's name in Camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_sensor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOWSENSOR);
-  RNA_def_property_ui_text(
-      prop, "Show Sensor Size", "Show sensor size (film gate) in Camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_sensor")
+      .sdna("flag", CAM_SHOWSENSOR)
+      .label("Show Sensor Size")
+      .description("Show sensor size (film gate) in Camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_background_images", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_SHOW_BG_IMAGE);
-  RNA_def_property_ui_text(
-      prop, "Display Background Images", "Display reference images behind objects in the 3D View");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_background_images")
+      .sdna("flag", CAM_SHOW_BG_IMAGE)
+      .label("Display Background Images")
+      .description("Display reference images behind objects in the 3D View")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "lens_unit", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_lens_unit_items);
-  RNA_def_property_ui_text(prop, "Lens Unit", "Unit to edit lens in for the user interface");
+  srna.add_enum("lens_unit")
+      .sdna_bitflag("flag")
+      .items(prop_lens_unit_items)
+      .label("Lens Unit")
+      .description("Unit to edit lens in for the user interface");
 
   /* Composition Guides */
-  prop = RNA_def_property(srna, "composition_guide_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_ui_text(
-      prop, "Composition Guide Color", "Color and alpha for compositional guide overlays");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_float_array("composition_guide_color", 4, PROP_COLOR)
+      .label("Composition Guide Color")
+      .description("Color and alpha for compositional guide overlays")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_center", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_CENTER);
-  RNA_def_property_ui_text(
-      prop, "Center", "Display center composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_center")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_CENTER)
+      .label("Center")
+      .description("Display center composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_center_diagonal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_CENTER_DIAG);
-  RNA_def_property_ui_text(
-      prop, "Center Diagonal", "Display diagonal center composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_center_diagonal")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_CENTER_DIAG)
+      .label("Center Diagonal")
+      .description("Display diagonal center composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_thirds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_THIRDS);
-  RNA_def_property_ui_text(
-      prop, "Thirds", "Display rule of thirds composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_thirds")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_THIRDS)
+      .label("Thirds")
+      .description("Display rule of thirds composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_golden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_GOLDEN);
-  RNA_def_property_ui_text(
-      prop, "Golden Ratio", "Display golden ratio composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_golden")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_GOLDEN)
+      .label("Golden Ratio")
+      .description("Display golden ratio composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_golden_tria_a", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_A);
-  RNA_def_property_ui_text(prop,
-                           "Golden Triangle A",
-                           "Display golden triangle A composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_golden_tria_a")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_A)
+      .label("Golden Triangle A")
+      .description("Display golden triangle A composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_golden_tria_b", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_B);
-  RNA_def_property_ui_text(prop,
-                           "Golden Triangle B",
-                           "Display golden triangle B composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_golden_tria_b")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_B)
+      .label("Golden Triangle B")
+      .description("Display golden triangle B composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_harmony_tri_a", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_A);
-  RNA_def_property_ui_text(
-      prop, "Harmonious Triangle A", "Display harmony A composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_harmony_tri_a")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_A)
+      .label("Harmonious Triangle A")
+      .description("Display harmony A composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
-  prop = RNA_def_property(srna, "show_composition_harmony_tri_b", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_B);
-  RNA_def_property_ui_text(
-      prop, "Harmonious Triangle B", "Display harmony B composition guide inside the camera view");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  srna.add_bool("show_composition_harmony_tri_b")
+      .sdna("composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_B)
+      .label("Harmonious Triangle B")
+      .description("Display harmony B composition guide inside the camera view")
+      .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
   /* Panoramic settings. */
-  prop = RNA_def_property(srna, "panorama_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, panorama_type_items);
-  RNA_def_property_ui_text(prop, "Panorama Type", "Distortion to use for the calculation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_enum("panorama_type")
+      .items(panorama_type_items)
+      .label("Panorama Type")
+      .description("Distortion to use for the calculation")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_fov", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, 0.1745, 10.0 * M_PI);
-  RNA_def_property_ui_range(prop, 0.1745, 2.0 * M_PI, 3, 2);
-  RNA_def_property_ui_text(prop, "Field of View", "Field of view for the fisheye lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_fov", PROP_ANGLE)
+      .range(0.1745, 10.0 * M_PI)
+      .soft_range(0.1745, 2.0 * M_PI)
+      .step(3)
+      .precision(2)
+      .label("Field of View")
+      .description("Field of view for the fisheye lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_lens", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.01, 100.0);
-  RNA_def_property_ui_range(prop, 0.01, 15.0, 3, 2);
-  RNA_def_property_ui_text(prop, "Fisheye Lens", "Lens focal length (mm)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_lens")
+      .range(0.01, 100.0)
+      .soft_range(0.01, 15.0)
+      .step(3)
+      .precision(2)
+      .label("Fisheye Lens")
+      .description("Lens focal length (mm)")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "latitude_min", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, -0.5 * M_PI, 0.5 * M_PI);
-  RNA_def_property_ui_range(prop, -0.5 * M_PI, 0.5 * M_PI, 3, 2);
-  RNA_def_property_ui_text(
-      prop, "Min Latitude", "Minimum latitude (vertical angle) for the equirectangular lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("latitude_min", PROP_ANGLE)
+      .range(-0.5 * M_PI, 0.5 * M_PI)
+      .step(3)
+      .precision(2)
+      .label("Min Latitude")
+      .description("Minimum latitude (vertical angle) for the equirectangular lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "latitude_max", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_range(prop, -0.5 * M_PI, 0.5 * M_PI);
-  RNA_def_property_ui_range(prop, -0.5 * M_PI, 0.5 * M_PI, 3, 2);
-  RNA_def_property_ui_text(
-      prop, "Max Latitude", "Maximum latitude (vertical angle) for the equirectangular lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("latitude_max", PROP_ANGLE)
+      .range(-0.5 * M_PI, 0.5 * M_PI)
+      .step(3)
+      .precision(2)
+      .label("Max Latitude")
+      .description("Maximum latitude (vertical angle) for the equirectangular lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "longitude_min", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -M_PI, M_PI, 3, 2);
-  RNA_def_property_ui_text(
-      prop, "Min Longitude", "Minimum longitude (horizontal angle) for the equirectangular lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("longitude_min", PROP_ANGLE)
+      .soft_range(-M_PI, M_PI)
+      .step(3)
+      .precision(2)
+      .label("Min Longitude")
+      .description("Minimum longitude (horizontal angle) for the equirectangular lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "longitude_max", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -M_PI, M_PI, 3, 2);
-  RNA_def_property_ui_text(
-      prop, "Max Longitude", "Maximum longitude (horizontal angle) for the equirectangular lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("longitude_max", PROP_ANGLE)
+      .soft_range(-M_PI, M_PI)
+      .step(3)
+      .precision(2)
+      .label("Max Longitude")
+      .description("Maximum longitude (horizontal angle) for the equirectangular lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_polynomial_k0", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Fisheye Polynomial K0", "Coefficient K0 of the lens polynomial");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_polynomial_k0", PROP_ANGLE)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Fisheye Polynomial K0")
+      .description("Coefficient K0 of the lens polynomial")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_polynomial_k1", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Fisheye Polynomial K1", "Coefficient K1 of the lens polynomial");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_polynomial_k1", PROP_ANGLE)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Fisheye Polynomial K1")
+      .description("Coefficient K1 of the lens polynomial")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_polynomial_k2", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Fisheye Polynomial K2", "Coefficient K2 of the lens polynomial");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_polynomial_k2", PROP_ANGLE)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Fisheye Polynomial K2")
+      .description("Coefficient K2 of the lens polynomial")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_polynomial_k3", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Fisheye Polynomial K3", "Coefficient K3 of the lens polynomial");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_polynomial_k3", PROP_ANGLE)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Fisheye Polynomial K3")
+      .description("Coefficient K3 of the lens polynomial")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "fisheye_polynomial_k4", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Fisheye Polynomial K4", "Coefficient K4 of the lens polynomial");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("fisheye_polynomial_k4", PROP_ANGLE)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Fisheye Polynomial K4")
+      .description("Coefficient K4 of the lens polynomial")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "central_cylindrical_range_u_min", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -M_PI, M_PI, 3, 2);
-  RNA_def_property_ui_text(
-      prop, "Min Longitude", "Minimum Longitude value for the central cylindrical lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("central_cylindrical_range_u_min", PROP_ANGLE)
+      .soft_range(-M_PI, M_PI)
+      .step(3)
+      .precision(2)
+      .label("Min Longitude")
+      .description("Minimum Longitude value for the central cylindrical lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "central_cylindrical_range_u_max", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_ui_range(prop, -M_PI, M_PI, 3, 2);
-  RNA_def_property_ui_text(
-      prop, "Max Longitude", "Maximum Longitude value for the central cylindrical lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("central_cylindrical_range_u_max", PROP_ANGLE)
+      .soft_range(-M_PI, M_PI)
+      .step(3)
+      .precision(2)
+      .label("Max Longitude")
+      .description("Maximum Longitude value for the central cylindrical lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "central_cylindrical_range_v_min", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1f, 3);
-  RNA_def_property_ui_text(
-      prop, "Min Height", "Minimum Height value for the central cylindrical lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("central_cylindrical_range_v_min", PROP_DISTANCE)
+      .soft_range(-10.0f, 10.0f)
+      .step(0.1f)
+      .label("Min Height")
+      .description("Minimum Height value for the central cylindrical lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "central_cylindrical_range_v_max", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 0.1f, 3);
-  RNA_def_property_ui_text(
-      prop, "Max Height", "Maximum Height value for the central cylindrical lens");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("central_cylindrical_range_v_max", PROP_DISTANCE)
+      .soft_range(-10.0f, 10.0f)
+      .step(0.1f)
+      .label("Max Height")
+      .description("Maximum Height value for the central cylindrical lens")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "central_cylindrical_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.00001f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.00001f, 10.0f, 0.1f, 3);
-  RNA_def_property_ui_text(prop, "Cylinder Radius", "Radius of the virtual cylinder");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_float("central_cylindrical_radius", PROP_DISTANCE)
+      .range(0.00001f, FLT_MAX)
+      .soft_range(0.00001f, 10.0f)
+      .step(0.1f)
+      .label("Cylinder Radius")
+      .description("Radius of the virtual cylinder")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
   /* Custom camera. */
-  prop = RNA_def_property(srna, "custom_filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_ui_text(
-      prop, "Custom File Path", "Path to the shader defining the custom camera");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_custom_update");
+  srna.add_string("custom_filepath", PROP_FILEPATH)
+      .label("Custom File Path")
+      .description("Path to the shader defining the custom camera")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_custom_update");
 
-  prop = RNA_def_property(srna, "custom_shader", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Text");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Custom Shader", "Shader defining the custom camera");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_custom_update");
+  srna.add_pointer("custom_shader")
+      .struct_type("Text")
+      .editable()
+      .id_refcount()
+      .label("Custom Shader")
+      .description("Shader defining the custom camera")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_custom_update");
 
-  prop = RNA_def_property(srna, "custom_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Camera_custom_mode_set", nullptr);
-  RNA_def_property_enum_items(prop, custom_mode_items);
-  RNA_def_property_ui_text(prop, "Custom shader source", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_enum("custom_mode")
+      .funcs(nullptr, "rna_Camera_custom_mode_set")
+      .items(custom_mode_items)
+      .label("Custom shader source")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "custom_bytecode", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_Camera_custom_bytecode_get",
-                                "rna_Camera_custom_bytecode_length",
-                                "rna_Camera_custom_bytecode_set");
-  RNA_def_property_ui_text(prop, "Custom Bytecode", "Compiled bytecode of the custom shader");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_string("custom_bytecode")
+      .funcs("rna_Camera_custom_bytecode_get",
+             "rna_Camera_custom_bytecode_length",
+             "rna_Camera_custom_bytecode_set")
+      .label("Custom Bytecode")
+      .description("Compiled bytecode of the custom shader")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
-  prop = RNA_def_property(srna, "custom_bytecode_hash", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop,
-      "Custom Bytecode Hash",
-      "Hash of the compiled bytecode of the custom shader, for quick equality checking");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_update");
+  srna.add_string("custom_bytecode_hash")
+      .label("Custom Bytecode Hash")
+      .description(
+          "Hash of the compiled bytecode of the custom shader, for quick equality checking")
+      .update(NC_OBJECT | ND_DRAW, "rna_Camera_update");
 
   /* pointers */
-  prop = RNA_def_property(srna, "dof", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "CameraDOFSettings");
-  RNA_def_property_ui_text(prop, "Depth Of Field", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_pointer("dof")
+      .never_null()
+      .struct_type("CameraDOFSettings")
+      .label("Depth Of Field")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "background_images", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "bg_images", nullptr);
-  RNA_def_property_struct_type(prop, "CameraBackgroundImage");
-  RNA_def_property_ui_text(prop, "Background Images", "List of background images");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_LIBRARY_INSERTION | PROPOVERRIDE_NO_PROP_NAME);
-  RNA_def_property_override_funcs(
-      prop, nullptr, nullptr, "rna_Camera_background_images_override_apply");
-  RNA_def_property_update(prop, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, nullptr);
+  prop = srna.add_collection("background_images")
+             .sdna("bg_images")
+             .struct_type("CameraBackgroundImage")
+             .label("Background Images")
+             .description("List of background images")
+             .override_library_insertion()
+             .override_no_prop_name()
+             .override_funcs(nullptr, nullptr, "rna_Camera_background_images_override_apply")
+             .update(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT);
 
   RNA_define_lib_overridable(false);
 

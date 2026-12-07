@@ -37,6 +37,7 @@
 #include "mesh_intern.hh" /* own include */
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -448,11 +449,11 @@ void MESH_OT_polybuild_face_at_cursor(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "create_quads",
-                  true,
-                  "Create Quads",
-                  "Automatically split edges in triangles to maintain quad topology");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("create_quads")
+      .label("Create Quads")
+      .description("Automatically split edges in triangles to maintain quad topology")
+      .default_value(true);
   /* to give to transform */
   ed::transform::properties_register(ot, P_PROPORTIONAL | P_MIRROR_DUMMY);
 }

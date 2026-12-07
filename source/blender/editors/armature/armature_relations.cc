@@ -42,6 +42,7 @@
 #include "DEG_depsgraph_build.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -1088,8 +1089,11 @@ void ARMATURE_OT_parent_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(
-      ot->srna, "type", prop_editarm_make_parent_types, 0, "Parent Type", "Type of parenting");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Parent Type")
+      .description("Type of parenting")
+      .items(prop_editarm_make_parent_types);
 }
 
 static const EnumPropertyItem prop_editarm_clear_parent_types[] = {
@@ -1210,12 +1214,11 @@ void ARMATURE_OT_parent_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          prop_editarm_clear_parent_types,
-                          0,
-                          "Clear Type",
-                          "What way to clear parenting");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Clear Type")
+                 .description("What way to clear parenting")
+                 .items(prop_editarm_clear_parent_types);
 }
 
 /** \} */

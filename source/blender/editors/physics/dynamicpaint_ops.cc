@@ -43,6 +43,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -198,13 +199,12 @@ void DPAINT_OT_type_toggle(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
-                      "type",
-                      rna_enum_prop_dynamicpaint_type_items,
-                      MOD_DYNAMICPAINT_TYPE_CANVAS,
-                      "Type",
-                      "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SIMULATION);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Type")
+             .items(rna_enum_prop_dynamicpaint_type_items)
+             .default_value(MOD_DYNAMICPAINT_TYPE_CANVAS)
+             .translation_context(BLT_I18NCONTEXT_ID_SIMULATION);
   ot->prop = prop;
 }
 
@@ -283,7 +283,8 @@ void DPAINT_OT_output_toggle(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "output", prop_output_toggle_types, 0, "Output Toggle", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("output").label("Output Toggle").items(prop_output_toggle_types);
 }
 
 /***************************** Image Sequence Baking ******************************/

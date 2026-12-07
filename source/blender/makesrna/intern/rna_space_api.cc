@@ -8,6 +8,7 @@
 
 #include "DNA_object_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -103,55 +104,60 @@ static void rna_FileBrowser_deselect_all(SpaceFile *sfile, ReportList *reports)
 
 namespace blender {
 
-void RNA_api_region_view3d(StructRNA *srna)
+void RNA_api_region_view3d(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-
-  func = RNA_def_function(srna, "update", "rna_RegionView3D_update");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Recalculate the view matrices");
+  rna::FunctionBuilder func = srna.add_function("update", "rna_RegionView3D_update");
+  func.use_self_id().use_context().description("Recalculate the view matrices");
 }
 
-void RNA_api_space_node(StructRNA *srna)
+void RNA_api_space_node(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(
-      srna, "cursor_location_from_region", "rna_SpaceNodeEditor_cursor_location_from_region");
-  RNA_def_function_ui_description(func, "Set the cursor location using region coordinates");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_int(func, "x", 0, INT_MIN, INT_MAX, "x", "Region x coordinate", -10000, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "y", 0, INT_MIN, INT_MAX, "y", "Region y coordinate", -10000, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("cursor_location_from_region",
+                                                "rna_SpaceNodeEditor_cursor_location_from_region");
+  func.description("Set the cursor location using region coordinates").use_context();
+  func.add_int("x")
+      .label("x")
+      .description("Region x coordinate")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(-10000, 10000)
+      .required();
+  func.add_int("y")
+      .label("y")
+      .description("Region y coordinate")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(-10000, 10000)
+      .required();
 }
 
-void RNA_api_space_text(StructRNA *srna)
+void RNA_api_space_text(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(
-      srna, "region_location_from_cursor", "rna_SpaceTextEditor_region_location_from_cursor");
-  RNA_def_function_ui_description(
-      func, "Retrieve the region position from the given line and character position");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_int(func, "line", 0, INT_MIN, INT_MAX, "Line", "Line index", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "column", 0, INT_MIN, INT_MAX, "Column", "Column index", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int_array(
-      func, "result", 2, nullptr, -1, INT_MAX, "", "Region coordinates", -1, INT_MAX);
-  RNA_def_function_output(func, parm);
+  rna::FunctionBuilder func = srna.add_function("region_location_from_cursor",
+                                                "rna_SpaceTextEditor_region_location_from_cursor");
+  func.description("Retrieve the region position from the given line and character position")
+      .use_self_id();
+  func.add_int("line")
+      .label("Line")
+      .description("Line index")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .required();
+  func.add_int("column")
+      .label("Column")
+      .description("Column index")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .required();
+  func.add_int_array("result", 2)
+      .label("")
+      .description("Region coordinates")
+      .range(-1, INT_MAX)
+      .function_output();
 }
 
-void rna_def_object_type_visibility_flags_common(StructRNA *srna,
+void rna_def_object_type_visibility_flags_common(rna::StructBuilder srna,
                                                  int noteflag,
                                                  const char *update_func)
 {
-  PropertyRNA *prop;
-
   struct {
     const char *name;
     int type_mask;
@@ -230,49 +236,39 @@ void rna_def_object_type_visibility_flags_common(StructRNA *srna,
   };
   for (int mask_index = 0; mask_index < 2; mask_index++) {
     for (int type_index = 0; type_index < ARRAY_SIZE(info); type_index++) {
-      prop = RNA_def_property(
-          srna, info[type_index].identifier[mask_index], PROP_BOOLEAN, PROP_NONE);
-      RNA_def_property_boolean_negative_sdna(
-          prop, nullptr, view_mask_member[mask_index], info[type_index].type_mask);
-      RNA_def_property_ui_text(
-          prop, info[type_index].name, info[type_index].description[mask_index]);
-      RNA_def_property_update(prop, noteflag, update_func);
+      srna.add_bool(info[type_index].identifier[mask_index])
+          .sdna_negative(view_mask_member[mask_index], info[type_index].type_mask)
+          .label(info[type_index].name)
+          .description(info[type_index].description[mask_index])
+          .update(noteflag, update_func);
     }
   }
 }
 
-void RNA_api_space_filebrowser(StructRNA *srna)
+void RNA_api_space_filebrowser(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("activate_asset_by_id",
+                                                "ED_fileselect_activate_by_id");
+  func.description("Activate and select the asset entry that represents the given ID");
 
-  func = RNA_def_function(srna, "activate_asset_by_id", "ED_fileselect_activate_by_id");
-  RNA_def_function_ui_description(
-      func, "Activate and select the asset entry that represents the given ID");
+  func.add_pointer("id_to_activate").struct_type("ID").required();
 
-  parm = RNA_def_property(func, "id_to_activate", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "ID");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  parm = RNA_def_boolean(
-      func,
-      "deferred",
-      false,
-      "",
-      "Whether to activate the ID immediately (false) or after the file browser refreshes (true)");
+  func.add_bool("deferred")
+      .label("")
+      .description(
+          "Whether to activate the ID immediately (false) or after the file browser refreshes "
+          "(true)");
 
   /* Select file by relative path. */
-  func = RNA_def_function(
-      srna, "activate_file_by_relative_path", "ED_fileselect_activate_by_relpath");
-  RNA_def_function_ui_description(func,
-                                  "Set active file and add to selection based on relative path to "
-                                  "current File Browser directory");
-  RNA_def_property(func, "relative_path", PROP_STRING, PROP_FILEPATH);
+  func = srna.add_function("activate_file_by_relative_path", "ED_fileselect_activate_by_relpath");
+  func.description(
+      "Set active file and add to selection based on relative path to "
+      "current File Browser directory");
+  func.add_string("relative_path", PROP_FILEPATH);
 
   /* Deselect all files. */
-  func = RNA_def_function(srna, "deselect_all", "rna_FileBrowser_deselect_all");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Deselect all files");
+  func = srna.add_function("deselect_all", "rna_FileBrowser_deselect_all");
+  func.use_reports().description("Deselect all files");
 }
 
 }  // namespace blender

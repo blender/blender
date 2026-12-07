@@ -9,6 +9,7 @@
 #include "DNA_gpencil_legacy_types.h"
 #include "DNA_scene_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -401,103 +402,104 @@ static void rna_annotation_stroke_point_remove(bGPDstroke *stroke,
 
 namespace blender {
 
-static void rna_def_annotation_strokes_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_annotation_strokes_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  cprop.srna("AnnotationStrokes");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationStrokes");
+  srna.sdna("bGPDframe")
+      .label("Annotation Strokes")
+      .description("Collection of annotation strokes");
 
-  RNA_def_property_srna(cprop, "AnnotationStrokes");
-  srna = RNA_def_struct(brna, "AnnotationStrokes", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDframe");
-  RNA_def_struct_ui_text(srna, "Annotation Strokes", "Collection of annotation strokes");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_annotation_stroke_new");
+  func.description("Add a new annotation stroke");
+  func.add_pointer("stroke")
+      .struct_type("AnnotationStroke")
+      .label("")
+      .description("The newly created stroke")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_annotation_stroke_new");
-  RNA_def_function_ui_description(func, "Add a new annotation stroke");
-  parm = RNA_def_pointer(func, "stroke", "AnnotationStroke", "", "The newly created stroke");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_annotation_stroke_remove");
-  RNA_def_function_ui_description(func, "Remove an annotation stroke");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "stroke", "AnnotationStroke", "", "The stroke to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_annotation_stroke_remove");
+  func.description("Remove an annotation stroke").use_reports();
+  func.add_pointer("stroke")
+      .struct_type("AnnotationStroke")
+      .label("")
+      .description("The stroke to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
-static void rna_def_annotation_stroke_points_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_annotation_stroke_points_api(BlenderRNA *brna,
+                                                 rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  cprop.srna("AnnotationStrokePoints");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationStrokePoints");
+  srna.sdna("bGPDstroke")
+      .label("Annotation Stroke Points")
+      .description("Collection of annotation stroke points");
 
-  RNA_def_property_srna(cprop, "AnnotationStrokePoints");
-  srna = RNA_def_struct(brna, "AnnotationStrokePoints", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDstroke");
-  RNA_def_struct_ui_text(
-      srna, "Annotation Stroke Points", "Collection of annotation stroke points");
+  rna::FunctionBuilder func = srna.add_function("add", "rna_annotation_stroke_point_add");
+  func.description("Add point(s) to the stroke");
+  func.add_int("count")
+      .label("Count")
+      .description("Number of points to add")
+      .default_value(1)
+      .range(1, INT_MAX)
+      .soft_range(1, 100)
+      .required();
+  func.add_float("pressure")
+      .label("Pressure")
+      .description("Pressure/radius for new points")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
+  func.add_float("strength")
+      .label("Strength")
+      .description("Color strength/opacity for new points")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
 
-  func = RNA_def_function(srna, "add", "rna_annotation_stroke_point_add");
-  RNA_def_function_ui_description(func, "Add point(s) to the stroke");
-  parm = RNA_def_int(func, "count", 1, 1, INT_MAX, "Count", "Number of points to add", 1, 100);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(func,
-                "pressure",
-                1.0f,
-                0.0f,
-                FLT_MAX,
-                "Pressure",
-                "Pressure/radius for new points",
-                0.0f,
-                10.0f);
-  RNA_def_float(func,
-                "strength",
-                1.0f,
-                0.0f,
-                1.0f,
-                "Strength",
-                "Color strength/opacity for new points",
-                0.0f,
-                1.0f);
-
-  func = RNA_def_function(srna, "remove", "rna_annotation_stroke_point_remove");
-  RNA_def_function_ui_description(func, "Remove a point from the stroke");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Index of point to remove", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("remove", "rna_annotation_stroke_point_remove");
+  func.description("Remove a point from the stroke").use_reports();
+  func.add_int("index")
+      .label("Index")
+      .description("Index of point to remove")
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 }
 
 static void rna_def_annotation_stroke_point(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationStrokePoint");
+  srna.sdna("bGPDspoint")
+      .label("Annotation Stroke Point")
+      .description("Data point for freehand stroke curve");
 
-  srna = RNA_def_struct(brna, "AnnotationStrokePoint", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDspoint");
-  RNA_def_struct_ui_text(srna, "Annotation Stroke Point", "Data point for freehand stroke curve");
-
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Coordinates", "");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_float_array("co", 3, PROP_XYZ)
+      .sdna("x")
+      .label("Coordinates")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 }
 
 static void rna_def_annotation_stroke(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AnnotationStroke", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDstroke");
-  RNA_def_struct_ui_text(srna, "Annotation Stroke", "Freehand curve defining part of a sketch");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationStroke");
+  srna.sdna("bGPDstroke")
+      .label("Annotation Stroke")
+      .description("Freehand curve defining part of a sketch");
 
   /* Points */
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "points", "totpoints");
-  RNA_def_property_struct_type(prop, "AnnotationStrokePoint");
-  RNA_def_property_ui_text(prop, "Stroke Points", "Stroke data points");
+  prop = srna.add_collection("points")
+             .sdna("points", "totpoints")
+             .struct_type("AnnotationStrokePoint")
+             .label("Stroke Points")
+             .description("Stroke data points");
   rna_def_annotation_stroke_points_api(brna, prop);
 
   /* Display Mode. */
@@ -512,297 +514,315 @@ static void rna_def_annotation_stroke(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "display_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, stroke_display_mode_items);
-  RNA_def_property_ui_text(prop, "Display Mode", "Coordinate space that stroke is in");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, nullptr);
+  srna.add_enum("display_mode")
+      .sdna_bitflag("flag")
+      .items(stroke_display_mode_items)
+      .label("Display Mode")
+      .description("Coordinate space that stroke is in")
+      .update(NC_GPENCIL | ND_DATA);
 }
 
 static void rna_def_annotation_frame(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AnnotationFrame", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDframe");
-  RNA_def_struct_ui_text(
-      srna, "Annotation Frame", "Collection of related sketches on a particular frame");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationFrame");
+  srna.sdna("bGPDframe")
+      .label("Annotation Frame")
+      .description("Collection of related sketches on a particular frame");
 
   /* Strokes */
-  prop = RNA_def_property(srna, "strokes", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "strokes", nullptr);
-  RNA_def_property_struct_type(prop, "AnnotationStroke");
-  RNA_def_property_ui_text(prop, "Strokes", "Freehand curves defining the sketch on this frame");
+  prop = srna.add_collection("strokes")
+             .sdna("strokes")
+             .struct_type("AnnotationStroke")
+             .label("Strokes")
+             .description("Freehand curves defining the sketch on this frame");
   rna_def_annotation_strokes_api(brna, prop);
 
   /* Frame Number */
-  prop = RNA_def_property(srna, "frame_number", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "framenum");
-  /* XXX NOTE: this cannot occur on the same frame as another sketch. */
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "Frame Number", "The frame on which this sketch appears");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_int("frame_number")
+      .sdna("framenum")
+      /* XXX NOTE: this cannot occur on the same frame as another sketch. */
+      .range(-MAXFRAME, MAXFRAME)
+      .label("Frame Number")
+      .description("The frame on which this sketch appears")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_FRAME_SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Frame is selected for editing in the Dope Sheet");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("select")
+      .sdna("flag", GP_FRAME_SELECT)
+      .label("Select")
+      .description("Frame is selected for editing in the Dope Sheet")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 }
 
-static void rna_def_annotation_frames_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_annotation_frames_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("AnnotationFrames");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationFrames");
+  srna.sdna("bGPDlayer").label("Annotation Frames").description("Collection of annotation frames");
 
-  RNA_def_property_srna(cprop, "AnnotationFrames");
-  srna = RNA_def_struct(brna, "AnnotationFrames", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDlayer");
-  RNA_def_struct_ui_text(srna, "Annotation Frames", "Collection of annotation frames");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_annotation_frame_new");
+  func.description("Add a new annotation frame").use_reports();
+  func.add_int("frame_number")
+      .label("Frame Number")
+      .description("The frame on which this sketch appears")
+      .default_value(1)
+      .range(MINAFRAME, MAXFRAME)
+      .required();
+  func.add_bool("active").label("Active");
+  func.add_pointer("frame")
+      .struct_type("AnnotationFrame")
+      .label("")
+      .description("The newly created frame")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_annotation_frame_new");
-  RNA_def_function_ui_description(func, "Add a new annotation frame");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func,
-                     "frame_number",
-                     1,
-                     MINAFRAME,
-                     MAXFRAME,
-                     "Frame Number",
-                     "The frame on which this sketch appears",
-                     MINAFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "active", false, "Active", "");
-  parm = RNA_def_pointer(func, "frame", "AnnotationFrame", "", "The newly created frame");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_annotation_frame_remove");
+  func.description("Remove an annotation frame").use_reports();
+  func.add_pointer("frame")
+      .struct_type("AnnotationFrame")
+      .label("Frame")
+      .description("The frame to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_annotation_frame_remove");
-  RNA_def_function_ui_description(func, "Remove an annotation frame");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "frame", "AnnotationFrame", "Frame", "The frame to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "copy", "rna_annotation_frame_copy");
-  RNA_def_function_ui_description(func, "Copy an annotation frame");
-  parm = RNA_def_pointer(func, "source", "AnnotationFrame", "Source", "The source frame");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "copy", "AnnotationFrame", "", "The newly copied frame");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("copy", "rna_annotation_frame_copy");
+  func.description("Copy an annotation frame");
+  func.add_pointer("source")
+      .struct_type("AnnotationFrame")
+      .label("Source")
+      .description("The source frame")
+      .never_null()
+      .required();
+  func.add_pointer("copy")
+      .struct_type("AnnotationFrame")
+      .label("")
+      .description("The newly copied frame")
+      .never_null()
+      .function_return();
 }
 
 static void rna_def_annotation_layer(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "AnnotationLayer", nullptr);
-  RNA_def_struct_sdna(srna, "bGPDlayer");
-  RNA_def_struct_ui_text(srna, "Annotation Layer", "Collection of related sketches");
-  RNA_def_struct_path_func(srna, "rna_annotation_layer_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationLayer");
+  srna.sdna("bGPDlayer")
+      .label("Annotation Layer")
+      .description("Collection of related sketches")
+      .path_func("rna_annotation_layer_path");
 
   /* Name */
-  prop = RNA_def_property(srna, "info", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Info", "Layer name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_annotation_layer_info_set");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA | NA_RENAME, "rna_annotation_update");
+  srna.add_string("info")
+      .label("Info")
+      .description("Layer name")
+      .funcs(nullptr, nullptr, "rna_annotation_layer_info_set")
+      .name_property()
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .update(NC_GPENCIL | ND_DATA | NA_RENAME, "rna_annotation_update");
 
   /* Frames */
-  prop = RNA_def_property(srna, "frames", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "frames", nullptr);
-  RNA_def_property_struct_type(prop, "AnnotationFrame");
-  RNA_def_property_ui_text(prop, "Frames", "Sketches for this layer on different frames");
+  prop = srna.add_collection("frames")
+             .sdna("frames")
+             .struct_type("AnnotationFrame")
+             .label("Frames")
+             .description("Sketches for this layer on different frames");
   rna_def_annotation_frames_api(brna, prop);
 
   /* Active Frame */
-  prop = RNA_def_property(srna, "active_frame", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "actframe");
-  RNA_def_property_ui_text(prop, "Active Frame", "Frame currently being displayed for this layer");
-  RNA_def_property_editable_func(prop, "rna_annotation_layer_active_frame_editable");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, nullptr);
+  srna.add_pointer("active_frame")
+      .sdna("actframe")
+      .label("Active Frame")
+      .description("Frame currently being displayed for this layer")
+      .editable_func("rna_annotation_layer_active_frame_editable")
+      .update(NC_GPENCIL | ND_DATA);
 
   /* Layer Opacity (Annotations). */
-  prop = RNA_def_property(srna, "annotation_opacity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "opacity");
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Opacity", "Annotation Layer Opacity");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_float("annotation_opacity")
+      .sdna("opacity")
+      .range(0.0, 1.0f)
+      .animatable(false)
+      .label("Opacity")
+      .description("Annotation Layer Opacity")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
   /* Stroke Drawing Color (Annotations) */
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Color", "Color for all strokes in this layer");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_float_array("color", 3, PROP_COLOR_GAMMA)
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .label("Color")
+      .description("Color for all strokes in this layer")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
   /* Line Thickness (Annotations) */
-  prop = RNA_def_property(srna, "thickness", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "thickness");
-  RNA_def_property_range(prop, 1, 10);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Thickness", "Thickness of annotation strokes");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_int("thickness", PROP_PIXEL)
+      .sdna("thickness")
+      .range(1, 10)
+      .animatable(false)
+      .label("Thickness")
+      .description("Thickness of annotation strokes")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
   /* Onion-Skinning */
-  prop = RNA_def_property(srna, "use_annotation_onion_skinning", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "onion_flag", GP_LAYER_ONIONSKIN);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Onion Skinning", "Display annotation onion skins before and after the current frame");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("use_annotation_onion_skinning")
+      .sdna("onion_flag", GP_LAYER_ONIONSKIN)
+      .animatable(false)
+      .label("Onion Skinning")
+      .description("Display annotation onion skins before and after the current frame")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "annotation_onion_before_range", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "gstep");
-  RNA_def_property_range(prop, -1, 120);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Frames Before", "Maximum number of frames to show before current frame");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_int("annotation_onion_before_range")
+      .sdna("gstep")
+      .range(-1, 120)
+      .animatable(false)
+      .label("Frames Before")
+      .description("Maximum number of frames to show before current frame")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "annotation_onion_after_range", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "gstep_next");
-  RNA_def_property_range(prop, -1, 120);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Frames After", "Maximum number of frames to show after current frame");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_int("annotation_onion_after_range")
+      .sdna("gstep_next")
+      .range(-1, 120)
+      .animatable(false)
+      .label("Frames After")
+      .description("Maximum number of frames to show after current frame")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "annotation_onion_before_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "gcolor_prev");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Before Color", "Base color for ghosts before the active frame");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_float_array("annotation_onion_before_color", 3, PROP_COLOR_GAMMA)
+      .sdna("gcolor_prev")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .label("Before Color")
+      .description("Base color for ghosts before the active frame")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "annotation_onion_after_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "gcolor_next");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "After Color", "Base color for ghosts after the active frame");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_float_array("annotation_onion_after_color", 3, PROP_COLOR_GAMMA)
+      .sdna("gcolor_next")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .label("After Color")
+      .description("Base color for ghosts after the active frame")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "annotation_onion_use_custom_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "onion_flag", GP_LAYER_ONIONSKIN_CUSTOM_COLOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Custom Onion Skin Colors",
-                           "Use custom colors for onion skinning instead of the theme");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("annotation_onion_use_custom_color")
+      .sdna("onion_flag", GP_LAYER_ONIONSKIN_CUSTOM_COLOR)
+      .animatable(false)
+      .label("Custom Onion Skin Colors")
+      .description("Use custom colors for onion skinning instead of the theme")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "annotation_hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LAYER_HIDE);
-  RNA_def_property_ui_icon(prop, ICON_HIDE_OFF, -1);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "Set annotation Visibility");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("annotation_hide")
+      .sdna("flag", GP_LAYER_HIDE)
+      .icon(ICON_HIDE_OFF, -1)
+      .animatable(false)
+      .label("Hide")
+      .description("Set annotation Visibility")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LAYER_LOCKED);
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_ui_text(
-      prop, "Locked", "Protect layer from further editing and/or frame changes");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("lock")
+      .sdna("flag", GP_LAYER_LOCKED)
+      .icon(ICON_UNLOCKED, 1)
+      .label("Locked")
+      .description("Protect layer from further editing and/or frame changes")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "lock_frame", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LAYER_FRAMELOCK);
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Frame Locked", "Lock current frame displayed by layer");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("lock_frame")
+      .sdna("flag", GP_LAYER_FRAMELOCK)
+      .icon(ICON_UNLOCKED, 1)
+      .animatable(false)
+      .label("Frame Locked")
+      .description("Lock current frame displayed by layer")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 
-  prop = RNA_def_property(srna, "is_ruler", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LAYER_IS_RULER);
-  RNA_def_property_ui_text(prop, "Ruler", "This is a special ruler layer");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_ruler")
+      .sdna("flag", GP_LAYER_IS_RULER)
+      .label("Ruler")
+      .description("This is a special ruler layer")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_LAYER_SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Layer is selected for editing in the Dope Sheet");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA | NA_SELECTED, "rna_annotation_update");
+  srna.add_bool("select")
+      .sdna("flag", GP_LAYER_SELECT)
+      .label("Select")
+      .description("Layer is selected for editing in the Dope Sheet")
+      .update(NC_GPENCIL | ND_DATA | NA_SELECTED, "rna_annotation_update");
 
   /* In Front */
-  prop = RNA_def_property(srna, "show_in_front", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", GP_LAYER_NO_XRAY);
-  RNA_def_property_ui_text(prop, "In Front", "Make the layer display in front of objects");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_bool("show_in_front")
+      .sdna_negative("flag", GP_LAYER_NO_XRAY)
+      .label("In Front")
+      .description("Make the layer display in front of objects")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 }
 
-static void rna_def_annotation_layers_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_annotation_layers_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("AnnotationLayers");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnnotationLayers");
+  srna.sdna("bGPdata").label("Annotation Layers").description("Collection of annotation layers");
 
-  RNA_def_property_srna(cprop, "AnnotationLayers");
-  srna = RNA_def_struct(brna, "AnnotationLayers", nullptr);
-  RNA_def_struct_sdna(srna, "bGPdata");
-  RNA_def_struct_ui_text(srna, "Annotation Layers", "Collection of annotation layers");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_annotation_layer_new");
+  func.description("Add a new annotation layer");
+  func.add_string("name")
+      .label("Name")
+      .description("Name of the layer")
+      .maxlength(MAX_NAME)
+      .default_value("Layer")
+      .required();
+  func.add_bool("set_active")
+      .label("Set Active")
+      .description("Set the newly created layer to the active layer")
+      .default_value(true);
+  func.add_pointer("layer")
+      .struct_type("AnnotationLayer")
+      .label("")
+      .description("The newly created layer")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_annotation_layer_new");
-  RNA_def_function_ui_description(func, "Add a new annotation layer");
-  parm = RNA_def_string(func, "name", "Layer", MAX_NAME, "Name", "Name of the layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(
-      func, "set_active", true, "Set Active", "Set the newly created layer to the active layer");
-  parm = RNA_def_pointer(func, "layer", "AnnotationLayer", "", "The newly created layer");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_annotation_layer_remove");
+  func.description("Remove a annotation layer").use_reports();
+  func.add_pointer("layer")
+      .struct_type("AnnotationLayer")
+      .label("")
+      .description("The layer to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_annotation_layer_remove");
-  RNA_def_function_ui_description(func, "Remove a annotation layer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "layer", "AnnotationLayer", "", "The layer to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_annotation_active_layer_index_get",
-                             "rna_annotation_active_layer_index_set",
-                             "rna_annotation_active_layer_index_range");
-  RNA_def_property_ui_text(prop, "Active Layer Index", "Index of active annotation layer");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA | NA_SELECTED, nullptr);
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .funcs("rna_annotation_active_layer_index_get",
+             "rna_annotation_active_layer_index_set",
+             "rna_annotation_active_layer_index_range")
+      .label("Active Layer Index")
+      .description("Index of active annotation layer")
+      .update(NC_GPENCIL | ND_DATA | NA_SELECTED);
 
   /* Active Layer - As an enum (for selecting active layer for annotations) */
-  prop = RNA_def_property(srna, "active_note", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_annotation_active_layer_index_get",
-                              "rna_annotation_active_layer_index_set",
-                              "rna_annotation_active_layer_itemf");
-  RNA_def_property_enum_items(
-      prop, rna_enum_dummy_DEFAULT_items); /* purely dynamic, as it maps to user-data */
-  RNA_def_property_ui_text(prop, "Active Note", "Note/Layer to add annotation strokes to");
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_annotation_update");
+  srna.add_enum("active_note")
+      .funcs("rna_annotation_active_layer_index_get",
+             "rna_annotation_active_layer_index_set",
+             "rna_annotation_active_layer_itemf")
+      .items(rna_enum_dummy_DEFAULT_items) /* purely dynamic, as it maps to user-data */
+      .label("Active Note")
+      .description("Note/Layer to add annotation strokes to")
+      .update(NC_GPENCIL | ND_DATA, "rna_annotation_update");
 }
 
 static void rna_def_annotation_data(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   /* NOTE: This used to be the legacy Grease Pencil ID type. */
-  srna = RNA_def_struct(brna, "Annotation", "ID");
-  RNA_def_struct_sdna(srna, "bGPdata");
-  RNA_def_struct_ui_text(srna, "Annotation", "Freehand annotation sketchbook");
-  RNA_def_struct_ui_icon(srna, ICON_OUTLINER_DATA_GREASEPENCIL);
+  rna::StructBuilder srna = rna::add_struct(brna, "Annotation", "ID");
+  srna.sdna("bGPdata")
+      .label("Annotation")
+      .description("Freehand annotation sketchbook")
+      .icon(ICON_OUTLINER_DATA_GREASEPENCIL);
 
   /* Layers */
-  prop = RNA_def_property(srna, "layers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "layers", nullptr);
-  RNA_def_property_struct_type(prop, "AnnotationLayer");
-  RNA_def_property_ui_text(prop, "Layers", "");
+  prop =
+      srna.add_collection("layers").sdna("layers").struct_type("AnnotationLayer").label("Layers");
 
   rna_def_annotation_layers_api(brna, prop);
 

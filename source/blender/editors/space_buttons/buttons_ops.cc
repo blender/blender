@@ -37,6 +37,7 @@
 #include "ED_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -500,10 +501,12 @@ void BUTTONS_OT_file_browse(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop;
-
-  prop = RNA_def_string(ot->srna, "filter_glob", nullptr, 0, "Glob Filter", "Custom filter");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob")
+      .label("Glob Filter")
+      .description("Custom filter")
+      .hidden()
+      .skip_save();
 }
 
 void BUTTONS_OT_directory_browse(wmOperatorType *ot)

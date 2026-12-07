@@ -19,6 +19,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -258,8 +259,6 @@ static wmOperatorStatus object_warp_verts_exec(bContext *C, wmOperator *op)
 
 void TRANSFORM_OT_vertex_warp(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Warp";
   ot->description = "Warp vertices around the cursor";
@@ -273,39 +272,52 @@ void TRANSFORM_OT_vertex_warp(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_float(ot->srna,
-                       "warp_angle",
-                       DEG2RADF(360.0f),
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Warp Angle",
-                       "Amount to warp about the cursor",
-                       DEG2RADF(-360.0f),
-                       DEG2RADF(360.0f));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("warp_angle")
+      .label("Warp Angle")
+      .description("Amount to warp about the cursor")
+      .default_value(DEG2RADF(360.0f))
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(DEG2RADF(-360.0f), DEG2RADF(360.0f))
+      .step(1)
+      .subtype(PROP_ANGLE);
 
-  prop = RNA_def_float(ot->srna,
-                       "offset_angle",
-                       DEG2RADF(0.0f),
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Offset Angle",
-                       "Angle to use as the basis for warping",
-                       DEG2RADF(-360.0f),
-                       DEG2RADF(360.0f));
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  srna.add_float("offset_angle")
+      .label("Offset Angle")
+      .description("Angle to use as the basis for warping")
+      .default_value(DEG2RADF(0.0f))
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(DEG2RADF(-360.0f), DEG2RADF(360.0f))
+      .step(1)
+      .subtype(PROP_ANGLE);
 
-  prop = RNA_def_float(ot->srna, "min", -1.0f, -FLT_MAX, FLT_MAX, "Min", "", -100.0, 100.0);
-  prop = RNA_def_float(ot->srna, "max", 1.0f, -FLT_MAX, FLT_MAX, "Max", "", -100.0, 100.0);
+  srna.add_float("min")
+      .label("Min")
+      .default_value(-1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0, 100.0)
+      .step(1);
+  srna.add_float("max")
+      .label("Max")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0, 100.0)
+      .step(1);
 
   /* hidden props */
-  prop = RNA_def_float_matrix(
-      ot->srna, "viewmat", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_float_array("viewmat", {4, 4}, PROP_MATRIX)
+      .label("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_float_vector_xyz(
-      ot->srna, "center", 3, nullptr, -FLT_MAX, FLT_MAX, "Center", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_float_array("center", 3, PROP_XYZ_LENGTH)
+      .label("Center")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .hidden()
+      .skip_save();
 }
 
 }  // namespace blender::ed::object

@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -756,33 +757,34 @@ static void rna_Pose_select_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
 
 namespace blender {
 
-void rna_def_actionbone_group_common(StructRNA *srna, int update_flag, const char *update_cb)
+void rna_def_actionbone_group_common(rna::StructBuilder srna,
+                                     int update_flag,
+                                     const char *update_cb)
 {
-  PropertyRNA *prop;
-
   /* color set + colors */
-  prop = RNA_def_property(srna, "color_set", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "customCol");
-  RNA_def_property_enum_items(prop, rna_enum_color_sets_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_ActionGroup_colorset_set", nullptr);
-  RNA_def_property_ui_text(prop, "Color Set", "Custom color set to use");
-  RNA_def_property_update(prop, update_flag, update_cb);
+  srna.add_enum("color_set")
+      .sdna("customCol")
+      .items(rna_enum_color_sets_items)
+      .funcs(nullptr, "rna_ActionGroup_colorset_set")
+      .label("Color Set")
+      .description("Custom color set to use")
+      .update(update_flag, update_cb);
 
-  prop = RNA_def_property(srna, "is_custom_color_set", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_ActionGroup_is_custom_colorset_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Custom Color Set", "Color set is user-defined instead of a fixed theme color set");
+  srna.add_bool("is_custom_color_set")
+      .funcs("rna_ActionGroup_is_custom_colorset_get")
+      .editable(false)
+      .label("Custom Color Set")
+      .description("Color set is user-defined instead of a fixed theme color set");
 
   /* TODO: editing the colors for this should result in changes to the color type... */
-  prop = RNA_def_property(srna, "colors", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "ThemeBoneColorSet");
-  /* NOTE: the DNA data is not really a pointer, but this code works :) */
-  RNA_def_property_pointer_sdna(prop, nullptr, "cs");
-  RNA_def_property_ui_text(
-      prop, "Colors", "Copy of the colors associated with the group's color set");
-  RNA_def_property_update(prop, update_flag, update_cb);
+  srna.add_pointer("colors")
+      .never_null()
+      .struct_type("ThemeBoneColorSet")
+      /* NOTE: the DNA data is not really a pointer, but this code works :) */
+      .sdna("cs")
+      .label("Colors")
+      .description("Copy of the colors associated with the group's color set")
+      .update(update_flag, update_cb);
 }
 
 static const EnumPropertyItem prop_iksolver_items[] = {
@@ -797,618 +799,658 @@ static const EnumPropertyItem prop_solver_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static void rna_def_pose_channel_constraints(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_pose_channel_constraints(BlenderRNA *brna,
+                                             rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "PoseBoneConstraints");
-  srna = RNA_def_struct(brna, "PoseBoneConstraints", nullptr);
-  RNA_def_struct_sdna(srna, "bPoseChannel");
-  RNA_def_struct_ui_text(srna, "PoseBone Constraints", "Collection of pose bone constraints");
+  cprop.srna("PoseBoneConstraints");
+  rna::StructBuilder srna = rna::add_struct(brna, "PoseBoneConstraints");
+  srna.sdna("bPoseChannel")
+      .label("PoseBone Constraints")
+      .description("Collection of pose bone constraints");
 
   /* Collection active property */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Constraint");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_PoseChannel_active_constraint_get",
-                                 "rna_PoseChannel_active_constraint_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Constraint", "Active PoseChannel constraint");
+  srna.add_pointer("active")
+      .struct_type("Constraint")
+      .funcs("rna_PoseChannel_active_constraint_get", "rna_PoseChannel_active_constraint_set")
+      .editable()
+      .label("Active Constraint")
+      .description("Active PoseChannel constraint");
 
   /* Constraint collection */
-  func = RNA_def_function(srna, "new", "rna_PoseChannel_constraints_new");
-  RNA_def_function_ui_description(func, "Add a constraint to this object");
-  RNA_def_function_flag(func,
-                        FUNC_USE_MAIN | FUNC_USE_SELF_ID); /* ID and Main needed for refresh */
+  rna::FunctionBuilder func = srna.add_function("new", "rna_PoseChannel_constraints_new");
+  func.description("Add a constraint to this object")
+      .use_main()
+      .use_self_id(); /* ID and Main needed for refresh */
   /* return type */
-  parm = RNA_def_pointer(func, "constraint", "Constraint", "", "New constraint");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("New constraint")
+      .never_null()
+      .function_return();
   /* constraint to add */
-  parm = RNA_def_enum(
-      func, "type", rna_enum_constraint_type_items, 1, "", "Constraint type to add");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func,
-                 "name",
-                 nullptr,
-                 0,
-                 "",
-                 "Name of the new constraint. If empty, the name of the constraint type is used");
+  func.add_enum("type")
+      .label("")
+      .description("Constraint type to add")
+      .items(rna_enum_constraint_type_items)
+      .default_value(1)
+      .required();
+  func.add_string("name").label("").description(
+      "Name of the new constraint. If empty, the name of the constraint type is used");
 
-  func = RNA_def_function(srna, "remove", "rna_PoseChannel_constraints_remove");
-  RNA_def_function_ui_description(func, "Remove a constraint from this object");
-  RNA_def_function_flag(
-      func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS); /* ID needed for refresh */
+  func = srna.add_function("remove", "rna_PoseChannel_constraints_remove");
+  func.description("Remove a constraint from this object")
+      .use_self_id()
+      .use_main()
+      .use_reports(); /* ID needed for refresh */
   /* constraint to remove */
-  parm = RNA_def_pointer(func, "constraint", "Constraint", "", "Removed constraint");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("Removed constraint")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(
-      srna, "remove_constraints", "rna_PoseChannel_constraints_remove_constraints");
-  RNA_def_function_ui_description(func,
-                                  "Remove multiple constraints from this object specified by "
-                                  "indices. If no indices are provided, remove all constraints.");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
-                           "indices",
-                           1,
-                           nullptr,
-                           INT_MIN,
-                           INT_MAX,
-                           "Indices",
-                           "The indices of the constraints to remove",
-                           0,
-                           INT_MAX);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  func = srna.add_function("remove_constraints", "rna_PoseChannel_constraints_remove_constraints");
+  func.description(
+          "Remove multiple constraints from this object specified by "
+          "indices. If no indices are provided, remove all constraints.")
+      .use_self_id()
+      .use_main()
+      .use_reports();
+  func.add_int_array("indices", 1)
+      .dynamic()
+      .label("Indices")
+      .description("The indices of the constraints to remove")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, INT_MAX);
 
-  func = RNA_def_function(srna, "move", "rna_PoseChannel_constraints_move");
-  RNA_def_function_ui_description(func, "Move a constraint to a different position");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "from_index", -1, INT_MIN, INT_MAX, "From Index", "Index to move", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "to_index", -1, INT_MIN, INT_MAX, "To Index", "Target index", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move", "rna_PoseChannel_constraints_move");
+  func.description("Move a constraint to a different position")
+      .use_self_id()
+      .use_main()
+      .use_reports();
+  func.add_int("from_index")
+      .label("From Index")
+      .description("Index to move")
+      .default_value(-1)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
+  func.add_int("to_index")
+      .label("To Index")
+      .description("Target index")
+      .default_value(-1)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 
-  func = RNA_def_function(srna, "copy", "rna_PoseChannel_constraints_copy");
-  RNA_def_function_ui_description(func, "Add a new constraint that is a copy of the given one");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_SELF_ID);
+  func = srna.add_function("copy", "rna_PoseChannel_constraints_copy");
+  func.description("Add a new constraint that is a copy of the given one")
+      .use_main()
+      .use_self_id();
   /* constraint to copy */
-  parm = RNA_def_pointer(func,
-                         "constraint",
-                         "Constraint",
-                         "",
-                         "Constraint to copy - may belong to a different object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func.add_pointer("constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("Constraint to copy - may belong to a different object")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
   /* return type */
-  parm = RNA_def_pointer(func, "new_constraint", "Constraint", "", "New constraint");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("new_constraint")
+      .struct_type("Constraint")
+      .label("")
+      .description("New constraint")
+      .never_null()
+      .function_return();
 }
 
 static void rna_def_pose_channel(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "PoseBone", nullptr);
-  RNA_def_struct_sdna(srna, "bPoseChannel");
-  RNA_def_struct_ui_text(srna, "Pose Bone", "Channel defining pose data for a bone in a Pose");
-  RNA_def_struct_path_func(srna, "rna_PoseBone_path");
-  RNA_def_struct_idprops_func(srna, "rna_PoseBone_idprops");
-  RNA_def_struct_system_idprops_func(srna, "rna_PoseBone_system_idprops");
-  RNA_def_struct_ui_icon(srna, ICON_BONE_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "PoseBone");
+  srna.sdna("bPoseChannel")
+      .label("Pose Bone")
+      .description("Channel defining pose data for a bone in a Pose")
+      .path_func("rna_PoseBone_path")
+      .idprops_func("rna_PoseBone_idprops")
+      .system_idprops_func("rna_PoseBone_system_idprops")
+      .icon(ICON_BONE_DATA);
 
   /* Bone Constraints */
-  prop = RNA_def_property(srna, "constraints", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Constraint");
-  RNA_def_property_override_flag(
-      prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY | PROPOVERRIDE_LIBRARY_INSERTION);
-  RNA_def_property_ui_text(prop, "Constraints", "Constraints that act on this pose channel");
-  RNA_def_property_override_funcs(
-      prop, nullptr, nullptr, "rna_PoseChannel_constraints_override_apply");
+  prop = srna.add_collection("constraints")
+             .struct_type("Constraint")
+             .overridable_library()
+             .override_library_insertion()
+             .label("Constraints")
+             .description("Constraints that act on this pose channel")
+             .override_funcs(nullptr, nullptr, "rna_PoseChannel_constraints_override_apply");
 
   rna_def_pose_channel_constraints(brna, prop);
 
   /* Name + Selection Status */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_PoseChannel_name_set");
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, 0, "rna_PoseChannel_name_update");
+  srna.add_string("name")
+      .funcs(nullptr, nullptr, "rna_PoseChannel_name_set")
+      .label("Name")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .name_property()
+      .update("rna_PoseChannel_name_update");
 
   /* Baked Bone Path cache data */
   rna_def_motionpath_common(srna);
 
   /* Relationships to other bones */
-  prop = RNA_def_property(srna, "bone", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "Bone");
-  RNA_def_property_pointer_funcs(prop, "rna_PoseChannel_bone_get", nullptr, nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Bone", "Bone associated with this PoseBone");
+  srna.add_pointer("bone")
+      .never_null()
+      .struct_type("Bone")
+      .funcs("rna_PoseChannel_bone_get")
+      .no_ownership()
+      .editable(false)
+      .label("Bone")
+      .description("Bone associated with this PoseBone");
 
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "PoseBone");
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Parent", "Parent of this pose bone");
+  srna.add_pointer("parent")
+      .struct_type("PoseBone")
+      .no_ownership()
+      .editable(false)
+      .label("Parent")
+      .description("Parent of this pose bone");
 
-  prop = RNA_def_property(srna, "child", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "PoseBone");
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Child", "Child of this pose bone");
+  srna.add_pointer("child")
+      .struct_type("PoseBone")
+      .no_ownership()
+      .editable(false)
+      .label("Child")
+      .description("Child of this pose bone");
 
   /* Transformation settings */
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "loc");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_array_func(prop, "rna_PoseChannel_location_editable");
-  RNA_def_property_ui_text(prop, "Location", "");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float_array("location", 3, PROP_TRANSLATION)
+      .sdna("loc")
+      .overridable_library()
+      .editable_item_func("rna_PoseChannel_location_editable")
+      .label("Location")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_array_func(prop, "rna_PoseChannel_scale_editable");
-  RNA_def_property_ui_text(prop, "Scale", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float_array("scale", 3, PROP_XYZ)
+      .proportional()
+      .overridable_library()
+      .editable_item_func("rna_PoseChannel_scale_editable")
+      .label("Scale")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "rotation_quaternion", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_float_sdna(prop, nullptr, "quat");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_array_func(prop, "rna_PoseChannel_rotation_4d_editable");
-  RNA_def_property_ui_text(prop, "Quaternion Rotation", "Rotation in Quaternions");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("rotation_quaternion", 4, PROP_QUATERNION)
+      .sdna("quat")
+      .overridable_library()
+      .editable_item_func("rna_PoseChannel_rotation_4d_editable")
+      .label("Quaternion Rotation")
+      .description("Rotation in Quaternions")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   /* XXX: for axis-angle, it would have been nice to have 2 separate fields for UI purposes, but
    * having a single one is better for Keyframing and other property-management situations...
    */
-  prop = RNA_def_property(srna, "rotation_axis_angle", PROP_FLOAT, PROP_AXISANGLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(prop,
-                               "rna_PoseChannel_rotation_axis_angle_get",
-                               "rna_PoseChannel_rotation_axis_angle_set",
-                               nullptr);
-  RNA_def_property_editable_array_func(prop, "rna_PoseChannel_rotation_4d_editable");
-  RNA_def_property_float_array_default(prop, rna_default_axis_angle);
-  RNA_def_property_ui_text(
-      prop, "Axis-Angle Rotation", "Angle of Rotation for Axis-Angle rotation representation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("rotation_axis_angle", 4, PROP_AXISANGLE)
+      .overridable_library()
+      .funcs("rna_PoseChannel_rotation_axis_angle_get", "rna_PoseChannel_rotation_axis_angle_set")
+      .editable_item_func("rna_PoseChannel_rotation_4d_editable")
+      .default_value(rna_default_axis_angle)
+      .label("Axis-Angle Rotation")
+      .description("Angle of Rotation for Axis-Angle rotation representation")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "rotation_euler", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "eul");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_array_func(prop, "rna_PoseChannel_rotation_euler_editable");
-  RNA_def_property_ui_text(prop, "Euler Rotation", "Rotation in Eulers");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("rotation_euler", 3, PROP_EULER)
+      .sdna("eul")
+      .overridable_library()
+      .editable_item_func("rna_PoseChannel_rotation_euler_editable")
+      .label("Euler Rotation")
+      .description("Rotation in Eulers")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(100)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "rotation_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "rotmode");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_enum_items(prop, rna_enum_object_rotation_mode_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_PoseChannel_rotation_mode_set", nullptr);
-  /* XXX... disabled, since proxy-locked layers are currently
-   * used for ensuring proxy-syncing too */
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_ui_text(
-      prop,
-      "Rotation Mode",
+  srna.add_enum("rotation_mode")
+      .sdna("rotmode")
+      .overridable_library()
+      .items(rna_enum_object_rotation_mode_items)
+      .funcs(nullptr, "rna_PoseChannel_rotation_mode_set")
+      /* XXX... disabled, since proxy-locked layers are currently
+       * used for ensuring proxy-syncing too */
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .label("Rotation Mode")
       /* This description is shared by other "rotation_mode" properties. */
-      "The kind of rotation to apply, values from other rotation modes are not used");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+      .description("The kind of rotation to apply, values from other rotation modes are not used")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  FunctionRNA *func = RNA_def_function(
-      srna, "convert_rotation_mode", "rna_PoseChannel_convert_rotation_mode");
-  RNA_def_function_ui_description(func,
-                                  "Changes the rotation mode and converts all actions used by "
-                                  "that bone to match that new mode");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_SELF_ID);
-  PropertyRNA *parm = RNA_def_enum(func,
-                                   "rotation_mode",
-                                   rna_enum_object_rotation_mode_items,
-                                   ROT_MODE_XYZ,
-                                   "Rotation Mode",
-                                   "The rotation mode to change to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("convert_rotation_mode",
+                                                "rna_PoseChannel_convert_rotation_mode");
+  func.description(
+          "Changes the rotation mode and converts all actions used by "
+          "that bone to match that new mode")
+      .use_context()
+      .use_self_id();
+  func.add_enum("rotation_mode")
+      .label("Rotation Mode")
+      .description("The rotation mode to change to")
+      .items(rna_enum_object_rotation_mode_items)
+      .default_value(ROT_MODE_XYZ)
+      .required();
 
-  parm = RNA_def_boolean(func,
-                         "bake",
-                         false,
-                         "Bake",
-                         "Insert a key on every frame to ensure interpolation is preserved");
+  func.add_bool("bake").label("Bake").description(
+      "Insert a key on every frame to ensure interpolation is preserved");
 
   /* Curved bones settings - Applied on top of rest-pose values. */
   rna_def_bone_curved_common(srna, true, false);
 
   /* Custom BBone next/prev sources */
-  prop = RNA_def_property(srna, "bbone_custom_handle_start", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "bbone_prev");
-  RNA_def_property_struct_type(prop, "PoseBone");
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(
-      prop, "B-Bone Start Handle", "Bone that serves as the start handle for the B-Bone curve");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_dependency_update");
+  srna.add_pointer("bbone_custom_handle_start")
+      .sdna("bbone_prev")
+      .struct_type("PoseBone")
+      .no_ownership()
+      .override_no_comparison()
+      .label("B-Bone Start Handle")
+      .description("Bone that serves as the start handle for the B-Bone curve")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_dependency_update");
 
-  prop = RNA_def_property(srna, "bbone_custom_handle_end", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "bbone_next");
-  RNA_def_property_struct_type(prop, "PoseBone");
-  RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(
-      prop, "B-Bone End Handle", "Bone that serves as the end handle for the B-Bone curve");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_dependency_update");
+  srna.add_pointer("bbone_custom_handle_end")
+      .sdna("bbone_next")
+      .struct_type("PoseBone")
+      .no_ownership()
+      .override_no_comparison()
+      .label("B-Bone End Handle")
+      .description("Bone that serves as the end handle for the B-Bone curve")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_dependency_update");
 
   /* transform matrices - should be read-only since these are set directly by AnimSys evaluation */
-  prop = RNA_def_property(srna, "matrix_channel", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "chan_mat");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Channel Matrix",
-                           "4" BLI_STR_UTF8_MULTIPLICATION_SIGN
-                           "4 matrix of the bone's location/rotation/scale channels (including "
-                           "animation and drivers) and the effect of bone constraints");
+  srna.add_float_array("matrix_channel", {4, 4}, PROP_MATRIX)
+      .sdna("chan_mat")
+      .editable(false)
+      .label("Channel Matrix")
+      .description("4" BLI_STR_UTF8_MULTIPLICATION_SIGN
+                   "4 matrix of the bone's location/rotation/scale channels (including "
+                   "animation and drivers) and the effect of bone constraints");
 
   /* writable because it touches loc/scale/rot directly */
-  prop = RNA_def_property(srna, "matrix_basis", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
-      prop,
-      "Basis Matrix",
-      "Alternative access to location/scale/rotation relative to the parent and own rest bone");
-  RNA_def_property_float_funcs(
-      prop, "rna_PoseChannel_matrix_basis_get", "rna_PoseChannel_matrix_basis_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("matrix_basis", {4, 4}, PROP_MATRIX)
+      .label("Basis Matrix")
+      .description(
+          "Alternative access to location/scale/rotation relative to the parent and own rest bone")
+      .funcs("rna_PoseChannel_matrix_basis_get", "rna_PoseChannel_matrix_basis_set")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   /* final matrix */
-  prop = RNA_def_property(srna, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "pose_mat");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_PoseChannel_matrix_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Pose Matrix",
-                           "Final 4" BLI_STR_UTF8_MULTIPLICATION_SIGN
-                           "4 matrix after constraints and drivers are applied, in "
-                           "the armature object space");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .sdna("pose_mat")
+      .funcs(nullptr, "rna_PoseChannel_matrix_set")
+      .label("Pose Matrix")
+      .description("Final 4" BLI_STR_UTF8_MULTIPLICATION_SIGN
+                   "4 matrix after constraints and drivers are applied, in "
+                   "the armature object space")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   /* Head/Tail Coordinates (in Pose Space) - Automatically calculated... */
-  prop = RNA_def_property(srna, "head", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "pose_head");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Pose Head Position", "Location of head of the channel's bone");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  srna.add_float_array("head", 3, PROP_TRANSLATION)
+      .sdna("pose_head")
+      .editable(false)
+      .label("Pose Head Position")
+      .description("Location of head of the channel's bone")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT);
 
-  prop = RNA_def_property(srna, "tail", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "pose_tail");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Pose Tail Position", "Location of tail of the channel's bone");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  srna.add_float_array("tail", 3, PROP_TRANSLATION)
+      .sdna("pose_tail")
+      .editable(false)
+      .label("Pose Tail Position")
+      .description("Location of tail of the channel's bone")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT);
 
-  prop = RNA_def_property(srna, "length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_funcs(prop, "rna_PoseChannel_length_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Length", "Length of the bone");
+  srna.add_float("length", PROP_DISTANCE)
+      .funcs("rna_PoseChannel_length_get")
+      .editable(false)
+      .label("Length")
+      .description("Length of the bone");
 
   /* IK Settings */
-  prop = RNA_def_property(srna, "is_in_ik_chain", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_PoseChannel_has_ik_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "Has IK", "Is part of an IK chain");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("is_in_ik_chain")
+      .funcs("rna_PoseChannel_has_ik_get")
+      .editable(false)
+      .override_no_comparison()
+      .label("Has IK")
+      .description("Is part of an IK chain")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "lock_ik_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_NO_XDOF);
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, true);
-  RNA_def_property_ui_text(prop, "IK X Lock", "Disallow movement around the X axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("lock_ik_x")
+      .sdna("ikflag", BONE_IK_NO_XDOF)
+      .icon(ICON_UNLOCKED, true)
+      .label("IK X Lock")
+      .description("Disallow movement around the X axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "lock_ik_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_NO_YDOF);
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, true);
-  RNA_def_property_ui_text(prop, "IK Y Lock", "Disallow movement around the Y axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("lock_ik_y")
+      .sdna("ikflag", BONE_IK_NO_YDOF)
+      .icon(ICON_UNLOCKED, true)
+      .label("IK Y Lock")
+      .description("Disallow movement around the Y axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "lock_ik_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_NO_ZDOF);
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, true);
-  RNA_def_property_ui_text(prop, "IK Z Lock", "Disallow movement around the Z axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("lock_ik_z")
+      .sdna("ikflag", BONE_IK_NO_ZDOF)
+      .icon(ICON_UNLOCKED, true)
+      .label("IK Z Lock")
+      .description("Disallow movement around the Z axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "use_ik_limit_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_XLIMIT);
-  RNA_def_property_ui_text(prop, "IK X Limit", "Limit movement around the X axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("use_ik_limit_x")
+      .sdna("ikflag", BONE_IK_XLIMIT)
+      .label("IK X Limit")
+      .description("Limit movement around the X axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "use_ik_limit_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_YLIMIT);
-  RNA_def_property_ui_text(prop, "IK Y Limit", "Limit movement around the Y axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("use_ik_limit_y")
+      .sdna("ikflag", BONE_IK_YLIMIT)
+      .label("IK Y Limit")
+      .description("Limit movement around the Y axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "use_ik_limit_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_ZLIMIT);
-  RNA_def_property_ui_text(prop, "IK Z Limit", "Limit movement around the Z axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("use_ik_limit_z")
+      .sdna("ikflag", BONE_IK_ZLIMIT)
+      .label("IK Z Limit")
+      .description("Limit movement around the Z axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "use_ik_rotation_control", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_ROTCTL);
-  RNA_def_property_ui_text(prop, "IK Rotation Control", "Apply channel rotation as IK constraint");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("use_ik_rotation_control")
+      .sdna("ikflag", BONE_IK_ROTCTL)
+      .label("IK Rotation Control")
+      .description("Apply channel rotation as IK constraint")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "use_ik_linear_control", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ikflag", BONE_IK_LINCTL);
-  RNA_def_property_ui_text(
-      prop, "IK Linear Control", "Apply channel size as IK constraint if stretching is enabled");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_bool("use_ik_linear_control")
+      .sdna("ikflag", BONE_IK_LINCTL)
+      .label("IK Linear Control")
+      .description("Apply channel size as IK constraint if stretching is enabled")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_min_x", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limitmin[0]");
-  RNA_def_property_range(prop, -M_PI, 0.0f);
-  RNA_def_property_float_default(prop, -M_PI);
-  RNA_def_property_ui_text(prop, "IK X Minimum", "Minimum angles for IK Limit");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_min_x", PROP_ANGLE)
+      .sdna("limitmin[0]")
+      .range(-M_PI, 0.0f)
+      .default_value(-M_PI)
+      .label("IK X Minimum")
+      .description("Minimum angles for IK Limit")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_max_x", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limitmax[0]");
-  RNA_def_property_range(prop, 0.0f, M_PI);
-  RNA_def_property_float_default(prop, M_PI);
-  RNA_def_property_ui_text(prop, "IK X Maximum", "Maximum angles for IK Limit");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_max_x", PROP_ANGLE)
+      .sdna("limitmax[0]")
+      .range(0.0f, M_PI)
+      .default_value(M_PI)
+      .label("IK X Maximum")
+      .description("Maximum angles for IK Limit")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_min_y", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limitmin[1]");
-  RNA_def_property_range(prop, -M_PI, 0.0f);
-  RNA_def_property_float_default(prop, -M_PI);
-  RNA_def_property_ui_text(prop, "IK Y Minimum", "Minimum angles for IK Limit");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_min_y", PROP_ANGLE)
+      .sdna("limitmin[1]")
+      .range(-M_PI, 0.0f)
+      .default_value(-M_PI)
+      .label("IK Y Minimum")
+      .description("Minimum angles for IK Limit")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_max_y", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limitmax[1]");
-  RNA_def_property_range(prop, 0.0f, M_PI);
-  RNA_def_property_float_default(prop, M_PI);
-  RNA_def_property_ui_text(prop, "IK Y Maximum", "Maximum angles for IK Limit");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_max_y", PROP_ANGLE)
+      .sdna("limitmax[1]")
+      .range(0.0f, M_PI)
+      .default_value(M_PI)
+      .label("IK Y Maximum")
+      .description("Maximum angles for IK Limit")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_min_z", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limitmin[2]");
-  RNA_def_property_range(prop, -M_PI, 0.0f);
-  RNA_def_property_float_default(prop, -M_PI);
-  RNA_def_property_ui_text(prop, "IK Z Minimum", "Minimum angles for IK Limit");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_min_z", PROP_ANGLE)
+      .sdna("limitmin[2]")
+      .range(-M_PI, 0.0f)
+      .default_value(-M_PI)
+      .label("IK Z Minimum")
+      .description("Minimum angles for IK Limit")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_max_z", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limitmax[2]");
-  RNA_def_property_range(prop, 0.0f, M_PI);
-  RNA_def_property_float_default(prop, M_PI);
-  RNA_def_property_ui_text(prop, "IK Z Maximum", "Maximum angles for IK Limit");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_max_z", PROP_ANGLE)
+      .sdna("limitmax[2]")
+      .range(0.0f, M_PI)
+      .default_value(M_PI)
+      .label("IK Z Maximum")
+      .description("Maximum angles for IK Limit")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_stiffness_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "stiffness[0]");
-  RNA_def_property_range(prop, 0.0f, 0.99f);
-  RNA_def_property_ui_text(prop, "IK X Stiffness", "IK stiffness around the X axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_stiffness_x")
+      .sdna("stiffness[0]")
+      .range(0.0f, 0.99f)
+      .label("IK X Stiffness")
+      .description("IK stiffness around the X axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_stiffness_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "stiffness[1]");
-  RNA_def_property_range(prop, 0.0f, 0.99f);
-  RNA_def_property_ui_text(prop, "IK Y Stiffness", "IK stiffness around the Y axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_stiffness_y")
+      .sdna("stiffness[1]")
+      .range(0.0f, 0.99f)
+      .label("IK Y Stiffness")
+      .description("IK stiffness around the Y axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_stiffness_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "stiffness[2]");
-  RNA_def_property_range(prop, 0.0f, 0.99f);
-  RNA_def_property_ui_text(prop, "IK Z Stiffness", "IK stiffness around the Z axis");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_stiffness_z")
+      .sdna("stiffness[2]")
+      .range(0.0f, 0.99f)
+      .label("IK Z Stiffness")
+      .description("IK stiffness around the Z axis")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_stretch", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "ikstretch");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "IK Stretch", "Allow scaling of the bone for IK");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
+  srna.add_float("ik_stretch", PROP_FACTOR)
+      .sdna("ikstretch")
+      .range(0.0f, 1.0f)
+      .label("IK Stretch")
+      .description("Allow scaling of the bone for IK")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
 
-  prop = RNA_def_property(srna, "ik_rotation_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "ikrotweight");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "IK Rotation Weight", "Weight of rotation constraint for IK");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float("ik_rotation_weight", PROP_FACTOR)
+      .sdna("ikrotweight")
+      .range(0.0f, 1.0f)
+      .label("IK Rotation Weight")
+      .description("Weight of rotation constraint for IK")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "ik_linear_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "iklinweight");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "IK Lin Weight", "Weight of scale constraint for IK");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float("ik_linear_weight", PROP_FACTOR)
+      .sdna("iklinweight")
+      .range(0.0f, 1.0f)
+      .label("IK Lin Weight")
+      .description("Weight of scale constraint for IK")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   /* custom bone shapes */
-  prop = RNA_def_property(srna, "custom_shape", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "custom");
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Custom Object", "Object that defines custom display shape for this bone");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_Pose_custom_shape_set", nullptr, "rna_Pose_custom_shape_object_poll");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_dependency_update");
+  srna.add_pointer("custom_shape")
+      .sdna("custom")
+      .struct_type("Object")
+      .editable()
+      .id_refcount()
+      .overridable_library()
+      .label("Custom Object")
+      .description("Object that defines custom display shape for this bone")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .funcs(nullptr, "rna_Pose_custom_shape_set", nullptr, "rna_Pose_custom_shape_object_poll")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_dependency_update");
 
-  prop = RNA_def_property(srna, "custom_shape_scale_xyz", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "custom_scale_xyz");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_text(prop, "Custom Shape Scale", "Adjust the size of the custom shape");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("custom_shape_scale_xyz", 3, PROP_XYZ)
+      .sdna("custom_scale_xyz")
+      .proportional()
+      .label("Custom Shape Scale")
+      .description("Adjust the size of the custom shape")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "custom_shape_translation", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "custom_translation");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Custom Shape Translation", "Adjust the location of the custom shape");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("custom_shape_translation", 3, PROP_XYZ)
+      .sdna("custom_translation")
+      .proportional()
+      .label("Custom Shape Translation")
+      .description("Adjust the location of the custom shape")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "custom_shape_rotation_euler", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_float_sdna(prop, nullptr, "custom_rotation_euler");
-  RNA_def_property_ui_text(
-      prop, "Custom Shape Rotation", "Adjust the rotation of the custom shape");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float_array("custom_shape_rotation_euler", 3, PROP_EULER)
+      .sdna("custom_rotation_euler")
+      .label("Custom Shape Rotation")
+      .description("Adjust the rotation of the custom shape")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(100)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "use_transform_at_custom_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", POSE_TRANSFORM_AT_CUSTOM_TX);
-  RNA_def_property_ui_text(
-      prop,
-      "Affect Gizmo",
-      "The location and orientation of the Custom Shape Transform bone will be used for transform "
-      "gizmos and for other transform operators in the 3D Viewport. When disabled, the 3D "
-      "Viewport will still use the actual bone transform for these, even when the custom bone "
-      "shape transform is overridden.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool("use_transform_at_custom_shape")
+      .sdna("flag", POSE_TRANSFORM_AT_CUSTOM_TX)
+      .label("Affect Gizmo")
+      .description(
+          "The location and orientation of the Custom Shape Transform bone will be used for "
+          "transform "
+          "gizmos and for other transform operators in the 3D Viewport. When disabled, the 3D "
+          "Viewport will still use the actual bone transform for these, even when the custom bone "
+          "shape transform is overridden.")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "use_transform_around_custom_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", POSE_TRANSFORM_AROUND_CUSTOM_TX);
-  RNA_def_property_ui_text(
-      prop,
-      "Use As Pivot",
-      "Transform the bone as if it was a child of the Custom Shape Transform bone. This can be "
-      "useful when combining shape-key and armature deformations.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool("use_transform_around_custom_shape")
+      .sdna("flag", POSE_TRANSFORM_AROUND_CUSTOM_TX)
+      .label("Use As Pivot")
+      .description(
+          "Transform the bone as if it was a child of the Custom Shape Transform bone. This can "
+          "be "
+          "useful when combining shape-key and armature deformations.")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "use_custom_shape_bone_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "drawflag", PCHAN_DRAW_NO_CUSTOM_BONE_SIZE);
-  RNA_def_property_ui_text(
-      prop, "Scale to Bone Length", "Scale the custom object by the bone length");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool("use_custom_shape_bone_size")
+      .sdna_negative("drawflag", PCHAN_DRAW_NO_CUSTOM_BONE_SIZE)
+      .label("Scale to Bone Length")
+      .description("Scale the custom object by the bone length")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_sdna(prop, nullptr, "drawflag", PCHAN_DRAW_HIDDEN);
-  RNA_def_property_ui_text(prop, "Hide", "Bone is not visible except for Edit Mode");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, -1);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_PoseBone_visibility_update");
+  srna.add_bool("hide")
+      .overridable_library()
+      .sdna("drawflag", PCHAN_DRAW_HIDDEN)
+      .label("Hide")
+      .description("Bone is not visible except for Edit Mode")
+      .icon(ICON_RESTRICT_VIEW_OFF, -1)
+      .update(NC_OBJECT | ND_POSE, "rna_PoseBone_visibility_update");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", POSE_SELECTED);
-  RNA_def_property_ui_text(prop, "Select", "Bone is selected in Pose Mode");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, -1);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Pose_select_update");
+  srna.add_bool("select")
+      .overridable_library()
+      .sdna("flag", POSE_SELECTED)
+      .label("Select")
+      .description("Bone is selected in Pose Mode")
+      .icon(ICON_RESTRICT_VIEW_OFF, -1)
+      .animatable(false)
+      .update("rna_Pose_select_update");
 
-  prop = RNA_def_property(srna, "custom_shape_transform", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "custom_tx");
-  RNA_def_property_struct_type(prop, "PoseBone");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop,
-                           "Custom Shape Transform",
-                           "Bone that defines the display transform of this custom shape");
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_PoseChannel_custom_shape_transform_set", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_pointer("custom_shape_transform")
+      .sdna("custom_tx")
+      .struct_type("PoseBone")
+      .editable()
+      .no_ownership()
+      .override_no_comparison()
+      .label("Custom Shape Transform")
+      .description("Bone that defines the display transform of this custom shape")
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .funcs(nullptr, "rna_PoseChannel_custom_shape_transform_set")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "custom_shape_wire_width", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "custom_shape_wire_width");
-  RNA_def_property_ui_text(prop, "Wire Width", "Adjust the line thickness of custom shapes");
-  /* When changing the upper limit of the range, also adjust the WIRE_WIDTH_COMPRESSION in
-   * overlay_shader_shared.hh */
-  RNA_def_property_range(prop, 1.0f, 16.0f);
-  RNA_def_property_ui_range(prop, 1.0f, 10.0f, 1, 2);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_float("custom_shape_wire_width")
+      .sdna("custom_shape_wire_width")
+      .label("Wire Width")
+      .description("Adjust the line thickness of custom shapes")
+      /* When changing the upper limit of the range, also adjust the WIRE_WIDTH_COMPRESSION in
+       * overlay_shader_shared.hh */
+      .range(1.0f, 16.0f)
+      .soft_range(1.0f, 10.0f)
+      .step(1)
+      .precision(2)
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "color", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BoneColor");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_pointer("color")
+      .never_null()
+      .struct_type("BoneColor")
+      .editable(false)
+      .overridable_library();
 
   /* transform locks */
-  prop = RNA_def_property(srna, "lock_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "protectflag", OB_LOCK_LOCX, 3);
-  RNA_def_property_ui_text(prop, "Lock Location", "Lock editing of location when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool_array("lock_location", 3)
+      .sdna_bitset("protectflag", OB_LOCK_LOCX)
+      .label("Lock Location")
+      .description("Lock editing of location when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .overridable_library()
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "lock_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "protectflag", OB_LOCK_ROTX, 3);
-  RNA_def_property_ui_text(prop, "Lock Rotation", "Lock editing of rotation when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool_array("lock_rotation", 3)
+      .sdna_bitset("protectflag", OB_LOCK_ROTX)
+      .label("Lock Rotation")
+      .description("Lock editing of rotation when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .overridable_library()
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   /* XXX this is sub-optimal - it really should be included above, but due to technical reasons
    *     we can't do this! */
-  prop = RNA_def_property(srna, "lock_rotation_w", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "protectflag", OB_LOCK_ROTW);
-  RNA_def_property_ui_text(
-      prop,
-      "Lock Rotation (4D Angle)",
-      "Lock editing of 'angle' component of four-component rotations when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool("lock_rotation_w")
+      .sdna("protectflag", OB_LOCK_ROTW)
+      .label("Lock Rotation (4D Angle)")
+      .description(
+          "Lock editing of 'angle' component of four-component rotations when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .overridable_library()
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   /* XXX this needs a better name */
-  prop = RNA_def_property(srna, "lock_rotations_4d", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "protectflag", OB_LOCK_ROT4D);
-  RNA_def_property_ui_text(
-      prop,
-      "Lock Rotations (4D)",
-      "Lock editing of four component rotations by components (instead of as Eulers)");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool("lock_rotations_4d")
+      .sdna("protectflag", OB_LOCK_ROT4D)
+      .label("Lock Rotations (4D)")
+      .description("Lock editing of four component rotations by components (instead of as Eulers)")
+      .overridable_library()
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
-  prop = RNA_def_property(srna, "lock_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "protectflag", OB_LOCK_SCALEX, 3);
-  RNA_def_property_ui_text(prop, "Lock Scale", "Lock editing of scale when transforming");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_update");
+  srna.add_bool_array("lock_scale", 3)
+      .sdna_bitset("protectflag", OB_LOCK_SCALEX)
+      .label("Lock Scale")
+      .description("Lock editing of scale when transforming")
+      .icon(ICON_UNLOCKED, 1)
+      .overridable_library()
+      .editable_func("rna_PoseChannel_proxy_editable")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_update");
 
   RNA_api_pose_channel(srna);
 }
@@ -1449,205 +1491,191 @@ static void rna_def_pose_itasc(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Itasc", "IKParam");
+  srna.sdna("bItasc").label("bItasc").description("Parameters for the iTaSC IK solver");
 
-  srna = RNA_def_struct(brna, "Itasc", "IKParam");
-  RNA_def_struct_sdna(srna, "bItasc");
-  RNA_def_struct_ui_text(srna, "bItasc", "Parameters for the iTaSC IK solver");
+  srna.add_float("precision")
+      .sdna("precision")
+      .range(0.0f, 0.1f)
+      .label("Precision")
+      .description("Precision of convergence in case of reiteration")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "precision", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "precision");
-  RNA_def_property_range(prop, 0.0f, 0.1f);
-  RNA_def_property_ui_text(prop, "Precision", "Precision of convergence in case of reiteration");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_int("iterations")
+      .sdna("numiter")
+      .range(0, 1000)
+      .label("Iterations")
+      .description("Maximum number of iterations for convergence in case of reiteration")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "numiter");
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_text(
-      prop, "Iterations", "Maximum number of iterations for convergence in case of reiteration");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_int("step_count")
+      .sdna("numstep")
+      .range(1.0f, 50.0f)
+      .label("Num Steps")
+      .description("Divide the frame interval into this many steps")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "step_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "numstep");
-  RNA_def_property_range(prop, 1.0f, 50.0f);
-  RNA_def_property_ui_text(prop, "Num Steps", "Divide the frame interval into this many steps");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_bool("translate_root_bones")
+      .sdna("flag", ITASC_TRANSLATE_ROOT_BONES)
+      .label("Translate Roots")
+      .description("Translate root (i.e. parentless) bones to the armature origin")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "translate_root_bones", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ITASC_TRANSLATE_ROOT_BONES);
-  RNA_def_property_ui_text(
-      prop, "Translate Roots", "Translate root (i.e. parentless) bones to the armature origin");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_enum("mode")
+      .sdna_bitflag("flag")
+      .items(prop_itasc_mode_items)
+      .label("Mode")
+      .description(nullptr)
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update_rebuild");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_itasc_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", nullptr);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update_rebuild");
+  srna.add_enum("reiteration_method")
+      .sdna_bitflag("flag")
+      .items(prop_itasc_reiteration_items)
+      .default_value(ITASC_INITIAL_REITERATION)
+      .label("Reiteration")
+      .description(
+          "Defines if the solver is allowed to reiterate (converge until "
+          "precision is met) on none, first or all frames")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "reiteration_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_itasc_reiteration_items);
-  RNA_def_property_enum_default(prop, ITASC_INITIAL_REITERATION);
-  RNA_def_property_ui_text(prop,
-                           "Reiteration",
-                           "Defines if the solver is allowed to reiterate (converge until "
-                           "precision is met) on none, first or all frames");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_bool("use_auto_step")
+      .sdna("flag", ITASC_AUTO_STEP)
+      .label("Auto Step")
+      .description(
+          "Automatically determine the optimal number of steps for best "
+          "performance/accuracy trade off")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "use_auto_step", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ITASC_AUTO_STEP);
-  RNA_def_property_ui_text(prop,
-                           "Auto Step",
-                           "Automatically determine the optimal number of steps for best "
-                           "performance/accuracy trade off");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_float("step_min", PROP_FACTOR)
+      .sdna("minstep")
+      .range(0.0f, 0.1f)
+      .label("Min Step")
+      .description("Lower bound for timestep in second in case of automatic substeps")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "step_min", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "minstep");
-  RNA_def_property_range(prop, 0.0f, 0.1f);
-  RNA_def_property_ui_text(
-      prop, "Min Step", "Lower bound for timestep in second in case of automatic substeps");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_float("step_max", PROP_FACTOR)
+      .sdna("maxstep")
+      .range(0.0f, 1.0f)
+      .label("Max Step")
+      .description("Higher bound for timestep in second in case of automatic substeps")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "step_max", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "maxstep");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Max Step", "Higher bound for timestep in second in case of automatic substeps");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_float("feedback")
+      .sdna("feedback")
+      .range(0.0f, 100.0f)
+      .label("Feedback")
+      .description(
+          "Feedback coefficient for error correction, average response time is 1/feedback")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "feedback", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "feedback");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Feedback",
-      "Feedback coefficient for error correction, average response time is 1/feedback");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_float("velocity_max")
+      .sdna("maxvel")
+      .range(0.0f, 100.0f)
+      .label("Max Velocity")
+      .description("Maximum joint velocity in radians/second")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "velocity_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "maxvel");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Max Velocity", "Maximum joint velocity in radians/second");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_enum("solver")
+      .sdna("solver")
+      .items(prop_solver_items)
+      .label("Solver")
+      .description("Solving method selection: automatic damping or manual damping")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update_rebuild");
 
-  prop = RNA_def_property(srna, "solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "solver");
-  RNA_def_property_enum_items(prop, prop_solver_items);
-  RNA_def_property_ui_text(
-      prop, "Solver", "Solving method selection: automatic damping or manual damping");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update_rebuild");
+  srna.add_float("damping_max", PROP_FACTOR)
+      .sdna("dampmax")
+      .range(0.0f, 1.0f)
+      .label("Damp")
+      .description(
+          "Maximum damping coefficient when singular value is nearly 0 "
+          "(higher values produce results with more stability, less reactivity)")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 
-  prop = RNA_def_property(srna, "damping_max", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "dampmax");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
-                           "Damp",
-                           "Maximum damping coefficient when singular value is nearly 0 "
-                           "(higher values produce results with more stability, less reactivity)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
-
-  prop = RNA_def_property(srna, "damping_epsilon", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "dampeps");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
-                           "Epsilon",
-                           "Singular value under which damping is progressively applied "
-                           "(higher values produce results with more stability, less reactivity)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Itasc_update");
+  srna.add_float("damping_epsilon", PROP_FACTOR)
+      .sdna("dampeps")
+      .range(0.0f, 1.0f)
+      .label("Epsilon")
+      .description(
+          "Singular value under which damping is progressively applied "
+          "(higher values produce results with more stability, less reactivity)")
+      .update(NC_OBJECT | ND_POSE, "rna_Itasc_update");
 }
 
 static void rna_def_pose_ikparam(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "IKParam");
+  srna.sdna("bIKParam")
+      .label("IKParam")
+      .description("Base type for IK solver parameters")
+      .refine_func("rna_IKParam_refine");
 
-  srna = RNA_def_struct(brna, "IKParam", nullptr);
-  RNA_def_struct_sdna(srna, "bIKParam");
-  RNA_def_struct_ui_text(srna, "IKParam", "Base type for IK solver parameters");
-  RNA_def_struct_refine_func(srna, "rna_IKParam_refine");
-
-  prop = RNA_def_property(srna, "ik_solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "iksolver");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, prop_iksolver_items);
-  RNA_def_property_ui_text(prop, "IK Solver", "IK solver for which these parameters are defined");
+  srna.add_enum("ik_solver")
+      .sdna("iksolver")
+      .editable(false)
+      .items(prop_iksolver_items)
+      .label("IK Solver")
+      .description("IK solver for which these parameters are defined");
 }
 
 static void rna_def_pose(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* struct definition */
-  srna = RNA_def_struct(brna, "Pose", nullptr);
-  RNA_def_struct_sdna(srna, "bPose");
-  RNA_def_struct_ui_text(
-      srna, "Pose", "A collection of pose channels, including settings for animating bones");
+  rna::StructBuilder srna = rna::add_struct(brna, "Pose");
+  srna.sdna("bPose").label("Pose").description(
+      "A collection of pose channels, including settings for animating bones");
 
   /* pose channels */
-  prop = RNA_def_property(srna, "bones", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "chanbase", nullptr);
-  RNA_def_property_struct_type(prop, "PoseBone");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Pose Bones", "Individual pose bones for the armature");
-  /* can be removed, only for fast lookup */
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "rna_PoseBones_lookup_string",
-                                    nullptr);
+  srna.add_collection("bones")
+      .sdna("chanbase")
+      .struct_type("PoseBone")
+      .overridable_library()
+      .label("Pose Bones")
+      .description("Individual pose bones for the armature")
+      /* can be removed, only for fast lookup */
+      .funcs(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "rna_PoseBones_lookup_string");
 
   /* ik solvers */
-  prop = RNA_def_property(srna, "ik_solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "iksolver");
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Pose_ik_solver_set", nullptr);
-  RNA_def_property_enum_items(prop, prop_iksolver_items);
-  RNA_def_property_ui_text(prop, "IK Solver", "Selection of IK solver for IK chain");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_ik_solver_update");
+  srna.add_enum("ik_solver")
+      .sdna("iksolver")
+      .funcs(nullptr, "rna_Pose_ik_solver_set")
+      .items(prop_iksolver_items)
+      .label("IK Solver")
+      .description("Selection of IK solver for IK chain")
+      .update(NC_OBJECT | ND_POSE, "rna_Pose_ik_solver_update");
 
-  prop = RNA_def_property(srna, "ik_param", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "IKParam");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Pose_ikparam_get", nullptr, "rna_Pose_ikparam_typef", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "IK Param", "Parameters for IK solver");
+  srna.add_pointer("ik_param")
+      .struct_type("IKParam")
+      .funcs("rna_Pose_ikparam_get", nullptr, "rna_Pose_ikparam_typef")
+      .editable(false)
+      .label("IK Param")
+      .description("Parameters for IK solver");
 
   RNA_define_lib_overridable(true);
 
   /* pose edit options */
-  prop = RNA_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", POSE_MIRROR_EDIT);
-  RNA_def_property_ui_text(
-      prop, "X-Axis Mirror", "Apply changes to matching bone on opposite side of X-Axis");
-  RNA_def_struct_path_func(srna, "rna_Pose_path");
-  RNA_def_property_update(prop, 0, "rna_Pose_update");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  srna.add_bool("use_mirror_x")
+      .sdna("flag", POSE_MIRROR_EDIT)
+      .label("X-Axis Mirror")
+      .description("Apply changes to matching bone on opposite side of X-Axis")
+      .update("rna_Pose_update")
+      .library_editable();
+  srna.path_func("rna_Pose_path");
 
-  prop = RNA_def_property(srna, "use_mirror_relative", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", POSE_MIRROR_RELATIVE);
-  RNA_def_property_ui_text(
-      prop,
-      "Relative Mirror",
-      "Apply relative transformations in X-mirror mode (not supported with Auto IK)");
-  RNA_def_struct_path_func(srna, "rna_Pose_path");
-  RNA_def_property_update(prop, 0, "rna_Pose_update");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  srna.add_bool("use_mirror_relative")
+      .sdna("flag", POSE_MIRROR_RELATIVE)
+      .label("Relative Mirror")
+      .description("Apply relative transformations in X-mirror mode (not supported with Auto IK)")
+      .update("rna_Pose_update")
+      .library_editable();
+  srna.path_func("rna_Pose_path");
 
-  prop = RNA_def_property(srna, "use_auto_ik", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", POSE_AUTO_IK);
-  RNA_def_property_ui_text(
-      prop, "Auto IK", "Add temporary IK constraints while grabbing bones in Pose Mode");
-  RNA_def_struct_path_func(srna, "rna_Pose_path");
-  RNA_def_property_update(prop, 0, "rna_Pose_update");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  srna.add_bool("use_auto_ik")
+      .sdna("flag", POSE_AUTO_IK)
+      .label("Auto IK")
+      .description("Add temporary IK constraints while grabbing bones in Pose Mode")
+      .update("rna_Pose_update")
+      .library_editable();
+  srna.path_func("rna_Pose_path");
 
   RNA_define_lib_overridable(false);
 

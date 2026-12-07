@@ -31,6 +31,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BKE_attribute.h"
@@ -1857,14 +1858,14 @@ void PAINT_OT_vertex_paint(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   paint_stroke_operator_properties(ot);
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "override_location",
-      false,
-      "Override Location",
-      "Override the given \"location\" array by recalculating object space positions from the "
-      "provided \"mouse_event\" positions");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("override_location")
+      .label("Override Location")
+      .description(
+          "Override the given \"location\" array by recalculating object space positions from the "
+          "provided \"mouse_event\" positions")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -2082,11 +2083,11 @@ void PAINT_OT_vertex_color_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "use_alpha",
-                  true,
-                  "Affect Alpha",
-                  "Set color completely opaque instead of reusing existing alpha");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_alpha")
+      .label("Affect Alpha")
+      .description("Set color completely opaque instead of reusing existing alpha")
+      .default_value(true);
 }
 
 /** \} */

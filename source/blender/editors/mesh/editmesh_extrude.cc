@@ -22,6 +22,7 @@
 #include "BKE_report.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -334,19 +335,21 @@ void MESH_OT_extrude_repeat(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "steps", 10, 0, 1000000, "Steps", "", 0, 180);
-  PropertyRNA *prop = RNA_def_float_vector_xyz(ot->srna,
-                                               "offset",
-                                               3,
-                                               nullptr,
-                                               -100000,
-                                               100000,
-                                               "Offset",
-                                               "Offset vector",
-                                               -1000.0f,
-                                               1000.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_float(ot->srna, "scale_offset", 1.0f, 0.0f, 1e12f, "Scale Offset", "", 0.0f, 100.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("steps").label("Steps").default_value(10).range(0, 1000000).soft_range(0, 180);
+  srna.add_float_array("offset", 3, PROP_XYZ_LENGTH)
+      .label("Offset")
+      .description("Offset vector")
+      .range(-100000, 100000)
+      .soft_range(-1000.0f, 1000.0f)
+      .step(1)
+      .skip_save();
+  srna.add_float("scale_offset")
+      .label("Scale Offset")
+      .default_value(1.0f)
+      .range(0.0f, 1e12f)
+      .soft_range(0.0f, 100.0f)
+      .step(1);
 }
 
 /** \} */
@@ -468,8 +471,9 @@ void MESH_OT_extrude_region(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
-  RNA_def_boolean(ot->srna, "use_dissolve_ortho_edges", false, "Dissolve Orthogonal Edges", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_normal_flip").label("Flip Normals");
+  srna.add_bool("use_dissolve_ortho_edges").label("Dissolve Orthogonal Edges");
   ed::transform::properties_register(ot, P_NO_DEFAULTS | P_MIRROR_DUMMY);
 }
 
@@ -524,8 +528,9 @@ void MESH_OT_extrude_context(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
-  RNA_def_boolean(ot->srna, "use_dissolve_ortho_edges", false, "Dissolve Orthogonal Edges", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_normal_flip").label("Flip Normals");
+  srna.add_bool("use_dissolve_ortho_edges").label("Dissolve Orthogonal Edges");
   ed::transform::properties_register(ot, P_NO_DEFAULTS | P_MIRROR_DUMMY);
 }
 
@@ -628,7 +633,8 @@ void MESH_OT_extrude_edges_indiv(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* to give to transform */
-  RNA_def_boolean(ot->srna, "use_normal_flip", false, "Flip Normals", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_normal_flip").label("Flip Normals");
   ed::transform::properties_register(ot, P_NO_DEFAULTS | P_MIRROR_DUMMY);
 }
 
@@ -924,11 +930,11 @@ void MESH_OT_dupli_extrude_cursor(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  RNA_def_boolean(ot->srna,
-                  "rotate_source",
-                  true,
-                  "Rotate Source",
-                  "Rotate initial selection giving better shape");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("rotate_source")
+      .label("Rotate Source")
+      .description("Rotate initial selection giving better shape")
+      .default_value(true);
 }
 
 /** \} */

@@ -42,6 +42,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -507,11 +508,10 @@ void POSE_OT_armature_apply(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "selected",
-                  false,
-                  "Selected Only",
-                  "Only apply the selected bones (with propagation to children)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selected")
+      .label("Selected Only")
+      .description("Only apply the selected bones (with propagation to children)");
 }
 
 /** \} */
@@ -1058,8 +1058,6 @@ static wmOperatorStatus pose_paste_exec(bContext *C, wmOperator *op)
 
 void POSE_OT_paste(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Paste Pose";
   ot->idname = "POSE_OT_paste";
@@ -1073,30 +1071,25 @@ void POSE_OT_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna,
-                         "flipped",
-                         false,
-                         "Flipped on X-Axis",
-                         "Paste the stored pose flipped on to current pose");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("flipped")
+      .label("Flipped on X-Axis")
+      .description("Paste the stored pose flipped on to current pose")
+      .skip_save();
 
-  RNA_def_boolean(ot->srna,
-                  "selected_mask",
-                  false,
-                  "On Selected Only",
-                  "Only paste the stored pose on to selected bones in the current pose");
+  srna.add_bool("selected_mask")
+      .label("On Selected Only")
+      .description("Only paste the stored pose on to selected bones in the current pose");
 
-  RNA_def_float_factor(
-      ot->srna,
-      "factor",
-      1.0f,
-      -FLT_MAX,
-      FLT_MAX,
-      "Factor",
-      "Blends the current pose to the pose to paste. At 1, the pasted pose completely "
-      "overwrites the current pose",
-      0.0f,
-      1.0f);
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description(
+          "Blends the current pose to the pose to paste. At 1, the pasted pose completely "
+          "overwrites the current pose")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1613,7 +1606,11 @@ void POSE_OT_user_transforms_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "only_selected", true, "Only Selected", "Only visible/selected bones");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("only_selected")
+      .label("Only Selected")
+      .description("Only visible/selected bones")
+      .default_value(true);
 }
 
 /** \} */

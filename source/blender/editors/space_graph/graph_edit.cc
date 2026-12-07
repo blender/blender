@@ -28,6 +28,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -287,7 +288,8 @@ void GRAPH_OT_keyframe_insert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_graphkeys_insertkey_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_graphkeys_insertkey_types);
 }
 
 /** \} */
@@ -419,8 +421,6 @@ static wmOperatorStatus graphkeys_click_insert_invoke(bContext *C,
 
 void GRAPH_OT_click_insert(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers */
   ot->name = "Click-Insert Keyframes";
   ot->idname = "GRAPH_OT_click_insert";
@@ -435,24 +435,26 @@ void GRAPH_OT_click_insert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  RNA_def_float(ot->srna,
-                "frame",
-                1.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Frame Number",
-                "Frame to insert keyframe on",
-                0,
-                100);
-  RNA_def_float(
-      ot->srna, "value", 1.0f, -FLT_MAX, FLT_MAX, "Value", "Value for keyframe on", 0, 100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("frame")
+      .label("Frame Number")
+      .description("Frame to insert keyframe on")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0, 100)
+      .step(1);
+  srna.add_float("value")
+      .label("Value")
+      .description("Value for keyframe on")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0, 100)
+      .step(1);
 
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection instead of deselecting everything first")
+      .skip_save();
 }
 
 /** \} */
@@ -626,8 +628,6 @@ static std::string graphkeys_paste_get_description(bContext * /*C*/,
 
 void GRAPH_OT_paste(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers */
   ot->name = "Paste Keyframes";
   ot->idname = "GRAPH_OT_paste";
@@ -647,27 +647,26 @@ void GRAPH_OT_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props */
-  RNA_def_enum(ot->srna,
-               "offset",
-               rna_enum_keyframe_paste_offset_items,
-               KEYFRAME_PASTE_OFFSET_CFRA_START,
-               "Frame Offset",
-               "Paste time offset of keys");
-  RNA_def_enum(ot->srna,
-               "value_offset",
-               rna_enum_keyframe_paste_offset_value_items,
-               KEYFRAME_PASTE_VALUE_OFFSET_NONE,
-               "Value Offset",
-               "Paste keys with a value offset");
-  RNA_def_enum(ot->srna,
-               "merge",
-               rna_enum_keyframe_paste_merge_items,
-               KEYFRAME_PASTE_MERGE_MIX,
-               "Type",
-               "Method of merging pasted keys and existing");
-  prop = RNA_def_boolean(
-      ot->srna, "flipped", false, "Flipped", "Paste keyframes from mirrored bones if they exist");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("offset")
+      .label("Frame Offset")
+      .description("Paste time offset of keys")
+      .items(rna_enum_keyframe_paste_offset_items)
+      .default_value(KEYFRAME_PASTE_OFFSET_CFRA_START);
+  srna.add_enum("value_offset")
+      .label("Value Offset")
+      .description("Paste keys with a value offset")
+      .items(rna_enum_keyframe_paste_offset_value_items)
+      .default_value(KEYFRAME_PASTE_VALUE_OFFSET_NONE);
+  srna.add_enum("merge")
+      .label("Type")
+      .description("Method of merging pasted keys and existing")
+      .items(rna_enum_keyframe_paste_merge_items)
+      .default_value(KEYFRAME_PASTE_MERGE_MIX);
+  srna.add_bool("flipped")
+      .label("Flipped")
+      .description("Paste keyframes from mirrored bones if they exist")
+      .skip_save();
 }
 
 /** \} */
@@ -738,12 +737,11 @@ void GRAPH_OT_duplicate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* To give to transform. */
-  RNA_def_enum(ot->srna,
-               "mode",
-               rna_enum_transform_mode_type_items,
-               ed::transform::TFM_TRANSLATION,
-               "Mode",
-               "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(rna_enum_transform_mode_type_items)
+      .default_value(ed::transform::TFM_TRANSLATION);
 }
 
 /** \} */
@@ -935,9 +933,14 @@ void GRAPH_OT_clean(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  ot->prop = RNA_def_float(
-      ot->srna, "threshold", 0.001f, 0.0f, FLT_MAX, "Threshold", "", 0.0f, 1000.0f);
-  RNA_def_boolean(ot->srna, "channels", false, "Channels", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("threshold")
+                 .label("Threshold")
+                 .default_value(0.001f)
+                 .range(0.0f, FLT_MAX)
+                 .soft_range(0.0f, 1000.0f)
+                 .step(1);
+  srna.add_bool("channels").label("Channels");
 }
 
 /** \} */
@@ -1259,80 +1262,67 @@ void GRAPH_OT_sound_to_samples(wmOperatorType *ot)
                                  WM_FILESEL_FILEPATH | WM_FILESEL_SHOW_PROPS,
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
-  RNA_def_float(ot->srna,
-                "low",
-                0.0f,
-                0.0,
-                100000.0,
-                "Lowest Frequency",
-                "Cutoff frequency of a high-pass filter that is applied to the audio data",
-                0.1,
-                1000.00);
-  RNA_def_float(ot->srna,
-                "high",
-                100000.0,
-                0.0,
-                100000.0,
-                "Highest Frequency",
-                "Cutoff frequency of a low-pass filter that is applied to the audio data",
-                0.1,
-                1000.00);
-  RNA_def_float(ot->srna,
-                "attack",
-                0.005,
-                0.0,
-                2.0,
-                "Attack Time",
-                "Value for the envelope calculation that tells how fast the envelope can rise "
-                "(the lower the value the steeper it can rise)",
-                0.01,
-                0.1);
-  RNA_def_float(ot->srna,
-                "release",
-                0.2,
-                0.0,
-                5.0,
-                "Release Time",
-                "Value for the envelope calculation that tells how fast the envelope can fall "
-                "(the lower the value the steeper it can fall)",
-                0.01,
-                0.2);
-  RNA_def_float(ot->srna,
-                "threshold",
-                0.0,
-                0.0,
-                1.0,
-                "Threshold",
-                "Minimum amplitude value needed to influence the envelope",
-                0.01,
-                0.1);
-  RNA_def_boolean(ot->srna,
-                  "use_accumulate",
-                  false,
-                  "Accumulate",
-                  "Only the positive differences of the envelope amplitudes are summarized to "
-                  "produce the output");
-  RNA_def_boolean(ot->srna,
-                  "use_additive",
-                  false,
-                  "Additive",
-                  "The amplitudes of the envelope are summarized (or, when Accumulate is enabled, "
-                  "both positive and negative differences are accumulated)");
-  RNA_def_boolean(ot->srna,
-                  "use_square",
-                  false,
-                  "Square",
-                  "The output is a square curve (negative values always result in -1, and "
-                  "positive ones in 1)");
-  RNA_def_float(ot->srna,
-                "sthreshold",
-                0.1,
-                0.0,
-                1.0,
-                "Square Threshold",
-                "Square only: all values with an absolute amplitude lower than that result in 0",
-                0.01,
-                0.1);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("low")
+      .label("Lowest Frequency")
+      .description("Cutoff frequency of a high-pass filter that is applied to the audio data")
+      .range(0.0, 100000.0)
+      .soft_range(0.1, 1000.00)
+      .step(1);
+  srna.add_float("high")
+      .label("Highest Frequency")
+      .description("Cutoff frequency of a low-pass filter that is applied to the audio data")
+      .default_value(100000.0)
+      .range(0.0, 100000.0)
+      .soft_range(0.1, 1000.00)
+      .step(1);
+  srna.add_float("attack")
+      .label("Attack Time")
+      .description(
+          "Value for the envelope calculation that tells how fast the envelope can rise "
+          "(the lower the value the steeper it can rise)")
+      .default_value(0.005)
+      .range(0.0, 2.0)
+      .soft_range(0.01, 0.1)
+      .step(1);
+  srna.add_float("release")
+      .label("Release Time")
+      .description(
+          "Value for the envelope calculation that tells how fast the envelope can fall "
+          "(the lower the value the steeper it can fall)")
+      .default_value(0.2)
+      .range(0.0, 5.0)
+      .soft_range(0.01, 0.2)
+      .step(1);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .description("Minimum amplitude value needed to influence the envelope")
+      .range(0.0, 1.0)
+      .soft_range(0.01, 0.1)
+      .step(1);
+  srna.add_bool("use_accumulate")
+      .label("Accumulate")
+      .description(
+          "Only the positive differences of the envelope amplitudes are summarized to "
+          "produce the output");
+  srna.add_bool("use_additive")
+      .label("Additive")
+      .description(
+          "The amplitudes of the envelope are summarized (or, when Accumulate is enabled, "
+          "both positive and negative differences are accumulated)");
+  srna.add_bool("use_square")
+      .label("Square")
+      .description(
+          "The output is a square curve (negative values always result in -1, and "
+          "positive ones in 1)");
+  srna.add_float("sthreshold")
+      .label("Square Threshold")
+      .description(
+          "Square only: all values with an absolute amplitude lower than that result in 0")
+      .default_value(0.1)
+      .range(0.0, 1.0)
+      .soft_range(0.01, 0.1)
+      .step(1);
 }
 
 /** \} */
@@ -1533,7 +1523,8 @@ void GRAPH_OT_extrapolation_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_graphkeys_expo_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_graphkeys_expo_types);
 }
 
 /** \} */
@@ -1611,9 +1602,11 @@ void GRAPH_OT_interpolation_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_beztriple_interpolation_mode_items, 0, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ACTION);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_beztriple_interpolation_mode_items)
+                 .translation_context(BLT_I18NCONTEXT_ID_ACTION);
 }
 
 /** \} */
@@ -1688,8 +1681,9 @@ void GRAPH_OT_easing_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_beztriple_interpolation_easing_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(
+      rna_enum_beztriple_interpolation_easing_items);
 }
 
 /** \} */
@@ -1772,7 +1766,8 @@ void GRAPH_OT_handle_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_keyframe_handle_type_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(rna_enum_keyframe_handle_type_items);
 }
 
 /** \} */
@@ -2253,7 +2248,8 @@ void GRAPH_OT_keyframe_jump(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* properties */
-  RNA_def_boolean(ot->srna, "next", true, "Next Keyframe", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("next").label("Next Keyframe").default_value(true);
 }
 
 /** \} */
@@ -2495,7 +2491,8 @@ void GRAPH_OT_snap(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_graphkeys_snap_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_graphkeys_snap_types);
 }
 
 /** \} */
@@ -2576,26 +2573,19 @@ void GRAPH_OT_equalize_handles(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "side",
-                          prop_graphkeys_equalize_handles_sides,
-                          0,
-                          "Side",
-                          "Side of the keyframes' Bézier handles to affect");
-  RNA_def_float(ot->srna,
-                "handle_length",
-                5.0f,
-                0.1f,
-                FLT_MAX,
-                "Handle Length",
-                "Length to make selected keyframes' Bézier handles",
-                1.0f,
-                50.0f);
-  RNA_def_boolean(
-      ot->srna,
-      "flatten",
-      false,
-      "Flatten",
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("side")
+                 .label("Side")
+                 .description("Side of the keyframes' Bézier handles to affect")
+                 .items(prop_graphkeys_equalize_handles_sides);
+  srna.add_float("handle_length")
+      .label("Handle Length")
+      .description("Length to make selected keyframes' Bézier handles")
+      .default_value(5.0f)
+      .range(0.1f, FLT_MAX)
+      .soft_range(1.0f, 50.0f)
+      .step(1);
+  srna.add_bool("flatten").label("Flatten").description(
       "Make the values of the selected keyframes' handles the same as their respective keyframes");
 }
 
@@ -2757,7 +2747,8 @@ void GRAPH_OT_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_graphkeys_mirror_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_graphkeys_mirror_types);
 }
 
 /** \} */
@@ -2932,13 +2923,17 @@ void GRAPH_OT_fmodifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Id-props */
-  prop = RNA_def_enum(ot->srna, "type", rna_enum_fmodifier_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_enum_funcs(prop, graph_fmodifier_itemf);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Type")
+             .items(rna_enum_fmodifier_type_items)
+             .translation_context(BLT_I18NCONTEXT_ID_ACTION)
+             .items_func(graph_fmodifier_itemf);
   ot->prop = prop;
 
-  RNA_def_boolean(
-      ot->srna, "only_active", false, "Only Active", "Only add F-Modifier to active F-Curve");
+  srna.add_bool("only_active")
+      .label("Only Active")
+      .description("Only add F-Modifier to active F-Curve");
 }
 
 /** \} */
@@ -3071,17 +3066,19 @@ void GRAPH_OT_fmodifier_delete(wmOperatorType *ot)
        "Only remove the specified type of F-Curve modifier"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna,
-               "mode",
-               mode_items,
-               int(RemovalMode::ALL),
-               "Mode",
-               "Decide what the operator will remove");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .description("Decide what the operator will remove")
+      .items(mode_items)
+      .default_value(int(RemovalMode::ALL));
 
-  prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_fmodifier_type_items, FMODIFIER_TYPE_GENERATOR, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ACTION);
-  RNA_def_enum_funcs(prop, graph_fmodifier_itemf);
+  prop = srna.add_enum("type")
+             .label("Type")
+             .items(rna_enum_fmodifier_type_items)
+             .default_value(FMODIFIER_TYPE_GENERATOR)
+             .translation_context(BLT_I18NCONTEXT_ID_ACTION)
+             .items_func(graph_fmodifier_itemf);
   ot->prop = prop;
 }
 
@@ -3143,11 +3140,11 @@ void GRAPH_OT_fmodifier_copy(wmOperatorType *ot)
 
 /* Id-props */
 #if 0
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "all",
-                             1,
-                             "All F-Modifiers",
-                             "Copy all the F-Modifiers, instead of just the active one");
+  ot->prop = rna::StructBuilder(ot->srna)
+                 .add_bool("all")
+                 .default_value(true)
+                 .label("All F-Modifiers")
+                 .description("Copy all the F-Modifiers, instead of just the active one");
 #endif
 }
 
@@ -3233,14 +3230,15 @@ void GRAPH_OT_fmodifier_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  RNA_def_boolean(
-      ot->srna, "only_active", false, "Only Active", "Only paste F-Modifiers on active F-Curve");
-  RNA_def_boolean(
-      ot->srna,
-      "replace",
-      false,
-      "Replace Existing",
-      "Replace existing F-Modifiers, instead of just appending to the end of the existing list");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("only_active")
+      .label("Only Active")
+      .description("Only paste F-Modifiers on active F-Curve");
+  srna.add_bool("replace")
+      .label("Replace Existing")
+      .description(
+          "Replace existing F-Modifiers, instead of just appending to the end of the existing "
+          "list");
 }
 
 /** \} */
@@ -3332,12 +3330,12 @@ void GRAPH_OT_driver_variables_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  RNA_def_boolean(ot->srna,
-                  "replace",
-                  false,
-                  "Replace Existing",
-                  "Replace existing driver variables, instead of just appending to the end of the "
-                  "existing list");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("replace")
+      .label("Replace Existing")
+      .description(
+          "Replace existing driver variables, instead of just appending to the end of the "
+          "existing list");
 }
 
 /** \} */

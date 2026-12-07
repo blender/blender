@@ -31,6 +31,7 @@
 #include "BLT_translation.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -658,8 +659,6 @@ static std::string data_transfer_get_description(bContext * /*C*/,
 
 void OBJECT_OT_data_transfer(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Transfer Mesh Data";
   ot->idname = "OBJECT_OT_data_transfer";
@@ -678,149 +677,122 @@ void OBJECT_OT_data_transfer(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  prop = RNA_def_boolean(ot->srna,
-                         "use_reverse_transfer",
-                         false,
-                         "Reverse Transfer",
-                         "Transfer from selected objects to active one");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_reverse_transfer")
+      .label("Reverse Transfer")
+      .description("Transfer from selected objects to active one")
+      .hidden()
+      .skip_save();
 
-  RNA_def_boolean(ot->srna,
-                  "use_freeze",
-                  false,
-                  "Freeze Operator",
-                  "Prevent changes to settings to re-run the operator, "
-                  "handy to change several things at once with heavy geometry");
+  srna.add_bool("use_freeze")
+      .label("Freeze Operator")
+      .description(
+          "Prevent changes to settings to re-run the operator, "
+          "handy to change several things at once with heavy geometry");
 
   /* Data type to transfer. */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "data_type",
-                          DT_layer_items,
-                          /* The default is not significant, just use a valid value. */
-                          DT_TYPE_MDEFORMVERT,
-                          "Data Type",
-                          "Which data to transfer");
-  RNA_def_boolean(ot->srna,
-                  "use_create",
-                  true,
-                  "Create Data",
-                  "Add data layers on destination meshes if needed");
+  ot->prop = srna.add_enum("data_type")
+                 .items(DT_layer_items)
+                 /* The default is not significant, just use a valid value. */
+                 .default_value(DT_TYPE_MDEFORMVERT)
+                 .label("Data Type")
+                 .description("Which data to transfer");
+  srna.add_bool("use_create")
+      .label("Create Data")
+      .description("Add data layers on destination meshes if needed")
+      .default_value(true);
 
   /* Mapping methods. */
-  RNA_def_enum(ot->srna,
-               "vert_mapping",
-               rna_enum_dt_method_vertex_items,
-               MREMAP_MODE_VERT_NEAREST,
-               "Vertex Mapping",
-               "Method used to map source vertices to destination ones");
-  RNA_def_enum(ot->srna,
-               "edge_mapping",
-               rna_enum_dt_method_edge_items,
-               MREMAP_MODE_EDGE_NEAREST,
-               "Edge Mapping",
-               "Method used to map source edges to destination ones");
-  RNA_def_enum(ot->srna,
-               "loop_mapping",
-               rna_enum_dt_method_loop_items,
-               MREMAP_MODE_LOOP_NEAREST_POLYNOR,
-               "Face Corner Mapping",
-               "Method used to map source faces' corners to destination ones");
-  RNA_def_enum(ot->srna,
-               "poly_mapping",
-               rna_enum_dt_method_poly_items,
-               MREMAP_MODE_POLY_NEAREST,
-               "Face Mapping",
-               "Method used to map source faces to destination ones");
+  srna.add_enum("vert_mapping")
+      .label("Vertex Mapping")
+      .description("Method used to map source vertices to destination ones")
+      .items(rna_enum_dt_method_vertex_items)
+      .default_value(MREMAP_MODE_VERT_NEAREST);
+  srna.add_enum("edge_mapping")
+      .label("Edge Mapping")
+      .description("Method used to map source edges to destination ones")
+      .items(rna_enum_dt_method_edge_items)
+      .default_value(MREMAP_MODE_EDGE_NEAREST);
+  srna.add_enum("loop_mapping")
+      .label("Face Corner Mapping")
+      .description("Method used to map source faces' corners to destination ones")
+      .items(rna_enum_dt_method_loop_items)
+      .default_value(MREMAP_MODE_LOOP_NEAREST_POLYNOR);
+  srna.add_enum("poly_mapping")
+      .label("Face Mapping")
+      .description("Method used to map source faces to destination ones")
+      .items(rna_enum_dt_method_poly_items)
+      .default_value(MREMAP_MODE_POLY_NEAREST);
 
   /* Mapping options and filtering. */
-  RNA_def_boolean(
-      ot->srna,
-      "use_auto_transform",
-      false,
-      "Auto Transform",
-      "Automatically compute transformation to get the best possible match between source and "
-      "destination meshes.\n"
-      "Warning: Results will never be as good as manual matching of objects");
-  RNA_def_boolean(ot->srna,
-                  "use_object_transform",
-                  true,
-                  "Object Transform",
-                  "Evaluate source and destination meshes in global space");
-  RNA_def_boolean(ot->srna,
-                  "use_max_distance",
-                  false,
-                  "Only Neighbor Geometry",
-                  "Source elements must be closer than given distance from destination one");
-  prop = RNA_def_float(
-      ot->srna,
-      "max_distance",
-      1.0f,
-      0.0f,
-      FLT_MAX,
-      "Max Distance",
-      "Maximum allowed distance between source and destination element, for non-topology mappings",
-      0.0f,
-      100.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  prop = RNA_def_float(
-      ot->srna,
-      "ray_radius",
-      0.0f,
-      0.0f,
-      FLT_MAX,
-      "Ray Radius",
-      "'Width' of rays (especially useful when raycasting against vertices or edges)",
-      0.0f,
-      10.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
-  prop = RNA_def_float(
-      ot->srna,
-      "islands_precision",
-      0.1f,
-      0.0f,
-      10.0f,
-      "Islands Precision",
-      "Factor controlling precision of islands handling (the higher, the better the results)",
-      0.0f,
-      1.0f);
-  RNA_def_property_subtype(prop, PROP_FACTOR);
+  srna.add_bool("use_auto_transform")
+      .label("Auto Transform")
+      .description(
+          "Automatically compute transformation to get the best possible match between source and "
+          "destination meshes.\n"
+          "Warning: Results will never be as good as manual matching of objects");
+  srna.add_bool("use_object_transform")
+      .label("Object Transform")
+      .description("Evaluate source and destination meshes in global space")
+      .default_value(true);
+  srna.add_bool("use_max_distance")
+      .label("Only Neighbor Geometry")
+      .description("Source elements must be closer than given distance from destination one");
+  srna.add_float("max_distance")
+      .label("Max Distance")
+      .description(
+          "Maximum allowed distance between source and destination element, for non-topology "
+          "mappings")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .subtype(PROP_DISTANCE);
+  srna.add_float("ray_radius")
+      .label("Ray Radius")
+      .description("'Width' of rays (especially useful when raycasting against vertices or edges)")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1)
+      .subtype(PROP_DISTANCE);
+  srna.add_float("islands_precision")
+      .label("Islands Precision")
+      .description(
+          "Factor controlling precision of islands handling (the higher, the better the results)")
+      .default_value(0.1f)
+      .range(0.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .subtype(PROP_FACTOR);
 
   /* How to handle multi-layers types of data. */
-  prop = RNA_def_enum(ot->srna,
-                      "layers_select_src",
-                      rna_enum_dt_layers_select_src_items,
-                      DT_LAYERS_ACTIVE_SRC,
-                      "Source Layers Selection",
-                      "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_funcs_runtime(
-      prop, nullptr, nullptr, dt_layers_select_itemf, nullptr, nullptr);
+  srna.add_enum("layers_select_src")
+      .label("Source Layers Selection")
+      .description("Which layers to transfer, in case of multi-layers types")
+      .items(rna_enum_dt_layers_select_src_items)
+      .default_value(DT_LAYERS_ACTIVE_SRC)
+      .funcs(nullptr, nullptr, dt_layers_select_itemf);
 
-  prop = RNA_def_enum(ot->srna,
-                      "layers_select_dst",
-                      rna_enum_dt_layers_select_dst_items,
-                      DT_LAYERS_ACTIVE_DST,
-                      "Destination Layers Matching",
-                      "How to match source and destination layers");
-  RNA_def_property_enum_funcs_runtime(
-      prop, nullptr, nullptr, dt_layers_select_itemf, nullptr, nullptr);
+  srna.add_enum("layers_select_dst")
+      .label("Destination Layers Matching")
+      .description("How to match source and destination layers")
+      .items(rna_enum_dt_layers_select_dst_items)
+      .default_value(DT_LAYERS_ACTIVE_DST)
+      .funcs(nullptr, nullptr, dt_layers_select_itemf);
 
-  prop = RNA_def_enum(ot->srna,
-                      "mix_mode",
-                      rna_enum_dt_mix_mode_items,
-                      CDT_MIX_TRANSFER,
-                      "Mix Mode",
-                      "How to affect destination elements with source values");
-  RNA_def_property_enum_funcs_runtime(prop, nullptr, nullptr, dt_mix_mode_itemf, nullptr, nullptr);
-  RNA_def_float(
-      ot->srna,
-      "mix_factor",
-      1.0f,
-      0.0f,
-      1.0f,
-      "Mix Factor",
-      "Factor to use when applying data to destination (exact behavior depends on mix mode)",
-      0.0f,
-      1.0f);
+  srna.add_enum("mix_mode")
+      .label("Mix Mode")
+      .description("How to affect destination elements with source values")
+      .items(rna_enum_dt_mix_mode_items)
+      .default_value(CDT_MIX_TRANSFER)
+      .funcs(nullptr, nullptr, dt_mix_mode_itemf);
+  srna.add_float("mix_factor")
+      .label("Mix Factor")
+      .description(
+          "Factor to use when applying data to destination (exact behavior depends on mix mode)")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /******************************************************************************/
@@ -924,8 +896,6 @@ static wmOperatorStatus datalayout_transfer_invoke(bContext *C,
 
 void OBJECT_OT_datalayout_transfer(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Transfer Mesh Data Layout";
   ot->description = "Transfer layout of data layer(s) from active to selected meshes";
   ot->idname = "OBJECT_OT_datalayout_transfer";
@@ -943,38 +913,33 @@ void OBJECT_OT_datalayout_transfer(wmOperatorType *ot)
   edit_modifier_properties(ot);
 
   /* Data type to transfer. */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "data_type",
-                          DT_layer_items,
-                          /* The default is not significant, just use a valid value. */
-                          DT_TYPE_MDEFORMVERT,
-                          "Data Type",
-                          "Which data to transfer");
-  RNA_def_boolean(ot->srna,
-                  "use_delete",
-                  false,
-                  "Exact Match",
-                  "Also delete some data layers from destination if necessary, so that it matches "
-                  "exactly source");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("data_type")
+                 .label("Data Type")
+                 .description("Which data to transfer")
+                 .items(DT_layer_items)
+                 /* The default is not significant, just use a valid value. */
+                 .default_value(DT_TYPE_MDEFORMVERT);
+  srna.add_bool("use_delete")
+      .label("Exact Match")
+      .description(
+          "Also delete some data layers from destination if necessary, so that it matches "
+          "exactly source");
 
   /* How to handle multi-layers types of data. */
-  prop = RNA_def_enum(ot->srna,
-                      "layers_select_src",
-                      rna_enum_dt_layers_select_src_items,
-                      DT_LAYERS_ACTIVE_SRC,
-                      "Source Layers Selection",
-                      "Which layers to transfer, in case of multi-layers types");
-  RNA_def_property_enum_funcs_runtime(
-      prop, nullptr, nullptr, dt_layers_select_src_itemf, nullptr, nullptr);
+  srna.add_enum("layers_select_src")
+      .label("Source Layers Selection")
+      .description("Which layers to transfer, in case of multi-layers types")
+      .items(rna_enum_dt_layers_select_src_items)
+      .default_value(DT_LAYERS_ACTIVE_SRC)
+      .funcs(nullptr, nullptr, dt_layers_select_src_itemf);
 
-  prop = RNA_def_enum(ot->srna,
-                      "layers_select_dst",
-                      rna_enum_dt_layers_select_dst_items,
-                      DT_LAYERS_ACTIVE_DST,
-                      "Destination Layers Matching",
-                      "How to match source and destination layers");
-  RNA_def_property_enum_funcs_runtime(
-      prop, nullptr, nullptr, dt_layers_select_dst_itemf, nullptr, nullptr);
+  srna.add_enum("layers_select_dst")
+      .label("Destination Layers Matching")
+      .description("How to match source and destination layers")
+      .items(rna_enum_dt_layers_select_dst_items)
+      .default_value(DT_LAYERS_ACTIVE_DST)
+      .funcs(nullptr, nullptr, dt_layers_select_dst_itemf);
 }
 
 }  // namespace blender::ed::object

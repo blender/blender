@@ -21,6 +21,8 @@
 #  include "dna_parse.h"
 #endif
 
+#include "RNA_builder.hh"
+
 #include "rna_internal_types.hh"
 
 #include "UI_resources.hh" /* IWYU pragma: export */
@@ -264,7 +266,7 @@ void RNA_def_xr(BlenderRNA *brna);
  */
 IDPropertyGroup *rna_struct_system_properties_get_func(PointerRNA ptr, bool do_create);
 
-void rna_def_attributes_common(StructRNA *srna, AttributeOwnerType type);
+void rna_def_attributes_common(rna::StructBuilder srna, AttributeOwnerType type);
 
 void rna_Attribute_data_begin(CollectionPropertyIterator *iter, PointerRNA *ptr);
 int rna_Attribute_data_length(PointerRNA *ptr);
@@ -292,23 +294,23 @@ bool rna_AttributeGroup_lookup_string(PointerRNA *ptr, const char *key, PointerR
 void rna_AttributeGroup_color_iterator_begin(CollectionPropertyIterator *iter, PointerRNA *ptr);
 int rna_AttributeGroup_color_length(PointerRNA *ptr);
 
-void rna_def_animdata_common(StructRNA *srna);
+void rna_def_animdata_common(rna::StructBuilder srna);
 
 bool rna_AnimaData_override_apply(Main *bmain, RNAPropertyOverrideApplyContext &rnaapply_ctx);
 
-void rna_def_animviz_common(StructRNA *srna);
-void rna_def_motionpath_common(StructRNA *srna);
+void rna_def_animviz_common(rna::StructBuilder srna);
+void rna_def_motionpath_common(rna::StructBuilder srna);
 
-void api_ui_item_common_translation(FunctionRNA *func);
+void api_ui_item_common_translation(rna::FunctionBuilder func);
 
 /**
  * Settings for curved bbone settings.
  */
-void rna_def_bone_curved_common(StructRNA *srna, bool is_posebone, bool is_editbone);
+void rna_def_bone_curved_common(rna::StructBuilder srna, bool is_posebone, bool is_editbone);
 
-void rna_def_texmat_common(StructRNA *srna, const char *texspace_editable);
+void rna_def_texmat_common(rna::StructBuilder srna, const char *texspace_editable);
 void rna_def_mtex_common(BlenderRNA *brna,
-                         StructRNA *srna,
+                         rna::StructBuilder srna,
                          const char *begin,
                          const char *activeget,
                          const char *activeset,
@@ -317,8 +319,8 @@ void rna_def_mtex_common(BlenderRNA *brna,
                          const char *name_slots,
                          const char *update,
                          const char *update_index);
-void rna_def_texpaint_slots(BlenderRNA *brna, StructRNA *srna);
-void rna_def_view_layer_common(BlenderRNA *brna, StructRNA *srna, bool scene);
+void rna_def_texpaint_slots(BlenderRNA *brna, rna::StructBuilder srna);
+void rna_def_view_layer_common(BlenderRNA *brna, rna::StructBuilder srna, bool scene);
 
 int rna_AssetMetaData_editable(const PointerRNA *ptr, const char **r_info);
 int rna_ID_owner_editable_if_in_bmain(const PointerRNA *ptr, const char **r_info);
@@ -328,9 +330,9 @@ int rna_ID_owner_editable_if_in_bmain(const PointerRNA *ptr, const char **r_info
  * essentials library to the user.
  * \note the UI text and updating has to be set by the caller.
  */
-PropertyRNA *rna_def_asset_library_ui_reference_common(StructRNA *srna,
-                                                       const char *get,
-                                                       const char *set);
+rna::EnumPropertyBuilder rna_def_asset_library_ui_reference_common(rna::StructBuilder srna,
+                                                                   const char *get,
+                                                                   const char *set);
 const EnumPropertyItem *rna_asset_library_ui_reference_itemf(bContext *C,
                                                              PointerRNA *ptr,
                                                              PropertyRNA *prop,
@@ -339,7 +341,9 @@ const EnumPropertyItem *rna_asset_library_ui_reference_itemf(bContext *C,
 /**
  * Common properties for Action/Bone Groups - related to color.
  */
-void rna_def_actionbone_group_common(StructRNA *srna, int update_flag, const char *update_cb);
+void rna_def_actionbone_group_common(rna::StructBuilder srna,
+                                     int update_flag,
+                                     const char *update_cb);
 void rna_ActionGroup_colorset_set(PointerRNA *ptr, int value);
 bool rna_ActionGroup_is_custom_colorset_get(PointerRNA *ptr);
 
@@ -371,7 +375,7 @@ void rna_object_vcollayer_name_set(PointerRNA *ptr, const char *value, MutableCS
 PointerRNA rna_object_shapekey_index_get(ID *id, int value);
 int rna_object_shapekey_index_set(ID *id, PointerRNA value, int current);
 
-void rna_def_object_type_visibility_flags_common(StructRNA *srna,
+void rna_def_object_type_visibility_flags_common(rna::StructBuilder srna,
                                                  int noteflag,
                                                  const char *update_func);
 int rna_object_type_visibility_icon_get_common(int object_type_exclude_viewport,
@@ -484,107 +488,107 @@ const EnumPropertyItem *rna_WorkSpaceTool_brush_type_itemf(bContext *C,
 
 /* API functions */
 
-void RNA_api_action(StructRNA *srna);
-void RNA_api_animdata(StructRNA *srna);
-void RNA_api_armature_edit_bone(StructRNA *srna);
-void RNA_api_asset_library_loading_status(StructRNA *srna);
-void RNA_api_bone(StructRNA *srna);
-void RNA_api_bonecollection(StructRNA *srna);
-void RNA_api_camera(StructRNA *srna);
-void RNA_api_curve(StructRNA *srna);
-void RNA_api_curves(StructRNA *srna);
-void RNA_api_curve_nurb(StructRNA *srna);
-void RNA_api_fcurves(StructRNA *srna);
+void RNA_api_action(rna::StructBuilder srna);
+void RNA_api_animdata(rna::StructBuilder srna);
+void RNA_api_armature_edit_bone(rna::StructBuilder srna);
+void RNA_api_asset_library_loading_status(rna::StructBuilder srna);
+void RNA_api_bone(rna::StructBuilder srna);
+void RNA_api_bonecollection(rna::StructBuilder srna);
+void RNA_api_camera(rna::StructBuilder srna);
+void RNA_api_curve(rna::StructBuilder srna);
+void RNA_api_curves(rna::StructBuilder srna);
+void RNA_api_curve_nurb(rna::StructBuilder srna);
+void RNA_api_fcurves(rna::StructBuilder srna);
 void RNA_api_drivers(StructRNA *srna);
-void RNA_api_image_packed_file(StructRNA *srna);
-void RNA_api_image(StructRNA *srna);
-void RNA_api_lattice(StructRNA *srna);
-void RNA_api_operator(StructRNA *srna);
-void RNA_api_macro(StructRNA *srna);
-void RNA_api_gizmo(StructRNA *srna);
+void RNA_api_image_packed_file(rna::StructBuilder srna);
+void RNA_api_image(rna::StructBuilder srna);
+void RNA_api_lattice(rna::StructBuilder srna);
+void RNA_api_operator(rna::StructBuilder srna);
+void RNA_api_macro(rna::StructBuilder srna);
+void RNA_api_gizmo(rna::StructBuilder srna);
 void RNA_api_gizmogroup(StructRNA *srna);
-void RNA_api_grease_pencil(StructRNA *srna);
-void RNA_api_grease_pencil_drawing(StructRNA *srna);
-void RNA_api_grease_pencil_frames(StructRNA *srna);
-void RNA_api_grease_pencil_layer(StructRNA *srna);
-void RNA_api_grease_pencil_layers(StructRNA *srna);
-void RNA_api_grease_pencil_layer_groups(StructRNA *srna);
-void RNA_api_grease_pencil_layer_masks(StructRNA *srna);
+void RNA_api_grease_pencil(rna::StructBuilder srna);
+void RNA_api_grease_pencil_drawing(rna::StructBuilder srna);
+void RNA_api_grease_pencil_frames(rna::StructBuilder srna);
+void RNA_api_grease_pencil_layer(rna::StructBuilder srna);
+void RNA_api_grease_pencil_layers(rna::StructBuilder srna);
+void RNA_api_grease_pencil_layer_groups(rna::StructBuilder srna);
+void RNA_api_grease_pencil_layer_masks(rna::StructBuilder srna);
 void RNA_api_keyconfig(StructRNA *srna);
-void RNA_api_keyconfigs(StructRNA *srna);
-void RNA_api_keyingset(StructRNA *srna);
-void RNA_api_keymap(StructRNA *srna);
-void RNA_api_keymaps(StructRNA *srna);
-void RNA_api_keymapitem(StructRNA *srna);
-void RNA_api_keymapitems(StructRNA *srna);
-void RNA_api_main(StructRNA *srna);
+void RNA_api_keyconfigs(rna::StructBuilder srna);
+void RNA_api_keyingset(rna::StructBuilder srna);
+void RNA_api_keymap(rna::StructBuilder srna);
+void RNA_api_keymaps(rna::StructBuilder srna);
+void RNA_api_keymapitem(rna::StructBuilder srna);
+void RNA_api_keymapitems(rna::StructBuilder srna);
+void RNA_api_main(rna::StructBuilder srna);
 void RNA_api_material(StructRNA *srna);
-void RNA_api_mesh(StructRNA *srna);
-void RNA_api_meta(StructRNA *srna);
-void RNA_api_object(StructRNA *srna);
-void RNA_api_pose(StructRNA *srna);
-void RNA_api_pose_channel(StructRNA *srna);
-void RNA_api_scene(StructRNA *srna);
-void RNA_api_scene_render(StructRNA *srna);
-void RNA_api_strip(StructRNA *srna);
-void RNA_api_text(StructRNA *srna);
-void RNA_api_ui_layout(StructRNA *srna);
-void RNA_api_window(StructRNA *srna);
-void RNA_api_windows(StructRNA *srna);
-void RNA_api_wm(StructRNA *srna);
-void RNA_api_space_node(StructRNA *srna);
-void RNA_api_space_text(StructRNA *srna);
-void RNA_api_space_filebrowser(StructRNA *srna);
-void RNA_api_region_view3d(StructRNA *srna);
-void RNA_api_texture(StructRNA *srna);
-void RNA_api_strips(StructRNA *srna, bool metastrip);
-void RNA_api_strip_elements(BlenderRNA *brna, PropertyRNA *cprop);
+void RNA_api_mesh(rna::StructBuilder srna);
+void RNA_api_meta(rna::StructBuilder srna);
+void RNA_api_object(rna::StructBuilder srna);
+void RNA_api_pose(rna::StructBuilder srna);
+void RNA_api_pose_channel(rna::StructBuilder srna);
+void RNA_api_scene(rna::StructBuilder srna);
+void RNA_api_scene_render(rna::StructBuilder srna);
+void RNA_api_strip(rna::StructBuilder srna);
+void RNA_api_text(rna::StructBuilder srna);
+void RNA_api_ui_layout(rna::StructBuilder srna);
+void RNA_api_window(rna::StructBuilder srna);
+void RNA_api_windows(rna::StructBuilder srna);
+void RNA_api_wm(rna::StructBuilder srna);
+void RNA_api_space_node(rna::StructBuilder srna);
+void RNA_api_space_text(rna::StructBuilder srna);
+void RNA_api_space_filebrowser(rna::StructBuilder srna);
+void RNA_api_region_view3d(rna::StructBuilder srna);
+void RNA_api_texture(rna::StructBuilder srna);
+void RNA_api_strips(rna::StructBuilder srna, bool metastrip);
+void RNA_api_strip_elements(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
 void RNA_api_strip_retiming_keys(BlenderRNA *brna);
-void RNA_api_sound(StructRNA *srna);
-void RNA_api_vfont(StructRNA *srna);
-void RNA_api_workspace(StructRNA *srna);
-void RNA_api_workspace_tool(StructRNA *srna);
+void RNA_api_sound(rna::StructBuilder srna);
+void RNA_api_vfont(rna::StructBuilder srna);
+void RNA_api_workspace(rna::StructBuilder srna);
+void RNA_api_workspace_tool(rna::StructBuilder srna);
 
 /* main collection functions */
-void RNA_def_main_cameras(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_scenes(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_objects(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_materials(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_node_groups(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_meshes(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_lights(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_libraries(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_screens(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_window_managers(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_images(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_lattices(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_curves(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_metaballs(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_fonts(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_textures(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_brushes(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_worlds(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_collections(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_texts(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_speakers(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_sounds(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_armatures(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_actions(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_particles(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_palettes(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_annotations(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_grease_pencil(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_movieclips(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_masks(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_linestyles(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_cachefiles(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_paintcurves(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_workspaces(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_lightprobes(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_hair_curves(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_pointclouds(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_volumes(BlenderRNA *brna, PropertyRNA *cprop);
-void RNA_def_main_dynamic_overrides(BlenderRNA *brna, PropertyRNA *cprop);
+void RNA_def_main_cameras(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_scenes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_objects(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_materials(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_node_groups(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_meshes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_lights(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_libraries(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_screens(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_window_managers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_images(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_lattices(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_curves(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_metaballs(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_fonts(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_textures(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_brushes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_worlds(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_collections(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_texts(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_speakers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_sounds(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_armatures(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_actions(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_particles(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_palettes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_annotations(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_grease_pencil(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_movieclips(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_masks(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_linestyles(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_cachefiles(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_paintcurves(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_workspaces(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_lightprobes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_hair_curves(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_pointclouds(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_volumes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
+void RNA_def_main_dynamic_overrides(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop);
 
 /* ID Properties */
 

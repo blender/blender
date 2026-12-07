@@ -26,6 +26,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_path.hh"
 
@@ -2424,12 +2425,11 @@ static void ANIM_OT_channels_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "direction",
-                          prop_animchannel_rearrange_types,
-                          REARRANGE_ANIMCHAN_DOWN,
-                          "Direction",
-                          "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Direction")
+                 .items(prop_animchannel_rearrange_types)
+                 .default_value(REARRANGE_ANIMCHAN_DOWN);
 }
 
 /** \} */
@@ -2639,14 +2639,13 @@ static void ANIM_OT_channels_group(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_string(ot->srna,
-                            "name",
-                            nullptr,
-                            sizeof(bActionGroup::name),
-                            "Name",
-                            "Name of newly created group");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_string("name")
+                 .label("Name")
+                 .description("Name of newly created group")
+                 .maxlength(sizeof(bActionGroup::name));
   /* XXX: still not too sure about this - keeping same text is confusing... */
-  // RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  // rna::PropertyBuilder(ot->prop).skip_save();
 }
 
 /** \} */
@@ -3375,8 +3374,6 @@ static wmOperatorStatus animchannels_setflag_exec(bContext *C, wmOperator *op)
 /* Duplicate of `ANIM_OT_channels_setting_toggle` for menu title only, weak! */
 static void ANIM_OT_channels_setting_enable(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Enable Channel Setting";
   ot->idname = "ANIM_OT_channels_setting_enable";
@@ -3392,17 +3389,18 @@ static void ANIM_OT_channels_setting_enable(wmOperatorType *ot)
 
   /* props */
   /* flag-setting mode */
-  prop = RNA_def_enum(
-      ot->srna, "mode", prop_animchannel_setflag_types, ACHANNEL_SETFLAG_ADD, "Mode", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(prop_animchannel_setflag_types)
+      .default_value(ACHANNEL_SETFLAG_ADD)
+      .hidden();
   /* setting to set */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_animchannel_settings_types, 0, "Type", "");
+  ot->prop = srna.add_enum("type").label("Type").items(prop_animchannel_settings_types);
 }
 /* Duplicate of `ANIM_OT_channels_setting_toggle` for menu title only, weak! */
 static void ANIM_OT_channels_setting_disable(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Disable Channel Setting";
   ot->idname = "ANIM_OT_channels_setting_disable";
@@ -3418,17 +3416,18 @@ static void ANIM_OT_channels_setting_disable(wmOperatorType *ot)
 
   /* props */
   /* flag-setting mode */
-  prop = RNA_def_enum(
-      ot->srna, "mode", prop_animchannel_setflag_types, ACHANNEL_SETFLAG_CLEAR, "Mode", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN); /* internal hack - don't expose */
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(prop_animchannel_setflag_types)
+      .default_value(ACHANNEL_SETFLAG_CLEAR)
+      .hidden(); /* internal hack - don't expose */
   /* setting to set */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_animchannel_settings_types, 0, "Type", "");
+  ot->prop = srna.add_enum("type").label("Type").items(prop_animchannel_settings_types);
 }
 
 static void ANIM_OT_channels_setting_toggle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Toggle Channel Setting";
   ot->idname = "ANIM_OT_channels_setting_toggle";
@@ -3444,17 +3443,18 @@ static void ANIM_OT_channels_setting_toggle(wmOperatorType *ot)
 
   /* props */
   /* flag-setting mode */
-  prop = RNA_def_enum(
-      ot->srna, "mode", prop_animchannel_setflag_types, ACHANNEL_SETFLAG_TOGGLE, "Mode", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN); /* internal hack - don't expose */
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(prop_animchannel_setflag_types)
+      .default_value(ACHANNEL_SETFLAG_TOGGLE)
+      .hidden(); /* internal hack - don't expose */
   /* setting to set */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_animchannel_settings_types, 0, "Type", "");
+  ot->prop = srna.add_enum("type").label("Type").items(prop_animchannel_settings_types);
 }
 
 static void ANIM_OT_channels_editable_toggle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Toggle Channel Editability";
   ot->idname = "ANIM_OT_channels_editable_toggle";
@@ -3469,12 +3469,17 @@ static void ANIM_OT_channels_editable_toggle(wmOperatorType *ot)
 
   /* props */
   /* flag-setting mode */
-  RNA_def_enum(
-      ot->srna, "mode", prop_animchannel_setflag_types, ACHANNEL_SETFLAG_TOGGLE, "Mode", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(prop_animchannel_setflag_types)
+      .default_value(ACHANNEL_SETFLAG_TOGGLE);
   /* setting to set */
-  prop = RNA_def_enum(
-      ot->srna, "type", prop_animchannel_settings_types, ACHANNEL_SETTING_PROTECT, "Type", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN); /* internal hack - don't expose */
+  srna.add_enum("type")
+      .label("Type")
+      .items(prop_animchannel_settings_types)
+      .default_value(ACHANNEL_SETTING_PROTECT)
+      .hidden(); /* internal hack - don't expose */
 }
 
 /** \} */
@@ -3522,8 +3527,11 @@ static void ANIM_OT_channels_expand(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_boolean(
-      ot->srna, "all", true, "All", "Expand all channels (not just selected ones)");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("all")
+                 .label("All")
+                 .description("Expand all channels (not just selected ones)")
+                 .default_value(true);
 }
 
 /** \} */
@@ -3571,8 +3579,11 @@ static void ANIM_OT_channels_collapse(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_boolean(
-      ot->srna, "all", true, "All", "Collapse all channels (not just selected ones)");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("all")
+                 .label("All")
+                 .description("Collapse all channels (not just selected ones)")
+                 .default_value(true);
 }
 
 /** \} */
@@ -5132,8 +5143,6 @@ static wmOperatorStatus animchannels_mouseclick_invoke(bContext *C,
 
 static void ANIM_OT_channels_click(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Mouse Click on Channels";
   ot->idname = "ANIM_OT_channels_click";
@@ -5150,19 +5159,16 @@ static void ANIM_OT_channels_click(wmOperatorType *ot)
   /* NOTE: don't save settings, otherwise, can end up with some weird behavior (sticky extend)
    *
    * Key-map: Enable with `Shift`. */
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend Select", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend Select").skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "extend_range",
-                         false,
-                         "Extend Range",
-                         "Selection of active channel to clicked channel");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("extend_range")
+      .label("Extend Range")
+      .description("Selection of active channel to clicked channel")
+      .skip_save();
 
   /* Key-map: Enable with `Ctrl-Shift`. */
-  prop = RNA_def_boolean(ot->srna, "children_only", false, "Select Children Only", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("children_only").label("Select Children Only").skip_save();
 }
 
 static bool select_anim_channel_keys(bAnimContext *ac, int channel_index, bool extend)
@@ -5269,8 +5275,6 @@ static wmOperatorStatus animchannels_channel_select_keys_invoke(bContext *C,
 
 static void ANIM_OT_channel_select_keys(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Channel Keyframes";
   ot->idname = "ANIM_OT_channel_select_keys";
@@ -5282,8 +5286,8 @@ static void ANIM_OT_channel_select_keys(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend selection").skip_save();
 }
 
 /** \} */
@@ -5421,17 +5425,16 @@ static void ANIM_OT_channels_view_selected(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "include_handles",
-                             true,
-                             "Include Handles",
-                             "Include handles of keyframes when calculating extents");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("include_handles")
+                 .label("Include Handles")
+                 .description("Include handles of keyframes when calculating extents")
+                 .default_value(true);
 
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_preview_range",
-                             true,
-                             "Use Preview Range",
-                             "Ignore frames outside of the preview range");
+  ot->prop = srna.add_bool("use_preview_range")
+                 .label("Use Preview Range")
+                 .description("Ignore frames outside of the preview range")
+                 .default_value(true);
 }
 
 static wmOperatorStatus graphkeys_channel_view_pick_invoke(bContext *C,
@@ -5542,17 +5545,16 @@ static void ANIM_OT_channel_view_pick(wmOperatorType *ot)
 
   ot->flag = 0;
 
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "include_handles",
-                             true,
-                             "Include Handles",
-                             "Include handles of keyframes when calculating extents");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("include_handles")
+                 .label("Include Handles")
+                 .description("Include handles of keyframes when calculating extents")
+                 .default_value(true);
 
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_preview_range",
-                             true,
-                             "Use Preview Range",
-                             "Ignore frames outside of the preview range");
+  ot->prop = srna.add_bool("use_preview_range")
+                 .label("Use Preview Range")
+                 .description("Ignore frames outside of the preview range")
+                 .default_value(true);
 }
 
 /** \} */
@@ -5750,53 +5752,42 @@ static void ANIM_OT_channels_bake(wmOperatorType *ot)
   ot->poll_property = channels_bake_poll_property;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-  RNA_def_boolean(
-      ot->srna,
-      "use_scene_range",
-      true,
-      "Use Scene Range",
-      "If enabled, the scene start and end frame will be used to determine the bake range");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_scene_range")
+      .label("Use Scene Range")
+      .description(
+          "If enabled, the scene start and end frame will be used to determine the bake range")
+      .default_value(true);
 
-  RNA_def_int_array(
-      ot->srna,
-      "range",
-      2,
-      nullptr,
-      INT_MIN,
-      INT_MAX,
-      "Frame Range",
-      "The custom range in which to create new keys. Only used when not using the scene range",
-      0,
-      INT_MAX);
+  srna.add_int_array("range", 2)
+      .label("Frame Range")
+      .description(
+          "The custom range in which to create new keys. Only used when not using the scene range")
+      .range(INT_MIN, INT_MAX)
+      .soft_range(0, INT_MAX);
 
-  RNA_def_float(ot->srna,
-                "step",
-                1.0f,
-                0.01f,
-                FLT_MAX,
-                "Frame Step",
-                "At which interval to add keys",
-                1.0f,
-                16.0f);
+  srna.add_float("step")
+      .label("Frame Step")
+      .description("At which interval to add keys")
+      .default_value(1.0f)
+      .range(0.01f, FLT_MAX)
+      .soft_range(1.0f, 16.0f)
+      .step(1);
 
-  RNA_def_boolean(ot->srna,
-                  "remove_outside_range",
-                  false,
-                  "Remove Outside Range",
-                  "Removes keys outside the given range, leaving only the newly baked");
+  srna.add_bool("remove_outside_range")
+      .label("Remove Outside Range")
+      .description("Removes keys outside the given range, leaving only the newly baked");
 
-  RNA_def_enum(ot->srna,
-               "interpolation_type",
-               channel_bake_key_options,
-               BEZT_IPO_BEZ,
-               "Interpolation Type",
-               "Choose the interpolation type with which new keys will be added");
+  srna.add_enum("interpolation_type")
+      .label("Interpolation Type")
+      .description("Choose the interpolation type with which new keys will be added")
+      .items(channel_bake_key_options)
+      .default_value(BEZT_IPO_BEZ);
 
-  RNA_def_boolean(ot->srna,
-                  "bake_modifiers",
-                  true,
-                  "Bake Modifiers",
-                  "Bake Modifiers into keyframes and delete them after");
+  srna.add_bool("bake_modifiers")
+      .label("Bake Modifiers")
+      .description("Bake Modifiers into keyframes and delete them after")
+      .default_value(true);
 }
 
 /** \} */
@@ -6323,17 +6314,13 @@ static void ANIM_OT_view_curve_in_graph_editor(wmOperatorType *ot)
   /* API callbacks */
   ot->exec = view_curve_in_graph_editor_exec;
 
-  RNA_def_boolean(ot->srna,
-                  "all",
-                  false,
-                  "Show All",
-                  "Frame the whole array property instead of only the index under the cursor");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("Show All")
+      .description("Frame the whole array property instead of only the index under the cursor");
 
-  RNA_def_boolean(ot->srna,
-                  "isolate",
-                  false,
-                  "Isolate",
-                  "Hides all F-Curves other than the ones being framed");
+  srna.add_bool("isolate").label("Isolate").description(
+      "Hides all F-Curves other than the ones being framed");
 }
 
 /** \} */

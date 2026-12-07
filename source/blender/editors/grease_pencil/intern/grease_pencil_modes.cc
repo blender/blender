@@ -16,6 +16,7 @@
 #include "BKE_paint_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_grease_pencil.hh"
@@ -122,8 +123,6 @@ static wmOperatorStatus paintmode_toggle_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_paintmode_toggle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Strokes Paint Mode Toggle";
   ot->idname = "GREASE_PENCIL_OT_paintmode_toggle";
   ot->description = "Enter/Exit paint mode for Grease Pencil strokes";
@@ -133,9 +132,12 @@ static void GREASE_PENCIL_OT_paintmode_toggle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  prop = RNA_def_boolean(
-      ot->srna, "back", false, "Return to Previous Mode", "Return to previous mode");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("back")
+      .label("Return to Previous Mode")
+      .description("Return to previous mode")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -226,8 +228,6 @@ static wmOperatorStatus sculptmode_toggle_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_sculptmode_toggle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Strokes Sculpt Mode Toggle";
   ot->idname = "GREASE_PENCIL_OT_sculptmode_toggle";
   ot->description = "Enter/Exit sculpt mode for Grease Pencil strokes";
@@ -237,9 +237,12 @@ static void GREASE_PENCIL_OT_sculptmode_toggle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  prop = RNA_def_boolean(
-      ot->srna, "back", false, "Return to Previous Mode", "Return to previous mode");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("back")
+      .label("Return to Previous Mode")
+      .description("Return to previous mode")
+      .hidden()
+      .skip_save();
 }
 
 static bool grease_pencil_poll_weight_cursor(bContext *C)
@@ -318,8 +321,6 @@ static wmOperatorStatus weightmode_toggle_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_weightmode_toggle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Strokes Weight Mode Toggle";
   ot->idname = "GREASE_PENCIL_OT_weightmode_toggle";
   ot->description = "Enter/Exit weight paint mode for Grease Pencil strokes";
@@ -329,9 +330,12 @@ static void GREASE_PENCIL_OT_weightmode_toggle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  prop = RNA_def_boolean(
-      ot->srna, "back", false, "Return to Previous Mode", "Return to previous mode");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("back")
+      .label("Return to Previous Mode")
+      .description("Return to previous mode")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -420,8 +424,6 @@ static wmOperatorStatus vertexmode_toggle_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_vertexmode_toggle(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Strokes Vertex Mode Toggle";
   ot->idname = "GREASE_PENCIL_OT_vertexmode_toggle";
   ot->description = "Enter/Exit vertex paint mode for Grease Pencil strokes";
@@ -431,9 +433,12 @@ static void GREASE_PENCIL_OT_vertexmode_toggle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  prop = RNA_def_boolean(
-      ot->srna, "back", false, "Return to Previous Mode", "Return to previous mode");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("back")
+      .label("Return to Previous Mode")
+      .description("Return to previous mode")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */

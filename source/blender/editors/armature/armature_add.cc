@@ -41,6 +41,7 @@
 #include "ANIM_action.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -1271,12 +1272,11 @@ void ARMATURE_OT_duplicate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna,
-      "do_flip_names",
-      false,
-      "Flip Names",
-      "Try to flip names of the bones, if possible, instead of adding a number extension");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("do_flip_names")
+      .label("Flip Names")
+      .description(
+          "Try to flip names of the bones, if possible, instead of adding a number extension");
 }
 
 static wmOperatorStatus armature_duplicate_rename_exec(bContext *C, wmOperator *op)
@@ -1315,26 +1315,22 @@ void ARMATURE_OT_duplicate_rename(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna,
-      "do_flip_names",
-      false,
-      "Flip Names",
-      "Try to flip names of the bones, if possible, instead of adding a number extension");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("do_flip_names")
+      .label("Flip Names")
+      .description(
+          "Try to flip names of the bones, if possible, instead of adding a number extension");
 
-  RNA_def_string(ot->srna,
-                 "search",
-                 nullptr,
-                 MAXBONENAME,
-                 "Search",
-                 "A part of the current bone name that will be replaced");
-  RNA_def_string(ot->srna,
-                 "replace",
-                 nullptr,
-                 MAXBONENAME,
-                 "Replace",
-                 "The substitute to be inserted into the place of the given search term. If left "
-                 "empty the search term will be removed");
+  srna.add_string("search")
+      .label("Search")
+      .description("A part of the current bone name that will be replaced")
+      .maxlength(MAXBONENAME);
+  srna.add_string("replace")
+      .label("Replace")
+      .description(
+          "The substitute to be inserted into the place of the given search term. If left "
+          "empty the search term will be removed")
+      .maxlength(MAXBONENAME);
 }
 
 /* Get the duplicated or existing mirrored copy of the bone. */
@@ -1618,14 +1614,15 @@ void ARMATURE_OT_symmetrize(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "direction",
-                          arm_symmetrize_direction_items,
-                          -1,
-                          "Direction",
-                          "Which sides to copy from and to (when both are selected)");
-  ot->prop = RNA_def_boolean(
-      ot->srna, "copy_bone_colors", false, "Bone Colors", "Copy colors to existing bones");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Direction")
+                 .description("Which sides to copy from and to (when both are selected)")
+                 .items(arm_symmetrize_direction_items)
+                 .default_value(-1);
+  ot->prop = srna.add_bool("copy_bone_colors")
+                 .label("Bone Colors")
+                 .description("Copy colors to existing bones");
 }
 
 /* ------------------------------------------ */
@@ -1840,7 +1837,8 @@ void ARMATURE_OT_extrude(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "forked", false, "Forked", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("forked").label("Forked");
 }
 
 /* ********************** Bone Add *************************************/
@@ -2007,12 +2005,12 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
-                 "name",
-                 DATA_(animrig::bone_default_name),
-                 MAXBONENAME,
-                 "Name",
-                 "Name of the newly created bone");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the newly created bone")
+      .maxlength(MAXBONENAME)
+      .default_value(DATA_(animrig::bone_default_name));
 
   static const EnumPropertyItem space_items[] = {
       {int(BoneSpace::OBJECT),
@@ -2027,12 +2025,11 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
        "The newly created bone will use World Space co-ordinate system"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna,
-               "space",
-               space_items,
-               int(BoneSpace::OBJECT),
-               "Space",
-               "Co-ordinate system the new bone will be created in");
+  srna.add_enum("space")
+      .label("Space")
+      .description("Co-ordinate system the new bone will be created in")
+      .items(space_items)
+      .default_value(int(BoneSpace::OBJECT));
 
   static const EnumPropertyItem align_items[] = {
       {int(BoneAlign::UP),
@@ -2058,23 +2055,23 @@ void ARMATURE_OT_bone_primitive_add(wmOperatorType *ot)
        "Align new bone to match the axes of the 3D viewport"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  RNA_def_enum(ot->srna,
-               "align",
-               align_items,
-               int(BoneAlign::UP),
-               "Align",
-               "Initial orientation of the new bone");
+  srna.add_enum("align")
+      .label("Align")
+      .description("Initial orientation of the new bone")
+      .items(align_items)
+      .default_value(int(BoneAlign::UP));
 
-  RNA_def_float(ot->srna,
-                "length",
-                1.0f,
-                0.001f,
-                FLT_MAX,
-                "Length",
-                "Length of the new bone",
-                0.001f,
-                100.0f);
-  RNA_def_boolean(ot->srna, "use_deform", true, "Deform", "Enable bone to deform geometry");
+  srna.add_float("length")
+      .label("Length")
+      .description("Length of the new bone")
+      .default_value(1.0f)
+      .range(0.001f, FLT_MAX)
+      .soft_range(0.001f, 100.0f)
+      .step(1);
+  srna.add_bool("use_deform")
+      .label("Deform")
+      .description("Enable bone to deform geometry")
+      .default_value(true);
 }
 
 /* ********************** Subdivide *******************************/
@@ -2177,8 +2174,6 @@ static wmOperatorStatus armature_subdivide_exec(bContext *C, wmOperator *op)
 
 void ARMATURE_OT_subdivide(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Subdivide";
   ot->idname = "ARMATURE_OT_subdivide";
@@ -2192,10 +2187,15 @@ void ARMATURE_OT_subdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 1000, "Number of Cuts", "", 1, 10);
-  /* Avoid re-using last var because it can cause
-   * _very_ high poly meshes and annoy users (or worse crash) */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("number_cuts")
+      .label("Number of Cuts")
+      .default_value(1)
+      .range(1, 1000)
+      .soft_range(1, 10)
+      /* Avoid re-using last var because it can cause
+       * _very_ high poly meshes and annoy users (or worse crash) */
+      .skip_save();
 }
 
 }  // namespace blender

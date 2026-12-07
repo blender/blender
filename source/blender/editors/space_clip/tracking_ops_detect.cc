@@ -25,6 +25,7 @@
 #include "IMB_imbuf_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "clip_intern.hh"
@@ -127,36 +128,31 @@ void CLIP_OT_detect_features(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(
-      ot->srna, "placement", placement_items, 0, "Placement", "Placement for detected features");
-  RNA_def_int(ot->srna,
-              "margin",
-              16,
-              0,
-              INT_MAX,
-              "Margin",
-              "Only features further than margin pixels from the image "
-              "edges are considered",
-              0,
-              300);
-  RNA_def_float(ot->srna,
-                "threshold",
-                0.5f,
-                0.0001f,
-                FLT_MAX,
-                "Threshold",
-                "Threshold level to consider feature good enough for tracking",
-                0.0001f,
-                FLT_MAX);
-  RNA_def_int(ot->srna,
-              "min_distance",
-              120,
-              0,
-              INT_MAX,
-              "Distance",
-              "Minimal distance accepted between two features",
-              0,
-              300);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("placement")
+      .label("Placement")
+      .description("Placement for detected features")
+      .items(placement_items);
+  srna.add_int("margin")
+      .label("Margin")
+      .description(
+          "Only features further than margin pixels from the image "
+          "edges are considered")
+      .default_value(16)
+      .range(0, INT_MAX)
+      .soft_range(0, 300);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .description("Threshold level to consider feature good enough for tracking")
+      .default_value(0.5f)
+      .range(0.0001f, FLT_MAX)
+      .step(1);
+  srna.add_int("min_distance")
+      .label("Distance")
+      .description("Minimal distance accepted between two features")
+      .default_value(120)
+      .range(0, INT_MAX)
+      .soft_range(0, 300);
 }
 
 }  // namespace blender

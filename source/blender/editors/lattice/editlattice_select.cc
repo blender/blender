@@ -24,6 +24,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -240,9 +241,13 @@ void LATTICE_OT_select_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_enum_flag(ot->srna, "axis", rna_enum_axis_flag_xyz_items, (1 << 0), "Axis", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("axis")
+      .label("Axis")
+      .items(rna_enum_axis_flag_xyz_items)
+      .default_value((1 << 0));
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 /** \} */
@@ -534,7 +539,8 @@ void LATTICE_OT_select_ungrouped(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 /** \} */

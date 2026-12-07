@@ -11,6 +11,7 @@
 #include "DNA_action_types.h"
 #include "DNA_scene_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -103,274 +104,267 @@ static void rna_AnimViz_path_end_frame_set(PointerRNA *ptr, int value)
 
 namespace blender {
 
-void rna_def_motionpath_common(StructRNA *srna)
+void rna_def_motionpath_common(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "motion_path", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "mpath");
-  RNA_def_property_ui_text(prop, "Motion Path", "Motion Path for this element");
+  srna.add_pointer("motion_path")
+      .sdna("mpath")
+      .label("Motion Path")
+      .description("Motion Path for this element");
 }
 
 static void rna_def_animviz_motionpath_vert(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MotionPathVert");
+  srna.sdna("bMotionPathVert")
+      .label("Motion Path Cache Point")
+      .description("Cached location on path");
 
-  srna = RNA_def_struct(brna, "MotionPathVert", nullptr);
-  RNA_def_struct_sdna(srna, "bMotionPathVert");
-  RNA_def_struct_ui_text(srna, "Motion Path Cache Point", "Cached location on path");
+  srna.add_float_array("co", 3, PROP_XYZ).label("Coordinates");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Coordinates", "");
-
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOTIONPATH_VERT_SEL);
-  RNA_def_property_ui_text(prop, "Select", "Path point is selected for editing");
+  srna.add_bool("select")
+      .sdna("flag", MOTIONPATH_VERT_SEL)
+      .label("Select")
+      .description("Path point is selected for editing");
 }
 
 static void rna_def_animviz_motion_path(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MotionPath", nullptr);
-  RNA_def_struct_sdna(srna, "bMotionPath");
-  RNA_def_struct_ui_text(
-      srna, "Motion Path", "Cache of the world-space positions of an element over a frame range");
+  rna::StructBuilder srna = rna::add_struct(brna, "MotionPath");
+  srna.sdna("bMotionPath")
+      .label("Motion Path")
+      .description("Cache of the world-space positions of an element over a frame range");
 
   /* Collections */
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "points", "length");
-  RNA_def_property_struct_type(prop, "MotionPathVert");
-  RNA_def_property_ui_text(prop, "Motion Path Points", "Cached positions per frame");
+  srna.add_collection("points")
+      .sdna("points", "length")
+      .struct_type("MotionPathVert")
+      .label("Motion Path Points")
+      .description("Cached positions per frame");
 
   /* Playback Ranges */
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "start_frame");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Start Frame", "Starting frame of the stored range");
+  srna.add_int("frame_start", PROP_TIME)
+      .sdna("start_frame")
+      .editable(false)
+      .label("Start Frame")
+      .description("Starting frame of the stored range");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "end_frame");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "End Frame", "End frame of the stored range");
+  srna.add_int("frame_end", PROP_TIME)
+      .sdna("end_frame")
+      .editable(false)
+      .label("End Frame")
+      .description("End frame of the stored range");
 
-  prop = RNA_def_property(srna, "length", PROP_INT, PROP_TIME);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Length", "Number of frames cached");
+  srna.add_int("length", PROP_TIME)
+      .editable(false)
+      .label("Length")
+      .description("Number of frames cached");
 
   /* Custom Color */
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
-      prop, "Color Pre", "Custom color for motion path before the current frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_float_array("color", 3, PROP_COLOR_GAMMA)
+      .label("Color Pre")
+      .description("Custom color for motion path before the current frame")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ)
+      .overridable_library();
 
-  prop = RNA_def_property(srna, "color_post", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
-      prop, "Color Post", "Custom color for motion path after the current frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_float_array("color_post", 3, PROP_COLOR_GAMMA)
+      .label("Color Post")
+      .description("Custom color for motion path after the current frame")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ)
+      .overridable_library();
 
   /* Line width */
-  prop = RNA_def_property(srna, "line_thickness", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "line_thickness");
-  RNA_def_property_range(prop, 1, 6);
-  RNA_def_property_ui_text(prop, "Line Thickness", "Line thickness for motion path");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_int("line_thickness")
+      .sdna("line_thickness")
+      .range(1, 6)
+      .label("Line Thickness")
+      .description("Line thickness for motion path")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ)
+      .overridable_library();
 
   /* Settings */
-  prop = RNA_def_property(srna, "use_bone_head", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOTIONPATH_FLAG_BHEAD);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE); /* xxx */
-  RNA_def_property_ui_text(
-      prop,
-      "Use Bone Heads",
-      "For PoseBone paths, use the bone head location when calculating this path");
+  srna.add_bool("use_bone_head")
+      .sdna("flag", MOTIONPATH_FLAG_BHEAD)
+      .editable(false) /* xxx */
+      .label("Use Bone Heads")
+      .description("For PoseBone paths, use the bone head location when calculating this path");
 
   /* FIXME: Motion Paths are not currently editable... */
-  prop = RNA_def_property(srna, "is_modified", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOTIONPATH_FLAG_EDIT);
-  RNA_def_property_ui_text(prop, "Edit Path", "Path is being edited");
+  srna.add_bool("is_modified")
+      .sdna("flag", MOTIONPATH_FLAG_EDIT)
+      .label("Edit Path")
+      .description("Path is being edited");
 
   /* Use custom color */
-  prop = RNA_def_property(srna, "use_custom_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOTIONPATH_FLAG_CUSTOM);
-  RNA_def_property_ui_text(prop, "Custom Colors", "Use custom color for this motion path");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_bool("use_custom_color")
+      .sdna("flag", MOTIONPATH_FLAG_CUSTOM)
+      .label("Custom Colors")
+      .description("Use custom color for this motion path")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ)
+      .overridable_library();
 
   /* Draw lines between keyframes */
-  prop = RNA_def_property(srna, "lines", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MOTIONPATH_FLAG_LINES);
-  RNA_def_property_ui_text(prop, "Lines", "Use straight lines between keyframe points");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_bool("lines")
+      .sdna("flag", MOTIONPATH_FLAG_LINES)
+      .label("Lines")
+      .description("Use straight lines between keyframe points")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 }
 
 /* --- */
 
 static void rna_def_animviz_paths(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "AnimVizMotionPaths", nullptr);
-  RNA_def_struct_sdna(srna, "bAnimVizSettings");
-  RNA_def_struct_nested(brna, srna, "AnimViz");
-  RNA_def_struct_ui_text(
-      srna, "Motion Path Settings", "Motion Path settings for animation visualization");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnimVizMotionPaths");
+  srna.sdna("bAnimVizSettings")
+      .nested(brna, "AnimViz")
+      .label("Motion Path Settings")
+      .description("Motion Path settings for animation visualization");
 
   RNA_define_lib_overridable(true);
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "path_type");
-  RNA_def_property_enum_items(prop, rna_enum_motionpath_display_type_items);
-  RNA_def_property_ui_text(prop, "Paths Type", "Type of range to show for Motion Paths");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_enum("type")
+      .sdna("path_type")
+      .items(rna_enum_motionpath_display_type_items)
+      .label("Paths Type")
+      .description("Type of range to show for Motion Paths")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "range", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "path_range");
-  RNA_def_property_enum_items(prop, rna_enum_motionpath_range_items);
-  RNA_def_property_ui_text(prop, "Paths Range", "Type of range to calculate for Motion Paths");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_enum("range")
+      .sdna("path_range")
+      .items(rna_enum_motionpath_range_items)
+      .label("Paths Range")
+      .description("Type of range to calculate for Motion Paths")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "bake_location", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "path_bakeflag");
-  RNA_def_property_enum_items(prop, rna_enum_motionpath_bake_location_items);
-  RNA_def_property_ui_text(prop, "Bake Location", "When calculating Bone Paths, use Head or Tips");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_enum("bake_location")
+      .sdna_bitflag("path_bakeflag")
+      .items(rna_enum_motionpath_bake_location_items)
+      .label("Bake Location")
+      .description("When calculating Bone Paths, use Head or Tips")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
   /* Settings */
-  prop = RNA_def_property(srna, "show_frame_numbers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "path_viewflag", MOTIONPATH_VIEW_FNUMS);
-  RNA_def_property_ui_text(prop, "Show Frame Numbers", "Show frame numbers on Motion Paths");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_bool("show_frame_numbers")
+      .sdna("path_viewflag", MOTIONPATH_VIEW_FNUMS)
+      .label("Show Frame Numbers")
+      .description("Show frame numbers on Motion Paths")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "show_keyframe_highlight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "path_viewflag", MOTIONPATH_VIEW_KFRAS);
-  RNA_def_property_ui_text(
-      prop, "Highlight Keyframes", "Emphasize position of keyframes on Motion Paths");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_bool("show_keyframe_highlight")
+      .sdna("path_viewflag", MOTIONPATH_VIEW_KFRAS)
+      .label("Highlight Keyframes")
+      .description("Emphasize position of keyframes on Motion Paths")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "show_keyframe_numbers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "path_viewflag", MOTIONPATH_VIEW_KFNOS);
-  RNA_def_property_ui_text(
-      prop, "Show Keyframe Numbers", "Show frame numbers of Keyframes on Motion Paths");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_bool("show_keyframe_numbers")
+      .sdna("path_viewflag", MOTIONPATH_VIEW_KFNOS)
+      .label("Show Keyframe Numbers")
+      .description("Show frame numbers of Keyframes on Motion Paths")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "show_keyframe_action_all", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "path_viewflag", MOTIONPATH_VIEW_KFACT);
-  RNA_def_property_ui_text(
-      prop,
-      "All Action Keyframes",
-      "For bone motion paths, search whole Action for keyframes instead of in group"
-      " with matching name only (is slower)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_bool("show_keyframe_action_all")
+      .sdna("path_viewflag", MOTIONPATH_VIEW_KFACT)
+      .label("All Action Keyframes")
+      .description(
+          "For bone motion paths, search whole Action for keyframes instead of in group"
+          " with matching name only (is slower)")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "frame_step", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "path_step");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_text(
-      prop,
-      "Frame Step",
-      "Number of frames between paths shown (not for 'On Keyframes' Onion-skinning method)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_int("frame_step")
+      .sdna("path_step")
+      .range(1, 100)
+      .label("Frame Step")
+      .description(
+          "Number of frames between paths shown (not for 'On Keyframes' Onion-skinning method)")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
   /* Playback Ranges */
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "path_sf");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_AnimViz_path_start_frame_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Start Frame",
-                           "Starting frame of range of paths to display/calculate "
-                           "(not for 'Around Frame' Onion-skinning method)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_int("frame_start", PROP_TIME)
+      .sdna("path_sf")
+      .funcs(nullptr, "rna_AnimViz_path_start_frame_set")
+      .label("Start Frame")
+      .description(
+          "Starting frame of range of paths to display/calculate "
+          "(not for 'Around Frame' Onion-skinning method)")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "path_ef");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_AnimViz_path_end_frame_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "End Frame",
-                           "End frame of range of paths to display/calculate "
-                           "(not for 'Around Frame' Onion-skinning method)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_int("frame_end", PROP_TIME)
+      .sdna("path_ef")
+      .funcs(nullptr, "rna_AnimViz_path_end_frame_set")
+      .label("End Frame")
+      .description(
+          "End frame of range of paths to display/calculate "
+          "(not for 'Around Frame' Onion-skinning method)")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
   /* Around Current Ranges */
-  prop = RNA_def_property(srna, "frame_before", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "path_bc");
-  RNA_def_property_range(prop, 1, MAXFRAMEF / 2);
-  RNA_def_property_ui_text(prop,
-                           "Before Current",
-                           "Number of frames to show before the current frame "
-                           "(only for 'Around Frame' Onion-skinning method)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_int("frame_before", PROP_TIME)
+      .sdna("path_bc")
+      .range(1, MAXFRAMEF / 2)
+      .label("Before Current")
+      .description(
+          "Number of frames to show before the current frame "
+          "(only for 'Around Frame' Onion-skinning method)")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
-  prop = RNA_def_property(srna, "frame_after", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "path_ac");
-  RNA_def_property_range(prop, 1, MAXFRAMEF / 2);
-  RNA_def_property_ui_text(prop,
-                           "After Current",
-                           "Number of frames to show after the current frame "
-                           "(only for 'Around Frame' Onion-skinning method)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW_ANIMVIZ, nullptr);
+  srna.add_int("frame_after", PROP_TIME)
+      .sdna("path_ac")
+      .range(1, MAXFRAMEF / 2)
+      .label("After Current")
+      .description(
+          "Number of frames to show after the current frame "
+          "(only for 'Around Frame' Onion-skinning method)")
+      .update(NC_OBJECT | ND_DRAW_ANIMVIZ);
 
   /* Readonly Property - Do any motion paths exist/need updating? (Mainly for bone paths) */
-  prop = RNA_def_property(srna, "has_motion_paths", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "path_bakeflag", MOTIONPATH_BAKE_HAS_PATHS);
-  /* NOTE: This is really an internal state var for convenience, so don't allow edits! */
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Has Motion Paths", "Are there any bone paths that will need updating (read-only)");
+  srna.add_bool("has_motion_paths")
+      .sdna("path_bakeflag", MOTIONPATH_BAKE_HAS_PATHS)
+      /* NOTE: This is really an internal state var for convenience, so don't allow edits! */
+      .editable(false)
+      .label("Has Motion Paths")
+      .description("Are there any bone paths that will need updating (read-only)");
 
   /* If enabled, bakes the motion paths into camera space. */
-  prop = RNA_def_property(srna, "use_camera_space_bake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "path_bakeflag", MOTIONPATH_BAKE_CAMERA_SPACE);
-  RNA_def_property_ui_text(
-      prop,
-      "Bake to active Camera",
-      "Motion path points will be baked into the camera space of the active camera. This means "
-      "they will only look right when looking through that camera. Switching cameras using "
-      "markers is not supported.");
+  srna.add_bool("use_camera_space_bake")
+      .sdna("path_bakeflag", MOTIONPATH_BAKE_CAMERA_SPACE)
+      .label("Bake to active Camera")
+      .description(
+          "Motion path points will be baked into the camera space of the active camera. This "
+          "means "
+          "they will only look right when looking through that camera. Switching cameras using "
+          "markers is not supported.");
 
   RNA_define_lib_overridable(false);
 }
 
 /* --- */
 
-void rna_def_animviz_common(StructRNA *srna)
+void rna_def_animviz_common(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "animation_visualization", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "avs");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Animation Visualization", "Animation data for this data-block");
+  srna.add_pointer("animation_visualization")
+      .never_null()
+      .sdna("avs")
+      .overridable_library()
+      .label("Animation Visualization")
+      .description("Animation data for this data-block");
 }
 
 static void rna_def_animviz(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "AnimViz", nullptr);
-  RNA_def_struct_sdna(srna, "bAnimVizSettings");
-  RNA_def_struct_ui_text(
-      srna, "Animation Visualization", "Settings for the visualization of motion");
+  rna::StructBuilder srna = rna::add_struct(brna, "AnimViz");
+  srna.sdna("bAnimVizSettings")
+      .label("Animation Visualization")
+      .description("Settings for the visualization of motion");
 
   /* motion path settings (nested struct) */
-  prop = RNA_def_property(srna, "motion_path", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_struct_type(prop, "AnimVizMotionPaths");
-  RNA_def_property_pointer_funcs(prop, "rna_AnimViz_motion_paths_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Motion Paths", "Motion Path settings for visualization");
+  srna.add_pointer("motion_path")
+      .never_null()
+      .overridable_library()
+      .struct_type("AnimVizMotionPaths")
+      .funcs("rna_AnimViz_motion_paths_get")
+      .label("Motion Paths")
+      .description("Motion Path settings for visualization");
 }
 
 /* --- */

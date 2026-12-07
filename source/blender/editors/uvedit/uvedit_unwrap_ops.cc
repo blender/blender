@@ -70,6 +70,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -129,12 +130,12 @@ static bool uvedit_ensure_uvs(Object *obedit)
 
 static void uv_map_operator_property_correct_aspect(wmOperatorType *ot)
 {
-  RNA_def_boolean(
-      ot->srna,
-      "correct_aspect",
-      true,
-      "Correct Aspect",
-      "Map UVs taking aspect ratio of the image associated with the material into account");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("correct_aspect")
+      .label("Correct Aspect")
+      .description(
+          "Map UVs taking aspect ratio of the image associated with the material into account")
+      .default_value(true);
 }
 
 /** \} */
@@ -1292,30 +1293,23 @@ void UV_OT_minimize_stretch(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "fill_holes",
-                  true,
-                  "Fill Holes",
-                  "Virtually fill holes in mesh before unwrapping, to better avoid overlaps and "
-                  "preserve symmetry");
-  RNA_def_float_factor(ot->srna,
-                       "blend",
-                       0.0f,
-                       0.0f,
-                       1.0f,
-                       "Blend",
-                       "Blend factor between stretch minimized and original",
-                       0.0f,
-                       1.0f);
-  RNA_def_int(ot->srna,
-              "iterations",
-              0,
-              0,
-              INT_MAX,
-              "Iterations",
-              "Number of iterations to run, 0 is unlimited when run interactively",
-              0,
-              100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("fill_holes")
+      .label("Fill Holes")
+      .description(
+          "Virtually fill holes in mesh before unwrapping, to better avoid overlaps and "
+          "preserve symmetry")
+      .default_value(true);
+  srna.add_float("blend", PROP_FACTOR)
+      .label("Blend")
+      .description("Blend factor between stretch minimized and original")
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_int("iterations")
+      .label("Iterations")
+      .description("Number of iterations to run, 0 is unlimited when run interactively")
+      .range(0, INT_MAX)
+      .soft_range(0, 100);
 }
 
 /** \} */
@@ -2006,42 +2000,47 @@ void UV_OT_pack_islands(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_enum(ot->srna, "udim_source", pack_target, PACK_UDIM_SRC_CLOSEST, "Pack to", "");
-  RNA_def_boolean(ot->srna, "rotate", true, "Rotate", "Rotate islands to improve layout");
-  RNA_def_enum(ot->srna,
-               "rotate_method",
-               pack_rotate_method_items,
-               ED_UVPACK_ROTATION_ANY,
-               "Rotation Method",
-               "");
-  RNA_def_boolean(ot->srna, "scale", true, "Scale", "Scale islands to fill unit square");
-  RNA_def_boolean(
-      ot->srna, "merge_overlap", false, "Merge Overlapping", "Overlapping islands stick together");
-  RNA_def_enum(ot->srna,
-               "margin_method",
-               pack_margin_method_items,
-               ED_UVPACK_MARGIN_SCALED,
-               "Margin Method",
-               "");
-  RNA_def_float_factor(
-      ot->srna, "margin", 0.001f, 0.0f, 1.0f, "Margin", "Space between islands", 0.0f, 1.0f);
-  RNA_def_boolean(ot->srna,
-                  "pin",
-                  false,
-                  "Lock Pinned Islands",
-                  "Constrain islands containing any pinned UV's");
-  RNA_def_enum(ot->srna,
-               "pin_method",
-               pinned_islands_method_items,
-               ED_UVPACK_PIN_LOCK_ALL,
-               "Pin Method",
-               "");
-  RNA_def_enum(ot->srna,
-               "shape_method",
-               pack_shape_method_items,
-               ED_UVPACK_SHAPE_CONCAVE,
-               "Shape Method",
-               "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("udim_source")
+      .label("Pack to")
+      .items(pack_target)
+      .default_value(PACK_UDIM_SRC_CLOSEST);
+  srna.add_bool("rotate")
+      .label("Rotate")
+      .description("Rotate islands to improve layout")
+      .default_value(true);
+  srna.add_enum("rotate_method")
+      .label("Rotation Method")
+      .items(pack_rotate_method_items)
+      .default_value(ED_UVPACK_ROTATION_ANY);
+  srna.add_bool("scale")
+      .label("Scale")
+      .description("Scale islands to fill unit square")
+      .default_value(true);
+  srna.add_bool("merge_overlap")
+      .label("Merge Overlapping")
+      .description("Overlapping islands stick together");
+  srna.add_enum("margin_method")
+      .label("Margin Method")
+      .items(pack_margin_method_items)
+      .default_value(ED_UVPACK_MARGIN_SCALED);
+  srna.add_float("margin", PROP_FACTOR)
+      .label("Margin")
+      .description("Space between islands")
+      .default_value(0.001f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_bool("pin")
+      .label("Lock Pinned Islands")
+      .description("Constrain islands containing any pinned UV's");
+  srna.add_enum("pin_method")
+      .label("Pin Method")
+      .items(pinned_islands_method_items)
+      .default_value(ED_UVPACK_PIN_LOCK_ALL);
+  srna.add_enum("shape_method")
+      .label("Shape Method")
+      .items(pack_shape_method_items)
+      .default_value(ED_UVPACK_SHAPE_CONCAVE);
 }
 
 /** \} */
@@ -2107,8 +2106,9 @@ void UV_OT_average_islands_scale(wmOperatorType *ot)
   ot->poll = ED_operator_uvedit;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "scale_uv", false, "Non-Uniform", "Scale U and V independently");
-  RNA_def_boolean(ot->srna, "shear", false, "Shear", "Reduce shear within islands");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("scale_uv").label("Non-Uniform").description("Scale U and V independently");
+  srna.add_bool("shear").label("Shear").description("Reduce shear within islands");
 }
 
 /** \} */
@@ -2453,35 +2453,34 @@ static void uv_transform_properties(wmOperatorType *ot, int radius)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               direction_items,
-               VIEW_ON_EQUATOR,
-               "Direction",
-               "Direction of the sphere or cylinder");
-  RNA_def_enum(ot->srna,
-               "align",
-               align_items,
-               POLAR_ZX,
-               "Align",
-               "How to determine rotation around the pole");
-  RNA_def_enum(ot->srna, "pole", pole_items, PINCH, "Pole", "How to handle faces at the poles");
-  RNA_def_boolean(ot->srna,
-                  "seam",
-                  false,
-                  "Preserve Seams",
-                  "Separate projections by islands isolated by seams");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Direction of the sphere or cylinder")
+      .items(direction_items)
+      .default_value(VIEW_ON_EQUATOR);
+  srna.add_enum("align")
+      .label("Align")
+      .description("How to determine rotation around the pole")
+      .items(align_items)
+      .default_value(POLAR_ZX);
+  srna.add_enum("pole")
+      .label("Pole")
+      .description("How to handle faces at the poles")
+      .items(pole_items)
+      .default_value(PINCH);
+  srna.add_bool("seam")
+      .label("Preserve Seams")
+      .description("Separate projections by islands isolated by seams");
 
   if (radius) {
-    RNA_def_float(ot->srna,
-                  "radius",
-                  1.0f,
-                  0.0f,
-                  FLT_MAX,
-                  "Radius",
-                  "Radius of the sphere or cylinder",
-                  0.0001f,
-                  100.0f);
+    srna.add_float("radius")
+        .label("Radius")
+        .description("Radius of the sphere or cylinder")
+        .default_value(1.0f)
+        .range(0.0f, FLT_MAX)
+        .soft_range(0.0001f, 100.0f)
+        .step(1);
   }
 }
 
@@ -2584,18 +2583,15 @@ static void uv_map_clip_correct_properties_ex(wmOperatorType *ot, bool clip_to_b
 {
   uv_map_operator_property_correct_aspect(ot);
   /* Optional, since not all unwrapping types need to be clipped. */
+  rna::StructBuilder srna = ot->srna;
   if (clip_to_bounds) {
-    RNA_def_boolean(ot->srna,
-                    "clip_to_bounds",
-                    false,
-                    "Clip to Bounds",
-                    "Clip UV coordinates to bounds after unwrapping");
+    srna.add_bool("clip_to_bounds")
+        .label("Clip to Bounds")
+        .description("Clip UV coordinates to bounds after unwrapping");
   }
-  RNA_def_boolean(ot->srna,
-                  "scale_to_bounds",
-                  false,
-                  "Scale to Bounds",
-                  "Scale UV coordinates to bounds after unwrapping");
+  srna.add_bool("scale_to_bounds")
+      .label("Scale to Bounds")
+      .description("Scale UV coordinates to bounds after unwrapping");
 }
 
 static void uv_map_clip_correct_properties(wmOperatorType *ot)
@@ -3014,83 +3010,76 @@ void UV_OT_unwrap(wmOperatorType *ot)
   ot->ui = unwrap_draw;
 
   /* properties */
-  ot->prop = RNA_def_enum(
-      ot->srna,
-      "method",
-      method_items,
-      tool_settings_default.unwrapper,
-      "Method",
-      "Unwrapping method (Angle Based usually gives better results than Conformal, while "
-      "being somewhat slower)");
-  RNA_def_boolean(ot->srna,
-                  "fill_holes",
-                  tool_settings_default.uvcalc_flag & UVCALC_FILLHOLES,
-                  "Fill Holes",
-                  "Virtually fill holes in mesh before unwrapping, to better avoid overlaps and "
-                  "preserve symmetry");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop =
+      srna.add_enum("method")
+          .label("Method")
+          .description(
+              "Unwrapping method (Angle Based usually gives better results than Conformal, while "
+              "being somewhat slower)")
+          .items(method_items)
+          .default_value(tool_settings_default.unwrapper);
+  srna.add_bool("fill_holes")
+      .label("Fill Holes")
+      .description(
+          "Virtually fill holes in mesh before unwrapping, to better avoid overlaps and "
+          "preserve symmetry")
+      .default_value(tool_settings_default.uvcalc_flag & UVCALC_FILLHOLES);
 
   uv_map_operator_property_correct_aspect(ot);
 
-  RNA_def_boolean(
-      ot->srna,
-      "use_subsurf_data",
-      false,
-      "Use Subdivision Surface",
-      "Map UVs taking vertex position after Subdivision Surface modifier has been applied");
-  RNA_def_boolean(ot->srna,
-                  "use_original_bounds",
-                  false,
-                  "Original Bounds",
-                  "Unwrap islands into their original bounds, instead of re-packing");
+  srna.add_bool("use_subsurf_data")
+      .label("Use Subdivision Surface")
+      .description(
+          "Map UVs taking vertex position after Subdivision Surface modifier has been applied");
+  srna.add_bool("use_original_bounds")
+      .label("Original Bounds")
+      .description("Unwrap islands into their original bounds, instead of re-packing");
 
-  RNA_def_enum(ot->srna,
-               "margin_method",
-               pack_margin_method_items,
-               ED_UVPACK_MARGIN_SCALED,
-               "Margin Method",
-               "");
-  RNA_def_float_factor(
-      ot->srna, "margin", 0.001f, 0.0f, 1.0f, "Margin", "Space between islands", 0.0f, 1.0f);
+  srna.add_enum("margin_method")
+      .label("Margin Method")
+      .items(pack_margin_method_items)
+      .default_value(ED_UVPACK_MARGIN_SCALED);
+  srna.add_float("margin", PROP_FACTOR)
+      .label("Margin")
+      .description("Space between islands")
+      .default_value(0.001f)
+      .range(0.0f, 1.0f)
+      .step(1);
 
   /* SLIM only */
-  RNA_def_boolean(ot->srna,
-                  "no_flip",
-                  tool_settings_default.uvcalc_flag & UVCALC_UNWRAP_NO_FLIP,
-                  "No Flip",
-                  "Prevent flipping UV's, "
-                  "flipping may lower distortion depending on the position of pins");
+  srna.add_bool("no_flip")
+      .label("No Flip")
+      .description(
+          "Prevent flipping UV's, "
+          "flipping may lower distortion depending on the position of pins")
+      .default_value(tool_settings_default.uvcalc_flag & UVCALC_UNWRAP_NO_FLIP);
 
-  RNA_def_int(ot->srna,
-              "iterations",
-              tool_settings_default.uvcalc_iterations,
-              0,
-              10000,
-              "Iterations",
-              "Number of iterations when \"Minimum Stretch\" method is used",
-              1,
-              30);
+  srna.add_int("iterations")
+      .label("Iterations")
+      .description("Number of iterations when \"Minimum Stretch\" method is used")
+      .default_value(tool_settings_default.uvcalc_iterations)
+      .range(0, 10000)
+      .soft_range(1, 30);
 
-  RNA_def_boolean(ot->srna,
-                  "use_weights",
-                  tool_settings_default.uvcalc_flag & UVCALC_UNWRAP_USE_WEIGHTS,
-                  "Importance Weights",
-                  "Whether to take into account per-vertex importance weights");
-  RNA_def_string(ot->srna,
-                 "weight_group",
-                 tool_settings_default_uvcalc_weight_group,
-                 MAX_VGROUP_NAME,
-                 "Weight Group",
-                 "Vertex group name for importance weights (modulating the deform)");
-  RNA_def_float(
-      ot->srna,
-      "weight_factor",
-      tool_settings_default.uvcalc_weight_factor,
-      -10000.0,
-      10000.0,
-      "Weight Factor",
-      "How much influence the weightmap has for weighted parameterization, 0 being no influence",
-      -10.0,
-      10.0);
+  srna.add_bool("use_weights")
+      .label("Importance Weights")
+      .description("Whether to take into account per-vertex importance weights")
+      .default_value(tool_settings_default.uvcalc_flag & UVCALC_UNWRAP_USE_WEIGHTS);
+  srna.add_string("weight_group")
+      .label("Weight Group")
+      .description("Vertex group name for importance weights (modulating the deform)")
+      .maxlength(MAX_VGROUP_NAME)
+      .default_value(tool_settings_default_uvcalc_weight_group);
+  srna.add_float("weight_factor")
+      .label("Weight Factor")
+      .description(
+          "How much influence the weightmap has for weighted parameterization, 0 being no "
+          "influence")
+      .default_value(tool_settings_default.uvcalc_weight_factor)
+      .range(-10000.0, 10000.0)
+      .soft_range(-10.0, 10.0)
+      .step(1);
 }
 
 /** \} */
@@ -3414,8 +3403,6 @@ static wmOperatorStatus smart_project_invoke(bContext *C, wmOperator *op, const 
 
 void UV_OT_smart_project(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Smart UV Project";
   ot->idname = "UV_OT_smart_project";
@@ -3429,50 +3416,35 @@ void UV_OT_smart_project(wmOperatorType *ot)
   ot->invoke = smart_project_invoke;
 
   /* properties */
-  prop = RNA_def_float_rotation(ot->srna,
-                                "angle_limit",
-                                0,
-                                nullptr,
-                                DEG2RADF(0.0f),
-                                DEG2RADF(90.0f),
-                                "Angle Limit",
-                                "Lower for more projection groups, higher for less distortion",
-                                DEG2RADF(0.0f),
-                                DEG2RADF(89.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(66.0f));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle_limit", PROP_ANGLE)
+      .label("Angle Limit")
+      .description("Lower for more projection groups, higher for less distortion")
+      .range(DEG2RADF(0.0f), DEG2RADF(90.0f))
+      .soft_range(DEG2RADF(0.0f), DEG2RADF(89.0f))
+      .default_value(DEG2RADF(66.0f));
 
-  RNA_def_enum(ot->srna,
-               "margin_method",
-               pack_margin_method_items,
-               ED_UVPACK_MARGIN_SCALED,
-               "Margin Method",
-               "");
-  RNA_def_enum(ot->srna,
-               "rotate_method",
-               /* Only show aligned options as the rotation from a projection
-                * generated from a direction vector isn't meaningful. */
-               pack_rotate_method_items + PACK_ROTATE_METHOD_AXIS_ALIGNED_OFFSET,
-               ED_UVPACK_ROTATION_AXIS_ALIGNED_Y,
-               "Rotation Method",
-               "");
-  RNA_def_float(ot->srna,
-                "island_margin",
-                0.0f,
-                0.0f,
-                1.0f,
-                "Island Margin",
-                "Margin to reduce bleed from adjacent islands",
-                0.0f,
-                1.0f);
-  RNA_def_float(ot->srna,
-                "area_weight",
-                0.0f,
-                0.0f,
-                1.0f,
-                "Area Weight",
-                "Weight projection's vector by faces with larger areas",
-                0.0f,
-                1.0f);
+  srna.add_enum("margin_method")
+      .label("Margin Method")
+      .items(pack_margin_method_items)
+      .default_value(ED_UVPACK_MARGIN_SCALED);
+  srna.add_enum("rotate_method")
+      .label("Rotation Method")
+      .description("")
+      /* Only show aligned options as the rotation from a projection
+       * generated from a direction vector isn't meaningful. */
+      .items(pack_rotate_method_items + PACK_ROTATE_METHOD_AXIS_ALIGNED_OFFSET)
+      .default_value(ED_UVPACK_ROTATION_AXIS_ALIGNED_Y);
+  srna.add_float("island_margin")
+      .label("Island Margin")
+      .description("Margin to reduce bleed from adjacent islands")
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("area_weight")
+      .label("Area Weight")
+      .description("Weight projection's vector by faces with larger areas")
+      .range(0.0f, 1.0f)
+      .step(1);
 
   uv_map_clip_correct_properties_ex(ot, false);
 }
@@ -3668,12 +3640,12 @@ void UV_OT_project_from_view(wmOperatorType *ot)
   ot->poll = uv_from_view_poll;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "orthographic", false, "Orthographic", "Use orthographic projection");
-  RNA_def_boolean(ot->srna,
-                  "camera_bounds",
-                  true,
-                  "Camera Bounds",
-                  "Map UVs to the camera region taking resolution and aspect into account");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("orthographic").label("Orthographic").description("Use orthographic projection");
+  srna.add_bool("camera_bounds")
+      .label("Camera Bounds")
+      .description("Map UVs to the camera region taking resolution and aspect into account")
+      .default_value(true);
   uv_map_clip_correct_properties(ot);
 }
 
@@ -4344,15 +4316,14 @@ void UV_OT_cube_project(wmOperatorType *ot)
   ot->poll = ED_operator_uvmap;
 
   /* properties */
-  RNA_def_float(ot->srna,
-                "cube_size",
-                1.0f,
-                0.0f,
-                FLT_MAX,
-                "Cube Size",
-                "Size of the cube to project on",
-                0.001f,
-                100.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("cube_size")
+      .label("Cube Size")
+      .description("Size of the cube to project on")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.001f, 100.0f)
+      .step(1);
   uv_map_clip_correct_properties(ot);
 }
 

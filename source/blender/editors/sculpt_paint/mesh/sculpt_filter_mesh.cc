@@ -52,6 +52,7 @@
 #include "sculpt_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -2597,35 +2598,38 @@ static wmOperatorStatus sculpt_mesh_filter_exec(bContext *C, wmOperator *op)
 
 void register_operator_props(wmOperatorType *ot)
 {
-  RNA_def_int_array(
-      ot->srna, "start_mouse", 2, nullptr, 0, 1 << 14, "Starting Mouse", "", 0, 1 << 14);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int_array("start_mouse", 2).label("Starting Mouse").range(0, 1 << 14);
 
-  RNA_def_float(ot->srna,
-                "area_normal_radius",
-                0.25,
-                0.001,
-                5.0,
-                "Normal Radius",
-                "Radius used for calculating area normal on initial click,\nin percentage "
-                "of brush radius",
-                0.01,
-                1.0);
-  PropertyRNA *prop = RNA_def_float(
-      ot->srna, "strength", 1.0f, -10.0f, 10.0f, "Strength", "Filter strength", -10.0f, 10.0f);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_int(ot->srna,
-              "iteration_count",
-              1,
-              1,
-              10000,
-              "Repeat",
-              "How many times to repeat the filter",
-              1,
-              100);
+  srna.add_float("area_normal_radius")
+      .label("Normal Radius")
+      .description(
+          "Radius used for calculating area normal on initial click,\nin percentage "
+          "of brush radius")
+      .default_value(0.25)
+      .range(0.001, 5.0)
+      .soft_range(0.01, 1.0)
+      .step(1);
+  srna.add_float("strength")
+      .label("Strength")
+      .description("Filter strength")
+      .default_value(1.0f)
+      .range(-10.0f, 10.0f)
+      .step(1)
+      .translation_context(BLT_I18NCONTEXT_AMOUNT);
+  srna.add_int("iteration_count")
+      .label("Repeat")
+      .description("How many times to repeat the filter")
+      .default_value(1)
+      .range(1, 10000)
+      .soft_range(1, 100);
 
   /* Smooth filter requires entire event history. */
-  prop = RNA_def_collection_runtime(ot->srna, "event_history", RNA_OperatorStrokeElement, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_collection("event_history")
+      .struct_type(RNA_OperatorStrokeElement)
+      .label("")
+      .hidden()
+      .skip_save();
 }
 
 static void sculpt_mesh_ui_exec(bContext * /*C*/, wmOperator *op)
@@ -2660,74 +2664,55 @@ void SCULPT_OT_mesh_filter(wmOperatorType *ot)
 
   register_operator_props(ot);
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          prop_mesh_filter_types,
-                          int(MeshFilterType::Inflate),
-                          "Filter Type",
-                          "Operation that is going to be applied to the mesh");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_enum_flag(ot->srna,
-                    "deform_axis",
-                    prop_mesh_filter_deform_axis_items,
-                    MESH_FILTER_DEFORM_X | MESH_FILTER_DEFORM_Y | MESH_FILTER_DEFORM_Z,
-                    "Deform Axis",
-                    "Apply the deformation in the selected axis");
-  RNA_def_enum(ot->srna,
-               "orientation",
-               prop_mesh_filter_orientation_items,
-               int(FilterOrientation::Local),
-               "Orientation",
-               "Orientation of the axis to limit the filter displacement");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Filter Type")
+                 .description("Operation that is going to be applied to the mesh")
+                 .items(prop_mesh_filter_types)
+                 .default_value(int(MeshFilterType::Inflate))
+                 .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  srna.add_enum_flag("deform_axis")
+      .label("Deform Axis")
+      .description("Apply the deformation in the selected axis")
+      .items(prop_mesh_filter_deform_axis_items)
+      .default_value(MESH_FILTER_DEFORM_X | MESH_FILTER_DEFORM_Y | MESH_FILTER_DEFORM_Z);
+  srna.add_enum("orientation")
+      .label("Orientation")
+      .description("Orientation of the axis to limit the filter displacement")
+      .items(prop_mesh_filter_orientation_items)
+      .default_value(int(FilterOrientation::Local));
 
   /* Surface Smooth Mesh Filter properties. */
-  RNA_def_float(ot->srna,
-                "surface_smooth_shape_preservation",
-                0.5f,
-                0.0f,
-                1.0f,
-                "Shape Preservation",
-                "How much of the original shape is preserved when smoothing",
-                0.0f,
-                1.0f);
-  RNA_def_float(ot->srna,
-                "surface_smooth_current_vertex",
-                0.5f,
-                0.0f,
-                1.0f,
-                "Per Vertex Displacement",
-                "How much the position of each individual vertex influences the final result",
-                0.0f,
-                1.0f);
-  RNA_def_float(ot->srna,
-                "sharpen_smooth_ratio",
-                0.35f,
-                0.0f,
-                1.0f,
-                "Smooth Ratio",
-                "How much smoothing is applied to polished surfaces",
-                0.0f,
-                1.0f);
+  srna.add_float("surface_smooth_shape_preservation")
+      .label("Shape Preservation")
+      .description("How much of the original shape is preserved when smoothing")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("surface_smooth_current_vertex")
+      .label("Per Vertex Displacement")
+      .description("How much the position of each individual vertex influences the final result")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("sharpen_smooth_ratio")
+      .label("Smooth Ratio")
+      .description("How much smoothing is applied to polished surfaces")
+      .default_value(0.35f)
+      .range(0.0f, 1.0f)
+      .step(1);
 
-  RNA_def_float(ot->srna,
-                "sharpen_intensify_detail_strength",
-                0.0f,
-                0.0f,
-                10.0f,
-                "Intensify Details",
-                "How much creases and valleys are intensified",
-                0.0f,
-                1.0f);
+  srna.add_float("sharpen_intensify_detail_strength")
+      .label("Intensify Details")
+      .description("How much creases and valleys are intensified")
+      .range(0.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 
-  RNA_def_int(ot->srna,
-              "sharpen_curvature_smooth_iterations",
-              0,
-              0,
-              10,
-              "Curvature Smooth Iterations",
-              "How much smooth the resulting shape is, ignoring high frequency details",
-              0,
-              10);
+  srna.add_int("sharpen_curvature_smooth_iterations")
+      .label("Curvature Smooth Iterations")
+      .description("How much smooth the resulting shape is, ignoring high frequency details")
+      .range(0, 10);
 }
 
 }  // namespace blender::ed::sculpt_paint::filter

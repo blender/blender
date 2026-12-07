@@ -17,6 +17,7 @@
 #include "DEG_depsgraph.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "geometry_intern.hh"
@@ -54,13 +55,11 @@ void GEOMETRY_OT_geometry_randomization(wmOperatorType *ot)
   ot->invoke = geometry_randomization_invoke;
   ot->flag |= OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  RNA_def_boolean(ot->srna,
-                  "value",
-                  false,
-                  "Value",
-                  "Randomize the order of geometry elements (e.g. vertices or edges) after some "
-                  "operations where there are no guarantees about the order. This avoids "
-                  "accidentally depending on something that may change in the future");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("value").label("Value").description(
+      "Randomize the order of geometry elements (e.g. vertices or edges) after some "
+      "operations where there are no guarantees about the order. This avoids "
+      "accidentally depending on something that may change in the future");
 }
 
 }  // namespace blender::ed::geometry

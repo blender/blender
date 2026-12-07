@@ -26,6 +26,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "../paint_intern.hh"
@@ -298,7 +299,8 @@ void SCULPT_OT_mask_init(wmOperatorType *ot)
       {int(InitMode::Island), "RANDOM_PER_LOOSE_PART", 0, "Random per Loose Part", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  RNA_def_enum(ot->srna, "mode", modes, int(InitMode::Random), "Mode", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode").label("Mode").items(modes).default_value(int(InitMode::Random));
 }
 
 }  // namespace blender::ed::sculpt_paint::mask

@@ -21,6 +21,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -387,11 +388,11 @@ void ACTION_OT_stash(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "create_new",
-                             true,
-                             "Create New Action",
-                             "Create a new action once the existing one has been safely stored");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("create_new")
+                 .label("Create New Action")
+                 .description("Create a new action once the existing one has been safely stored")
+                 .default_value(true);
 }
 
 /** \} */
@@ -623,8 +624,6 @@ static wmOperatorStatus action_unlink_invoke(bContext *C, wmOperator *op, const 
 
 void ACTION_OT_unlink(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Unlink Action";
   ot->idname = "ACTION_OT_unlink";
@@ -636,13 +635,13 @@ void ACTION_OT_unlink(wmOperatorType *ot)
   ot->poll = action_unlink_poll;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna,
-                         "force_delete",
-                         false,
-                         "Force Delete",
-                         "Clear Fake User and remove "
-                         "copy stashed in this data-block's NLA stack");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("force_delete")
+      .label("Force Delete")
+      .description(
+          "Clear Fake User and remove "
+          "copy stashed in this data-block's NLA stack")
+      .skip_save();
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;

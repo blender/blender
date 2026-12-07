@@ -22,6 +22,7 @@
 #  include "ED_outliner.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 
 #  include "BLT_translation.hh"
@@ -177,8 +178,6 @@ static void wm_fbx_import_draw(bContext *C, wmOperator *op)
 
 void WM_OT_fbx_import(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Import FBX";
   ot->description = "Import FBX file into current scene";
   ot->idname = "WM_OT_fbx_import";
@@ -199,93 +198,91 @@ void WM_OT_fbx_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_float(ot->srna, "global_scale", 1.0f, 1e-6f, 1e6f, "Scale", "", 0.001f, 1000.0f);
-  RNA_def_boolean(
-      ot->srna,
-      "bake_space_transform",
-      false,
-      "Bake Space Transform",
-      "Apply unit, scale and axis conversion to geometry and bones, instead of root transforms");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("global_scale")
+      .label("Scale")
+      .default_value(1.0f)
+      .range(1e-6f, 1e6f)
+      .soft_range(0.001f, 1000.0f)
+      .step(1);
+  srna.add_bool("bake_space_transform")
+      .label("Bake Space Transform")
+      .description(
+          "Apply unit, scale and axis conversion to geometry and bones, instead of root "
+          "transforms");
 
-  RNA_def_boolean(ot->srna,
-                  "use_manual_orientation",
-                  false,
-                  "Manual Orientation",
-                  "Specify FBX file orientation, instead of using the one stored in the file");
-  prop = RNA_def_enum(
-      ot->srna, "forward_axis", io_transform_axis, IO_AXIS_NEGATIVE_Z, "Forward Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_forward_axis_update);
-  prop = RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Y, "Up Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_up_axis_update);
+  srna.add_bool("use_manual_orientation")
+      .label("Manual Orientation")
+      .description("Specify FBX file orientation, instead of using the one stored in the file");
+  srna.add_enum("forward_axis")
+      .label("Forward Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_NEGATIVE_Z)
+      .update(io_ui_forward_axis_update);
+  srna.add_enum("up_axis")
+      .label("Up Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Y)
+      .update(io_ui_up_axis_update);
 
-  RNA_def_enum(
-      ot->srna,
-      "mtl_name_collision_mode",
-      rna_enum_fbx_mtl_name_collision_mode_items,
-      int(eFBXMtlNameCollisionMode::MakeUnique),
-      "Material Name Collision",
-      "Behavior when the name of an imported material conflicts with an existing material");
-  RNA_def_enum(ot->srna,
-               "import_colors",
-               fbx_vertex_colors_mode,
-               int(eFBXVertexColorMode::sRGB),
-               "Vertex Colors",
-               "Import vertex color attributes");
+  srna.add_enum("mtl_name_collision_mode")
+      .label("Material Name Collision")
+      .description(
+          "Behavior when the name of an imported material conflicts with an existing material")
+      .items(rna_enum_fbx_mtl_name_collision_mode_items)
+      .default_value(int(eFBXMtlNameCollisionMode::MakeUnique));
+  srna.add_enum("import_colors")
+      .label("Vertex Colors")
+      .description("Import vertex color attributes")
+      .items(fbx_vertex_colors_mode)
+      .default_value(int(eFBXVertexColorMode::sRGB));
 
-  RNA_def_boolean(ot->srna,
-                  "use_custom_normals",
-                  true,
-                  "Custom Normals",
-                  "Import custom normals, if available (otherwise Blender will compute them)");
-  RNA_def_boolean(ot->srna,
-                  "use_custom_props",
-                  true,
-                  "Custom Properties",
-                  "Import user properties as custom properties");
-  RNA_def_boolean(ot->srna,
-                  "use_custom_props_enum_as_string",
-                  true,
-                  "Enums As Strings",
-                  "Store custom property enumeration values as strings");
-  RNA_def_boolean(ot->srna,
-                  "import_subdivision",
-                  false,
-                  "Subdivision Data",
-                  "Import FBX subdivision information as subdivision surface modifiers");
-  RNA_def_boolean(ot->srna,
-                  "ignore_leaf_bones",
-                  false,
-                  "Ignore Leaf Bones",
-                  "Ignore the last bone at the end of each chain (used to mark the length of the "
-                  "previous bone)");
-  RNA_def_boolean(ot->srna,
-                  "auto_bone_orientation",
-                  true,
-                  "Auto Bone Orientation",
-                  "Rotate bones to point along the skeleton");
-  RNA_def_boolean(
-      ot->srna,
-      "validate_meshes",
-      true,
-      "Validate Meshes",
-      "Ensure the data is valid "
-      "(when disabled, data may be imported which causes crashes displaying or editing)");
+  srna.add_bool("use_custom_normals")
+      .label("Custom Normals")
+      .description("Import custom normals, if available (otherwise Blender will compute them)")
+      .default_value(true);
+  srna.add_bool("use_custom_props")
+      .label("Custom Properties")
+      .description("Import user properties as custom properties")
+      .default_value(true);
+  srna.add_bool("use_custom_props_enum_as_string")
+      .label("Enums As Strings")
+      .description("Store custom property enumeration values as strings")
+      .default_value(true);
+  srna.add_bool("import_subdivision")
+      .label("Subdivision Data")
+      .description("Import FBX subdivision information as subdivision surface modifiers");
+  srna.add_bool("ignore_leaf_bones")
+      .label("Ignore Leaf Bones")
+      .description(
+          "Ignore the last bone at the end of each chain (used to mark the length of the "
+          "previous bone)");
+  srna.add_bool("auto_bone_orientation")
+      .label("Auto Bone Orientation")
+      .description("Rotate bones to point along the skeleton")
+      .default_value(true);
+  srna.add_bool("validate_meshes")
+      .label("Validate Meshes")
+      .description(
+          "Ensure the data is valid "
+          "(when disabled, data may be imported which causes crashes displaying or editing)")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "use_anim", true, "Import Animation", "Import FBX animation");
-  prop = RNA_def_float(ot->srna,
-                       "anim_offset",
-                       1.0f,
-                       -1e6f,
-                       1e6f,
-                       "Offset",
-                       "Offset to apply to animation timestamps, in frames",
-                       -1e4f,
-                       1e4f);
-  RNA_def_property_ui_range(prop, -1e4f, 1e4f, 100, 1);
+  srna.add_bool("use_anim")
+      .label("Import Animation")
+      .description("Import FBX animation")
+      .default_value(true);
+  srna.add_float("anim_offset")
+      .label("Offset")
+      .description("Offset to apply to animation timestamps, in frames")
+      .default_value(1.0f)
+      .range(-1e6f, 1e6f)
+      .soft_range(-1e4f, 1e4f)
+      .step(100)
+      .precision(1);
 
   /* Only show `.fbx` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("filter_glob").label("Extension Filter").default_value("*.fbx").hidden();
 }
 
 namespace ed::io {

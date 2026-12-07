@@ -36,6 +36,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_mesh.hh"
@@ -1358,8 +1359,6 @@ static bool edbm_select_similar_poll_property(const bContext * /*C*/,
 
 void MESH_OT_select_similar(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Similar";
   ot->idname = "MESH_OT_select_similar";
@@ -1375,15 +1374,26 @@ void MESH_OT_select_similar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = ot->prop = RNA_def_enum(ot->srna, "type", prop_similar_types, SIMVERT_NORMAL, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_enum_funcs(prop, select_similar_type_itemf);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_similar_types)
+                 .default_value(SIMVERT_NORMAL)
+                 .translation_context(BLT_I18NCONTEXT_ID_MESH)
+                 .items_func(select_similar_type_itemf);
 
-  RNA_def_enum(ot->srna, "compare", prop_similar_compare_types, SIM_CMP_EQ, "Compare", "");
+  srna.add_enum("compare")
+      .label("Compare")
+      .items(prop_similar_compare_types)
+      .default_value(SIM_CMP_EQ);
 
-  prop = RNA_def_float(ot->srna, "threshold", 0.0f, 0.0f, 100000.0f, "Threshold", "", 0.0f, 1.0f);
-  /* Very small values are needed sometimes, similar area of small faces for e.g: see #87823 */
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 5);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .range(0.0f, 100000.0f)
+      .soft_range(0.0f, 1.0f)
+      /* Very small values are needed sometimes, similar area of small faces for e.g: see #87823 */
+      .step(0.01)
+      .precision(5);
 }
 
 /** \} */

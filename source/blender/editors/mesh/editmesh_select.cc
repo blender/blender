@@ -40,6 +40,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1544,8 +1545,6 @@ static std::string edbm_select_mode_get_description(bContext * /*C*/,
 
 void MESH_OT_select_mode(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem actions_items[] = {
       {0, "DISABLE", false, "Disable", "Disable the selection mode"},
       {1, "ENABLE", false, "Enable", "Enable the selection mode"},
@@ -1569,16 +1568,21 @@ void MESH_OT_select_mode(wmOperatorType *ot)
 
   /* Properties. */
   /* Hide all, not to show redo panel. */
-  prop = RNA_def_boolean(ot->srna, "use_extend", false, "Extend", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "use_expand", false, "Expand", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  ot->prop = prop = RNA_def_enum(ot->srna, "type", rna_enum_mesh_select_mode_items, 0, "Type", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_extend").label("Extend").hidden().skip_save();
+  srna.add_bool("use_expand").label("Expand").hidden().skip_save();
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_mesh_select_mode_items)
+                 .hidden()
+                 .skip_save();
 
-  prop = RNA_def_enum(
-      ot->srna, "action", actions_items, 2, "Action", "Selection action to execute");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_enum("action")
+      .label("Action")
+      .description("Selection action to execute")
+      .items(actions_items)
+      .default_value(2)
+      .hidden();
 }
 
 /** \} */
@@ -1903,12 +1907,12 @@ void MESH_OT_select_edge_loop_multi(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_edge_loop",
-                    rna_enum_mesh_walk_delimit_edge_loop_items,
-                    BMW_DELIMIT_EDGE_LOOP_OUTER_CORNERS | BMW_DELIMIT_EDGE_LOOP_NGONS,
-                    "Delimit",
-                    "Delimit edge loop selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("delimit_edge_loop")
+      .label("Delimit")
+      .description("Delimit edge loop selection")
+      .items(rna_enum_mesh_walk_delimit_edge_loop_items)
+      .default_value(BMW_DELIMIT_EDGE_LOOP_OUTER_CORNERS | BMW_DELIMIT_EDGE_LOOP_NGONS);
 }
 
 void MESH_OT_select_edge_ring_multi(wmOperatorType *ot)
@@ -1926,12 +1930,12 @@ void MESH_OT_select_edge_ring_multi(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_edge_ring",
-                    rna_enum_mesh_walk_delimit_edge_ring_items,
-                    BMW_DELIMIT_EDGE_RING_NGONS,
-                    "Edge Ring Delimit",
-                    "Delimit edge ring selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("delimit_edge_ring")
+      .label("Edge Ring Delimit")
+      .description("Delimit edge ring selection")
+      .items(rna_enum_mesh_walk_delimit_edge_ring_items)
+      .default_value(BMW_DELIMIT_EDGE_RING_NGONS);
 }
 
 void MESH_OT_select_boundary_loop_multi(wmOperatorType *ot)
@@ -1949,13 +1953,13 @@ void MESH_OT_select_boundary_loop_multi(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_edge_loop",
-                    rna_enum_mesh_walk_delimit_edge_loop_items,
-                    BMW_DELIMIT_NONE,
-                    "Delimit",
-                    "Delimit edge loop selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection").default_value(true);
+  srna.add_enum_flag("delimit_edge_loop")
+      .label("Delimit")
+      .description("Delimit edge loop selection")
+      .items(rna_enum_mesh_walk_delimit_edge_loop_items)
+      .default_value(BMW_DELIMIT_NONE);
 }
 
 /** \} */
@@ -2163,28 +2167,56 @@ static bool edbm_select_loop_or_ring_pick(bContext *C,
 
 static void edbm_select_loop_or_ring_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Selection properties could be exposed in the UI however they are mainly set via shortcuts,
    * so they aren't all that useful to expose. */
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend Select", "Extend the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "Remove from the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna, "toggle", false, "Toggle Select", "Toggle the selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend Select")
+      .description("Extend the selection")
+      .hidden()
+      .skip_save();
+  srna.add_bool("deselect")
+      .label("Deselect")
+      .description("Remove from the selection")
+      .hidden()
+      .skip_save();
+  srna.add_bool("toggle")
+      .label("Toggle Select")
+      .description("Toggle the selection")
+      .hidden()
+      .skip_save();
 
   /* Use for redo. */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "edge_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_int("object_index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_int("edge_index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
 
   /* For setting active element during redo. */
-  prop = RNA_def_int(ot->srna, "vert_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "face_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_int("vert_index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_int("face_index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
@@ -2512,19 +2544,17 @@ void MESH_OT_loop_select(wmOperatorType *ot)
   /* Properties. */
 
   /* Only shown when face-select mode is disabled. */
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_edge_loop",
-                    rna_enum_mesh_walk_delimit_edge_loop_items,
-                    BMW_DELIMIT_EDGE_LOOP_OUTER_CORNERS | BMW_DELIMIT_EDGE_LOOP_NGONS,
-                    "Delimit",
-                    "Delimit edge loop selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("delimit_edge_loop")
+      .label("Delimit")
+      .description("Delimit edge loop selection")
+      .items(rna_enum_mesh_walk_delimit_edge_loop_items)
+      .default_value(BMW_DELIMIT_EDGE_LOOP_OUTER_CORNERS | BMW_DELIMIT_EDGE_LOOP_NGONS);
   /* Only shown when face-select mode is enabled. */
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_face_loop",
-                    rna_enum_mesh_walk_delimit_face_loop_items,
-                    0,
-                    "Face Loop Delimit",
-                    "Delimit face loop selection");
+  srna.add_enum_flag("delimit_face_loop")
+      .label("Face Loop Delimit")
+      .description("Delimit face loop selection")
+      .items(rna_enum_mesh_walk_delimit_face_loop_items);
 
   edbm_select_loop_or_ring_properties(ot);
 }
@@ -2546,19 +2576,17 @@ void MESH_OT_edgering_select(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* Properties. */
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_edge_ring",
-                    rna_enum_mesh_walk_delimit_edge_ring_items,
-                    BMW_DELIMIT_EDGE_RING_NGONS,
-                    "Edge Ring Delimit",
-                    "Delimit edge ring selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("delimit_edge_ring")
+      .label("Edge Ring Delimit")
+      .description("Delimit edge ring selection")
+      .items(rna_enum_mesh_walk_delimit_edge_ring_items)
+      .default_value(BMW_DELIMIT_EDGE_RING_NGONS);
   /* Only shown when face-select mode is enabled. */
-  RNA_def_enum_flag(ot->srna,
-                    "delimit_face_loop",
-                    rna_enum_mesh_walk_delimit_face_loop_items,
-                    0,
-                    "Face Loop Delimit",
-                    "Delimit face loop selection");
+  srna.add_enum_flag("delimit_face_loop")
+      .label("Face Loop Delimit")
+      .description("Delimit face loop selection")
+      .items(rna_enum_mesh_walk_delimit_face_loop_items);
 
   edbm_select_loop_or_ring_properties(ot);
 }
@@ -4277,14 +4305,14 @@ void MESH_OT_select_linked(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum_flag(ot->srna,
-                           "delimit",
-                           rna_enum_mesh_delimit_mode_items,
-                           BMO_DELIM_SEAM,
-                           "Delimit",
-                           "Delimit selected region");
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum_flag("delimit")
+             .label("Delimit")
+             .description("Delimit selected region")
+             .items(rna_enum_mesh_delimit_mode_items)
+             .default_value(BMO_DELIM_SEAM);
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::PropertyBuilder(prop).skip_save();
 #else
   UNUSED_VARS(prop);
 #endif
@@ -4565,22 +4593,32 @@ void MESH_OT_select_linked_pick(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "");
-  prop = RNA_def_enum_flag(ot->srna,
-                           "delimit",
-                           rna_enum_mesh_delimit_mode_items,
-                           BMO_DELIM_SEAM,
-                           "Delimit",
-                           "Delimit selected region");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect").label("Deselect");
+  prop = srna.add_enum_flag("delimit")
+             .label("Delimit")
+             .description("Delimit selected region")
+             .items(rna_enum_mesh_delimit_mode_items)
+             .default_value(BMO_DELIM_SEAM);
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::PropertyBuilder(prop).skip_save();
 #endif
 
   /* Use for redo. */
-  prop = RNA_def_int(ot->srna, "object_index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "index", -1, -1, INT_MAX, "", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_int("object_index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_int("index")
+      .label("")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -4703,16 +4741,18 @@ void MESH_OT_select_by_pole_count(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_int(ot->srna, "pole_count", 4, 0, INT_MAX, "Pole Count", "", 0, INT_MAX);
-  RNA_def_enum(ot->srna,
-               "type",
-               elem_count_compare_items,
-               ELEM_COUNT_NOT_EQUAL,
-               "Type",
-               "Type of comparison to make");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
-  RNA_def_boolean(
-      ot->srna, "exclude_nonmanifold", true, "Exclude Non Manifold", "Exclude non-manifold poles");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("pole_count").label("Pole Count").default_value(4).range(0, INT_MAX);
+  srna.add_enum("type")
+      .label("Type")
+      .description("Type of comparison to make")
+      .items(elem_count_compare_items)
+      .default_value(ELEM_COUNT_NOT_EQUAL);
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
+  srna.add_bool("exclude_nonmanifold")
+      .label("Exclude Non Manifold")
+      .description("Exclude non-manifold poles")
+      .default_value(true);
 }
 
 /** \} */
@@ -4784,14 +4824,14 @@ void MESH_OT_select_face_by_sides(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_int(ot->srna, "number", 4, 3, INT_MAX, "Number of Vertices", "", 3, INT_MAX);
-  RNA_def_enum(ot->srna,
-               "type",
-               elem_count_compare_items,
-               ELEM_COUNT_EQUAL,
-               "Type",
-               "Type of comparison to make");
-  RNA_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("number").label("Number of Vertices").default_value(4).range(3, INT_MAX);
+  srna.add_enum("type")
+      .label("Type")
+      .description("Type of comparison to make")
+      .items(elem_count_compare_items)
+      .default_value(ELEM_COUNT_EQUAL);
+  srna.add_bool("extend").label("Extend").description("Extend the selection").default_value(true);
 }
 
 /** \} */
@@ -4897,7 +4937,8 @@ void MESH_OT_select_loose(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 /** \} */
@@ -4970,9 +5011,13 @@ void MESH_OT_select_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  RNA_def_enum_flag(ot->srna, "axis", rna_enum_axis_flag_xyz_items, (1 << 0), "Axis", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum_flag("axis")
+      .label("Axis")
+      .items(rna_enum_axis_flag_xyz_items)
+      .default_value((1 << 0));
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the existing selection");
+  srna.add_bool("extend").label("Extend").description("Extend the existing selection");
 }
 
 /** \} */
@@ -5019,8 +5064,11 @@ void MESH_OT_select_more(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "use_face_step", true, "Face Step", "Connected faces (instead of edges)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_face_step")
+      .label("Face Step")
+      .description("Connected faces (instead of edges)")
+      .default_value(true);
 }
 
 /** \} */
@@ -5067,8 +5115,11 @@ void MESH_OT_select_less(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "use_face_step", true, "Face Step", "Connected faces (instead of edges)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_face_step")
+      .label("Face Step")
+      .description("Connected faces (instead of edges)")
+      .default_value(true);
 }
 
 /** \} */
@@ -5682,8 +5733,6 @@ static wmOperatorStatus edbm_select_sharp_edges_exec(bContext *C, wmOperator *op
 
 void MESH_OT_edges_select_sharp(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Select Sharp Edges";
   ot->description = "Select all sharp enough edges";
@@ -5697,17 +5746,12 @@ void MESH_OT_edges_select_sharp(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  prop = RNA_def_float_rotation(ot->srna,
-                                "sharpness",
-                                0,
-                                nullptr,
-                                DEG2RADF(0.01f),
-                                DEG2RADF(180.0f),
-                                "Sharpness",
-                                "",
-                                DEG2RADF(1.0f),
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(30.0f));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("sharpness", PROP_ANGLE)
+      .label("Sharpness")
+      .range(DEG2RADF(0.01f), DEG2RADF(180.0f))
+      .soft_range(DEG2RADF(1.0f), DEG2RADF(180.0f))
+      .default_value(DEG2RADF(30.0f));
 }
 
 /** \} */
@@ -5782,8 +5826,6 @@ static wmOperatorStatus edbm_select_linked_flat_faces_exec(bContext *C, wmOperat
 
 void MESH_OT_faces_select_linked_flat(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Select Linked Flat Faces";
   ot->description = "Select linked faces by angle";
@@ -5797,17 +5839,12 @@ void MESH_OT_faces_select_linked_flat(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  prop = RNA_def_float_rotation(ot->srna,
-                                "sharpness",
-                                0,
-                                nullptr,
-                                DEG2RADF(0.01f),
-                                DEG2RADF(180.0f),
-                                "Sharpness",
-                                "",
-                                DEG2RADF(1.0f),
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(1.0f));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("sharpness", PROP_ANGLE)
+      .label("Sharpness")
+      .range(DEG2RADF(0.01f), DEG2RADF(180.0f))
+      .soft_range(DEG2RADF(1.0f), DEG2RADF(180.0f))
+      .default_value(DEG2RADF(1.0f));
 }
 
 /** \} */
@@ -5906,20 +5943,27 @@ void MESH_OT_select_non_manifold(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Props. */
-  RNA_def_boolean(ot->srna, "extend", true, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection").default_value(true);
   /* Edges. */
-  RNA_def_boolean(ot->srna, "use_wire", true, "Wire", "Wire edges");
-  RNA_def_boolean(ot->srna, "use_boundary", true, "Boundaries", "Boundary edges");
-  RNA_def_boolean(
-      ot->srna, "use_multi_face", true, "Multiple Faces", "Edges shared by more than two faces");
-  RNA_def_boolean(ot->srna,
-                  "use_non_contiguous",
-                  true,
-                  "Non Contiguous",
-                  "Edges between faces pointing in alternate directions");
+  srna.add_bool("use_wire").label("Wire").description("Wire edges").default_value(true);
+  srna.add_bool("use_boundary")
+      .label("Boundaries")
+      .description("Boundary edges")
+      .default_value(true);
+  srna.add_bool("use_multi_face")
+      .label("Multiple Faces")
+      .description("Edges shared by more than two faces")
+      .default_value(true);
+  srna.add_bool("use_non_contiguous")
+      .label("Non Contiguous")
+      .description("Edges between faces pointing in alternate directions")
+      .default_value(true);
   /* Verts. */
-  RNA_def_boolean(
-      ot->srna, "use_verts", true, "Vertices", "Vertices connecting multiple face regions");
+  srna.add_bool("use_verts")
+      .label("Vertices")
+      .description("Vertices connecting multiple face regions")
+      .default_value(true);
 }
 
 /** \} */
@@ -6131,7 +6175,8 @@ void MESH_OT_select_ungrouped(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 /** \} */
@@ -6270,21 +6315,27 @@ void MESH_OT_select_axis(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum(ot->srna,
-               "orientation",
-               rna_enum_transform_orientation_items,
-               V3D_ORIENT_LOCAL,
-               "Axis Mode",
-               "Axis orientation");
-  RNA_def_enum(ot->srna, "sign", axis_sign_items, SELECT_AXIS_POS, "Axis Sign", "Side to select");
-  RNA_def_enum(ot->srna,
-               "axis",
-               rna_enum_axis_xyz_items,
-               0,
-               "Axis",
-               "Select the axis to compare each vertex on");
-  RNA_def_float(
-      ot->srna, "threshold", 0.0001f, 0.000001f, 50.0f, "Threshold", "", 0.00001f, 10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("orientation")
+      .label("Axis Mode")
+      .description("Axis orientation")
+      .items(rna_enum_transform_orientation_items)
+      .default_value(V3D_ORIENT_LOCAL);
+  srna.add_enum("sign")
+      .label("Axis Sign")
+      .description("Side to select")
+      .items(axis_sign_items)
+      .default_value(SELECT_AXIS_POS);
+  srna.add_enum("axis")
+      .label("Axis")
+      .description("Select the axis to compare each vertex on")
+      .items(rna_enum_axis_xyz_items);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .default_value(0.0001f)
+      .range(0.000001f, 50.0f)
+      .soft_range(0.00001f, 10.0f)
+      .step(1);
 }
 
 /** \} */
@@ -6586,11 +6637,10 @@ void MESH_OT_loop_to_region(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "select_bigger",
-                  false,
-                  "Select Bigger",
-                  "Select bigger regions instead of smaller ones");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select_bigger")
+      .label("Select Bigger")
+      .description("Select bigger regions instead of smaller ones");
 }
 
 static bool edbm_select_by_attribute_poll(bContext *C)

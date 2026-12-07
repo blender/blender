@@ -19,6 +19,7 @@
 #include "BLI_math_vector_c.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_types.hh"
@@ -198,21 +199,31 @@ void MESH_OT_screw(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "steps", 9, 1, 100000, "Steps", "Steps", 3, 256);
-  RNA_def_int(ot->srna, "turns", 1, 1, 100000, "Turns", "Turns", 1, 256);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("steps")
+      .label("Steps")
+      .description("Steps")
+      .default_value(9)
+      .range(1, 100000)
+      .soft_range(3, 256);
+  srna.add_int("turns")
+      .label("Turns")
+      .description("Turns")
+      .default_value(1)
+      .range(1, 100000)
+      .soft_range(1, 256);
 
-  RNA_def_float_vector_xyz(ot->srna,
-                           "center",
-                           3,
-                           nullptr,
-                           -1e12f,
-                           1e12f,
-                           "Center",
-                           "Center in global view space",
-                           -1e4f,
-                           1e4f);
-  RNA_def_float_vector(
-      ot->srna, "axis", 3, nullptr, -1.0f, 1.0f, "Axis", "Axis in global view space", -1.0f, 1.0f);
+  srna.add_float_array("center", 3, PROP_XYZ_LENGTH)
+      .label("Center")
+      .description("Center in global view space")
+      .range(-1e12f, 1e12f)
+      .soft_range(-1e4f, 1e4f)
+      .step(1);
+  srna.add_float_array("axis", 3, PROP_XYZ)
+      .label("Axis")
+      .description("Axis in global view space")
+      .range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */

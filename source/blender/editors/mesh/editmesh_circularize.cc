@@ -21,6 +21,7 @@
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface.hh"
@@ -144,7 +145,6 @@ static void edbm_circularize_ui(bContext * /*C*/, wmOperator *op)
 
 void MESH_OT_circularize(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   /* identifiers */
   ot->name = "To Circle";
   ot->description = "Shape selected geometry into a circle";
@@ -158,69 +158,57 @@ void MESH_OT_circularize(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
   ot->ui = edbm_circularize_ui;
 
-  RNA_def_float_factor(
-      ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Circularization factor", 0.0f, 1.0f);
-  RNA_def_enum(ot->srna,
-               "fit_method",
-               prop_fit_method_items,
-               0,
-               "Method",
-               "Method used for fitting a circle to the vertices");
-  prop = RNA_def_float(ot->srna,
-                       "angle",
-                       0.0f,
-                       -std::numbers::pi_v<float> * 2.0f,
-                       std::numbers::pi_v<float> * 2.0f,
-                       "Rotation",
-                       "Rotate the circle",
-                       -std::numbers::pi_v<float> * 2.0f,
-                       std::numbers::pi_v<float> * 2.0f);
-  RNA_def_property_subtype(prop, PROP_ANGLE);
-  RNA_def_boolean(
-      ot->srna, "use_custom_radius", false, "Use Custom Radius", "Enable custom radius");
-  RNA_def_float(ot->srna,
-                "custom_radius",
-                1.0f,
-                0.0f,
-                FLT_MAX,
-                "Radius",
-                "Radius of the circle",
-                0.0f,
-                1000.0f);
-  RNA_def_boolean(ot->srna,
-                  "regular",
-                  true,
-                  "Space Evenly",
-                  "Distribute vertices at constant distances along the circle, otherwise "
-                  "preserves original spacing");
-  RNA_def_float_factor(ot->srna,
-                       "inner_strength",
-                       0.0f,
-                       0.0f,
-                       1.0f,
-                       "Inner Strength",
-                       "Circularization factor for inner edge loops",
-                       0.0f,
-                       1.0f);
-  RNA_def_float_factor(ot->srna,
-                       "inner_falloff",
-                       0.5f,
-                       0.0f,
-                       1.0f,
-                       "Inner Falloff",
-                       "Falloff curve for inner edge loops based on distance to the center",
-                       0.0f,
-                       1.0f);
-  RNA_def_float_factor(ot->srna,
-                       "flatten",
-                       1.0f,
-                       0.0f,
-                       1.0f,
-                       "Flatten",
-                       "Flatten the circle, instead of projecting it on the mesh",
-                       0.0f,
-                       1.0f);
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Circularization factor")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_enum("fit_method")
+      .label("Method")
+      .description("Method used for fitting a circle to the vertices")
+      .items(prop_fit_method_items);
+  srna.add_float("angle")
+      .label("Rotation")
+      .description("Rotate the circle")
+      .range(-std::numbers::pi_v<float> * 2.0f, std::numbers::pi_v<float> * 2.0f)
+      .step(1)
+      .subtype(PROP_ANGLE);
+  srna.add_bool("use_custom_radius")
+      .label("Use Custom Radius")
+      .description("Enable custom radius");
+  srna.add_float("custom_radius")
+      .label("Radius")
+      .description("Radius of the circle")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1000.0f)
+      .step(1);
+  srna.add_bool("regular")
+      .label("Space Evenly")
+      .description(
+          "Distribute vertices at constant distances along the circle, otherwise "
+          "preserves original spacing")
+      .default_value(true);
+  srna.add_float("inner_strength", PROP_FACTOR)
+      .label("Inner Strength")
+      .description("Circularization factor for inner edge loops")
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("inner_falloff", PROP_FACTOR)
+      .label("Inner Falloff")
+      .description("Falloff curve for inner edge loops based on distance to the center")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("flatten", PROP_FACTOR)
+      .label("Flatten")
+      .description("Flatten the circle, instead of projecting it on the mesh")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_bool_array("lock", 3).label("Lock").description("Lock editing of the axis");
 }
 
 }  // namespace blender

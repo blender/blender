@@ -20,6 +20,7 @@
 #include "WM_api.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_resources.hh"
@@ -171,8 +172,6 @@ static wmOperatorStatus view_axis_exec(bContext *C, wmOperator *op)
 
 void VIEW3D_OT_view_axis(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "View Axis";
   ot->description = "Use a preset viewpoint";
@@ -185,16 +184,22 @@ void VIEW3D_OT_view_axis(wmOperatorType *ot)
   /* flags */
   ot->flag = 0;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_view_items, 0, "View", "Preset viewpoint to use");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("View")
+                 .description("Preset viewpoint to use")
+                 .items(prop_view_items)
+                 .skip_save()
+                 .translation_context(BLT_I18NCONTEXT_EDITOR_VIEW3D);
 
-  prop = RNA_def_boolean(
-      ot->srna, "align_active", false, "Align Active", "Align to the active object's axis");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "relative", false, "Relative", "Rotate relative to the current orientation");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("align_active")
+      .label("Align Active")
+      .description("Align to the active object's axis")
+      .skip_save();
+  srna.add_bool("relative")
+      .label("Relative")
+      .description("Rotate relative to the current orientation")
+      .skip_save();
 }
 
 /** \} */

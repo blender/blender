@@ -282,21 +282,21 @@ bool rna_NodeGroup_node_tree_poll(PointerRNA *ptr, PointerRNA value);
 
 StructRNA *define_specific_node(BlenderRNA *brna, const char *struct_name, const char *base_name);
 
-void def_group(BlenderRNA *brna, StructRNA *srna);
-void def_math(BlenderRNA *brna, StructRNA *srna);
-void def_mix_rgb(BlenderRNA *brna, StructRNA *srna);
-void def_rgb_curve(BlenderRNA *brna, StructRNA *srna);
-void def_time(BlenderRNA *brna, StructRNA *srna);
-void def_colorramp(BlenderRNA *brna, StructRNA *srna);
-void def_common_zone_input(BlenderRNA *, StructRNA *srna);
+void def_group(BlenderRNA *brna, rna::StructBuilder srna);
+void def_math(BlenderRNA *brna, rna::StructBuilder srna);
+void def_mix_rgb(BlenderRNA *brna, rna::StructBuilder srna);
+void def_rgb_curve(BlenderRNA *brna, rna::StructBuilder srna);
+void def_time(BlenderRNA *brna, rna::StructBuilder srna);
+void def_colorramp(BlenderRNA *brna, rna::StructBuilder srna);
+void def_common_zone_input(BlenderRNA *, rna::StructBuilder srna);
 extern const EnumPropertyItem prop_image_extension[];
-void rna_def_node_item_array_common_functions(StructRNA *srna,
+void rna_def_node_item_array_common_functions(rna::StructBuilder srna,
                                               const char *item_name,
                                               const char *accessor_name);
-void rna_def_node_item_array_new_with_socket_and_name(StructRNA *srna,
+void rna_def_node_item_array_new_with_socket_and_name(rna::StructBuilder srna,
                                                       const char *item_name,
                                                       const char *accessor_name);
-void rna_def_node_item_array_socket_item_common(StructRNA *srna,
+void rna_def_node_item_array_socket_item_common(rna::StructBuilder srna,
                                                 const char *accessor,
                                                 const bool add_socket_type,
                                                 const bool add_vector_socket_dimensions = false);

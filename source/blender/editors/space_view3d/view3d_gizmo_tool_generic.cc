@@ -23,6 +23,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -207,15 +208,13 @@ void VIEW3D_GGT_tool_generic_handle_normal(wmGizmoGroupType *gzgt)
   gzgt->refresh = WIDGETGROUP_tool_generic_refresh;
   gzgt->message_subscribe = WIDGETGROUP_gizmo_message_subscribe;
 
-  RNA_def_float(gzgt->srna,
-                "radius",
-                handle_normal_radius_default,
-                0.0f,
-                1000.0,
-                "Radius",
-                "Radius in pixels",
-                0.0f,
-                1000.0f);
+  rna::StructBuilder srna = gzgt->srna;
+  srna.add_float("radius")
+      .label("Radius")
+      .description("Radius in pixels")
+      .default_value(handle_normal_radius_default)
+      .range(0.0f, 1000.0)
+      .step(1);
 }
 
 void VIEW3D_GGT_tool_generic_handle_free(wmGizmoGroupType *gzgt)
@@ -235,17 +234,18 @@ void VIEW3D_GGT_tool_generic_handle_free(wmGizmoGroupType *gzgt)
   gzgt->refresh = WIDGETGROUP_tool_generic_refresh;
   gzgt->message_subscribe = WIDGETGROUP_gizmo_message_subscribe;
 
-  RNA_def_float(gzgt->srna,
-                "radius",
-                handle_free_radius_default,
-                0.0f,
-                1000.0,
-                "Radius",
-                "Radius in pixels",
-                0.0f,
-                1000.0f);
-  RNA_def_float(
-      gzgt->srna, "backdrop_fill_alpha", 0.125, 0.0f, 1.0f, "Backdrop Alpha", "", 0.0f, 1.0f);
+  rna::StructBuilder srna = gzgt->srna;
+  srna.add_float("radius")
+      .label("Radius")
+      .description("Radius in pixels")
+      .default_value(handle_free_radius_default)
+      .range(0.0f, 1000.0)
+      .step(1);
+  srna.add_float("backdrop_fill_alpha")
+      .label("Backdrop Alpha")
+      .default_value(0.125)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */

@@ -68,6 +68,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -462,10 +463,13 @@ void ANIM_OT_keyframe_insert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Allows passing in a keying set when using the Python operator. */
-  PropertyRNA *prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_dummy_DEFAULT_items, 0, "Keying Set", "The Keying Set to use");
-  RNA_def_enum_funcs(prop, ANIM_keying_sets_enum_itemf);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  PropertyRNA *prop = srna.add_enum("type")
+                          .label("Keying Set")
+                          .description("The Keying Set to use")
+                          .items(rna_enum_dummy_DEFAULT_items)
+                          .items_func(ANIM_keying_sets_enum_itemf)
+                          .hidden();
   ot->prop = prop;
 }
 
@@ -501,11 +505,13 @@ void ANIM_OT_keyframe_insert_by_name(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* keyingset to use (idname) */
-  prop = RNA_def_string(
-      ot->srna, "type", nullptr, MAX_ID_NAME - 2, "Keying Set", "The Keying Set to use");
-  RNA_def_property_string_search_func_runtime(
-      prop, ANIM_keyingset_visit_for_search_no_poll, PROP_STRING_SEARCH_SUGGESTION);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_string("type")
+             .label("Keying Set")
+             .description("The Keying Set to use")
+             .maxlength(MAX_ID_NAME - 2)
+             .search_func(ANIM_keyingset_visit_for_search_no_poll, PROP_STRING_SEARCH_SUGGESTION)
+             .hidden();
   ot->prop = prop;
 }
 
@@ -596,18 +602,20 @@ void ANIM_OT_keyframe_insert_menu(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* keyingset to use (dynamic enum) */
-  prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_dummy_DEFAULT_items, 0, "Keying Set", "The Keying Set to use");
-  RNA_def_enum_funcs(prop, ANIM_keying_sets_enum_itemf);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Keying Set")
+             .description("The Keying Set to use")
+             .items(rna_enum_dummy_DEFAULT_items)
+             .items_func(ANIM_keying_sets_enum_itemf)
+             .hidden();
   ot->prop = prop;
 
   /* whether the menu should always be shown
    * - by default, the menu should only be shown when there is no active Keying Set (2.5 behavior),
    *   although in some cases it might be useful to always shown (pre 2.5 behavior)
    */
-  prop = RNA_def_boolean(ot->srna, "always_prompt", false, "Always Show Menu", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_bool("always_prompt").label("Always Show Menu").hidden();
 }
 
 /** \} */
@@ -695,10 +703,13 @@ void ANIM_OT_keyframe_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* keyingset to use (dynamic enum) */
-  prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_dummy_DEFAULT_items, 0, "Keying Set", "The Keying Set to use");
-  RNA_def_enum_funcs(prop, ANIM_keying_sets_enum_itemf);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Keying Set")
+             .description("The Keying Set to use")
+             .items(rna_enum_dummy_DEFAULT_items)
+             .items_func(ANIM_keying_sets_enum_itemf)
+             .hidden();
   ot->prop = prop;
 }
 
@@ -719,11 +730,13 @@ void ANIM_OT_keyframe_delete_by_name(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* keyingset to use (idname) */
-  prop = RNA_def_string(
-      ot->srna, "type", nullptr, MAX_ID_NAME - 2, "Keying Set", "The Keying Set to use");
-  RNA_def_property_string_search_func_runtime(
-      prop, ANIM_keyingset_visit_for_search_no_poll, PROP_STRING_SEARCH_SUGGESTION);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_string("type")
+             .label("Keying Set")
+             .description("The Keying Set to use")
+             .maxlength(MAX_ID_NAME - 2)
+             .search_func(ANIM_keyingset_visit_for_search_no_poll, PROP_STRING_SEARCH_SUGGESTION)
+             .hidden();
   ot->prop = prop;
 }
 
@@ -1467,7 +1480,11 @@ void ANIM_OT_keyframe_insert_button(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Insert a keyframe for all element of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Insert a keyframe for all element of the array")
+      .default_value(true);
 }
 
 /** \} */
@@ -1580,7 +1597,11 @@ void ANIM_OT_keyframe_delete_button(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Delete keyframes from all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Delete keyframes from all elements of the array")
+      .default_value(true);
 }
 
 /** \} */
@@ -1647,7 +1668,11 @@ void ANIM_OT_keyframe_clear_button(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_INTERNAL;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Clear keyframes from all elements of the array");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Clear keyframes from all elements of the array")
+      .default_value(true);
 }
 
 /** \} */

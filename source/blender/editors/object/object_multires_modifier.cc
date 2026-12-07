@@ -31,6 +31,7 @@
 #include "ED_sculpt.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -171,12 +172,12 @@ void OBJECT_OT_multires_subdivide(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
-  RNA_def_enum(ot->srna,
-               "mode",
-               prop_multires_subdivide_mode_type,
-               int8_t(MultiresSubdivideModeType::CatmullClark),
-               "Subdivision Mode",
-               "How the mesh is going to be subdivided to create a new level");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Subdivision Mode")
+      .description("How the mesh is going to be subdivided to create a new level")
+      .items(prop_multires_subdivide_mode_type)
+      .default_value(int8_t(MultiresSubdivideModeType::CatmullClark));
 }
 
 /** \} */
@@ -437,14 +438,16 @@ void OBJECT_OT_multires_base_apply(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "apply_heuristic",
-      true,
-      "Apply Subdivision Heuristic",
-      "Whether or not the final base mesh positions will be slightly altered to account for a new "
-      "subdivision modifier being added");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("apply_heuristic")
+      .label("Apply Subdivision Heuristic")
+      .description(
+          "Whether or not the final base mesh positions will be slightly altered to account for a "
+          "new "
+          "subdivision modifier being added")
+      .default_value(true)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */

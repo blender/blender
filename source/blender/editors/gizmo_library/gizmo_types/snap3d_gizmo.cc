@@ -22,6 +22,7 @@
 #include "ED_view3d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -330,80 +331,42 @@ static void GIZMO_GT_snap_3d(wmGizmoType *gzt)
   }
 
   /* Setup. */
-  PropertyRNA *prop;
-  prop = RNA_def_float_array(gzt->srna,
-                             "prev_point",
-                             3,
-                             nullptr,
-                             FLT_MIN,
-                             FLT_MAX,
-                             "Previous Point",
-                             "Point that defines the location of the perpendicular snap",
-                             FLT_MIN,
-                             FLT_MAX);
-  RNA_def_property_float_array_funcs_runtime(prop,
-                                             gizmo_snap_rna_prevpoint_get_fn,
-                                             gizmo_snap_rna_prevpoint_set_fn,
-                                             nullptr,
-                                             nullptr,
-                                             nullptr);
+  rna::StructBuilder srna = gzt->srna;
+  srna.add_float_array("prev_point", 3)
+      .label("Previous Point")
+      .description("Point that defines the location of the perpendicular snap")
+      .range(FLT_MIN, FLT_MAX)
+      .step(1)
+      .funcs(gizmo_snap_rna_prevpoint_get_fn, gizmo_snap_rna_prevpoint_set_fn);
 
   /* Returns. */
-  prop = RNA_def_float_translation(gzt->srna,
-                                   "location",
-                                   3,
-                                   nullptr,
-                                   FLT_MIN,
-                                   FLT_MAX,
-                                   "Location",
-                                   "Snap Point Location",
-                                   FLT_MIN,
-                                   FLT_MAX);
-  RNA_def_property_float_array_funcs_runtime(prop,
-                                             gizmo_snap_rna_location_get_fn,
-                                             gizmo_snap_rna_location_set_fn,
-                                             nullptr,
-                                             nullptr,
-                                             nullptr);
+  srna.add_float_array("location", 3, PROP_TRANSLATION)
+      .label("Location")
+      .description("Snap Point Location")
+      .range(FLT_MIN, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .funcs(gizmo_snap_rna_location_get_fn, gizmo_snap_rna_location_set_fn);
 
-  prop = RNA_def_float_vector_xyz(gzt->srna,
-                                  "normal",
-                                  3,
-                                  nullptr,
-                                  FLT_MIN,
-                                  FLT_MAX,
-                                  "Normal",
-                                  "Snap Point Normal",
-                                  FLT_MIN,
-                                  FLT_MAX);
-  RNA_def_property_float_array_funcs_runtime(
-      prop, gizmo_snap_rna_normal_get_fn, nullptr, nullptr, nullptr, nullptr);
+  srna.add_float_array("normal", 3, PROP_XYZ_LENGTH)
+      .label("Normal")
+      .description("Snap Point Normal")
+      .range(FLT_MIN, FLT_MAX)
+      .step(1)
+      .funcs(gizmo_snap_rna_normal_get_fn);
 
-  prop = RNA_def_int_vector(gzt->srna,
-                            "snap_elem_index",
-                            3,
-                            nullptr,
-                            INT_MIN,
-                            INT_MAX,
-                            "Snap Element",
-                            "Array index of face, edge and vert snapped",
-                            INT_MIN,
-                            INT_MAX);
-  RNA_def_property_int_array_funcs_runtime(
-      prop, gizmo_snap_rna_snap_elem_index_get_fn, nullptr, nullptr, nullptr, nullptr);
+  srna.add_int_array("snap_elem_index", 3, PROP_XYZ)
+      .label("Snap Element")
+      .description("Array index of face, edge and vert snapped")
+      .range(INT_MIN, INT_MAX)
+      .funcs(gizmo_snap_rna_snap_elem_index_get_fn);
 
-  prop = RNA_def_enum(gzt->srna,
-                      "snap_source_type",
-                      rna_enum_snap_element_items,
-                      SCE_SNAP_TO_NONE,
-                      "Snap Source Type",
-                      "Snap Source type (influences drawing)");
-  RNA_def_property_enum_funcs_runtime(prop,
-                                      gizmo_snap_rna_snap_source_type_get_fn,
-                                      gizmo_snap_rna_snap_source_type_set_fn,
-                                      nullptr,
-                                      nullptr,
-                                      nullptr);
+  srna.add_enum("snap_source_type")
+      .label("Snap Source Type")
+      .description("Snap Source type (influences drawing)")
+      .items(rna_enum_snap_element_items)
+      .default_value(SCE_SNAP_TO_NONE)
+      .funcs(gizmo_snap_rna_snap_source_type_get_fn, gizmo_snap_rna_snap_source_type_set_fn);
 }
 
 void ED_gizmotypes_snap_3d()

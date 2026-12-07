@@ -18,6 +18,7 @@
 #include "DNA_object_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -2221,8 +2222,6 @@ static wmOperatorStatus bake_invoke(bContext *C, wmOperator *op, const wmEvent *
 
 void OBJECT_OT_bake(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Bake";
   ot->description = "Bake image textures of selected objects";
@@ -2234,152 +2233,118 @@ void OBJECT_OT_bake(wmOperatorType *ot)
   ot->invoke = bake_invoke;
   ot->poll = ED_operator_object_active_editable_mesh;
 
-  RNA_def_enum(
-      ot->srna,
-      "type",
-      rna_enum_bake_pass_type_items,
-      SCE_PASS_COMBINED,
-      "Type",
-      "Type of pass to bake, some of them may not be supported by the current render engine");
-  RNA_def_enum_flag(ot->srna,
-                    "pass_filter",
-                    rna_enum_bake_pass_filter_type_items,
-                    R_BAKE_PASS_FILTER_NONE,
-                    "Pass Filter",
-                    "Filter to combined, diffuse, glossy, transmission and subsurface passes");
-  RNA_def_string_file_path(ot->srna,
-                           "filepath",
-                           nullptr,
-                           FILE_MAX,
-                           "File Path",
-                           "Image filepath to use when saving externally");
-  RNA_def_int(ot->srna,
-              "width",
-              512,
-              1,
-              INT_MAX,
-              "Width",
-              "Horizontal dimension of the baking map (external only)",
-              64,
-              4096);
-  RNA_def_int(ot->srna,
-              "height",
-              512,
-              1,
-              INT_MAX,
-              "Height",
-              "Vertical dimension of the baking map (external only)",
-              64,
-              4096);
-  RNA_def_int(ot->srna,
-              "margin",
-              16,
-              0,
-              INT_MAX,
-              "Margin",
-              "Extends the baked result as a post process filter",
-              0,
-              64);
-  RNA_def_enum(ot->srna,
-               "margin_type",
-               rna_enum_bake_margin_type_items,
-               R_BAKE_EXTEND,
-               "Margin Type",
-               "Which algorithm to use to generate the margin");
-  RNA_def_boolean(ot->srna,
-                  "use_selected_to_active",
-                  false,
-                  "Selected to Active",
-                  "Bake shading on the surface of selected objects to the active object");
-  RNA_def_float(ot->srna,
-                "max_ray_distance",
-                0.0f,
-                0.0f,
-                FLT_MAX,
-                "Max Ray Distance",
-                "The maximum ray distance for matching points between the active and selected "
-                "objects. If zero, there is no limit",
-                0.0f,
-                1.0f);
-  RNA_def_float(ot->srna,
-                "cage_extrusion",
-                0.0f,
-                0.0f,
-                FLT_MAX,
-                "Cage Extrusion",
-                "Inflate the active object by the specified distance for baking. This helps "
-                "matching to points nearer to the outside of the selected object meshes",
-                0.0f,
-                1.0f);
-  RNA_def_string(ot->srna,
-                 "cage_object",
-                 nullptr,
-                 MAX_NAME,
-                 "Cage Object",
-                 "Object to use as cage, instead of calculating the cage from the active object "
-                 "with cage extrusion");
-  RNA_def_enum(ot->srna,
-               "normal_space",
-               rna_enum_normal_space_items,
-               R_BAKE_SPACE_TANGENT,
-               "Normal Space",
-               "Choose normal space for baking");
-  prop = RNA_def_enum(ot->srna,
-                      "normal_r",
-                      rna_enum_normal_swizzle_items,
-                      R_BAKE_POSX,
-                      "R",
-                      "Axis to bake in red channel");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  prop = RNA_def_enum(ot->srna,
-                      "normal_g",
-                      rna_enum_normal_swizzle_items,
-                      R_BAKE_POSY,
-                      "G",
-                      "Axis to bake in green channel");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  prop = RNA_def_enum(ot->srna,
-                      "normal_b",
-                      rna_enum_normal_swizzle_items,
-                      R_BAKE_POSZ,
-                      "B",
-                      "Axis to bake in blue channel");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_enum(ot->srna,
-               "target",
-               rna_enum_bake_target_items,
-               R_BAKE_TARGET_IMAGE_TEXTURES,
-               "Target",
-               "Where to output the baked map");
-  RNA_def_enum(ot->srna,
-               "save_mode",
-               rna_enum_bake_save_mode_items,
-               R_BAKE_SAVE_INTERNAL,
-               "Save Mode",
-               "Where to save baked image textures");
-  RNA_def_boolean(ot->srna,
-                  "use_clear",
-                  false,
-                  "Clear",
-                  "Clear images before baking (only for internal saving)");
-  RNA_def_boolean(ot->srna, "use_cage", false, "Cage", "Cast rays to active object from a cage");
-  RNA_def_boolean(
-      ot->srna,
-      "use_split_materials",
-      false,
-      "Split Materials",
-      "Split baked maps per material, using material name in output file (external only)");
-  RNA_def_boolean(ot->srna,
-                  "use_automatic_name",
-                  false,
-                  "Automatic Name",
-                  "Automatically name the output file with the pass type");
-  RNA_def_string(ot->srna,
-                 "uv_layer",
-                 nullptr,
-                 MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX,
-                 "UV Layer",
-                 "UV layer to override active");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description(
+          "Type of pass to bake, some of them may not be supported by the current render engine")
+      .items(rna_enum_bake_pass_type_items)
+      .default_value(SCE_PASS_COMBINED);
+  srna.add_enum_flag("pass_filter")
+      .label("Pass Filter")
+      .description("Filter to combined, diffuse, glossy, transmission and subsurface passes")
+      .items(rna_enum_bake_pass_filter_type_items)
+      .default_value(R_BAKE_PASS_FILTER_NONE);
+  srna.add_string("filepath", PROP_FILEPATH)
+      .label("File Path")
+      .description("Image filepath to use when saving externally")
+      .maxlength(FILE_MAX);
+  srna.add_int("width")
+      .label("Width")
+      .description("Horizontal dimension of the baking map (external only)")
+      .default_value(512)
+      .range(1, INT_MAX)
+      .soft_range(64, 4096);
+  srna.add_int("height")
+      .label("Height")
+      .description("Vertical dimension of the baking map (external only)")
+      .default_value(512)
+      .range(1, INT_MAX)
+      .soft_range(64, 4096);
+  srna.add_int("margin")
+      .label("Margin")
+      .description("Extends the baked result as a post process filter")
+      .default_value(16)
+      .range(0, INT_MAX)
+      .soft_range(0, 64);
+  srna.add_enum("margin_type")
+      .label("Margin Type")
+      .description("Which algorithm to use to generate the margin")
+      .items(rna_enum_bake_margin_type_items)
+      .default_value(R_BAKE_EXTEND);
+  srna.add_bool("use_selected_to_active")
+      .label("Selected to Active")
+      .description("Bake shading on the surface of selected objects to the active object");
+  srna.add_float("max_ray_distance")
+      .label("Max Ray Distance")
+      .description(
+          "The maximum ray distance for matching points between the active and selected "
+          "objects. If zero, there is no limit")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("cage_extrusion")
+      .label("Cage Extrusion")
+      .description(
+          "Inflate the active object by the specified distance for baking. This helps "
+          "matching to points nearer to the outside of the selected object meshes")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
+  srna.add_string("cage_object")
+      .label("Cage Object")
+      .description(
+          "Object to use as cage, instead of calculating the cage from the active object "
+          "with cage extrusion")
+      .maxlength(MAX_NAME);
+  srna.add_enum("normal_space")
+      .label("Normal Space")
+      .description("Choose normal space for baking")
+      .items(rna_enum_normal_space_items)
+      .default_value(R_BAKE_SPACE_TANGENT);
+  srna.add_enum("normal_r")
+      .label("R")
+      .description("Axis to bake in red channel")
+      .items(rna_enum_normal_swizzle_items)
+      .default_value(R_BAKE_POSX)
+      .translation_context(BLT_I18NCONTEXT_COLOR);
+  srna.add_enum("normal_g")
+      .label("G")
+      .description("Axis to bake in green channel")
+      .items(rna_enum_normal_swizzle_items)
+      .default_value(R_BAKE_POSY)
+      .translation_context(BLT_I18NCONTEXT_COLOR);
+  srna.add_enum("normal_b")
+      .label("B")
+      .description("Axis to bake in blue channel")
+      .items(rna_enum_normal_swizzle_items)
+      .default_value(R_BAKE_POSZ)
+      .translation_context(BLT_I18NCONTEXT_COLOR);
+  srna.add_enum("target")
+      .label("Target")
+      .description("Where to output the baked map")
+      .items(rna_enum_bake_target_items)
+      .default_value(R_BAKE_TARGET_IMAGE_TEXTURES);
+  srna.add_enum("save_mode")
+      .label("Save Mode")
+      .description("Where to save baked image textures")
+      .items(rna_enum_bake_save_mode_items)
+      .default_value(R_BAKE_SAVE_INTERNAL);
+  srna.add_bool("use_clear")
+      .label("Clear")
+      .description("Clear images before baking (only for internal saving)");
+  srna.add_bool("use_cage").label("Cage").description("Cast rays to active object from a cage");
+  srna.add_bool("use_split_materials")
+      .label("Split Materials")
+      .description(
+          "Split baked maps per material, using material name in output file (external only)");
+  srna.add_bool("use_automatic_name")
+      .label("Automatic Name")
+      .description("Automatically name the output file with the pass type");
+  srna.add_string("uv_layer")
+      .label("UV Layer")
+      .description("UV layer to override active")
+      .maxlength(MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
 }
 
 }  // namespace blender::ed::object

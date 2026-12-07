@@ -8,6 +8,7 @@
 
 #include "DNA_curves_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "RNA_enum_types.hh"
@@ -275,120 +276,91 @@ static const char *rna_Curves_unit_test_compare(Curves *curves1, Curves *curves2
 
 namespace blender {
 
-void RNA_api_curves(StructRNA *srna)
+void RNA_api_curves(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("add_curves", "rna_Curves_add_curves");
+  func.use_reports();
+  func.add_int_array("sizes", 1)
+      .dynamic()
+      .label("Sizes")
+      .description("The number of points in each curve")
+      .range(0, INT_MAX)
+      .soft_range(1, 10000)
+      .required();
 
-  func = RNA_def_function(srna, "add_curves", "rna_Curves_add_curves");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
-                           "sizes",
-                           1,
-                           nullptr,
-                           0,
-                           INT_MAX,
-                           "Sizes",
-                           "The number of points in each curve",
-                           1,
-                           10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  func = srna.add_function("remove_curves", "rna_Curves_remove_curves");
+  func.description(
+          "Remove all curves. If indices are provided, remove only the "
+          "curves with the given indices.")
+      .use_reports();
+  func.add_int_array("indices", 1)
+      .dynamic()
+      .label("Indices")
+      .description("The indices of the curves to remove")
+      .range(0, INT_MAX)
+      .soft_range(0, 10000);
 
-  func = RNA_def_function(srna, "remove_curves", "rna_Curves_remove_curves");
-  RNA_def_function_ui_description(func,
-                                  "Remove all curves. If indices are provided, remove only the "
-                                  "curves with the given indices.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
-                           "indices",
-                           1,
-                           nullptr,
-                           0,
-                           INT_MAX,
-                           "Indices",
-                           "The indices of the curves to remove",
-                           0,
-                           10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  func = srna.add_function("resize_curves", "rna_Curves_resize_curves");
+  func.description(
+          "Resize all existing curves. If indices are provided, resize only the curves with the "
+          "given "
+          "indices. If the new size for a curve is smaller, the curve is trimmed. If "
+          "the new size for a curve is larger, the new end values are default initialized.")
+      .use_reports();
+  func.add_int_array("sizes", 1)
+      .dynamic()
+      .label("Sizes")
+      .description("The number of points in each curve")
+      .range(1, INT_MAX)
+      .soft_range(1, 10000)
+      .required();
+  func.add_int_array("indices", 1)
+      .dynamic()
+      .label("Indices")
+      .description("The indices of the curves to resize")
+      .range(0, INT_MAX)
+      .soft_range(0, 10000);
 
-  func = RNA_def_function(srna, "resize_curves", "rna_Curves_resize_curves");
-  RNA_def_function_ui_description(
-      func,
-      "Resize all existing curves. If indices are provided, resize only the curves with the given "
-      "indices. If the new size for a curve is smaller, the curve is trimmed. If "
-      "the new size for a curve is larger, the new end values are default initialized.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
-                           "sizes",
-                           1,
-                           nullptr,
-                           1,
-                           INT_MAX,
-                           "Sizes",
-                           "The number of points in each curve",
-                           1,
-                           10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
-  parm = RNA_def_int_array(func,
-                           "indices",
-                           1,
-                           nullptr,
-                           0,
-                           INT_MAX,
-                           "Indices",
-                           "The indices of the curves to resize",
-                           0,
-                           10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+  func = srna.add_function("reorder_curves", "rna_Curves_reorder_curves");
+  func.description("Reorder the curves by the new indices.").use_reports();
+  func.add_int_array("new_indices", 1)
+      .dynamic()
+      .label("New indices")
+      .description("The new index for each of the curves")
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 
-  func = RNA_def_function(srna, "reorder_curves", "rna_Curves_reorder_curves");
-  RNA_def_function_ui_description(func, "Reorder the curves by the new indices.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int_array(func,
-                           "new_indices",
-                           1,
-                           nullptr,
-                           0,
-                           INT_MAX,
-                           "New indices",
-                           "The new index for each of the curves",
-                           0,
-                           10000);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  func = srna.add_function("set_types", "rna_Curves_set_types");
+  func.description(
+          "Set the curve type. If indices are provided, set only the "
+          "types with the given curve indices.")
+      .use_reports();
+  func.add_enum("type")
+      .label("Type")
+      .items(rna_enum_curves_type_items)
+      .default_value(CURVE_TYPE_CATMULL_ROM);
+  func.add_int_array("indices", 1)
+      .dynamic()
+      .label("Indices")
+      .description("The indices of the curves to resize")
+      .range(0, INT_MAX);
 
-  func = RNA_def_function(srna, "set_types", "rna_Curves_set_types");
-  RNA_def_function_ui_description(func,
-                                  "Set the curve type. If indices are provided, set only the "
-                                  "types with the given curve indices.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_enum(func, "type", rna_enum_curves_type_items, CURVE_TYPE_CATMULL_ROM, "Type", "");
-  parm = RNA_def_int_array(func,
-                           "indices",
-                           1,
-                           nullptr,
-                           0,
-                           INT_MAX,
-                           "Indices",
-                           "The indices of the curves to resize",
-                           0,
-                           INT_MAX);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "unit_test_compare", "rna_Curves_unit_test_compare");
-  RNA_def_pointer(func, "curves", "Curves", "", "Curves to compare to");
-  RNA_def_float_factor(func,
-                       "threshold",
-                       FLT_EPSILON * 60,
-                       0.0f,
-                       FLT_MAX,
-                       "Threshold",
-                       "Comparison tolerance threshold",
-                       0.0f,
-                       FLT_MAX);
+  func = srna.add_function("unit_test_compare", "rna_Curves_unit_test_compare");
+  func.add_pointer("curves").struct_type("Curves").label("").description("Curves to compare to");
+  func.add_float("threshold", PROP_FACTOR)
+      .label("Threshold")
+      .description("Comparison tolerance threshold")
+      .default_value(FLT_EPSILON * 60)
+      .range(0.0f, FLT_MAX)
+      .step(1);
   /* return value */
-  parm = RNA_def_string(
-      func, "result", "nothing", 64, "Return value", "String description of result of comparison");
-  RNA_def_function_return(func, parm);
+  func.add_string("result")
+      .label("Return value")
+      .description("String description of result of comparison")
+      .maxlength(64)
+      .default_value("nothing")
+      .function_return();
 }
 
 }  // namespace blender

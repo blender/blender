@@ -31,6 +31,7 @@
 #include "ED_object.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_types.hh"
@@ -315,21 +316,34 @@ static void GREASE_PENCIL_OT_bake_grease_pencil_animation(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna, "frame_start", 1, 1, 100000, "Start Frame", "The start frame", 1, 100000);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frame_start")
+      .label("Start Frame")
+      .description("The start frame")
+      .default_value(1)
+      .range(1, 100000);
 
-  PropertyRNA *prop = RNA_def_int(
-      ot->srna, "frame_end", 250, 1, 100000, "End Frame", "The end frame of animation", 1, 100000);
-  RNA_def_property_update_runtime(prop, ensure_valid_frame_end);
+  srna.add_int("frame_end")
+      .label("End Frame")
+      .description("The end frame of animation")
+      .default_value(250)
+      .range(1, 100000)
+      .update(ensure_valid_frame_end);
 
-  RNA_def_int(ot->srna, "step", 1, 1, 100, "Step", "Step between generated frames", 1, 100);
+  srna.add_int("step")
+      .label("Step")
+      .description("Step between generated frames")
+      .default_value(1)
+      .range(1, 100);
 
-  RNA_def_boolean(ot->srna,
-                  "only_selected",
-                  false,
-                  "Only Selected Keyframes",
-                  "Convert only selected keyframes");
-  RNA_def_int(
-      ot->srna, "frame_target", 1, 1, 100000, "Target Frame", "Destination frame", 1, 100000);
+  srna.add_bool("only_selected")
+      .label("Only Selected Keyframes")
+      .description("Convert only selected keyframes");
+  srna.add_int("frame_target")
+      .label("Target Frame")
+      .description("Destination frame")
+      .default_value(1)
+      .range(1, 100000);
 
   static const EnumPropertyItem rna_grease_pencil_reproject_type_items[] = {
       {int(ReprojectMode::Keep), "KEEP", 0, "No Reproject", ""},
@@ -355,12 +369,10 @@ static void GREASE_PENCIL_OT_bake_grease_pencil_animation(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "project_type",
-               rna_grease_pencil_reproject_type_items,
-               int(ReprojectMode::Keep),
-               "Projection Type",
-               "");
+  srna.add_enum("project_type")
+      .label("Projection Type")
+      .items(rna_grease_pencil_reproject_type_items)
+      .default_value(int(ReprojectMode::Keep));
 }
 }  // namespace ed::greasepencil
 

@@ -17,6 +17,7 @@
 #  include "BPY_extern.hh"
 #endif
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -418,7 +419,7 @@ static StructRNA *rna_RenderEngine_register(Main *bmain,
   et = MEM_new_uninitialized<RenderEngineType>("Python render engine");
   memcpy(et, &dummy_et, sizeof(dummy_et));
 
-  et->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), et->idname, RNA_RenderEngine);
+  et->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), et->idname, RNA_RenderEngine);
   et->rna_ext.data = data;
   et->rna_ext.call = call;
   et->rna_ext.free = free;
@@ -583,12 +584,6 @@ namespace blender {
 
 static void rna_def_render_engine(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
   static const EnumPropertyItem render_pass_type_items[] = {
       {SOCK_FLOAT, "VALUE", 0, "Value", ""},
       {SOCK_VECTOR, "VECTOR", 0, "Vector", ""},
@@ -596,503 +591,490 @@ static void rna_def_render_engine(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "RenderEngine", nullptr);
-  RNA_def_struct_sdna(srna, "RenderEngine");
-  RNA_def_struct_ui_text(srna, "Render Engine", "Render engine");
-  RNA_def_struct_refine_func(srna, "rna_RenderEngine_refine");
-  RNA_def_struct_register_funcs(srna,
-                                "rna_RenderEngine_register",
-                                "rna_RenderEngine_unregister",
-                                "rna_RenderEngine_instance");
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderEngine");
+  srna.sdna("RenderEngine")
+      .label("Render Engine")
+      .description("Render engine")
+      .refine_func("rna_RenderEngine_refine")
+      .register_funcs(
+          "rna_RenderEngine_register", "rna_RenderEngine_unregister", "rna_RenderEngine_instance");
 
   /* final render callbacks */
-  func = RNA_def_function(srna, "update", nullptr);
-  RNA_def_function_ui_description(func, "Export scene data for render");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  RNA_def_pointer(func, "data", "BlendData", "", "");
-  RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "");
+  rna::FunctionBuilder func = srna.add_function("update");
+  func.description("Export scene data for render").registerable_optional().allow_write();
+  func.add_pointer("data").struct_type("BlendData").label("");
+  func.add_pointer("depsgraph").struct_type("Depsgraph").label("");
 
-  func = RNA_def_function(srna, "render", nullptr);
-  RNA_def_function_ui_description(func, "Render scene into an image");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("render");
+  func.description("Render scene into an image").registerable_optional().allow_write();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Evaluated dependency graph")
+      .required();
 
-  func = RNA_def_function(srna, "render_frame_finish", nullptr);
-  RNA_def_function_ui_description(
-      func, "Perform finishing operations after all view layers in a frame were rendered");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
+  func = srna.add_function("render_frame_finish");
+  func.description("Perform finishing operations after all view layers in a frame were rendered")
+      .registerable_optional()
+      .allow_write();
 
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw render image");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("draw");
+  func.description("Draw render image").registerable_optional();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Evaluated dependency graph")
+      .required();
 
-  func = RNA_def_function(srna, "bake", nullptr);
-  RNA_def_function_ui_description(func, "Bake passes");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "object", "Object", "", "Object to bake");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "pass_type", rna_enum_bake_pass_type_items, 0, "Pass", "Pass to bake");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "pass_filter",
-                     0,
-                     0,
-                     INT_MAX,
-                     "Pass Filter",
-                     "Filter to combined, diffuse, glossy and transmission passes",
-                     0,
-                     INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "width", 0, 0, INT_MAX, "Width", "Image width", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "height", 0, 0, INT_MAX, "Height", "Image height", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("bake");
+  func.description("Bake passes").registerable_optional().allow_write();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Evaluated dependency graph")
+      .required();
+  func.add_pointer("object")
+      .struct_type("Object")
+      .label("")
+      .description("Object to bake")
+      .required();
+  func.add_enum("pass_type")
+      .label("Pass")
+      .description("Pass to bake")
+      .items(rna_enum_bake_pass_type_items)
+      .required();
+  func.add_int("pass_filter")
+      .label("Pass Filter")
+      .description("Filter to combined, diffuse, glossy and transmission passes")
+      .range(0, INT_MAX)
+      .required();
+  func.add_int("width").label("Width").description("Image width").range(0, INT_MAX).required();
+  func.add_int("height").label("Height").description("Image height").range(0, INT_MAX).required();
 
   /* viewport render callbacks */
-  func = RNA_def_function(srna, "view_update", nullptr);
-  RNA_def_function_ui_description(func, "Update on data changes for viewport render");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("view_update");
+  func.description("Update on data changes for viewport render")
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Evaluated dependency graph")
+      .required();
 
-  func = RNA_def_function(srna, "view_draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw viewport render");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "Evaluated dependency graph");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("view_draw");
+  func.description("Draw viewport render").registerable_optional();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("Evaluated dependency graph")
+      .required();
 
-  func = RNA_def_function(srna, "view_pause", nullptr);
-  RNA_def_function_ui_description(func, "Pause viewport render");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("view_pause");
+  func.description("Pause viewport render").registerable_optional().allow_write();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
-  func = RNA_def_function(srna, "view_resume", nullptr);
-  RNA_def_function_ui_description(func, "Resume viewport render");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("view_resume");
+  func.description("Resume viewport render").registerable_optional().allow_write();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
-  func = RNA_def_function(srna, "view_use_backface_culling", nullptr);
-  RNA_def_function_ui_description(func, "Get backface culling usage");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "The scene");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("view_use_backface_culling");
+  func.description("Get backface culling usage").registerable_optional();
+  func.add_pointer("scene").struct_type("Scene").label("").description("The scene").required();
   static const EnumPropertyItem use_backface_culling_items[] = {
       {RE_USE_BACKFACE_CULLING_NONE, "NONE", 0, "None", ""},
       {RE_USE_BACKFACE_CULLING_ALL, "ALL", 0, "All", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  parm = RNA_def_enum(func,
-                      "use_backface_culling",
-                      use_backface_culling_items,
-                      RE_USE_BACKFACE_CULLING_NONE,
-                      "Use Backface Culling",
-                      "");
-  RNA_def_function_output(func, parm);
+  func.add_enum("use_backface_culling")
+      .label("Use Backface Culling")
+      .items(use_backface_culling_items)
+      .default_value(RE_USE_BACKFACE_CULLING_NONE)
+      .function_output();
 
   /* shader script callbacks */
-  func = RNA_def_function(srna, "update_script_node", nullptr);
-  RNA_def_function_ui_description(func, "Compile shader script node");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "node", "Node", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
+  func = srna.add_function("update_script_node");
+  func.description("Compile shader script node").registerable_optional().allow_write();
+  func.add_pointer("node").struct_type("Node").label("").rna_pointer();
 
-  func = RNA_def_function(srna, "update_render_passes", nullptr);
-  RNA_def_function_ui_description(func, "Update the render passes that will be generated");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "");
-  parm = RNA_def_pointer(func, "renderlayer", "ViewLayer", "", "");
+  func = srna.add_function("update_render_passes");
+  func.description("Update the render passes that will be generated")
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("scene").struct_type("Scene").label("");
+  func.add_pointer("renderlayer").struct_type("ViewLayer").label("");
 
-  func = RNA_def_function(srna, "update_custom_camera", nullptr);
-  RNA_def_function_ui_description(func, "Compile custom camera");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "cam", "Camera", "", "");
+  func = srna.add_function("update_custom_camera");
+  func.description("Compile custom camera").registerable_optional().allow_write();
+  func.add_pointer("cam").struct_type("Camera").label("");
 
   /* tag for redraw */
-  func = RNA_def_function(srna, "tag_redraw", "engine_tag_redraw");
-  RNA_def_function_ui_description(func, "Request redraw for viewport rendering");
+  func = srna.add_function("tag_redraw", "engine_tag_redraw");
+  func.description("Request redraw for viewport rendering");
 
   /* tag for update */
-  func = RNA_def_function(srna, "tag_update", "engine_tag_update");
-  RNA_def_function_ui_description(func, "Request update call for viewport rendering");
+  func = srna.add_function("tag_update", "engine_tag_update");
+  func.description("Request update call for viewport rendering");
 
-  func = RNA_def_function(srna, "begin_result", "RE_engine_begin_result");
-  RNA_def_function_ui_description(
-      func, "Create render result to write linear floating-point render layers and passes");
-  parm = RNA_def_int(func, "x", 0, 0, INT_MAX, "X", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "y", 0, 0, INT_MAX, "Y", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "w", 0, 0, INT_MAX, "Width", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "h", 0, 0, INT_MAX, "Height", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func,
-                 "layer",
-                 nullptr,
-                 0,
-                 "Layer",
-                 "Single layer to get render result for"); /* nullptr ok here */
-  RNA_def_string(func,
-                 "view",
-                 nullptr,
-                 0,
-                 "View",
-                 "Single view to get render result for"); /* nullptr ok here */
-  parm = RNA_def_pointer(func, "result", "RenderResult", "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("begin_result", "RE_engine_begin_result");
+  func.description("Create render result to write linear floating-point render layers and passes");
+  func.add_int("x").label("X").range(0, INT_MAX).required();
+  func.add_int("y").label("Y").range(0, INT_MAX).required();
+  func.add_int("w").label("Width").range(0, INT_MAX).required();
+  func.add_int("h").label("Height").range(0, INT_MAX).required();
+  func.add_string("layer").label("Layer").description(
+      "Single layer to get render result for"); /* nullptr ok here */
+  func.add_string("view").label("View").description(
+      "Single view to get render result for"); /* nullptr ok here */
+  func.add_pointer("result").struct_type("RenderResult").label("Result").function_return();
 
-  func = RNA_def_function(srna, "update_result", "RE_engine_update_result");
-  RNA_def_function_ui_description(
-      func, "Signal that pixels have been updated and can be redrawn in the user interface");
-  parm = RNA_def_pointer(func, "result", "RenderResult", "Result", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("update_result", "RE_engine_update_result");
+  func.description(
+      "Signal that pixels have been updated and can be redrawn in the user interface");
+  func.add_pointer("result").struct_type("RenderResult").label("Result").required();
 
-  func = RNA_def_function(srna, "end_result", "RE_engine_end_result");
-  RNA_def_function_ui_description(func,
-                                  "All pixels in the render result have been set and are final");
-  parm = RNA_def_pointer(func, "result", "RenderResult", "Result", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func,
-                  "cancel",
-                  false,
-                  "Cancel",
-                  "Don't mark tile as done, don't merge results unless forced");
-  RNA_def_boolean(func, "highlight", false, "Highlight", "Don't mark tile as done yet");
-  RNA_def_boolean(
-      func, "do_merge_results", false, "Merge Results", "Merge results even if cancel=true");
+  func = srna.add_function("end_result", "RE_engine_end_result");
+  func.description("All pixels in the render result have been set and are final");
+  func.add_pointer("result").struct_type("RenderResult").label("Result").required();
+  func.add_bool("cancel").label("Cancel").description(
+      "Don't mark tile as done, don't merge results unless forced");
+  func.add_bool("highlight").label("Highlight").description("Don't mark tile as done yet");
+  func.add_bool("do_merge_results")
+      .label("Merge Results")
+      .description("Merge results even if cancel=true");
 
-  func = RNA_def_function(srna, "add_pass", "RE_engine_add_pass");
-  RNA_def_function_ui_description(func, "Add a pass to the render layer");
-  parm = RNA_def_string(
-      func, "name", nullptr, 0, "Name", "Name of the Pass, without view or channel tag");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "channels", 0, 0, INT_MAX, "Channels", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "chan_id", nullptr, 0, "Channel IDs", "Channel names, one character per channel");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func,
-                 "layer",
-                 nullptr,
-                 0,
-                 "Layer",
-                 "Single layer to add render pass to"); /* nullptr ok here */
+  func = srna.add_function("add_pass", "RE_engine_add_pass");
+  func.description("Add a pass to the render layer");
+  func.add_string("name")
+      .label("Name")
+      .description("Name of the Pass, without view or channel tag")
+      .required();
+  func.add_int("channels").label("Channels").range(0, INT_MAX).required();
+  func.add_string("chan_id")
+      .label("Channel IDs")
+      .description("Channel names, one character per channel")
+      .required();
+  func.add_string("layer").label("Layer").description(
+      "Single layer to add render pass to"); /* nullptr ok here */
 
-  func = RNA_def_function(srna, "get_result", "RE_engine_get_result");
-  RNA_def_function_ui_description(func, "Get final result for non-pixel operations");
-  parm = RNA_def_pointer(func, "result", "RenderResult", "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("get_result", "RE_engine_get_result");
+  func.description("Get final result for non-pixel operations");
+  func.add_pointer("result").struct_type("RenderResult").label("Result").function_return();
 
-  func = RNA_def_function(srna, "test_break", "RE_engine_test_break");
-  RNA_def_function_ui_description(func,
-                                  "Test if the render operation should been canceled, this is a "
-                                  "fast call that should be used regularly for responsiveness");
-  parm = RNA_def_boolean(func, "do_break", false, "Break", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("test_break", "RE_engine_test_break");
+  func.description(
+      "Test if the render operation should been canceled, this is a "
+      "fast call that should be used regularly for responsiveness");
+  func.add_bool("do_break").label("Break").function_return();
 
-  func = RNA_def_function(srna, "pass_by_index_get", "RE_engine_pass_by_index_get");
-  parm = RNA_def_string(
-      func, "layer", nullptr, 0, "Layer", "Name of render layer to get pass for");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, INT_MAX, "Index", "Index of pass to get", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "render_pass", "RenderPass", "Index", "Index of pass to get");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("pass_by_index_get", "RE_engine_pass_by_index_get");
+  func.add_string("layer")
+      .label("Layer")
+      .description("Name of render layer to get pass for")
+      .required();
+  func.add_int("index")
+      .label("Index")
+      .description("Index of pass to get")
+      .range(0, INT_MAX)
+      .required();
+  func.add_pointer("render_pass")
+      .struct_type("RenderPass")
+      .label("Index")
+      .description("Index of pass to get")
+      .function_return();
 
-  func = RNA_def_function(srna, "active_view_get", "RE_engine_active_view_get");
-  parm = RNA_def_string(func, "view", nullptr, 0, "View", "Single view active");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("active_view_get", "RE_engine_active_view_get");
+  func.add_string("view").label("View").description("Single view active").function_return();
 
-  func = RNA_def_function(srna, "active_view_set", "RE_engine_active_view_set");
-  parm = RNA_def_string(
-      func, "view", nullptr, 0, "View", "Single view to set as active"); /* nullptr ok here */
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("active_view_set", "RE_engine_active_view_set");
+  func.add_string("view")
+      .label("View")
+      .description("Single view to set as active") /* nullptr ok here */
+      .required();
 
-  func = RNA_def_function(srna, "camera_shift_x", "RE_engine_get_camera_shift_x");
-  parm = RNA_def_pointer(func, "camera", "Object", "", "Camera object");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "use_spherical_stereo", false, "Spherical Stereo", "");
-  parm = RNA_def_float(func, "shift_x", 0.0f, 0.0f, FLT_MAX, "Shift X", "", 0.0f, FLT_MAX);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("camera_shift_x", "RE_engine_get_camera_shift_x");
+  func.add_pointer("camera")
+      .struct_type("Object")
+      .label("")
+      .description("Camera object")
+      .required();
+  func.add_bool("use_spherical_stereo").label("Spherical Stereo");
+  func.add_float("shift_x").label("Shift X").range(0.0f, FLT_MAX).step(1).function_return();
 
-  func = RNA_def_function(srna, "camera_model_matrix", "RE_engine_get_camera_model_matrix");
-  parm = RNA_def_pointer(func, "camera", "Object", "", "Camera object");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "use_spherical_stereo", false, "Spherical Stereo", "");
-  parm = RNA_def_float_matrix(func,
-                              "r_model_matrix",
-                              4,
-                              4,
-                              nullptr,
-                              0.0f,
-                              0.0f,
-                              "Model Matrix",
-                              "Normalized camera model matrix",
-                              0.0f,
-                              0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("camera_model_matrix", "RE_engine_get_camera_model_matrix");
+  func.add_pointer("camera")
+      .struct_type("Object")
+      .label("")
+      .description("Camera object")
+      .required();
+  func.add_bool("use_spherical_stereo").label("Spherical Stereo");
+  func.add_float_array("r_model_matrix", {4, 4}, PROP_MATRIX)
+      .label("Model Matrix")
+      .description("Normalized camera model matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .required()
+      .function_output();
 
-  func = RNA_def_function(srna, "use_spherical_stereo", "RE_engine_get_spherical_stereo");
-  parm = RNA_def_pointer(func, "camera", "Object", "", "Camera object");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "use_spherical_stereo", false, "Spherical Stereo", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("use_spherical_stereo", "RE_engine_get_spherical_stereo");
+  func.add_pointer("camera")
+      .struct_type("Object")
+      .label("")
+      .description("Camera object")
+      .required();
+  func.add_bool("use_spherical_stereo").label("Spherical Stereo").function_return();
 
-  func = RNA_def_function(srna, "update_stats", "RE_engine_update_stats");
-  RNA_def_function_ui_description(func, "Update and signal to redraw render status text");
-  parm = RNA_def_string(func, "stats", nullptr, 0, "Stats", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "info", nullptr, 0, "Info", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("update_stats", "RE_engine_update_stats");
+  func.description("Update and signal to redraw render status text");
+  func.add_string("stats").label("Stats").required();
+  func.add_string("info").label("Info").required();
 
-  func = RNA_def_function(srna, "frame_set", "rna_RenderEngine_engine_frame_set");
-  RNA_def_function_ui_description(func, "Evaluate scene at a different frame (for motion blur)");
-  parm = RNA_def_int(func, "frame", 0, INT_MIN, INT_MAX, "Frame", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func, "subframe", 0.0f, 0.0f, 1.0f, "Subframe", "", 0.0f, 1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("frame_set", "rna_RenderEngine_engine_frame_set");
+  func.description("Evaluate scene at a different frame (for motion blur)");
+  func.add_int("frame").label("Frame").range(INT_MIN, INT_MAX).required();
+  func.add_float("subframe").label("Subframe").range(0.0f, 1.0f).step(1).required();
 
-  func = RNA_def_function(srna, "update_progress", "RE_engine_update_progress");
-  RNA_def_function_ui_description(func, "Update progress percentage of render");
-  parm = RNA_def_float(
-      func, "progress", 0, 0.0f, 1.0f, "", "Percentage of render that's done", 0.0f, 1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("update_progress", "RE_engine_update_progress");
+  func.description("Update progress percentage of render");
+  func.add_float("progress")
+      .label("")
+      .description("Percentage of render that's done")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .required();
 
-  func = RNA_def_function(srna, "update_memory_stats", "RE_engine_update_memory_stats");
-  RNA_def_function_ui_description(func, "Update memory usage statistics");
-  RNA_def_float(func,
-                "memory_used",
-                0,
-                0.0f,
-                FLT_MAX,
-                "",
-                "Current memory usage in megabytes",
-                0.0f,
-                FLT_MAX);
-  RNA_def_float(
-      func, "memory_peak", 0, 0.0f, FLT_MAX, "", "Peak memory usage in megabytes", 0.0f, FLT_MAX);
+  func = srna.add_function("update_memory_stats", "RE_engine_update_memory_stats");
+  func.description("Update memory usage statistics");
+  func.add_float("memory_used")
+      .label("")
+      .description("Current memory usage in megabytes")
+      .range(0.0f, FLT_MAX)
+      .step(1);
+  func.add_float("memory_peak")
+      .label("")
+      .description("Peak memory usage in megabytes")
+      .range(0.0f, FLT_MAX)
+      .step(1);
 
-  func = RNA_def_function(srna, "report", "RE_engine_report");
-  RNA_def_function_ui_description(func, "Report info, warning or error messages");
-  parm = RNA_def_enum_flag(func, "type", rna_enum_wm_report_items, 0, "Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "message", nullptr, 0, "Report Message", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("report", "RE_engine_report");
+  func.description("Report info, warning or error messages");
+  func.add_enum_flag("type").label("Type").items(rna_enum_wm_report_items).required();
+  func.add_string("message").label("Report Message").required();
 
-  func = RNA_def_function(srna, "error_set", "RE_engine_set_error_message");
-  RNA_def_function_ui_description(func,
-                                  "Set error message displaying after the render is finished");
-  parm = RNA_def_string(func, "message", nullptr, 0, "Report Message", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("error_set", "RE_engine_set_error_message");
+  func.description("Set error message displaying after the render is finished");
+  func.add_string("message").label("Report Message").required();
 
-  func = RNA_def_function(srna, "bind_display_space_shader", "engine_bind_display_space_shader");
-  RNA_def_function_ui_description(func,
-                                  "Bind GLSL fragment shader that converts linear colors to "
-                                  "display space colors using scene color management settings");
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene whose color management is used");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("bind_display_space_shader", "engine_bind_display_space_shader");
+  func.description(
+      "Bind GLSL fragment shader that converts linear colors to "
+      "display space colors using scene color management settings");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("")
+      .description("Scene whose color management is used")
+      .required();
 
-  func = RNA_def_function(
-      srna, "unbind_display_space_shader", "engine_unbind_display_space_shader");
-  RNA_def_function_ui_description(
-      func, "Unbind GLSL display space shader, must always be called after binding the shader");
+  func = srna.add_function("unbind_display_space_shader", "engine_unbind_display_space_shader");
+  func.description(
+      "Unbind GLSL display space shader, must always be called after binding the shader");
 
-  func = RNA_def_function(
-      srna, "support_display_space_shader", "engine_support_display_space_shader");
-  RNA_def_function_ui_description(func,
-                                  "Test if GLSL display space shader is supported for the "
-                                  "combination of graphics card and scene settings");
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene whose color management is used");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "supported", false, "Supported", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("support_display_space_shader", "engine_support_display_space_shader");
+  func.description(
+      "Test if GLSL display space shader is supported for the "
+      "combination of graphics card and scene settings");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("")
+      .description("Scene whose color management is used")
+      .required();
+  func.add_bool("supported").label("Supported").function_return();
 
-  func = RNA_def_function(srna, "get_preview_pixel_size", "engine_get_preview_pixel_size");
-  RNA_def_function_ui_description(func,
-                                  "Get the pixel size that should be used for preview rendering");
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene whose preview settings are used");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "pixel_size", 0, 1, 8, "Pixel Size", "", 1, 8);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("get_preview_pixel_size", "engine_get_preview_pixel_size");
+  func.description("Get the pixel size that should be used for preview rendering");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("")
+      .description("Scene whose preview settings are used")
+      .required();
+  func.add_int("pixel_size").label("Pixel Size").range(1, 8).function_return();
 
-  func = RNA_def_function(srna, "free_blender_memory", "RE_engine_free_blender_memory");
-  RNA_def_function_ui_description(func, "Free Blender side memory of render engine");
+  func = srna.add_function("free_blender_memory", "RE_engine_free_blender_memory");
+  func.description("Free Blender side memory of render engine");
 
-  func = RNA_def_function(srna, "tile_highlight_set", "RE_engine_tile_highlight_set");
-  RNA_def_function_ui_description(func, "Set highlighted state of the given tile");
-  parm = RNA_def_int(func, "x", 0, 0, INT_MAX, "X", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "y", 0, 0, INT_MAX, "Y", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "width", 0, 0, INT_MAX, "Width", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "height", 0, 0, INT_MAX, "Height", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "highlight", false, "Highlight", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("tile_highlight_set", "RE_engine_tile_highlight_set");
+  func.description("Set highlighted state of the given tile");
+  func.add_int("x").label("X").range(0, INT_MAX).required();
+  func.add_int("y").label("Y").range(0, INT_MAX).required();
+  func.add_int("width").label("Width").range(0, INT_MAX).required();
+  func.add_int("height").label("Height").range(0, INT_MAX).required();
+  func.add_bool("highlight").label("Highlight").required();
 
-  func = RNA_def_function(srna, "tile_highlight_clear_all", "RE_engine_tile_highlight_clear_all");
-  RNA_def_function_ui_description(func, "Clear highlight from all tiles");
+  func = srna.add_function("tile_highlight_clear_all", "RE_engine_tile_highlight_clear_all");
+  func.description("Clear highlight from all tiles");
 
   RNA_define_verify_sdna(false);
 
-  prop = RNA_def_property(srna, "is_animation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RE_ENGINE_ANIMATION);
+  srna.add_bool("is_animation").sdna("flag", RE_ENGINE_ANIMATION);
 
-  prop = RNA_def_property(srna, "is_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RE_ENGINE_PREVIEW);
+  srna.add_bool("is_preview").sdna("flag", RE_ENGINE_PREVIEW);
 
-  prop = RNA_def_property(srna, "camera_override", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_RenderEngine_camera_override_get", nullptr, nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "Object");
+  srna.add_pointer("camera_override")
+      .funcs("rna_RenderEngine_camera_override_get")
+      .struct_type("Object");
 
-  prop = RNA_def_property(srna, "layer_override", PROP_BOOLEAN, PROP_LAYER_MEMBER);
-  RNA_def_property_boolean_sdna(prop, nullptr, "layer_override", 1);
-  RNA_def_property_array(prop, 20);
+  srna.add_bool_array("layer_override", 20, PROP_LAYER_MEMBER).sdna("layer_override", 1);
 
-  prop = RNA_def_property(srna, "resolution_x", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "resolution_x");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("resolution_x", PROP_PIXEL).sdna("resolution_x").editable(false);
 
-  prop = RNA_def_property(srna, "resolution_y", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "resolution_y");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("resolution_y", PROP_PIXEL).sdna("resolution_y").editable(false);
 
-  prop = RNA_def_property(srna, "temporary_directory", PROP_STRING, PROP_NONE);
-  RNA_def_function_ui_description(func, "The temp directory used by Blender");
-  RNA_def_property_string_funcs(
-      prop, "rna_RenderEngine_tempdir_get", "rna_RenderEngine_tempdir_length", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("temporary_directory")
+      .funcs("rna_RenderEngine_tempdir_get", "rna_RenderEngine_tempdir_length")
+      .editable(false);
+  func.description("The temp directory used by Blender");
 
   /* Render Data */
-  prop = RNA_def_property(srna, "render", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RenderSettings");
-  RNA_def_property_pointer_funcs(prop, "rna_RenderEngine_render_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Render Data", "");
+  srna.add_pointer("render")
+      .struct_type("RenderSettings")
+      .funcs("rna_RenderEngine_render_get")
+      .label("Render Data");
 
-  prop = RNA_def_property(srna, "use_highlight_tiles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RE_ENGINE_HIGHLIGHT_TILES);
+  srna.add_bool("use_highlight_tiles").sdna("flag", RE_ENGINE_HIGHLIGHT_TILES);
 
-  func = RNA_def_function(srna, "register_pass", "RE_engine_register_pass");
-  RNA_def_function_ui_description(
-      func, "Register a render pass that will be part of the render with the current settings");
-  parm = RNA_def_pointer(func, "scene", "Scene", "", "Scene the pass is registered for");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "view_layer", "ViewLayer", "", "View layer the pass belongs to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "channels", 1, 1, 8, "Channels", "", 1, 4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "chanid", nullptr, 8, "Channel IDs", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "type", render_pass_type_items, SOCK_FLOAT, "Type", "");
-  RNA_def_property_enum_native_type(parm, "eNodeSocketDatatype");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("register_pass", "RE_engine_register_pass");
+  func.description(
+      "Register a render pass that will be part of the render with the current settings");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("")
+      .description("Scene the pass is registered for")
+      .required();
+  func.add_pointer("view_layer")
+      .struct_type("ViewLayer")
+      .label("")
+      .description("View layer the pass belongs to")
+      .required();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_int("channels")
+      .label("Channels")
+      .default_value(1)
+      .range(1, 8)
+      .soft_range(1, 4)
+      .required();
+  func.add_string("chanid").label("Channel IDs").maxlength(8).required();
+  func.add_enum("type")
+      .label("Type")
+      .items(render_pass_type_items)
+      .default_value(SOCK_FLOAT)
+      .native_type("eNodeSocketDatatype")
+      .required();
 
   /* registration */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  srna.add_string("bl_idname").sdna("type->idname").registerable();
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->name");
-  RNA_def_property_flag(prop, PROP_REGISTER);
+  srna.add_string("bl_label").sdna("type->name").registerable();
 
-  prop = RNA_def_property(srna, "bl_use_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_PREVIEW);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Preview Render",
-      "Render engine supports being used for rendering previews of materials, lights and worlds");
+  srna.add_bool("bl_use_preview")
+      .sdna("type->flag", RE_USE_PREVIEW)
+      .registerable_optional()
+      .label("Use Preview Render")
+      .description(
+          "Render engine supports being used for rendering previews of materials, lights and "
+          "worlds");
 
-  prop = RNA_def_property(srna, "bl_use_postprocess", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "type->flag", RE_USE_POSTPROCESS);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Use Post Processing", "Apply compositing on render results");
+  srna.add_bool("bl_use_postprocess")
+      .sdna_negative("type->flag", RE_USE_POSTPROCESS)
+      .registerable_optional()
+      .label("Use Post Processing")
+      .description("Apply compositing on render results");
 
-  prop = RNA_def_property(srna, "bl_use_eevee_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_EEVEE_VIEWPORT);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Use EEVEE Viewport",
-                           "Uses EEVEE for viewport shading in Material Preview shading mode");
+  srna.add_bool("bl_use_eevee_viewport")
+      .sdna("type->flag", RE_USE_EEVEE_VIEWPORT)
+      .registerable_optional()
+      .label("Use EEVEE Viewport")
+      .description("Uses EEVEE for viewport shading in Material Preview shading mode");
 
-  prop = RNA_def_property(srna, "bl_use_custom_freestyle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_CUSTOM_FREESTYLE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Custom Freestyle",
-      "Handles freestyle rendering on its own, instead of delegating it to EEVEE");
+  srna.add_bool("bl_use_custom_freestyle")
+      .sdna("type->flag", RE_USE_CUSTOM_FREESTYLE)
+      .registerable_optional()
+      .label("Use Custom Freestyle")
+      .description("Handles freestyle rendering on its own, instead of delegating it to EEVEE");
 
-  prop = RNA_def_property(srna, "bl_use_image_save", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "type->flag", RE_USE_NO_IMAGE_SAVE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Image Save",
-      "Save images/movie to disk while rendering an animation. "
-      "Disabling image saving is only supported when bl_use_postprocess is also disabled.");
+  srna.add_bool("bl_use_image_save")
+      .sdna_negative("type->flag", RE_USE_NO_IMAGE_SAVE)
+      .default_value(true)
+      .registerable_optional()
+      .label("Use Image Save")
+      .description(
+          "Save images/movie to disk while rendering an animation. "
+          "Disabling image saving is only supported when bl_use_postprocess is also disabled.");
 
-  prop = RNA_def_property(srna, "bl_use_gpu_context", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_GPU_CONTEXT);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Use GPU Context",
-      "Enable OpenGL context for the render method, for engines that render using OpenGL");
+  srna.add_bool("bl_use_gpu_context")
+      .sdna("type->flag", RE_USE_GPU_CONTEXT)
+      .registerable_optional()
+      .label("Use GPU Context")
+      .description(
+          "Enable OpenGL context for the render method, for engines that render using OpenGL");
 
-  prop = RNA_def_property(srna, "bl_use_shading_nodes_custom", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_SHADING_NODES_CUSTOM);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Use Custom Shading Nodes",
-                           "Don't expose Cycles and EEVEE shading nodes in the node editor user "
-                           "interface, so separate nodes can be used instead");
+  srna.add_bool("bl_use_shading_nodes_custom")
+      .sdna("type->flag", RE_USE_SHADING_NODES_CUSTOM)
+      .default_value(true)
+      .registerable_optional()
+      .label("Use Custom Shading Nodes")
+      .description(
+          "Don't expose Cycles and EEVEE shading nodes in the node editor user "
+          "interface, so separate nodes can be used instead");
 
-  prop = RNA_def_property(srna, "bl_use_spherical_stereo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_SPHERICAL_STEREO);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Use Spherical Stereo", "Support spherical stereo camera models");
+  srna.add_bool("bl_use_spherical_stereo")
+      .sdna("type->flag", RE_USE_SPHERICAL_STEREO)
+      .registerable_optional()
+      .label("Use Spherical Stereo")
+      .description("Support spherical stereo camera models");
 
-  prop = RNA_def_property(srna, "bl_use_stereo_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_STEREO_VIEWPORT);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Use Stereo Viewport", "Support rendering stereo 3D viewport");
+  srna.add_bool("bl_use_stereo_viewport")
+      .sdna("type->flag", RE_USE_STEREO_VIEWPORT)
+      .registerable_optional()
+      .label("Use Stereo Viewport")
+      .description("Support rendering stereo 3D viewport");
 
-  prop = RNA_def_property(srna, "bl_write_viewport_depth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_WRITE_VIEWPORT_DEPTH);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Write Viewport Depth",
-                           "The render engine writes depth to the viewport framebuffer "
-                           "which should be used as is instead of doing an internal depth pass");
+  srna.add_bool("bl_write_viewport_depth")
+      .sdna("type->flag", RE_WRITE_VIEWPORT_DEPTH)
+      .registerable_optional()
+      .label("Write Viewport Depth")
+      .description(
+          "The render engine writes depth to the viewport framebuffer "
+          "which should be used as is instead of doing an internal depth pass");
 
-  prop = RNA_def_property(srna, "bl_use_materialx", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->flag", RE_USE_MATERIALX);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Use MaterialX", "Use MaterialX for exporting materials to Hydra");
+  srna.add_bool("bl_use_materialx")
+      .sdna("type->flag", RE_USE_MATERIALX)
+      .registerable_optional()
+      .label("Use MaterialX")
+      .description("Use MaterialX for exporting materials to Hydra");
 
   RNA_define_verify_sdna(true);
 }
@@ -1100,179 +1082,126 @@ static void rna_def_render_engine(BlenderRNA *brna)
 static void rna_def_hydra_render_engine(BlenderRNA *brna)
 {
   /* This is implemented in Python. */
-  StructRNA *srna = RNA_def_struct(brna, "HydraRenderEngine", "RenderEngine");
-  RNA_def_struct_sdna(srna, "RenderEngine");
-  RNA_def_struct_ui_text(srna, "Hydra Render Engine", "Base class from USD Hydra based renderers");
+  rna::StructBuilder srna = rna::add_struct(brna, "HydraRenderEngine", "RenderEngine");
+  srna.sdna("RenderEngine")
+      .label("Hydra Render Engine")
+      .description("Base class from USD Hydra based renderers");
 }
 
 static void rna_def_render_result(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderResult");
+  srna.label("Render Result").description("Result of rendering, including all layers and passes");
 
-  srna = RNA_def_struct(brna, "RenderResult", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Render Result", "Result of rendering, including all layers and passes");
+  rna::FunctionBuilder func = srna.add_function("load_from_file", "RE_result_load_from_file");
+  func.description("Copies the pixels of this render result from an image file").use_reports();
+  func.add_string("filepath", PROP_FILENAME)
+      .label("File Name")
+      .description(
+          "Filename to load into this render tile, must be no smaller than "
+          "the render result")
+      .maxlength(FILE_MAX)
+      .required();
 
-  func = RNA_def_function(srna, "load_from_file", "RE_result_load_from_file");
-  RNA_def_function_ui_description(func,
-                                  "Copies the pixels of this render result from an image file");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string_file_name(
-      func,
-      "filepath",
-      nullptr,
-      FILE_MAX,
-      "File Name",
-      "Filename to load into this render tile, must be no smaller than "
-      "the render result");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "stamp_data_add_field", "rna_RenderResult_stamp_data_add_field");
-  RNA_def_function_ui_description(func, "Add engine-specific stamp data to the result");
-  parm = RNA_def_string(func, "field", nullptr, 1024, "Field", "Name of the stamp field to add");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "value", nullptr, 0, "Value", "Value of the stamp data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("stamp_data_add_field", "rna_RenderResult_stamp_data_add_field");
+  func.description("Add engine-specific stamp data to the result");
+  func.add_string("field")
+      .label("Field")
+      .description("Name of the stamp field to add")
+      .maxlength(1024)
+      .required();
+  func.add_string("value").label("Value").description("Value of the stamp data").required();
 
   RNA_define_verify_sdna(false);
 
-  prop = RNA_def_property(srna, "resolution_x", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "rectx");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("resolution_x", PROP_PIXEL).sdna("rectx").editable(false);
 
-  prop = RNA_def_property(srna, "resolution_y", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "recty");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("resolution_y", PROP_PIXEL).sdna("recty").editable(false);
 
-  prop = RNA_def_property(srna, "layers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RenderLayer");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_RenderResult_layers_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("layers")
+      .struct_type("RenderLayer")
+      .funcs("rna_RenderResult_layers_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get");
 
-  prop = RNA_def_property(srna, "views", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RenderView");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_RenderResult_views_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("views")
+      .struct_type("RenderView")
+      .funcs("rna_RenderResult_views_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get");
 
   RNA_define_verify_sdna(true);
 }
 
 static void rna_def_render_view(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "RenderView", nullptr);
-  RNA_def_struct_ui_text(srna, "Render View", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderView");
+  srna.label("Render View");
 
   RNA_define_verify_sdna(false);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name").sdna("name").editable(false).name_property();
 
   RNA_define_verify_sdna(true);
 }
 
-static void rna_def_render_passes(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_render_passes(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("RenderPasses");
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderPasses");
+  srna.sdna("RenderLayer").label("Render Passes").description("Collection of render passes");
 
-  RNA_def_property_srna(cprop, "RenderPasses");
-  srna = RNA_def_struct(brna, "RenderPasses", nullptr);
-  RNA_def_struct_sdna(srna, "RenderLayer");
-  RNA_def_struct_ui_text(srna, "Render Passes", "Collection of render passes");
-
-  func = RNA_def_function(srna, "find_by_name", "rna_RenderPass_find_by_name");
-  RNA_def_function_ui_description(func, "Get the render pass for a given name and view");
-  parm = RNA_def_string(func, "name", RE_PASSNAME_COMBINED, 0, "Pass", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "view", nullptr, 0, "View", "Render view to get pass from"); /* nullptr ok here */
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "render_pass", "RenderPass", "", "The matching render pass");
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("find_by_name", "rna_RenderPass_find_by_name");
+  func.description("Get the render pass for a given name and view");
+  func.add_string("name").label("Pass").default_value(RE_PASSNAME_COMBINED).required();
+  func.add_string("view")
+      .label("View")
+      .description("Render view to get pass from") /* nullptr ok here */
+      .required();
+  func.add_pointer("render_pass")
+      .struct_type("RenderPass")
+      .label("")
+      .description("The matching render pass")
+      .function_return();
 }
 
 static void rna_def_render_layer(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderLayer");
+  srna.label("Render Layer");
 
-  srna = RNA_def_struct(brna, "RenderLayer", nullptr);
-  RNA_def_struct_ui_text(srna, "Render Layer", "");
-
-  func = RNA_def_function(srna, "load_from_file", "RE_layer_load_from_file");
-  RNA_def_function_ui_description(func,
-                                  "Copies the pixels of this renderlayer from an image file");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(
-      func,
-      "filepath",
-      nullptr,
-      0,
-      "File Path",
-      "File path to load into this render tile, must be no smaller than the renderlayer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func,
-              "x",
-              0,
-              0,
-              INT_MAX,
-              "Offset X",
-              "Offset the position to copy from if the image is larger than the render layer",
-              0,
-              INT_MAX);
-  RNA_def_int(func,
-              "y",
-              0,
-              0,
-              INT_MAX,
-              "Offset Y",
-              "Offset the position to copy from if the image is larger than the render layer",
-              0,
-              INT_MAX);
+  rna::FunctionBuilder func = srna.add_function("load_from_file", "RE_layer_load_from_file");
+  func.description("Copies the pixels of this renderlayer from an image file").use_reports();
+  func.add_string("filepath")
+      .label("File Path")
+      .description(
+          "File path to load into this render tile, must be no smaller than the renderlayer")
+      .required();
+  func.add_int("x")
+      .label("Offset X")
+      .description("Offset the position to copy from if the image is larger than the render layer")
+      .range(0, INT_MAX);
+  func.add_int("y")
+      .label("Offset Y")
+      .description("Offset the position to copy from if the image is larger than the render layer")
+      .range(0, INT_MAX);
 
   RNA_define_verify_sdna(false);
 
   rna_def_view_layer_common(brna, srna, false);
 
-  prop = RNA_def_property(srna, "passes", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RenderPass");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_RenderLayer_passes_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  prop = srna.add_collection("passes")
+             .struct_type("RenderPass")
+             .funcs("rna_RenderLayer_passes_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get");
   rna_def_render_passes(brna, prop);
 
   RNA_define_verify_sdna(true);
@@ -1280,41 +1209,24 @@ static void rna_def_render_layer(BlenderRNA *brna)
 
 static void rna_def_render_pass(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "RenderPass", nullptr);
-  RNA_def_struct_ui_text(srna, "Render Pass", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderPass");
+  srna.label("Render Pass");
 
   RNA_define_verify_sdna(false);
 
-  prop = RNA_def_property(srna, "fullname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "fullname");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("fullname").sdna("fullname").editable(false);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name").sdna("name").editable(false).name_property();
 
-  prop = RNA_def_property(srna, "channel_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "chan_id");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("channel_id").sdna("chan_id").editable(false);
 
-  prop = RNA_def_property(srna, "channels", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "channels");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("channels").sdna("channels").editable(false);
 
-  prop = RNA_def_property(srna, "rect", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_multi_array(prop, 2, nullptr);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_RenderPass_rect_get_length");
-  RNA_def_property_float_funcs(
-      prop, "rna_RenderPass_rect_get", "rna_RenderPass_rect_set", nullptr);
+  srna.add_float_array("rect", {0, 0})
+      .dynamic("rna_RenderPass_rect_get_length")
+      .funcs("rna_RenderPass_rect_get", "rna_RenderPass_rect_set");
 
-  prop = RNA_def_property(srna, "view_id", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "view_id");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("view_id").sdna("view_id").editable(false);
 
   RNA_define_verify_sdna(true);
 }

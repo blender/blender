@@ -48,6 +48,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -613,18 +614,20 @@ static void WM_OT_xr_navigation_grab(wmOperatorType *ot)
   ot->poll = wm_xr_operator_sessionactive;
 
   /* Properties. */
-  RNA_def_boolean(
-      ot->srna, "lock_location", false, "Lock Location", "Prevent changes to viewer location");
-  RNA_def_boolean(
-      ot->srna, "lock_location_z", false, "Lock Elevation", "Prevent changes to viewer elevation");
-  RNA_def_boolean(
-      ot->srna, "lock_rotation", false, "Lock Rotation", "Prevent changes to viewer rotation");
-  RNA_def_boolean(ot->srna,
-                  "lock_rotation_z",
-                  false,
-                  "Lock Up Orientation",
-                  "Prevent changes to viewer up orientation");
-  RNA_def_boolean(ot->srna, "lock_scale", false, "Lock Scale", "Prevent changes to viewer scale");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("lock_location")
+      .label("Lock Location")
+      .description("Prevent changes to viewer location");
+  srna.add_bool("lock_location_z")
+      .label("Lock Elevation")
+      .description("Prevent changes to viewer elevation");
+  srna.add_bool("lock_rotation")
+      .label("Lock Rotation")
+      .description("Prevent changes to viewer rotation");
+  srna.add_bool("lock_rotation_z")
+      .label("Lock Up Orientation")
+      .description("Prevent changes to viewer up orientation");
+  srna.add_bool("lock_scale").label("Lock Scale").description("Prevent changes to viewer scale");
 }
 
 /** \} */
@@ -1044,8 +1047,6 @@ static wmOperatorStatus wm_xr_navigation_fly_modal(bContext *C,
 
 static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "XR Navigation Fly";
   ot->idname = "WM_OT_xr_navigation_fly";
@@ -1091,85 +1092,65 @@ static void WM_OT_xr_navigation_fly(wmOperatorType *ot)
   static const float default_speed_p0[2] = {0.0f, 0.0f};
   static const float default_speed_p1[2] = {1.0f, 1.0f};
 
-  prop = RNA_def_enum(ot->srna, "mode", fly_modes, XR_FLY_VIEWER_FORWARD, "Mode", "Fly mode");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_NAVIGATION);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .description("Fly mode")
+      .items(fly_modes)
+      .default_value(XR_FLY_VIEWER_FORWARD)
+      .translation_context(BLT_I18NCONTEXT_NAVIGATION);
 
-  RNA_def_float(ot->srna,
-                "snap_turn_threshold",
-                0.95f,
-                0.0f,
-                1.0f,
-                "Snap Turn Threshold",
-                "Input state threshold when using snap turn",
-                0.0f,
-                1.0f);
-  RNA_def_boolean(
-      ot->srna, "lock_location_z", false, "Lock Elevation", "Prevent changes to viewer elevation");
-  RNA_def_boolean(ot->srna,
-                  "lock_direction",
-                  false,
-                  "Lock Direction",
-                  "Limit movement to viewer's initial direction");
-  RNA_def_boolean(ot->srna,
-                  "speed_frame_based",
-                  false,
-                  "Frame Based Speed",
-                  "Apply fixed movement deltas every update");
-  RNA_def_float(ot->srna,
-                "turn_speed_factor",
-                1.0 / 3.0f,
-                0.0f,
-                1.0f,
-                "Turn Speed Factor",
-                "Ratio between the min and max turn speed",
-                0.0f,
-                1.0f);
-  RNA_def_float(ot->srna,
-                "fly_speed_factor",
-                1.0 / 3.0f,
-                0.0f,
-                1.0f,
-                "Fly Speed Factor",
-                "Ratio between the min and max fly speed",
-                0.0f,
-                1.0f);
-  RNA_def_float_vector(ot->srna,
-                       "speed_interpolation0",
-                       2,
-                       default_speed_p0,
-                       0.0f,
-                       1.0f,
-                       "Speed Interpolation 0",
-                       "First cubic spline control point between min/max speeds",
-                       0.0f,
-                       1.0f);
-  RNA_def_float_vector(ot->srna,
-                       "speed_interpolation1",
-                       2,
-                       default_speed_p1,
-                       0.0f,
-                       1.0f,
-                       "Speed Interpolation 1",
-                       "Second cubic spline control point between min/max speeds",
-                       0.0f,
-                       1.0f);
+  srna.add_float("snap_turn_threshold")
+      .label("Snap Turn Threshold")
+      .description("Input state threshold when using snap turn")
+      .default_value(0.95f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_bool("lock_location_z")
+      .label("Lock Elevation")
+      .description("Prevent changes to viewer elevation");
+  srna.add_bool("lock_direction")
+      .label("Lock Direction")
+      .description("Limit movement to viewer's initial direction");
+  srna.add_bool("speed_frame_based")
+      .label("Frame Based Speed")
+      .description("Apply fixed movement deltas every update");
+  srna.add_float("turn_speed_factor")
+      .label("Turn Speed Factor")
+      .description("Ratio between the min and max turn speed")
+      .default_value(1.0 / 3.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("fly_speed_factor")
+      .label("Fly Speed Factor")
+      .description("Ratio between the min and max fly speed")
+      .default_value(1.0 / 3.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float_array("speed_interpolation0", 2, PROP_XYZ)
+      .label("Speed Interpolation 0")
+      .description("First cubic spline control point between min/max speeds")
+      .default_value(default_speed_p0)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float_array("speed_interpolation1", 2, PROP_XYZ)
+      .label("Speed Interpolation 1")
+      .description("Second cubic spline control point between min/max speeds")
+      .default_value(default_speed_p1)
+      .range(0.0f, 1.0f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "alt_mode",
-               fly_modes,
-               XR_FLY_VIEWER_FORWARD,
-               "Mode (Alt)",
-               "Fly mode when hands are swapped");
-  RNA_def_boolean(ot->srna,
-                  "alt_lock_location_z",
-                  false,
-                  "Lock Elevation (Alt)",
-                  "When hands are swapped, prevent changes to viewer elevation");
-  RNA_def_boolean(ot->srna,
-                  "alt_lock_direction",
-                  false,
-                  "Lock Direction (Alt)",
-                  "When hands are swapped, limit movement to viewer's initial direction");
+  srna.add_enum("alt_mode")
+      .label("Mode (Alt)")
+      .description("Fly mode when hands are swapped")
+      .items(fly_modes)
+      .default_value(XR_FLY_VIEWER_FORWARD);
+  srna.add_bool("alt_lock_location_z")
+      .label("Lock Elevation (Alt)")
+      .description("When hands are swapped, prevent changes to viewer elevation");
+  srna.add_bool("alt_lock_direction")
+      .label("Lock Direction (Alt)")
+      .description("When hands are swapped, limit movement to viewer's initial direction");
 }
 
 /** \} */
@@ -1670,86 +1651,66 @@ static void WM_OT_xr_navigation_teleport(wmOperatorType *ot)
   ot->poll = wm_xr_operator_sessionactive;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna,
-                  "selectable_only",
-                  true,
-                  "Selectable Only",
-                  "Only allow selectable objects to influence raycast result");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selectable_only")
+      .label("Selectable Only")
+      .description("Only allow selectable objects to influence raycast result")
+      .default_value(true);
 
   /* Teleportation arc parabola parameters. */
-  RNA_def_float(ot->srna,
-                "force",
-                8.5f,
-                0.0f,
-                FLT_MAX,
-                "Force",
-                "Velocity force controlling the teleportation arc parabola in m/s",
-                0.0f,
-                100.0f);
-  RNA_def_float(ot->srna,
-                "range",
-                0.15f,
-                0.0f,
-                FLT_MAX,
-                "Range",
-                "Time step range controlling the teleportation arc parabola",
-                0.0f,
-                1.0f);
+  srna.add_float("force")
+      .label("Force")
+      .description("Velocity force controlling the teleportation arc parabola in m/s")
+      .default_value(8.5f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1);
+  srna.add_float("range")
+      .label("Range")
+      .description("Time step range controlling the teleportation arc parabola")
+      .default_value(0.15f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 
   /* Visual parameters. */
-  RNA_def_float(ot->srna,
-                "ray_line_width",
-                6.0f,
-                0.0f,
-                FLT_MAX,
-                "Ray Line Width",
-                "Visual width of the teleportation ray line",
-                0.5f,
-                10.0f);
-  RNA_def_float(ot->srna,
-                "destination_indicator_width",
-                0.18f,
-                0.0f,
-                FLT_MAX,
-                "Destination Indicator Width",
-                "Visual width of the hit destination indicator",
-                0.0f,
-                5.0f);
+  srna.add_float("ray_line_width")
+      .label("Ray Line Width")
+      .description("Visual width of the teleportation ray line")
+      .default_value(6.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.5f, 10.0f)
+      .step(1);
+  srna.add_float("destination_indicator_width")
+      .label("Destination Indicator Width")
+      .description("Visual width of the hit destination indicator")
+      .default_value(0.18f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 5.0f)
+      .step(1);
 
   /* Ray colors. */
   static const float default_teleport_ray_hit_color[4] = {0.4f, 0.6f, 0.9f, 1.0f};
   static const float default_teleport_ray_miss_color[4] = {1.0f, 0.35f, 0.35f, 1.0f};
   static const float default_teleport_ray_fallback_color[4] = {0.5f, 0.45f, 0.8f, 1.0f};
-  RNA_def_float_color(ot->srna,
-                      "hit_color",
-                      4,
-                      default_teleport_ray_hit_color,
-                      0.0f,
-                      1.0f,
-                      "Hit Color",
-                      "Color of raycast when it succeeds",
-                      0.0f,
-                      1.0f);
-  RNA_def_float_color(ot->srna,
-                      "miss_color",
-                      4,
-                      default_teleport_ray_miss_color,
-                      0.0f,
-                      1.0f,
-                      "Miss Color",
-                      "Color of raycast when it misses",
-                      0.0f,
-                      1.0f);
-  RNA_def_float_color(ot->srna,
-                      "fallback_color",
-                      4,
-                      default_teleport_ray_fallback_color,
-                      0.0f,
-                      1.0f,
-                      "Fallback Color",
-                      "Color of raycast when a fallback case succeeds",
-                      0.0f,
-                      1.0f);
+  srna.add_float_array("hit_color", 4, PROP_COLOR)
+      .label("Hit Color")
+      .description("Color of raycast when it succeeds")
+      .default_value(default_teleport_ray_hit_color)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float_array("miss_color", 4, PROP_COLOR)
+      .label("Miss Color")
+      .description("Color of raycast when it misses")
+      .default_value(default_teleport_ray_miss_color)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float_array("fallback_color", 4, PROP_COLOR)
+      .label("Fallback Color")
+      .description("Color of raycast when a fallback case succeeds")
+      .default_value(default_teleport_ray_fallback_color)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1848,9 +1809,16 @@ static void WM_OT_xr_navigation_reset(wmOperatorType *ot)
   ot->poll = wm_xr_operator_sessionactive;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna, "location", true, "Location", "Reset location deltas");
-  RNA_def_boolean(ot->srna, "rotation", true, "Rotation", "Reset rotation deltas");
-  RNA_def_boolean(ot->srna, "scale", true, "Scale", "Reset scale deltas");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("location")
+      .label("Location")
+      .description("Reset location deltas")
+      .default_value(true);
+  srna.add_bool("rotation")
+      .label("Rotation")
+      .description("Reset rotation deltas")
+      .default_value(true);
+  srna.add_bool("scale").label("Scale").description("Reset scale deltas").default_value(true);
 }
 
 /** \} */

@@ -30,6 +30,7 @@
 #include "ED_view3d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -42,19 +43,17 @@ namespace blender::ed::sculpt_paint::gesture {
 
 void operator_properties(wmOperatorType *ot, ShapeType shapeType)
 {
-  RNA_def_boolean(ot->srna,
-                  "use_front_faces_only",
-                  false,
-                  "Front Faces Only",
-                  "Affect only faces facing towards the view");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_front_faces_only")
+      .label("Front Faces Only")
+      .description("Affect only faces facing towards the view");
 
   if (shapeType == ShapeType::Line) {
-    RNA_def_boolean(ot->srna,
-                    "use_limit_to_segment",
-                    false,
-                    "Limit to Segment",
-                    "Apply the gesture action only to the area that is contained within the "
-                    "segment without extending its effect to the entire line");
+    srna.add_bool("use_limit_to_segment")
+        .label("Limit to Segment")
+        .description(
+            "Apply the gesture action only to the area that is contained within the "
+            "segment without extending its effect to the entire line");
   }
 }
 

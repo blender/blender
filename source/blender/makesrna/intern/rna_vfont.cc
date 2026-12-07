@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -56,24 +57,20 @@ namespace blender {
 
 void RNA_def_vfont(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "VectorFont", "ID");
+  srna.label("Vector Font")
+      .description("Vector font for Text objects")
+      .sdna("VFont")
+      .icon(ICON_FILE_FONT);
 
-  srna = RNA_def_struct(brna, "VectorFont", "ID");
-  RNA_def_struct_ui_text(srna, "Vector Font", "Vector font for Text objects");
-  RNA_def_struct_sdna(srna, "VFont");
-  RNA_def_struct_ui_icon(srna, ICON_FILE_FONT);
+  srna.add_string("filepath", PROP_FILEPATH)
+      .sdna("filepath")
+      .path_supports_blend_relative()
+      .editable_func("rna_VectorFont_filepath_editable")
+      .label("File Path")
+      .update(NC_GEOM | ND_DATA, "rna_VectorFont_reload_update");
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_editable_func(prop, "rna_VectorFont_filepath_editable");
-  RNA_def_property_ui_text(prop, "File Path", "");
-  RNA_def_property_update(prop, NC_GEOM | ND_DATA, "rna_VectorFont_reload_update");
-
-  prop = RNA_def_property(srna, "packed_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "packedfile");
-  RNA_def_property_ui_text(prop, "Packed File", "");
+  srna.add_pointer("packed_file").sdna("packedfile").label("Packed File");
 
   RNA_api_vfont(srna);
 }

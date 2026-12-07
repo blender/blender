@@ -50,6 +50,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -829,12 +830,11 @@ void ED_OT_undo_push(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_string(ot->srna,
-                 "message",
-                 "Add an undo step *function may be moved*",
-                 BKE_UNDO_STR_MAX,
-                 "Undo Message",
-                 "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("message")
+      .label("Undo Message")
+      .maxlength(BKE_UNDO_STR_MAX)
+      .default_value("Add an undo step *function may be moved*");
 }
 
 static bool ed_redo_poll(bContext *C)
@@ -1012,7 +1012,8 @@ void ED_OT_undo_history(wmOperatorType *ot)
   ot->exec = undo_history_exec;
   ot->poll = ed_undo_is_init_and_screenactive_poll;
 
-  RNA_def_int(ot->srna, "item", 0, 0, INT_MAX, "Item", "", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("item").label("Item").range(0, INT_MAX);
 }
 
 /** \} */

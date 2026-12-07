@@ -49,6 +49,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -256,103 +257,88 @@ static void sequencer_add_ui(bContext * /*C*/, wmOperator *op)
 
 static void sequencer_generic_props__internal(wmOperatorType *ot, int flag)
 {
-  PropertyRNA *prop;
-
+  rna::StructBuilder srna = ot->srna;
   if (flag & SEQPROP_MOVE) {
-    prop = RNA_def_boolean(
-        ot->srna,
-        "move_strips_after_add",
-        true,
-        "Move Strips After Add",
-        "Automatically begin translating strips with the mouse after adding them to the timeline");
-    RNA_def_property_flag(prop, PROP_HIDDEN);
+    srna.add_bool("move_strips_after_add")
+        .label("Move Strips After Add")
+        .description(
+            "Automatically begin translating strips with the mouse after adding them to the "
+            "timeline")
+        .default_value(true)
+        .hidden();
   }
 
   if (flag & SEQPROP_STARTFRAME) {
-    RNA_def_int(ot->srna,
-                "frame_start",
-                0,
-                INT_MIN,
-                INT_MAX,
-                "Start Frame",
-                "Start frame of the strip",
-                -MAXFRAME,
-                MAXFRAME);
+    srna.add_int("frame_start")
+        .label("Start Frame")
+        .description("Start frame of the strip")
+        .range(INT_MIN, INT_MAX)
+        .soft_range(-MAXFRAME, MAXFRAME);
   }
 
   if (flag & SEQPROP_LENGTH) {
     /* Not usual since most strips have a predefined length. */
-    RNA_def_int(ot->srna,
-                "length",
-                0,
-                1,
-                INT_MAX,
-                "Length",
-                "Length of the strip in frames, or the length of each strip if multiple are added",
-                1,
-                MAXFRAME);
+    srna.add_int("length")
+        .label("Length")
+        .description(
+            "Length of the strip in frames, or the length of each strip if multiple are added")
+        .range(1, INT_MAX)
+        .soft_range(1, MAXFRAME);
   }
 
-  RNA_def_int(ot->srna,
-              "channel",
-              1,
-              1,
-              seq::MAX_CHANNELS,
-              "Channel",
-              "Channel to place this strip into",
-              1,
-              seq::MAX_CHANNELS);
+  srna.add_int("channel")
+      .label("Channel")
+      .description("Channel to place this strip into")
+      .default_value(1)
+      .range(1, seq::MAX_CHANNELS);
 
-  RNA_def_boolean(ot->srna,
-                  "replace_sel",
-                  true,
-                  "Replace Selection",
-                  "Deselect previously selected strips after add operation completes");
+  srna.add_bool("replace_sel")
+      .label("Replace Selection")
+      .description("Deselect previously selected strips after add operation completes")
+      .default_value(true);
 
   /* Only for python scripts which import strips and place them after. */
-  prop = RNA_def_boolean(
-      ot->srna, "overlap", false, "Allow Overlap", "Don't correct overlap on new strips");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("overlap")
+      .label("Allow Overlap")
+      .description("Don't correct overlap on new strips")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_enum(
-      ot->srna,
-      "overlap_mode",
-      rna_enum_strip_overlap_mode_items,
-      SEQ_OVERLAP_SHUFFLE,
-      "Overlap Mode",
-      "How to resolve overlap with existing strips. If unset, fallback to the overlap mode "
-      "from the tool settings, but shuffle vertically instead of horizontally");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_enum("overlap_mode")
+      .label("Overlap Mode")
+      .description(
+          "How to resolve overlap with existing strips. If unset, fallback to the overlap mode "
+          "from the tool settings, but shuffle vertically instead of horizontally")
+      .items(rna_enum_strip_overlap_mode_items)
+      .default_value(SEQ_OVERLAP_SHUFFLE)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "skip_locked_or_muted_channels",
-                         true,
-                         "Skip Locked/Muted Channels",
-                         "Make strips occupy nearest unmuted and unlocked channels");
+  srna.add_bool("skip_locked_or_muted_channels")
+      .label("Skip Locked/Muted Channels")
+      .description("Make strips occupy nearest unmuted and unlocked channels")
+      .default_value(true);
 
   if (flag & SEQPROP_FIT_METHOD) {
-    ot->prop = RNA_def_enum(ot->srna,
-                            "fit_method",
-                            rna_enum_strip_scale_method_items,
-                            SEQ_SCALE_TO_FIT,
-                            "Fit Method",
-                            "Mode for fitting the image to the canvas");
+    ot->prop = srna.add_enum("fit_method")
+                   .label("Fit Method")
+                   .description("Mode for fitting the image to the canvas")
+                   .items(rna_enum_strip_scale_method_items)
+                   .default_value(SEQ_SCALE_TO_FIT);
   }
 
   if (flag & SEQPROP_VIEW_TRANSFORM) {
-    ot->prop = RNA_def_boolean(ot->srna,
-                               "set_view_transform",
-                               true,
-                               "Set View Transform",
-                               "Set appropriate view transform based on media color space");
+    ot->prop = srna.add_bool("set_view_transform")
+                   .label("Set View Transform")
+                   .description("Set appropriate view transform based on media color space")
+                   .default_value(true);
   }
 
   if (flag & SEQPROP_PLAYBACK_RATE) {
-    ot->prop = RNA_def_boolean(ot->srna,
-                               "adjust_playback_rate",
-                               true,
-                               "Adjust Playback Rate",
-                               "Play at normal speed regardless of scene FPS");
+    ot->prop = srna.add_bool("adjust_playback_rate")
+                   .label("Adjust Playback Rate")
+                   .description("Play at normal speed regardless of scene FPS")
+                   .default_value(true);
   }
 }
 
@@ -872,10 +858,13 @@ void SEQUENCER_OT_scene_strip_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_MOVE);
-  prop = RNA_def_enum(
-      ot->srna, "scene", rna_enum_dummy_NULL_items, 0, "Scene", "Scene to add as a strip");
-  RNA_def_enum_funcs(prop, RNA_scene_without_sequencer_scene_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("scene")
+             .label("Scene")
+             .description("Scene to add as a strip")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_scene_without_sequencer_scene_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -960,12 +949,12 @@ void SEQUENCER_OT_scene_strip_add_new(wmOperatorType *ot)
 
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_MOVE);
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          strip_new_scene_items,
-                          SCE_COPY_NEW,
-                          "Type",
-                          "Method for creating the new scene");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Method for creating the new scene")
+                 .items(strip_new_scene_items)
+                 .default_value(SCE_COPY_NEW);
 }
 
 /** \} */
@@ -1072,7 +1061,7 @@ void SEQUENCER_OT_add_scene_strip_from_scene_asset(wmOperatorType *ot)
 
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_MOVE);
 
-  asset::operator_asset_reference_props_register(*ot->srna);
+  asset::operator_asset_reference_props_register(ot->srna);
 }
 
 /** \} */
@@ -1143,11 +1132,14 @@ void SEQUENCER_OT_movieclip_strip_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_MOVE);
-  prop = RNA_def_enum(
-      ot->srna, "clip", rna_enum_dummy_NULL_items, 0, "Clip", "Movie clip to add as a strip");
-  RNA_def_enum_funcs(prop, RNA_movieclip_itemf);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("clip")
+             .label("Clip")
+             .description("Movie clip to add as a strip")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_movieclip_itemf)
+             .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -1218,10 +1210,13 @@ void SEQUENCER_OT_mask_strip_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_MOVE);
-  prop = RNA_def_enum(
-      ot->srna, "mask", rna_enum_dummy_NULL_items, 0, "Mask", "Mask to add as a strip");
-  RNA_def_enum_funcs(prop, RNA_mask_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("mask")
+             .label("Mask")
+             .description("Mask to add as a strip")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_mask_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -1596,27 +1591,24 @@ void SEQUENCER_OT_movie_strip_add(wmOperatorType *ot)
                                     SEQPROP_STARTFRAME | SEQPROP_FIT_METHOD |
                                         SEQPROP_VIEW_TRANSFORM | SEQPROP_PLAYBACK_RATE |
                                         SEQPROP_MOVE);
-  RNA_def_boolean(ot->srna, "sound", true, "Sound", "Load sound with the movie");
-  RNA_def_enum(ot->srna,
-               "audio_tracks",
-               rna_enum_audio_tracks_items,
-               int(AudioTracks::All),
-               "Audio Tracks",
-               "Which audio tracks to add from the movie");
-  RNA_def_int(ot->srna,
-              "audio_track_index",
-              0,
-              0,
-              20,
-              "Audio Track Index",
-              "Index of the audio track to add",
-              0,
-              20);
-  RNA_def_boolean(ot->srna,
-                  "use_framerate",
-                  true,
-                  "Set Scene Frame Rate",
-                  "Set frame rate of the current scene to the frame rate of the movie");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("sound")
+      .label("Sound")
+      .description("Load sound with the movie")
+      .default_value(true);
+  srna.add_enum("audio_tracks")
+      .label("Audio Tracks")
+      .description("Which audio tracks to add from the movie")
+      .items(rna_enum_audio_tracks_items)
+      .default_value(int(AudioTracks::All));
+  srna.add_int("audio_track_index")
+      .label("Audio Track Index")
+      .description("Index of the audio track to add")
+      .range(0, 20);
+  srna.add_bool("use_framerate")
+      .label("Set Scene Frame Rate")
+      .description("Set frame rate of the current scene to the frame rate of the movie")
+      .default_value(true);
 }
 
 /** \} */
@@ -1764,8 +1756,9 @@ void SEQUENCER_OT_sound_strip_add(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_MOVE);
-  RNA_def_boolean(ot->srna, "cache", false, "Cache", "Cache the sound in memory");
-  RNA_def_boolean(ot->srna, "mono", false, "Mono", "Merge all the sound's channels into one");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("cache").label("Cache").description("Cache the sound in memory");
+  srna.add_bool("mono").label("Mono").description("Merge all the sound's channels into one");
 }
 
 /** \} */
@@ -2023,27 +2016,24 @@ void SEQUENCER_OT_image_strip_add(wmOperatorType *ot)
                                     SEQPROP_STARTFRAME | SEQPROP_LENGTH | SEQPROP_FIT_METHOD |
                                         SEQPROP_VIEW_TRANSFORM | SEQPROP_MOVE);
 
-  RNA_def_enum(ot->srna,
-               "image_import_type",
-               rna_enum_image_import_type_items,
-               int(ImageImport::Detect),
-               "Import As",
-               "Mode for importing selected images");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("image_import_type")
+      .label("Import As")
+      .description("Mode for importing selected images")
+      .items(rna_enum_image_import_type_items)
+      .default_value(int(ImageImport::Detect));
 
   /* Required for `ED_image_filesel_detect_sequences`, but not shown in UI.
    * Set to true on ImageImport::Detect. */
-  RNA_def_boolean(
-      ot->srna,
-      "use_sequence_detection",
-      true,
-      "Detect Sequences",
-      "Automatically detect animated sequences in selected images (based on file names)");
+  srna.add_bool("use_sequence_detection")
+      .label("Detect Sequences")
+      .description(
+          "Automatically detect animated sequences in selected images (based on file names)")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "use_placeholders",
-                  false,
-                  "Use Placeholders",
-                  "Reserve placeholder frames for missing frames of the image sequence");
+  srna.add_bool("use_placeholders")
+      .label("Use Placeholders")
+      .description("Reserve placeholder frames for missing frames of the image sequence");
 }
 
 /** \} */
@@ -2162,8 +2152,6 @@ static bool sequencer_add_text_strip_poll_property(const bContext * /*C*/,
 
 void SEQUENCER_OT_text_strip_add(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Add Text Strip";
   ot->idname = "SEQUENCER_OT_text_strip_add";
@@ -2188,9 +2176,11 @@ void SEQUENCER_OT_text_strip_add(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_LENGTH | SEQPROP_MOVE);
-  prop = RNA_def_string(
-      ot->srna, "text", nullptr, 0, "Text", "Initialize the strip with this text");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("text")
+      .label("Text")
+      .description("Initialize the strip with this text")
+      .skip_save();
 }
 
 /** \} */
@@ -2387,8 +2377,6 @@ static std::string sequencer_add_effect_strip_get_description(bContext * /*C*/,
 
 void SEQUENCER_OT_effect_strip_add(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Add Effect Strip";
   ot->idname = "SEQUENCER_OT_effect_strip_add";
@@ -2404,39 +2392,31 @@ void SEQUENCER_OT_effect_strip_add(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum(ot->srna,
-                      "type",
-                      sequencer_prop_effect_types,
-                      STRIP_TYPE_CROSS,
-                      "Type",
-                      "Sequencer effect type");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description("Sequencer effect type")
+      .items(sequencer_prop_effect_types)
+      .default_value(STRIP_TYPE_CROSS)
+      .translation_context(BLT_I18NCONTEXT_ID_SEQUENCE);
   sequencer_generic_props__internal(ot, SEQPROP_STARTFRAME | SEQPROP_LENGTH | SEQPROP_MOVE);
 
   /* The following properties are only used when strip is of the Color type. */
-  RNA_def_int(
-      ot->srna, "width", 0, 1, INT_MAX, "Width", "Width of the color strip in pixels", 1, INT_MAX);
-  RNA_def_int(ot->srna,
-              "height",
-              0,
-              1,
-              SHRT_MAX,
-              "Height",
-              "Height of the color strip in pixels",
-              1,
-              SHRT_MAX);
-  prop = RNA_def_float_color(ot->srna,
-                             "color",
-                             3,
-                             nullptr,
-                             0.0f,
-                             1.0f,
-                             "Color",
-                             "Initialize the strip with this color",
-                             0.0f,
-                             1.0f);
-  RNA_def_property_subtype(prop, PROP_COLOR_GAMMA);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("width")
+      .label("Width")
+      .description("Width of the color strip in pixels")
+      .range(1, INT_MAX);
+  srna.add_int("height")
+      .label("Height")
+      .description("Height of the color strip in pixels")
+      .range(1, SHRT_MAX);
+  srna.add_float_array("color", 3, PROP_COLOR)
+      .label("Color")
+      .description("Initialize the strip with this color")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .subtype(PROP_COLOR_GAMMA)
+      .skip_save();
 }
 
 /** \} */

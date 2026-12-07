@@ -47,6 +47,7 @@
 #endif
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh" /* RNA_def_property_free_identifier */
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -10732,8 +10733,9 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
    *  - the current type has a different string property using the same identifier.
    *
    * This allows to keep using the default PropertyGroup `name` property (see the call to
-   * #RNA_def_struct_name_property on 'PropertyGroup' StructRNA, in #rna_def_ID_properties), while
-   * allowing to override it by another `name` string property in Python sub-types when required.
+   * #rna::StringPropertyBuilder::name_property on 'PropertyGroup' StructRNA, in
+   * #rna_def_ID_properties), while allowing to override it by another `name` string property in
+   * Python sub-types when required.
    */
   PropertyRNA *parent_name_prop = RNA_struct_name_property(srna_new);
   if (parent_name_prop) {
@@ -10741,16 +10743,17 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
         srna_new, RNA_property_identifier(parent_name_prop));
     if (name_prop && name_prop != parent_name_prop && RNA_property_type(name_prop) == PROP_STRING)
     {
-      RNA_def_struct_name_property(srna_new, name_prop, true);
+      rna::StringPropertyBuilder(srna_new, nullptr, name_prop).name_property(true);
     }
     else if (name_prop == RNA_struct_name_property(RNA_PropertyGroup)) {
       /* The `name` property inherited from 'PropertyGroup' is read-only, to avoid issues
        * with types that have a fixed set of ID properties. For backwards compatibility,
        * add a writable property here. */
-      name_prop = RNA_def_property(srna_new, "name", PROP_STRING, PROP_NONE);
-      RNA_def_property_ui_text(name_prop, "Name", "Unique name used in the code and scripting");
-      RNA_def_property_duplicate_pointers(srna_new, name_prop);
-      RNA_def_struct_name_property(srna_new, name_prop, true);
+      rna::StringPropertyBuilder name_builder =
+          rna::StructBuilder(srna_new).add_string("name").label("Name").description(
+              "Unique name used in the code and scripting");
+      RNA_def_property_duplicate_pointers(srna_new, name_builder);
+      name_builder.name_property(true);
     }
   }
 

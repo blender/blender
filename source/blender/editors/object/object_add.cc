@@ -108,6 +108,7 @@
 #include "GEO_mesh_to_curve.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -229,28 +230,19 @@ static const EnumPropertyItem align_options[] = {
  */
 static void object_add_drop_xy_props(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_int(ot->srna,
-                     "drop_x",
-                     0,
-                     INT_MIN,
-                     INT_MAX,
-                     "Drop X",
-                     "X-coordinate (screen space) to place the new object under",
-                     INT_MIN,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna,
-                     "drop_y",
-                     0,
-                     INT_MIN,
-                     INT_MAX,
-                     "Drop Y",
-                     "Y-coordinate (screen space) to place the new object under",
-                     INT_MIN,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("drop_x")
+      .label("Drop X")
+      .description("X-coordinate (screen space) to place the new object under")
+      .range(INT_MIN, INT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_int("drop_y")
+      .label("Drop Y")
+      .description("Y-coordinate (screen space) to place the new object under")
+      .range(INT_MIN, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 static bool object_add_drop_xy_is_set(const wmOperator *op)
@@ -413,14 +405,24 @@ static void view_align_update(Main * /*main*/, Scene * /*scene*/, PointerRNA *pt
 
 void add_unit_props_size(wmOperatorType *ot, float default_value)
 {
-  RNA_def_float_distance(
-      ot->srna, "size", default_value, 0.0, OBJECT_ADD_SIZE_MAXF, "Size", "", 0.001, 100.00);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("size", PROP_DISTANCE)
+      .label("Size")
+      .default_value(default_value)
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.001, 100.00)
+      .step(1);
 }
 
 void add_unit_props_radius_ex(wmOperatorType *ot, float default_value)
 {
-  RNA_def_float_distance(
-      ot->srna, "radius", default_value, 0.0, OBJECT_ADD_SIZE_MAXF, "Radius", "", 0.001, 100.00);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("radius", PROP_DISTANCE)
+      .label("Radius")
+      .default_value(default_value)
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.001, 100.00)
+      .step(1);
 }
 
 void add_unit_props_radius(wmOperatorType *ot)
@@ -430,60 +432,53 @@ void add_unit_props_radius(wmOperatorType *ot)
 
 void add_generic_props(wmOperatorType *ot, bool do_editmode)
 {
-  PropertyRNA *prop;
-
+  rna::StructBuilder srna = ot->srna;
   if (do_editmode) {
-    prop = RNA_def_boolean(ot->srna,
-                           "enter_editmode",
-                           false,
-                           "Enter Edit Mode",
-                           "Enter edit mode when adding this object");
-    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+    srna.add_bool("enter_editmode")
+        .label("Enter Edit Mode")
+        .description("Enter edit mode when adding this object")
+        .hidden()
+        .skip_save();
   }
   /* NOTE: this property gets hidden for add-camera operator. */
-  prop = RNA_def_enum(
-      ot->srna, "align", align_options, ALIGN_WORLD, "Align", "The alignment of the new object");
-  RNA_def_property_update_runtime(prop, view_align_update);
+  srna.add_enum("align")
+      .label("Align")
+      .description("The alignment of the new object")
+      .items(align_options)
+      .default_value(ALIGN_WORLD)
+      .update(view_align_update);
 
-  prop = RNA_def_float_vector_xyz(ot->srna,
-                                  "location",
-                                  3,
-                                  nullptr,
-                                  -OBJECT_ADD_SIZE_MAXF,
-                                  OBJECT_ADD_SIZE_MAXF,
-                                  "Location",
-                                  "Location for the newly added object",
-                                  -1000.0f,
-                                  1000.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float_rotation(ot->srna,
-                                "rotation",
-                                3,
-                                nullptr,
-                                -OBJECT_ADD_SIZE_MAXF,
-                                OBJECT_ADD_SIZE_MAXF,
-                                "Rotation",
-                                "Rotation for the newly added object",
-                                DEG2RADF(-360.0f),
-                                DEG2RADF(360.0f));
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_float_array("location", 3, PROP_XYZ_LENGTH)
+      .label("Location")
+      .description("Location for the newly added object")
+      .range(-OBJECT_ADD_SIZE_MAXF, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(-1000.0f, 1000.0f)
+      .step(1)
+      .skip_save();
+  srna.add_float_array("rotation", 3, PROP_EULER)
+      .label("Rotation")
+      .description("Rotation for the newly added object")
+      .range(-OBJECT_ADD_SIZE_MAXF, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(DEG2RADF(-360.0f), DEG2RADF(360.0f))
+      .skip_save();
 
-  prop = RNA_def_float_vector_xyz(ot->srna,
-                                  "scale",
-                                  3,
-                                  nullptr,
-                                  -OBJECT_ADD_SIZE_MAXF,
-                                  OBJECT_ADD_SIZE_MAXF,
-                                  "Scale",
-                                  "Scale for the newly added object",
-                                  -1000.0f,
-                                  1000.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_float_array("scale", 3, PROP_XYZ_LENGTH)
+      .label("Scale")
+      .description("Scale for the newly added object")
+      .range(-OBJECT_ADD_SIZE_MAXF, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(-1000.0f, 1000.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 }
 
 void add_mesh_props(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna, "calc_uvs", true, "Generate UVs", "Generate a default UV map");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("calc_uvs")
+      .label("Generate UVs")
+      .description("Generate a default UV map")
+      .default_value(true);
 }
 
 void add_generic_get_opts(bContext *C,
@@ -754,8 +749,11 @@ void OBJECT_OT_add(wmOperatorType *ot)
 
   /* properties */
   add_unit_props_radius(ot);
-  PropertyRNA *prop = RNA_def_enum(ot->srna, "type", rna_enum_object_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .items(rna_enum_object_type_items)
+      .translation_context(BLT_I18NCONTEXT_ID_ID);
 
   add_generic_props(ot, true);
 }
@@ -959,51 +957,48 @@ void OBJECT_OT_lattice_add_to_selected(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop;
 
-  prop = RNA_def_boolean(ot->srna,
-                         "fit_to_selected",
-                         true,
-                         "Fit to Selected",
-                         "Resize lattice to fit selected deformable objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("fit_to_selected")
+      .label("Fit to Selected")
+      .description("Resize lattice to fit selected deformable objects")
+      .default_value(true)
+      .skip_save();
 
   add_unit_props_radius(ot);
-  prop = RNA_def_float(ot->srna,
-                       "margin",
-                       0.0f,
-                       0.0f,
-                       FLT_MAX,
-                       "Margin",
-                       "Add margin to lattice dimensions",
-                       0.0f,
-                       10.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_float("margin")
+      .label("Margin")
+      .description("Add margin to lattice dimensions")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1)
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "add_modifiers",
-                         true,
-                         "Add Modifiers",
-                         "Automatically add lattice modifiers to selected objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("add_modifiers")
+      .label("Add Modifiers")
+      .description("Automatically add lattice modifiers to selected objects")
+      .default_value(true)
+      .skip_save();
 
-  prop = RNA_def_int(ot->srna,
-                     "resolution_u",
-                     2,
-                     1,
-                     64,
-                     "Resolution U",
-                     "Lattice resolution in U direction",
-                     1,
-                     64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("resolution_u")
+      .label("Resolution U")
+      .description("Lattice resolution in U direction")
+      .default_value(2)
+      .range(1, 64)
+      .skip_save();
 
-  prop = RNA_def_int(
-      ot->srna, "resolution_v", 2, 1, 64, "V", "Lattice resolution in V direction", 1, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_int("resolution_v")
+      .label("V")
+      .description("Lattice resolution in V direction")
+      .default_value(2)
+      .range(1, 64)
+      .skip_save();
 
-  prop = RNA_def_int(
-      ot->srna, "resolution_w", 2, 1, 64, "W", "Lattice resolution in W direction", 1, 64);
+  srna.add_int("resolution_w")
+      .label("W")
+      .description("Lattice resolution in W direction")
+      .default_value(2)
+      .range(1, 64);
   add_generic_props(ot, true);
 }
 
@@ -1065,7 +1060,8 @@ void OBJECT_OT_lightprobe_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", lightprobe_type_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(lightprobe_type_items);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, true);
@@ -1177,7 +1173,8 @@ void OBJECT_OT_effector_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", field_type_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(field_type_items);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, true);
@@ -1240,7 +1237,7 @@ void OBJECT_OT_camera_add(wmOperatorType *ot)
 
   /* hide this for cameras, default */
   prop = RNA_struct_type_find_property(ot->srna, "align");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::PropertyBuilder(prop).hidden();
 }
 
 /** \} */
@@ -1308,7 +1305,8 @@ void OBJECT_OT_metaball_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_metaelem_type_items, 0, "Primitive", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Primitive").items(rna_enum_metaelem_type_items);
 
   add_unit_props_radius_ex(ot, 2.0f);
   add_generic_props(ot, true);
@@ -1472,7 +1470,8 @@ void OBJECT_OT_empty_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_object_empty_drawtype_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(rna_enum_object_empty_drawtype_items);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, false);
@@ -1608,17 +1607,16 @@ void OBJECT_OT_empty_image_add(wmOperatorType *ot)
   WM_operator_properties_id_lookup(ot, true);
   add_generic_props(ot, false);
   PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
-                         "background",
-                         false,
-                         "Put in Background",
-                         "Make the image render behind all objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("background")
+      .label("Put in Background")
+      .description("Make the image render behind all objects")
+      .skip_save();
   /* Hide the filepath and relative path prop */
   prop = RNA_struct_type_find_property(ot->srna, "filepath");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_PRESET);
+  rna::PropertyBuilder(prop).hidden().skip_preset();
   prop = RNA_struct_type_find_property(ot->srna, "relative_path");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::PropertyBuilder(prop).hidden();
 }
 
 /** \} */
@@ -1796,31 +1794,32 @@ void OBJECT_OT_grease_pencil_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_object_gpencil_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_boolean(ot->srna,
-                  "use_in_front",
-                  true,
-                  "Show In Front",
-                  "Show Line Art Grease Pencil in front of everything");
-  RNA_def_float(ot->srna,
-                "stroke_depth_offset",
-                0.05f,
-                0.0f,
-                FLT_MAX,
-                "Stroke Offset",
-                "Stroke offset for the Line Art modifier",
-                0.0f,
-                0.5f);
-  RNA_def_boolean(
-      ot->srna, "use_lights", true, "Use Lights", "Use lights for this Grease Pencil object");
-  RNA_def_enum(
-      ot->srna,
-      "stroke_depth_order",
-      rna_enum_gpencil_add_stroke_depth_order_items,
-      GP_DRAWMODE_3D,
-      "Stroke Depth Order",
-      "Defines how the strokes are ordered in 3D space (for objects not displayed 'In Front')");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_object_gpencil_type_items)
+                 .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  srna.add_bool("use_in_front")
+      .label("Show In Front")
+      .description("Show Line Art Grease Pencil in front of everything")
+      .default_value(true);
+  srna.add_float("stroke_depth_offset")
+      .label("Stroke Offset")
+      .description("Stroke offset for the Line Art modifier")
+      .default_value(0.05f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 0.5f)
+      .step(1);
+  srna.add_bool("use_lights")
+      .label("Use Lights")
+      .description("Use lights for this Grease Pencil object")
+      .default_value(true);
+  srna.add_enum("stroke_depth_order")
+      .label("Stroke Depth Order")
+      .description(
+          "Defines how the strokes are ordered in 3D space (for objects not displayed 'In Front')")
+      .items(rna_enum_gpencil_add_stroke_depth_order_items)
+      .default_value(GP_DRAWMODE_3D);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, false);
@@ -1902,8 +1901,11 @@ void OBJECT_OT_light_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_light_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_LIGHT);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_light_type_items)
+                 .translation_context(BLT_I18NCONTEXT_ID_LIGHT);
 
   add_unit_props_radius(ot);
   add_generic_props(ot, false);
@@ -2039,11 +2041,17 @@ void OBJECT_OT_collection_instance_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(
-      ot->srna, "name", "Collection", MAX_ID_NAME - 2, "Name", "Collection name to add");
-  prop = RNA_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
-  RNA_def_enum_funcs(prop, RNA_collection_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("Collection name to add")
+      .maxlength(MAX_ID_NAME - 2)
+      .default_value("Collection");
+  prop = srna.add_enum("collection")
+             .label("Collection")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_collection_itemf)
+             .enum_no_translate();
   ot->prop = prop;
   add_generic_props(ot, false);
 
@@ -2153,18 +2161,22 @@ void OBJECT_OT_collection_external_asset_drop(wmOperatorType *ot)
 
   add_generic_props(ot, false);
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_instance",
-                         true,
-                         "Instance",
-                         "Add the dropped collection as collection instance");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_instance")
+      .label("Instance")
+      .description("Add the dropped collection as collection instance")
+      .default_value(true)
+      .skip_save();
 
   object_add_drop_xy_props(ot);
 
-  prop = RNA_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
-  RNA_def_enum_funcs(prop, RNA_collection_itemf);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN | PROP_ENUM_NO_TRANSLATE);
+  prop = srna.add_enum("collection")
+             .label("Collection")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_collection_itemf)
+             .hidden()
+             .skip_save()
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -2229,8 +2241,11 @@ void OBJECT_OT_data_instance_add(wmOperatorType *ot)
 
   /* properties */
   WM_operator_properties_id_lookup(ot, true);
-  PropertyRNA *prop = RNA_def_enum(ot->srna, "type", rna_enum_id_type_items, 0, "Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .items(rna_enum_id_type_items)
+      .translation_context(BLT_I18NCONTEXT_ID_ID);
   add_generic_props(ot, false);
 
   object_add_drop_xy_props(ot);
@@ -2707,10 +2722,12 @@ void OBJECT_OT_delete(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(
-      ot->srna, "use_global", false, "Delete Globally", "Remove object from all scenes");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_global")
+      .label("Delete Globally")
+      .description("Remove object from all scenes")
+      .hidden()
+      .skip_save();
   WM_operator_properties_confirm_or_exec(ot);
 }
 
@@ -3096,14 +3113,14 @@ void OBJECT_OT_duplicates_make_real(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_base_parent",
-                             false,
-                             "Parent",
-                             "Parent newly created objects to the original instancer");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_boolean(
-      ot->srna, "use_hierarchy", false, "Keep Hierarchy", "Maintain parent child relationships");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("use_base_parent")
+                 .label("Parent")
+                 .description("Parent newly created objects to the original instancer")
+                 .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  srna.add_bool("use_hierarchy")
+      .label("Keep Hierarchy")
+      .description("Maintain parent child relationships");
 }
 
 /** \} */
@@ -4885,8 +4902,6 @@ static void object_convert_ui(bContext * /*C*/, wmOperator *op)
 
 void OBJECT_OT_convert(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Convert To";
   ot->description = "Convert selected objects to another type";
@@ -4902,35 +4917,37 @@ void OBJECT_OT_convert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = prop = RNA_def_enum(
-      ot->srna, "target", convert_target_items, OB_MESH, "Target", "Type of object to convert to");
-  RNA_def_enum_funcs(prop, convert_target_itemf);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("target")
+                 .label("Target")
+                 .description("Type of object to convert to")
+                 .items(convert_target_items)
+                 .default_value(OB_MESH)
+                 .items_func(convert_target_itemf);
 
-  prop = RNA_def_boolean(ot->srna,
-                         "keep_original",
-                         false,
-                         "Keep Original",
-                         "Keep original objects instead of replacing them");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_OBJECT);
+  srna.add_bool("keep_original")
+      .label("Keep Original")
+      .description("Keep original objects instead of replacing them")
+      .translation_context(BLT_I18NCONTEXT_ID_OBJECT);
 
-  RNA_def_boolean(
-      ot->srna,
-      "merge_customdata",
-      true,
-      "Merge UVs",
-      "Merge UV coordinates that share a vertex to account for imprecision in some modifiers");
+  srna.add_bool("merge_customdata")
+      .label("Merge UVs")
+      .description(
+          "Merge UV coordinates that share a vertex to account for imprecision in some modifiers")
+      .default_value(true);
 
-  RNA_def_int(ot->srna, "thickness", 5, 1, 100, "Thickness", "", 1, 100);
-  RNA_def_boolean(ot->srna, "faces", true, "Export Faces", "Export faces as filled strokes");
-  RNA_def_float_distance(ot->srna,
-                         "offset",
-                         0.01f,
-                         0.0,
-                         OBJECT_ADD_SIZE_MAXF,
-                         "Stroke Offset",
-                         "Offset strokes from fill",
-                         0.0,
-                         100.00);
+  srna.add_int("thickness").label("Thickness").default_value(5).range(1, 100);
+  srna.add_bool("faces")
+      .label("Export Faces")
+      .description("Export faces as filled strokes")
+      .default_value(true);
+  srna.add_float("offset", PROP_DISTANCE)
+      .label("Stroke Offset")
+      .description("Offset strokes from fill")
+      .default_value(0.01f)
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.0, 100.00)
+      .step(1);
 }
 
 /** \} */
@@ -5153,8 +5170,6 @@ static wmOperatorStatus duplicate_exec(bContext *C, wmOperator *op)
 
 void OBJECT_OT_duplicate(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Duplicate Objects";
   ot->description = "Duplicate selected objects";
@@ -5168,20 +5183,17 @@ void OBJECT_OT_duplicate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* to give to transform */
-  prop = RNA_def_boolean(ot->srna,
-                         "linked",
-                         false,
-                         "Linked",
-                         "Duplicate object but not object data, linking to the original data");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("linked")
+      .label("Linked")
+      .description("Duplicate object but not object data, linking to the original data")
+      .skip_save();
 
-  prop = RNA_def_enum(ot->srna,
-                      "mode",
-                      rna_enum_transform_mode_type_items,
-                      ed::transform::TFM_TRANSLATION,
-                      "Mode",
-                      "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_enum("mode")
+      .label("Mode")
+      .items(rna_enum_transform_mode_type_items)
+      .default_value(ed::transform::TFM_TRANSLATION)
+      .hidden();
 }
 
 /** \} */
@@ -5286,18 +5298,18 @@ void OBJECT_OT_add_named(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  RNA_def_boolean(ot->srna,
-                  "linked",
-                  false,
-                  "Linked",
-                  "Duplicate object but not object data, linking to the original data");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("linked").label("Linked").description(
+      "Duplicate object but not object data, linking to the original data");
 
   WM_operator_properties_id_lookup(ot, true);
 
-  prop = RNA_def_float_matrix(
-      ot->srna, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 
   object_add_drop_xy_props(ot);
 }
@@ -5396,30 +5408,29 @@ void OBJECT_OT_transform_to_mouse(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_string(
-      ot->srna,
-      "name",
-      nullptr,
-      MAX_ID_NAME - 2,
-      "Name",
-      "Object name to place (uses the active object when this and 'session_uid' are unset)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_int(ot->srna,
-                     "session_uid",
-                     0,
-                     INT32_MIN,
-                     INT32_MAX,
-                     "Session UUID",
-                     "Session UUID of the object to place (uses the active object when this and "
-                     "'name' are unset)",
-                     INT32_MIN,
-                     INT32_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description(
+          "Object name to place (uses the active object when this and 'session_uid' are unset)")
+      .maxlength(MAX_ID_NAME - 2)
+      .hidden()
+      .skip_save();
+  srna.add_int("session_uid")
+      .label("Session UUID")
+      .description(
+          "Session UUID of the object to place (uses the active object when this and "
+          "'name' are unset)")
+      .range(INT32_MIN, INT32_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_float_matrix(
-      ot->srna, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 
   object_add_drop_xy_props(ot);
 }
@@ -5588,9 +5599,11 @@ void OBJECT_OT_join_shapes(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "use_mirror", false, "Mirror", "Mirror the new shape key values");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_mirror")
+      .label("Mirror")
+      .description("Mirror the new shape key values")
+      .skip_save();
 }
 
 static wmOperatorStatus update_all_shape_keys_exec(bContext *C, wmOperator *op)
@@ -5626,9 +5639,11 @@ void OBJECT_OT_update_shapes(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "use_mirror", false, "Mirror", "Mirror the new shape key values");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_mirror")
+      .label("Mirror")
+      .description("Mirror the new shape key values")
+      .skip_save();
 }
 
 /** \} */

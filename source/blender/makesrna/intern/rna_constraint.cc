@@ -16,6 +16,7 @@
 #include "DNA_modifier_types.h"
 #include "DNA_scene_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -999,71 +1000,67 @@ static const EnumPropertyItem constraint_distance_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static void rna_def_constraint_headtail_common(StructRNA *srna)
+static void rna_def_constraint_headtail_common(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "head_tail", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, "bConstraint", "headtail");
-  RNA_def_property_ui_text(prop, "Head/Tail", "Target along length of bone: Head is 0, Tail is 1");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("head_tail", PROP_FACTOR)
+      .sdna_struct("bConstraint", "headtail")
+      .label("Head/Tail")
+      .description("Target along length of bone: Head is 0, Tail is 1")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_bbone_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, "bConstraint", "flag", CONSTRAINT_BBONE_SHAPE);
-  RNA_def_property_ui_text(prop,
-                           "Follow B-Bone",
-                           "Follow shape of B-Bone segments when calculating Head/Tail position");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_bool("use_bbone_shape")
+      .sdna_struct("bConstraint", "flag", CONSTRAINT_BBONE_SHAPE)
+      .label("Follow B-Bone")
+      .description("Follow shape of B-Bone segments when calculating Head/Tail position")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   RNA_define_lib_overridable(false);
 }
 
-static void rna_def_constraint_target_common(StructRNA *srna)
+static void rna_def_constraint_target_common(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_ui_text(prop, "Target", "Target object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .label("Target")
+      .description("Target object")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "subtarget");
-  RNA_def_property_ui_text(prop, "Sub-Target", "Armature bone, mesh or lattice vertex group, ...");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("subtarget")
+      .sdna("subtarget")
+      .label("Sub-Target")
+      .description("Armature bone, mesh or lattice vertex group, ...")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constrainttarget(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ConstraintTarget", nullptr);
-  RNA_def_struct_ui_text(srna, "Constraint Target", "Target object for multi-target constraints");
-  RNA_def_struct_path_func(srna, "rna_ConstraintTarget_path");
-  RNA_def_struct_sdna(srna, "bConstraintTarget");
+  rna::StructBuilder srna = rna::add_struct(brna, "ConstraintTarget");
+  srna.label("Constraint Target")
+      .description("Target object for multi-target constraints")
+      .path_func("rna_ConstraintTarget_path")
+      .sdna("bConstraintTarget");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_ui_text(prop, "Target", "Target object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .label("Target")
+      .description("Target object")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
 
-  prop = RNA_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "subtarget");
-  RNA_def_property_ui_text(prop, "Sub-Target", "Armature bone, mesh or lattice vertex group, ...");
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
+  srna.add_string("subtarget")
+      .sdna("subtarget")
+      .label("Sub-Target")
+      .description("Armature bone, mesh or lattice vertex group, ...")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
 
   /* space, flag and type still to do. */
 
@@ -1072,201 +1069,200 @@ static void rna_def_constrainttarget(BlenderRNA *brna)
 
 static void rna_def_constrainttarget_bone(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ConstraintTargetBone", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Constraint Target Bone", "Target bone for multi-target constraints");
-  RNA_def_struct_path_func(srna, "rna_ConstraintTarget_path");
-  RNA_def_struct_sdna(srna, "bConstraintTarget");
+  rna::StructBuilder srna = rna::add_struct(brna, "ConstraintTargetBone");
+  srna.label("Constraint Target Bone")
+      .description("Target bone for multi-target constraints")
+      .path_func("rna_ConstraintTarget_path")
+      .sdna("bConstraintTarget");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_ui_text(prop, "Target", "Target armature");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_ConstraintTargetBone_target_set", nullptr, "rna_Armature_object_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .label("Target")
+      .description("Target armature")
+      .funcs(nullptr, "rna_ConstraintTargetBone_target_set", nullptr, "rna_Armature_object_poll")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
 
-  prop = RNA_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "subtarget");
-  RNA_def_property_ui_text(prop, "Sub-Target", "Target armature bone");
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
+  srna.add_string("subtarget")
+      .sdna("subtarget")
+      .label("Sub-Target")
+      .description("Target armature bone")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_dependency_update");
 
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "weight");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Blend Weight", "Blending weight of this bone");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_update");
+  srna.add_float("weight", PROP_FACTOR)
+      .sdna("weight")
+      .range(0.0f, 1.0f)
+      .label("Blend Weight")
+      .description("Blending weight of this bone")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_ConstraintTarget_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_childof(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ChildOfConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Child Of Constraint", "Create constraint-based parent-child relationship");
-  RNA_def_struct_sdna_from(srna, "bChildOfConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_CHILDOF);
+  rna::StructBuilder srna = rna::add_struct(brna, "ChildOfConstraint", "Constraint");
+  srna.label("Child Of Constraint")
+      .description("Create constraint-based parent-child relationship")
+      .sdna_from("bChildOfConstraint", "data")
+      .icon(ICON_CON_CHILDOF);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_location_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_LOCX);
-  RNA_def_property_ui_text(prop, "Location X", "Use X Location of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_location_x")
+      .sdna("flag", CHILDOF_LOCX)
+      .label("Location X")
+      .description("Use X Location of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_location_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_LOCY);
-  RNA_def_property_ui_text(prop, "Location Y", "Use Y Location of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_location_y")
+      .sdna("flag", CHILDOF_LOCY)
+      .label("Location Y")
+      .description("Use Y Location of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_location_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_LOCZ);
-  RNA_def_property_ui_text(prop, "Location Z", "Use Z Location of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_location_z")
+      .sdna("flag", CHILDOF_LOCZ)
+      .label("Location Z")
+      .description("Use Z Location of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_rotation_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_ROTX);
-  RNA_def_property_ui_text(prop, "Rotation X", "Use X Rotation of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_rotation_x")
+      .sdna("flag", CHILDOF_ROTX)
+      .label("Rotation X")
+      .description("Use X Rotation of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_rotation_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_ROTY);
-  RNA_def_property_ui_text(prop, "Rotation Y", "Use Y Rotation of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_rotation_y")
+      .sdna("flag", CHILDOF_ROTY)
+      .label("Rotation Y")
+      .description("Use Y Rotation of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_rotation_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_ROTZ);
-  RNA_def_property_ui_text(prop, "Rotation Z", "Use Z Rotation of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_rotation_z")
+      .sdna("flag", CHILDOF_ROTZ)
+      .label("Rotation Z")
+      .description("Use Z Rotation of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_scale_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_SIZEX);
-  RNA_def_property_ui_text(prop, "Scale X", "Use X Scale of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_scale_x")
+      .sdna("flag", CHILDOF_SIZEX)
+      .label("Scale X")
+      .description("Use X Scale of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_scale_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_SIZEY);
-  RNA_def_property_ui_text(prop, "Scale Y", "Use Y Scale of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_scale_y")
+      .sdna("flag", CHILDOF_SIZEY)
+      .label("Scale Y")
+      .description("Use Y Scale of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_scale_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_SIZEZ);
-  RNA_def_property_ui_text(prop, "Scale Z", "Use Z Scale of Parent");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_scale_z")
+      .sdna("flag", CHILDOF_SIZEZ)
+      .label("Scale Z")
+      .description("Use Z Scale of Parent")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "set_inverse_pending", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CHILDOF_SET_INVERSE);
-  RNA_def_property_ui_text(
-      prop, "Set Inverse Pending", "Set to true to request recalculation of the inverse matrix");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("set_inverse_pending")
+      .sdna("flag", CHILDOF_SET_INVERSE)
+      .label("Set Inverse Pending")
+      .description("Set to true to request recalculation of the inverse matrix")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "inverse_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "invmat");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Inverse Matrix", "Transformation matrix to apply before");
-  RNA_def_property_update(
-      prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_childof_inverse_matrix_update");
+  srna.add_float_array("inverse_matrix", {4, 4}, PROP_MATRIX)
+      .sdna("invmat")
+      .animatable(false)
+      .label("Inverse Matrix")
+      .description("Transformation matrix to apply before")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_childof_inverse_matrix_update");
 
   RNA_define_lib_overridable(false);
 }
 
-static void rna_def_constraint_armature_deform_targets(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_constraint_armature_deform_targets(BlenderRNA *brna,
+                                                       rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("ArmatureConstraintTargets");
+  rna::StructBuilder srna = rna::add_struct(brna, "ArmatureConstraintTargets");
+  srna.sdna("bConstraint")
+      .label("Armature Deform Constraint Targets")
+      .description("Collection of target bones and weights")
+      .icon(ICON_CON_ARMATURE);
 
-  RNA_def_property_srna(cprop, "ArmatureConstraintTargets");
-  srna = RNA_def_struct(brna, "ArmatureConstraintTargets", nullptr);
-  RNA_def_struct_sdna(srna, "bConstraint");
-  RNA_def_struct_ui_text(
-      srna, "Armature Deform Constraint Targets", "Collection of target bones and weights");
-  RNA_def_struct_ui_icon(srna, ICON_CON_ARMATURE);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_ArmatureConstraint_target_new");
+  func.use_self_id().use_main().description("Add a new target to the constraint");
+  func.add_pointer("target")
+      .struct_type("ConstraintTargetBone")
+      .label("")
+      .description("New target bone")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_ArmatureConstraint_target_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Add a new target to the constraint");
-  parm = RNA_def_pointer(func, "target", "ConstraintTargetBone", "", "New target bone");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_ArmatureConstraint_target_remove");
+  func.use_self_id().use_main().use_reports().description("Delete target from the constraint");
+  func.add_pointer("target")
+      .struct_type("ConstraintTargetBone")
+      .label("")
+      .description("Target to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_ArmatureConstraint_target_remove");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Delete target from the constraint");
-  parm = RNA_def_pointer(func, "target", "ConstraintTargetBone", "", "Target to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "clear", "rna_ArmatureConstraint_target_clear");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Delete all targets from object");
+  func = srna.add_function("clear", "rna_ArmatureConstraint_target_clear");
+  func.use_self_id().use_main().description("Delete all targets from object");
 }
 
 static void rna_def_constraint_armature_deform(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "ArmatureConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Armature Constraint", "Applies transformations done by the Armature modifier");
-  RNA_def_struct_sdna_from(srna, "bArmatureConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_ARMATURE);
+  rna::StructBuilder srna = rna::add_struct(brna, "ArmatureConstraint", "Constraint");
+  srna.label("Armature Constraint")
+      .description("Applies transformations done by the Armature modifier")
+      .sdna_from("bArmatureConstraint", "data")
+      .icon(ICON_CON_ARMATURE);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "targets", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "targets", nullptr);
-  RNA_def_property_struct_type(prop, "ConstraintTargetBone");
-  RNA_def_property_ui_text(prop, "Targets", "Target Bones");
+  prop = srna.add_collection("targets")
+             .sdna("targets")
+             .struct_type("ConstraintTargetBone")
+             .label("Targets")
+             .description("Target Bones");
   rna_def_constraint_armature_deform_targets(brna, prop);
 
-  prop = RNA_def_property(srna, "use_deform_preserve_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_ARMATURE_QUATERNION);
-  RNA_def_property_ui_text(
-      prop, "Preserve Volume", "Deform rotation interpolation with quaternions");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_deform_preserve_volume")
+      .sdna("flag", CONSTRAINT_ARMATURE_QUATERNION)
+      .label("Preserve Volume")
+      .description("Deform rotation interpolation with quaternions")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_bone_envelopes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_ARMATURE_ENVELOPE);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Envelopes",
-      "Multiply weights by envelope for all bones, instead of acting like Vertex Group based "
-      "blending. "
-      "The specified weights are still used, and only the listed bones are considered.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_bone_envelopes")
+      .sdna("flag", CONSTRAINT_ARMATURE_ENVELOPE)
+      .label("Use Envelopes")
+      .description(
+          "Multiply weights by envelope for all bones, instead of acting like Vertex Group based "
+          "blending. "
+          "The specified weights are still used, and only the listed bones are considered.")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_current_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_ARMATURE_CUR_LOCATION);
-  RNA_def_property_ui_text(prop,
-                           "Use Current Location",
-                           "Use the current bone location for envelopes and choosing B-Bone "
-                           "segments instead of rest position");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_current_location")
+      .sdna("flag", CONSTRAINT_ARMATURE_CUR_LOCATION)
+      .label("Use Current Location")
+      .description(
+          "Use the current bone location for envelopes and choosing B-Bone "
+          "segments instead of rest position")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_kinematic(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem constraint_ik_axisref_items[] = {
       {0, "BONE", 0, "Bone", ""},
       {CONSTRAINT_IK_TARGETAXIS, "TARGET", 0, "Target", ""},
@@ -1279,151 +1275,163 @@ static void rna_def_constraint_kinematic(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "KinematicConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Kinematic Constraint", "Inverse Kinematics");
-  RNA_def_struct_sdna_from(srna, "bKinematicConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_KINEMATIC);
+  rna::StructBuilder srna = rna::add_struct(brna, "KinematicConstraint", "Constraint");
+  srna.label("Kinematic Constraint")
+      .description("Inverse Kinematics")
+      .sdna_from("bKinematicConstraint", "data")
+      .icon(ICON_CON_KINEMATIC);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "iterations", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 10000);
-  RNA_def_property_int_default(prop, 500);
-  RNA_def_property_ui_text(prop, "Iterations", "Maximum number of solving iterations");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_int("iterations")
+      .range(0, 10000)
+      .default_value(500)
+      .label("Iterations")
+      .description("Maximum number of solving iterations")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "pole_target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "poletar");
-  RNA_def_property_ui_text(prop, "Pole Target", "Object for pole rotation");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("pole_target")
+      .sdna("poletar")
+      .label("Pole Target")
+      .description("Object for pole rotation")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "pole_subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "polesubtarget");
-  RNA_def_property_ui_text(prop, "Pole Sub-Target", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("pole_subtarget")
+      .sdna("polesubtarget")
+      .label("Pole Sub-Target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "pole_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "poleangle");
-  RNA_def_property_range(prop, -M_PI, M_PI);
-  RNA_def_property_ui_range(prop, -M_PI, M_PI, 10, 4);
-  RNA_def_property_ui_text(prop, "Pole Angle", "Pole rotation offset");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("pole_angle", PROP_ANGLE)
+      .sdna("poleangle")
+      .range(-M_PI, M_PI)
+      .precision(4)
+      .label("Pole Angle")
+      .description("Pole rotation offset")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.01, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Weight", "For Tree-IK: Weight of position control for this target");
+  srna.add_float("weight")
+      .range(0.01, 1.0f)
+      .default_value(1.0f)
+      .label("Weight")
+      .description("For Tree-IK: Weight of position control for this target");
 
-  prop = RNA_def_property(srna, "orient_weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "orientweight");
-  RNA_def_property_range(prop, 0.01, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Orientation Weight", "For Tree-IK: Weight of orientation control for this target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("orient_weight")
+      .sdna("orientweight")
+      .range(0.01, 1.0f)
+      .default_value(1.0f)
+      .label("Orientation Weight")
+      .description("For Tree-IK: Weight of orientation control for this target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "chain_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "rootbone");
-  /* Changing the IK chain length requires a rebuild of depsgraph relations. This makes it
-   * unsuitable for animation. */
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0, 255);
-  RNA_def_property_ui_text(
-      prop, "Chain Length", "How many bones are included in the IK effect - 0 uses all bones");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_int("chain_count")
+      .sdna("rootbone")
+      /* Changing the IK chain length requires a rebuild of depsgraph relations. This makes it
+       * unsuitable for animation. */
+      .animatable(false)
+      .range(0, 255)
+      .label("Chain Length")
+      .description("How many bones are included in the IK effect - 0 uses all bones")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "use_tail", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_IK_TIP);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Use Tail", "Include bone's tail as last element in chain");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_bool("use_tail")
+      .sdna("flag", CONSTRAINT_IK_TIP)
+      .default_value(true)
+      .label("Use Tail")
+      .description("Include bone's tail as last element in chain")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "reference_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, constraint_ik_axisref_items);
-  RNA_def_property_ui_text(
-      prop, "Axis Reference", "Constraint axis Lock options relative to Bone or Target reference");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_enum("reference_axis")
+      .sdna_bitflag("flag")
+      .items(constraint_ik_axisref_items)
+      .label("Axis Reference")
+      .description("Constraint axis Lock options relative to Bone or Target reference")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "use_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_IK_POS);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Position", "Chain follows position of target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_bool("use_location")
+      .sdna("flag", CONSTRAINT_IK_POS)
+      .default_value(true)
+      .label("Position")
+      .description("Chain follows position of target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "lock_location_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_IK_NO_POS_X);
-  RNA_def_property_ui_text(prop, "Lock X Pos", "Constraint position along X axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
+  srna.add_bool("lock_location_x")
+      .sdna_negative("flag", CONSTRAINT_IK_NO_POS_X)
+      .label("Lock X Pos")
+      .description("Constraint position along X axis")
+      .update(NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "lock_location_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_IK_NO_POS_Y);
-  RNA_def_property_ui_text(prop, "Lock Y Pos", "Constraint position along Y axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
+  srna.add_bool("lock_location_y")
+      .sdna_negative("flag", CONSTRAINT_IK_NO_POS_Y)
+      .label("Lock Y Pos")
+      .description("Constraint position along Y axis")
+      .update(NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "lock_location_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_IK_NO_POS_Z);
-  RNA_def_property_ui_text(prop, "Lock Z Pos", "Constraint position along Z axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
+  srna.add_bool("lock_location_z")
+      .sdna_negative("flag", CONSTRAINT_IK_NO_POS_Z)
+      .label("Lock Z Pos")
+      .description("Constraint position along Z axis")
+      .update(NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "use_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_IK_ROT);
-  RNA_def_property_ui_text(prop, "Rotation", "Chain follows rotation of target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_bool("use_rotation")
+      .sdna("flag", CONSTRAINT_IK_ROT)
+      .label("Rotation")
+      .description("Chain follows rotation of target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "lock_rotation_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_IK_NO_ROT_X);
-  RNA_def_property_ui_text(prop, "Lock X Rotation", "Constraint rotation along X axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
+  srna.add_bool("lock_rotation_x")
+      .sdna_negative("flag", CONSTRAINT_IK_NO_ROT_X)
+      .label("Lock X Rotation")
+      .description("Constraint rotation along X axis")
+      .update(NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "lock_rotation_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_IK_NO_ROT_Y);
-  RNA_def_property_ui_text(prop, "Lock Y Rotation", "Constraint rotation along Y axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
+  srna.add_bool("lock_rotation_y")
+      .sdna_negative("flag", CONSTRAINT_IK_NO_ROT_Y)
+      .label("Lock Y Rotation")
+      .description("Constraint rotation along Y axis")
+      .update(NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "lock_rotation_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_IK_NO_ROT_Z);
-  RNA_def_property_ui_text(prop, "Lock Z Rotation", "Constraint rotation along Z axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
+  srna.add_bool("lock_rotation_z")
+      .sdna_negative("flag", CONSTRAINT_IK_NO_ROT_Z)
+      .label("Lock Z Rotation")
+      .description("Constraint rotation along Z axis")
+      .update(NC_OBJECT | ND_POSE, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "use_stretch", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_IK_STRETCH);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Stretch", "Enable IK Stretching");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_bool("use_stretch")
+      .sdna("flag", CONSTRAINT_IK_STRETCH)
+      .default_value(true)
+      .label("Stretch")
+      .description("Enable IK Stretching")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "ik_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Constraint_ik_type_set", nullptr);
-  RNA_def_property_enum_items(prop, constraint_ik_type_items);
-  RNA_def_property_ui_text(prop, "IK Type", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_enum("ik_type")
+      .sdna("type")
+      .funcs(nullptr, "rna_Constraint_ik_type_set")
+      .items(constraint_ik_type_items)
+      .label("IK Type")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "limit_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, constraint_distance_items);
-  RNA_def_property_ui_text(
-      prop, "Limit Mode", "Distances in relation to sphere of influence to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_enum("limit_mode")
+      .sdna("mode")
+      .items(constraint_distance_items)
+      .label("Limit Mode")
+      .description("Distances in relation to sphere of influence to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist");
-  RNA_def_property_range(prop, 0.0, 100.0f);
-  RNA_def_property_ui_text(prop, "Distance", "Radius of limiting sphere");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("distance")
+      .sdna("dist")
+      .range(0.0, 100.0f)
+      .label("Distance")
+      .description("Radius of limiting sphere")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_track_to(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem up_items[] = {
       {TRACK_X, "UP_X", 0, "X", ""},
       {TRACK_Y, "UP_Y", 0, "Y", ""},
@@ -1431,105 +1439,108 @@ static void rna_def_constraint_track_to(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "TrackToConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Track To Constraint", "Aim the constrained object toward the target");
+  rna::StructBuilder srna = rna::add_struct(brna, "TrackToConstraint", "Constraint");
+  srna.label("Track To Constraint").description("Aim the constrained object toward the target");
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bTrackToConstraint", "data");
+  srna.sdna_from("bTrackToConstraint", "data");
 
   rna_def_constraint_target_common(srna);
 
-  RNA_def_struct_ui_icon(srna, ICON_CON_TRACKTO);
+  srna.icon(ICON_CON_TRACKTO);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "track_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "reserved1");
-  RNA_def_property_enum_items(prop, track_axis_items);
-  RNA_def_property_enum_default(prop, TRACK_nZ);
-  RNA_def_property_ui_text(prop, "Track Axis", "Axis that points to the target object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("track_axis")
+      .sdna("reserved1")
+      .items(track_axis_items)
+      .default_value(TRACK_nZ)
+      .label("Track Axis")
+      .description("Axis that points to the target object")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "up_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "reserved2");
-  RNA_def_property_enum_items(prop, up_items);
-  RNA_def_property_ui_text(prop, "Up Axis", "Axis that points upward");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("up_axis")
+      .sdna("reserved2")
+      .items(up_items)
+      .label("Up Axis")
+      .description("Axis that points upward")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_target_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", TARGET_Z_UP);
-  RNA_def_property_ui_text(
-      prop, "Target Z", "Target's Z axis, not World Z axis, will constrain the Up direction");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_target_z")
+      .sdna("flags", TARGET_Z_UP)
+      .label("Target Z")
+      .description("Target's Z axis, not World Z axis, will constrain the Up direction")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_locate_like(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "CopyLocationConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Copy Location Constraint", "Copy the location of the target");
-  RNA_def_struct_ui_icon(srna, ICON_CON_LOCLIKE);
+  rna::StructBuilder srna = rna::add_struct(brna, "CopyLocationConstraint", "Constraint");
+  srna.label("Copy Location Constraint")
+      .description("Copy the location of the target")
+      .icon(ICON_CON_LOCLIKE);
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bLocateLikeConstraint", "data");
+  srna.sdna_from("bLocateLikeConstraint", "data");
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_X);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy X", "Copy the target's X location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_x")
+      .sdna("flag", LOCLIKE_X)
+      .default_value(true)
+      .label("Copy X")
+      .description("Copy the target's X location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_Y);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy Y", "Copy the target's Y location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_y")
+      .sdna("flag", LOCLIKE_Y)
+      .default_value(true)
+      .label("Copy Y")
+      .description("Copy the target's Y location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_Z);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy Z", "Copy the target's Z location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_z")
+      .sdna("flag", LOCLIKE_Z)
+      .default_value(true)
+      .label("Copy Z")
+      .description("Copy the target's Z location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "invert_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_X_INVERT);
-  RNA_def_property_ui_text(prop, "Invert X", "Invert the X location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("invert_x")
+      .sdna("flag", LOCLIKE_X_INVERT)
+      .label("Invert X")
+      .description("Invert the X location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "invert_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_Y_INVERT);
-  RNA_def_property_ui_text(prop, "Invert Y", "Invert the Y location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("invert_y")
+      .sdna("flag", LOCLIKE_Y_INVERT)
+      .label("Invert Y")
+      .description("Invert the Y location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "invert_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_Z_INVERT);
-  RNA_def_property_ui_text(prop, "Invert Z", "Invert the Z location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("invert_z")
+      .sdna("flag", LOCLIKE_Z_INVERT)
+      .label("Invert Z")
+      .description("Invert the Z location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LOCLIKE_OFFSET);
-  RNA_def_property_ui_text(prop, "Offset", "Add original location into copied location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_offset")
+      .sdna("flag", LOCLIKE_OFFSET)
+      .label("Offset")
+      .description("Add original location into copied location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_rotate_like(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem mix_mode_items[] = {
       {ROTLIKE_MIX_REPLACE, "REPLACE", 0, "Replace", "Replace the original rotation with copied"},
       {ROTLIKE_MIX_ADD, "ADD", 0, "Add", "Add euler component values together"},
@@ -1552,142 +1563,148 @@ static void rna_def_constraint_rotate_like(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CopyRotationConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Copy Rotation Constraint", "Copy the rotation of the target");
-  RNA_def_struct_sdna_from(srna, "bRotateLikeConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_ROTLIKE);
+  rna::StructBuilder srna = rna::add_struct(brna, "CopyRotationConstraint", "Constraint");
+  srna.label("Copy Rotation Constraint")
+      .description("Copy the rotation of the target")
+      .sdna_from("bRotateLikeConstraint", "data")
+      .icon(ICON_CON_ROTLIKE);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ROTLIKE_X);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy X", "Copy the target's X rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_x")
+      .sdna("flag", ROTLIKE_X)
+      .default_value(true)
+      .label("Copy X")
+      .description("Copy the target's X rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ROTLIKE_Y);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy Y", "Copy the target's Y rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_y")
+      .sdna("flag", ROTLIKE_Y)
+      .default_value(true)
+      .label("Copy Y")
+      .description("Copy the target's Y rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ROTLIKE_Z);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy Z", "Copy the target's Z rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_z")
+      .sdna("flag", ROTLIKE_Z)
+      .default_value(true)
+      .label("Copy Z")
+      .description("Copy the target's Z rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "invert_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ROTLIKE_X_INVERT);
-  RNA_def_property_ui_text(prop, "Invert X", "Invert the X rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("invert_x")
+      .sdna("flag", ROTLIKE_X_INVERT)
+      .label("Invert X")
+      .description("Invert the X rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "invert_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ROTLIKE_Y_INVERT);
-  RNA_def_property_ui_text(prop, "Invert Y", "Invert the Y rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("invert_y")
+      .sdna("flag", ROTLIKE_Y_INVERT)
+      .label("Invert Y")
+      .description("Invert the Y rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "invert_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ROTLIKE_Z_INVERT);
-  RNA_def_property_ui_text(prop, "Invert Z", "Invert the Z rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("invert_z")
+      .sdna("flag", ROTLIKE_Z_INVERT)
+      .label("Invert Z")
+      .description("Invert the Z rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "euler_order", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "euler_order");
-  RNA_def_property_enum_items(prop, euler_order_items);
-  RNA_def_property_ui_text(prop, "Euler Order", "Explicitly specify the euler rotation order");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("euler_order")
+      .sdna("euler_order")
+      .items(euler_order_items)
+      .label("Euler Order")
+      .description("Explicitly specify the euler rotation order")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode");
-  RNA_def_property_enum_items(prop, mix_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Mix Mode", "Specify how the copied and existing rotations are combined");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode")
+      .sdna("mix_mode")
+      .items(mix_mode_items)
+      .label("Mix Mode")
+      .description("Specify how the copied and existing rotations are combined")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* DEPRECATED: replaced with mix_mode */
-  prop = RNA_def_property(srna, "use_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Constraint_RotLike_use_offset_get", "rna_Constraint_RotLike_use_offset_set");
-  RNA_def_property_ui_text(
-      prop, "Offset", "DEPRECATED: Add original rotation into copied rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_offset")
+      .funcs("rna_Constraint_RotLike_use_offset_get", "rna_Constraint_RotLike_use_offset_set")
+      .label("Offset")
+      .description("DEPRECATED: Add original rotation into copied rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_size_like(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "CopyScaleConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Copy Scale Constraint", "Copy the scale of the target");
-  RNA_def_struct_sdna_from(srna, "bSizeLikeConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_SIZELIKE);
+  rna::StructBuilder srna = rna::add_struct(brna, "CopyScaleConstraint", "Constraint");
+  srna.label("Copy Scale Constraint")
+      .description("Copy the scale of the target")
+      .sdna_from("bSizeLikeConstraint", "data")
+      .icon(ICON_CON_SIZELIKE);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIZELIKE_X);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy X", "Copy the target's X scale");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_x")
+      .sdna("flag", SIZELIKE_X)
+      .default_value(true)
+      .label("Copy X")
+      .description("Copy the target's X scale")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIZELIKE_Y);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy Y", "Copy the target's Y scale");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_y")
+      .sdna("flag", SIZELIKE_Y)
+      .default_value(true)
+      .label("Copy Y")
+      .description("Copy the target's Y scale")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIZELIKE_Z);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Copy Z", "Copy the target's Z scale");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_z")
+      .sdna("flag", SIZELIKE_Z)
+      .default_value(true)
+      .label("Copy Z")
+      .description("Copy the target's Z scale")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "power", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "power");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, 3);
-  RNA_def_property_ui_text(prop, "Power", "Raise the target's scale to the specified power");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_CONSTRAINT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("power")
+      .sdna("power")
+      .default_value(1.0f)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .label("Power")
+      .description("Raise the target's scale to the specified power")
+      .translation_context(BLT_I18NCONTEXT_CONSTRAINT)
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_make_uniform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIZELIKE_UNIFORM);
-  RNA_def_property_ui_text(prop,
-                           "Make Uniform",
-                           "Redistribute the copied change in volume equally "
-                           "between the three axes of the owner");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_make_uniform")
+      .sdna("flag", SIZELIKE_UNIFORM)
+      .label("Make Uniform")
+      .description(
+          "Redistribute the copied change in volume equally "
+          "between the three axes of the owner")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIZELIKE_OFFSET);
-  RNA_def_property_ui_text(prop, "Offset", "Combine original scale with copied scale");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_offset")
+      .sdna("flag", SIZELIKE_OFFSET)
+      .label("Offset")
+      .description("Combine original scale with copied scale")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_add", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIZELIKE_MULTIPLY);
-  RNA_def_property_ui_text(
-      prop,
-      "Additive",
-      "Use addition instead of multiplication to combine scale (2.7 compatibility)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_CONSTRAINT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_add")
+      .sdna_negative("flag", SIZELIKE_MULTIPLY)
+      .label("Additive")
+      .description("Use addition instead of multiplication to combine scale (2.7 compatibility)")
+      .translation_context(BLT_I18NCONTEXT_CONSTRAINT)
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_same_volume(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem axis_items[] = {
       {SAMEVOL_X, "SAMEVOL_X", 0, "X", ""},
       {SAMEVOL_Y, "SAMEVOL_Y", 0, "Y", ""},
@@ -1716,44 +1733,43 @@ static void rna_def_constraint_same_volume(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MaintainVolumeConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna,
-                         "Maintain Volume Constraint",
-                         "Maintain a constant volume along a single scaling axis");
-  RNA_def_struct_sdna_from(srna, "bSameVolumeConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_SAMEVOL);
+  rna::StructBuilder srna = rna::add_struct(brna, "MaintainVolumeConstraint", "Constraint");
+  srna.label("Maintain Volume Constraint")
+      .description("Maintain a constant volume along a single scaling axis")
+      .sdna_from("bSameVolumeConstraint", "data")
+      .icon(ICON_CON_SAMEVOL);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "free_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "free_axis");
-  RNA_def_property_enum_items(prop, axis_items);
-  RNA_def_property_enum_default(prop, SAMEVOL_Y);
-  RNA_def_property_ui_text(prop, "Free Axis", "The free scaling axis of the object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("free_axis")
+      .sdna("free_axis")
+      .items(axis_items)
+      .default_value(SAMEVOL_Y)
+      .label("Free Axis")
+      .description("The free scaling axis of the object")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, mode_items);
-  RNA_def_property_ui_text(
-      prop, "Mode", "The way the constraint treats original non-free axis scaling");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(mode_items)
+      .label("Mode")
+      .description("The way the constraint treats original non-free axis scaling")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "volume", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Volume", "Volume of the bone at rest");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("volume")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.001f, 100.0f)
+      .step(1)
+      .default_value(1.0f)
+      .label("Volume")
+      .description("Volume of the bone at rest")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_transform_like(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem mix_mode_items[] = {
       {TRANSLIKE_MIX_REPLACE,
        "REPLACE",
@@ -1805,41 +1821,35 @@ static void rna_def_constraint_transform_like(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CopyTransformsConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Copy Transforms Constraint", "Copy all the transforms of the target");
+  rna::StructBuilder srna = rna::add_struct(brna, "CopyTransformsConstraint", "Constraint");
+  srna.label("Copy Transforms Constraint").description("Copy all the transforms of the target");
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bTransLikeConstraint", "data");
-
-  RNA_def_struct_ui_icon(srna, ICON_CON_TRANSLIKE);
+  srna.sdna_from("bTransLikeConstraint", "data").icon(ICON_CON_TRANSLIKE);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "remove_target_shear", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRANSLIKE_REMOVE_TARGET_SHEAR);
-  RNA_def_property_ui_text(
-      prop, "Remove Target Shear", "Remove shear from the target transformation before combining");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("remove_target_shear")
+      .sdna("flag", TRANSLIKE_REMOVE_TARGET_SHEAR)
+      .label("Remove Target Shear")
+      .description("Remove shear from the target transformation before combining")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode");
-  RNA_def_property_enum_items(prop, mix_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Mix Mode", "Specify how the copied and existing transformations are combined");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode")
+      .sdna("mix_mode")
+      .items(mix_mode_items)
+      .label("Mix Mode")
+      .description("Specify how the copied and existing transformations are combined")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_minmax(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem minmax_items[] = {
       {TRACK_X, "FLOOR_X", 0, "X", ""},
       {TRACK_Y, "FLOOR_Y", 0, "Y", ""},
@@ -1850,42 +1860,43 @@ static void rna_def_constraint_minmax(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FloorConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Floor Constraint", "Use the target object for location limitation");
-  RNA_def_struct_sdna_from(srna, "bMinMaxConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_FLOOR);
+  rna::StructBuilder srna = rna::add_struct(brna, "FloorConstraint", "Constraint");
+  srna.label("Floor Constraint")
+      .description("Use the target object for location limitation")
+      .sdna_from("bMinMaxConstraint", "data")
+      .icon(ICON_CON_FLOOR);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "floor_location", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "minmaxflag");
-  RNA_def_property_enum_items(prop, minmax_items);
-  RNA_def_property_enum_default(prop, TRACK_Z);
-  RNA_def_property_ui_text(
-      prop, "Floor Location", "Location of target that object will not pass through");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("floor_location")
+      .sdna("minmaxflag")
+      .items(minmax_items)
+      .default_value(TRACK_Z)
+      .label("Floor Location")
+      .description("Location of target that object will not pass through")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MINMAX_USEROT);
-  RNA_def_property_ui_text(prop, "Use Rotation", "Use the target's rotation to determine floor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_rotation")
+      .sdna("flag", MINMAX_USEROT)
+      .label("Use Rotation")
+      .description("Use the target's rotation to determine floor")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_ui_range(prop, -100.0f, 100.0f, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Offset", "Offset of floor from object origin");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("offset", PROP_DISTANCE)
+      .soft_range(-100.0f, 100.0f)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Offset")
+      .description("Offset of floor from object origin")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_action(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem transform_channel_items[] = {
       {20, "LOCATION_X", 0, "X Location", ""},
       {21, "LOCATION_Y", 0, "Y Location", ""},
@@ -1950,166 +1961,151 @@ static void rna_def_constraint_action(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ActionConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Action Constraint", "Map an action to the transform axes of a bone");
-  RNA_def_struct_sdna_from(srna, "bActionConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_ACTION);
+  rna::StructBuilder srna = rna::add_struct(brna, "ActionConstraint", "Constraint");
+  srna.label("Action Constraint")
+      .description("Map an action to the transform axes of a bone")
+      .sdna_from("bActionConstraint", "data")
+      .icon(ICON_CON_ACTION);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode");
-  RNA_def_property_enum_items(prop, mix_mode_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_ActionConstraint_mix_mode_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Mix Mode",
-      "Specify how existing transformations and the action channels are combined");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode")
+      .sdna("mix_mode")
+      .items(mix_mode_items)
+      .funcs(nullptr, "rna_ActionConstraint_mix_mode_set")
+      .label("Mix Mode")
+      .description("Specify how existing transformations and the action channels are combined")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "transform_channel", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_default(prop, 20);
-  RNA_def_property_enum_items(prop, transform_channel_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Transform Channel",
-      "Transformation channel from the target that is used to key the Action");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("transform_channel")
+      .sdna("type")
+      .default_value(20)
+      .items(transform_channel_items)
+      .label("Transform Channel")
+      .description("Transformation channel from the target that is used to key the Action")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "action", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "act");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_ActionConstraint_action_set", nullptr, "rna_Action_id_poll");
-  RNA_def_property_ui_text(prop, "Action", "The constraining action");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_pointer("action")
+      .sdna("act")
+      .funcs(nullptr, "rna_ActionConstraint_action_set", nullptr, "rna_Action_id_poll")
+      .label("Action")
+      .description("The constraining action")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* This property is not necessary for the Python API (that is better off using
    * slot references/pointers directly), but it is needed for library overrides
    * to work. */
-  prop = RNA_def_property(srna, "action_slot_handle", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "action_slot_handle");
-  RNA_def_property_int_funcs(
-      prop, nullptr, "rna_ActionConstraint_action_slot_handle_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Action Slot Handle",
-                           "A number that identifies which sub-set of the Action is considered "
-                           "to be for this Action Constraint");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(
-      prop, "rna_ActionConstraint_action_slot_handle_override_diff", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_Constraint_update");
+  srna.add_int("action_slot_handle")
+      .sdna("action_slot_handle")
+      .funcs(nullptr, "rna_ActionConstraint_action_slot_handle_set")
+      .label("Action Slot Handle")
+      .description(
+          "A number that identifies which sub-set of the Action is considered "
+          "to be for this Action Constraint")
+      .overridable_library()
+      .override_funcs("rna_ActionConstraint_action_slot_handle_override_diff", nullptr, nullptr)
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "last_slot_identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "last_slot_identifier");
-  RNA_def_property_ui_text(
-      prop,
-      "Last Action Slot Identifier",
-      "The identifier of the most recently assigned action slot. The slot identifies which "
-      "sub-set of the Action is considered to be for this constraint, and its identifier is used "
-      "to find the right slot when assigning an Action.");
+  srna.add_string("last_slot_identifier")
+      .sdna("last_slot_identifier")
+      .label("Last Action Slot Identifier")
+      .description(
+          "The identifier of the most recently assigned action slot. The slot identifies which "
+          "sub-set of the Action is considered to be for this constraint, and its identifier is "
+          "used "
+          "to find the right slot when assigning an Action.");
 
-  prop = RNA_def_property(srna, "action_slot", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Action Slot",
-      "The slot identifies which sub-set of the Action is considered to be for this "
-      "strip, and its name is used to find the right slot when assigning another Action");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_ActionConstraint_action_slot_get",
-                                 "rna_ActionConstraint_action_slot_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_update(prop, NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_Constraint_update");
-  /* `strip.action_slot` is exposed to RNA as a pointer for things like the action slot selector in
-   * the GUI. The ground truth of the assigned slot, however, is `action_slot_handle` declared
-   * above. That property is used for library override operations, and this pointer property should
-   * just be ignored.
-   *
-   * This needs PROPOVERRIDE_IGNORE; PROPOVERRIDE_NO_COMPARISON is not suitable here. This property
-   * should act as if it is an overridable property (as from the user's perspective, it is), but an
-   * override operation should not be created for it. It will be created for `action_slot_handle`,
-   * and that's enough. */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
+  srna.add_pointer("action_slot")
+      .struct_type("ActionSlot")
+      .editable()
+      .animatable(false)
+      .label("Action Slot")
+      .description(
+          "The slot identifies which sub-set of the Action is considered to be for this "
+          "strip, and its name is used to find the right slot when assigning another Action")
+      .funcs("rna_ActionConstraint_action_slot_get", "rna_ActionConstraint_action_slot_set")
+      .update(NC_ANIMATION | ND_NLA_ACTCHANGE, "rna_Constraint_update")
+      /* `strip.action_slot` is exposed to RNA as a pointer for things like the action slot
+       * selector in the GUI. The ground truth of the assigned slot, however, is
+       * `action_slot_handle` declared above. That property is used for library override
+       * operations, and this pointer property should just be ignored.
+       *
+       * This needs PROPOVERRIDE_IGNORE; PROPOVERRIDE_NO_COMPARISON is not suitable here. This
+       * property should act as if it is an overridable property (as from the user's perspective,
+       * it is), but an override operation should not be created for it. It will be created for
+       * `action_slot_handle`, and that's enough. */
+      .override_ignore();
 
-  prop = RNA_def_property(srna, "action_suitable_slots", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ActionSlot");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_iterator_ActionConstraint_action_suitable_slots_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop, "Action Slots", "The list of action slots suitable for this NLA strip");
+  srna.add_collection("action_suitable_slots")
+      .struct_type("ActionSlot")
+      .funcs("rna_iterator_ActionConstraint_action_suitable_slots_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get")
+      .label("Action Slots")
+      .description("The list of action slots suitable for this NLA strip");
 
-  prop = RNA_def_property(srna, "use_bone_object_action", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ACTCON_BONE_USE_OBJECT_ACTION);
-  RNA_def_property_ui_text(prop,
-                           "Object Action",
-                           "Bones only: apply the object's transformation channels of the action "
-                           "to the constrained bone, instead of bone's channels");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_bone_object_action")
+      .sdna("flag", ACTCON_BONE_USE_OBJECT_ACTION)
+      .label("Object Action")
+      .description(
+          "Bones only: apply the object's transformation channels of the action "
+          "to the constrained bone, instead of bone's channels")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "start");
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "Start Frame", "First frame of the Action to use");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_int("frame_start", PROP_TIME)
+      .sdna("start")
+      .range(MINAFRAME, MAXFRAME)
+      .label("Start Frame")
+      .description("First frame of the Action to use")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "end");
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "End Frame", "Last frame of the Action to use");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_int("frame_end", PROP_TIME)
+      .sdna("end")
+      .range(MINAFRAME, MAXFRAME)
+      .label("End Frame")
+      .description("Last frame of the Action to use")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "max");
-  RNA_def_property_range(prop, -1000.0f, 1000.0f);
-  RNA_def_property_ui_text(prop, "Maximum", "Maximum value for target channel range");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_ActionConstraint_minmax_range");
+  srna.add_float("max")
+      .sdna("max")
+      .range(-1000.0f, 1000.0f)
+      .label("Maximum")
+      .description("Maximum value for target channel range")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update")
+      .funcs(nullptr, nullptr, "rna_ActionConstraint_minmax_range");
 
-  prop = RNA_def_property(srna, "min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "min");
-  RNA_def_property_range(prop, -1000.0f, 1000.0f);
-  RNA_def_property_ui_text(prop, "Minimum", "Minimum value for target channel range");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_ActionConstraint_minmax_range");
+  srna.add_float("min")
+      .sdna("min")
+      .range(-1000.0f, 1000.0f)
+      .label("Minimum")
+      .description("Minimum value for target channel range")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update")
+      .funcs(nullptr, nullptr, "rna_ActionConstraint_minmax_range");
 
-  prop = RNA_def_property(srna, "eval_time", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "eval_time");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Evaluation Time", "Interpolates between Action Start and End frames");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("eval_time", PROP_FACTOR)
+      .sdna("eval_time")
+      .range(0.0f, 1.0f)
+      .label("Evaluation Time")
+      .description("Interpolates between Action Start and End frames")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_eval_time", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ACTCON_USE_EVAL_TIME);
-  RNA_def_property_ui_text(prop,
-                           "Use Evaluation Time",
-                           "Interpolate between Action Start and End frames, with the Evaluation "
-                           "Time slider instead of the Target object/bone");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_eval_time")
+      .sdna("flag", ACTCON_USE_EVAL_TIME)
+      .label("Use Evaluation Time")
+      .description(
+          "Interpolate between Action Start and End frames, with the Evaluation "
+          "Time slider instead of the Target object/bone")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_locked_track(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem lock_items[] = {
       {TRACK_X, "LOCK_X", 0, "X", ""},
       {TRACK_Y, "LOCK_Y", 0, "Y", ""},
@@ -2117,43 +2113,40 @@ static void rna_def_constraint_locked_track(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "LockedTrackConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna,
-      "Locked Track Constraint",
-      "Point toward the target along the track axis, while locking the other axis");
-  RNA_def_struct_ui_icon(srna, ICON_CON_LOCKTRACK);
+  rna::StructBuilder srna = rna::add_struct(brna, "LockedTrackConstraint", "Constraint");
+  srna.label("Locked Track Constraint")
+      .description("Point toward the target along the track axis, while locking the other axis")
+      .icon(ICON_CON_LOCKTRACK);
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bLockTrackConstraint", "data");
+  srna.sdna_from("bLockTrackConstraint", "data");
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "track_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "trackflag");
-  RNA_def_property_enum_items(prop, track_axis_items);
-  RNA_def_property_enum_default(prop, TRACK_Y);
-  RNA_def_property_ui_text(prop, "Track Axis", "Axis that points to the target object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("track_axis")
+      .sdna("trackflag")
+      .items(track_axis_items)
+      .default_value(TRACK_Y)
+      .label("Track Axis")
+      .description("Axis that points to the target object")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "lock_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "lockflag");
-  RNA_def_property_enum_items(prop, lock_items);
-  RNA_def_property_enum_default(prop, LOCK_Z);
-  RNA_def_property_ui_text(prop, "Locked Axis", "Axis that points upward");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("lock_axis")
+      .sdna("lockflag")
+      .items(lock_items)
+      .default_value(LOCK_Z)
+      .label("Locked Axis")
+      .description("Axis that points upward")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_follow_path(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem forwardpath_items[] = {
       {TRACK_X, "FORWARD_X", 0, "X", ""},
       {TRACK_Y, "FORWARD_Y", 0, "Y", ""},
@@ -2171,76 +2164,78 @@ static void rna_def_constraint_follow_path(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FollowPathConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Follow Path Constraint", "Lock motion to the target path");
-  RNA_def_struct_sdna_from(srna, "bFollowPathConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_FOLLOWPATH);
+  rna::StructBuilder srna = rna::add_struct(brna, "FollowPathConstraint", "Constraint");
+  srna.label("Follow Path Constraint")
+      .description("Lock motion to the target path")
+      .sdna_from("bFollowPathConstraint", "data")
+      .icon(ICON_CON_FOLLOWPATH);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Curve_object_poll");
-  RNA_def_property_ui_text(prop, "Target", "Target Curve object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .funcs(nullptr, nullptr, nullptr, "rna_Curve_object_poll")
+      .label("Target")
+      .description("Target Curve object")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_text(
-      prop, "Offset", "Offset from the position corresponding to the time frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("offset", PROP_TIME)
+      .range(MINAFRAME, MAXFRAME)
+      .label("Offset")
+      .description("Offset from the position corresponding to the time frame")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "offset_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "offset_fac");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 3);
-  RNA_def_property_ui_text(
-      prop, "Offset Factor", "Percentage value defining target position along length of curve");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("offset_factor", PROP_FACTOR)
+      .sdna("offset_fac")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(0.01)
+      .label("Offset Factor")
+      .description("Percentage value defining target position along length of curve")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "forward_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "trackflag");
-  RNA_def_property_enum_items(prop, forwardpath_items);
-  RNA_def_property_enum_default(prop, TRACK_Y);
-  RNA_def_property_ui_text(prop, "Forward Axis", "Axis that points forward along the path");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("forward_axis")
+      .sdna("trackflag")
+      .items(forwardpath_items)
+      .default_value(TRACK_Y)
+      .label("Forward Axis")
+      .description("Axis that points forward along the path")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "up_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "upflag");
-  RNA_def_property_enum_items(prop, pathup_items);
-  RNA_def_property_enum_default(prop, UP_Z);
-  RNA_def_property_ui_text(prop, "Up Axis", "Axis that points upward");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("up_axis")
+      .sdna("upflag")
+      .items(pathup_items)
+      .default_value(UP_Z)
+      .label("Up Axis")
+      .description("Axis that points upward")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_curve_follow", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "followflag", FOLLOWPATH_FOLLOW);
-  RNA_def_property_ui_text(
-      prop, "Follow Curve", "Object will follow the heading and banking of the curve");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_curve_follow")
+      .sdna("followflag", FOLLOWPATH_FOLLOW)
+      .label("Follow Curve")
+      .description("Object will follow the heading and banking of the curve")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_fixed_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "followflag", FOLLOWPATH_STATIC);
-  RNA_def_property_ui_text(
-      prop,
-      "Fixed Position",
-      "Object will stay locked to a single point somewhere along the length of the curve "
-      "regardless of time");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_fixed_location")
+      .sdna("followflag", FOLLOWPATH_STATIC)
+      .label("Fixed Position")
+      .description(
+          "Object will stay locked to a single point somewhere along the length of the curve "
+          "regardless of time")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_curve_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "followflag", FOLLOWPATH_RADIUS);
-  RNA_def_property_ui_text(prop, "Curve Radius", "Object is scaled by the curve radius");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_curve_radius")
+      .sdna("followflag", FOLLOWPATH_RADIUS)
+      .label("Curve Radius")
+      .description("Object is scaled by the curve radius")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_stretch_to(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem volume_items[] = {
       {VOLUME_XZ, "VOLUME_XZX", 0, "XZ", ""},
       {VOLUME_X, "VOLUME_X", 0, "X", ""},
@@ -2260,84 +2255,87 @@ static void rna_def_constraint_stretch_to(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "StretchToConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Stretch To Constraint", "Stretch to meet the target object");
-  RNA_def_struct_ui_icon(srna, ICON_CON_STRETCHTO);
+  rna::StructBuilder srna = rna::add_struct(brna, "StretchToConstraint", "Constraint");
+  srna.label("Stretch To Constraint")
+      .description("Stretch to meet the target object")
+      .icon(ICON_CON_STRETCHTO);
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bStretchToConstraint", "data");
+  srna.sdna_from("bStretchToConstraint", "data");
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "volume", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "volmode");
-  RNA_def_property_enum_items(prop, volume_items);
-  RNA_def_property_ui_text(
-      prop, "Maintain Volume", "Maintain the object's volume as it stretches");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("volume")
+      .sdna("volmode")
+      .items(volume_items)
+      .label("Maintain Volume")
+      .description("Maintain the object's volume as it stretches")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "keep_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "plane");
-  RNA_def_property_enum_items(prop, plane_items);
-  RNA_def_property_enum_default(prop, SWING_Y);
-  RNA_def_property_ui_text(prop, "Keep Axis", "The rotation type and axis order to use");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("keep_axis")
+      .sdna("plane")
+      .items(plane_items)
+      .default_value(SWING_Y)
+      .label("Keep Axis")
+      .description("The rotation type and axis order to use")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "rest_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "orglength");
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0, 100.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Original Length", "Length at rest position");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("rest_length", PROP_DISTANCE)
+      .sdna("orglength")
+      .range(0.0f, 1000.0f)
+      .soft_range(0, 100.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Original Length")
+      .description("Length at rest position")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Volume Variation", "Factor between volume variation and stretching");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge")
+      .range(0.0, 100.0f)
+      .default_value(1.0f)
+      .label("Volume Variation")
+      .description("Factor between volume variation and stretching")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_bulge_min", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", STRETCHTOCON_USE_BULGE_MIN);
-  RNA_def_property_ui_text(
-      prop, "Use Volume Variation Minimum", "Use lower limit for volume variation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_bulge_min")
+      .sdna("flag", STRETCHTOCON_USE_BULGE_MIN)
+      .label("Use Volume Variation Minimum")
+      .description("Use lower limit for volume variation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_bulge_max", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", STRETCHTOCON_USE_BULGE_MAX);
-  RNA_def_property_ui_text(
-      prop, "Use Volume Variation Maximum", "Use upper limit for volume variation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_bulge_max")
+      .sdna("flag", STRETCHTOCON_USE_BULGE_MAX)
+      .label("Use Volume Variation Maximum")
+      .description("Use upper limit for volume variation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Volume Variation Minimum", "Minimum volume stretching factor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge_min")
+      .range(0.0, 1.0f)
+      .default_value(1.0f)
+      .label("Volume Variation Minimum")
+      .description("Minimum volume stretching factor")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 1.0, 100.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Volume Variation Maximum", "Maximum volume stretching factor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge_max")
+      .range(1.0, 100.0f)
+      .default_value(1.0f)
+      .label("Volume Variation Maximum")
+      .description("Maximum volume stretching factor")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge_smooth", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Volume Variation Smoothness", "Strength of volume stretching clamping");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge_smooth", PROP_FACTOR)
+      .range(0.0, 1.0f)
+      .label("Volume Variation Smoothness")
+      .description("Strength of volume stretching clamping")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_clamp_to(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem clamp_items[] = {
       {CLAMPTO_AUTO, "CLAMPTO_AUTO", 0, "Auto", ""},
       {CLAMPTO_X, "CLAMPTO_X", 0, "X", ""},
@@ -2346,43 +2344,40 @@ static void rna_def_constraint_clamp_to(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ClampToConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna,
-      "Clamp To Constraint",
-      "Constrain an object's location to the nearest point along the target path");
-  RNA_def_struct_sdna_from(srna, "bClampToConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_CLAMPTO);
+  rna::StructBuilder srna = rna::add_struct(brna, "ClampToConstraint", "Constraint");
+  srna.label("Clamp To Constraint")
+      .description("Constrain an object's location to the nearest point along the target path")
+      .sdna_from("bClampToConstraint", "data")
+      .icon(ICON_CON_CLAMPTO);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Curve_object_poll");
-  RNA_def_property_ui_text(prop, "Target", "Target Object (Curves only)");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .funcs(nullptr, nullptr, nullptr, "rna_Curve_object_poll")
+      .label("Target")
+      .description("Target Object (Curves only)")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "main_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, clamp_items);
-  RNA_def_property_ui_text(prop, "Main Axis", "Main axis of movement");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("main_axis")
+      .sdna("flag")
+      .items(clamp_items)
+      .label("Main Axis")
+      .description("Main axis of movement")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", CLAMPTO_CYCLIC);
-  RNA_def_property_ui_text(
-      prop, "Cyclic", "Treat curve as cyclic curve (no clamping to curve bounding box)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_cyclic")
+      .sdna("flag2", CLAMPTO_CYCLIC)
+      .label("Cyclic")
+      .description("Treat curve as cyclic curve (no clamping to curve bounding box)")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_transform(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem transform_items[] = {
       {TRANS_LOCATION, "LOCATION", 0, "Location", ""},
       {TRANS_ROTATION, "ROTATION", 0, "Rotation", ""},
@@ -2418,650 +2413,732 @@ static void rna_def_constraint_transform(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "TransformConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Transformation Constraint", "Map transformations of the target to the object");
-  RNA_def_struct_sdna_from(srna, "bTransformConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_TRANSFORM);
+  rna::StructBuilder srna = rna::add_struct(brna, "TransformConstraint", "Constraint");
+  srna.label("Transformation Constraint")
+      .description("Map transformations of the target to the object")
+      .sdna_from("bTransformConstraint", "data")
+      .icon(ICON_CON_TRANSFORM);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "map_from", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "from");
-  RNA_def_property_enum_items(prop, transform_items);
-  RNA_def_property_ui_text(prop, "Map From", "The transformation type to use from the target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("map_from")
+      .sdna("from")
+      .items(transform_items)
+      .label("Map From")
+      .description("The transformation type to use from the target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "map_to", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "to");
-  RNA_def_property_enum_items(prop, transform_items);
-  RNA_def_property_ui_text(
-      prop, "Map To", "The transformation type to affect on the constrained object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("map_to")
+      .sdna("to")
+      .items(transform_items)
+      .label("Map To")
+      .description("The transformation type to affect on the constrained object")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "map_to_x_from", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "map[0]");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_ui_text(
-      prop, "Map To X From", "The source axis constrained object's X axis uses");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("map_to_x_from")
+      .sdna("map[0]")
+      .items(rna_enum_axis_xyz_items)
+      .label("Map To X From")
+      .description("The source axis constrained object's X axis uses")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "map_to_y_from", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "map[1]");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_enum_default(prop, 1);
-  RNA_def_property_ui_text(
-      prop, "Map To Y From", "The source axis constrained object's Y axis uses");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("map_to_y_from")
+      .sdna("map[1]")
+      .items(rna_enum_axis_xyz_items)
+      .default_value(1)
+      .label("Map To Y From")
+      .description("The source axis constrained object's Y axis uses")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "map_to_z_from", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "map[2]");
-  RNA_def_property_enum_items(prop, rna_enum_axis_xyz_items);
-  RNA_def_property_enum_default(prop, 2);
-  RNA_def_property_ui_text(
-      prop, "Map To Z From", "The source axis constrained object's Z axis uses");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("map_to_z_from")
+      .sdna("map[2]")
+      .items(rna_enum_axis_xyz_items)
+      .default_value(2)
+      .label("Map To Z From")
+      .description("The source axis constrained object's Z axis uses")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_motion_extrapolate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "expo", CLAMPTO_CYCLIC);
-  RNA_def_property_ui_text(prop, "Extrapolate Motion", "Extrapolate ranges");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_motion_extrapolate")
+      .sdna("expo", CLAMPTO_CYCLIC)
+      .label("Extrapolate Motion")
+      .description("Extrapolate ranges")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_rotation_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "from_rotation_mode");
-  RNA_def_property_enum_items(prop, rna_enum_driver_target_rotation_mode_items);
-  RNA_def_property_ui_text(prop, "From Mode", "Specify the type of rotation channels to use");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("from_rotation_mode")
+      .sdna("from_rotation_mode")
+      .items(rna_enum_driver_target_rotation_mode_items)
+      .label("From Mode")
+      .description("Specify the type of rotation channels to use")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_euler_order", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "to_euler_order");
-  RNA_def_property_enum_items(prop, euler_order_items);
-  RNA_def_property_ui_text(prop, "To Order", "Explicitly specify the output euler rotation order");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("to_euler_order")
+      .sdna("to_euler_order")
+      .items(euler_order_items)
+      .label("To Order")
+      .description("Explicitly specify the output euler rotation order")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* Loc */
-  prop = RNA_def_property(srna, "from_min_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Minimum X", "Bottom range of X axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_x", PROP_DISTANCE)
+      .sdna("from_min[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Minimum X")
+      .description("Bottom range of X axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_min_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Minimum Y", "Bottom range of Y axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_y", PROP_DISTANCE)
+      .sdna("from_min[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Minimum Y")
+      .description("Bottom range of Y axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_min_z", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Minimum Z", "Bottom range of Z axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_z", PROP_DISTANCE)
+      .sdna("from_min[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Minimum Z")
+      .description("Bottom range of Z axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Maximum X", "Top range of X axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_x", PROP_DISTANCE)
+      .sdna("from_max[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Maximum X")
+      .description("Top range of X axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Maximum Y", "Top range of Y axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_y", PROP_DISTANCE)
+      .sdna("from_max[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Maximum Y")
+      .description("Top range of Y axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_z", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Maximum Z", "Top range of Z axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_z", PROP_DISTANCE)
+      .sdna("from_max[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Maximum Z")
+      .description("Top range of Z axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Minimum X", "Bottom range of X axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_x", PROP_DISTANCE)
+      .sdna("to_min[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Minimum X")
+      .description("Bottom range of X axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Minimum Y", "Bottom range of Y axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_y", PROP_DISTANCE)
+      .sdna("to_min[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Minimum Y")
+      .description("Bottom range of Y axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_z", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Minimum Z", "Bottom range of Z axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_z", PROP_DISTANCE)
+      .sdna("to_min[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Minimum Z")
+      .description("Bottom range of Z axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Maximum X", "Top range of X axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_x", PROP_DISTANCE)
+      .sdna("to_max[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Maximum X")
+      .description("Top range of X axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Maximum Y", "Top range of Y axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_y", PROP_DISTANCE)
+      .sdna("to_max[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Maximum Y")
+      .description("Top range of Y axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_z", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Maximum Z", "Top range of Z axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_z", PROP_DISTANCE)
+      .sdna("to_max[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Maximum Z")
+      .description("Top range of Z axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode_loc");
-  RNA_def_property_enum_items(prop, mix_mode_loc_items);
-  RNA_def_property_ui_text(
-      prop, "Location Mix Mode", "Specify how to combine the new location with original");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode")
+      .sdna("mix_mode_loc")
+      .items(mix_mode_loc_items)
+      .label("Location Mix Mode")
+      .description("Specify how to combine the new location with original")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* Rot */
-  prop = RNA_def_property(srna, "from_min_x_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min_rot[0]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Minimum X", "Bottom range of X axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_x_rot", PROP_ANGLE)
+      .sdna("from_min_rot[0]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Minimum X")
+      .description("Bottom range of X axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_min_y_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min_rot[1]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Minimum Y", "Bottom range of Y axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_y_rot", PROP_ANGLE)
+      .sdna("from_min_rot[1]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Minimum Y")
+      .description("Bottom range of Y axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_min_z_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min_rot[2]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Minimum Z", "Bottom range of Z axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_z_rot", PROP_ANGLE)
+      .sdna("from_min_rot[2]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Minimum Z")
+      .description("Bottom range of Z axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_x_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max_rot[0]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Maximum X", "Top range of X axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_x_rot", PROP_ANGLE)
+      .sdna("from_max_rot[0]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Maximum X")
+      .description("Top range of X axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_y_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max_rot[1]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Maximum Y", "Top range of Y axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_y_rot", PROP_ANGLE)
+      .sdna("from_max_rot[1]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Maximum Y")
+      .description("Top range of Y axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_z_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max_rot[2]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "From Maximum Z", "Top range of Z axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_z_rot", PROP_ANGLE)
+      .sdna("from_max_rot[2]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("From Maximum Z")
+      .description("Top range of Z axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_x_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min_rot[0]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Minimum X", "Bottom range of X axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_x_rot", PROP_ANGLE)
+      .sdna("to_min_rot[0]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Minimum X")
+      .description("Bottom range of X axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_y_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min_rot[1]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Minimum Y", "Bottom range of Y axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_y_rot", PROP_ANGLE)
+      .sdna("to_min_rot[1]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Minimum Y")
+      .description("Bottom range of Y axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_z_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min_rot[2]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Minimum Z", "Bottom range of Z axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_z_rot", PROP_ANGLE)
+      .sdna("to_min_rot[2]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Minimum Z")
+      .description("Bottom range of Z axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_x_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max_rot[0]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Maximum X", "Top range of X axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_x_rot", PROP_ANGLE)
+      .sdna("to_max_rot[0]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Maximum X")
+      .description("Top range of X axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_y_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max_rot[1]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Maximum Y", "Top range of Y axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_y_rot", PROP_ANGLE)
+      .sdna("to_max_rot[1]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Maximum Y")
+      .description("Top range of Y axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_z_rot", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max_rot[2]");
-  RNA_def_property_ui_range(
-      prop, DEG2RADF(-180.0f), DEG2RADF(180.0f), 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "To Maximum Z", "Top range of Z axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_z_rot", PROP_ANGLE)
+      .sdna("to_max_rot[2]")
+      .soft_range(DEG2RADF(-180.0f), DEG2RADF(180.0f))
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("To Maximum Z")
+      .description("Top range of Z axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_mode_rot", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode_rot");
-  RNA_def_property_enum_items(prop, mix_mode_rot_items);
-  RNA_def_property_ui_text(
-      prop, "Rotation Mix Mode", "Specify how to combine the new rotation with original");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode_rot")
+      .sdna("mix_mode_rot")
+      .items(mix_mode_rot_items)
+      .label("Rotation Mix Mode")
+      .description("Specify how to combine the new rotation with original")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* Scale */
-  prop = RNA_def_property(srna, "from_min_x_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min_scale[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "From Minimum X", "Bottom range of X axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_x_scale")
+      .sdna("from_min_scale[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("From Minimum X")
+      .description("Bottom range of X axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_min_y_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min_scale[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "From Minimum Y", "Bottom range of Y axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_y_scale")
+      .sdna("from_min_scale[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("From Minimum Y")
+      .description("Bottom range of Y axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_min_z_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_min_scale[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "From Minimum Z", "Bottom range of Z axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_min_z_scale")
+      .sdna("from_min_scale[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("From Minimum Z")
+      .description("Bottom range of Z axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_x_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max_scale[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "From Maximum X", "Top range of X axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_x_scale")
+      .sdna("from_max_scale[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("From Maximum X")
+      .description("Top range of X axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_y_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max_scale[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "From Maximum Y", "Top range of Y axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_y_scale")
+      .sdna("from_max_scale[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("From Maximum Y")
+      .description("Top range of Y axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "from_max_z_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "from_max_scale[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "From Maximum Z", "Top range of Z axis source motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("from_max_z_scale")
+      .sdna("from_max_scale[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("From Maximum Z")
+      .description("Top range of Z axis source motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_x_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min_scale[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "To Minimum X", "Bottom range of X axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_x_scale")
+      .sdna("to_min_scale[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("To Minimum X")
+      .description("Bottom range of X axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_y_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min_scale[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "To Minimum Y", "Bottom range of Y axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_y_scale")
+      .sdna("to_min_scale[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("To Minimum Y")
+      .description("Bottom range of Y axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_min_z_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_min_scale[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "To Minimum Z", "Bottom range of Z axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_min_z_scale")
+      .sdna("to_min_scale[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("To Minimum Z")
+      .description("Bottom range of Z axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_x_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max_scale[0]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "To Maximum X", "Top range of X axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_x_scale")
+      .sdna("to_max_scale[0]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("To Maximum X")
+      .description("Top range of X axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_y_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max_scale[1]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "To Maximum Y", "Top range of Y axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_y_scale")
+      .sdna("to_max_scale[1]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("To Maximum Y")
+      .description("Top range of Y axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "to_max_z_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "to_max_scale[2]");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "To Maximum Z", "Top range of Z axis destination motion");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("to_max_z_scale")
+      .sdna("to_max_scale[2]")
+      .soft_range(-1000.0f, 1000.0f)
+      .default_value(1.0f)
+      .label("To Maximum Z")
+      .description("Top range of Z axis destination motion")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_mode_scale", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode_scale");
-  RNA_def_property_enum_items(prop, mix_mode_scale_items);
-  RNA_def_property_ui_text(
-      prop, "Scale Mix Mode", "Specify how to combine the new scale with original");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode_scale")
+      .sdna("mix_mode_scale")
+      .items(mix_mode_scale_items)
+      .label("Scale Mix Mode")
+      .description("Specify how to combine the new scale with original")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_location_limit(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "LimitLocationConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Limit Location Constraint", "Limit the location of the constrained object");
-  RNA_def_struct_sdna_from(srna, "bLocLimitConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_LOCLIMIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "LimitLocationConstraint", "Constraint");
+  srna.label("Limit Location Constraint")
+      .description("Limit the location of the constrained object")
+      .sdna_from("bLocLimitConstraint", "data")
+      .icon(ICON_CON_LOCLIMIT);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_min_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_XMIN);
-  RNA_def_property_ui_text(prop, "Minimum X", "Use the minimum X value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_min_x")
+      .sdna("flag", LIMIT_XMIN)
+      .label("Minimum X")
+      .description("Use the minimum X value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_min_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_YMIN);
-  RNA_def_property_ui_text(prop, "Minimum Y", "Use the minimum Y value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_min_y")
+      .sdna("flag", LIMIT_YMIN)
+      .label("Minimum Y")
+      .description("Use the minimum Y value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_min_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_ZMIN);
-  RNA_def_property_ui_text(prop, "Minimum Z", "Use the minimum Z value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_min_z")
+      .sdna("flag", LIMIT_ZMIN)
+      .label("Minimum Z")
+      .description("Use the minimum Z value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_max_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_XMAX);
-  RNA_def_property_ui_text(prop, "Maximum X", "Use the maximum X value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_max_x")
+      .sdna("flag", LIMIT_XMAX)
+      .label("Maximum X")
+      .description("Use the maximum X value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_max_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_YMAX);
-  RNA_def_property_ui_text(prop, "Maximum Y", "Use the maximum Y value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_max_y")
+      .sdna("flag", LIMIT_YMAX)
+      .label("Maximum Y")
+      .description("Use the maximum Y value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_max_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_ZMAX);
-  RNA_def_property_ui_text(prop, "Maximum Z", "Use the maximum Z value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_max_z")
+      .sdna("flag", LIMIT_ZMAX)
+      .label("Maximum Z")
+      .description("Use the maximum Z value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "xmin");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Minimum X", "Lowest X value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_x", PROP_DISTANCE)
+      .sdna("xmin")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Minimum X")
+      .description("Lowest X value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "ymin");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Minimum Y", "Lowest Y value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_y", PROP_DISTANCE)
+      .sdna("ymin")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Minimum Y")
+      .description("Lowest Y value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_z", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "zmin");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Minimum Z", "Lowest Z value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_z", PROP_DISTANCE)
+      .sdna("zmin")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Minimum Z")
+      .description("Lowest Z value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_x", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "xmax");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Maximum X", "Highest X value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_x", PROP_DISTANCE)
+      .sdna("xmax")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Maximum X")
+      .description("Highest X value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_y", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "ymax");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Maximum Y", "Highest Y value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_y", PROP_DISTANCE)
+      .sdna("ymax")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Maximum Y")
+      .description("Highest Y value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_z", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "zmax");
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Maximum Z", "Highest Z value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_z", PROP_DISTANCE)
+      .sdna("zmax")
+      .soft_range(-1000.0f, 1000.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Maximum Z")
+      .description("Highest Z value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_transform_limit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", LIMIT_TRANSFORM);
-  RNA_def_property_ui_text(
-      prop, "Affect Transform", "Transform tools are affected by this constraint as well");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_transform_limit")
+      .sdna("flag2", LIMIT_TRANSFORM)
+      .label("Affect Transform")
+      .description("Transform tools are affected by this constraint as well")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_rotation_limit(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "LimitRotationConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Limit Rotation Constraint", "Limit the rotation of the constrained object");
-  RNA_def_struct_sdna_from(srna, "bRotLimitConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_ROTLIMIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "LimitRotationConstraint", "Constraint");
+  srna.label("Limit Rotation Constraint")
+      .description("Limit the rotation of the constrained object")
+      .sdna_from("bRotLimitConstraint", "data")
+      .icon(ICON_CON_ROTLIMIT);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_limit_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_XROT);
-  RNA_def_property_ui_text(prop, "Limit X", "Use the minimum X value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_limit_x")
+      .sdna("flag", LIMIT_XROT)
+      .label("Limit X")
+      .description("Use the minimum X value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_limit_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_YROT);
-  RNA_def_property_ui_text(prop, "Limit Y", "Use the minimum Y value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_limit_y")
+      .sdna("flag", LIMIT_YROT)
+      .label("Limit Y")
+      .description("Use the minimum Y value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_limit_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_ZROT);
-  RNA_def_property_ui_text(prop, "Limit Z", "Use the minimum Z value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_limit_z")
+      .sdna("flag", LIMIT_ZROT)
+      .label("Limit Z")
+      .description("Use the minimum Z value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_x", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "xmin");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_range(prop, -2 * M_PI, 2 * M_PI, 10.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Minimum X", "Lower X angle bound");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_x", PROP_ANGLE)
+      .sdna("xmin")
+      .range(-1000.0, 1000.0f)
+      .soft_range(-2 * M_PI, 2 * M_PI)
+      .precision(1.0f)
+      .label("Minimum X")
+      .description("Lower X angle bound")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_y", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "ymin");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_range(prop, -2 * M_PI, 2 * M_PI, 10.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Minimum Y", "Lower Y angle bound");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_y", PROP_ANGLE)
+      .sdna("ymin")
+      .range(-1000.0, 1000.0f)
+      .soft_range(-2 * M_PI, 2 * M_PI)
+      .precision(1.0f)
+      .label("Minimum Y")
+      .description("Lower Y angle bound")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_z", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "zmin");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_range(prop, -2 * M_PI, 2 * M_PI, 10.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Minimum Z", "Lower Z angle bound");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_z", PROP_ANGLE)
+      .sdna("zmin")
+      .range(-1000.0, 1000.0f)
+      .soft_range(-2 * M_PI, 2 * M_PI)
+      .precision(1.0f)
+      .label("Minimum Z")
+      .description("Lower Z angle bound")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_x", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "xmax");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_range(prop, -2 * M_PI, 2 * M_PI, 10.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Maximum X", "Upper X angle bound");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_x", PROP_ANGLE)
+      .sdna("xmax")
+      .range(-1000.0, 1000.0f)
+      .soft_range(-2 * M_PI, 2 * M_PI)
+      .precision(1.0f)
+      .label("Maximum X")
+      .description("Upper X angle bound")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_y", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "ymax");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_range(prop, -2 * M_PI, 2 * M_PI, 10.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Maximum Y", "Upper Y angle bound");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_y", PROP_ANGLE)
+      .sdna("ymax")
+      .range(-1000.0, 1000.0f)
+      .soft_range(-2 * M_PI, 2 * M_PI)
+      .precision(1.0f)
+      .label("Maximum Y")
+      .description("Upper Y angle bound")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_z", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "zmax");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_range(prop, -2 * M_PI, 2 * M_PI, 10.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Maximum Z", "Upper Z angle bound");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_z", PROP_ANGLE)
+      .sdna("zmax")
+      .range(-1000.0, 1000.0f)
+      .soft_range(-2 * M_PI, 2 * M_PI)
+      .precision(1.0f)
+      .label("Maximum Z")
+      .description("Upper Z angle bound")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "euler_order", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "euler_order");
-  RNA_def_property_enum_items(prop, euler_order_items);
-  RNA_def_property_ui_text(prop, "Euler Order", "Explicitly specify the euler rotation order");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("euler_order")
+      .sdna("euler_order")
+      .items(euler_order_items)
+      .label("Euler Order")
+      .description("Explicitly specify the euler rotation order")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_transform_limit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", LIMIT_TRANSFORM);
-  RNA_def_property_ui_text(
-      prop, "Affect Transform", "Transform tools are affected by this constraint as well");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_transform_limit")
+      .sdna("flag2", LIMIT_TRANSFORM)
+      .label("Affect Transform")
+      .description("Transform tools are affected by this constraint as well")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_legacy_behavior", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_ROT_LEGACY_BEHAVIOR);
-  RNA_def_property_ui_text(
-      prop,
-      "Legacy Behavior",
-      "Use the old semi-broken behavior that does not understand that rotations loop around");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_legacy_behavior")
+      .sdna("flag", LIMIT_ROT_LEGACY_BEHAVIOR)
+      .label("Legacy Behavior")
+      .description(
+          "Use the old semi-broken behavior that does not understand that rotations loop around")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_size_limit(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "LimitScaleConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Limit Size Constraint", "Limit the scaling of the constrained object");
-  RNA_def_struct_sdna_from(srna, "bSizeLimitConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_SIZELIMIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "LimitScaleConstraint", "Constraint");
+  srna.label("Limit Size Constraint")
+      .description("Limit the scaling of the constrained object")
+      .sdna_from("bSizeLimitConstraint", "data")
+      .icon(ICON_CON_SIZELIMIT);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_min_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_XMIN);
-  RNA_def_property_ui_text(prop, "Minimum X", "Use the minimum X value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_min_x")
+      .sdna("flag", LIMIT_XMIN)
+      .label("Minimum X")
+      .description("Use the minimum X value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_min_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_YMIN);
-  RNA_def_property_ui_text(prop, "Minimum Y", "Use the minimum Y value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_min_y")
+      .sdna("flag", LIMIT_YMIN)
+      .label("Minimum Y")
+      .description("Use the minimum Y value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_min_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_ZMIN);
-  RNA_def_property_ui_text(prop, "Minimum Z", "Use the minimum Z value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_min_z")
+      .sdna("flag", LIMIT_ZMIN)
+      .label("Minimum Z")
+      .description("Use the minimum Z value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_max_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_XMAX);
-  RNA_def_property_ui_text(prop, "Maximum X", "Use the maximum X value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_max_x")
+      .sdna("flag", LIMIT_XMAX)
+      .label("Maximum X")
+      .description("Use the maximum X value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_max_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_YMAX);
-  RNA_def_property_ui_text(prop, "Maximum Y", "Use the maximum Y value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_max_y")
+      .sdna("flag", LIMIT_YMAX)
+      .label("Maximum Y")
+      .description("Use the maximum Y value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_max_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMIT_ZMAX);
-  RNA_def_property_ui_text(prop, "Maximum Z", "Use the maximum Z value");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_max_z")
+      .sdna("flag", LIMIT_ZMAX)
+      .label("Maximum Z")
+      .description("Use the maximum Z value")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "xmin");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_text(prop, "Minimum X", "Lowest X value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_x")
+      .sdna("xmin")
+      .range(-1000.0, 1000.0f)
+      .label("Minimum X")
+      .description("Lowest X value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ymin");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_text(prop, "Minimum Y", "Lowest Y value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_y")
+      .sdna("ymin")
+      .range(-1000.0, 1000.0f)
+      .label("Minimum Y")
+      .description("Lowest Y value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "min_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "zmin");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_text(prop, "Minimum Z", "Lowest Z value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("min_z")
+      .sdna("zmin")
+      .range(-1000.0, 1000.0f)
+      .label("Minimum Z")
+      .description("Lowest Z value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "xmax");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_text(prop, "Maximum X", "Highest X value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_x")
+      .sdna("xmax")
+      .range(-1000.0, 1000.0f)
+      .label("Maximum X")
+      .description("Highest X value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ymax");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_text(prop, "Maximum Y", "Highest Y value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_y")
+      .sdna("ymax")
+      .range(-1000.0, 1000.0f)
+      .label("Maximum Y")
+      .description("Highest Y value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "max_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "zmax");
-  RNA_def_property_range(prop, -1000.0, 1000.0f);
-  RNA_def_property_ui_text(prop, "Maximum Z", "Highest Z value to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("max_z")
+      .sdna("zmax")
+      .range(-1000.0, 1000.0f)
+      .label("Maximum Z")
+      .description("Highest Z value to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_transform_limit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", LIMIT_TRANSFORM);
-  RNA_def_property_ui_text(
-      prop, "Affect Transform", "Transform tools are affected by this constraint as well");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_transform_limit")
+      .sdna("flag2", LIMIT_TRANSFORM)
+      .label("Affect Transform")
+      .description("Transform tools are affected by this constraint as well")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_distance_limit(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "LimitDistanceConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Limit Distance Constraint", "Limit the distance from target object");
+  rna::StructBuilder srna = rna::add_struct(brna, "LimitDistanceConstraint", "Constraint");
+  srna.label("Limit Distance Constraint").description("Limit the distance from target object");
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bDistLimitConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_DISTLIMIT);
+  srna.sdna_from("bDistLimitConstraint", "data").icon(ICON_CON_DISTLIMIT);
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist");
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Distance", "Radius of limiting sphere");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("distance", PROP_DISTANCE)
+      .sdna("dist")
+      .soft_range(0.0f, 100.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Distance")
+      .description("Radius of limiting sphere")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "limit_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, constraint_distance_items);
-  RNA_def_property_ui_text(
-      prop, "Limit Mode", "Distances in relation to sphere of influence to allow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("limit_mode")
+      .sdna("mode")
+      .items(constraint_distance_items)
+      .label("Limit Mode")
+      .description("Distances in relation to sphere of influence to allow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_transform_limit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LIMITDIST_TRANSFORM);
-  RNA_def_property_ui_text(
-      prop, "Affect Transform", "Transforms are affected by this constraint as well");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_transform_limit")
+      .sdna("flag", LIMITDIST_TRANSFORM)
+      .label("Affect Transform")
+      .description("Transforms are affected by this constraint as well")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_shrinkwrap(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem type_items[] = {
       {MOD_SHRINKWRAP_NEAREST_SURFACE,
        "NEAREST_SURFACE",
@@ -3102,137 +3179,135 @@ static void rna_def_constraint_shrinkwrap(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ShrinkwrapConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Shrinkwrap Constraint", "Create constraint-based shrinkwrap relationship");
-  RNA_def_struct_sdna_from(srna, "bShrinkwrapConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_SHRINKWRAP);
+  rna::StructBuilder srna = rna::add_struct(brna, "ShrinkwrapConstraint", "Constraint");
+  srna.label("Shrinkwrap Constraint")
+      .description("Create constraint-based shrinkwrap relationship")
+      .sdna_from("bShrinkwrapConstraint", "data")
+      .icon(ICON_CON_SHRINKWRAP);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "target"); /* TODO: mesh type. */
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_ui_text(prop, "Target", "Target Mesh object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("target") /* TODO: mesh type. */
+      .funcs(nullptr, nullptr, nullptr, "rna_Mesh_object_poll")
+      .label("Target")
+      .description("Target Mesh object")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "shrinkwrap_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrinkType");
-  RNA_def_property_enum_items(prop, type_items);
-  RNA_def_property_ui_text(
-      prop, "Shrinkwrap Type", "Select type of shrinkwrap algorithm for target position");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_enum("shrinkwrap_type")
+      .sdna("shrinkType")
+      .items(type_items)
+      .label("Shrinkwrap Type")
+      .description("Select type of shrinkwrap algorithm for target position")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "wrap_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shrinkMode");
-  RNA_def_property_enum_items(prop, rna_enum_modifier_shrinkwrap_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Snap Mode", "Select how to constrain the object to the target surface");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_enum("wrap_mode")
+      .sdna("shrinkMode")
+      .items(rna_enum_modifier_shrinkwrap_mode_items)
+      .label("Snap Mode")
+      .description("Select how to constrain the object to the target surface")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop, "Distance", "Distance to Target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("distance", PROP_DISTANCE)
+      .sdna("dist")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Distance")
+      .description("Distance to Target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "project_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projAxis");
-  RNA_def_property_enum_items(prop, rna_enum_object_axis_items);
-  RNA_def_property_enum_default(prop, OB_POSZ);
-  RNA_def_property_ui_text(prop, "Project Axis", "Axis constrain to");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("project_axis")
+      .sdna("projAxis")
+      .items(rna_enum_object_axis_items)
+      .default_value(OB_POSZ)
+      .label("Project Axis")
+      .description("Axis constrain to")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "project_axis_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "projAxisSpace");
-  RNA_def_property_enum_items(prop, owner_space_pchan_items);
-  RNA_def_property_enum_default(prop, CONSTRAINT_SPACE_LOCAL);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Constraint_owner_space_itemf");
-  RNA_def_property_ui_text(prop, "Axis Space", "Space for the projection axis");
+  srna.add_enum("project_axis_space")
+      .sdna("projAxisSpace")
+      .items(owner_space_pchan_items)
+      .default_value(CONSTRAINT_SPACE_LOCAL)
+      .funcs(nullptr, nullptr, "rna_Constraint_owner_space_itemf")
+      .label("Axis Space")
+      .description("Space for the projection axis");
 
-  prop = RNA_def_property(srna, "project_limit", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "projLimit");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(
-      prop, "Project Distance", "Limit the distance used for projection (zero disables)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("project_limit", PROP_DISTANCE)
+      .sdna("projLimit")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Project Distance")
+      .description("Limit the distance used for projection (zero disables)")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_project_opposite", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CON_SHRINKWRAP_PROJECT_OPPOSITE);
-  RNA_def_property_ui_text(
-      prop, "Project Opposite", "Project in both specified and opposite directions");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_project_opposite")
+      .sdna("flag", CON_SHRINKWRAP_PROJECT_OPPOSITE)
+      .label("Project Opposite")
+      .description("Project in both specified and opposite directions")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "cull_face", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, shrink_face_cull_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ShrinkwrapConstraint_face_cull_get",
-                              "rna_ShrinkwrapConstraint_face_cull_set",
-                              nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Face Cull",
-      "Stop vertices from projecting to a face on the target when facing towards/away");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("cull_face")
+      .sdna("flag")
+      .items(shrink_face_cull_items)
+      .funcs("rna_ShrinkwrapConstraint_face_cull_get", "rna_ShrinkwrapConstraint_face_cull_set")
+      .label("Face Cull")
+      .description(
+          "Stop vertices from projecting to a face on the target when facing towards/away")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_invert_cull", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CON_SHRINKWRAP_PROJECT_INVERT_CULL);
-  RNA_def_property_ui_text(
-      prop, "Invert Cull", "When projecting in the opposite direction invert the face cull mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_invert_cull")
+      .sdna("flag", CON_SHRINKWRAP_PROJECT_INVERT_CULL)
+      .label("Invert Cull")
+      .description("When projecting in the opposite direction invert the face cull mode")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_track_normal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CON_SHRINKWRAP_TRACK_NORMAL);
-  RNA_def_property_ui_text(
-      prop, "Align Axis To Normal", "Align the specified axis to the surface normal");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_bool("use_track_normal")
+      .sdna("flag", CON_SHRINKWRAP_TRACK_NORMAL)
+      .label("Align Axis To Normal")
+      .description("Align the specified axis to the surface normal")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "track_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "trackAxis");
-  RNA_def_property_enum_items(prop, track_axis_items);
-  RNA_def_property_ui_text(prop, "Track Axis", "Axis that is aligned to the normal");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("track_axis")
+      .sdna("trackAxis")
+      .items(track_axis_items)
+      .label("Track Axis")
+      .description("Axis that is aligned to the normal")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_damped_track(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "DampedTrackConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Damped Track Constraint", "Point toward target by taking the shortest rotation path");
-  RNA_def_struct_ui_icon(srna, ICON_CON_TRACKTO);
+  rna::StructBuilder srna = rna::add_struct(brna, "DampedTrackConstraint", "Constraint");
+  srna.label("Damped Track Constraint")
+      .description("Point toward target by taking the shortest rotation path")
+      .icon(ICON_CON_TRACKTO);
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bDampTrackConstraint", "data");
+  srna.sdna_from("bDampTrackConstraint", "data");
 
   rna_def_constraint_target_common(srna);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "track_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "trackflag");
-  RNA_def_property_enum_default(prop, TRACK_Y);
-  RNA_def_property_enum_items(prop, track_axis_items);
-  RNA_def_property_ui_text(prop, "Track Axis", "Axis that points to the target object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("track_axis")
+      .sdna("trackflag")
+      .default_value(TRACK_Y)
+      .items(track_axis_items)
+      .label("Track Axis")
+      .description("Axis that points to the target object")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_spline_ik(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem splineik_xz_scale_mode[] = {
       {CONSTRAINT_SPLINEIK_XZS_NONE, "NONE", 0, "None", "Don't scale the X and Z axes"},
       {CONSTRAINT_SPLINEIK_XZS_ORIGINAL,
@@ -3268,146 +3343,141 @@ static void rna_def_constraint_spline_ik(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SplineIKConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Spline IK Constraint", "Align 'n' bones along a curve");
-  RNA_def_struct_sdna_from(srna, "bSplineIKConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_SPLINEIK);
+  rna::StructBuilder srna = rna::add_struct(brna, "SplineIKConstraint", "Constraint");
+  srna.label("Spline IK Constraint")
+      .description("Align 'n' bones along a curve")
+      .sdna_from("bSplineIKConstraint", "data")
+      .icon(ICON_CON_SPLINEIK);
 
   RNA_define_lib_overridable(true);
 
   /* target chain */
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Curve_object_poll");
-  RNA_def_property_ui_text(prop, "Target", "Curve that controls this relationship");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .funcs(nullptr, nullptr, nullptr, "rna_Curve_object_poll")
+      .label("Target")
+      .description("Curve that controls this relationship")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "chain_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "chainlen");
-  /* Changing the IK chain length requires a rebuild of depsgraph relations. This makes it
-   * unsuitable for animation. */
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  /* This should be capped at 255 if compatibility with Blender 5.x and earlier is important. */
-  RNA_def_property_range(prop, 1, 255);
-  RNA_def_property_ui_text(prop, "Chain Length", "How many bones are included in the chain");
-  /* XXX: this update goes wrong... needs extra flush? */
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_int("chain_count")
+      .sdna("chainlen")
+      /* Changing the IK chain length requires a rebuild of depsgraph relations. This makes it
+       * unsuitable for animation. */
+      .animatable(false)
+      /* This should be capped at 255 if compatibility with Blender 5.x and earlier is important.
+       */
+      .range(1, 255)
+      .label("Chain Length")
+      .description("How many bones are included in the chain")
+      /* XXX: this update goes wrong... needs extra flush? */
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* direct access to bindings */
   /* NOTE: only to be used by experienced users */
-  prop = RNA_def_property(srna, "joint_bindings", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_array(prop, 32); /* XXX this is the maximum value allowed - why? */
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_SplineIKConstraint_joint_bindings_get_length");
-  RNA_def_property_float_funcs(prop,
-                               "rna_SplineIKConstraint_joint_bindings_get",
-                               "rna_SplineIKConstraint_joint_bindings_set",
-                               nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Joint Bindings",
-      "(EXPERIENCED USERS ONLY) The relative positions of the joints along the chain, "
-      "as percentages");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  /* XXX this is the maximum value allowed - why? */
+  srna.add_float_array("joint_bindings", 32, PROP_FACTOR)
+      .dynamic("rna_SplineIKConstraint_joint_bindings_get_length")
+      .funcs("rna_SplineIKConstraint_joint_bindings_get",
+             "rna_SplineIKConstraint_joint_bindings_set")
+      .label("Joint Bindings")
+      .description(
+          "(EXPERIENCED USERS ONLY) The relative positions of the joints along the chain, "
+          "as percentages")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* settings */
-  prop = RNA_def_property(srna, "use_chain_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_SPLINEIK_NO_ROOT);
-  RNA_def_property_ui_text(
-      prop, "Chain Offset", "Offset the entire chain relative to the root joint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_chain_offset")
+      .sdna("flag", CONSTRAINT_SPLINEIK_NO_ROOT)
+      .label("Chain Offset")
+      .description("Offset the entire chain relative to the root joint")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_even_divisions", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_SPLINEIK_EVENSPLITS);
-  RNA_def_property_ui_text(prop,
-                           "Even Divisions",
-                           "Ignore the relative lengths of the bones when fitting to the curve");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_even_divisions")
+      .sdna("flag", CONSTRAINT_SPLINEIK_EVENSPLITS)
+      .label("Even Divisions")
+      .description("Ignore the relative lengths of the bones when fitting to the curve")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_curve_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_SPLINEIK_NO_CURVERAD);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Curve Radius",
-      "Average radius of the endpoints is used to tweak the X and Z Scaling of the bones, "
-      "on top of XZ Scale mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_curve_radius")
+      .sdna_negative("flag", CONSTRAINT_SPLINEIK_NO_CURVERAD)
+      .label("Use Curve Radius")
+      .description(
+          "Average radius of the endpoints is used to tweak the X and Z Scaling of the bones, "
+          "on top of XZ Scale mode")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* xz scaling mode */
-  prop = RNA_def_property(srna, "xz_scale_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "xzScaleMode");
-  RNA_def_property_enum_items(prop, splineik_xz_scale_mode);
-  RNA_def_property_ui_text(
-      prop,
-      "XZ Scale Mode",
-      "Method used for determining the scaling of the X and Z axes of the bones");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("xz_scale_mode")
+      .sdna("xzScaleMode")
+      .items(splineik_xz_scale_mode)
+      .label("XZ Scale Mode")
+      .description("Method used for determining the scaling of the X and Z axes of the bones")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* y scaling mode */
-  prop = RNA_def_property(srna, "y_scale_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "yScaleMode");
-  RNA_def_property_enum_items(prop, splineik_y_scale_mode);
-  RNA_def_property_enum_default(prop, CONSTRAINT_SPLINEIK_YS_FIT_CURVE);
-  RNA_def_property_ui_text(prop,
-                           "Y Scale Mode",
-                           "Method used for determining the scaling of the Y axis of the bones, "
-                           "on top of the shape and scaling of the curve itself");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("y_scale_mode")
+      .sdna("yScaleMode")
+      .items(splineik_y_scale_mode)
+      .default_value(CONSTRAINT_SPLINEIK_YS_FIT_CURVE)
+      .label("Y Scale Mode")
+      .description(
+          "Method used for determining the scaling of the Y axis of the bones, "
+          "on top of the shape and scaling of the curve itself")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* take original scaling of the bone into account in volume preservation */
-  prop = RNA_def_property(srna, "use_original_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_SPLINEIK_USE_ORIGINAL_SCALE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop, "Use Original Scale", "Apply volume preservation over the original scaling");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_original_scale")
+      .sdna("flag", CONSTRAINT_SPLINEIK_USE_ORIGINAL_SCALE)
+      .default_value(true)
+      .label("Use Original Scale")
+      .description("Apply volume preservation over the original scaling")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* Volume preservation for "volumetric" scale mode. */
-  prop = RNA_def_property(srna, "bulge", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Volume Variation", "Factor between volume variation and stretching");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge")
+      .range(0.0, 100.0f)
+      .default_value(1.0f)
+      .label("Volume Variation")
+      .description("Factor between volume variation and stretching")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_bulge_min", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_SPLINEIK_USE_BULGE_MIN);
-  RNA_def_property_ui_text(
-      prop, "Use Volume Variation Minimum", "Use lower limit for volume variation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_bulge_min")
+      .sdna("flag", CONSTRAINT_SPLINEIK_USE_BULGE_MIN)
+      .label("Use Volume Variation Minimum")
+      .description("Use lower limit for volume variation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "use_bulge_max", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_SPLINEIK_USE_BULGE_MAX);
-  RNA_def_property_ui_text(
-      prop, "Use Volume Variation Maximum", "Use upper limit for volume variation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_bulge_max")
+      .sdna("flag", CONSTRAINT_SPLINEIK_USE_BULGE_MAX)
+      .label("Use Volume Variation Maximum")
+      .description("Use upper limit for volume variation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Volume Variation Minimum", "Minimum volume stretching factor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge_min")
+      .range(0.0, 1.0f)
+      .default_value(1.0f)
+      .label("Volume Variation Minimum")
+      .description("Minimum volume stretching factor")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 1.0, 100.0f);
-  RNA_def_property_ui_text(prop, "Volume Variation Maximum", "Maximum volume stretching factor");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge_max")
+      .range(1.0, 100.0f)
+      .label("Volume Variation Maximum")
+      .description("Maximum volume stretching factor")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "bulge_smooth", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Volume Variation Smoothness", "Strength of volume stretching clamping");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("bulge_smooth", PROP_FACTOR)
+      .range(0.0, 1.0f)
+      .label("Volume Variation Smoothness")
+      .description("Strength of volume stretching clamping")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_pivot(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem pivot_rotAxis_items[] = {
       {PIVOTCON_AXIS_NONE, "ALWAYS_ACTIVE", 0, "Always", "Use the pivot point in every rotation"},
       {PIVOTCON_AXIS_X_NEG,
@@ -3443,64 +3513,57 @@ static void rna_def_constraint_pivot(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "PivotConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna, "Pivot Constraint", "Rotate around a different point");
+  rna::StructBuilder srna = rna::add_struct(brna, "PivotConstraint", "Constraint");
+  srna.label("Pivot Constraint").description("Rotate around a different point");
 
   rna_def_constraint_headtail_common(srna);
 
-  RNA_def_struct_sdna_from(srna, "bPivotConstraint", "data");
-
-  RNA_def_struct_ui_icon(srna, ICON_CON_PIVOT);
+  srna.sdna_from("bPivotConstraint", "data").icon(ICON_CON_PIVOT);
 
   RNA_define_lib_overridable(true);
 
   /* target-defined pivot */
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "tar");
-  RNA_def_property_ui_text(
-      prop, "Target", "Target Object, defining the position of the pivot when defined");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("tar")
+      .label("Target")
+      .description("Target Object, defining the position of the pivot when defined")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "subtarget");
-  RNA_def_property_ui_text(prop, "Sub-Target", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("subtarget")
+      .sdna("subtarget")
+      .label("Sub-Target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* pivot offset */
-  prop = RNA_def_property(srna, "use_relative_location", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", PIVOTCON_FLAG_OFFSET_ABS);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Relative Offset",
-      "Offset will be an absolute point in space instead of relative to the target");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_relative_location")
+      .sdna_negative("flag", PIVOTCON_FLAG_OFFSET_ABS)
+      .label("Use Relative Offset")
+      .description("Offset will be an absolute point in space instead of relative to the target")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(prop,
-                           "Offset",
-                           "Offset of pivot from target (when set), or from owner's location "
-                           "(when Fixed Position is off), or the absolute pivot point");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float_array("offset", 3, PROP_TRANSLATION)
+      .sdna("offset")
+      .label("Offset")
+      .description(
+          "Offset of pivot from target (when set), or from owner's location "
+          "(when Fixed Position is off), or the absolute pivot point")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* rotation-based activation */
-  prop = RNA_def_property(srna, "rotation_range", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "rotAxis");
-  RNA_def_property_enum_items(prop, pivot_rotAxis_items);
-  RNA_def_property_enum_default(prop, PIVOTCON_AXIS_X_NEG);
-  RNA_def_property_ui_text(
-      prop, "Enabled Rotation Range", "Rotation range on which pivoting should occur");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("rotation_range")
+      .sdna("rotAxis")
+      .items(pivot_rotAxis_items)
+      .default_value(PIVOTCON_AXIS_X_NEG)
+      .label("Enabled Rotation Range")
+      .description("Rotation range on which pivoting should occur")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_follow_track(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem frame_method_items[] = {
       {FOLLOWTRACK_FRAME_STRETCH, "STRETCH", 0, "Stretch", ""},
       {FOLLOWTRACK_FRAME_FIT, "FIT", 0, "Fit", ""},
@@ -3508,212 +3571,206 @@ static void rna_def_constraint_follow_track(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FollowTrackConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Follow Track Constraint", "Lock motion to the target motion track");
-  RNA_def_struct_sdna_from(srna, "bFollowTrackConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_FOLLOWTRACK);
+  rna::StructBuilder srna = rna::add_struct(brna, "FollowTrackConstraint", "Constraint");
+  srna.label("Follow Track Constraint")
+      .description("Lock motion to the target motion track")
+      .sdna_from("bFollowTrackConstraint", "data")
+      .icon(ICON_CON_FOLLOWTRACK);
 
   RNA_define_lib_overridable(true);
 
   /* movie clip */
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "clip");
-  RNA_def_property_ui_text(prop, "Movie Clip", "Movie Clip to get tracking data from");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("clip")
+      .sdna("clip")
+      .label("Movie Clip")
+      .description("Movie Clip to get tracking data from")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* track */
-  prop = RNA_def_property(srna, "track", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "track");
-  RNA_def_property_ui_text(prop, "Track", "Movie tracking track to follow");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("track")
+      .sdna("track")
+      .label("Track")
+      .description("Movie tracking track to follow")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* use default clip */
-  prop = RNA_def_property(srna, "use_active_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FOLLOWTRACK_ACTIVECLIP);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Active Clip", "Use active clip defined in scene");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_active_clip")
+      .sdna("flag", FOLLOWTRACK_ACTIVECLIP)
+      .default_value(true)
+      .label("Active Clip")
+      .description("Use active clip defined in scene")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* use 3d position */
-  prop = RNA_def_property(srna, "use_3d_position", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FOLLOWTRACK_USE_3D_POSITION);
-  RNA_def_property_ui_text(prop, "3D Position", "Use 3D position of track to parent to");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_3d_position")
+      .sdna("flag", FOLLOWTRACK_USE_3D_POSITION)
+      .label("3D Position")
+      .description("Use 3D position of track to parent to")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* object */
-  prop = RNA_def_property(srna, "object", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "object");
-  RNA_def_property_ui_text(
-      prop, "Object", "Movie tracking object to follow (if empty, camera object is used)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("object")
+      .sdna("object")
+      .label("Object")
+      .description("Movie tracking object to follow (if empty, camera object is used)")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* camera */
-  prop = RNA_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "camera");
-  RNA_def_property_ui_text(
-      prop, "Camera", "Camera to which motion is parented (if empty active scene camera is used)");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
-  RNA_def_property_pointer_funcs(prop,
-                                 nullptr,
-                                 "rna_Constraint_followTrack_camera_set",
-                                 nullptr,
-                                 "rna_Constraint_cameraObject_poll");
+  srna.add_pointer("camera")
+      .sdna("camera")
+      .label("Camera")
+      .description("Camera to which motion is parented (if empty active scene camera is used)")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update")
+      .funcs(nullptr,
+             "rna_Constraint_followTrack_camera_set",
+             nullptr,
+             "rna_Constraint_cameraObject_poll");
 
   /* depth object */
-  prop = RNA_def_property(srna, "depth_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "depth_ob");
-  RNA_def_property_ui_text(
-      prop,
-      "Depth Object",
-      "Object used to define depth in camera space by projecting onto surface of this object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
-  RNA_def_property_pointer_funcs(prop,
-                                 nullptr,
-                                 "rna_Constraint_followTrack_depthObject_set",
-                                 nullptr,
-                                 "rna_Constraint_followTrack_depthObject_poll");
+  srna.add_pointer("depth_object")
+      .sdna("depth_ob")
+      .label("Depth Object")
+      .description(
+          "Object used to define depth in camera space by projecting onto surface of this object")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update")
+      .funcs(nullptr,
+             "rna_Constraint_followTrack_depthObject_set",
+             nullptr,
+             "rna_Constraint_followTrack_depthObject_poll");
 
   /* frame method */
-  prop = RNA_def_property(srna, "frame_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "frame_method");
-  RNA_def_property_enum_items(prop, frame_method_items);
-  RNA_def_property_ui_text(prop, "Frame Method", "How the footage fits in the camera frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_enum("frame_method")
+      .sdna_bitflag("frame_method")
+      .items(frame_method_items)
+      .label("Frame Method")
+      .description("How the footage fits in the camera frame")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* use undistortion */
-  prop = RNA_def_property(srna, "use_undistorted_position", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FOLLOWTRACK_USE_UNDISTORTION);
-  RNA_def_property_ui_text(prop, "Undistort", "Parent to undistorted position of 2D track");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_undistorted_position")
+      .sdna("flag", FOLLOWTRACK_USE_UNDISTORTION)
+      .label("Undistort")
+      .description("Parent to undistorted position of 2D track")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_camera_solver(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "CameraSolverConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Camera Solver Constraint", "Lock motion to the reconstructed camera movement");
-  RNA_def_struct_sdna_from(srna, "bCameraSolverConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_CAMERASOLVER);
+  rna::StructBuilder srna = rna::add_struct(brna, "CameraSolverConstraint", "Constraint");
+  srna.label("Camera Solver Constraint")
+      .description("Lock motion to the reconstructed camera movement")
+      .sdna_from("bCameraSolverConstraint", "data")
+      .icon(ICON_CON_CAMERASOLVER);
 
   RNA_define_lib_overridable(true);
 
   /* movie clip */
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "clip");
-  RNA_def_property_ui_text(prop, "Movie Clip", "Movie Clip to get tracking data from");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("clip")
+      .sdna("clip")
+      .label("Movie Clip")
+      .description("Movie Clip to get tracking data from")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* use default clip */
-  prop = RNA_def_property(srna, "use_active_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAMERASOLVER_ACTIVECLIP);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Active Clip", "Use active clip defined in scene");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_active_clip")
+      .sdna("flag", CAMERASOLVER_ACTIVECLIP)
+      .default_value(true)
+      .label("Active Clip")
+      .description("Use active clip defined in scene")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_object_solver(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ObjectSolverConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Object Solver Constraint", "Lock motion to the reconstructed object movement");
-  RNA_def_struct_sdna_from(srna, "bObjectSolverConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_OBJECTSOLVER);
+  rna::StructBuilder srna = rna::add_struct(brna, "ObjectSolverConstraint", "Constraint");
+  srna.label("Object Solver Constraint")
+      .description("Lock motion to the reconstructed object movement")
+      .sdna_from("bObjectSolverConstraint", "data")
+      .icon(ICON_CON_OBJECTSOLVER);
 
   RNA_define_lib_overridable(true);
 
   /* movie clip */
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "clip");
-  RNA_def_property_ui_text(prop, "Movie Clip", "Movie Clip to get tracking data from");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("clip")
+      .sdna("clip")
+      .label("Movie Clip")
+      .description("Movie Clip to get tracking data from")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* use default clip */
-  prop = RNA_def_property(srna, "use_active_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAMERASOLVER_ACTIVECLIP);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Active Clip", "Use active clip defined in scene");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("use_active_clip")
+      .sdna("flag", CAMERASOLVER_ACTIVECLIP)
+      .default_value(true)
+      .label("Active Clip")
+      .description("Use active clip defined in scene")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "set_inverse_pending", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", OBJECTSOLVER_SET_INVERSE);
-  RNA_def_property_ui_text(
-      prop, "Set Inverse Pending", "Set to true to request recalculation of the inverse matrix");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("set_inverse_pending")
+      .sdna("flag", OBJECTSOLVER_SET_INVERSE)
+      .label("Set Inverse Pending")
+      .description("Set to true to request recalculation of the inverse matrix")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* object */
-  prop = RNA_def_property(srna, "object", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "object");
-  RNA_def_property_ui_text(prop, "Object", "Movie tracking object to follow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("object")
+      .sdna("object")
+      .label("Object")
+      .description("Movie tracking object to follow")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* camera */
-  prop = RNA_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "camera");
-  RNA_def_property_ui_text(
-      prop, "Camera", "Camera to which motion is parented (if empty active scene camera is used)");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
-  RNA_def_property_pointer_funcs(prop,
-                                 nullptr,
-                                 "rna_Constraint_objectSolver_camera_set",
-                                 nullptr,
-                                 "rna_Constraint_cameraObject_poll");
+  srna.add_pointer("camera")
+      .sdna("camera")
+      .label("Camera")
+      .description("Camera to which motion is parented (if empty active scene camera is used)")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update")
+      .funcs(nullptr,
+             "rna_Constraint_objectSolver_camera_set",
+             nullptr,
+             "rna_Constraint_cameraObject_poll");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_transform_cache(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "TransformCacheConstraint", "Constraint");
-  RNA_def_struct_ui_text(
-      srna, "Transform Cache Constraint", "Look up transformation from an external file");
-  RNA_def_struct_sdna_from(srna, "bTransformCacheConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_TRANSFORM_CACHE);
+  rna::StructBuilder srna = rna::add_struct(brna, "TransformCacheConstraint", "Constraint");
+  srna.label("Transform Cache Constraint")
+      .description("Look up transformation from an external file")
+      .sdna_from("bTransformCacheConstraint", "data")
+      .icon(ICON_CON_TRANSFORM_CACHE);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "cache_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "cache_file");
-  RNA_def_property_struct_type(prop, "CacheFile");
-  RNA_def_property_ui_text(prop, "Cache File", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_update(prop, 0, "rna_Constraint_dependency_update");
+  srna.add_pointer("cache_file")
+      .sdna("cache_file")
+      .struct_type("CacheFile")
+      .label("Cache File")
+      .editable()
+      .id_self_check()
+      .update("rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "object_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop,
-      "Object Path",
-      "Path to the object in the Alembic archive used to lookup the transform matrix");
-  RNA_def_property_update(prop, 0, "rna_Constraint_update");
+  srna.add_string("object_path")
+      .label("Object Path")
+      .description("Path to the object in the Alembic archive used to lookup the transform matrix")
+      .update("rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_constraint_geometry_attribute(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem domain_items[] = {
       {CON_ATTRIBUTE_DOMAIN_POINT, "POINT", 0, "Point"},
       {CON_ATTRIBUTE_DOMAIN_EDGE, "EDGE", 0, "Edge"},
@@ -3776,76 +3833,79 @@ static void rna_def_constraint_geometry_attribute(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "GeometryAttributeConstraint", "Constraint");
-  RNA_def_struct_ui_text(srna,
-                         "Geometry Attribute Constraint",
-                         "Create a constraint-based relationship with an attribute from geometry");
-  RNA_def_struct_sdna_from(srna, "bGeometryAttributeConstraint", "data");
-  RNA_def_struct_ui_icon(srna, ICON_CON_GEOMETRYATTRIBUTE);
+  rna::StructBuilder srna = rna::add_struct(brna, "GeometryAttributeConstraint", "Constraint");
+  srna.label("Geometry Attribute Constraint")
+      .description("Create a constraint-based relationship with an attribute from geometry")
+      .sdna_from("bGeometryAttributeConstraint", "data")
+      .icon(ICON_CON_GEOMETRYATTRIBUTE);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "target", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "target");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Target", "Target geometry object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("target")
+      .sdna("target")
+      .label("Target")
+      .description("Target geometry object")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "attribute_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "attribute_name");
-  RNA_def_property_ui_text(
-      prop, "Attribute Name", "Name of the attribute to retrieve the transform from");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_string("attribute_name")
+      .sdna("attribute_name")
+      .label("Attribute Name")
+      .description("Name of the attribute to retrieve the transform from")
+      .editable()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "domain");
-  RNA_def_property_enum_items(prop, domain_items);
-  RNA_def_property_ui_text(prop, "Domain Type", "Attribute domain");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("domain")
+      .sdna("domain")
+      .items(domain_items)
+      .label("Domain Type")
+      .description("Attribute domain")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "apply_target_transform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "apply_target_transform", 1);
-  RNA_def_property_ui_text(
-      prop,
-      "Target Transform",
-      "Apply the target object's world transform on top of the attribute's transform");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("apply_target_transform")
+      .sdna("apply_target_transform", 1)
+      .label("Target Transform")
+      .description("Apply the target object's world transform on top of the attribute's transform")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "data_type");
-  RNA_def_property_enum_items(prop, type_items);
-  RNA_def_property_ui_text(prop, "Data Type", "Select data type of attribute");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("data_type")
+      .sdna("data_type")
+      .items(type_items)
+      .label("Data Type")
+      .description("Select data type of attribute")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "sample_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sample_index");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(prop, "Sample Index", "Sample Index");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_int("sample_index")
+      .sdna("sample_index")
+      .range(0, INT_MAX)
+      .label("Sample Index")
+      .description("Sample Index")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_loc", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MIX_LOC);
-  RNA_def_property_ui_text(prop, "Mix Location", "Mix Location");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("mix_loc")
+      .sdna("flags", MIX_LOC)
+      .label("Mix Location")
+      .description("Mix Location")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_rot", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MIX_ROT);
-  RNA_def_property_ui_text(prop, "Mix Rotation", "Mix Rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("mix_rot")
+      .sdna("flags", MIX_ROT)
+      .label("Mix Rotation")
+      .description("Mix Rotation")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_scl", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", MIX_SCALE);
-  RNA_def_property_ui_text(prop, "Mix Scale", "Mix Scale");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_bool("mix_scl")
+      .sdna("flags", MIX_SCALE)
+      .label("Mix Scale")
+      .description("Mix Scale")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "mix_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mix_mode");
-  RNA_def_property_enum_items(prop, attribute_mix_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Mix Mode", "Specify how the copied and existing transformations are combined");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("mix_mode")
+      .sdna("mix_mode")
+      .items(attribute_mix_mode_items)
+      .label("Mix Mode")
+      .description("Specify how the copied and existing transformations are combined")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   RNA_define_lib_overridable(false);
 }
@@ -3854,124 +3914,127 @@ static void rna_def_constraint_geometry_attribute(BlenderRNA *brna)
 
 void RNA_def_constraint(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* data */
-  srna = RNA_def_struct(brna, "Constraint", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Constraint", "Constraint modifying the transformation of objects and bones");
-  RNA_def_struct_refine_func(srna, "rna_ConstraintType_refine");
-  RNA_def_struct_path_func(srna, "rna_Constraint_path");
-  RNA_def_struct_sdna(srna, "bConstraint");
-  RNA_def_struct_ui_icon(srna, ICON_CONSTRAINT);
+  rna::StructBuilder srna = rna::add_struct(brna, "Constraint");
+  srna.label("Constraint")
+      .description("Constraint modifying the transformation of objects and bones")
+      .refine_func("rna_ConstraintType_refine")
+      .path_func("rna_Constraint_path")
+      .sdna("bConstraint")
+      .icon(ICON_CONSTRAINT);
 
   /* strings */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Constraint_name_set");
-  RNA_def_property_ui_text(prop, "Name", "Constraint name");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT | NA_RENAME, nullptr);
+  srna.add_string("name")
+      .funcs(nullptr, nullptr, "rna_Constraint_name_set")
+      .label("Name")
+      .description("Constraint name")
+      .name_property()
+      .update(NC_OBJECT | ND_CONSTRAINT | NA_RENAME);
 
   /* enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_constraint_type_items);
-  RNA_def_property_ui_text(prop, "Type", "");
+  srna.add_enum("type")
+      .editable(false)
+      .sdna("type")
+      .items(rna_enum_constraint_type_items)
+      .label("Type");
 
-  prop = RNA_def_boolean(srna,
-                         "is_override_data",
-                         false,
-                         "Override Constraint",
-                         "In a local override object, whether this constraint comes from the "
-                         "linked reference object, or is local to the override");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_OVERRIDE_LIBRARY_LOCAL);
+  srna.add_bool("is_override_data")
+      .label("Override Constraint")
+      .description(
+          "In a local override object, whether this constraint comes from the "
+          "linked reference object, or is local to the override")
+      .editable(false)
+      .sdna_negative("flag", CONSTRAINT_OVERRIDE_LIBRARY_LOCAL);
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "owner_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ownspace");
-  RNA_def_property_enum_items(prop, owner_space_pchan_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Constraint_owner_space_itemf");
-  RNA_def_property_ui_text(prop, "Owner Space", "Space that owner is evaluated in");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("owner_space")
+      .sdna("ownspace")
+      .items(owner_space_pchan_items)
+      .funcs(nullptr, nullptr, "rna_Constraint_owner_space_itemf")
+      .label("Owner Space")
+      .description("Space that owner is evaluated in")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "target_space", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "tarspace");
-  RNA_def_property_enum_items(prop, target_space_pchan_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Constraint_target_space_itemf");
-  RNA_def_property_ui_text(prop, "Target Space", "Space that target is evaluated in");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_enum("target_space")
+      .sdna("tarspace")
+      .items(target_space_pchan_items)
+      .funcs(nullptr, nullptr, "rna_Constraint_target_space_itemf")
+      .label("Target Space")
+      .description("Space that target is evaluated in")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
-  prop = RNA_def_property(srna, "space_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "space_object");
-  RNA_def_property_ui_text(prop, "Object", "Object for Custom Space");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_pointer("space_object")
+      .sdna("space_object")
+      .label("Object")
+      .description("Object for Custom Space")
+      .editable()
+      .overridable_library()
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
-  prop = RNA_def_property(srna, "space_subtarget", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "space_subtarget");
-  RNA_def_property_ui_text(prop, "Sub-Target", "Armature bone, mesh or lattice vertex group, ...");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
+  srna.add_string("space_subtarget")
+      .sdna("space_subtarget")
+      .label("Sub-Target")
+      .description("Armature bone, mesh or lattice vertex group, ...")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_dependency_update");
 
   /* flags */
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_OFF);
-  RNA_def_property_ui_text(prop, "Disable", "Enable/Disable Constraint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
-  RNA_def_property_ui_icon(prop, ICON_HIDE_OFF, -1);
+  srna.add_bool("mute")
+      .sdna("flag", CONSTRAINT_OFF)
+      .label("Disable")
+      .description("Enable/Disable Constraint")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update")
+      .icon(ICON_HIDE_OFF, -1);
 
-  prop = RNA_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_OFF);
-  RNA_def_property_ui_text(prop, "Enabled", "Use the results of this constraint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
-  RNA_def_property_ui_icon(prop, ICON_HIDE_ON, 1);
+  srna.add_bool("enabled")
+      .sdna_negative("flag", CONSTRAINT_OFF)
+      .label("Enabled")
+      .description("Use the results of this constraint")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update")
+      .icon(ICON_HIDE_ON, 1);
 
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ui_expand_flag", 0);
-  RNA_def_property_ui_text(prop, "Expanded", "Constraint's panel is expanded in UI");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
+  srna.add_bool("show_expanded")
+      .no_deg_update()
+      .sdna("ui_expand_flag")
+      .label("Expanded")
+      .description("Constraint's panel is expanded in UI")
+      .icon(ICON_RIGHTARROW, 1);
 
   /* XXX this is really an internal flag,
    * but it may be useful for some tools to be able to access this... */
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", CONSTRAINT_DISABLE);
-  RNA_def_property_ui_text(prop, "Valid", "Constraint has valid settings and can be evaluated");
+  srna.add_bool("is_valid")
+      .editable(false)
+      .sdna_negative("flag", CONSTRAINT_DISABLE)
+      .label("Valid")
+      .description("Constraint has valid settings and can be evaluated");
 
   /* TODO: setting this to true must ensure that all others in stack are turned off too... */
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CONSTRAINT_ACTIVE);
-  RNA_def_property_ui_text(prop, "Active", "Constraint is the one being edited");
+  srna.add_bool("active")
+      .sdna("flag", CONSTRAINT_ACTIVE)
+      .label("Active")
+      .description("Constraint is the one being edited");
 
   /* values */
-  prop = RNA_def_property(srna, "influence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "enforce");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Influence", "Amount of influence constraint will have on the final solution");
-  RNA_def_property_update(prop, NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
+  srna.add_float("influence", PROP_FACTOR)
+      .sdna("enforce")
+      .range(0.0f, 1.0f)
+      .label("Influence")
+      .description("Amount of influence constraint will have on the final solution")
+      .update(NC_OBJECT | ND_CONSTRAINT, "rna_Constraint_update");
 
   /* readonly values */
-  prop = RNA_def_property(srna, "error_location", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "lin_error");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Lin error",
-      "Amount of residual error in Blender space unit for constraints that work on position");
+  srna.add_float("error_location")
+      .sdna("lin_error")
+      .editable(false)
+      .label("Lin error")
+      .description(
+          "Amount of residual error in Blender space unit for constraints that work on position");
 
-  prop = RNA_def_property(srna, "error_rotation", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rot_error");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Rotation error",
-      "Amount of residual error in radians for constraints that work on orientation");
+  srna.add_float("error_rotation")
+      .sdna("rot_error")
+      .editable(false)
+      .label("Rotation error")
+      .description("Amount of residual error in radians for constraints that work on orientation");
 
   RNA_define_lib_overridable(false);
 

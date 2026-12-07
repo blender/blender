@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -333,242 +334,218 @@ namespace blender {
 
 static void rna_def_curves_point(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "CurvePoint");
+  srna.label("Curve Point").description("Curve control point").path_func("rna_CurvePoint_path");
 
-  srna = RNA_def_struct(brna, "CurvePoint", nullptr);
-  RNA_def_struct_ui_text(srna, "Curve Point", "Curve control point");
-  RNA_def_struct_path_func(srna, "rna_CurvePoint_path");
+  srna.add_float_array("position", 3, PROP_TRANSLATION)
+      .funcs("rna_CurvePoint_location_get", "rna_CurvePoint_location_set")
+      .label("Position")
+      .update("rna_Curves_update_data");
 
-  prop = RNA_def_property(srna, "position", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_CurvePoint_location_get", "rna_CurvePoint_location_set", nullptr);
-  RNA_def_property_ui_text(prop, "Position", "");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_data");
+  srna.add_float("radius", PROP_DISTANCE)
+      .funcs("rna_CurvePoint_radius_get", "rna_CurvePoint_radius_set")
+      .label("Radius")
+      .update("rna_Curves_update_data");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_funcs(
-      prop, "rna_CurvePoint_radius_get", "rna_CurvePoint_radius_set", nullptr);
-  RNA_def_property_ui_text(prop, "Radius", "");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_data");
-
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_CurvePoint_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this point");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_CurvePoint_index_get")
+      .label("Index")
+      .description("Index of this point");
 }
 
 /* Defines a read-only vector type since normals can not be modified manually. */
 static void rna_def_read_only_float_vector(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "FloatVectorValueReadOnly", nullptr);
-  RNA_def_struct_sdna(srna, "vec3f");
-  RNA_def_struct_ui_text(srna, "Read-Only Vector", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "FloatVectorValueReadOnly");
+  srna.sdna("vec3f").label("Read-Only Vector");
 
-  PropertyRNA *prop = RNA_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_ui_text(prop, "Vector", "3D vector");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float_array("vector", 3, PROP_DIRECTION)
+      .label("Vector")
+      .description("3D vector")
+      .sdna("x")
+      .editable(false);
 }
 
 static void rna_def_curves_curve(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveSlice");
+  srna.label("Curve Slice")
+      .description("A single curve from a curves data-block")
+      .path_func("rna_CurveSlice_path");
 
-  srna = RNA_def_struct(brna, "CurveSlice", nullptr);
-  RNA_def_struct_ui_text(srna, "Curve Slice", "A single curve from a curves data-block");
-  RNA_def_struct_path_func(srna, "rna_CurveSlice_path");
+  srna.add_collection("points")
+      .struct_type("CurvePoint")
+      .label("Points")
+      .description("Control points of the curve")
+      .override_ignore()
+      .funcs("rna_CurveSlice_points_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_CurveSlice_points_length_get");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "CurvePoint");
-  RNA_def_property_ui_text(prop, "Points", "Control points of the curve");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_CurveSlice_points_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_CurveSlice_points_length_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  srna.add_int("first_point_index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_CurveSlice_first_point_index_get")
+      .label("First Point Index")
+      .description("The index of this curve's first control point");
 
-  prop = RNA_def_property(srna, "first_point_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_CurveSlice_first_point_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "First Point Index", "The index of this curve's first control point");
+  srna.add_int("points_length", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_CurveSlice_points_length_get")
+      .label("Number of Points")
+      .description("Number of control points in the curve");
 
-  prop = RNA_def_property(srna, "points_length", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_CurveSlice_points_length_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Number of Points", "Number of control points in the curve");
-
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_CurveSlice_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this curve");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_CurveSlice_index_get")
+      .label("Index")
+      .description("Index of this curve");
 }
 
 static void rna_def_curves(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "Curves", "ID");
-  RNA_def_struct_ui_text(srna, "Hair Curves", "Hair data-block for hair curves");
-  RNA_def_struct_ui_icon(srna, ICON_CURVES_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "Curves", "ID");
+  srna.label("Hair Curves").description("Hair data-block for hair curves").icon(ICON_CURVES_DATA);
 
   /* Point and Curve RNA API helpers. */
 
-  prop = RNA_def_property(srna, "curves", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Curves_curves_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Curves_curves_length",
-                                    "rna_Curves_curves_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "CurveSlice");
-  RNA_def_property_ui_text(prop, "Curves", "All curves in the data-block");
+  srna.add_collection("curves")
+      .override_ignore()
+      .funcs("rna_Curves_curves_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Curves_curves_length",
+             "rna_Curves_curves_lookup_int")
+      .struct_type("CurveSlice")
+      .label("Curves")
+      .description("All curves in the data-block");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "CurvePoint");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Curves_position_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Curves_position_data_length",
-                                    "rna_Curves_points_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Points", "Control points of all curves");
+  srna.add_collection("points")
+      .struct_type("CurvePoint")
+      .override_ignore()
+      .funcs("rna_Curves_position_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Curves_position_data_length",
+             "rna_Curves_points_lookup_int")
+      .label("Points")
+      .description("Control points of all curves");
 
   /* Direct access to built-in attributes. */
 
-  prop = RNA_def_property(srna, "position_data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Curves_position_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Curves_position_data_length",
-                                    "rna_Curves_position_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "FloatVectorAttributeValue");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_data");
+  srna.add_collection("position_data")
+      .override_ignore()
+      .funcs("rna_Curves_position_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Curves_position_data_length",
+             "rna_Curves_position_data_lookup_int")
+      .struct_type("FloatVectorAttributeValue")
+      .update("rna_Curves_update_data");
 
-  prop = RNA_def_property(srna, "curve_offset_data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "IntAttributeValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Curves_curve_offset_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Curves_curve_offset_data_length",
-                                    "rna_Curves_curve_offset_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_update(prop, 0, "rna_Curves_update_data");
+  srna.add_collection("curve_offset_data")
+      .struct_type("IntAttributeValue")
+      .override_ignore()
+      .funcs("rna_Curves_curve_offset_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Curves_curve_offset_data_length",
+             "rna_Curves_curve_offset_data_lookup_int")
+      .update("rna_Curves_update_data");
 
   rna_def_read_only_float_vector(brna);
 
-  prop = RNA_def_property(srna, "normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_struct_type(prop, "FloatVectorValueReadOnly");
-  /* `lookup_int` isn't provided since the entire normals array is allocated and calculated when
-   * it's accessed. */
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Curves_normals_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Curves_position_data_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop, "Normals", "The curve normal value at each of the curve's control points");
+  srna.add_collection("normals")
+      .override_ignore()
+      .struct_type("FloatVectorValueReadOnly")
+      /* `lookup_int` isn't provided since the entire normals array is allocated and calculated
+       * when it's accessed. */
+      .funcs("rna_Curves_normals_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Curves_position_data_length")
+      .label("Normals")
+      .description("The curve normal value at each of the curve's control points");
 
   /* materials */
-  prop = RNA_def_property(srna, "materials", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "mat", "totcol");
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_ui_text(prop, "Materials", "");
-  RNA_def_property_srna(prop, "IDMaterials"); /* see rna_ID.cc */
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "rna_IDMaterials_assign_int");
+  srna.add_collection("materials")
+      .sdna("mat", "totcol")
+      .struct_type("Material")
+      .label("Materials")
+      .srna("IDMaterials") /* see rna_ID.cc */
+      .funcs(nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             "rna_IDMaterials_assign_int");
 
-  prop = RNA_def_property(srna, "surface", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, nullptr, "rna_Mesh_object_poll");
-  RNA_def_property_ui_text(prop, "Surface", "Mesh object that the curves can be attached to");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_pointer("surface")
+      .struct_type("Object")
+      .editable()
+      .overridable_library()
+      .funcs(nullptr, nullptr, nullptr, "rna_Mesh_object_poll")
+      .label("Surface")
+      .description("Mesh object that the curves can be attached to")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "surface_uv_map", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "surface_uv_map");
-  RNA_def_property_ui_text(prop,
-                           "Surface UV Map",
-                           "The name of the attribute on the surface mesh used to define the "
-                           "attachment of each curve");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_draw");
+  srna.add_string("surface_uv_map")
+      .sdna("surface_uv_map")
+      .label("Surface UV Map")
+      .description(
+          "The name of the attribute on the surface mesh used to define the "
+          "attachment of each curve")
+      .update("rna_Curves_update_draw");
 
   /* Symmetry. */
-  prop = RNA_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", CURVES_SYMMETRY_X);
-  RNA_def_property_ui_text(prop, "X", "Enable symmetry in the X axis");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_draw");
+  srna.add_bool("use_mirror_x")
+      .sdna("symmetry", CURVES_SYMMETRY_X)
+      .label("X")
+      .description("Enable symmetry in the X axis")
+      .update("rna_Curves_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", CURVES_SYMMETRY_Y);
-  RNA_def_property_ui_text(prop, "Y", "Enable symmetry in the Y axis");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_draw");
+  srna.add_bool("use_mirror_y")
+      .sdna("symmetry", CURVES_SYMMETRY_Y)
+      .label("Y")
+      .description("Enable symmetry in the Y axis")
+      .update("rna_Curves_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", CURVES_SYMMETRY_Z);
-  RNA_def_property_ui_text(prop, "Z", "Enable symmetry in the Z axis");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_draw");
+  srna.add_bool("use_mirror_z")
+      .sdna("symmetry", CURVES_SYMMETRY_Z)
+      .label("Z")
+      .description("Enable symmetry in the Z axis")
+      .update("rna_Curves_update_draw");
 
-  prop = RNA_def_property(srna, "selection_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_curves_domain_items);
-  RNA_def_property_ui_text(prop, "Selection Domain", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Curves_update_data");
+  srna.add_enum("selection_domain")
+      .items(rna_enum_attribute_curves_domain_items)
+      .label("Selection Domain")
+      .animatable(false)
+      .update("rna_Curves_update_data");
 
-  prop = RNA_def_property(srna, "use_sculpt_collision", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CV_SCULPT_COLLISION_ENABLED);
-  RNA_def_property_ui_text(
-      prop, "Use Sculpt Collision", "Enable collision with the surface while sculpting");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Curves_update_draw");
+  srna.add_bool("use_sculpt_collision")
+      .sdna("flag", CV_SCULPT_COLLISION_ENABLED)
+      .label("Use Sculpt Collision")
+      .description("Enable collision with the surface while sculpting")
+      .animatable(false)
+      .update("rna_Curves_update_draw");
 
-  prop = RNA_def_property(srna, "surface_collision_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "surface_collision_distance");
-  RNA_def_property_range(prop, FLT_EPSILON, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 10.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Collision Distance", "Distance to keep the curves away from the surface");
-  RNA_def_property_update(prop, 0, "rna_Curves_update_draw");
+  srna.add_float("surface_collision_distance", PROP_DISTANCE)
+      .sdna("surface_collision_distance")
+      .range(FLT_EPSILON, FLT_MAX)
+      .soft_range(0.0, 10.0f)
+      .step(0.001)
+      .label("Collision Distance")
+      .description("Distance to keep the curves away from the surface")
+      .update("rna_Curves_update_draw");
 
   /* attributes */
   rna_def_attributes_common(srna, AttributeOwnerType::Curves);

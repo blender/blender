@@ -57,6 +57,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -414,60 +415,56 @@ static void wm_link_append_properties_common(wmOperatorType *ot,
                                              const bool is_link,
                                              const bool is_relocate)
 {
-  PropertyRNA *prop;
-
   /* Better not save _any_ settings for this operator. */
 
   /* Properties. */
-  prop = RNA_def_boolean(ot->srna,
-                         "link",
-                         is_link || is_relocate,
-                         "Link",
-                         "Link the objects or data-blocks rather than appending");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("link")
+      .label("Link")
+      .description("Link the objects or data-blocks rather than appending")
+      .default_value(is_link || is_relocate)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(
-      ot->srna,
-      "do_reuse_local_id",
-      false,
-      "Re-Use Local Data",
-      "Try to re-use previously matching appended data-blocks instead of appending a new copy");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
-  prop = RNA_def_boolean(ot->srna,
-                         "clear_asset_data",
-                         false,
-                         "Clear Asset Data",
-                         "Don't add asset meta-data or tags from the original data-block");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_bool("do_reuse_local_id")
+      .label("Re-Use Local Data")
+      .description(
+          "Try to re-use previously matching appended data-blocks instead of appending a new copy")
+      .hidden()
+      .skip_save();
+  srna.add_bool("clear_asset_data")
+      .label("Clear Asset Data")
+      .description("Don't add asset meta-data or tags from the original data-block")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "autoselect", true, "Select", "Select new objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("autoselect")
+      .label("Select")
+      .description("Select new objects")
+      .default_value(true)
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "active_collection",
-                         !is_relocate,
-                         "Active Collection",
-                         "Put new objects on the active collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("active_collection")
+      .label("Active Collection")
+      .description("Put new objects on the active collection")
+      .default_value(!is_relocate)
+      .skip_save();
 
   /* NOTE: do not force instancing when relocating, as direct data (the selected ID) status should
    * not change on that regard, and other dependencies would be indirectly linked and therefore
    * should not require any enforced instancing when linked. */
-  prop = RNA_def_boolean(
-      ot->srna,
-      "instance_collections",
-      is_link && !is_relocate,
-      "Instance Collections",
-      "Create instances for collections, rather than adding them directly to the scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("instance_collections")
+      .label("Instance Collections")
+      .description(
+          "Create instances for collections, rather than adding them directly to the scene")
+      .default_value(is_link && !is_relocate)
+      .skip_save();
 
-  prop = RNA_def_boolean(
-      ot->srna,
-      "instance_object_data",
-      !is_relocate,
-      "Instance Object Data",
-      "Create instances for object data which are not referenced by any objects");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("instance_object_data")
+      .label("Instance Object Data")
+      .description("Create instances for object data which are not referenced by any objects")
+      .default_value(!is_relocate)
+      .skip_save();
 }
 
 void WM_OT_link(wmOperatorType *ot)
@@ -516,17 +513,16 @@ void WM_OT_append(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   wm_link_append_properties_common(ot, false, false);
-  RNA_def_boolean(ot->srna,
-                  "set_fake",
-                  false,
-                  "Fake User",
-                  "Set \"Fake User\" for appended items (except objects and collections)");
-  RNA_def_boolean(ot->srna,
-                  "use_recursive",
-                  true,
-                  "Make Linked Local",
-                  "Localize all appended data, including those indirectly linked from other "
-                  "libraries, but excluding the packed linked data");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("set_fake")
+      .label("Fake User")
+      .description("Set \"Fake User\" for appended items (except objects and collections)");
+  srna.add_bool("use_recursive")
+      .label("Make Linked Local")
+      .description(
+          "Localize all appended data, including those indirectly linked from other "
+          "libraries, but excluding the packed linked data")
+      .default_value(true);
 }
 
 static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
@@ -688,16 +684,13 @@ void WM_OT_id_linked_relocate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL | OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
-                                  "id_session_uid",
-                                  MAIN_ID_SESSION_UID_UNSET,
-                                  0,
-                                  INT_MAX,
-                                  "Linked ID Session UID",
-                                  "Unique runtime identifier for the linked ID to relocate",
-                                  0,
-                                  INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("id_session_uid")
+      .label("Linked ID Session UID")
+      .description("Unique runtime identifier for the linked ID to relocate")
+      .default_value(MAIN_ID_SESSION_UID_UNSET)
+      .range(0, INT_MAX)
+      .hidden();
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER | FILE_TYPE_BLENDERLIB,
@@ -1046,8 +1039,6 @@ static wmOperatorStatus wm_lib_relocate_exec(bContext *C, wmOperator *op)
 
 void WM_OT_lib_relocate(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Relocate Library";
   ot->idname = "WM_OT_lib_relocate";
   ot->description = "Relocate the given library to one or several others";
@@ -1057,8 +1048,12 @@ void WM_OT_lib_relocate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_string(ot->srna, "library", nullptr, MAX_NAME, "Library", "Library to relocate");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("library")
+      .label("Library")
+      .description("Library to relocate")
+      .maxlength(MAX_NAME)
+      .hidden();
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER,
@@ -1077,8 +1072,6 @@ static wmOperatorStatus wm_lib_reload_exec(bContext *C, wmOperator *op)
 
 void WM_OT_lib_reload(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Reload Library";
   ot->idname = "WM_OT_lib_reload";
   ot->description = "Reload the given library";
@@ -1087,8 +1080,12 @@ void WM_OT_lib_reload(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_string(ot->srna, "library", nullptr, MAX_NAME, "Library", "Library to reload");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("library")
+      .label("Library")
+      .description("Library to reload")
+      .maxlength(MAX_NAME)
+      .hidden();
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER,

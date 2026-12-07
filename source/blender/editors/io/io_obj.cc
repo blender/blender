@@ -25,6 +25,7 @@
 #  include "ED_outliner.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 
 #  include "UI_interface.hh"
@@ -261,8 +262,6 @@ static bool wm_obj_export_check(bContext *C, wmOperator *op)
 
 void WM_OT_obj_export(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Export Wavefront OBJ";
   ot->description = "Save the scene to a Wavefront OBJ file";
   ot->idname = "WM_OT_obj_export";
@@ -284,143 +283,125 @@ void WM_OT_obj_export(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   /* Animation options. */
-  RNA_def_boolean(ot->srna,
-                  "export_animation",
-                  false,
-                  "Export Animation",
-                  "Export multiple frames instead of the current frame only");
-  RNA_def_int(ot->srna,
-              "start_frame",
-              INT_MIN, /* wm_obj_export_check uses this to set scene->r.sfra. */
-              INT_MIN,
-              INT_MAX,
-              "Start Frame",
-              "The first frame to be exported",
-              INT_MIN,
-              INT_MAX);
-  RNA_def_int(ot->srna,
-              "end_frame",
-              INT_MAX, /* wm_obj_export_check uses this to set scene->r.efra. */
-              INT_MIN,
-              INT_MAX,
-              "End Frame",
-              "The last frame to be exported",
-              INT_MIN,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("export_animation")
+      .label("Export Animation")
+      .description("Export multiple frames instead of the current frame only");
+  srna.add_int("start_frame")
+      .default_value(INT_MIN) /* wm_obj_export_check uses this to set scene->r.sfra. */
+      .range(INT_MIN, INT_MAX)
+      .label("Start Frame")
+      .description("The first frame to be exported")
+      .soft_range(INT_MIN, INT_MAX);
+  srna.add_int("end_frame")
+      .default_value(INT_MAX) /* wm_obj_export_check uses this to set scene->r.efra. */
+      .range(INT_MIN, INT_MAX)
+      .label("End Frame")
+      .description("The last frame to be exported")
+      .soft_range(INT_MIN, INT_MAX);
   /* Object transform options. */
-  prop = RNA_def_enum(
-      ot->srna, "forward_axis", io_transform_axis, IO_AXIS_NEGATIVE_Z, "Forward Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_forward_axis_update);
-  prop = RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Y, "Up Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_up_axis_update);
-  RNA_def_float(
-      ot->srna,
-      "global_scale",
-      1.0f,
-      0.0001f,
-      10000.0f,
-      "Scale",
-      "Value by which to enlarge or shrink the objects with respect to the world's origin",
-      0.0001f,
-      10000.0f);
+  srna.add_enum("forward_axis")
+      .label("Forward Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_NEGATIVE_Z)
+      .update(io_ui_forward_axis_update);
+  srna.add_enum("up_axis")
+      .label("Up Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Y)
+      .update(io_ui_up_axis_update);
+  srna.add_float("global_scale")
+      .label("Scale")
+      .description(
+          "Value by which to enlarge or shrink the objects with respect to the world's origin")
+      .default_value(1.0f)
+      .range(0.0001f, 10000.0f)
+      .step(1);
   /* File Writer options. */
-  RNA_def_boolean(
-      ot->srna, "apply_modifiers", true, "Apply Modifiers", "Apply modifiers to exported meshes");
-  RNA_def_boolean(ot->srna,
-                  "apply_transform",
-                  true,
-                  "Apply Transform",
-                  "Apply object transforms to exported vertices");
-  RNA_def_enum(ot->srna,
-               "export_eval_mode",
-               io_obj_export_evaluation_mode,
-               DAG_EVAL_VIEWPORT,
-               "Object Properties",
-               "Determines properties like object visibility, modifiers etc., where they differ "
-               "for Render and Viewport");
-  RNA_def_boolean(ot->srna,
-                  "export_selected_objects",
-                  false,
-                  "Export Selected Objects",
-                  "Export only selected objects instead of all supported objects");
-  RNA_def_boolean(ot->srna, "export_uv", true, "Export UVs", "");
-  RNA_def_boolean(ot->srna,
-                  "export_normals",
-                  true,
-                  "Export Normals",
-                  "Export per-face normals if the face is flat-shaded, per-face-corner "
-                  "normals if smooth-shaded");
-  RNA_def_boolean(ot->srna, "export_colors", false, "Export Colors", "Export per-vertex colors");
-  RNA_def_boolean(ot->srna,
-                  "export_materials",
-                  true,
-                  "Export Materials",
-                  "Export MTL library. There must be a Principled-BSDF node for image textures to "
-                  "be exported to the MTL file");
-  RNA_def_boolean(ot->srna,
-                  "export_pbr_extensions",
-                  false,
-                  "Export Materials with PBR Extensions",
-                  "Export MTL library using PBR extensions (roughness, metallic, sheen, "
-                  "coat, anisotropy, transmission)");
-  prop = RNA_def_enum(ot->srna,
-                      "path_mode",
-                      io_obj_path_mode,
-                      PATH_REFERENCE_AUTO,
-                      "Path Mode",
-                      "Method used to reference paths");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
-  RNA_def_boolean(ot->srna,
-                  "export_triangulated_mesh",
-                  false,
-                  "Export Triangulated Mesh",
-                  "All ngons with four or more vertices will be triangulated. Meshes in "
-                  "the scene will not be affected. Behaves like Triangulate Modifier with "
-                  "ngon-method: \"Beauty\", quad-method: \"Shortest Diagonal\", min vertices: 4");
-  RNA_def_boolean(ot->srna,
-                  "export_curves_as_nurbs",
-                  false,
-                  "Export Curves as NURBS",
-                  "Export curves in parametric form instead of exporting as mesh");
+  srna.add_bool("apply_modifiers")
+      .label("Apply Modifiers")
+      .description("Apply modifiers to exported meshes")
+      .default_value(true);
+  srna.add_bool("apply_transform")
+      .label("Apply Transform")
+      .description("Apply object transforms to exported vertices")
+      .default_value(true);
+  srna.add_enum("export_eval_mode")
+      .label("Object Properties")
+      .description(
+          "Determines properties like object visibility, modifiers etc., where they differ "
+          "for Render and Viewport")
+      .items(io_obj_export_evaluation_mode)
+      .default_value(DAG_EVAL_VIEWPORT);
+  srna.add_bool("export_selected_objects")
+      .label("Export Selected Objects")
+      .description("Export only selected objects instead of all supported objects");
+  srna.add_bool("export_uv").label("Export UVs").default_value(true);
+  srna.add_bool("export_normals")
+      .label("Export Normals")
+      .description(
+          "Export per-face normals if the face is flat-shaded, per-face-corner "
+          "normals if smooth-shaded")
+      .default_value(true);
+  srna.add_bool("export_colors").label("Export Colors").description("Export per-vertex colors");
+  srna.add_bool("export_materials")
+      .label("Export Materials")
+      .description(
+          "Export MTL library. There must be a Principled-BSDF node for image textures to "
+          "be exported to the MTL file")
+      .default_value(true);
+  srna.add_bool("export_pbr_extensions")
+      .label("Export Materials with PBR Extensions")
+      .description(
+          "Export MTL library using PBR extensions (roughness, metallic, sheen, "
+          "coat, anisotropy, transmission)");
+  srna.add_enum("path_mode")
+      .label("Path Mode")
+      .description("Method used to reference paths")
+      .items(io_obj_path_mode)
+      .default_value(PATH_REFERENCE_AUTO)
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  srna.add_bool("export_triangulated_mesh")
+      .label("Export Triangulated Mesh")
+      .description(
+          "All ngons with four or more vertices will be triangulated. Meshes in "
+          "the scene will not be affected. Behaves like Triangulate Modifier with "
+          "ngon-method: \"Beauty\", quad-method: \"Shortest Diagonal\", min vertices: 4");
+  srna.add_bool("export_curves_as_nurbs")
+      .label("Export Curves as NURBS")
+      .description("Export curves in parametric form instead of exporting as mesh");
 
-  RNA_def_boolean(ot->srna,
-                  "export_object_groups",
-                  false,
-                  "Export Object Groups",
-                  "Append mesh name to object name, separated by a '_'");
-  RNA_def_boolean(ot->srna,
-                  "export_material_groups",
-                  false,
-                  "Export Material Groups",
-                  "Generate an OBJ group for each part of a geometry using a different material");
-  RNA_def_boolean(
-      ot->srna,
-      "export_vertex_groups",
-      false,
-      "Export Vertex Groups",
-      "Export the name of the vertex group of a face. It is approximated "
-      "by choosing the vertex group with the most members among the vertices of a face");
-  RNA_def_boolean(ot->srna,
-                  "export_smooth_groups",
-                  false,
-                  "Export Smooth Groups",
-                  "Generate smooth groups identifiers for each group of smooth faces, as "
-                  "unique integer values by default");
-  RNA_def_boolean(
-      ot->srna,
-      "smooth_group_bitflags",
-      false,
-      "Bitflags Smooth Groups",
-      "If exporting smoothgroups, generate 'bitflags' values for the groups, instead of "
-      "unique integer values. The same bitflag value can be re-used for different groups of "
-      "smooth faces, as long as they have no common sharp edges or vertices");
+  srna.add_bool("export_object_groups")
+      .label("Export Object Groups")
+      .description("Append mesh name to object name, separated by a '_'");
+  srna.add_bool("export_material_groups")
+      .label("Export Material Groups")
+      .description("Generate an OBJ group for each part of a geometry using a different material");
+  srna.add_bool("export_vertex_groups")
+      .label("Export Vertex Groups")
+      .description(
+          "Export the name of the vertex group of a face. It is approximated "
+          "by choosing the vertex group with the most members among the vertices of a face");
+  srna.add_bool("export_smooth_groups")
+      .label("Export Smooth Groups")
+      .description(
+          "Generate smooth groups identifiers for each group of smooth faces, as "
+          "unique integer values by default");
+  srna.add_bool("smooth_group_bitflags")
+      .label("Bitflags Smooth Groups")
+      .description(
+          "If exporting smoothgroups, generate 'bitflags' values for the groups, instead of "
+          "unique integer values. The same bitflag value can be re-used for different groups of "
+          "smooth faces, as long as they have no common sharp edges or vertices");
 
   /* Only show `.obj` or `.mtl` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.obj;*.mtl", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("filter_glob").label("Extension Filter").default_value("*.obj;*.mtl").hidden();
 
-  prop = RNA_def_string(ot->srna, "collection", nullptr, MAX_ID_NAME - 2, "Collection", nullptr);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("collection")
+      .label("Collection")
+      .description(nullptr)
+      .maxlength(MAX_ID_NAME - 2)
+      .hidden();
 }
 
 static wmOperatorStatus wm_obj_import_exec(bContext *C, wmOperator *op)
@@ -503,8 +484,6 @@ static void wm_obj_import_draw(bContext *C, wmOperator *op)
 
 void WM_OT_obj_import(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Import Wavefront OBJ";
   ot->description = "Load a Wavefront OBJ scene";
   ot->idname = "WM_OT_obj_import";
@@ -524,78 +503,67 @@ void WM_OT_obj_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_float(
-      ot->srna,
-      "global_scale",
-      1.0f,
-      0.0001f,
-      10000.0f,
-      "Scale",
-      "Value by which to enlarge or shrink the objects with respect to the world's origin",
-      0.0001f,
-      10000.0f);
-  RNA_def_float(
-      ot->srna,
-      "clamp_size",
-      0.0f,
-      0.0f,
-      1000.0f,
-      "Clamp Bounding Box",
-      "Resize the objects to keep bounding box under this value. Value 0 disables clamping",
-      0.0f,
-      1000.0f);
-  prop = RNA_def_enum(
-      ot->srna, "forward_axis", io_transform_axis, IO_AXIS_NEGATIVE_Z, "Forward Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_forward_axis_update);
-  prop = RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Y, "Up Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_up_axis_update);
-  RNA_def_boolean(ot->srna,
-                  "use_split_objects",
-                  true,
-                  "Split By Object",
-                  "Import each OBJ 'o' as a separate object");
-  RNA_def_boolean(ot->srna,
-                  "use_split_groups",
-                  false,
-                  "Split By Group",
-                  "Import each OBJ 'g' as a separate object");
-  RNA_def_boolean(ot->srna,
-                  "import_vertex_groups",
-                  false,
-                  "Vertex Groups",
-                  "Import OBJ groups as vertex groups");
-  RNA_def_boolean(
-      ot->srna,
-      "validate_meshes",
-      true,
-      "Validate Meshes",
-      "Ensure the data is valid "
-      "(when disabled, data may be imported which causes crashes displaying or editing)");
-  RNA_def_boolean(ot->srna,
-                  "close_spline_loops",
-                  true,
-                  "Detect Cyclic Curves",
-                  "Join curve endpoints if overlapping control points are detected "
-                  "(if disabled, no curves will be cyclic)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("global_scale")
+      .label("Scale")
+      .description(
+          "Value by which to enlarge or shrink the objects with respect to the world's origin")
+      .default_value(1.0f)
+      .range(0.0001f, 10000.0f)
+      .step(1);
+  srna.add_float("clamp_size")
+      .label("Clamp Bounding Box")
+      .description(
+          "Resize the objects to keep bounding box under this value. Value 0 disables clamping")
+      .range(0.0f, 1000.0f)
+      .step(1);
+  srna.add_enum("forward_axis")
+      .label("Forward Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_NEGATIVE_Z)
+      .update(io_ui_forward_axis_update);
+  srna.add_enum("up_axis")
+      .label("Up Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Y)
+      .update(io_ui_up_axis_update);
+  srna.add_bool("use_split_objects")
+      .label("Split By Object")
+      .description("Import each OBJ 'o' as a separate object")
+      .default_value(true);
+  srna.add_bool("use_split_groups")
+      .label("Split By Group")
+      .description("Import each OBJ 'g' as a separate object");
+  srna.add_bool("import_vertex_groups")
+      .label("Vertex Groups")
+      .description("Import OBJ groups as vertex groups");
+  srna.add_bool("validate_meshes")
+      .label("Validate Meshes")
+      .description(
+          "Ensure the data is valid "
+          "(when disabled, data may be imported which causes crashes displaying or editing)")
+      .default_value(true);
+  srna.add_bool("close_spline_loops")
+      .label("Detect Cyclic Curves")
+      .description(
+          "Join curve endpoints if overlapping control points are detected "
+          "(if disabled, no curves will be cyclic)")
+      .default_value(true);
 
-  RNA_def_string(ot->srna,
-                 "collection_separator",
-                 nullptr,
-                 2,
-                 "Path Separator",
-                 "Character used to separate objects name into hierarchical structure");
+  srna.add_string("collection_separator")
+      .label("Path Separator")
+      .description("Character used to separate objects name into hierarchical structure")
+      .maxlength(2);
 
   /* Material options */
-  RNA_def_enum(ot->srna,
-               "mtl_name_collision_mode",
-               io_obj_mtl_name_collision_mode,
-               OBJ_MTL_NAME_COLLISION_MAKE_UNIQUE,
-               "Material Name Collision",
-               "How to handle naming collisions when importing materials");
+  srna.add_enum("mtl_name_collision_mode")
+      .label("Material Name Collision")
+      .description("How to handle naming collisions when importing materials")
+      .items(io_obj_mtl_name_collision_mode)
+      .default_value(OBJ_MTL_NAME_COLLISION_MAKE_UNIQUE);
 
   /* Only show `.obj` or `.mtl` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.obj;*.mtl", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("filter_glob").label("Extension Filter").default_value("*.obj;*.mtl").hidden();
 }
 
 namespace ed::io {

@@ -37,6 +37,7 @@
 #include "DNA_grease_pencil_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -191,34 +192,36 @@ void paint_stroke_operator_properties(wmOperatorType *ot)
       {0},
   };
 
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("stroke")
+      .struct_type(RNA_OperatorStrokeElement)
+      .label("Stroke")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_collection_runtime(ot->srna, "stroke", RNA_OperatorStrokeElement, "Stroke", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_enum("mode")
+      .label("Stroke Mode")
+      .description("Action taken when a paint stroke is made")
+      .items(stroke_mode_items)
+      .default_value(int(BrushStrokeMode::Normal))
+      .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT)
+      .skip_save();
 
-  prop = RNA_def_enum(ot->srna,
-                      "mode",
-                      stroke_mode_items,
-                      int(BrushStrokeMode::Normal),
-                      "Stroke Mode",
-                      "Action taken when a paint stroke is made");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-
-  prop = RNA_def_enum(ot->srna,
-                      "brush_toggle",
-                      temporary_brush_toggle_items,
-                      int(BrushSwitchMode::None),
-                      "Temporary Brush Toggle Type",
-                      "Brush to use for duration of stroke");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_enum("brush_toggle")
+      .label("Temporary Brush Toggle Type")
+      .description("Brush to use for duration of stroke")
+      .items(temporary_brush_toggle_items)
+      .default_value(int(BrushSwitchMode::None))
+      .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT)
+      .skip_save();
 
   /* TODO: Pen flip logic should likely be combined into the stroke mode logic instead of being
    * an entirely separate concept. */
-  prop = RNA_def_boolean(
-      ot->srna, "pen_flip", false, "Pen Flip", "Whether a tablet's eraser mode is being used");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("pen_flip")
+      .label("Pen Flip")
+      .description("Whether a tablet's eraser mode is being used")
+      .hidden()
+      .skip_save();
 }
 
 /* face-select ops */
@@ -265,7 +268,8 @@ void PAINT_OT_face_select_linked_pick(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "Deselect rather than select items");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect").label("Deselect").description("Deselect rather than select items");
 }
 
 static wmOperatorStatus face_select_all_exec(bContext *C, wmOperator *op)
@@ -321,8 +325,11 @@ void PAINT_OT_face_select_more(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "face_step", true, "Face Step", "Also select faces that only touch on a corner");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("face_step")
+      .label("Face Step")
+      .description("Also select faces that only touch on a corner")
+      .default_value(true);
 }
 
 static wmOperatorStatus paint_select_less_exec(bContext *C, wmOperator *op)
@@ -352,8 +359,11 @@ void PAINT_OT_face_select_less(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "face_step", true, "Face Step", "Also deselect faces that only touch on a corner");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("face_step")
+      .label("Face Step")
+      .description("Also deselect faces that only touch on a corner")
+      .default_value(true);
 }
 
 static wmOperatorStatus paintface_select_loop_invoke(bContext *C,
@@ -383,8 +393,12 @@ void PAINT_OT_face_select_loop(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "If false, faces will be deselected");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select")
+      .label("Select")
+      .description("If false, faces will be deselected")
+      .default_value(true);
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 static wmOperatorStatus paintvert_select_loop_invoke(bContext *C,
@@ -413,8 +427,12 @@ void PAINT_OT_vert_select_loop(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "If false, vertices will be deselected");
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select")
+      .label("Select")
+      .description("If false, vertices will be deselected")
+      .default_value(true);
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 static wmOperatorStatus vert_select_all_exec(bContext *C, wmOperator *op)
@@ -470,7 +488,8 @@ void PAINT_OT_vert_select_ungrouped(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend the selection");
 }
 
 static wmOperatorStatus paintvert_select_linked_exec(bContext *C, wmOperator * /*op*/)
@@ -515,11 +534,11 @@ void PAINT_OT_vert_select_linked_pick(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "select",
-                  true,
-                  "Select",
-                  "Whether to select or deselect linked vertices under the cursor");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select")
+      .label("Select")
+      .description("Whether to select or deselect linked vertices under the cursor")
+      .default_value(true);
 }
 
 static wmOperatorStatus paintvert_select_more_exec(bContext *C, wmOperator *op)
@@ -551,8 +570,11 @@ void PAINT_OT_vert_select_more(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "face_step", true, "Face Step", "Also select faces that only touch on a corner");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("face_step")
+      .label("Face Step")
+      .description("Also select faces that only touch on a corner")
+      .default_value(true);
 }
 
 static wmOperatorStatus paintvert_select_less_exec(bContext *C, wmOperator *op)
@@ -584,8 +606,11 @@ void PAINT_OT_vert_select_less(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "face_step", true, "Face Step", "Also deselect faces that only touch on a corner");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("face_step")
+      .label("Face Step")
+      .description("Also deselect faces that only touch on a corner")
+      .default_value(true);
 }
 
 static wmOperatorStatus face_select_hide_exec(bContext *C, wmOperator *op)
@@ -608,8 +633,10 @@ void PAINT_OT_face_select_hide(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected objects");
 }
 
 static wmOperatorStatus vert_select_hide_exec(bContext *C, wmOperator *op)
@@ -632,11 +659,10 @@ void PAINT_OT_vert_select_hide(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "unselected",
-                  false,
-                  "Unselected",
-                  "Hide unselected rather than selected vertices");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected vertices");
 }
 
 static wmOperatorStatus face_vert_reveal_exec(bContext *C, wmOperator *op)
@@ -674,11 +700,11 @@ void PAINT_OT_face_vert_reveal(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "select",
-                  true,
-                  "Select",
-                  "Specifies whether the newly revealed geometry should be selected");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select")
+      .label("Select")
+      .description("Specifies whether the newly revealed geometry should be selected")
+      .default_value(true);
 }
 
 }  // namespace blender

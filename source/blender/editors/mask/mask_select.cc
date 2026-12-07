@@ -27,6 +27,7 @@
 #include "ED_select_utils.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "mask_intern.hh" /* own include */
@@ -406,16 +407,13 @@ void MASK_OT_select(wmOperatorType *ot)
   /* properties */
   WM_operator_properties_mouse_select(ot);
 
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Location of vertex in normalized space",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Location of vertex in normalized space")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -818,7 +816,8 @@ void MASK_OT_select_linked_pick(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "deselect", false, "Deselect", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect").label("Deselect");
 }
 
 /** \} */

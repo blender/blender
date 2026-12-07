@@ -39,6 +39,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -579,21 +580,18 @@ void NODE_OT_link_drag_operation_test(wmOperatorType *ot)
 
   ot->flag = OPTYPE_INTERNAL;
 
-  RNA_def_boolean(ot->srna,
-                  "find_link_operations",
-                  false,
-                  "Find Link Operations",
-                  "Write link operation names for the context socket the \"link_operation_names\" "
-                  "property of the node tree");
-  RNA_def_int(ot->srna,
-              "link_operation_index",
-              -1,
-              -1,
-              INT_MAX,
-              "Link Operation Index",
-              "Link operation to execute on the context socket",
-              0,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("find_link_operations")
+      .label("Find Link Operations")
+      .description(
+          "Write link operation names for the context socket the \"link_operation_names\" "
+          "property of the node tree");
+  srna.add_int("link_operation_index")
+      .label("Link Operation Index")
+      .description("Link operation to execute on the context socket")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .soft_range(0, INT_MAX);
 }
 
 }  // namespace ed::space_node

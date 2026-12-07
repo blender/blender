@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DNA_customdata_types.h"
@@ -258,160 +259,167 @@ static bool rna_Mesh_validate_material_indices(Mesh *mesh)
 
 namespace blender {
 
-void RNA_api_mesh(StructRNA *srna)
+void RNA_api_mesh(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-  const int normals_array_dim[] = {1, 3};
+  rna::FunctionBuilder func = srna.add_function("transform", "rna_Mesh_transform");
+  func.description(
+      "Transform mesh vertices by a matrix "
+      "(Warning: inverts normals if matrix is negative)");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .required();
+  func.add_bool("shape_keys").label("").description("Transform Shape Keys");
 
-  func = RNA_def_function(srna, "transform", "rna_Mesh_transform");
-  RNA_def_function_ui_description(func,
-                                  "Transform mesh vertices by a matrix "
-                                  "(Warning: inverts normals if matrix is negative)");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
+  func = srna.add_function("flip_normals", "rna_Mesh_flip_normals");
+  func.description(
+      "Invert winding of all polygons "
+      "(clears tessellation, does not handle custom normals)");
 
-  func = RNA_def_function(srna, "flip_normals", "rna_Mesh_flip_normals");
-  RNA_def_function_ui_description(func,
-                                  "Invert winding of all polygons "
-                                  "(clears tessellation, does not handle custom normals)");
+  func = srna.add_function("set_sharp_from_angle", "rna_Mesh_sharp_from_angle_set");
+  func.description(
+      "Reset and fill the \"sharp_edge\" attribute based on the angle "
+      "of faces neighboring manifold edges");
+  func.add_float("angle")
+      .label("Angle")
+      .description("Angle between faces beyond which edges are marked sharp")
+      .default_value(M_PI)
+      .range(0.0f, M_PI)
+      .step(1);
 
-  func = RNA_def_function(srna, "set_sharp_from_angle", "rna_Mesh_sharp_from_angle_set");
-  RNA_def_function_ui_description(func,
-                                  "Reset and fill the \"sharp_edge\" attribute based on the angle "
-                                  "of faces neighboring manifold edges");
-  RNA_def_float(func,
-                "angle",
-                M_PI,
-                0.0f,
-                M_PI,
-                "Angle",
-                "Angle between faces beyond which edges are marked sharp",
-                0.0f,
-                M_PI);
+  func = srna.add_function("split_faces", "ED_mesh_split_faces");
+  func.description("Split faces based on the edge angle");
 
-  func = RNA_def_function(srna, "split_faces", "ED_mesh_split_faces");
-  RNA_def_function_ui_description(func, "Split faces based on the edge angle");
-
-  func = RNA_def_function(srna, "calc_tangents", "rna_Mesh_calc_tangents");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("calc_tangents", "rna_Mesh_calc_tangents");
+  func.use_reports().description(
       "Compute tangents and bitangent signs, to be used together with the custom normals "
       "to get a complete tangent space for normal mapping "
       "(custom normals are also computed if not yet present)");
-  RNA_def_string(func,
-                 "uvmap",
-                 nullptr,
-                 MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX,
-                 "",
-                 "Name of the UV map to use for tangent space computation");
+  func.add_string("uvmap")
+      .label("")
+      .description("Name of the UV map to use for tangent space computation")
+      .maxlength(MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
 
-  func = RNA_def_function(srna, "free_tangents", "rna_Mesh_free_tangents");
-  RNA_def_function_ui_description(func, "Free tangents");
+  func = srna.add_function("free_tangents", "rna_Mesh_free_tangents");
+  func.description("Free tangents");
 
-  func = RNA_def_function(srna, "calc_loop_triangles", "rna_Mesh_calc_corner_tri");
-  RNA_def_function_ui_description(func,
-                                  "Calculate loop triangle tessellation (supports editmode too)");
+  func = srna.add_function("calc_loop_triangles", "rna_Mesh_calc_corner_tri");
+  func.description("Calculate loop triangle tessellation (supports editmode too)");
 
-  func = RNA_def_function(srna, "calc_smooth_groups", "rna_Mesh_calc_smooth_groups");
-  RNA_def_function_ui_description(func, "Calculate smooth groups from sharp edges");
-  RNA_def_boolean(
-      func, "use_bitflags", false, "", "Produce bitflags groups instead of simple numeric values");
-  RNA_def_boolean(
-      func,
-      "use_boundary_vertices_for_bitflags",
-      false,
-      "",
-      "Also consider different smoothgroups sharing only vertices (but without any common edge) "
-      "as neighbors, preventing them from sharing the same bitflag value. Only effective when "
-      "``use_bitflags`` is set. "
-      "WARNING: Will overflow (run out of available bits) easily with some types of topology, "
-      "e.g. large fans of sharp edges");
+  func = srna.add_function("calc_smooth_groups", "rna_Mesh_calc_smooth_groups");
+  func.description("Calculate smooth groups from sharp edges");
+  func.add_bool("use_bitflags")
+      .label("")
+      .description("Produce bitflags groups instead of simple numeric values");
+  func.add_bool("use_boundary_vertices_for_bitflags")
+      .label("")
+      .description(
+          "Also consider different smoothgroups sharing only vertices (but without any common "
+          "edge) "
+          "as neighbors, preventing them from sharing the same bitflag value. Only effective when "
+          "``use_bitflags`` is set. "
+          "WARNING: Will overflow (run out of available bits) easily with some types of topology, "
+          "e.g. large fans of sharp edges");
   /* return values */
-  parm = RNA_def_int_array(func, "poly_groups", 1, nullptr, 0, 0, "", "Smooth Groups", 0, 0);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
-  parm = RNA_def_int(
-      func, "groups", 0, 0, INT_MAX, "groups", "Total number of groups", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func.add_int_array("poly_groups", 1)
+      .dynamic()
+      .label("")
+      .description("Smooth Groups")
+      .soft_range(0, 0)
+      .output();
+  func.add_int("groups")
+      .label("groups")
+      .description("Total number of groups")
+      .range(0, INT_MAX)
+      .output();
 
-  func = RNA_def_function(srna, "normals_split_custom_set", "rna_Mesh_normals_split_custom_set");
-  RNA_def_function_ui_description(func,
-                                  "Define custom normals of this mesh "
-                                  "(use zero-vectors to keep auto ones)");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = srna.add_function("normals_split_custom_set", "rna_Mesh_normals_split_custom_set");
+  func.description(
+          "Define custom normals of this mesh "
+          "(use zero-vectors to keep auto ones)")
+      .use_reports();
   /* TODO: see how array size of 0 works, this shouldn't be used. */
-  parm = RNA_def_float_array(func, "normals", 1, nullptr, -1.0f, 1.0f, "", "Normals", 0.0f, 0.0f);
-  RNA_def_property_multi_array(parm, 2, normals_array_dim);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  func.add_float_array("normals", {1, 3})
+      .label("")
+      .description("Normals")
+      .range(-1.0f, 1.0f)
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .dynamic()
+      .required();
 
-  func = RNA_def_function(srna,
-                          "normals_split_custom_set_from_vertices",
-                          "rna_Mesh_normals_split_custom_set_from_vertices");
-  RNA_def_function_ui_description(func,
-                                  "Define custom normals of this mesh, from vertices' normals "
-                                  "(use zero-vectors to keep auto ones)");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = srna.add_function("normals_split_custom_set_from_vertices",
+                           "rna_Mesh_normals_split_custom_set_from_vertices");
+  func.description(
+          "Define custom normals of this mesh, from vertices' normals "
+          "(use zero-vectors to keep auto ones)")
+      .use_reports();
   /* TODO: see how array size of 0 works, this shouldn't be used. */
-  parm = RNA_def_float_array(func, "normals", 1, nullptr, -1.0f, 1.0f, "", "Normals", 0.0f, 0.0f);
-  RNA_def_property_multi_array(parm, 2, normals_array_dim);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+  func.add_float_array("normals", {1, 3})
+      .label("")
+      .description("Normals")
+      .range(-1.0f, 1.0f)
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .dynamic()
+      .required();
 
-  func = RNA_def_function(srna, "update", "rna_Mesh_update");
-  RNA_def_boolean(func, "calc_edges", false, "Calculate Edges", "Force recalculation of edges");
-  RNA_def_boolean(func,
-                  "calc_edges_loose",
-                  false,
-                  "Calculate Loose Edges",
-                  "Calculate the loose state of each edge");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("update", "rna_Mesh_update");
+  func.add_bool("calc_edges").label("Calculate Edges").description("Force recalculation of edges");
+  func.add_bool("calc_edges_loose")
+      .label("Calculate Loose Edges")
+      .description("Calculate the loose state of each edge");
+  func.use_context();
 
-  RNA_def_function(srna, "update_gpu_tag", "rna_Mesh_update_gpu_tag");
+  srna.add_function("update_gpu_tag", "rna_Mesh_update_gpu_tag");
 
-  func = RNA_def_function(srna, "unit_test_compare", "rna_Mesh_unit_test_compare");
-  RNA_def_pointer(func, "mesh", "Mesh", "", "Mesh to compare to");
-  RNA_def_float_factor(func,
-                       "threshold",
-                       FLT_EPSILON * 60,
-                       0.0f,
-                       FLT_MAX,
-                       "Threshold",
-                       "Comparison tolerance threshold",
-                       0.0f,
-                       FLT_MAX);
+  func = srna.add_function("unit_test_compare", "rna_Mesh_unit_test_compare");
+  func.add_pointer("mesh").struct_type("Mesh").label("").description("Mesh to compare to");
+  func.add_float("threshold", PROP_FACTOR)
+      .label("Threshold")
+      .description("Comparison tolerance threshold")
+      .default_value(FLT_EPSILON * 60)
+      .range(0.0f, FLT_MAX)
+      .step(1);
   /* return value */
-  parm = RNA_def_string(
-      func, "result", "nothing", 64, "Return value", "String description of result of comparison");
-  RNA_def_function_return(func, parm);
+  func.add_string("result")
+      .label("Return value")
+      .description("String description of result of comparison")
+      .maxlength(64)
+      .default_value("nothing")
+      .function_return();
 
-  func = RNA_def_function(srna, "clear_geometry", "rna_Mesh_clear_geometry");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("clear_geometry", "rna_Mesh_clear_geometry");
+  func.description(
       "Remove all geometry from the mesh. Note that this does not free shape keys or materials.");
 
-  func = RNA_def_function(srna, "validate", "rna_Mesh_validate");
-  RNA_def_function_ui_description(func,
-                                  "Validate geometry, return True when the mesh has had "
-                                  "invalid geometry corrected/removed");
-  RNA_def_boolean(func, "verbose", false, "Verbose", "Output information about the errors found");
-  RNA_def_boolean(
-      func, "clean_customdata", true, "Clean Custom Data", "Deprecated, has no effect");
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("validate", "rna_Mesh_validate");
+  func.description(
+      "Validate geometry, return True when the mesh has had "
+      "invalid geometry corrected/removed");
+  func.add_bool("verbose").label("Verbose").description(
+      "Output information about the errors found");
+  func.add_bool("clean_customdata")
+      .label("Clean Custom Data")
+      .description("Deprecated, has no effect")
+      .default_value(true);
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(srna, "validate_material_indices", "rna_Mesh_validate_material_indices");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("validate_material_indices", "rna_Mesh_validate_material_indices");
+  func.description(
       "Validate material indices of polygons, return True when the mesh has had "
       "invalid indices corrected (to default 0)");
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(srna, "count_selected_items", "rna_Mesh_count_selected_items ");
-  RNA_def_function_ui_description(func, "Return the number of selected items (vert, edge, face)");
-  parm = RNA_def_int_vector(func, "result", 3, nullptr, 0, INT_MAX, "Result", nullptr, 0, INT_MAX);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("count_selected_items", "rna_Mesh_count_selected_items ");
+  func.description("Return the number of selected items (vert, edge, face)");
+  func.add_int_array("result", 3, PROP_XYZ)
+      .label("Result")
+      .description(nullptr)
+      .range(0, INT_MAX)
+      .function_output();
 }
 
 }  // namespace blender

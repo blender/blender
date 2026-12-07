@@ -41,6 +41,7 @@
 #include "UI_view2d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -889,8 +890,6 @@ static std::string change_frame_get_name(wmOperatorType * /*ot*/, PointerRNA *pt
 
 static void ANIM_OT_change_frame(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Change Frame";
   ot->idname = "ANIM_OT_change_frame";
@@ -909,16 +908,13 @@ static void ANIM_OT_change_frame(wmOperatorType *ot)
   ot->undo_group = "Frame Change";
 
   /* rna */
-  ot->prop = RNA_def_float(
-      ot->srna, "frame", 0, MINAFRAME, MAXFRAME, "Frame", "", MINAFRAME, MAXFRAME);
-  prop = RNA_def_boolean(ot->srna, "snap", false, "Snap", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "seq_solo_preview", false, "Strip Preview", "");
-  prop = RNA_def_boolean(ot->srna,
-                         "pass_through_on_strip_handles",
-                         false,
-                         "Pass Through on Strip Handles",
-                         "Allow another operator to operate on strip handles");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("frame").label("Frame").range(MINAFRAME, MAXFRAME).step(1);
+  srna.add_bool("snap").label("Snap").skip_save();
+  srna.add_bool("seq_solo_preview").label("Strip Preview");
+  srna.add_bool("pass_through_on_strip_handles")
+      .label("Pass Through on Strip Handles")
+      .description("Allow another operator to operate on strip handles");
 }
 
 /** \} */
@@ -1519,27 +1515,19 @@ static void ANIM_OT_replace_action(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
-                                  "old_session_uid",
-                                  0,
-                                  0,
-                                  0,
-                                  "Old Action",
-                                  "Old Action's session uid to replace",
-                                  0,
-                                  0);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("old_session_uid")
+      .label("Old Action")
+      .description("Old Action's session uid to replace")
+      .soft_range(0, 0)
+      .hidden();
 
-  ot->prop = RNA_def_int(
-      ot->srna,
-      "new_session_uid",
-      0,
-      0,
-      0,
-      "Replacement Action",
-      "The replacement Action's session uid to remap all selected Action's users to",
-      0,
-      0);
+  ot->prop =
+      srna.add_int("new_session_uid")
+          .label("Replacement Action")
+          .description(
+              "The replacement Action's session uid to remap all selected Action's users to")
+          .soft_range(0, 0);
 }
 
 static wmOperatorStatus replace_action_duplicate_exec(bContext *C, wmOperator *op)
@@ -1595,16 +1583,12 @@ static void ANIM_OT_replace_action_duplicate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
-                                  "old_session_uid",
-                                  0,
-                                  0,
-                                  0,
-                                  "Old Action",
-                                  "Old Action's session uid to replace",
-                                  0,
-                                  0);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("old_session_uid")
+      .label("Old Action")
+      .description("Old Action's session uid to replace")
+      .soft_range(0, 0)
+      .hidden();
 }
 
 static wmOperatorStatus replace_action_new_exec(bContext *C, wmOperator *op)
@@ -1664,16 +1648,12 @@ static void ANIM_OT_replace_action_new(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
-                                  "old_session_uid",
-                                  0,
-                                  0,
-                                  0,
-                                  "Old Action",
-                                  "Old Action's session uid to replace",
-                                  0,
-                                  0);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("old_session_uid")
+      .label("Old Action")
+      .description("Old Action's session uid to replace")
+      .soft_range(0, 0)
+      .hidden();
 }
 
 /** \} */
@@ -1842,18 +1822,15 @@ static void ANIM_OT_rotation_mode_convert(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "mode",
-                          rna_enum_object_rotation_mode_items,
-                          ROT_MODE_QUAT,
-                          "Rotation Mode",
-                          "The rotation mode to convert the selection to");
-  RNA_def_boolean(ot->srna,
-                  "bake",
-                  false,
-                  "Bake",
-                  "Creates a key on every frame before conversion so interpolation is preserved "
-                  "in the new mode");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Rotation Mode")
+                 .description("The rotation mode to convert the selection to")
+                 .items(rna_enum_object_rotation_mode_items)
+                 .default_value(ROT_MODE_QUAT);
+  srna.add_bool("bake").label("Bake").description(
+      "Creates a key on every frame before conversion so interpolation is preserved "
+      "in the new mode");
 }
 
 /** \} */

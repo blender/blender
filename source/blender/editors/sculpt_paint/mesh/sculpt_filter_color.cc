@@ -42,6 +42,7 @@
 #include "sculpt_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface_layout.hh"
@@ -64,7 +65,7 @@ enum class FilterType {
   Smooth,
 };
 
-static const float fill_filter_default_color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+static const float fill_filter_default_color[3] = {1.0f, 1.0f, 1.0f};
 
 static float3 fill_color_resolve_from_paint(const bContext *C, const bool use_secondary_color)
 {
@@ -672,31 +673,28 @@ void SCULPT_OT_color_filter(wmOperatorType *ot)
   /* rna */
   filter::register_operator_props(ot);
 
-  RNA_def_enum(
-      ot->srna, "type", prop_color_filter_types, int(FilterType::Fill), "Filter Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Filter Type")
+      .items(prop_color_filter_types)
+      .default_value(int(FilterType::Fill));
 
-  PropertyRNA *prop = RNA_def_float_color(ot->srna,
-                                          "fill_color",
-                                          3,
-                                          fill_filter_default_color,
-                                          0.0f,
-                                          FLT_MAX,
-                                          "Fill Color",
-                                          "",
-                                          0.0f,
-                                          1.0f);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_property_subtype(prop, PROP_COLOR);
+  srna.add_float_array("fill_color", 3, PROP_COLOR)
+      .label("Fill Color")
+      .default_value(fill_filter_default_color)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .translation_context(BLT_I18NCONTEXT_ID_MESH)
+      .subtype(PROP_COLOR);
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_immediate",
-                         false,
-                         "Immediate Apply",
-                         "Apply once without entering modal interaction");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("use_immediate")
+      .label("Immediate Apply")
+      .description("Apply once without entering modal interaction")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "use_secondary_color", false, "Use Secondary Color", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("use_secondary_color").label("Use Secondary Color").hidden().skip_save();
 }
 
 }  // namespace blender::ed::sculpt_paint::color

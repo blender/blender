@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1378,62 +1379,55 @@ static int rna_uiTemplateRecentFiles(ui::Layout *layout,
 
 namespace blender {
 
-static void api_ui_item_common_heading(FunctionRNA *func)
+static void api_ui_item_common_heading(rna::FunctionBuilder func)
 {
-  RNA_def_string(func,
-                 "heading",
-                 nullptr,
-                 UI_MAX_NAME_STR,
-                 "Heading",
-                 "Label to insert into the layout for this sub-layout");
-  RNA_def_string(func,
-                 "heading_ctxt",
-                 nullptr,
-                 0,
-                 "",
-                 "Override automatic translation context of the given heading");
-  RNA_def_boolean(
-      func, "translate", true, "", "Translate the given heading, when UI translation is enabled");
+  func.add_string("heading")
+      .label("Heading")
+      .description("Label to insert into the layout for this sub-layout")
+      .maxlength(UI_MAX_NAME_STR);
+  func.add_string("heading_ctxt")
+      .label("")
+      .description("Override automatic translation context of the given heading");
+  func.add_bool("translate")
+      .label("")
+      .description("Translate the given heading, when UI translation is enabled")
+      .default_value(true);
 }
 
-void api_ui_item_common_translation(FunctionRNA *func)
+void api_ui_item_common_translation(rna::FunctionBuilder func)
 {
-  PropertyRNA *prop = RNA_def_string(func,
-                                     "text_ctxt",
-                                     nullptr,
-                                     0,
-                                     "",
-                                     "Override automatic translation context of the given text");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
-  RNA_def_boolean(
-      func, "translate", true, "", "Translate the given text, when UI translation is enabled");
+  func.add_string("text_ctxt")
+      .label("")
+      .description("Override automatic translation context of the given text")
+      .never_null(false);
+  func.add_bool("translate")
+      .label("")
+      .description("Translate the given text, when UI translation is enabled")
+      .default_value(true);
 }
 
-static void api_ui_item_common_text(FunctionRNA *func)
+static void api_ui_item_common_text(rna::FunctionBuilder func)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_string(func, "text", nullptr, 0, "", "Override automatic text of the item");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
+  func.add_string("text")
+      .label("")
+      .description("Override automatic text of the item")
+      .never_null(false);
   api_ui_item_common_translation(func);
 }
 
-static void api_ui_item_common(FunctionRNA *func)
+static void api_ui_item_common(rna::FunctionBuilder func)
 {
-  PropertyRNA *prop;
-
   api_ui_item_common_text(func);
 
-  prop = RNA_def_property(func, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_ui_text(prop, "Icon", "Override automatic icon of the item");
+  func.add_enum("icon")
+      .items(rna_enum_icon_items)
+      .label("Icon")
+      .description("Override automatic icon of the item");
 }
 
-static void api_ui_item_op(FunctionRNA *func)
+static void api_ui_item_op(rna::FunctionBuilder func)
 {
-  PropertyRNA *parm;
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "Identifier of the operator");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_string("operator").label("").description("Identifier of the operator").required();
 }
 
 static void api_ui_item_op_common(FunctionRNA *func)
@@ -1442,21 +1436,20 @@ static void api_ui_item_op_common(FunctionRNA *func)
   api_ui_item_common(func);
 }
 
-static void api_ui_item_rna_common(FunctionRNA *func)
+static void api_ui_item_rna_common(rna::FunctionBuilder func)
 {
-  PropertyRNA *parm;
-
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take property")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("property").label("").description("Identifier of property in data").required();
 }
 
-void RNA_api_ui_layout(StructRNA *srna)
+void RNA_api_ui_layout(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
   static const EnumPropertyItem curve_type_items[] = {
       {int(ui::CurveMappingLabels::None), "NONE", 0, "None", ""},
       {int(ui::CurveMappingLabels::XYZ), "VECTOR", 0, "Vector", ""},
@@ -1519,1352 +1512,1369 @@ void RNA_api_ui_layout(StructRNA *srna)
   static const float node_socket_color_default[] = {0.0f, 0.0f, 0.0f, 1.0f};
 
   /* simple layout specifiers */
-  func = RNA_def_function(srna, "row", "rna_uiLayoutRowWithHeading");
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-  RNA_def_function_ui_description(
-      func,
+  rna::FunctionBuilder func = srna.add_function("row", "rna_uiLayoutRowWithHeading");
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
+  func.description(
       "Sub-layout. Items placed in this sublayout are placed next to each other "
       "in a row.");
-  RNA_def_boolean(func, "align", false, "", "Align buttons to each other");
+  func.add_bool("align").label("").description("Align buttons to each other");
   api_ui_item_common_heading(func);
 
-  func = RNA_def_function(srna, "column", "rna_uiLayoutColumnWithHeading");
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("column", "rna_uiLayoutColumnWithHeading");
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
+  func.description(
       "Sub-layout. Items placed in this sublayout are placed under each other "
       "in a column.");
-  RNA_def_boolean(func, "align", false, "", "Align buttons to each other");
+  func.add_bool("align").label("").description("Align buttons to each other");
   api_ui_item_common_heading(func);
 
-  func = RNA_def_function(srna, "panel", "rna_uiLayoutPanel");
-  RNA_def_function_ui_description(
-      func,
-      "Creates a collapsible panel. Whether it is open or closed is stored in the region using "
-      "the given idname. This can only be used when the panel has the full width of the panel "
-      "region available to it. So it can't be used in e.g. in a box or columns.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "idname", nullptr, 0, "", "Identifier of the panel");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_boolean(func,
-                  "default_closed",
-                  false,
-                  "Open by Default",
-                  "When true, the panel will be open the first time it is shown");
-  parm = RNA_def_pointer(func, "layout_header", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(func,
-                         "layout_body",
-                         "UILayout",
-                         "",
-                         "Sub-layout to put items in. Will be none if the panel is collapsed.");
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("panel", "rna_uiLayoutPanel");
+  func.description(
+          "Creates a collapsible panel. Whether it is open or closed is stored in the region "
+          "using "
+          "the given idname. This can only be used when the panel has the full width of the panel "
+          "region available to it. So it can't be used in e.g. in a box or columns.")
+      .use_context()
+      .use_reports();
+  func.add_string("idname")
+      .label("")
+      .description("Identifier of the panel")
+      .never_null()
+      .required();
+  func.add_bool("default_closed")
+      .label("Open by Default")
+      .description("When true, the panel will be open the first time it is shown");
+  func.add_pointer("layout_header")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_output();
+  func.add_pointer("layout_body")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in. Will be none if the panel is collapsed.")
+      .function_output();
 
-  func = RNA_def_function(srna, "panel_prop", "rna_uiLayoutPanelProp");
-  RNA_def_function_ui_description(
-      func,
-      "Similar to ``.panel(...)`` but instead of storing whether it is open or closed in the "
-      "region, it is stored in the provided boolean property. This should be used when multiple "
-      "instances of the same panel can exist. For example one for every item in a collection "
-      "property or list. This can only be used when the panel has the full width of the panel "
-      "region available to it. So it can't be used in e.g. in a box or columns.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "data", "AnyType", "", "Data from which to take the open-state property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func,
-      "property",
-      nullptr,
-      0,
-      "",
-      "Identifier of the boolean property that determines whether the panel is open or closed");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func,
-      "layout_header",
-      "UILayout",
-      "",
-      "Sub-layout to put items in. Will be none if the property does not exists.");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(func,
-                         "layout_body",
-                         "UILayout",
-                         "",
-                         "Sub-layout to put items in. Will be none if the panel is collapsed.");
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("panel_prop", "rna_uiLayoutPanelProp");
+  func.description(
+          "Similar to ``.panel(...)`` but instead of storing whether it is open or closed in the "
+          "region, it is stored in the provided boolean property. This should be used when "
+          "multiple "
+          "instances of the same panel can exist. For example one for every item in a collection "
+          "property or list. This can only be used when the panel has the full width of the panel "
+          "region available to it. So it can't be used in e.g. in a box or columns.")
+      .use_context()
+      .use_reports();
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take the open-state property")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("property")
+      .label("")
+      .description(
+          "Identifier of the boolean property that determines whether the panel is open or closed")
+      .required();
+  func.add_pointer("layout_header")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in. Will be none if the property does not exists.")
+      .function_output();
+  func.add_pointer("layout_body")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in. Will be none if the panel is collapsed.")
+      .function_output();
 
-  func = RNA_def_function(srna, "column_flow", "rna_uiLayoutColumnFlow");
-  RNA_def_int(func, "columns", 0, 0, INT_MAX, "", "Number of columns, 0 is automatic", 0, INT_MAX);
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-  RNA_def_boolean(func, "align", false, "", "Align buttons to each other");
+  func = srna.add_function("column_flow", "rna_uiLayoutColumnFlow");
+  func.add_int("columns")
+      .label("")
+      .description("Number of columns, 0 is automatic")
+      .range(0, INT_MAX);
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
+  func.add_bool("align").label("").description("Align buttons to each other");
 
-  func = RNA_def_function(srna, "grid_flow", "rna_uiLayoutGridFlow");
-  RNA_def_boolean(func, "row_major", false, "", "Fill row by row, instead of column by column");
-  RNA_def_int(
-      func,
-      "columns",
-      0,
-      INT_MIN,
-      INT_MAX,
-      "",
-      "Number of columns, positive are absolute fixed numbers, 0 is automatic, negative are "
-      "automatic multiple numbers along major axis (e.g. -2 will only produce 2, 4, 6 etc. "
-      "columns for row major layout, and 2, 4, 6 etc. rows for column major layout).",
-      INT_MIN,
-      INT_MAX);
-  RNA_def_boolean(func, "even_columns", false, "", "All columns will have the same width");
-  RNA_def_boolean(func, "even_rows", false, "", "All rows will have the same height");
-  RNA_def_boolean(func, "align", false, "", "Align buttons to each other");
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("grid_flow", "rna_uiLayoutGridFlow");
+  func.add_bool("row_major").label("").description("Fill row by row, instead of column by column");
+  func.add_int("columns")
+      .label("")
+      .description(
+          "Number of columns, positive are absolute fixed numbers, 0 is automatic, negative are "
+          "automatic multiple numbers along major axis (e.g. -2 will only produce 2, 4, 6 etc. "
+          "columns for row major layout, and 2, 4, 6 etc. rows for column major layout).")
+      .range(INT_MIN, INT_MAX);
+  func.add_bool("even_columns").label("").description("All columns will have the same width");
+  func.add_bool("even_rows").label("").description("All rows will have the same height");
+  func.add_bool("align").label("").description("Align buttons to each other");
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
 
   /* box layout */
-  func = RNA_def_function(srna, "box", "rna_uiLayoutBox");
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-  RNA_def_function_ui_description(func,
-                                  "Sublayout (items placed in this sublayout are placed "
-                                  "under each other in a column and are surrounded by a box)");
+  func = srna.add_function("box", "rna_uiLayoutBox");
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
+  func.description(
+      "Sublayout (items placed in this sublayout are placed "
+      "under each other in a column and are surrounded by a box)");
 
   /* split layout */
-  func = RNA_def_function(srna, "split", "rna_uiLayoutSplit");
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-  RNA_def_float(func,
-                "factor",
-                0.0f,
-                0.0f,
-                1.0f,
-                "Percentage",
-                "Percentage of width to split at (leave unset for automatic calculation)",
-                0.0f,
-                1.0f);
-  RNA_def_boolean(func, "align", false, "", "Align buttons to each other");
+  func = srna.add_function("split", "rna_uiLayoutSplit");
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
+  func.add_float("factor")
+      .label("Percentage")
+      .description("Percentage of width to split at (leave unset for automatic calculation)")
+      .range(0.0f, 1.0f)
+      .step(1);
+  func.add_bool("align").label("").description("Align buttons to each other");
 
   /* radial/pie layout */
-  func = RNA_def_function(srna, "menu_pie", "rna_uiLayoutMenuPie");
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-  RNA_def_function_ui_description(func,
-                                  "Sublayout. Items placed in this sublayout are placed "
-                                  "in a radial fashion around the menu center).");
+  func = srna.add_function("menu_pie", "rna_uiLayoutMenuPie");
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Sub-layout to put items in")
+      .never_null()
+      .function_return();
+  func.description(
+      "Sublayout. Items placed in this sublayout are placed "
+      "in a radial fashion around the menu center).");
 
   /* Icon of a rna pointer */
-  func = RNA_def_function(srna, "icon", "rna_ui_get_rnaptr_icon");
-  parm = RNA_def_int(func, "icon_value", ICON_NONE, 0, INT_MAX, "", "Icon identifier", 0, INT_MAX);
-  RNA_def_function_return(func, parm);
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take the icon");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_function_ui_description(func,
-                                  "Return the custom icon for this data, "
-                                  "use it e.g. to get materials or texture icons.");
+  func = srna.add_function("icon", "rna_ui_get_rnaptr_icon");
+  func.add_int("icon_value")
+      .label("")
+      .description("Icon identifier")
+      .default_value(ICON_NONE)
+      .range(0, INT_MAX)
+      .function_return();
+  func.use_context().no_self();
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take the icon")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.description(
+      "Return the custom icon for this data, "
+      "use it e.g. to get materials or texture icons.");
 
   /* UI name, description and icon of an enum item */
-  func = RNA_def_function(srna, "enum_item_name", "rna_ui_get_enum_name");
-  parm = RNA_def_string(func, "name", nullptr, 0, "", "UI name of the enum item");
-  RNA_def_function_return(func, parm);
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  func = srna.add_function("enum_item_name", "rna_ui_get_enum_name");
+  func.add_string("name").label("").description("UI name of the enum item").function_return();
+  func.use_context().no_self();
   api_ui_item_rna_common(func);
-  parm = RNA_def_string(func, "identifier", nullptr, 0, "", "Identifier of the enum item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Return the UI name for this enum item");
+  func.add_string("identifier").label("").description("Identifier of the enum item").required();
+  func.description("Return the UI name for this enum item");
 
-  func = RNA_def_function(srna, "enum_item_description", "rna_ui_get_enum_description");
-  parm = RNA_def_string(func, "description", nullptr, 0, "", "UI description of the enum item");
-  RNA_def_function_return(func, parm);
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  func = srna.add_function("enum_item_description", "rna_ui_get_enum_description");
+  func.add_string("description")
+      .label("")
+      .description("UI description of the enum item")
+      .function_return();
+  func.use_context().no_self();
   api_ui_item_rna_common(func);
-  parm = RNA_def_string(func, "identifier", nullptr, 0, "", "Identifier of the enum item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Return the UI description for this enum item");
+  func.add_string("identifier").label("").description("Identifier of the enum item").required();
+  func.description("Return the UI description for this enum item");
 
-  func = RNA_def_function(srna, "enum_item_icon", "rna_ui_get_enum_icon");
-  parm = RNA_def_int(func, "icon_value", ICON_NONE, 0, INT_MAX, "", "Icon identifier", 0, INT_MAX);
-  RNA_def_function_return(func, parm);
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  func = srna.add_function("enum_item_icon", "rna_ui_get_enum_icon");
+  func.add_int("icon_value")
+      .label("")
+      .description("Icon identifier")
+      .default_value(ICON_NONE)
+      .range(0, INT_MAX)
+      .function_return();
+  func.use_context().no_self();
   api_ui_item_rna_common(func);
-  parm = RNA_def_string(func, "identifier", nullptr, 0, "", "Identifier of the enum item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Return the icon for this enum item");
+  func.add_string("identifier").label("").description("Identifier of the enum item").required();
+  func.description("Return the icon for this enum item");
 
   /* items */
-  func = RNA_def_function(srna, "textbox", "rna_uiItemTextBox");
-  RNA_def_function_ui_description(func,
-                                  "Exposes an RNA string property in the layout using a text-box "
-                                  "widget with multi-line support. Text-box state will be stored "
-                                  "in the current context region.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("textbox", "rna_uiItemTextBox");
+  func.description(
+          "Exposes an RNA string property in the layout using a text-box "
+          "widget with multi-line support. Text-box state will be stored "
+          "in the current context region.")
+      .use_context();
   api_ui_item_rna_common(func);
   api_ui_item_common_text(func);
-  parm = RNA_def_int(
-      func, "initial_visible_lines", 3, 1, INT_MAX, "Initial Visible Lines", "", 1, INT_MAX);
-  parm = RNA_def_string(
-      func, "placeholder", nullptr, 0, "", "Hint describing the expected value when empty");
-  RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
+  func.add_int("initial_visible_lines")
+      .label("Initial Visible Lines")
+      .default_value(3)
+      .range(1, INT_MAX);
+  func.add_string("placeholder")
+      .label("")
+      .description("Hint describing the expected value when empty")
+      .never_null(false);
 
-  func = RNA_def_function(srna, "textbox_with_state", "rna_uiItemTextBoxWithState");
-  RNA_def_function_ui_description(func,
-                                  "Exposes an RNA string property in the layout using a text-box "
-                                  "widget with multi-line support");
+  func = srna.add_function("textbox_with_state", "rna_uiItemTextBoxWithState");
+  func.description(
+      "Exposes an RNA string property in the layout using a text-box "
+      "widget with multi-line support");
   api_ui_item_rna_common(func);
   api_ui_item_common_text(func);
-  parm = RNA_def_pointer(func,
-                         "textbox_state",
-                         "TextboxState",
-                         "",
-                         "Pointer to a pre-allocated text-box state storage (builtin)");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR | PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "placeholder", nullptr, 0, "", "Hint describing the expected value when empty");
-  RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
+  func.add_pointer("textbox_state")
+      .struct_type("TextboxState")
+      .label("")
+      .description("Pointer to a pre-allocated text-box state storage (builtin)")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("placeholder")
+      .label("")
+      .description("Hint describing the expected value when empty")
+      .never_null(false);
 
-  func = RNA_def_function(srna, "prop", "rna_uiItemR");
-  RNA_def_function_ui_description(func,
-                                  "Item. Exposes an RNA item and places it into the layout.");
+  func = srna.add_function("prop", "rna_uiItemR");
+  func.description("Item. Exposes an RNA item and places it into the layout.");
   api_ui_item_rna_common(func);
   api_ui_item_common(func);
-  PropertyRNA *prop = RNA_def_string(
-      func, "placeholder", nullptr, 0, "", "Hint describing the expected value when empty");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
-  RNA_def_boolean(func, "expand", false, "", "Expand button to show more detail");
-  RNA_def_boolean(func, "slider", false, "", "Use slider widget for numeric values");
-  RNA_def_int(func,
-              "toggle",
-              -1,
-              -1,
-              1,
-              "",
-              "Use toggle widget for boolean values, "
-              "or a checkbox when disabled "
-              "(the default is -1 which uses toggle only when an icon is displayed)",
-              -1,
-              1);
-  RNA_def_boolean(func, "icon_only", false, "", "Draw only icons in buttons, no text");
-  RNA_def_boolean(func, "event", false, "", "Use button to input key events");
-  RNA_def_boolean(
-      func, "full_event", false, "", "Use button to input full events including modifiers");
-  RNA_def_boolean(func,
-                  "emboss",
-                  true,
-                  "",
-                  "Draw the button itself, not just the icon/text. When false, corresponds to the "
-                  "'NONE_OR_STATUS' layout emboss type.");
-  RNA_def_int(func,
-              "index",
-              /* RNA_NO_INDEX == -1 */
-              -1,
-              -2,
-              INT_MAX,
-              "",
-              "The index of this button, when set a single member of an array can be accessed, "
-              "when set to -1 all array members are used",
-              -2,
-              INT_MAX);
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
-  RNA_def_boolean(func, "invert_checkbox", false, "", "Draw checkbox value inverted");
+  func.add_string("placeholder")
+      .label("")
+      .description("Hint describing the expected value when empty")
+      .never_null(false);
+  func.add_bool("expand").label("").description("Expand button to show more detail");
+  func.add_bool("slider").label("").description("Use slider widget for numeric values");
+  func.add_int("toggle")
+      .label("")
+      .description(
+          "Use toggle widget for boolean values, "
+          "or a checkbox when disabled "
+          "(the default is -1 which uses toggle only when an icon is displayed)")
+      .default_value(-1)
+      .range(-1, 1);
+  func.add_bool("icon_only").label("").description("Draw only icons in buttons, no text");
+  func.add_bool("event").label("").description("Use button to input key events");
+  func.add_bool("full_event")
+      .label("")
+      .description("Use button to input full events including modifiers");
+  func.add_bool("emboss")
+      .label("")
+      .description(
+          "Draw the button itself, not just the icon/text. When false, corresponds to the "
+          "'NONE_OR_STATUS' layout emboss type.")
+      .default_value(true);
+  func.add_int("index")
+      /* RNA_NO_INDEX == -1 */
+      .default_value(-1)
+      .range(-2, INT_MAX)
+      .label("")
+      .description(
+          "The index of this button, when set a single member of an array can be accessed, "
+          "when set to -1 all array members are used")
+      .soft_range(-2, INT_MAX);
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
+  func.add_bool("invert_checkbox").label("").description("Draw checkbox value inverted");
   static const EnumPropertyItem rna_enum_prop_align[] = {
       {int(TextAlignAnchor::Left), "LEFT", 0, "", ""},
       {int(TextAlignAnchor::Right), "RIGHT", 0, "", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  parm = RNA_def_enum(func, "text_align", rna_enum_prop_align, 0, "", "Text alignment");
+  func.add_enum("text_align").label("").description("Text alignment").items(rna_enum_prop_align);
 
-  func = RNA_def_function(srna, "props_enum", "rna_uiItemsEnumR");
+  func = srna.add_function("props_enum", "rna_uiItemsEnumR");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "prop_menu_enum", "rna_uiItemMenuEnumR");
-  api_ui_item_rna_common(func);
-  api_ui_item_common(func);
-
-  func = RNA_def_function(srna, "prop_with_popover", "rna_uiItemR_with_popover");
+  func = srna.add_function("prop_menu_enum", "rna_uiItemMenuEnumR");
   api_ui_item_rna_common(func);
   api_ui_item_common(func);
-  RNA_def_boolean(func, "icon_only", false, "", "Draw only icons in tabs, no text");
-  parm = RNA_def_string(func, "panel", nullptr, 0, "", "Identifier of the panel");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
-  func = RNA_def_function(srna, "prop_with_menu", "rna_uiItemR_with_menu");
+  func = srna.add_function("prop_with_popover", "rna_uiItemR_with_popover");
   api_ui_item_rna_common(func);
   api_ui_item_common(func);
-  RNA_def_boolean(func, "icon_only", false, "", "Draw only icons in tabs, no text");
-  parm = RNA_def_string(func, "menu", nullptr, 0, "", "Identifier of the menu");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_bool("icon_only").label("").description("Draw only icons in tabs, no text");
+  func.add_string("panel").label("").description("Identifier of the panel").required();
 
-  func = RNA_def_function(srna, "prop_tabs_enum", "rna_uiItemTabsEnumR");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("prop_with_menu", "rna_uiItemR_with_menu");
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(
-      func, "data_highlight", "AnyType", "", "Data from which to take highlight property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "property_highlight", nullptr, 0, "", "Identifier of highlight property in data");
-  RNA_def_boolean(func, "icon_only", false, "", "Draw only icons in tabs, no text");
+  api_ui_item_common(func);
+  func.add_bool("icon_only").label("").description("Draw only icons in tabs, no text");
+  func.add_string("menu").label("").description("Identifier of the menu").required();
+
+  func = srna.add_function("prop_tabs_enum", "rna_uiItemTabsEnumR");
+  func.use_context();
+  api_ui_item_rna_common(func);
+  func.add_pointer("data_highlight")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take highlight property")
+      .never_null()
+      .rna_pointer();
+  func.add_string("property_highlight")
+      .label("")
+      .description("Identifier of highlight property in data");
+  func.add_bool("icon_only").label("").description("Draw only icons in tabs, no text");
 
   static const EnumPropertyItem rna_enum_prop_tabs_enum_expand_as[] = {
       {int(ui::EnumTabExpand::Default), "DEFAULT", 0, "", ""},
       {int(ui::EnumTabExpand::Row), "ROW", 0, "", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  parm = RNA_def_enum(func,
-                      "expand_as",
-                      rna_enum_prop_tabs_enum_expand_as,
-                      int(ui::EnumTabExpand::Default),
-                      "",
-                      "");
+  func.add_enum("expand_as")
+      .label("")
+      .items(rna_enum_prop_tabs_enum_expand_as)
+      .default_value(int(ui::EnumTabExpand::Default));
 
-  func = RNA_def_function(srna, "prop_enum", "rna_uiItemEnumR_string");
+  func = srna.add_function("prop_enum", "rna_uiItemEnumR_string");
   api_ui_item_rna_common(func);
-  parm = RNA_def_string(func, "value", nullptr, 0, "", "Enum property value");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_string("value").label("").description("Enum property value").required();
   api_ui_item_common(func);
 
-  func = RNA_def_function(srna, "prop_search", "rna_uiItemPointerR");
+  func = srna.add_function("prop_search", "rna_uiItemPointerR");
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(
-      func, "search_data", "AnyType", "", "Data from which to take collection to search in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "search_property", nullptr, 0, "", "Identifier of search collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_pointer("search_data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take collection to search in")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("search_property")
+      .label("")
+      .description("Identifier of search collection property")
+      .required();
   api_ui_item_common(func);
-  RNA_def_boolean(
-      func, "results_are_suggestions", false, "", "Accept inputs that do not match any item");
-  parm = RNA_def_string(func,
-                        "item_search_property",
-                        nullptr,
-                        0,
-                        "",
-                        "Identifier of the string property in each collection's items to use for "
-                        "searching (defaults to the items' type 'name property')");
+  func.add_bool("results_are_suggestions")
+      .label("")
+      .description("Accept inputs that do not match any item");
+  func.add_string("item_search_property")
+      .label("")
+      .description(
+          "Identifier of the string property in each collection's items to use for "
+          "searching (defaults to the items' type 'name property')");
 
-  func = RNA_def_function(srna, "prop_decorator", "rna_uiLayoutDecorator");
+  func = srna.add_function("prop_decorator", "rna_uiLayoutDecorator");
   api_ui_item_rna_common(func);
-  RNA_def_int(func,
-              "index",
-              /* RNA_NO_INDEX == -1 */
-              -1,
-              -2,
-              INT_MAX,
-              "",
-              "The index of this button, when set a single member of an array can be accessed, "
-              "when set to -1 all array members are used",
-              -2,
-              INT_MAX);
+  func.add_int("index")
+      /* RNA_NO_INDEX == -1 */
+      .default_value(-1)
+      .range(-2, INT_MAX)
+      .label("")
+      .description(
+          "The index of this button, when set a single member of an array can be accessed, "
+          "when set to -1 all array members are used")
+      .soft_range(-2, INT_MAX);
 
   for (int is_menu_hold = 0; is_menu_hold < 2; is_menu_hold++) {
-    func = (is_menu_hold) ? RNA_def_function(srna, "operator_menu_hold", "rna_uiItemOMenuHold") :
-                            RNA_def_function(srna, "operator", "rna_uiItemO");
+    func = (is_menu_hold) ? srna.add_function("operator_menu_hold", "rna_uiItemOMenuHold") :
+                            srna.add_function("operator", "rna_uiItemO");
     api_ui_item_op_common(func);
-    RNA_def_boolean(func, "emboss", true, "", "Draw the button itself, not just the icon/text");
-    RNA_def_boolean(func, "depress", false, "", "Draw pressed in");
-    parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-    RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
+    func.add_bool("emboss")
+        .label("")
+        .description("Draw the button itself, not just the icon/text")
+        .default_value(true);
+    func.add_bool("depress").label("").description("Draw pressed in");
+    func.add_int("icon_value", PROP_UNSIGNED)
+        .label("Icon Value")
+        .description("Override automatic icon of the item");
     if (is_menu_hold) {
-      parm = RNA_def_string(func, "menu", nullptr, 0, "", "Identifier of the menu");
-      RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+      func.add_string("menu").label("").description("Identifier of the menu").required();
     }
     else {
-      RNA_def_float(func,
-                    "search_weight",
-                    0.0f,
-                    -FLT_MAX,
-                    FLT_MAX,
-                    "Search Weight",
-                    "Influences the sorting when using menu-search",
-                    -FLT_MAX,
-                    FLT_MAX);
+      func.add_float("search_weight")
+          .label("Search Weight")
+          .description("Influences the sorting when using menu-search")
+          .range(-FLT_MAX, FLT_MAX)
+          .step(1);
     }
-    parm = RNA_def_pointer(
-        func, "properties", "OperatorProperties", "", "Operator properties to fill in");
-    RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-    RNA_def_function_return(func, parm);
-    RNA_def_function_ui_description(func,
-                                    "Item. Places a button into the layout to call an Operator.");
+    func.add_pointer("properties")
+        .struct_type("OperatorProperties")
+        .label("")
+        .description("Operator properties to fill in")
+        .required()
+        .rna_pointer()
+        .function_return();
+    func.description("Item. Places a button into the layout to call an Operator.");
   }
 
-  func = RNA_def_function(srna, "operator_enum", "rna_uiItemsEnumO");
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "Identifier of the operator");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in operator");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "icon_only", false, "", "Draw only icons in buttons, no text");
+  func = srna.add_function("operator_enum", "rna_uiItemsEnumO");
+  func.add_string("operator").label("").description("Identifier of the operator").required();
+  func.add_string("property")
+      .label("")
+      .description("Identifier of property in operator")
+      .required();
+  func.add_bool("icon_only").label("").description("Draw only icons in buttons, no text");
 
-  func = RNA_def_function(srna, "operator_menu_enum", "rna_uiItemMenuEnumO");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("operator_menu_enum", "rna_uiItemMenuEnumO");
+  func.use_context();
   /* Can't use #api_ui_item_op_common because property must come right after. */
   api_ui_item_op(func);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in operator");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_string("property")
+      .label("")
+      .description("Identifier of property in operator")
+      .required();
   api_ui_item_common(func);
-  parm = RNA_def_pointer(
-      func, "properties", "OperatorProperties", "", "Operator properties to fill in");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("properties")
+      .struct_type("OperatorProperties")
+      .label("")
+      .description("Operator properties to fill in")
+      .required()
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "label", "rna_uiItemL");
-  RNA_def_function_ui_description(func, "Item. Displays text and/or icon in the layout.");
+  func = srna.add_function("label", "rna_uiItemL");
+  func.description("Item. Displays text and/or icon in the layout.");
   api_ui_item_common(func);
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
 
-  func = RNA_def_function(srna, "label_multiline", "rna_layout_label_multiline");
-  RNA_def_function_ui_description(func, "Displays multiline text in the layout.");
+  func = srna.add_function("label_multiline", "rna_layout_label_multiline");
+  func.description("Displays multiline text in the layout.");
   api_ui_item_common(func);
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
-  parm = RNA_def_enum(func, "alignment", rna_enum_text_align, 0, "", "");
-  parm = RNA_def_property(func, "max_lines", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_range(parm, 0, INT_MAX);
-  RNA_def_property_ui_text(parm, "", "Maximum number of lines to display, 0 means all");
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
+  func.add_enum("alignment").label("").items(rna_enum_text_align);
+  func.add_int("max_lines", PROP_UNSIGNED)
+      .range(0, INT_MAX)
+      .label("")
+      .description("Maximum number of lines to display, 0 means all");
 
-  func = RNA_def_function(srna, "label_markdown", "rna_layout_label_markdown");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("label_markdown", "rna_layout_label_markdown");
+  func.description(
       "Displays markdown-formatted text in the layout. Only a subset of markdown is supported "
       "including headers, lists, bold/italic/code text, links, quotes, horizontal rules.");
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(srna, "link", "rna_layout_link");
-  RNA_def_function_ui_description(func, "Item. Displays a url that can be clicked in the layout.");
-  prop = RNA_def_string(func, "url", nullptr, 0, "", "");
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  prop = RNA_def_string(func, "text", nullptr, 0, "", "Override automatic text of the item");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
+  func = srna.add_function("link", "rna_layout_link");
+  func.description("Item. Displays a url that can be clicked in the layout.");
+  func.add_string("url").label("").never_null();
+  func.add_string("text")
+      .label("")
+      .description("Override automatic text of the item")
+      .never_null(false);
   api_ui_item_common_translation(func);
-  prop = RNA_def_property(func, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_ui_text(prop, "Icon", "Override automatic icon of the item");
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
+  func.add_enum("icon")
+      .items(rna_enum_icon_items)
+      .label("Icon")
+      .description("Override automatic icon of the item");
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
 
-  func = RNA_def_function(srna, "menu", "rna_uiItemM");
-  parm = RNA_def_string(func, "menu", nullptr, 0, "", "Identifier of the menu");
+  func = srna.add_function("menu", "rna_uiItemM");
+  func.add_string("menu").label("").description("Identifier of the menu").required();
   api_ui_item_common(func);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
 
-  func = RNA_def_function(srna, "menu_contents", "rna_uiItemM_contents");
-  parm = RNA_def_string(func, "menu", nullptr, 0, "", "Identifier of the menu");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("menu_contents", "rna_uiItemM_contents");
+  func.add_string("menu").label("").description("Identifier of the menu").required();
 
-  func = RNA_def_function(srna, "popover", "rna_uiItemPopoverPanel");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "panel", nullptr, 0, "", "Identifier of the panel");
+  func = srna.add_function("popover", "rna_uiItemPopoverPanel");
+  func.use_context();
+  func.add_string("panel").label("").description("Identifier of the panel").required();
   api_ui_item_common(func);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
-  parm = RNA_def_enum(
-      func,
-      "direction",
-      popup_draw_direction_items,
-      0,
-      "Popup Direction",
-      "The direction in which the popup panel is drawn relative to button position");
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
+  func.add_enum("direction")
+      .label("Popup Direction")
+      .description("The direction in which the popup panel is drawn relative to button position")
+      .items(popup_draw_direction_items);
 
-  func = RNA_def_function(srna, "popover_group", "rna_uiItemPopoverPanelFromGroup");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_enum(func, "space_type", rna_enum_space_type_items, 0, "Space Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(
-      func, "region_type", rna_enum_region_type_items, RGN_TYPE_WINDOW, "Region Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "context", nullptr, 0, "", "panel type context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "category", nullptr, 0, "", "panel type category");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("popover_group", "rna_uiItemPopoverPanelFromGroup");
+  func.use_context();
+  func.add_enum("space_type").label("Space Type").items(rna_enum_space_type_items).required();
+  func.add_enum("region_type")
+      .label("Region Type")
+      .items(rna_enum_region_type_items)
+      .default_value(RGN_TYPE_WINDOW)
+      .required();
+  func.add_string("context").label("").description("panel type context").required();
+  func.add_string("category").label("").description("panel type category").required();
 
-  func = RNA_def_function(srna, "separator", "rna_uiItemSeparator");
-  RNA_def_function_ui_description(func,
-                                  "Item. Inserts empty space into the layout between items.");
-  RNA_def_float(func,
-                "factor",
-                1.0f,
-                0.0f,
-                FLT_MAX,
-                "Percentage",
-                "Percentage of width to space (leave unset for default space)",
-                0.0f,
-                FLT_MAX);
-  RNA_def_enum(func,
-               "type",
-               rna_enum_separator_type_items,
-               int(ui::LayoutSeparatorType::Auto),
-               "Type",
-               "The type of the separator");
+  func = srna.add_function("separator", "rna_uiItemSeparator");
+  func.description("Item. Inserts empty space into the layout between items.");
+  func.add_float("factor")
+      .label("Percentage")
+      .description("Percentage of width to space (leave unset for default space)")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .step(1);
+  func.add_enum("type")
+      .label("Type")
+      .description("The type of the separator")
+      .items(rna_enum_separator_type_items)
+      .default_value(int(ui::LayoutSeparatorType::Auto));
 
-  func = RNA_def_function(srna, "separator_spacer", "rna_uiLayoutSeparatorSpacer");
-  RNA_def_function_ui_description(
-      func, "Item. Inserts horizontal spacing empty space into the layout between items.");
+  func = srna.add_function("separator_spacer", "rna_uiLayoutSeparatorSpacer");
+  func.description("Item. Inserts horizontal spacing empty space into the layout between items.");
 
-  func = RNA_def_function(srna, "progress", "rna_uiItemProgress");
-  RNA_def_function_ui_description(func, "Progress indicator");
+  func = srna.add_function("progress", "rna_uiItemProgress");
+  func.description("Progress indicator");
   api_ui_item_common_text(func);
-  RNA_def_float(func,
-                "factor",
-                0.0f,
-                0.0f,
-                1.0f,
-                "Factor",
-                "Amount of progress from 0.0f to 1.0f",
-                0.0f,
-                1.0f);
-  RNA_def_enum(func,
-               "type",
-               progress_type_items,
-               int(ui::ButProgressType::Bar),
-               "Type",
-               "The type of progress indicator");
+  func.add_float("factor")
+      .label("Factor")
+      .description("Amount of progress from 0.0f to 1.0f")
+      .range(0.0f, 1.0f)
+      .step(1);
+  func.add_enum("type")
+      .label("Type")
+      .description("The type of progress indicator")
+      .items(progress_type_items)
+      .default_value(int(ui::ButProgressType::Bar));
 
   /* context */
-  func = RNA_def_function(srna, "context_pointer_set", "rna_uiLayoutContextPointerSet");
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "Name of entry in the context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Pointer to put in context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("context_pointer_set", "rna_uiLayoutContextPointerSet");
+  func.add_string("name").label("Name").description("Name of entry in the context").required();
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Pointer to put in context")
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "context_string_set", "rna_uiLayoutContextStringSet");
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "Name of entry in the context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "value", nullptr, 0, "Value", "String to put in context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("context_string_set", "rna_uiLayoutContextStringSet");
+  func.add_string("name").label("Name").description("Name of entry in the context").required();
+  func.add_string("value").label("Value").description("String to put in context").required();
 
   /* templates */
-  func = RNA_def_function(srna, "template_header", "template_header");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Inserts common Space header UI (editor type selector)");
+  func = srna.add_function("template_header", "template_header");
+  func.use_context().description("Inserts common Space header UI (editor type selector)");
 
-  func = RNA_def_function(srna, "template_ID", "rna_uiTemplateID");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_ID", "rna_uiTemplateID");
+  func.use_context();
   api_ui_item_rna_common(func);
-  RNA_def_string(func, "new", nullptr, 0, "", "Operator identifier to create a new ID block");
-  RNA_def_string(func,
-                 "open",
-                 nullptr,
-                 0,
-                 "",
-                 "Operator identifier to open a file for creating a new ID block");
-  RNA_def_string(func, "unlink", nullptr, 0, "", "Operator identifier to unlink the ID block");
-  RNA_def_enum(func,
-               "filter",
-               id_template_filter_items,
-               ui::TEMPLATE_ID_FILTER_ALL,
-               "",
-               "Optionally limit the items which can be selected");
-  RNA_def_boolean(func, "live_icon", false, "", "Show preview instead of fixed icon");
+  func.add_string("new").label("").description("Operator identifier to create a new ID block");
+  func.add_string("open").label("").description(
+      "Operator identifier to open a file for creating a new ID block");
+  func.add_string("unlink").label("").description("Operator identifier to unlink the ID block");
+  func.add_enum("filter")
+      .label("")
+      .description("Optionally limit the items which can be selected")
+      .items(id_template_filter_items)
+      .default_value(ui::TEMPLATE_ID_FILTER_ALL);
+  func.add_bool("live_icon").label("").description("Show preview instead of fixed icon");
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(srna, "template_ID_session_uid", "rna_ui_template_ID_session_uid");
-  RNA_def_function_ui_description(func,
-                                  "Template ID search menu button for session_uid Int properties");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_ID_session_uid", "rna_ui_template_ID_session_uid");
+  func.description("Template ID search menu button for session_uid Int properties").use_context();
   api_ui_item_rna_common(func);
-  parm = RNA_def_enum(
-      func, "id_type", rna_enum_id_type_items, 0, "", "Type of ID to display in the search list");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func.add_enum("id_type")
+      .label("")
+      .description("Type of ID to display in the search list")
+      .items(rna_enum_id_type_items)
+      .required();
+  func.use_context();
 
-  func = RNA_def_function(srna, "template_ID_preview", "template_id_preview");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_ID_preview", "template_id_preview");
+  func.use_context();
   api_ui_item_rna_common(func);
-  RNA_def_string(func, "new", nullptr, 0, "", "Operator identifier to create a new ID block");
-  RNA_def_string(func,
-                 "open",
-                 nullptr,
-                 0,
-                 "",
-                 "Operator identifier to open a file for creating a new ID block");
-  RNA_def_string(func, "unlink", nullptr, 0, "", "Operator identifier to unlink the ID block");
-  RNA_def_int(
-      func, "rows", 0, 0, INT_MAX, "Number of thumbnail preview rows to display", "", 0, INT_MAX);
-  RNA_def_int(func,
-              "cols",
-              0,
-              0,
-              INT_MAX,
-              "Number of thumbnail preview columns to display",
-              "",
-              0,
-              INT_MAX);
-  RNA_def_enum(func,
-               "filter",
-               id_template_filter_items,
-               ui::TEMPLATE_ID_FILTER_ALL,
-               "",
-               "Optionally limit the items which can be selected");
-  RNA_def_boolean(func, "hide_buttons", false, "", "Show only list, no buttons");
+  func.add_string("new").label("").description("Operator identifier to create a new ID block");
+  func.add_string("open").label("").description(
+      "Operator identifier to open a file for creating a new ID block");
+  func.add_string("unlink").label("").description("Operator identifier to unlink the ID block");
+  func.add_int("rows").label("Number of thumbnail preview rows to display").range(0, INT_MAX);
+  func.add_int("cols").label("Number of thumbnail preview columns to display").range(0, INT_MAX);
+  func.add_enum("filter")
+      .label("")
+      .description("Optionally limit the items which can be selected")
+      .items(id_template_filter_items)
+      .default_value(ui::TEMPLATE_ID_FILTER_ALL);
+  func.add_bool("hide_buttons").label("").description("Show only list, no buttons");
 
-  func = RNA_def_function(srna, "template_matrix", "template_matrix");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("template_matrix", "template_matrix");
+  func.description(
       "Insert a readonly Matrix UI. "
       "The UI displays the matrix components - translation, rotation and scale. "
       "The **property** argument must be the identifier of an existing 4x4 float vector "
       "property of subtype 'MATRIX'.");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_any_ID", "rna_uiTemplateAnyID");
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "type_property",
-                        nullptr,
-                        0,
-                        "",
-                        "Identifier of property in data giving the type of the ID-blocks to use");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("template_any_ID", "rna_uiTemplateAnyID");
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take property")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("property").label("").description("Identifier of property in data").required();
+  func.add_string("type_property")
+      .label("")
+      .description("Identifier of property in data giving the type of the ID-blocks to use")
+      .required();
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(srna, "template_ID_tabs", "template_id_tabs");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_ID_tabs", "template_id_tabs");
+  func.use_context();
   api_ui_item_rna_common(func);
-  RNA_def_string(func, "new", nullptr, 0, "", "Operator identifier to create a new ID block");
-  RNA_def_string(func, "menu", nullptr, 0, "", "Context menu identifier");
-  RNA_def_enum(func,
-               "filter",
-               id_template_filter_items,
-               ui::TEMPLATE_ID_FILTER_ALL,
-               "",
-               "Optionally limit the items which can be selected");
+  func.add_string("new").label("").description("Operator identifier to create a new ID block");
+  func.add_string("menu").label("").description("Context menu identifier");
+  func.add_enum("filter")
+      .label("")
+      .description("Optionally limit the items which can be selected")
+      .items(id_template_filter_items)
+      .default_value(ui::TEMPLATE_ID_FILTER_ALL);
 
-  func = RNA_def_function(srna, "template_action", "rna_uiTemplateAction");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "id", "ID", "", "The data-block for which to select an Action");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_string(func, "new", nullptr, 0, "", "Operator identifier to create a new ID block");
-  RNA_def_string(func, "unlink", nullptr, 0, "", "Operator identifier to unlink the ID block");
+  func = srna.add_function("template_action", "rna_uiTemplateAction");
+  func.use_context();
+  func.add_pointer("id")
+      .struct_type("ID")
+      .label("")
+      .description("The data-block for which to select an Action")
+      .never_null()
+      .required();
+  func.add_string("new").label("").description("Operator identifier to create a new ID block");
+  func.add_string("unlink").label("").description("Operator identifier to unlink the ID block");
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(srna, "template_search", "rna_uiTemplateSearch");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_search", "rna_uiTemplateSearch");
+  func.use_context();
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(
-      func, "search_data", "AnyType", "", "Data from which to take collection to search in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "search_property", nullptr, 0, "", "Identifier of search collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(
-      func, "new", nullptr, 0, "", "Operator identifier to create a new item for the collection");
-  RNA_def_string(func,
-                 "unlink",
-                 nullptr,
-                 0,
-                 "",
-                 "Operator identifier to unlink or delete the active "
-                 "item from the collection");
+  func.add_pointer("search_data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take collection to search in")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("search_property")
+      .label("")
+      .description("Identifier of search collection property")
+      .required();
+  func.add_string("new").label("").description(
+      "Operator identifier to create a new item for the collection");
+  func.add_string("unlink").label("").description(
+      "Operator identifier to unlink or delete the active "
+      "item from the collection");
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(srna, "template_search_preview", "rna_uiTemplateSearchPreview");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_search_preview", "rna_uiTemplateSearchPreview");
+  func.use_context();
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(
-      func, "search_data", "AnyType", "", "Data from which to take collection to search in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "search_property", nullptr, 0, "", "Identifier of search collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(
-      func, "new", nullptr, 0, "", "Operator identifier to create a new item for the collection");
-  RNA_def_string(func,
-                 "unlink",
-                 nullptr,
-                 0,
-                 "",
-                 "Operator identifier to unlink or delete the active "
-                 "item from the collection");
+  func.add_pointer("search_data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take collection to search in")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("search_property")
+      .label("")
+      .description("Identifier of search collection property")
+      .required();
+  func.add_string("new").label("").description(
+      "Operator identifier to create a new item for the collection");
+  func.add_string("unlink").label("").description(
+      "Operator identifier to unlink or delete the active "
+      "item from the collection");
   api_ui_item_common_text(func);
-  RNA_def_int(
-      func, "rows", 0, 0, INT_MAX, "Number of thumbnail preview rows to display", "", 0, INT_MAX);
-  RNA_def_int(func,
-              "cols",
-              0,
-              0,
-              INT_MAX,
-              "Number of thumbnail preview columns to display",
-              "",
-              0,
-              INT_MAX);
+  func.add_int("rows").label("Number of thumbnail preview rows to display").range(0, INT_MAX);
+  func.add_int("cols").label("Number of thumbnail preview columns to display").range(0, INT_MAX);
 
-  func = RNA_def_function(srna, "template_filepath", "rna_uiTemplateFilePath");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func,
-                                  "Define a file or directory path text widget, with a button to "
-                                  "its right to open a filebrowser. Only for String properties "
-                                  "with a Filepath or Dirpath subtype.");
+  func = srna.add_function("template_filepath", "rna_uiTemplateFilePath");
+  func.use_context().description(
+      "Define a file or directory path text widget, with a button to "
+      "its right to open a filebrowser. Only for String properties "
+      "with a Filepath or Dirpath subtype.");
   api_ui_item_rna_common(func);
-  prop = RNA_def_string(func,
-                        "open",
-                        nullptr,
-                        0,
-                        "",
-                        "Operator identifier to select a filepath (if unset, the relevant generic "
-                        "path selection operator is used)");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
-  prop = RNA_def_string(func,
-                        "filter_glob",
-                        nullptr,
-                        0,
-                        "",
-                        "If set, controls which file extensions are shown in the filebrowser, for "
-                        "Filepath properties only (e.g. '*.glb;*.gltf')");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
+  func.add_string("open")
+      .label("")
+      .description(
+          "Operator identifier to select a filepath (if unset, the relevant generic "
+          "path selection operator is used)")
+      .never_null(false);
+  func.add_string("filter_glob")
+      .label("")
+      .description(
+          "If set, controls which file extensions are shown in the filebrowser, for "
+          "Filepath properties only (e.g. '*.glb;*.gltf')")
+      .never_null(false);
   api_ui_item_common_text(func);
-  prop = RNA_def_string(func,
-                        "placeholder",
-                        nullptr,
-                        0,
-                        "",
-                        "Placeholder text to display in the text widget when no path is set");
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
-  RNA_def_boolean(func,
-                  "split_name",
-                  false,
-                  "",
-                  "Edit the parent directory and the file or directory name in separate text "
-                  "widgets");
+  func.add_string("placeholder")
+      .label("")
+      .description("Placeholder text to display in the text widget when no path is set")
+      .never_null(false);
+  func.add_bool("split_name")
+      .label("")
+      .description(
+          "Edit the parent directory and the file or directory name in separate text "
+          "widgets");
 
-  func = RNA_def_function(srna, "template_path_builder", "rna_uiTemplatePathBuilder");
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "root", "ID", "", "ID-block from which path is evaluated from");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("template_path_builder", "rna_uiTemplatePathBuilder");
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take property")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("property").label("").description("Identifier of property in data").required();
+  func.add_pointer("root")
+      .struct_type("ID")
+      .label("")
+      .description("ID-block from which path is evaluated from")
+      .required()
+      .rna_pointer();
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(srna, "template_modifiers", "template_modifiers");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Generates the UI layout for the modifier stack");
+  func = srna.add_function("template_modifiers", "template_modifiers");
+  func.use_context().description("Generates the UI layout for the modifier stack");
 
-  func = RNA_def_function(srna, "template_strip_modifiers", "template_strip_modifiers");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Generates the UI layout for the strip modifier stack");
+  func = srna.add_function("template_strip_modifiers", "template_strip_modifiers");
+  func.use_context().description("Generates the UI layout for the strip modifier stack");
 
-  func = RNA_def_function(
-      srna, "template_scene_compositor_effects", "template_scene_compositor_effects");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func, "Generates the UI layout for the scene compositor effects stack");
+  func = srna.add_function("template_scene_compositor_effects",
+                           "template_scene_compositor_effects");
+  func.use_context().description("Generates the UI layout for the scene compositor effects stack");
 
-  func = RNA_def_function(srna, "template_collection_importer", "template_collection_importer");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Generates the UI layout for the collection importer");
+  func = srna.add_function("template_collection_importer", "template_collection_importer");
+  func.use_context().description("Generates the UI layout for the collection importer");
 
-  func = RNA_def_function(srna, "template_collection_exporters", "template_collection_exporters");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Generates the UI layout for collection exporters");
+  func = srna.add_function("template_collection_exporters", "template_collection_exporters");
+  func.use_context().description("Generates the UI layout for collection exporters");
 
-  func = RNA_def_function(srna, "template_constraints", "template_constraints");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Generates the panels for the constraint stack");
-  RNA_def_boolean(func,
-                  "use_bone_constraints",
-                  true,
-                  "",
-                  "Add panels for bone constraints instead of object constraints");
+  func = srna.add_function("template_constraints", "template_constraints");
+  func.use_context().description("Generates the panels for the constraint stack");
+  func.add_bool("use_bone_constraints")
+      .label("")
+      .description("Add panels for bone constraints instead of object constraints")
+      .default_value(true);
 
-  func = RNA_def_function(srna, "template_shaderfx", "template_shader_fx");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Generates the panels for the shader effect stack");
+  func = srna.add_function("template_shaderfx", "template_shader_fx");
+  func.use_context().description("Generates the panels for the shader effect stack");
 
-  func = RNA_def_function(
-      srna, "template_greasepencil_color", "template_greasepencil_color_preview");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_greasepencil_color", "template_greasepencil_color_preview");
+  func.use_context();
   api_ui_item_rna_common(func);
-  RNA_def_int(
-      func, "rows", 0, 0, INT_MAX, "Number of thumbnail preview rows to display", "", 0, INT_MAX);
-  RNA_def_int(func,
-              "cols",
-              0,
-              0,
-              INT_MAX,
-              "Number of thumbnail preview columns to display",
-              "",
-              0,
-              INT_MAX);
-  RNA_def_float(func, "scale", 1.0f, 0.1f, 1.5f, "Scale of the image thumbnails", "", 0.5f, 1.0f);
-  RNA_def_enum(func,
-               "filter",
-               id_template_filter_items,
-               ui::TEMPLATE_ID_FILTER_ALL,
-               "",
-               "Optionally limit the items which can be selected");
+  func.add_int("rows").label("Number of thumbnail preview rows to display").range(0, INT_MAX);
+  func.add_int("cols").label("Number of thumbnail preview columns to display").range(0, INT_MAX);
+  func.add_float("scale")
+      .label("Scale of the image thumbnails")
+      .default_value(1.0f)
+      .range(0.1f, 1.5f)
+      .soft_range(0.5f, 1.0f)
+      .step(1);
+  func.add_enum("filter")
+      .label("")
+      .description("Optionally limit the items which can be selected")
+      .items(id_template_filter_items)
+      .default_value(ui::TEMPLATE_ID_FILTER_ALL);
 
-  func = RNA_def_function(srna, "template_constraint_header", "template_constraint_header");
-  RNA_def_function_ui_description(func, "Generates the header for constraint panels");
-  parm = RNA_def_pointer(func, "data", "Constraint", "", "Constraint data");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("template_constraint_header", "template_constraint_header");
+  func.description("Generates the header for constraint panels");
+  func.add_pointer("data")
+      .struct_type("Constraint")
+      .label("")
+      .description("Constraint data")
+      .never_null()
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "template_preview", "template_preview");
-  RNA_def_function_ui_description(
-      func, "Item. A preview window for materials, textures, lights or worlds.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "id", "ID", "", "ID data-block");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "show_buttons", true, "", "Show preview buttons?");
-  RNA_def_pointer(func, "parent", "ID", "", "ID data-block");
-  RNA_def_pointer(func, "slot", "TextureSlot", "", "Texture slot");
-  RNA_def_string(
-      func,
-      "preview_id",
-      nullptr,
-      0,
-      "",
-      "Identifier of this preview widget, if not set the ID type will be used "
-      "(i.e. all previews of materials without explicit ID will have the same size...).");
+  func = srna.add_function("template_preview", "template_preview");
+  func.description("Item. A preview window for materials, textures, lights or worlds.")
+      .use_context();
+  func.add_pointer("id").struct_type("ID").label("").description("ID data-block").required();
+  func.add_bool("show_buttons").label("").description("Show preview buttons?").default_value(true);
+  func.add_pointer("parent").struct_type("ID").label("").description("ID data-block");
+  func.add_pointer("slot").struct_type("TextureSlot").label("").description("Texture slot");
+  func.add_string("preview_id")
+      .label("")
+      .description(
+          "Identifier of this preview widget, if not set the ID type will be used "
+          "(i.e. all previews of materials without explicit ID will have the same size...).");
 
-  func = RNA_def_function(srna, "template_curve_mapping", "rna_uiTemplateCurveMapping");
-  RNA_def_function_ui_description(
-      func, "Item. A curve mapping widget used for e.g falloff curves for lights.");
+  func = srna.add_function("template_curve_mapping", "rna_uiTemplateCurveMapping");
+  func.description("Item. A curve mapping widget used for e.g falloff curves for lights.");
   api_ui_item_rna_common(func);
-  RNA_def_enum(func, "type", curve_type_items, 0, "Type", "Type of curves to display");
-  RNA_def_boolean(func, "levels", false, "", "Show black/white levels");
-  RNA_def_boolean(func, "brush", false, "", "Show brush options");
-  RNA_def_boolean(func, "use_negative_slope", false, "", "Use a negative slope by default");
-  RNA_def_boolean(func, "show_tone", false, "", "Show tone options");
-  RNA_def_boolean(func, "show_presets", false, "", "Show preset options");
+  func.add_enum("type")
+      .label("Type")
+      .description("Type of curves to display")
+      .items(curve_type_items);
+  func.add_bool("levels").label("").description("Show black/white levels");
+  func.add_bool("brush").label("").description("Show brush options");
+  func.add_bool("use_negative_slope").label("").description("Use a negative slope by default");
+  func.add_bool("show_tone").label("").description("Show tone options");
+  func.add_bool("show_presets").label("").description("Show preset options");
 
-  func = RNA_def_function(srna, "template_curveprofile", "template_curve_profile");
-  RNA_def_function_ui_description(func, "A profile path editor used for custom profiles");
+  func = srna.add_function("template_curveprofile", "template_curve_profile");
+  func.description("A profile path editor used for custom profiles");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_color_ramp", "template_color_ramp");
-  RNA_def_function_ui_description(func, "Item. A color ramp widget.");
+  func = srna.add_function("template_color_ramp", "template_color_ramp");
+  func.description("Item. A color ramp widget.");
   api_ui_item_rna_common(func);
-  RNA_def_boolean(func, "expand", false, "", "Expand button to show more detail");
+  func.add_bool("expand").label("").description("Expand button to show more detail");
 
-  func = RNA_def_function(srna, "template_icon", "template_icon");
-  RNA_def_function_ui_description(func, "Display a large icon");
-  parm = RNA_def_int(func, "icon_value", 0, 0, INT_MAX, "Icon to display", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(func,
-                "scale",
-                1.0f,
-                1.0f,
-                100.0f,
-                "Scale",
-                "Scale the icon size (by the button size)",
-                1.0f,
-                100.0f);
+  func = srna.add_function("template_icon", "template_icon");
+  func.description("Display a large icon");
+  func.add_int("icon_value").label("Icon to display").range(0, INT_MAX).required();
+  func.add_float("scale")
+      .label("Scale")
+      .description("Scale the icon size (by the button size)")
+      .default_value(1.0f)
+      .range(1.0f, 100.0f)
+      .step(1);
 
-  func = RNA_def_function(srna, "template_icon_view", "template_icon_view");
-  RNA_def_function_ui_description(func, "Enum. Large widget showing Icon previews.");
+  func = srna.add_function("template_icon_view", "template_icon_view");
+  func.description("Enum. Large widget showing Icon previews.");
   api_ui_item_rna_common(func);
-  RNA_def_boolean(func, "show_labels", false, "", "Show enum label in preview buttons");
-  RNA_def_float(func,
-                "scale",
-                6.0f,
-                1.0f,
-                100.0f,
-                "UI Units",
-                "Scale the button icon size (by the button size)",
-                1.0f,
-                100.0f);
-  RNA_def_float(func,
-                "scale_popup",
-                5.0f,
-                1.0f,
-                100.0f,
-                "Scale",
-                "Scale the popup icon size (by the button size)",
-                1.0f,
-                100.0f);
+  func.add_bool("show_labels").label("").description("Show enum label in preview buttons");
+  func.add_float("scale")
+      .label("UI Units")
+      .description("Scale the button icon size (by the button size)")
+      .default_value(6.0f)
+      .range(1.0f, 100.0f)
+      .step(1);
+  func.add_float("scale_popup")
+      .label("Scale")
+      .description("Scale the popup icon size (by the button size)")
+      .default_value(5.0f)
+      .range(1.0f, 100.0f)
+      .step(1);
 
-  func = RNA_def_function(srna, "template_histogram", "template_histogram");
-  RNA_def_function_ui_description(func, "Item. A histogram widget to analyze image data.");
+  func = srna.add_function("template_histogram", "template_histogram");
+  func.description("Item. A histogram widget to analyze image data.");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_waveform", "template_waveform");
-  RNA_def_function_ui_description(func, "Item. A waveform widget to analyze image data.");
+  func = srna.add_function("template_waveform", "template_waveform");
+  func.description("Item. A waveform widget to analyze image data.");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_vectorscope", "template_vectorscope");
-  RNA_def_function_ui_description(func, "Item. A vectorscope widget to analyze image data.");
+  func = srna.add_function("template_vectorscope", "template_vectorscope");
+  func.description("Item. A vectorscope widget to analyze image data.");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_layers", "template_layers");
+  func = srna.add_function("template_layers", "template_layers");
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(
-      func, "used_layers_data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "used_layers_property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "active_layer", 0, 0, INT_MAX, "Active Layer", "", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_pointer("used_layers_data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take property")
+      .required()
+      .rna_pointer();
+  func.add_string("used_layers_property")
+      .label("")
+      .description("Identifier of property in data")
+      .required();
+  func.add_int("active_layer").label("Active Layer").range(0, INT_MAX).required();
 
-  func = RNA_def_function(srna, "template_color_picker", "template_color_picker");
-  RNA_def_function_ui_description(func, "Item. A color wheel widget to pick colors.");
+  func = srna.add_function("template_color_picker", "template_color_picker");
+  func.description("Item. A color wheel widget to pick colors.");
   api_ui_item_rna_common(func);
-  RNA_def_boolean(
-      func, "value_slider", false, "", "Display the value slider to the right of the color wheel");
-  RNA_def_boolean(func,
-                  "lock",
-                  false,
-                  "",
-                  "Lock the color wheel display to value 1.0 regardless of actual color");
-  RNA_def_boolean(
-      func, "lock_luminosity", false, "", "Keep the color at its original vector length");
-  RNA_def_boolean(func, "cubic", false, "", "Cubic saturation for picking values close to white");
+  func.add_bool("value_slider")
+      .label("")
+      .description("Display the value slider to the right of the color wheel");
+  func.add_bool("lock").label("").description(
+      "Lock the color wheel display to value 1.0 regardless of actual color");
+  func.add_bool("lock_luminosity")
+      .label("")
+      .description("Keep the color at its original vector length");
+  func.add_bool("cubic").label("").description(
+      "Cubic saturation for picking values close to white");
 
-  func = RNA_def_function(srna, "template_palette", "template_palette");
-  RNA_def_function_ui_description(func, "Item. A palette used to pick colors.");
-  api_ui_item_rna_common(func);
-
-  func = RNA_def_function(srna, "template_image_layers", "uiTemplateImageLayers");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "image", "Image", "", "Image data-block to display layers for");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "image_user", "ImageUser", "", "Image user reading from the image");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "template_image", "uiTemplateImage");
-  RNA_def_function_ui_description(
-      func, "Item(s). User interface for selecting images and their source paths.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(func, "image_user", "ImageUser", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_boolean(func, "compact", false, "", "Use more compact layout");
-  RNA_def_boolean(func, "multiview", false, "", "Expose Multi-View options");
-
-  func = RNA_def_function(srna, "template_image_settings", "uiTemplateImageSettings");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "User interface for setting image format options");
-  parm = RNA_def_pointer(func, "image_settings", "ImageFormatSettings", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_boolean(func, "color_management", false, "", "Show color management settings");
-
-  func = RNA_def_function(srna, "template_image_stereo_3d", "uiTemplateImageStereo3d");
-  RNA_def_function_ui_description(func, "User interface for setting image stereo 3d options");
-  parm = RNA_def_pointer(func, "stereo_3d_format", "Stereo3dFormat", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-
-  func = RNA_def_function(srna, "template_image_views", "uiTemplateImageViews");
-  RNA_def_function_ui_description(func, "User interface for setting image views output options");
-  parm = RNA_def_pointer(func, "image_settings", "ImageFormatSettings", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-
-  func = RNA_def_function(srna, "template_movieclip", "uiTemplateMovieClip");
-  RNA_def_function_ui_description(
-      func, "Item(s). User interface for selecting movie clips and their source paths.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  api_ui_item_rna_common(func);
-  RNA_def_boolean(func, "compact", false, "", "Use more compact layout");
-
-  func = RNA_def_function(srna, "template_track", "uiTemplateTrack");
-  RNA_def_function_ui_description(func, "Item. A movie-track widget to preview tracking image.");
+  func = srna.add_function("template_palette", "template_palette");
+  func.description("Item. A palette used to pick colors.");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_marker", "uiTemplateMarker");
-  RNA_def_function_ui_description(func, "Item. A widget to control single marker settings.");
+  func = srna.add_function("template_image_layers", "uiTemplateImageLayers");
+  func.use_context();
+  func.add_pointer("image")
+      .struct_type("Image")
+      .label("")
+      .description("Image data-block to display layers for")
+      .required();
+  func.add_pointer("image_user")
+      .struct_type("ImageUser")
+      .label("")
+      .description("Image user reading from the image")
+      .required();
+
+  func = srna.add_function("template_image", "uiTemplateImage");
+  func.description("Item(s). User interface for selecting images and their source paths.")
+      .use_context();
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(func, "clip_user", "MovieClipUser", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(func, "track", "MovieTrackingTrack", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_boolean(func, "compact", false, "", "Use more compact layout");
+  func.add_pointer("image_user")
+      .struct_type("ImageUser")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_bool("compact").label("").description("Use more compact layout");
+  func.add_bool("multiview").label("").description("Expose Multi-View options");
 
-  func = RNA_def_function(
-      srna, "template_movieclip_information", "uiTemplateMovieclipInformation");
-  RNA_def_function_ui_description(func, "Item. Movie clip information data.");
+  func = srna.add_function("template_image_settings", "uiTemplateImageSettings");
+  func.use_context().description("User interface for setting image format options");
+  func.add_pointer("image_settings")
+      .struct_type("ImageFormatSettings")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_bool("color_management").label("").description("Show color management settings");
+
+  func = srna.add_function("template_image_stereo_3d", "uiTemplateImageStereo3d");
+  func.description("User interface for setting image stereo 3d options");
+  func.add_pointer("stereo_3d_format")
+      .struct_type("Stereo3dFormat")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+
+  func = srna.add_function("template_image_views", "uiTemplateImageViews");
+  func.description("User interface for setting image views output options");
+  func.add_pointer("image_settings")
+      .struct_type("ImageFormatSettings")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+
+  func = srna.add_function("template_movieclip", "uiTemplateMovieClip");
+  func.description("Item(s). User interface for selecting movie clips and their source paths.")
+      .use_context();
   api_ui_item_rna_common(func);
-  parm = RNA_def_pointer(func, "clip_user", "MovieClipUser", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func.add_bool("compact").label("").description("Use more compact layout");
 
-  func = RNA_def_function(srna, "template_list", "rna_template_list");
-  RNA_def_function_ui_description(func, "Item. A list widget to display data, e.g. vertexgroups.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(
-      func, "listtype_name", nullptr, 0, "", "Identifier of the list type to use");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(
-      func,
-      "list_id",
-      nullptr,
-      0,
-      "",
-      "Identifier of this list widget. Necessary to tell apart different list widgets. Mandatory "
-      "when using default \"" UI_UL_DEFAULT_CLASS_NAME
-      "\" class. "
-      "If this not an empty string, the uilist gets a custom ID, otherwise it takes the "
-      "name of the class used to define the uilist (for example, if the "
-      "class name is \"OBJECT_UL_vgroups\", and list_id is not set by the "
-      "script, then bl_idname = \"OBJECT_UL_vgroups\")");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "dataptr", "AnyType", "", "Data from which to take the Collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "propname", nullptr, 0, "", "Identifier of the Collection property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
-                         "active_dataptr",
-                         "AnyType",
-                         "",
-                         "Data from which to take the integer property, index of the active item. "
-                         "None (with an empty active_propname) for the list to store the active "
-                         "item in the region, see Region.active_item_index_get");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func,
-      "active_propname",
-      nullptr,
-      0,
-      "",
-      "Identifier of the integer property in active_data, index of the active item. "
-      "Empty when active_dataptr is None");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func,
-                 "item_dyntip_propname",
-                 nullptr,
-                 0,
-                 "",
-                 "Identifier of a string property in items, to use as tooltip content");
-  RNA_def_int(func,
-              "rows",
-              5,
-              0,
-              INT_MAX,
-              "",
-              "Default and minimum number of rows to display",
-              0,
-              INT_MAX);
-  RNA_def_int(
-      func, "maxrows", 5, 0, INT_MAX, "", "Default maximum number of rows to display", 0, INT_MAX);
-  RNA_def_enum(func,
-               "type",
-               rna_enum_uilist_layout_type_items,
-               UILST_LAYOUT_DEFAULT,
-               "Type",
-               "Type of layout to use");
-  parm = RNA_def_int(func,
-                     "columns",
-                     9,
-                     0,
-                     INT_MAX,
-                     "",
-                     "Number of items to display per row, for GRID layout",
-                     0,
-                     INT_MAX);
-  RNA_def_property_deprecated(parm,
-                              "Unused but kept for compatibility reasons. Setting the parameter "
-                              "has no effect, there will always be a single column.",
-                              501,
-                              600);
-  RNA_def_boolean(func, "sort_reverse", false, "", "Display items in reverse order by default");
-  RNA_def_boolean(func, "sort_lock", false, "", "Lock display order to default value");
+  func = srna.add_function("template_track", "uiTemplateTrack");
+  func.description("Item. A movie-track widget to preview tracking image.");
+  api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_running_jobs", "template_running_jobs");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_marker", "uiTemplateMarker");
+  func.description("Item. A widget to control single marker settings.");
+  api_ui_item_rna_common(func);
+  func.add_pointer("clip_user")
+      .struct_type("MovieClipUser")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_pointer("track")
+      .struct_type("MovieTrackingTrack")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_bool("compact").label("").description("Use more compact layout");
 
-  RNA_def_function(srna, "template_operator_search", "uiTemplateOperatorSearch");
-  RNA_def_function(srna, "template_menu_search", "uiTemplateMenuSearch");
+  func = srna.add_function("template_movieclip_information", "uiTemplateMovieclipInformation");
+  func.description("Item. Movie clip information data.");
+  api_ui_item_rna_common(func);
+  func.add_pointer("clip_user")
+      .struct_type("MovieClipUser")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "template_header_3D_mode", "template_header3D_mode");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "");
+  func = srna.add_function("template_list", "rna_template_list");
+  func.description("Item. A list widget to display data, e.g. vertexgroups.").use_context();
+  func.add_string("listtype_name")
+      .label("")
+      .description("Identifier of the list type to use")
+      .required();
+  func.add_string("list_id")
+      .label("")
+      .description(
+          "Identifier of this list widget. Necessary to tell apart different list widgets. "
+          "Mandatory "
+          "when using default \"" UI_UL_DEFAULT_CLASS_NAME
+          "\" class. "
+          "If this not an empty string, the uilist gets a custom ID, otherwise it takes the "
+          "name of the class used to define the uilist (for example, if the "
+          "class name is \"OBJECT_UL_vgroups\", and list_id is not set by the "
+          "script, then bl_idname = \"OBJECT_UL_vgroups\")")
+      .required();
+  func.add_pointer("dataptr")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take the Collection property")
+      .required()
+      .rna_pointer();
+  func.add_string("propname")
+      .label("")
+      .description("Identifier of the Collection property in data")
+      .required();
+  func.add_pointer("active_dataptr")
+      .struct_type("AnyType")
+      .label("")
+      .description(
+          "Data from which to take the integer property, index of the active item. "
+          "None (with an empty active_propname) for the list to store the active "
+          "item in the region, see Region.active_item_index_get")
+      .required()
+      .rna_pointer();
+  func.add_string("active_propname")
+      .label("")
+      .description(
+          "Identifier of the integer property in active_data, index of the active item. "
+          "Empty when active_dataptr is None")
+      .required();
+  func.add_string("item_dyntip_propname")
+      .label("")
+      .description("Identifier of a string property in items, to use as tooltip content");
+  func.add_int("rows")
+      .label("")
+      .description("Default and minimum number of rows to display")
+      .default_value(5)
+      .range(0, INT_MAX);
+  func.add_int("maxrows")
+      .label("")
+      .description("Default maximum number of rows to display")
+      .default_value(5)
+      .range(0, INT_MAX);
+  func.add_enum("type")
+      .label("Type")
+      .description("Type of layout to use")
+      .items(rna_enum_uilist_layout_type_items)
+      .default_value(UILST_LAYOUT_DEFAULT);
+  func.add_int("columns")
+      .label("")
+      .description("Number of items to display per row, for GRID layout")
+      .default_value(9)
+      .range(0, INT_MAX)
+      .deprecated(
+          "Unused but kept for compatibility reasons. Setting the parameter "
+          "has no effect, there will always be a single column.",
+          501,
+          600);
+  func.add_bool("sort_reverse").label("").description("Display items in reverse order by default");
+  func.add_bool("sort_lock").label("").description("Lock display order to default value");
 
-  func = RNA_def_function(srna, "template_edit_mode_selection", "uiTemplateEditModeSelection");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func, "Inserts common 3DView Edit modes header UI (selector for selection mode)");
+  func = srna.add_function("template_running_jobs", "template_running_jobs");
+  func.use_context();
 
-  func = RNA_def_function(srna, "template_reports_banner", "uiTemplateReportsBanner");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  srna.add_function("template_operator_search", "uiTemplateOperatorSearch");
+  srna.add_function("template_menu_search", "uiTemplateMenuSearch");
 
-  func = RNA_def_function(srna, "template_input_status", "uiTemplateInputStatus");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_header_3D_mode", "template_header3D_mode");
+  func.use_context().description("");
 
-  func = RNA_def_function(srna, "template_status_info", "uiTemplateStatusInfo");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_edit_mode_selection", "uiTemplateEditModeSelection");
+  func.use_context().description(
+      "Inserts common 3DView Edit modes header UI (selector for selection mode)");
 
-  func = RNA_def_function(srna, "template_node_link", "uiTemplateNodeLink");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "ntree", "NodeTree", "", "Node tree containing the node");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "node", "Node", "", "Node owning the socket");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "socket", "NodeSocket", "", "Socket to display the link for");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("template_reports_banner", "uiTemplateReportsBanner");
+  func.use_context();
 
-  func = RNA_def_function(srna, "template_node_view", "uiTemplateNodeView");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "ntree", "NodeTree", "", "Node tree containing the node");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "node", "Node", "", "Node to display");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "socket", "NodeSocket", "", "Socket to display");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("template_input_status", "uiTemplateInputStatus");
+  func.use_context();
 
-  func = RNA_def_function(srna,
-                          "template_node_operator_registration_errors",
-                          "rna_uiLayout_template_node_operator_registration_errors");
-  parm = RNA_def_string(func, "idname", nullptr, 0, "", "");
+  func = srna.add_function("template_status_info", "uiTemplateStatusInfo");
+  func.use_context();
 
-  func = RNA_def_function(
-      srna, "template_node_asset_menu_items", "rna_uiLayout_template_node_asset_menu_items");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "catalog_path", nullptr, 0, "", "");
-  parm = RNA_def_enum(func,
-                      "operator",
-                      rna_enum_template_node_operator_type,
-                      int(ui::NodeAssetMenuOperatorType::Add),
-                      "Operator",
-                      "The operator the asset menu will use");
+  func = srna.add_function("template_node_link", "uiTemplateNodeLink");
+  func.use_context();
+  func.add_pointer("ntree")
+      .struct_type("NodeTree")
+      .label("")
+      .description("Node tree containing the node")
+      .required();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("")
+      .description("Node owning the socket")
+      .required();
+  func.add_pointer("socket")
+      .struct_type("NodeSocket")
+      .label("")
+      .description("Socket to display the link for")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "template_modifier_asset_menu_items",
-                          "rna_uiLayout_template_modifier_asset_menu_items");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "catalog_path", nullptr, 0, "", "");
-  parm = RNA_def_boolean(func, "skip_essentials", false, "", "");
+  func = srna.add_function("template_node_view", "uiTemplateNodeView");
+  func.use_context();
+  func.add_pointer("ntree")
+      .struct_type("NodeTree")
+      .label("")
+      .description("Node tree containing the node")
+      .required();
+  func.add_pointer("node").struct_type("Node").label("").description("Node to display").required();
+  func.add_pointer("socket")
+      .struct_type("NodeSocket")
+      .label("")
+      .description("Socket to display")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "template_node_operator_asset_menu_items",
-                          "rna_uiLayout_template_node_operator_asset_menu_items");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "catalog_path", nullptr, 0, "", "");
+  func = srna.add_function("template_node_operator_registration_errors",
+                           "rna_uiLayout_template_node_operator_registration_errors");
+  func.add_string("idname").label("");
 
-  func = RNA_def_function(srna,
-                          "template_node_operator_asset_root_items",
-                          "rna_uiLayout_template_node_operator_root_items");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_node_asset_menu_items",
+                           "rna_uiLayout_template_node_asset_menu_items");
+  func.use_context();
+  func.add_string("catalog_path").label("");
+  func.add_enum("operator")
+      .label("Operator")
+      .description("The operator the asset menu will use")
+      .items(rna_enum_template_node_operator_type)
+      .default_value(int(ui::NodeAssetMenuOperatorType::Add));
 
-  func = RNA_def_function(srna, "template_texture_user", "uiTemplateTextureUser");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_modifier_asset_menu_items",
+                           "rna_uiLayout_template_modifier_asset_menu_items");
+  func.use_context();
+  func.add_string("catalog_path").label("");
+  func.add_bool("skip_essentials").label("");
 
-  func = RNA_def_function(
-      srna, "template_keymap_item_properties", "uiTemplateKeymapItemProperties");
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("template_node_operator_asset_menu_items",
+                           "rna_uiLayout_template_node_operator_asset_menu_items");
+  func.use_context();
+  func.add_string("catalog_path").label("");
 
-  func = RNA_def_function(srna, "template_component_menu", "template_component_menu");
-  RNA_def_function_ui_description(func, "Item. Display expanded property in a popup menu");
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func, "name", nullptr, 0, "", "");
+  func = srna.add_function("template_node_operator_asset_root_items",
+                           "rna_uiLayout_template_node_operator_root_items");
+  func.use_context();
+
+  func = srna.add_function("template_texture_user", "uiTemplateTextureUser");
+  func.use_context();
+
+  func = srna.add_function("template_keymap_item_properties", "uiTemplateKeymapItemProperties");
+  func.add_pointer("item")
+      .struct_type("KeyMapItem")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+
+  func = srna.add_function("template_component_menu", "template_component_menu");
+  func.description("Item. Display expanded property in a popup menu");
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take property")
+      .required()
+      .rna_pointer();
+  func.add_string("property").label("").description("Identifier of property in data").required();
+  func.add_string("name").label("");
 
   /* color management templates */
-  func = RNA_def_function(srna, "template_colorspace_settings", "template_colorspace_settings");
-  RNA_def_function_ui_description(func, "Item. A widget to control input color space settings.");
+  func = srna.add_function("template_colorspace_settings", "template_colorspace_settings");
+  func.description("Item. A widget to control input color space settings.");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(
-      srna, "template_colormanaged_view_settings", "template_colormanaged_view_settings");
-  RNA_def_function_ui_description(func, "Item. A widget to control color managed view settings.");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_colormanaged_view_settings",
+                           "template_colormanaged_view_settings");
+  func.description("Item. A widget to control color managed view settings.").use_context();
   api_ui_item_rna_common(func);
 #  if 0
-  RNA_def_boolean(func,
-                  "show_global_settings",
-                  false,
-                  "",
-                  "Show widgets to control global color management settings");
+  func.add_bool("show_global_settings")
+      .label("")
+      .description("Show widgets to control global color management settings");
 #  endif
 
   /* node socket icon */
-  func = RNA_def_function(srna, "template_node_socket", "template_node_socket");
-  RNA_def_function_ui_description(func, "Node Socket Icon");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_float_array(
-      func, "color", 4, node_socket_color_default, 0.0f, 1.0f, "Color", "", 0.0f, 1.0f);
+  func = srna.add_function("template_node_socket", "template_node_socket");
+  func.description("Node Socket Icon").use_context();
+  func.add_float_array("color", 4)
+      .label("Color")
+      .default_value(node_socket_color_default)
+      .range(0.0f, 1.0f)
+      .step(1);
 
-  func = RNA_def_function(srna, "template_cache_file", "rna_template_cache_file");
-  RNA_def_function_ui_description(
-      func, "Item(s). User interface for selecting cache files and their source paths");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_cache_file", "rna_template_cache_file");
+  func.description("Item(s). User interface for selecting cache files and their source paths")
+      .use_context();
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(
-      srna, "template_cache_file_velocity", "rna_template_cache_file_velocity");
-  RNA_def_function_ui_description(func, "Show cache files velocity properties");
+  func = srna.add_function("template_cache_file_velocity", "rna_template_cache_file_velocity");
+  func.description("Show cache files velocity properties");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(
-      srna, "template_cache_file_time_settings", "rna_template_cache_file_time_settings");
-  RNA_def_function_ui_description(func, "Show cache files time settings");
+  func = srna.add_function("template_cache_file_time_settings",
+                           "rna_template_cache_file_time_settings");
+  func.description("Show cache files time settings");
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_cache_file_layers", "rna_template_uilist_flags");
-  RNA_def_function_ui_description(func, "Show cache files override layers properties");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_cache_file_layers", "rna_template_uilist_flags");
+  func.description("Show cache files override layers properties").use_context();
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_recent_files", "rna_uiTemplateRecentFiles");
-  RNA_def_function_ui_description(
-      func, "Show list of recently saved .blend files, with active project files first");
-  RNA_def_int(func, "rows", 6, 1, INT_MAX, "", "Maximum number of items to show", 1, INT_MAX);
-  RNA_def_enum(func,
-               "filter",
-               recent_files_filter_items,
-               int(ui::RecentFilesFilter::All),
-               "",
-               "Files to show, with rows distributed as if showing all files");
-  RNA_def_float_factor(func,
-                       "project_ratio",
-                       0.5f,
-                       0.0f,
-                       1.0f,
-                       "",
-                       "Ratio of rows reserved for project files, relative to other recent files",
-                       0.0f,
-                       1.0f);
-  parm = RNA_def_int(func, "found", 0, 0, INT_MAX, "", "Number of items drawn", 0, INT_MAX);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("template_recent_files", "rna_uiTemplateRecentFiles");
+  func.description("Show list of recently saved .blend files, with active project files first");
+  func.add_int("rows")
+      .label("")
+      .description("Maximum number of items to show")
+      .default_value(6)
+      .range(1, INT_MAX);
+  func.add_enum("filter")
+      .label("")
+      .description("Files to show, with rows distributed as if showing all files")
+      .items(recent_files_filter_items)
+      .default_value(int(ui::RecentFilesFilter::All));
+  func.add_float("project_ratio", PROP_FACTOR)
+      .label("")
+      .description("Ratio of rows reserved for project files, relative to other recent files")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  func.add_int("found")
+      .label("")
+      .description("Number of items drawn")
+      .range(0, INT_MAX)
+      .function_return();
 
-  func = RNA_def_function(srna, "template_recent_projects", "template_recent_projects");
-  RNA_def_function_ui_description(func, "Show list of recently opened projects");
-  RNA_def_int(func, "rows", 6, 1, INT_MAX, "", "Maximum number of items to show", 1, INT_MAX);
-  parm = RNA_def_int(func, "found", 0, 0, INT_MAX, "", "Number of items drawn", 0, INT_MAX);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("template_recent_projects", "template_recent_projects");
+  func.description("Show list of recently opened projects");
+  func.add_int("rows")
+      .label("")
+      .description("Maximum number of items to show")
+      .default_value(6)
+      .range(1, INT_MAX);
+  func.add_int("found")
+      .label("")
+      .description("Number of items drawn")
+      .range(0, INT_MAX)
+      .function_return();
 
-  func = RNA_def_function(srna, "template_project_splash", "template_project_splash");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func, "Show the splash artwork of the active project, with buttons to set and clear it");
+  func = srna.add_function("template_project_splash", "template_project_splash");
+  func.use_context().description(
+      "Show the splash artwork of the active project, with buttons to set and clear it");
 
-  func = RNA_def_function(srna, "template_file_select_path", "template_file_select_path");
-  RNA_def_function_ui_description(func,
-                                  "Item. A text button to set the active file browser path.");
-  parm = RNA_def_pointer(
-      func, "params", "FileSelectParams", "", "File browser parameters whose path is edited");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_file_select_path", "template_file_select_path");
+  func.description("Item. A text button to set the active file browser path.");
+  func.add_pointer("params")
+      .struct_type("FileSelectParams")
+      .label("")
+      .description("File browser parameters whose path is edited")
+      .required();
+  func.use_context();
 
-  func = RNA_def_function(
-      srna, "template_event_from_keymap_item", "rna_template_event_from_keymap_item");
-  RNA_def_function_ui_description(func, "Display keymap item as icons/text");
-  parm = RNA_def_property(func, "item", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "KeyMapItem");
-  RNA_def_property_ui_text(parm, "Item", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("template_event_from_keymap_item",
+                           "rna_template_event_from_keymap_item");
+  func.description("Display keymap item as icons/text");
+  func.add_pointer("item").struct_type("KeyMapItem").label("Item").never_null().required();
   api_ui_item_common_text(func);
 
-  func = RNA_def_function(
-      srna, "template_light_linking_collection", "template_light_linking_collection");
-  RNA_def_function_ui_description(func,
-                                  "Visualization of a content of a light linking collection");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func,
-                         "context_layout",
-                         "UILayout",
-                         "",
-                         "Layout to set active list element as context properties");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("template_light_linking_collection",
+                           "template_light_linking_collection");
+  func.description("Visualization of a content of a light linking collection").use_context();
+  func.add_pointer("context_layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Layout to set active list element as context properties")
+      .never_null()
+      .required();
   api_ui_item_rna_common(func);
 
-  func = RNA_def_function(srna, "template_bone_collection_tree", "template_bone_collection_tree");
-  RNA_def_function_ui_description(func, "Show bone collections tree");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_bone_collection_tree", "template_bone_collection_tree");
+  func.description("Show bone collections tree").use_context();
 
-  func = RNA_def_function(
-      srna, "template_dynamic_override_tree", "template_dynamic_override_tree");
-  RNA_def_function_ui_description(
-      func, "A tree-view of all rules and properties defined in the active Dynamic Override");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func,
-                         "context_layout",
-                         "UILayout",
-                         "",
-                         "Layout to set active list element as context properties");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("template_dynamic_override_tree", "template_dynamic_override_tree");
+  func.description(
+          "A tree-view of all rules and properties defined in the active Dynamic Override")
+      .use_context();
+  func.add_pointer("context_layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Layout to set active list element as context properties")
+      .never_null()
+      .required();
 
-  func = RNA_def_function(
-      srna, "template_project_asset_libraries_tree", "template_project_asset_libraries_tree");
-  RNA_def_function_ui_description(func, "Show current project's asset library tree");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_project_asset_libraries_tree",
+                           "template_project_asset_libraries_tree");
+  func.description("Show current project's asset library tree").use_context();
 
-  func = RNA_def_function(
-      srna, "template_grease_pencil_layer_tree", "template_grease_pencil_layer_tree");
-  RNA_def_function_ui_description(func, "View of the active Grease Pencil layer tree");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_grease_pencil_layer_tree",
+                           "template_grease_pencil_layer_tree");
+  func.description("View of the active Grease Pencil layer tree").use_context();
 
-  func = RNA_def_function(srna, "template_node_tree_interface", "template_tree_interface");
-  RNA_def_function_ui_description(func, "Show a node tree interface");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func,
-                         "interface",
-                         "NodeTreeInterface",
-                         "Node Tree Interface",
-                         "Interface of a node tree to display");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("template_node_tree_interface", "template_tree_interface");
+  func.description("Show a node tree interface").use_context();
+  func.add_pointer("interface")
+      .struct_type("NodeTreeInterface")
+      .label("Node Tree Interface")
+      .description("Interface of a node tree to display")
+      .never_null()
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "template_node_inputs", "template_node_inputs");
-  RNA_def_function_ui_description(func, "Show a node settings and input socket values");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "node", "Node", "Node", "Display inputs of this node");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("template_node_inputs", "template_node_inputs");
+  func.description("Show a node settings and input socket values").use_context();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("Node")
+      .description("Display inputs of this node")
+      .never_null()
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(
-      srna, "template_compositor_strip_inputs", "template_compositor_strip_inputs");
-  RNA_def_function_ui_description(
-      func, "Show the compositor node group input values for a compositor effect strip");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "strip", "Strip", "Strip", "Compositor effect strip");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("template_compositor_strip_inputs", "template_compositor_strip_inputs");
+  func.description("Show the compositor node group input values for a compositor effect strip")
+      .use_context();
+  func.add_pointer("strip")
+      .struct_type("Strip")
+      .label("Strip")
+      .description("Compositor effect strip")
+      .never_null()
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "template_asset_shelf_popover", "rna_uiTemplateAssetShelfPopover");
-  RNA_def_function_ui_description(func, "Create a button to open an asset shelf in a popover");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func,
-                        "asset_shelf",
-                        nullptr,
-                        0,
-                        "",
-                        "Identifier of the asset shelf to display (``bl_idname``)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "name", nullptr, 0, "", "Optional name to indicate the active asset");
-  RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
-  parm = RNA_def_property(func, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_icon_items);
-  RNA_def_property_ui_text(parm, "Icon", "Override automatic icon of the item");
-  parm = RNA_def_property(func, "icon_value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "Icon Value", "Override automatic icon of the item");
+  func = srna.add_function("template_asset_shelf_popover", "rna_uiTemplateAssetShelfPopover");
+  func.description("Create a button to open an asset shelf in a popover").use_context();
+  func.add_string("asset_shelf")
+      .label("")
+      .description("Identifier of the asset shelf to display (``bl_idname``)")
+      .required();
+  func.add_string("name")
+      .label("")
+      .description("Optional name to indicate the active asset")
+      .never_null(false);
+  func.add_enum("icon")
+      .items(rna_enum_icon_items)
+      .label("Icon")
+      .description("Override automatic icon of the item");
+  func.add_int("icon_value", PROP_UNSIGNED)
+      .label("Icon Value")
+      .description("Override automatic icon of the item");
 
   /* A version of `operator` that defines a [Cancel, Confirm] pair of buttons. */
-  func = RNA_def_function(srna, "template_popup_confirm", "rna_uiTemplatePopupConfirm");
+  func = srna.add_function("template_popup_confirm", "rna_uiTemplatePopupConfirm");
   api_ui_item_op_common(func);
-  parm = RNA_def_string(func,
-                        "cancel_text",
-                        nullptr,
-                        0,
-                        "",
-                        "Optional text to use for the cancel, not shown when an empty string");
-  RNA_def_boolean(func, "cancel_default", false, "", "Cancel button by default");
-  RNA_def_function_ui_description(
-      func, "Add confirm & cancel buttons into a popup which will close the popup when pressed");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func.add_string("cancel_text")
+      .label("")
+      .description("Optional text to use for the cancel, not shown when an empty string");
+  func.add_bool("cancel_default").label("").description("Cancel button by default");
+  func.description(
+          "Add confirm & cancel buttons into a popup which will close the popup when pressed")
+      .use_reports();
 
-  parm = RNA_def_pointer(
-      func, "properties", "OperatorProperties", "", "Operator properties to fill in");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("properties")
+      .struct_type("OperatorProperties")
+      .label("")
+      .description("Operator properties to fill in")
+      .required()
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "template_shape_key_tree", "ed::object::shapekey::template_tree");
-  RNA_def_function_ui_description(func, "Shape Key tree view");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("template_shape_key_tree", "ed::object::shapekey::template_tree");
+  func.description("Shape Key tree view").use_context();
 }
 
 }  // namespace blender

@@ -225,14 +225,14 @@ static int node_gpu_material(GPUMaterial *mat,
 
 static void node_rna(StructRNA *srna)
 {
-  PropertyRNA *prop = RNA_def_node_enum(srna,
-                                        "operation",
-                                        "Operation",
-                                        "",
-                                        bit_math_operation_items.data(),
-                                        NOD_inline_enum_accessors(custom1),
-                                        BitMathOperation::And);
-  RNA_def_property_update_runtime(prop, rna_Node_socket_update);
+  RNA_def_node_enum(srna,
+                    "operation",
+                    "Operation",
+                    "",
+                    bit_math_operation_items.data(),
+                    NOD_inline_enum_accessors(custom1),
+                    BitMathOperation::And)
+      .update(rna_Node_socket_update);
 }
 
 static void node_register()

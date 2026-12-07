@@ -26,6 +26,7 @@
 #include "DNA_object_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_curves.hh"
@@ -687,8 +688,9 @@ static void GREASE_PENCIL_OT_vertex_group_smooth(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
   /* Operator properties. */
-  RNA_def_float(ot->srna, "factor", 0.5f, 0.0f, 1.0, "Factor", "", 0.0f, 1.0f);
-  RNA_def_int(ot->srna, "repeat", 1, 1, 10000, "Iterations", "", 1, 200);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor").label("Factor").default_value(0.5f).range(0.0f, 1.0).step(1);
+  srna.add_int("repeat").label("Iterations").default_value(1).range(1, 10000).soft_range(1, 200);
 }
 
 static wmOperatorStatus vertex_group_normalize_exec(bContext *C, wmOperator *op)
@@ -887,11 +889,11 @@ static void GREASE_PENCIL_OT_vertex_group_normalize_all(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Operator properties. */
-  RNA_def_boolean(ot->srna,
-                  "lock_active",
-                  true,
-                  "Lock Active",
-                  "Keep the values of the active group while normalizing others");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("lock_active")
+      .label("Lock Active")
+      .description("Keep the values of the active group while normalizing others")
+      .default_value(true);
 }
 
 }  // namespace ed::greasepencil

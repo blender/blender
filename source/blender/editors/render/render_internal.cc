@@ -60,6 +60,7 @@
 #include "IMB_partial_update.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "SEQ_relations.hh"
@@ -1029,8 +1030,6 @@ static std::string screen_render_get_description(bContext * /*C*/,
 
 void RENDER_OT_render(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Render";
   ot->idname = "RENDER_OT_render";
@@ -1047,68 +1046,47 @@ void RENDER_OT_render(wmOperatorType *ot)
   ot->poll = ED_operator_screenactive;
 #endif
 
-  prop = RNA_def_boolean(ot->srna,
-                         "animation",
-                         false,
-                         "Animation",
-                         "Render files from the animation range of this scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_boolean(
-      ot->srna,
-      "write_still",
-      false,
-      "Write Image",
-      "Save the rendered image to the output path (used only when animation is disabled)");
-  prop = RNA_def_boolean(ot->srna,
-                         "use_viewport",
-                         false,
-                         "Use 3D Viewport",
-                         "When inside a 3D viewport, use layers and camera of the viewport");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "use_sequencer_scene",
-                         false,
-                         "Use Sequencer Scene",
-                         "Render the sequencer scene instead of the active scene");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_string(ot->srna,
-                        "layer",
-                        nullptr,
-                        RE_MAXNAME,
-                        "Render Layer",
-                        "Single render layer to re-render (used only when animation is disabled)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_string(ot->srna,
-                        "scene",
-                        nullptr,
-                        MAX_ID_NAME - 2,
-                        "Scene",
-                        "Scene to render, current scene if not specified");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(
-      ot->srna,
-      "frame_start",
-      0,
-      INT_MIN,
-      INT_MAX,
-      "Start Frame",
-      "Frame to start rendering animation at. If not specified, the scene start frame will be "
-      "assumed. This should only be specified if doing an animation render",
-      INT_MIN,
-      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(
-      ot->srna,
-      "frame_end",
-      0,
-      INT_MIN,
-      INT_MAX,
-      "End Frame",
-      "Frame to end rendering animation at. If not specified, the scene end frame will be "
-      "assumed. This should only be specified if doing an animation render",
-      INT_MIN,
-      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("animation")
+      .label("Animation")
+      .description("Render files from the animation range of this scene")
+      .skip_save();
+  srna.add_bool("write_still")
+      .label("Write Image")
+      .description(
+          "Save the rendered image to the output path (used only when animation is disabled)");
+  srna.add_bool("use_viewport")
+      .label("Use 3D Viewport")
+      .description("When inside a 3D viewport, use layers and camera of the viewport")
+      .skip_save();
+  srna.add_bool("use_sequencer_scene")
+      .label("Use Sequencer Scene")
+      .description("Render the sequencer scene instead of the active scene")
+      .skip_save();
+  srna.add_string("layer")
+      .label("Render Layer")
+      .description("Single render layer to re-render (used only when animation is disabled)")
+      .maxlength(RE_MAXNAME)
+      .skip_save();
+  srna.add_string("scene")
+      .label("Scene")
+      .description("Scene to render, current scene if not specified")
+      .maxlength(MAX_ID_NAME - 2)
+      .skip_save();
+  srna.add_int("frame_start")
+      .label("Start Frame")
+      .description(
+          "Frame to start rendering animation at. If not specified, the scene start frame will be "
+          "assumed. This should only be specified if doing an animation render")
+      .range(INT_MIN, INT_MAX)
+      .skip_save();
+  srna.add_int("frame_end")
+      .label("End Frame")
+      .description(
+          "Frame to end rendering animation at. If not specified, the scene end frame will be "
+          "assumed. This should only be specified if doing an animation render")
+      .range(INT_MIN, INT_MAX)
+      .skip_save();
 }
 
 static RenderJobBase *render_job_get(const bContext *C)
@@ -1163,7 +1141,6 @@ static wmOperatorStatus render_shutter_curve_preset_exec(bContext *C, wmOperator
 
 void RENDER_OT_shutter_curve_preset(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   static const EnumPropertyItem prop_shape_items[] = {
       {CURVE_PRESET_SHARP, "SHARP", 0, "Sharp", ""},
       {CURVE_PRESET_SMOOTH, "SMOOTH", 0, "Smooth", ""},
@@ -1180,9 +1157,12 @@ void RENDER_OT_shutter_curve_preset(wmOperatorType *ot)
 
   ot->exec = render_shutter_curve_preset_exec;
 
-  prop = RNA_def_enum(ot->srna, "shape", prop_shape_items, CURVE_PRESET_SMOOTH, "Mode", "");
-  RNA_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("shape")
+      .label("Mode")
+      .items(prop_shape_items)
+      .default_value(CURVE_PRESET_SMOOTH)
+      .translation_context(BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 
 }  // namespace blender

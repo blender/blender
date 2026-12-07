@@ -11,7 +11,7 @@
  *
  * 1. Enable #PROP_PATH_SUPPORTS_TEMPLATES in its RNA property flags.
  * 2. Optionally set its RNA path template type (#PropertyPathTemplateType) via
- *    #RNA_def_property_path_template_type(), if you want it to have access to
+ *    #rna::PropertyBuilderBase::path_template_type(), if you want it to have access to
  *    any purpose-specific variables (see further below).
  * 3. Wherever the evaluated path is needed, generate an appropriate
  *    #VariableMap for it via the #BKE_add_template_variables_*() functions,

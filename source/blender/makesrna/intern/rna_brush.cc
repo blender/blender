@@ -18,6 +18,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1181,8 +1182,7 @@ namespace blender {
 
 static void rna_def_brush_texture_slot(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna;
 
   static const EnumPropertyItem prop_mask_paint_map_mode_items[] = {
       {MTEX_MAP_MODE_VIEW, "VIEW_PLANE", 0, "View Plane", ""},
@@ -1193,68 +1193,72 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
   };
 
 #  define TEXTURE_CAPABILITY(prop_name_, ui_name_, deprecated_msg_) \
-    prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
-    RNA_def_property_boolean_funcs(prop, "rna_TextureCapabilities_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr); \
-    RNA_def_property_deprecated(prop, deprecated_msg_, 504, 600)
+    srna.add_bool(#prop_name_) \
+        .editable(false) \
+        .funcs("rna_TextureCapabilities_" #prop_name_ "_get", nullptr) \
+        .label(ui_name_) \
+        .description(nullptr) \
+        .deprecated(deprecated_msg_, 504, 600)
 
-  srna = RNA_def_struct(brna, "BrushTextureSlot", "TextureSlot");
-  RNA_def_struct_sdna(srna, "MTex");
-  RNA_def_struct_ui_text(
-      srna, "Brush Texture Slot", "Texture slot for textures in a Brush data-block");
+  srna = rna::add_struct(brna, "BrushTextureSlot", "TextureSlot");
+  srna.sdna("MTex")
+      .label("Brush Texture Slot")
+      .description("Texture slot for textures in a Brush data-block");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rot_legacy");
-  RNA_def_property_range(prop, 0, M_PI * 2);
-  RNA_def_property_ui_text(prop, "Angle", "Brush texture rotation");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.angle", 504, 600);
+  srna.add_float("angle", PROP_ANGLE)
+      .sdna("rot_legacy")
+      .range(0, M_PI * 2)
+      .label("Angle")
+      .description("Brush texture rotation")
+      .context_update()
+      .update("rna_TextureSlot_update")
+      .deprecated("Deprecated, use brush.tip_settings.angle", 504, 600);
 
-  prop = RNA_def_property(srna, "stencil_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "stencil_angle");
-  RNA_def_property_range(prop, 0, M_PI * 2);
-  RNA_def_property_ui_text(prop, "Stencil Rotation", "Rotation of the stencil texture");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_float("stencil_angle", PROP_ANGLE)
+      .sdna("stencil_angle")
+      .range(0, M_PI * 2)
+      .label("Stencil Rotation")
+      .description("Rotation of the stencil texture")
+      .context_update()
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "map_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "brush_map_mode");
-  RNA_def_property_enum_items(prop, rna_enum_brush_texture_slot_map_all_mode_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_BrushTextureSlot_map_mode_itemf");
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_enum("map_mode")
+      .sdna("brush_map_mode")
+      .items(rna_enum_brush_texture_slot_map_all_mode_items)
+      .funcs(nullptr, nullptr, "rna_BrushTextureSlot_map_mode_itemf")
+      .label("Mode")
+      .context_update()
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "mask_map_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "brush_map_mode");
-  RNA_def_property_enum_items(prop, prop_mask_paint_map_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  srna.add_enum("mask_map_mode")
+      .sdna("brush_map_mode")
+      .items(prop_mask_paint_map_mode_items)
+      .label("Mode")
+      .context_update()
+      .update("rna_TextureSlot_update");
 
-  prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RAKE);
-  RNA_def_property_ui_text(prop, "Rake", "");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.use_rake", 504, 600);
+  srna.add_bool("use_rake")
+      .sdna("brush_angle_mode_legacy", MTEX_ANGLE_RAKE)
+      .label("Rake")
+      .context_update()
+      .update("rna_TextureSlot_update")
+      .deprecated("Deprecated, use brush.tip_settings.use_rake", 504, 600);
 
-  prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RANDOM);
-  RNA_def_property_ui_text(prop, "Random", "");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.use_random", 504, 600);
+  srna.add_bool("use_random")
+      .sdna("brush_angle_mode_legacy", MTEX_ANGLE_RANDOM)
+      .label("Random")
+      .context_update()
+      .update("rna_TextureSlot_update")
+      .deprecated("Deprecated, use brush.tip_settings.use_random", 504, 600);
 
-  prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "random_angle_legacy");
-  RNA_def_property_range(prop, 0, M_PI * 2);
-  RNA_def_property_ui_text(prop, "Random Angle", "Brush texture random angle");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.random_angle", 504, 600);
+  srna.add_float("random_angle", PROP_ANGLE)
+      .sdna("random_angle_legacy")
+      .range(0, M_PI * 2)
+      .label("Random Angle")
+      .description("Brush texture random angle")
+      .context_update()
+      .update("rna_TextureSlot_update")
+      .deprecated("Deprecated, use brush.tip_settings.random_angle", 504, 600);
 
   TEXTURE_CAPABILITY(has_texture_angle_source,
                      "Has Texture Angle Source",
@@ -1274,57 +1278,54 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
 
 static void rna_def_brush_tip_settings(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushTipSettings");
+  srna.sdna("BrushTipSettings")
+      .label("Brush Tip Settings")
+      .description("Settings for the brush tip orientation");
 
-  srna = RNA_def_struct(brna, "BrushTipSettings", nullptr);
-  RNA_def_struct_sdna(srna, "BrushTipSettings");
-  RNA_def_struct_ui_text(srna, "Brush Tip Settings", "Settings for the brush tip orientation");
+  srna.add_float("angle", PROP_ANGLE)
+      .sdna("angle")
+      .range(0, M_PI * 2)
+      .label("Angle")
+      .description("Base rotation of the brush tip around its center")
+      .update("rna_BrushTipSettings_angle_update");
 
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "angle");
-  RNA_def_property_range(prop, 0, M_PI * 2);
-  RNA_def_property_ui_text(prop, "Angle", "Base rotation of the brush tip around its center");
-  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_angle_update");
+  srna.add_bool("use_rake")
+      .sdna("flags", BRUSH_TIP_RAKE)
+      .label("Rake")
+      .description("Rotate the brush tip to follow the direction of the stroke")
+      .update("rna_BrushTipSettings_update");
 
-  prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BRUSH_TIP_RAKE);
-  RNA_def_property_ui_text(
-      prop, "Rake", "Rotate the brush tip to follow the direction of the stroke");
-  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
+  srna.add_bool("use_random")
+      .sdna("flags", BRUSH_TIP_RANDOM_ANGLE)
+      .label("Random")
+      .description("Randomly rotate the brush tip while painting")
+      .update("rna_BrushTipSettings_update");
 
-  prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BRUSH_TIP_RANDOM_ANGLE);
-  RNA_def_property_ui_text(prop, "Random", "Randomly rotate the brush tip while painting");
-  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
-
-  prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "random_angle");
-  RNA_def_property_range(prop, 0, M_PI * 2);
-  RNA_def_property_ui_text(
-      prop, "Random Angle", "Range of the random rotation applied to the brush tip");
-  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
+  srna.add_float("random_angle", PROP_ANGLE)
+      .sdna("random_angle")
+      .range(0, M_PI * 2)
+      .label("Random Angle")
+      .description("Range of the random rotation applied to the brush tip")
+      .update("rna_BrushTipSettings_update");
 }
 
 static void rna_def_sculpt_capabilities(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "BrushCapabilitiesSculpt", nullptr);
-  RNA_def_struct_sdna(srna, "Brush");
-  RNA_def_struct_nested(brna, srna, "Brush");
-  RNA_def_struct_ui_text(srna,
-                         "Sculpt Capabilities",
-                         "Read-only indications of which brush operations "
-                         "are supported by the current sculpt tool");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushCapabilitiesSculpt");
+  srna.sdna("Brush")
+      .nested(brna, "Brush")
+      .label("Sculpt Capabilities")
+      .description(
+          "Read-only indications of which brush operations "
+          "are supported by the current sculpt tool");
 
 #  define SCULPT_BRUSH_CAPABILITY(prop_name_, ui_name_) \
-    prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
-    RNA_def_property_boolean_funcs( \
-        prop, "rna_BrushCapabilitiesSculpt_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    srna.add_bool(#prop_name_) \
+        .editable(false) \
+        .funcs("rna_BrushCapabilitiesSculpt_" #prop_name_ "_get", nullptr) \
+        .label(ui_name_) \
+        .description(nullptr)
 
   SCULPT_BRUSH_CAPABILITY(has_accumulate, "Has Accumulate");
   SCULPT_BRUSH_CAPABILITY(has_auto_smooth, "Has Auto Smooth");
@@ -1362,20 +1363,18 @@ static void rna_def_sculpt_capabilities(BlenderRNA *brna)
 
 static void rna_def_brush_capabilities(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "BrushCapabilities", nullptr);
-  RNA_def_struct_sdna(srna, "Brush");
-  RNA_def_struct_nested(brna, srna, "Brush");
-  RNA_def_struct_ui_text(
-      srna, "Brush Capabilities", "Read-only indications of supported operations");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushCapabilities");
+  srna.sdna("Brush")
+      .nested(brna, "Brush")
+      .label("Brush Capabilities")
+      .description("Read-only indications of supported operations");
 
 #  define BRUSH_CAPABILITY(prop_name_, ui_name_) \
-    prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
-    RNA_def_property_boolean_funcs(prop, "rna_BrushCapabilities_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    srna.add_bool(#prop_name_) \
+        .editable(false) \
+        .funcs("rna_BrushCapabilities_" #prop_name_ "_get", nullptr) \
+        .label(ui_name_) \
+        .description(nullptr)
 
   BRUSH_CAPABILITY(has_overlay, "Has Overlay");
   BRUSH_CAPABILITY(has_random_texture_angle, "Has Random Texture Angle");
@@ -1387,21 +1386,18 @@ static void rna_def_brush_capabilities(BlenderRNA *brna)
 
 static void rna_def_image_paint_capabilities(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "BrushCapabilitiesImagePaint", nullptr);
-  RNA_def_struct_sdna(srna, "Brush");
-  RNA_def_struct_nested(brna, srna, "Brush");
-  RNA_def_struct_ui_text(
-      srna, "Image Paint Capabilities", "Read-only indications of supported operations");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushCapabilitiesImagePaint");
+  srna.sdna("Brush")
+      .nested(brna, "Brush")
+      .label("Image Paint Capabilities")
+      .description("Read-only indications of supported operations");
 
 #  define IMAPAINT_BRUSH_CAPABILITY(prop_name_, ui_name_) \
-    prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
-    RNA_def_property_boolean_funcs( \
-        prop, "rna_BrushCapabilitiesImagePaint_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    srna.add_bool(#prop_name_) \
+        .editable(false) \
+        .funcs("rna_BrushCapabilitiesImagePaint_" #prop_name_ "_get", nullptr) \
+        .label(ui_name_) \
+        .description(nullptr)
 
   IMAPAINT_BRUSH_CAPABILITY(has_accumulate, "Has Accumulate");
   IMAPAINT_BRUSH_CAPABILITY(has_space_attenuation, "Has Space Attenuation");
@@ -1413,21 +1409,18 @@ static void rna_def_image_paint_capabilities(BlenderRNA *brna)
 
 static void rna_def_vertex_paint_capabilities(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "BrushCapabilitiesVertexPaint", nullptr);
-  RNA_def_struct_sdna(srna, "Brush");
-  RNA_def_struct_nested(brna, srna, "Brush");
-  RNA_def_struct_ui_text(
-      srna, "Vertex Paint Capabilities", "Read-only indications of supported operations");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushCapabilitiesVertexPaint");
+  srna.sdna("Brush")
+      .nested(brna, "Brush")
+      .label("Vertex Paint Capabilities")
+      .description("Read-only indications of supported operations");
 
 #  define VPAINT_BRUSH_CAPABILITY(prop_name_, ui_name_) \
-    prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
-    RNA_def_property_boolean_funcs( \
-        prop, "rna_BrushCapabilitiesVertexPaint_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    srna.add_bool(#prop_name_) \
+        .editable(false) \
+        .funcs("rna_BrushCapabilitiesVertexPaint_" #prop_name_ "_get", nullptr) \
+        .label(ui_name_) \
+        .description(nullptr)
 
   VPAINT_BRUSH_CAPABILITY(has_color, "Has Color");
 
@@ -1436,21 +1429,18 @@ static void rna_def_vertex_paint_capabilities(BlenderRNA *brna)
 
 static void rna_def_weight_paint_capabilities(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "BrushCapabilitiesWeightPaint", nullptr);
-  RNA_def_struct_sdna(srna, "Brush");
-  RNA_def_struct_nested(brna, srna, "Brush");
-  RNA_def_struct_ui_text(
-      srna, "Weight Paint Capabilities", "Read-only indications of supported operations");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushCapabilitiesWeightPaint");
+  srna.sdna("Brush")
+      .nested(brna, "Brush")
+      .label("Weight Paint Capabilities")
+      .description("Read-only indications of supported operations");
 
 #  define WPAINT_BRUSH_CAPABILITY(prop_name_, ui_name_) \
-    prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
-    RNA_def_property_boolean_funcs( \
-        prop, "rna_BrushCapabilitiesWeightPaint_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    srna.add_bool(#prop_name_) \
+        .editable(false) \
+        .funcs("rna_BrushCapabilitiesWeightPaint_" #prop_name_ "_get", nullptr) \
+        .label(ui_name_) \
+        .description(nullptr)
 
   WPAINT_BRUSH_CAPABILITY(has_weight, "Has Weight");
 
@@ -1459,9 +1449,6 @@ static void rna_def_weight_paint_capabilities(BlenderRNA *brna)
 
 static void rna_def_gpencil_options(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* modes */
   static const EnumPropertyItem gppaint_mode_types_items[] = {
       {GPPAINT_MODE_STROKE,
@@ -1495,758 +1482,809 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "BrushGpencilSettings", nullptr);
-  RNA_def_struct_sdna(srna, "BrushGpencilSettings");
-  RNA_def_struct_path_func(srna, "rna_BrushGpencilSettings_path");
-  RNA_def_struct_ui_text(srna, "Grease Pencil Brush Settings", "Settings for Grease Pencil brush");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushGpencilSettings");
+  srna.sdna("BrushGpencilSettings")
+      .path_func("rna_BrushGpencilSettings_path")
+      .label("Grease Pencil Brush Settings")
+      .description("Settings for Grease Pencil brush");
 
   /* Strength factor for new strokes */
-  prop = RNA_def_property(srna, "pen_strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_strength");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Strength", "Color strength for new strokes (affect alpha factor of color)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("pen_strength", PROP_FACTOR)
+      .sdna("draw_strength")
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Strength")
+      .description("Color strength for new strokes (affect alpha factor of color)")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Jitter factor for new strokes */
-  prop = RNA_def_property(srna, "pen_jitter", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_jitter");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop, "Jitter", "Jitter factor of brush radius for new strokes");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("pen_jitter", PROP_FACTOR)
+      .sdna("draw_jitter")
+      .range(0.0f, 100.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Jitter")
+      .description("Jitter factor of brush radius for new strokes")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Randomness factor for pressure */
-  prop = RNA_def_property(srna, "random_pressure", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_random_press");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Pressure Randomness", "Randomness factor for pressure in new strokes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("random_pressure", PROP_FACTOR)
+      .sdna("draw_random_press")
+      .range(0.0f, 1.0f)
+      .label("Pressure Randomness")
+      .description("Randomness factor for pressure in new strokes")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Randomness factor for strength */
-  prop = RNA_def_property(srna, "random_strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_random_strength");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Strength Randomness", "Randomness factor strength in new strokes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("random_strength", PROP_FACTOR)
+      .sdna("draw_random_strength")
+      .range(0.0f, 1.0f)
+      .label("Strength Randomness")
+      .description("Randomness factor strength in new strokes")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Angle when brush is full size */
-  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_angle");
-  RNA_def_property_range(prop, -M_PI_2, M_PI_2);
-  RNA_def_property_ui_text(prop,
-                           "Angle",
-                           "Direction of the stroke at which brush gives maximal thickness "
-                           "(0" BLI_STR_UTF8_DEGREE_SIGN " for horizontal)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("angle", PROP_ANGLE)
+      .sdna("draw_angle")
+      .range(-M_PI_2, M_PI_2)
+      .label("Angle")
+      .description(
+          "Direction of the stroke at which brush gives maximal thickness "
+          "(0" BLI_STR_UTF8_DEGREE_SIGN " for horizontal)")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Factor to change brush size depending of angle */
-  prop = RNA_def_property(srna, "angle_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_angle_factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Angle Factor",
-      "Reduce brush thickness by this factor when stroke is perpendicular to 'Angle' direction");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("angle_factor", PROP_FACTOR)
+      .sdna("draw_angle_factor")
+      .range(0.0f, 1.0f)
+      .label("Angle Factor")
+      .description(
+          "Reduce brush thickness by this factor when stroke is perpendicular to 'Angle' "
+          "direction")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Smoothing factor for new strokes */
-  prop = RNA_def_property(srna, "pen_smooth_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "draw_smoothfac");
-  RNA_def_property_range(prop, 0.0, 2.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 10, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Smooth",
-      "Amount of smoothing to apply after finish newly created strokes, to reduce jitter/noise");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("pen_smooth_factor")
+      .sdna("draw_smoothfac")
+      .range(0.0, 2.0)
+      .soft_range(0.0, 1.0)
+      .label("Smooth")
+      .description(
+          "Amount of smoothing to apply after finish newly created strokes, to reduce "
+          "jitter/noise")
+      .translation_context(BLT_I18NCONTEXT_AMOUNT)
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Iterations of the Smoothing factor */
-  prop = RNA_def_property(srna, "pen_smooth_steps", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "draw_smoothlvl");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Iterations", "Number of times to smooth newly created strokes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_int("pen_smooth_steps")
+      .sdna("draw_smoothlvl")
+      .range(0, 100)
+      .label("Iterations")
+      .description("Number of times to smooth newly created strokes")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Subdivision level for new strokes */
-  prop = RNA_def_property(srna, "pen_subdivision_steps", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "draw_subdivide");
-  RNA_def_property_range(prop, 0, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Subdivision Steps",
-      "Number of times to subdivide newly created strokes, for less jagged strokes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_int("pen_subdivision_steps")
+      .sdna("draw_subdivide")
+      .range(0, 3)
+      .label("Subdivision Steps")
+      .description("Number of times to subdivide newly created strokes, for less jagged strokes")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Simplify factor */
-  prop = RNA_def_property(srna, "simplify_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "simplify_f");
-  RNA_def_property_range(prop, 0, 100.0);
-  RNA_def_property_ui_range(prop, 0, 100.0, 1.0f, 3);
-  RNA_def_property_ui_text(prop, "Simplify", "Factor of Simplify using adaptive algorithm");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("simplify_factor")
+      .sdna("simplify_f")
+      .range(0, 100.0)
+      .step(1.0f)
+      .label("Simplify")
+      .description("Factor of Simplify using adaptive algorithm")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "simplify_pixel_threshold", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_float_sdna(prop, nullptr, "simplify_px");
-  RNA_def_property_range(prop, 0, 10.0);
-  RNA_def_property_ui_range(prop, 0, 10.0, 1.0f, 1);
-  RNA_def_property_ui_text(
-      prop,
-      "Simplify",
-      "Threshold in screen space used for the simplify algorithm. Points within this threshold "
-      "are treated as if they were in a straight line.");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("simplify_pixel_threshold", PROP_PIXEL)
+      .sdna("simplify_px")
+      .range(0, 10.0)
+      .step(1.0f)
+      .precision(1)
+      .label("Simplify")
+      .description(
+          "Threshold in screen space used for the simplify algorithm. Points within this "
+          "threshold "
+          "are treated as if they were in a straight line.")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Curves for pressure */
-  prop = RNA_def_property(srna, "curve_sensitivity", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_sensitivity");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Curve Sensitivity", "Curve used for the sensitivity");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_sensitivity")
+      .sdna("curve_sensitivity")
+      .struct_type("CurveMapping")
+      .label("Curve Sensitivity")
+      .description("Curve used for the sensitivity")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_strength", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_strength");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Curve Strength", "Curve used for the strength");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_strength")
+      .sdna("curve_strength")
+      .struct_type("CurveMapping")
+      .label("Curve Strength")
+      .description("Curve used for the strength")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_jitter", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_jitter");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Curve Jitter", "Curve used for the jitter effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_jitter")
+      .sdna("curve_jitter")
+      .struct_type("CurveMapping")
+      .label("Curve Jitter")
+      .description("Curve used for the jitter effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_random_pressure", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_pressure");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_random_pressure")
+      .sdna("curve_rand_pressure")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_random_strength", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_strength");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_random_strength")
+      .sdna("curve_rand_strength")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_random_uv", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_uv");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_random_uv")
+      .sdna("curve_rand_uv")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_random_hue", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_hue");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_random_hue")
+      .sdna("curve_rand_hue")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_random_saturation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_saturation");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_random_saturation")
+      .sdna("curve_rand_saturation")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_random_value", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_value");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_pointer("curve_random_value")
+      .sdna("curve_rand_value")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Fill threshold for transparency. */
-  prop = RNA_def_property(srna, "fill_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_threshold");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Threshold", "Threshold to consider color transparent for filling");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("fill_threshold", PROP_FACTOR)
+      .sdna("fill_threshold")
+      .range(0.0f, 1.0f)
+      .label("Threshold")
+      .description("Threshold to consider color transparent for filling")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* fill factor size */
-  prop = RNA_def_property(srna, "fill_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_factor");
-  RNA_def_property_range(prop, GPENCIL_MIN_FILL_FAC, GPENCIL_MAX_FILL_FAC);
-  RNA_def_property_ui_text(
-      prop,
-      "Precision",
-      "Factor for fill boundary accuracy, higher values are more accurate but slower");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("fill_factor")
+      .sdna("fill_factor")
+      .range(GPENCIL_MIN_FILL_FAC, GPENCIL_MAX_FILL_FAC)
+      .label("Precision")
+      .description("Factor for fill boundary accuracy, higher values are more accurate but slower")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* fill simplify steps */
-  prop = RNA_def_property(srna, "fill_simplify_level", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "fill_simplylvl");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(
-      prop, "Simplify", "Number of simplify steps (large values reduce fill accuracy)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_int("fill_simplify_level")
+      .sdna("fill_simplylvl")
+      .range(0, 10)
+      .label("Simplify")
+      .description("Number of simplify steps (large values reduce fill accuracy)")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "uv_random", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_random");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "UV Random", "Random factor for auto-generated UV rotation");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("uv_random", PROP_FACTOR)
+      .sdna("uv_random")
+      .range(0.0, 1.0)
+      .label("UV Random")
+      .description("Random factor for auto-generated UV rotation")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* gradient control */
-  prop = RNA_def_property(srna, "hardness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "hardness");
-  RNA_def_property_range(prop, 0.001f, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Hardness",
-      "Gradient from the center of Dot and Box strokes (set to 1 for a solid stroke)");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("hardness", PROP_FACTOR)
+      .sdna("hardness")
+      .range(0.001f, 1.0f)
+      .default_value(1.0f)
+      .label("Hardness")
+      .description("Gradient from the center of Dot and Box strokes (set to 1 for a solid stroke)")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* gradient shape ratio */
-  prop = RNA_def_property(srna, "aspect", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "aspect_ratio");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_range(prop, 0.01f, 1.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Aspect", "");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float_array("aspect", 2, PROP_XYZ)
+      .sdna("aspect_ratio")
+      .range(0.01f, 1.0f)
+      .default_value(1.0f)
+      .label("Aspect")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "input_samples", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "input_samples");
-  RNA_def_property_range(prop, 0, GP_MAX_INPUT_SAMPLES);
-  RNA_def_property_ui_text(
-      prop,
-      "Input Samples",
-      "Generated intermediate points for very fast mouse movements (Set to 0 to disable)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_int("input_samples")
+      .sdna("input_samples")
+      .range(0, GP_MAX_INPUT_SAMPLES)
+      .label("Input Samples")
+      .description(
+          "Generated intermediate points for very fast mouse movements (Set to 0 to disable)")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* active smooth factor while drawing */
-  prop = RNA_def_property(srna, "active_smooth_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "active_smooth");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Active Smooth", "Amount of smoothing while drawing");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("active_smooth_factor", PROP_FACTOR)
+      .sdna("active_smooth")
+      .range(0.0f, 1.0f)
+      .label("Active Smooth")
+      .description("Amount of smoothing while drawing")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "eraser_strength_factor", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_sdna(prop, nullptr, "era_strength_f");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 10, 1);
-  RNA_def_property_ui_text(prop, "Affect Stroke Strength", "Amount of erasing for strength");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("eraser_strength_factor", PROP_PERCENTAGE)
+      .sdna("era_strength_f")
+      .range(0.0, 100.0)
+      .precision(1)
+      .label("Affect Stroke Strength")
+      .description("Amount of erasing for strength")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "eraser_thickness_factor", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_sdna(prop, nullptr, "era_thickness_f");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 10, 1);
-  RNA_def_property_ui_text(prop, "Affect Stroke Thickness", "Amount of erasing for thickness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_float("eraser_thickness_factor", PROP_PERCENTAGE)
+      .sdna("era_thickness_f")
+      .range(0.0, 100.0)
+      .precision(1)
+      .label("Affect Stroke Thickness")
+      .description("Amount of erasing for thickness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Mode type. */
-  prop = RNA_def_property(srna, "vertex_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "vertex_mode");
-  RNA_def_property_enum_items(prop, gppaint_mode_types_items);
-  RNA_def_property_ui_text(prop, "Mode Type", "Defines how vertex color affect to the strokes");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("vertex_mode")
+      .sdna_bitflag("vertex_mode")
+      .items(gppaint_mode_types_items)
+      .label("Mode Type")
+      .description("Defines how vertex color affect to the strokes")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Vertex Color mix factor. */
-  prop = RNA_def_property(srna, "vertex_color_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "vertex_factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Vertex Color Factor", "Factor used to mix vertex color to get final color");
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("vertex_color_factor", PROP_FACTOR)
+      .sdna("vertex_factor")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .label("Vertex Color Factor")
+      .description("Factor used to mix vertex color to get final color")
+      .update("rna_BrushGpencilSettings_update");
 
   /* Hue randomness. */
-  prop = RNA_def_property(srna, "random_hue_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "random_hue");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_ui_text(prop, "Hue", "Random factor to modify original hue");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
+  srna.add_float("random_hue_factor", PROP_FACTOR)
+      .sdna("random_hue")
+      .range(0.0f, 1.0f)
+      .default_value(0.0f)
+      .label("Hue")
+      .description("Random factor to modify original hue")
+      .animatable(false);
 
   /* Saturation randomness. */
-  prop = RNA_def_property(srna, "random_saturation_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "random_saturation");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_ui_text(prop, "Saturation", "Random factor to modify original saturation");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("random_saturation_factor", PROP_FACTOR)
+      .sdna("random_saturation")
+      .range(0.0f, 1.0f)
+      .default_value(0.0f)
+      .label("Saturation")
+      .description("Random factor to modify original saturation")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Value randomness. */
-  prop = RNA_def_property(srna, "random_value_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "random_value");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_ui_text(prop, "Value", "Random factor to modify original value");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("random_value_factor", PROP_FACTOR)
+      .sdna("random_value")
+      .range(0.0f, 1.0f)
+      .default_value(0.0f)
+      .label("Value")
+      .description("Random factor to modify original value")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Factor to extend stroke extremes in Fill brush. */
-  prop = RNA_def_property(srna, "extend_stroke_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_extend_fac");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 10.0f, 0.1, 2);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_ui_text(
-      prop, "Closure Size", "Strokes end extension for closing gaps, use zero to disable");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("extend_stroke_factor")
+      .sdna("fill_extend_fac")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0, 10.0f)
+      .step(0.1)
+      .precision(2)
+      .default_value(0.0f)
+      .label("Closure Size")
+      .description("Strokes end extension for closing gaps, use zero to disable")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_extend_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fill_extend_mode");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_fill_extend_modes_items);
-  RNA_def_property_ui_text(
-      prop, "Closure Mode", "Types of stroke extensions used for closing gaps");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("fill_extend_mode")
+      .sdna("fill_extend_mode")
+      .items(rna_enum_gpencil_fill_extend_modes_items)
+      .label("Closure Mode")
+      .description("Types of stroke extensions used for closing gaps")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Number of pixels to dilate fill area. Negative values contract the filled area. */
-  prop = RNA_def_property(srna, "dilate", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "dilate_pixels");
-  RNA_def_property_range(prop, -40, 40);
-  RNA_def_property_int_default(prop, 1);
-  RNA_def_property_ui_text(
-      prop, "Dilate/Contract", "Number of pixels to expand or contract fill area");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_int("dilate", PROP_PIXEL)
+      .sdna("dilate_pixels")
+      .range(-40, 40)
+      .default_value(1)
+      .label("Dilate/Contract")
+      .description("Number of pixels to expand or contract fill area")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
   /* Factor to determine outline external perimeter thickness. */
-  prop = RNA_def_property(srna, "outline_thickness_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "outline_fac");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_ui_text(
-      prop, "Thickness", "Thickness of the outline stroke relative to current brush thickness");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("outline_thickness_factor", PROP_FACTOR)
+      .sdna("outline_fac")
+      .range(0.0f, 1.0f)
+      .default_value(0.0f)
+      .label("Thickness")
+      .description("Thickness of the outline stroke relative to current brush thickness")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Threshold distance for converting curve types. */
-  prop = RNA_def_property(srna, "conversion_threshold", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "conversion_threshold");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.001f);
-  RNA_def_property_ui_text(prop, "Threshold", "Threshold distance between points for conversion");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("conversion_threshold", PROP_DISTANCE)
+      .sdna("conversion_threshold")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.001f)
+      .label("Threshold")
+      .description("Threshold distance between points for conversion")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
   /* Flags */
-  prop = RNA_def_property(srna, "use_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_USE_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use tablet pressure");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_pressure")
+      .sdna("flag", GP_BRUSH_USE_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use tablet pressure")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_strength_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_USE_STRENGTH_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Use Pressure Strength", "Use tablet pressure for color strength");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_strength_pressure")
+      .sdna("flag", GP_BRUSH_USE_STRENGTH_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure Strength")
+      .description("Use tablet pressure for color strength")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_jitter_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_USE_JITTER_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure Jitter", "Use tablet pressure for jitter");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_jitter_pressure")
+      .sdna("flag", GP_BRUSH_USE_JITTER_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure Jitter")
+      .description("Use tablet pressure for jitter")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_stroke_random_hue", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_stroke_random_hue", 503, 600);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_UNUSED_2);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_stroke_random_hue")
+      .deprecated("Deprecated, use brush.use_stroke_random_hue", 503, 600)
+      .sdna("flag2", GP_BRUSH_UNUSED_2)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_stroke_random_sat", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_stroke_random_sat", 503, 600);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_UNUSED_3);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_stroke_random_sat")
+      .deprecated("Deprecated, use brush.use_stroke_random_sat", 503, 600)
+      .sdna("flag2", GP_BRUSH_UNUSED_3)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_stroke_random_val", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_stroke_random_val", 503, 600);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_UNUSED_4);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_stroke_random_val")
+      .deprecated("Deprecated, use brush.use_stroke_random_val", 503, 600)
+      .sdna("flag2", GP_BRUSH_UNUSED_4)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_stroke_random_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_USE_PRESS_AT_STROKE);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_stroke_random_radius")
+      .sdna("flag2", GP_BRUSH_USE_PRESS_AT_STROKE)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_stroke_random_strength", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_USE_STRENGTH_AT_STROKE);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_stroke_random_strength")
+      .sdna("flag2", GP_BRUSH_USE_STRENGTH_AT_STROKE)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_stroke_random_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_USE_UV_AT_STROKE);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_stroke_random_uv")
+      .sdna("flag2", GP_BRUSH_USE_UV_AT_STROKE)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_random_press_hue", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_random_press_hue", 503, 600);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_UNUSED_5);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_random_press_hue")
+      .deprecated("Deprecated, use brush.use_random_press_hue", 503, 600)
+      .sdna("flag2", GP_BRUSH_UNUSED_5)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_random_press_sat", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_random_press_sat", 503, 600);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_UNUSED_6);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_random_press_sat")
+      .deprecated("Deprecated, use brush.use_random_press_sat", 503, 600)
+      .sdna("flag2", GP_BRUSH_UNUSED_6)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_random_press_val", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_UNUSED_7);
-  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_random_press_val", 503, 600);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_random_press_val")
+      .sdna("flag2", GP_BRUSH_UNUSED_7)
+      .deprecated("Deprecated, use brush.use_random_press_val", 503, 600)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_random_press_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_USE_PRESSURE_RAND_PRESS);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_random_press_radius")
+      .sdna("flag2", GP_BRUSH_USE_PRESSURE_RAND_PRESS)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_random_press_strength", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_USE_STRENGTH_RAND_PRESS);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_random_press_strength")
+      .sdna("flag2", GP_BRUSH_USE_STRENGTH_RAND_PRESS)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_random_press_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", GP_BRUSH_USE_UV_RAND_PRESS);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_random_press_uv")
+      .sdna("flag2", GP_BRUSH_USE_UV_RAND_PRESS)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "stroke_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag2");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_brush_stroke_type_items);
-  RNA_def_property_ui_text(prop, "Stroke Mode", "Mode to use when creating strokes");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_enum("stroke_type")
+      .sdna_bitflag("flag2")
+      .items(rna_enum_gpencil_brush_stroke_type_items)
+      .label("Stroke Mode")
+      .description("Mode to use when creating strokes")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_settings_stabilizer", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_STABILIZE_MOUSE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop,
-                           "Use Stabilizer",
-                           "Draw lines with a delay to allow smooth strokes (press Shift key to "
-                           "override while drawing)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_settings_stabilizer")
+      .sdna("flag", GP_BRUSH_STABILIZE_MOUSE)
+      .default_value(true)
+      .label("Use Stabilizer")
+      .description(
+          "Draw lines with a delay to allow smooth strokes (press Shift key to "
+          "override while drawing)")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_cyclic_stroke", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_USE_CYCLIC_STROKE);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_icon(prop, ICON_GP_CYCLIC_STROKE, 0);
-  RNA_def_property_ui_text(prop, "Cyclic", "Create a cyclic stroke");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_cyclic_stroke")
+      .sdna("flag", GP_BRUSH_USE_CYCLIC_STROKE)
+      .default_value(false)
+      .icon(ICON_GP_CYCLIC_STROKE)
+      .label("Cyclic")
+      .description("Create a cyclic stroke")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "eraser_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "eraser_mode");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_brush_eraser_modes_items);
-  RNA_def_property_ui_text(prop, "Mode", "Eraser Mode");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
+  srna.add_enum("eraser_mode")
+      .sdna("eraser_mode")
+      .items(rna_enum_gpencil_brush_eraser_modes_items)
+      .label("Mode")
+      .description("Eraser Mode")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "caps_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "caps_type");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_brush_caps_types_items);
-  RNA_def_property_ui_text(prop, "Caps Type", "The shape of the start and end of the stroke");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("caps_type")
+      .sdna("caps_type")
+      .items(rna_enum_gpencil_brush_caps_types_items)
+      .label("Caps Type")
+      .description("The shape of the start and end of the stroke")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_draw_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fill_draw_mode");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_fill_draw_modes_items);
-  RNA_def_property_ui_text(prop, "Mode", "Mode to draw boundary limits");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("fill_draw_mode")
+      .sdna("fill_draw_mode")
+      .items(rna_enum_gpencil_fill_draw_modes_items)
+      .label("Mode")
+      .description("Mode to draw boundary limits")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_layer_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fill_layer_mode");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_fill_layers_modes_items);
-  RNA_def_property_ui_text(prop, "Layer Mode", "Layers used as boundaries");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("fill_layer_mode")
+      .sdna("fill_layer_mode")
+      .items(rna_enum_gpencil_fill_layers_modes_items)
+      .label("Layer Mode")
+      .description("Layers used as boundaries")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_direction", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fill_direction");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_fill_direction_items);
-  RNA_def_property_ui_text(prop, "Direction", "Direction of the fill");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("fill_direction")
+      .sdna("fill_direction")
+      .items(rna_enum_gpencil_fill_direction_items)
+      .label("Direction")
+      .description("Direction of the fill")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fill_solver");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_fill_solver_items);
-  RNA_def_property_ui_text(prop, "Fill Solver", "Method used for when filling");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("fill_solver")
+      .sdna("fill_solver")
+      .items(rna_enum_gpencil_fill_solver_items)
+      .label("Fill Solver")
+      .description("Method used for when filling")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_gap_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
-                           "Gap Detection Factor",
-                           "The sensitivity of the gap detection. Higher values results in more "
-                           "gaps detected and as such can create smaller fills");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_float("fill_gap_factor", PROP_FACTOR)
+      .range(0.0f, 1.0f)
+      .label("Gap Detection Factor")
+      .description(
+          "The sensitivity of the gap detection. Higher values results in more "
+          "gaps detected and as such can create smaller fills")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "pin_draw_mode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_GPencilBrush_pin_mode_get", "rna_GPencilBrush_pin_mode_set");
-  RNA_def_property_ui_icon(prop, ICON_UNPINNED, 1);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_GPencilBrush_pin_mode_update");
-  RNA_def_property_ui_text(prop, "Pin Mode", "Pin the mode to the brush");
+  srna.add_bool("pin_draw_mode")
+      .funcs("rna_GPencilBrush_pin_mode_get", "rna_GPencilBrush_pin_mode_set")
+      .icon(ICON_UNPINNED, 1)
+      .context_update()
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_GPencilBrush_pin_mode_update")
+      .label("Pin Mode")
+      .description("Pin the mode to the brush");
 
-  prop = RNA_def_property(srna, "brush_draw_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "brush_draw_mode");
-  RNA_def_property_enum_items(prop, rna_enum_gpencil_brush_modes_items);
-  RNA_def_property_ui_text(prop, "Mode", "Preselected mode when using this brush");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("brush_draw_mode")
+      .sdna("brush_draw_mode")
+      .items(rna_enum_gpencil_brush_modes_items)
+      .label("Mode")
+      .description("Preselected mode when using this brush")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_trim", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_TRIM_STROKE);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop, "Trim Stroke Ends", "Trim intersecting stroke ends");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_trim")
+      .sdna("flag", GP_BRUSH_TRIM_STROKE)
+      .default_value(false)
+      .label("Trim Stroke Ends")
+      .description("Trim intersecting stroke ends")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_settings_outline", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_OUTLINE_STROKE);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop, "Outline", "Convert stroke to outline");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_settings_outline")
+      .sdna("flag", GP_BRUSH_OUTLINE_STROKE)
+      .default_value(false)
+      .label("Outline")
+      .description("Convert stroke to outline")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_edit_position", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_POSITION);
-  RNA_def_property_ui_text(prop, "Affect Position", "The brush affects the position of the point");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_edit_position")
+      .sdna("sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_POSITION)
+      .label("Affect Position")
+      .description("The brush affects the position of the point")
+      .animatable(false)
+      .update(NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_edit_strength", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_STRENGTH);
-  RNA_def_property_ui_text(
-      prop, "Affect Strength", "The brush affects the color strength of the point");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_edit_strength")
+      .sdna("sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_STRENGTH)
+      .label("Affect Strength")
+      .description("The brush affects the color strength of the point")
+      .animatable(false)
+      .update(NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_edit_thickness", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_THICKNESS);
-  RNA_def_property_ui_text(
-      prop, "Affect Thickness", "The brush affects the thickness of the point");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_edit_thickness")
+      .sdna("sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_THICKNESS)
+      .label("Affect Thickness")
+      .description("The brush affects the thickness of the point")
+      .animatable(false)
+      .update(NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_edit_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_UV);
-  RNA_def_property_ui_text(prop, "Affect UV", "The brush affects the UV rotation of the point");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_edit_uv")
+      .sdna("sculpt_mode_flag", GP_SCULPT_FLAGMODE_APPLY_UV)
+      .label("Affect UV")
+      .description("The brush affects the UV rotation of the point")
+      .animatable(false)
+      .update(NC_SCENE | ND_TOOLSETTINGS, "rna_BrushGpencilSettings_update");
 
   /* Material */
-  prop = RNA_def_property(srna, "material", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_BrushGpencilSettings_material_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK | PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Material", "Material used for strokes drawn using this brush");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_Brush_material_update");
+  srna.add_pointer("material")
+      .struct_type("Material")
+      .funcs(nullptr, nullptr, nullptr, "rna_BrushGpencilSettings_material_poll")
+      .editable()
+      .id_self_check()
+      .context_update()
+      .label("Material")
+      .description("Material used for strokes drawn using this brush")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_Brush_material_update");
 
   /* Secondary Material */
-  prop = RNA_def_property(srna, "material_alt", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_BrushGpencilSettings_material_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK | PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Material", "Material used for secondary uses for this brush");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_GPENCIL | ND_DATA, "rna_Brush_material_update");
+  srna.add_pointer("material_alt")
+      .struct_type("Material")
+      .funcs(nullptr, nullptr, nullptr, "rna_BrushGpencilSettings_material_poll")
+      .editable()
+      .id_self_check()
+      .context_update()
+      .label("Material")
+      .description("Material used for secondary uses for this brush")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_Brush_material_update");
 
-  prop = RNA_def_property(srna, "show_fill_boundary", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_SHOW_HELPLINES);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Show Lines", "Show help lines for filling to see boundaries");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("show_fill_boundary")
+      .sdna("flag", GP_BRUSH_FILL_SHOW_HELPLINES)
+      .default_value(true)
+      .label("Show Lines")
+      .description("Show help lines for filling to see boundaries")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "show_fill_extend", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_SHOW_EXTENDLINES);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Visual Aids", "Show help lines for stroke extension");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("show_fill_extend")
+      .sdna("flag", GP_BRUSH_FILL_SHOW_EXTENDLINES)
+      .default_value(true)
+      .label("Visual Aids")
+      .description("Show help lines for stroke extension")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_collide_strokes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_STROKE_COLLIDE);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(
-      prop, "Strokes Collision", "Check if extend lines collide with strokes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_collide_strokes")
+      .sdna("flag", GP_BRUSH_FILL_STROKE_COLLIDE)
+      .default_value(false)
+      .label("Strokes Collision")
+      .description("Check if extend lines collide with strokes")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "show_fill", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_HIDE);
-  RNA_def_property_ui_text(
-      prop, "Show Fill", "Show transparent lines to use as boundary for filling");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("show_fill")
+      .sdna_negative("flag", GP_BRUSH_FILL_HIDE)
+      .label("Show Fill")
+      .description("Show transparent lines to use as boundary for filling")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_auto_remove_fill_guides", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_AUTO_REMOVE_FILL_GUIDES);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop,
-                           "Auto-Remove Fill Guides",
-                           "Automatically remove fill guide strokes after fill operation");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_auto_remove_fill_guides")
+      .sdna("flag", GP_BRUSH_FILL_AUTO_REMOVE_FILL_GUIDES)
+      .default_value(true)
+      .label("Auto-Remove Fill Guides")
+      .description("Automatically remove fill guide strokes after fill operation")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "fill_internal_gaps", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_INTERNAL_GAPS);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop, "Internal Gaps", "Stop at internal gaps");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("fill_internal_gaps")
+      .sdna("flag", GP_BRUSH_FILL_INTERNAL_GAPS)
+      .default_value(false)
+      .label("Internal Gaps")
+      .description("Stop at internal gaps")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "curve_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_curves_type_items);
-  RNA_def_property_ui_text(prop, "Curve Type", "Type of curves");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_enum("curve_type")
+      .items(rna_enum_curves_type_items)
+      .label("Curve Type")
+      .description("Type of curves")
+      .animatable(false)
+      .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_fill_limit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_FILL_FIT_DISABLE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Limit to Viewport", "Fill only visible areas in viewport");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_fill_limit")
+      .sdna("flag", GP_BRUSH_FILL_FIT_DISABLE)
+      .default_value(true)
+      .label("Limit to Viewport")
+      .description("Fill only visible areas in viewport")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_settings_postprocess", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_GROUP_SETTINGS);
-  RNA_def_property_ui_text(
-      prop, "Use Post-Process Settings", "Additional post processing options for new strokes");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_settings_postprocess")
+      .sdna("flag", GP_BRUSH_GROUP_SETTINGS)
+      .label("Use Post-Process Settings")
+      .description("Additional post processing options for new strokes")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_settings_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_GROUP_RANDOM);
-  RNA_def_property_ui_text(prop, "Random Settings", "Random brush settings");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_settings_random")
+      .sdna("flag", GP_BRUSH_GROUP_RANDOM)
+      .label("Random Settings")
+      .description("Random brush settings")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_material_pin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_MATERIAL_PINNED);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_icon(prop, ICON_UNPINNED, 1);
-  RNA_def_property_ui_text(prop, "Pin Material", "Keep material assigned to brush");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(
-      prop, NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_use_material_pin_update");
+  srna.add_bool("use_material_pin")
+      .sdna("flag", GP_BRUSH_MATERIAL_PINNED)
+      .context_update()
+      .icon(ICON_UNPINNED, 1)
+      .label("Pin Material")
+      .description("Keep material assigned to brush")
+      .animatable(false)
+      .update(NC_GPENCIL | ND_DATA, "rna_BrushGpencilSettings_use_material_pin_update");
 
-  prop = RNA_def_property(srna, "show_lasso", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", GP_BRUSH_DISSABLE_LASSO);
-  RNA_def_property_ui_text(prop, "Show Lasso", "Display fill color while drawing the stroke");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("show_lasso")
+      .sdna_negative("flag", GP_BRUSH_DISSABLE_LASSO)
+      .label("Show Lasso")
+      .description("Display fill color while drawing the stroke")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_occlude_eraser", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_OCCLUDE_ERASER);
-  RNA_def_property_ui_text(prop, "Occlude Eraser", "Erase only strokes visible and not occluded");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_occlude_eraser")
+      .sdna("flag", GP_BRUSH_OCCLUDE_ERASER)
+      .label("Occlude Eraser")
+      .description("Erase only strokes visible and not occluded")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_keep_caps_eraser", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_ERASER_KEEP_CAPS);
-  RNA_def_property_ui_text(
-      prop, "Keep Caps", "Keep the caps as they are and don't flatten them when erasing");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_keep_caps_eraser")
+      .sdna("flag", GP_BRUSH_ERASER_KEEP_CAPS)
+      .label("Keep Caps")
+      .description("Keep the caps as they are and don't flatten them when erasing")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 
-  prop = RNA_def_property(srna, "use_active_layer_only", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_ACTIVE_LAYER_ONLY);
-  RNA_def_property_ui_text(prop, "Active Layer", "Only edit the active layer of the object");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
+  srna.add_bool("use_active_layer_only")
+      .sdna("flag", GP_BRUSH_ACTIVE_LAYER_ONLY)
+      .label("Active Layer")
+      .description("Only edit the active layer of the object")
+      .animatable(false)
+      .update("rna_BrushGpencilSettings_update");
 }
 
 static void rna_def_curves_sculpt_options(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem density_mode_items[] = {
       {BRUSH_CURVES_SCULPT_DENSITY_MODE_AUTO,
        "AUTO",
@@ -2267,115 +2305,108 @@ static void rna_def_curves_sculpt_options(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "BrushCurvesSculptSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_BrushCurvesSculptSettings_path");
-  RNA_def_struct_sdna(srna, "BrushCurvesSculptSettings");
-  RNA_def_struct_ui_text(srna, "Curves Sculpt Brush Settings", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "BrushCurvesSculptSettings");
+  srna.path_func("rna_BrushCurvesSculptSettings_path")
+      .sdna("BrushCurvesSculptSettings")
+      .label("Curves Sculpt Brush Settings");
 
-  prop = RNA_def_property(srna, "add_amount", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, INT32_MAX);
-  RNA_def_property_ui_text(prop, "Count", "Number of curves added by the Add brush");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_int("add_amount")
+      .range(1, INT32_MAX)
+      .label("Count")
+      .description("Number of curves added by the Add brush")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "points_per_curve", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 2, INT32_MAX);
-  RNA_def_property_ui_text(
-      prop, "Points per Curve", "Number of control points in a newly added curve");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_int("points_per_curve")
+      .range(2, INT32_MAX)
+      .label("Points per Curve")
+      .description("Number of control points in a newly added curve")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "use_uniform_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_CURVES_SCULPT_FLAG_SCALE_UNIFORM);
-  RNA_def_property_ui_text(prop,
-                           "Scale Uniform",
-                           "Grow or shrink curves by changing their size uniformly instead of "
-                           "using trimming or extrapolation");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_bool("use_uniform_scale")
+      .sdna("flag", BRUSH_CURVES_SCULPT_FLAG_SCALE_UNIFORM)
+      .label("Scale Uniform")
+      .description(
+          "Grow or shrink curves by changing their size uniformly instead of "
+          "using trimming or extrapolation")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "minimum_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Minimum Length", "Avoid shrinking curves shorter than this length");
+  srna.add_float("minimum_length", PROP_DISTANCE)
+      .range(0.0f, FLT_MAX)
+      .label("Minimum Length")
+      .description("Avoid shrinking curves shorter than this length");
 
-  prop = RNA_def_property(srna, "use_length_interpolate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_LENGTH);
-  RNA_def_property_ui_text(
-      prop, "Interpolate Length", "Use length of the curves in close proximity");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_bool("use_length_interpolate")
+      .sdna("flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_LENGTH)
+      .label("Interpolate Length")
+      .description("Use length of the curves in close proximity")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "use_radius_interpolate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_RADIUS);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop, "Interpolate Radius", "Use radius of the curves in close proximity");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_bool("use_radius_interpolate")
+      .sdna("flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_RADIUS)
+      .default_value(true)
+      .label("Interpolate Radius")
+      .description("Use radius of the curves in close proximity")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "use_point_count_interpolate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_POINT_COUNT);
-  RNA_def_property_ui_text(prop,
-                           "Interpolate Point Count",
-                           "Use the number of points from the curves in close proximity");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_bool("use_point_count_interpolate")
+      .sdna("flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_POINT_COUNT)
+      .label("Interpolate Point Count")
+      .description("Use the number of points from the curves in close proximity")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "use_shape_interpolate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_SHAPE);
-  RNA_def_property_ui_text(
-      prop, "Interpolate Shape", "Use shape of the curves in close proximity");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_bool("use_shape_interpolate")
+      .sdna("flag", BRUSH_CURVES_SCULPT_FLAG_INTERPOLATE_SHAPE)
+      .label("Interpolate Shape")
+      .description("Use shape of the curves in close proximity")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "curve_length", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop,
-      "Curve Length",
-      "Length of newly added curves when it is not interpolated from other curves");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_float("curve_length", PROP_DISTANCE)
+      .range(0.0, FLT_MAX)
+      .label("Curve Length")
+      .description("Length of newly added curves when it is not interpolated from other curves")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "minimum_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0f, 0.001, 2);
-  RNA_def_property_ui_text(
-      prop, "Minimum Distance", "Goal distance between curve roots for the Density brush");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_float("minimum_distance", PROP_DISTANCE)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0, 1000.0f)
+      .step(0.001)
+      .precision(2)
+      .label("Minimum Distance")
+      .description("Goal distance between curve roots for the Density brush")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "curve_radius", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.01f);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0f, 0.001, 2);
-  RNA_def_property_ui_text(
-      prop,
-      "Curve Radius",
-      "Radius of newly added curves when it is not interpolated from other curves");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_float("curve_radius", PROP_DISTANCE)
+      .range(0.0, FLT_MAX)
+      .default_value(0.01f)
+      .soft_range(0.0, 1000.0f)
+      .step(0.001)
+      .precision(2)
+      .label("Curve Radius")
+      .description("Radius of newly added curves when it is not interpolated from other curves")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "density_add_attempts", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, INT32_MAX);
-  RNA_def_property_ui_text(
-      prop, "Density Add Attempts", "How many times the Density brush tries to add a new curve");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_int("density_add_attempts")
+      .range(0, INT32_MAX)
+      .label("Density Add Attempts")
+      .description("How many times the Density brush tries to add a new curve")
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "density_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, density_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Density Mode", "Determines whether the brush adds or removes curves");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_enum("density_mode")
+      .items(density_mode_items)
+      .label("Density Mode")
+      .description("Determines whether the brush adds or removes curves")
+      .translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT)
+      .update("rna_BrushCurvesSculptSettings_update");
 
-  prop = RNA_def_property(srna, "curve_parameter_falloff", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop,
-                           "Curve Parameter Falloff",
-                           "Falloff that is applied from the tip to the root of each curve");
-  RNA_def_property_update(prop, 0, "rna_BrushCurvesSculptSettings_update");
+  srna.add_pointer("curve_parameter_falloff")
+      .struct_type("CurveMapping")
+      .label("Curve Parameter Falloff")
+      .description("Falloff that is applied from the tip to the root of each curve")
+      .update("rna_BrushCurvesSculptSettings_update");
 }
 
 static void rna_def_brush(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_blend_items[] = {
       {IMB_BLEND_MIX, "MIX", 0, "Mix", "Use Mix blending mode while painting"},
       RNA_ENUM_ITEM_SEPR,
@@ -2725,1526 +2756,1561 @@ static void rna_def_brush(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Brush", "ID");
-  RNA_def_struct_ui_text(
-      srna, "Brush", "Brush data-block for storing brush settings for painting and sculpting");
-  RNA_def_struct_ui_icon(srna, ICON_BRUSH_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "Brush", "ID");
+  srna.label("Brush")
+      .description("Brush data-block for storing brush settings for painting and sculpting")
+      .icon(ICON_BRUSH_DATA);
 
-  prop = RNA_def_property(srna, "has_unsaved_changes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Has unsaved changes",
-                           "Indicates that there are any user visible changes since the brush has "
-                           "been imported or read from the file");
+  srna.add_bool("has_unsaved_changes")
+      .editable(false)
+      .label("Has unsaved changes")
+      .description(
+          "Indicates that there are any user visible changes since the brush has "
+          "been imported or read from the file");
 
   /* enums */
-  prop = RNA_def_property(srna, "blend", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_blend_items);
-  RNA_def_property_ui_text(prop, "Blending Mode", "Brush blending mode");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("blend")
+      .items(prop_blend_items)
+      .label("Blending Mode")
+      .description("Brush blending mode")
+      .translation_context(BLT_I18NCONTEXT_COLOR)
+      .update("rna_Brush_update");
 
   /**
    * Begin per-mode brush type properties.
    *
    * keep in sync with #BKE_paint_get_tool_prop_id_from_paintmode
    */
-  prop = RNA_def_property(srna, "sculpt_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "sculpt_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_sculpt_brush_type_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("sculpt_brush_type")
+      .sdna("sculpt_brush_type")
+      .items(rna_enum_brush_sculpt_brush_type_items)
+      .label("Brush Type")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "vertex_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "vertex_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_vertex_brush_type_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("vertex_brush_type")
+      .sdna("vertex_brush_type")
+      .items(rna_enum_brush_vertex_brush_type_items)
+      .label("Brush Type")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "weight_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "weight_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_weight_brush_type_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("weight_brush_type")
+      .sdna("weight_brush_type")
+      .items(rna_enum_brush_weight_brush_type_items)
+      .label("Brush Type")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "image_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "image_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_image_brush_type_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, "rna_Brush_update");
+  srna.add_enum("image_brush_type")
+      .sdna("image_brush_type")
+      .items(rna_enum_brush_image_brush_type_items)
+      .label("Brush Type")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update(NC_SPACE | ND_SPACE_IMAGE, "rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gpencil_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gpencil_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_gpencil_types_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("gpencil_brush_type")
+      .sdna("gpencil_brush_type")
+      .items(rna_enum_brush_gpencil_types_items)
+      .label("Brush Type")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .animatable(false)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gpencil_vertex_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gpencil_vertex_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_gpencil_vertex_types_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("gpencil_vertex_brush_type")
+      .sdna("gpencil_vertex_brush_type")
+      .items(rna_enum_brush_gpencil_vertex_types_items)
+      .label("Brush Type")
+      .animatable(false)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gpencil_sculpt_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gpencil_sculpt_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_gpencil_sculpt_types_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("gpencil_sculpt_brush_type")
+      .sdna("gpencil_sculpt_brush_type")
+      .items(rna_enum_brush_gpencil_sculpt_types_items)
+      .label("Brush Type")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .animatable(false)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gpencil_weight_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gpencil_weight_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_gpencil_weight_types_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("gpencil_weight_brush_type")
+      .sdna("gpencil_weight_brush_type")
+      .items(rna_enum_brush_gpencil_weight_types_items)
+      .label("Brush Type")
+      .animatable(false)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "curves_sculpt_brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "curves_sculpt_brush_type");
-  RNA_def_property_enum_items(prop, rna_enum_brush_curves_sculpt_brush_type_items);
-  RNA_def_property_ui_text(prop, "Brush Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVES);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("curves_sculpt_brush_type")
+      .sdna("curves_sculpt_brush_type")
+      .items(rna_enum_brush_curves_sculpt_brush_type_items)
+      .label("Brush Type")
+      .translation_context(BLT_I18NCONTEXT_ID_CURVES)
+      .animatable(false)
+      .update("rna_Brush_update");
 
   /** End per mode brush type properties. */
 
-  prop = RNA_def_property(srna, "direction", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_direction_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Brush_direction_itemf");
-  RNA_def_property_ui_text(prop, "Direction", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("direction")
+      .sdna_bitflag("flag")
+      .items(prop_direction_items)
+      .funcs(nullptr, nullptr, "rna_Brush_direction_itemf")
+      .label("Direction")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "stroke_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, sculpt_stroke_method_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Brush_stroke_itemf");
-  RNA_def_property_ui_text(prop, "Stroke Method", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
-  RNA_def_property_update(prop, 0, "rna_Brush_stroke_update");
+  srna.add_enum("stroke_method")
+      .items(sculpt_stroke_method_items)
+      .funcs(nullptr, nullptr, "rna_Brush_stroke_itemf")
+      .label("Stroke Method")
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL)
+      .update("rna_Brush_stroke_update");
 
-  prop = RNA_def_property(srna, "sculpt_plane", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_sculpt_plane_items);
-  RNA_def_property_ui_text(prop, "Sculpt Plane", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("sculpt_plane")
+      .items(brush_sculpt_plane_items)
+      .label("Sculpt Plane")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "mask_tool", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_mask_tool_items);
-  RNA_def_property_ui_text(prop, "Mask Tool", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("mask_tool")
+      .items(brush_mask_tool_items)
+      .label("Mask Tool")
+      .translation_context(BLT_I18NCONTEXT_ID_MASK)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "curve_distance_falloff_preset", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_brush_curve_preset_items);
-  RNA_def_property_ui_text(prop, "Falloff Curve Preset", "");
-  RNA_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_enum("curve_distance_falloff_preset")
+      .items(rna_enum_brush_curve_preset_items)
+      .label("Falloff Curve Preset")
+      .translation_context(BLT_I18NCONTEXT_ID_CURVE_LEGACY) /* Abusing id_curve :/ */
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "deform_target", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_deformation_target_items);
-  RNA_def_property_ui_text(
-      prop, "Deformation Target", "How the deformation of the brush will affect the object");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("deform_target")
+      .items(brush_deformation_target_items)
+      .label("Deformation Target")
+      .description("How the deformation of the brush will affect the object")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "elastic_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_elastic_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("elastic_deform_type")
+      .items(brush_elastic_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "snake_hook_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_snake_hook_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("snake_hook_deform_type")
+      .items(brush_snake_hook_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "plane_inversion_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_plane_inversion_mode_items);
-  RNA_def_property_ui_text(prop, "Inversion Mode", "Inversion Mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("plane_inversion_mode")
+      .items(brush_plane_inversion_mode_items)
+      .label("Inversion Mode")
+      .description("Inversion Mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "project_ray_direction_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_project_ray_direction_type_items);
-  RNA_def_property_ui_text(prop, "Ray Direction", "Ray Direction");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("project_ray_direction_type")
+      .items(brush_project_ray_direction_type_items)
+      .label("Ray Direction")
+      .description("Ray Direction")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "minimum_distance", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "minimum_distance");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop,
-                           "Minimum Distance",
-                           "Minimum distance to other scene objects after projecting onto them");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_float("minimum_distance", PROP_DISTANCE)
+      .sdna("minimum_distance")
+      .default_value(0)
+      .range(0.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(0.1)
+      .label("Minimum Distance")
+      .description("Minimum distance to other scene objects after projecting onto them")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "cloth_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_cloth_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("cloth_deform_type")
+      .items(brush_cloth_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "cloth_force_falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_cloth_force_falloff_type_items);
-  RNA_def_property_ui_text(
-      prop, "Force Falloff", "Shape used in the brush to apply force to the cloth");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("cloth_force_falloff_type")
+      .items(brush_cloth_force_falloff_type_items)
+      .label("Force Falloff")
+      .description("Shape used in the brush to apply force to the cloth")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "cloth_simulation_area_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_cloth_simulation_area_type_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Simulation Area",
-      "Part of the mesh that is going to be simulated when the stroke is active");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("cloth_simulation_area_type")
+      .items(brush_cloth_simulation_area_type_items)
+      .label("Simulation Area")
+      .description("Part of the mesh that is going to be simulated when the stroke is active")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "boundary_falloff_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_boundary_falloff_type_items);
-  RNA_def_property_ui_text(
-      prop, "Boundary Falloff", "How the brush falloff is applied across the boundary");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("boundary_falloff_type")
+      .items(brush_boundary_falloff_type_items)
+      .label("Boundary Falloff")
+      .description("How the brush falloff is applied across the boundary")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "smooth_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_smooth_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("smooth_deform_type")
+      .items(brush_smooth_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "smear_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_smear_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("smear_deform_type")
+      .items(brush_smear_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "slide_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_slide_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("slide_deform_type")
+      .items(brush_slide_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "boundary_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_boundary_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("boundary_deform_type")
+      .items(brush_boundary_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "pose_deform_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_pose_deform_type_items);
-  RNA_def_property_ui_text(prop, "Deformation", "Deformation type that is used in the brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("pose_deform_type")
+      .items(brush_pose_deform_type_items)
+      .label("Deformation")
+      .description("Deformation type that is used in the brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "pose_origin_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_pose_origin_type_items);
-  RNA_def_property_ui_text(prop,
-                           "Rotation Origins",
-                           "Method to set the rotation origins for the segments of the brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("pose_origin_type")
+      .items(brush_pose_origin_type_items)
+      .label("Rotation Origins")
+      .description("Method to set the rotation origins for the segments of the brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "jitter_unit", PROP_ENUM, PROP_NONE); /* as an enum */
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, brush_jitter_unit_items);
-  RNA_def_property_ui_text(
-      prop, "Jitter Unit", "Jitter in screen space or relative to brush size");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("jitter_unit") /* as an enum */
+      .sdna_bitflag("flag")
+      .items(brush_jitter_unit_items)
+      .label("Jitter Unit")
+      .description("Jitter in screen space or relative to brush size")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "falloff_shape", PROP_ENUM, PROP_NONE); /* as an enum */
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "falloff_shape");
-  RNA_def_property_enum_items(prop, falloff_shape_unit_items);
-  RNA_def_property_ui_text(prop, "Falloff Shape", "Use projected or spherical falloff");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("falloff_shape") /* as an enum */
+      .sdna_bitflag("falloff_shape")
+      .items(falloff_shape_unit_items)
+      .label("Falloff Shape")
+      .description("Use projected or spherical falloff")
+      .update("rna_Brush_update");
 
   /* number values */
-  prop = RNA_def_property(srna, "size", PROP_INT, PROP_PIXEL_DIAMETER);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Brush_set_size", nullptr);
-  RNA_def_property_range(prop, 1, MAX_BRUSH_PIXEL_DIAMETER * 10);
-  RNA_def_property_ui_range(prop, 1, MAX_BRUSH_PIXEL_DIAMETER, 1, -1);
-  RNA_def_property_ui_text(prop, "Size", "Diameter of the brush in pixels");
-  RNA_def_property_update(prop, 0, "rna_Brush_size_update");
-
-  prop = RNA_def_property(srna, "unprojected_size", PROP_FLOAT, PROP_DISTANCE_DIAMETER);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_Brush_set_unprojected_size", nullptr);
-  RNA_def_property_range(prop, 0.001, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001, 1, 1, -1);
-  RNA_def_property_ui_text(prop, "Unprojected Size", "Diameter of brush in Blender units");
-  RNA_def_property_update(prop, 0, "rna_Brush_size_update");
-
-  prop = RNA_def_property(srna, "input_samples", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "input_samples");
-  RNA_def_property_range(prop, 1, PAINT_MAX_INPUT_SAMPLES);
-  RNA_def_property_ui_range(prop, 1, PAINT_MAX_INPUT_SAMPLES, 1, -1);
-  RNA_def_property_ui_text(
-      prop,
-      "Input Samples",
-      "Number of input samples to average together to smooth the brush stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "jitter", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "jitter");
-  RNA_def_property_range(prop, 0.0f, 1000.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.1, 4);
-  RNA_def_property_ui_text(prop, "Jitter", "Jitter the position of the brush while painting");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "jitter_absolute", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "jitter_absolute");
-  RNA_def_property_range(prop, 0, 1000000);
-  RNA_def_property_ui_text(
-      prop, "Jitter", "Jitter the position of the brush in pixels while painting");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_BRUSH);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "spacing", PROP_INT, PROP_PERCENTAGE);
-  RNA_def_property_int_sdna(prop, nullptr, "spacing");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_range(prop, 1, 500, 5, -1);
-  RNA_def_property_ui_text(
-      prop, "Spacing", "Spacing between brush daubs as a percentage of brush diameter");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "grad_spacing", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "gradient_spacing");
-  RNA_def_property_range(prop, 1, 10000);
-  RNA_def_property_ui_range(prop, 1, 10000, 5, -1);
-  RNA_def_property_ui_text(
-      prop, "Gradient Spacing", "Spacing before brush gradient goes full circle");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "use_color_jitter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_JITTER_COLOR);
-  RNA_def_property_ui_text(prop, "Use Color Jitter", "Jitter brush color");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "hue_jitter", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hsv_jitter[0]");
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1, 0.05, 2);
-  RNA_def_property_ui_text(prop, "Hue Jitter", "Color jitter effect on hue");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "saturation_jitter", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hsv_jitter[1]");
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1, 0.05, 2);
-  RNA_def_property_ui_text(prop, "Saturation Jitter", "Color jitter effect on saturation");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "value_jitter", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "hsv_jitter[2]");
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1, 0.05, 2);
-  RNA_def_property_ui_text(prop, "Value Jitter", "Color jitter effect on value");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "use_stroke_random_hue", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "color_jitter_flag", BRUSH_COLOR_JITTER_USE_HUE_AT_STROKE);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "use_stroke_random_sat", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "color_jitter_flag", BRUSH_COLOR_JITTER_USE_SAT_AT_STROKE);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "use_stroke_random_val", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "color_jitter_flag", BRUSH_COLOR_JITTER_USE_VAL_AT_STROKE);
-  RNA_def_property_ui_icon(prop, ICON_GP_SELECT_STROKES, 0);
-  RNA_def_property_ui_text(prop, "Stroke Random", "Use randomness at stroke level");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "use_random_press_hue", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "color_jitter_flag", BRUSH_COLOR_JITTER_USE_HUE_RAND_PRESS);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "use_random_press_sat", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "color_jitter_flag", BRUSH_COLOR_JITTER_USE_SAT_RAND_PRESS);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "use_random_press_val", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "color_jitter_flag", BRUSH_COLOR_JITTER_USE_VAL_RAND_PRESS);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "curve_random_hue", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_hue");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_random_saturation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_saturation");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_random_value", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_value");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(prop, "Random Curve", "Curve used for modulating effect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_size", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_size");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Size Mapping", "Curve used to map pressure to brush size");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_strength", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_strength");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Strength Mapping", "Curve used to map pressure to brush strength");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_jitter", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_jitter");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Jitter Mapping", "Curve used to map pressure to brush jitter");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_hardness", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_hardness");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Hardness Mapping", "Curve used to map pressure to brush hardness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_auto_smooth", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_auto_smooth");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Auto-Smooth Mapping", "Curve used to map pressure to brush auto-smooth");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_spacing", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_spacing");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Spacing Mapping", "Curve used to map pressure to brush spacing");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_plane_offset", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_plane_offset");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Plane Offset Mapping", "Curve used to map pressure to plane offset");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_area_radius", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_area_radius");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Area Radius Mapping", "Curve used to map pressure to area radius");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_flow", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_flow");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Flow Mapping", "Curve used to map pressure to brush flow");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_wet_mix", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_wet_mix");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Wet Mix Mapping", "Curve used to map pressure to wet mix");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_wet_persistence", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_wet_persistence");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Wet Persistence Mapping", "Curve used to map pressure to wet persistence");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "curve_density", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_density");
-  RNA_def_property_struct_type(prop, "CurveMapping");
-  RNA_def_property_ui_text(
-      prop, "Pressure Density Mapping", "Curve used to map pressure to brush density");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "smooth_stroke_radius", PROP_INT, PROP_PIXEL);
-  RNA_def_property_range(prop, 10, 200);
-  RNA_def_property_ui_text(
-      prop, "Smooth Stroke Radius", "Minimum distance from last point before stroke continues");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "smooth_stroke_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.5, 0.99);
-  RNA_def_property_ui_text(prop, "Smooth Stroke Factor", "Higher values give a smoother stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "rate", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rate");
-  RNA_def_property_range(prop, 0.0001f, 10000.0f);
-  RNA_def_property_ui_range(prop, 0.01f, 1.0f, 1, 3);
-  RNA_def_property_ui_text(prop, "Rate", "Interval between paints for Airbrush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "color");
-  RNA_def_property_ui_text(prop, "Color", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_color_update");
-
-  prop = RNA_def_property(srna, "secondary_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "secondary_color");
-  RNA_def_property_ui_text(prop, "Secondary Color", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_color_update");
-
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop, "Weight", "Vertex weight when brush is applied");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "alpha");
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Strength", "How powerful the effect of the brush is when applied");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "flow", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "flow");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop, "Flow", "Amount of paint that is applied per stroke sample");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "wet_mix", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "wet_mix");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Wet Mix", "Amount of paint that is picked from the surface into the brush color");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "wet_persistence", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "wet_persistence");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Wet Persistence",
-      "Amount of wet paint that stays in the brush after applying paint to the surface");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "density", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "density");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Density", "Amount of random elements that are going to be affected by the brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "tip_scale_x", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "tip_scale_x");
-  RNA_def_property_range(prop, 0.0001f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0001f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop, "Tip Scale X", "Scale of the brush tip in the X axis");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "use_hardness_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_HARDNESS_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure for Hardness", "Use pressure to modulate hardness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "invert_hardness_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_2);
-  RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
-  RNA_def_property_ui_text(
-      prop, "Invert Pressure for Hardness", "Invert the modulation of pressure in hardness");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 503, 600);
-
-  prop = RNA_def_property(srna, "use_flow_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_FLOW_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure for Flow", "Use pressure to modulate flow");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "invert_flow_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_3);
-  RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
-  RNA_def_property_ui_text(
-      prop, "Invert Pressure for Flow", "Invert the modulation of pressure in flow");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
-
-  prop = RNA_def_property(srna, "use_wet_mix_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_WET_MIX_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure for Wet Mix", "Use pressure to modulate wet mix");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "invert_wet_mix_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_4);
-  RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
-  RNA_def_property_ui_text(
-      prop, "Invert Pressure for Wet Mix", "Invert the modulation of pressure in wet mix");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
-
-  prop = RNA_def_property(srna, "use_wet_persistence_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "paint_flags", BRUSH_PAINT_WET_PERSISTENCE_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Use Pressure for Wet Persistence", "Use pressure to modulate wet persistence");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "invert_wet_persistence_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_5);
-  RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
-  RNA_def_property_ui_text(prop,
-                           "Invert Pressure for Wet Persistence",
-                           "Invert the modulation of pressure in wet persistence");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
-
-  prop = RNA_def_property(srna, "use_density_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_DENSITY_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Use Pressure for Density", "Use pressure to modulate density");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
-
-  prop = RNA_def_property(srna, "invert_density_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_6);
-  RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
-  RNA_def_property_ui_text(
-      prop, "Invert Pressure for Density", "Invert the modulation of pressure in density");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
-
-  prop = RNA_def_property(srna, "dash_ratio", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "dash_ratio");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Dash Ratio", "Ratio of samples in a cycle that the brush is enabled");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "dash_samples", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "dash_samples");
-  RNA_def_property_range(prop, 1, 10000);
-  RNA_def_property_ui_range(prop, 1, 10000, 5, -1);
-  RNA_def_property_ui_text(
-      prop, "Dash Length", "Length of a dash cycle measured in stroke samples");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "plane_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "plane_offset");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, -2.0f, 2.0f);
-  RNA_def_property_ui_range(prop, -0.5f, 0.5f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Plane Offset",
-      "Adjust plane on which the brush acts towards or away from the object surface");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "plane_trim", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "plane_trim");
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Plane Trim",
-      "If a vertex is further away from offset plane than this, then it is not affected");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "height", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "height");
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 0.2f, 1, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Brush Height",
-      "Affectable height of brush (i.e. the layer height for the layer tool)");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "plane_depth", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "plane_depth");
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1.0f, 1, 3);
-  RNA_def_property_ui_text(prop,
-                           "Depth",
-                           "The maximum distance below the plane for affected vertices. "
-                           "Increasing the depth affects vertices farther below the plane.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "plane_height", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "plane_height");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1.0f, 1, 3);
-  RNA_def_property_ui_text(prop,
-                           "Height",
-                           "The maximum distance above the plane for affected vertices. "
-                           "Increasing the height affects vertices farther above the plane.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "stabilize_normal", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "stabilize_normal");
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1.0f, 1, 3);
-  RNA_def_property_ui_text(prop,
-                           "Stabilize Normal",
-                           "How stable the plane normal is over the course of the stroke. "
-                           "A value of 0 corresponds to using the current normal, "
-                           "and a value of 1 corresponds to using the initial normal.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "stabilize_plane", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "stabilize_plane");
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_range(prop, 0, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1.0f, 1, 3);
-  RNA_def_property_ui_text(prop,
-                           "Stabilize Center",
-                           "How stable the plane center is over the course of the stroke. "
-                           "A value of 0 corresponds to using the current center, "
-                           "and a value of 1 corresponds to using the initial center.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "texture_sample_bias", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "texture_sample_bias");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, -1, 1);
-  RNA_def_property_ui_text(prop, "Texture Sample Bias", "Value added to texture samples");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "use_color_as_displacement", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_USE_COLOR_AS_DISPLACEMENT);
-  RNA_def_property_ui_text(
-      prop,
-      "Vector Displacement",
-      "Handle each pixel color as individual vector for displacement (area plane mapping only)");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "normal_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "normal_weight");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Normal Weight", "How much grab will pull vertices out of surface during a grab");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "elastic_deform_volume_preservation", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "elastic_deform_volume_preservation");
-  RNA_def_property_range(prop, 0.0f, 0.9f);
-  RNA_def_property_ui_range(prop, 0.0f, 0.9f, 0.01f, 3);
-  RNA_def_property_ui_text(prop,
-                           "Volume Preservation",
-                           "Poisson ratio for elastic deformation. Higher values preserve volume "
-                           "more, but also lead to more bulging.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "rake_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "rake_factor");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop, "Rake", "How much grab will follow cursor rotation");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "crease_pinch_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "crease_pinch_factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Crease Brush Pinch Factor", "How much the crease brush pinches");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "pose_offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "pose_offset");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_text(
-      prop, "Pose Origin Offset", "Offset of the pose origin in relation to the brush radius");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "disconnected_distance_max", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "disconnected_distance_max");
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_text(prop,
-                           "Max Element Distance",
-                           "Maximum distance to search for disconnected loose parts in the mesh");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "boundary_offset", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "boundary_offset");
-  RNA_def_property_range(prop, 0.0f, 30.0f);
-  RNA_def_property_ui_text(prop,
-                           "Boundary Origin Offset",
-                           "Offset of the boundary origin in relation to the brush radius");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "surface_smooth_shape_preservation", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "surface_smooth_shape_preservation");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Shape Preservation", "How much of the original shape is preserved when smoothing");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "surface_smooth_current_vertex", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "surface_smooth_current_vertex");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Per Vertex Displacement",
-      "How much the position of each individual vertex influences the final result");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "surface_smooth_iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "surface_smooth_iterations");
-  RNA_def_property_range(prop, 1, 10);
-  RNA_def_property_ui_range(prop, 1, 10, 1, 3);
-  RNA_def_property_ui_text(prop, "Iterations", "Number of smoothing iterations per brush step");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "multiplane_scrape_angle", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "multiplane_scrape_angle");
-  RNA_def_property_range(prop, 0.0f, 160.0f);
-  RNA_def_property_ui_text(prop, "Plane Angle", "Angle between the planes of the crease");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "pose_smooth_iterations", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "pose_smooth_iterations");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(
-      prop,
-      "Smooth Iterations",
-      "Smooth iterations applied after calculating the pose factor of each vertex");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "pose_ik_segments", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "pose_ik_segments");
-  RNA_def_property_range(prop, 1, 20);
-  RNA_def_property_ui_range(prop, 1, 20, 1, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Pose IK Segments",
-      "Number of segments of the inverse kinematics chain that will deform the mesh");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "tip_roundness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "tip_roundness");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Tip Roundness", "Roundness of the brush tip");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "cloth_mass", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cloth_mass");
-  RNA_def_property_range(prop, 0.01f, 2.0f);
-  RNA_def_property_ui_text(prop, "Cloth Mass", "Mass of each simulation particle");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "cloth_damping", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cloth_damping");
-  RNA_def_property_range(prop, 0.01f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Cloth Damping", "How much the applied forces are propagated through the cloth");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "cloth_sim_limit", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cloth_sim_limit");
-  RNA_def_property_range(prop, 0.1f, 10.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Simulation Limit",
-      "Factor added relative to the size of the radius to limit the cloth simulation effects");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "cloth_sim_falloff", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cloth_sim_falloff");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop,
-                           "Simulation Falloff",
-                           "Area to apply deformation falloff to the effects of the simulation");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "cloth_constraint_softbody_strength", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cloth_constraint_softbody_strength");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Soft Body Plasticity",
-      "How much the cloth preserves the original shape, acting as a soft body");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "hardness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "hardness");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Hardness", "How close the brush falloff starts from the edge of the brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "auto_smooth_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "autosmooth_factor");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(
-      prop, "Auto-Smooth", "Amount of smoothing to automatically apply to each stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "topology_rake_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "topology_rake_factor");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop,
-                           "Topology Rake",
-                           "Automatically align edges to the brush direction to "
-                           "generate cleaner topology and define sharp features. "
-                           "Best used on low-poly meshes as it has a performance impact.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "tilt_strength_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "tilt_strength_factor");
-  RNA_def_property_float_default(prop, 0);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_range(prop, -1.0f, 1.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop,
-                           "Tilt Strength",
-                           "How much the tilt of the pen will affect the brush. Negative values "
-                           "indicate inverting the tilt directions.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "normal_radius_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "normal_radius_factor");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop,
-                           "Normal Radius",
-                           "Ratio between the brush radius and the radius that is going to be "
-                           "used to sample the normal");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "area_radius_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "area_radius_factor");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop,
-                           "Area Radius",
-                           "Ratio between the brush radius and the radius that is going to be "
-                           "used to sample the area center");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "wet_paint_radius_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "wet_paint_radius_factor");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 0.001, 3);
-  RNA_def_property_ui_text(prop,
-                           "Wet Paint Radius",
-                           "Ratio between the brush radius and the radius that is going to be "
-                           "used to sample the color to blend in wet paint");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "stencil_pos", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "stencil_pos");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Stencil Position", "Position of stencil in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "stencil_dimension", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "stencil_dimension");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Stencil Dimensions", "Dimensions of stencil in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "mask_stencil_pos", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "mask_stencil_pos");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Mask Stencil Position", "Position of mask stencil in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "mask_stencil_dimension", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "mask_stencil_dimension");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(
-      prop, "Mask Stencil Dimensions", "Dimensions of mask stencil in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "sharp_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "sharp_threshold");
-  RNA_def_property_ui_text(
-      prop, "Sharp Threshold", "Threshold below which, no sharpening is done");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "fill_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "fill_threshold");
-  RNA_def_property_ui_text(
-      prop, "Fill Threshold", "Threshold above which filling is not propagated");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "blur_kernel_radius", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "blur_kernel_radius");
-  RNA_def_property_range(prop, 1, 10000);
-  RNA_def_property_ui_range(prop, 1, 50, 1, -1);
-  RNA_def_property_ui_text(
-      prop, "Kernel Radius", "Radius of kernel used for soften and sharpen in pixels");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "blur_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_blur_mode_items);
-  RNA_def_property_ui_text(prop, "Blur Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
-
-  prop = RNA_def_property(srna, "falloff_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_deprecated(prop, "Automasking 'View Normal' should be used instead", 503, 600);
-  RNA_def_property_float_sdna(prop, nullptr, "falloff_angle_legacy");
-  RNA_def_property_range(prop, 0, M_PI_2);
-  RNA_def_property_ui_text(
-      prop,
-      "Falloff Angle",
-      "Paint most on faces pointing towards the view according to this angle");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_int("size", PROP_PIXEL_DIAMETER)
+      .funcs(nullptr, "rna_Brush_set_size")
+      .range(1, MAX_BRUSH_PIXEL_DIAMETER * 10)
+      .soft_range(1, MAX_BRUSH_PIXEL_DIAMETER)
+      .label("Size")
+      .description("Diameter of the brush in pixels")
+      .update("rna_Brush_size_update");
+
+  srna.add_float("unprojected_size", PROP_DISTANCE_DIAMETER)
+      .funcs(nullptr, "rna_Brush_set_unprojected_size")
+      .range(0.001, FLT_MAX)
+      .soft_range(0.001, 1)
+      .step(1)
+      .precision(-1)
+      .label("Unprojected Size")
+      .description("Diameter of brush in Blender units")
+      .update("rna_Brush_size_update");
+
+  srna.add_int("input_samples", PROP_UNSIGNED)
+      .sdna("input_samples")
+      .range(1, PAINT_MAX_INPUT_SAMPLES)
+      .label("Input Samples")
+      .description("Number of input samples to average together to smooth the brush stroke")
+      .update("rna_Brush_update");
+
+  srna.add_float("jitter")
+      .sdna("jitter")
+      .range(0.0f, 1000.0f)
+      .soft_range(0.0f, 2.0f)
+      .step(0.1)
+      .precision(4)
+      .label("Jitter")
+      .description("Jitter the position of the brush while painting")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
+
+  srna.add_int("jitter_absolute", PROP_PIXEL)
+      .sdna("jitter_absolute")
+      .range(0, 1000000)
+      .label("Jitter")
+      .description("Jitter the position of the brush in pixels while painting")
+      .translation_context(BLT_I18NCONTEXT_ID_BRUSH)
+      .update("rna_Brush_update");
+
+  srna.add_int("spacing", PROP_PERCENTAGE)
+      .sdna("spacing")
+      .range(1, 1000)
+      .soft_range(1, 500)
+      .step(5)
+      .label("Spacing")
+      .description("Spacing between brush daubs as a percentage of brush diameter")
+      .update("rna_Brush_update");
+
+  srna.add_int("grad_spacing", PROP_PIXEL)
+      .sdna("gradient_spacing")
+      .range(1, 10000)
+      .step(5)
+      .label("Gradient Spacing")
+      .description("Spacing before brush gradient goes full circle")
+      .update("rna_Brush_update");
+
+  srna.add_bool("use_color_jitter")
+      .sdna("flag2", BRUSH_JITTER_COLOR)
+      .label("Use Color Jitter")
+      .description("Jitter brush color")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_float("hue_jitter")
+      .sdna("hsv_jitter[0]")
+      .range(0, 1.0f)
+      .step(0.05)
+      .precision(2)
+      .label("Hue Jitter")
+      .description("Color jitter effect on hue")
+      .update("rna_Brush_update");
+
+  srna.add_float("saturation_jitter")
+      .sdna("hsv_jitter[1]")
+      .range(0, 1.0f)
+      .step(0.05)
+      .precision(2)
+      .label("Saturation Jitter")
+      .description("Color jitter effect on saturation")
+      .update("rna_Brush_update");
+
+  srna.add_float("value_jitter")
+      .sdna("hsv_jitter[2]")
+      .range(0, 1.0f)
+      .step(0.05)
+      .precision(2)
+      .label("Value Jitter")
+      .description("Color jitter effect on value")
+      .update("rna_Brush_update");
+
+  srna.add_bool("use_stroke_random_hue")
+      .sdna("color_jitter_flag", BRUSH_COLOR_JITTER_USE_HUE_AT_STROKE)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false);
+
+  srna.add_bool("use_stroke_random_sat")
+      .sdna("color_jitter_flag", BRUSH_COLOR_JITTER_USE_SAT_AT_STROKE)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false);
+
+  srna.add_bool("use_stroke_random_val")
+      .sdna("color_jitter_flag", BRUSH_COLOR_JITTER_USE_VAL_AT_STROKE)
+      .icon(ICON_GP_SELECT_STROKES)
+      .label("Stroke Random")
+      .description("Use randomness at stroke level")
+      .animatable(false);
+
+  srna.add_bool("use_random_press_hue")
+      .sdna("color_jitter_flag", BRUSH_COLOR_JITTER_USE_HUE_RAND_PRESS)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("use_random_press_sat")
+      .sdna("color_jitter_flag", BRUSH_COLOR_JITTER_USE_SAT_RAND_PRESS)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("use_random_press_val")
+      .sdna("color_jitter_flag", BRUSH_COLOR_JITTER_USE_VAL_RAND_PRESS)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure")
+      .description("Use pressure to modulate randomness")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_pointer("curve_random_hue")
+      .sdna("curve_rand_hue")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_random_saturation")
+      .sdna("curve_rand_saturation")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_random_value")
+      .sdna("curve_rand_value")
+      .struct_type("CurveMapping")
+      .label("Random Curve")
+      .description("Curve used for modulating effect")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_size")
+      .sdna("curve_size")
+      .struct_type("CurveMapping")
+      .label("Pressure Size Mapping")
+      .description("Curve used to map pressure to brush size")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_strength")
+      .sdna("curve_strength")
+      .struct_type("CurveMapping")
+      .label("Pressure Strength Mapping")
+      .description("Curve used to map pressure to brush strength")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_jitter")
+      .sdna("curve_jitter")
+      .struct_type("CurveMapping")
+      .label("Pressure Jitter Mapping")
+      .description("Curve used to map pressure to brush jitter")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_hardness")
+      .sdna("curve_hardness")
+      .struct_type("CurveMapping")
+      .label("Pressure Hardness Mapping")
+      .description("Curve used to map pressure to brush hardness")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_auto_smooth")
+      .sdna("curve_auto_smooth")
+      .struct_type("CurveMapping")
+      .label("Pressure Auto-Smooth Mapping")
+      .description("Curve used to map pressure to brush auto-smooth")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_spacing")
+      .sdna("curve_spacing")
+      .struct_type("CurveMapping")
+      .label("Pressure Spacing Mapping")
+      .description("Curve used to map pressure to brush spacing")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_plane_offset")
+      .sdna("curve_plane_offset")
+      .struct_type("CurveMapping")
+      .label("Pressure Plane Offset Mapping")
+      .description("Curve used to map pressure to plane offset")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_area_radius")
+      .sdna("curve_area_radius")
+      .struct_type("CurveMapping")
+      .label("Pressure Area Radius Mapping")
+      .description("Curve used to map pressure to area radius")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_flow")
+      .sdna("curve_flow")
+      .struct_type("CurveMapping")
+      .label("Pressure Flow Mapping")
+      .description("Curve used to map pressure to brush flow")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_wet_mix")
+      .sdna("curve_wet_mix")
+      .struct_type("CurveMapping")
+      .label("Pressure Wet Mix Mapping")
+      .description("Curve used to map pressure to wet mix")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_wet_persistence")
+      .sdna("curve_wet_persistence")
+      .struct_type("CurveMapping")
+      .label("Pressure Wet Persistence Mapping")
+      .description("Curve used to map pressure to wet persistence")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_pointer("curve_density")
+      .sdna("curve_density")
+      .struct_type("CurveMapping")
+      .label("Pressure Density Mapping")
+      .description("Curve used to map pressure to brush density")
+      .animatable(false)
+      .update("rna_Brush_update");
+
+  srna.add_int("smooth_stroke_radius", PROP_PIXEL)
+      .range(10, 200)
+      .label("Smooth Stroke Radius")
+      .description("Minimum distance from last point before stroke continues")
+      .update("rna_Brush_update");
+
+  srna.add_float("smooth_stroke_factor", PROP_FACTOR)
+      .range(0.5, 0.99)
+      .label("Smooth Stroke Factor")
+      .description("Higher values give a smoother stroke")
+      .update("rna_Brush_update");
+
+  srna.add_float("rate")
+      .sdna("rate")
+      .range(0.0001f, 10000.0f)
+      .soft_range(0.01f, 1.0f)
+      .step(1)
+      .label("Rate")
+      .description("Interval between paints for Airbrush")
+      .update("rna_Brush_update");
+
+  srna.add_float_array("color", 3, PROP_COLOR)
+      .soft_range(0.0f, 1.0f)
+      .step(0.001)
+      .sdna("color")
+      .label("Color")
+      .update("rna_Brush_color_update");
+
+  srna.add_float_array("secondary_color", 3, PROP_COLOR)
+      .soft_range(0.0f, 1.0f)
+      .step(0.001)
+      .sdna("secondary_color")
+      .label("Secondary Color")
+      .update("rna_Brush_color_update");
+
+  srna.add_float("weight", PROP_FACTOR)
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Weight")
+      .description("Vertex weight when brush is applied")
+      .update("rna_Brush_update");
+
+  srna.add_float("strength", PROP_FACTOR)
+      .sdna("alpha")
+      .range(0.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Strength")
+      .description("How powerful the effect of the brush is when applied")
+      .update("rna_Brush_update");
+
+  srna.add_float("flow", PROP_FACTOR)
+      .sdna("flow")
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Flow")
+      .description("Amount of paint that is applied per stroke sample")
+      .update("rna_Brush_update");
+
+  srna.add_float("wet_mix", PROP_FACTOR)
+      .sdna("wet_mix")
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Wet Mix")
+      .description("Amount of paint that is picked from the surface into the brush color")
+      .update("rna_Brush_update");
+
+  srna.add_float("wet_persistence", PROP_FACTOR)
+      .sdna("wet_persistence")
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Wet Persistence")
+      .description(
+          "Amount of wet paint that stays in the brush after applying paint to the surface")
+      .update("rna_Brush_update");
+
+  srna.add_float("density", PROP_FACTOR)
+      .sdna("density")
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Density")
+      .description("Amount of random elements that are going to be affected by the brush")
+      .update("rna_Brush_update");
+
+  srna.add_float("tip_scale_x", PROP_FACTOR)
+      .sdna("tip_scale_x")
+      .range(0.0001f, 1.0f)
+      .step(0.001)
+      .label("Tip Scale X")
+      .description("Scale of the brush tip in the X axis")
+      .update("rna_Brush_update");
+
+  srna.add_bool("use_hardness_pressure")
+      .sdna("flag", BRUSH_HARDNESS_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure for Hardness")
+      .description("Use pressure to modulate hardness")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("invert_hardness_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_UNUSED_2)
+      .icon(ICON_ARROW_LEFTRIGHT)
+      .label("Invert Pressure for Hardness")
+      .description("Invert the modulation of pressure in hardness")
+      .animatable(false)
+      .update("rna_Brush_update")
+      .deprecated("Replaced by pressure curves.", 503, 600);
+
+  srna.add_bool("use_flow_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_FLOW_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure for Flow")
+      .description("Use pressure to modulate flow")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("invert_flow_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_UNUSED_3)
+      .icon(ICON_ARROW_LEFTRIGHT)
+      .label("Invert Pressure for Flow")
+      .description("Invert the modulation of pressure in flow")
+      .animatable(false)
+      .update("rna_Brush_update")
+      .deprecated("Replaced by pressure curves.", 504, 600);
+
+  srna.add_bool("use_wet_mix_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_WET_MIX_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure for Wet Mix")
+      .description("Use pressure to modulate wet mix")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("invert_wet_mix_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_UNUSED_4)
+      .icon(ICON_ARROW_LEFTRIGHT)
+      .label("Invert Pressure for Wet Mix")
+      .description("Invert the modulation of pressure in wet mix")
+      .animatable(false)
+      .update("rna_Brush_update")
+      .deprecated("Replaced by pressure curves.", 504, 600);
+
+  srna.add_bool("use_wet_persistence_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_WET_PERSISTENCE_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure for Wet Persistence")
+      .description("Use pressure to modulate wet persistence")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("invert_wet_persistence_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_UNUSED_5)
+      .icon(ICON_ARROW_LEFTRIGHT)
+      .label("Invert Pressure for Wet Persistence")
+      .description("Invert the modulation of pressure in wet persistence")
+      .animatable(false)
+      .update("rna_Brush_update")
+      .deprecated("Replaced by pressure curves.", 504, 600);
+
+  srna.add_bool("use_density_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_DENSITY_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Use Pressure for Density")
+      .description("Use pressure to modulate density")
+      .animatable(false)
+      .update("rna_Brush_curves_update");
+
+  srna.add_bool("invert_density_pressure")
+      .sdna("paint_flags", BRUSH_PAINT_UNUSED_6)
+      .icon(ICON_ARROW_LEFTRIGHT)
+      .label("Invert Pressure for Density")
+      .description("Invert the modulation of pressure in density")
+      .animatable(false)
+      .update("rna_Brush_update")
+      .deprecated("Replaced by pressure curves.", 504, 600);
+
+  srna.add_float("dash_ratio", PROP_FACTOR)
+      .sdna("dash_ratio")
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Dash Ratio")
+      .description("Ratio of samples in a cycle that the brush is enabled")
+      .update("rna_Brush_update");
+
+  srna.add_int("dash_samples", PROP_UNSIGNED)
+      .sdna("dash_samples")
+      .range(1, 10000)
+      .step(5)
+      .label("Dash Length")
+      .description("Length of a dash cycle measured in stroke samples")
+      .update("rna_Brush_update");
+
+  srna.add_float("plane_offset")
+      .sdna("plane_offset")
+      .default_value(0)
+      .range(-2.0f, 2.0f)
+      .soft_range(-0.5f, 0.5f)
+      .step(0.001)
+      .label("Plane Offset")
+      .description("Adjust plane on which the brush acts towards or away from the object surface")
+      .update("rna_Brush_update");
+
+  srna.add_float("plane_trim")
+      .sdna("plane_trim")
+      .range(0, 1.0f)
+      .label("Plane Trim")
+      .description(
+          "If a vertex is further away from offset plane than this, then it is not affected")
+      .update("rna_Brush_update");
+
+  srna.add_float("height", PROP_DISTANCE)
+      .sdna("height")
+      .default_value(0.5f)
+      .range(0, 1.0f)
+      .soft_range(0, 0.2f)
+      .step(1)
+      .label("Brush Height")
+      .description("Affectable height of brush (i.e. the layer height for the layer tool)")
+      .update("rna_Brush_update");
+
+  srna.add_float("plane_depth", PROP_FACTOR)
+      .sdna("plane_depth")
+      .default_value(0.0f)
+      .range(0, 1.0f)
+      .step(1)
+      .label("Depth")
+      .description(
+          "The maximum distance below the plane for affected vertices. "
+          "Increasing the depth affects vertices farther below the plane.")
+      .update("rna_Brush_update");
+
+  srna.add_float("plane_height", PROP_FACTOR)
+      .sdna("plane_height")
+      .default_value(1.0f)
+      .range(0, 1.0f)
+      .step(1)
+      .label("Height")
+      .description(
+          "The maximum distance above the plane for affected vertices. "
+          "Increasing the height affects vertices farther above the plane.")
+      .update("rna_Brush_update");
+
+  srna.add_float("stabilize_normal", PROP_FACTOR)
+      .sdna("stabilize_normal")
+      .default_value(0.0f)
+      .range(0, 1.0f)
+      .step(1)
+      .label("Stabilize Normal")
+      .description(
+          "How stable the plane normal is over the course of the stroke. "
+          "A value of 0 corresponds to using the current normal, "
+          "and a value of 1 corresponds to using the initial normal.")
+      .update("rna_Brush_update");
+
+  srna.add_float("stabilize_plane", PROP_FACTOR)
+      .sdna("stabilize_plane")
+      .default_value(0.0f)
+      .range(0, 1.0f)
+      .step(1)
+      .label("Stabilize Center")
+      .description(
+          "How stable the plane center is over the course of the stroke. "
+          "A value of 0 corresponds to using the current center, "
+          "and a value of 1 corresponds to using the initial center.")
+      .update("rna_Brush_update");
+
+  srna.add_float("texture_sample_bias", PROP_FACTOR)
+      .sdna("texture_sample_bias")
+      .default_value(0)
+      .range(-1, 1)
+      .label("Texture Sample Bias")
+      .description("Value added to texture samples")
+      .update("rna_Brush_update");
+
+  srna.add_bool("use_color_as_displacement")
+      .sdna("flag2", BRUSH_USE_COLOR_AS_DISPLACEMENT)
+      .label("Vector Displacement")
+      .description(
+          "Handle each pixel color as individual vector for displacement (area plane mapping "
+          "only)")
+      .update("rna_Brush_update");
+
+  srna.add_float("normal_weight", PROP_FACTOR)
+      .sdna("normal_weight")
+      .default_value(0)
+      .range(0.0f, 1.0f)
+      .label("Normal Weight")
+      .description("How much grab will pull vertices out of surface during a grab")
+      .update("rna_Brush_update");
+
+  srna.add_float("elastic_deform_volume_preservation")
+      .sdna("elastic_deform_volume_preservation")
+      .range(0.0f, 0.9f)
+      .step(0.01f)
+      .label("Volume Preservation")
+      .description(
+          "Poisson ratio for elastic deformation. Higher values preserve volume "
+          "more, but also lead to more bulging.")
+      .update("rna_Brush_update");
+
+  srna.add_float("rake_factor", PROP_FACTOR)
+      .sdna("rake_factor")
+      .default_value(0)
+      .range(0.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Rake")
+      .description("How much grab will follow cursor rotation")
+      .update("rna_Brush_update");
+
+  srna.add_float("crease_pinch_factor", PROP_FACTOR)
+      .sdna("crease_pinch_factor")
+      .range(0.0f, 1.0f)
+      .label("Crease Brush Pinch Factor")
+      .description("How much the crease brush pinches")
+      .update("rna_Brush_update");
+
+  srna.add_float("pose_offset", PROP_FACTOR)
+      .sdna("pose_offset")
+      .range(0.0f, 2.0f)
+      .label("Pose Origin Offset")
+      .description("Offset of the pose origin in relation to the brush radius")
+      .update("rna_Brush_update");
+
+  srna.add_float("disconnected_distance_max", PROP_DISTANCE)
+      .sdna("disconnected_distance_max")
+      .range(0.0f, 10.0f)
+      .label("Max Element Distance")
+      .description("Maximum distance to search for disconnected loose parts in the mesh")
+      .update("rna_Brush_update");
+
+  srna.add_float("boundary_offset", PROP_FACTOR)
+      .sdna("boundary_offset")
+      .range(0.0f, 30.0f)
+      .label("Boundary Origin Offset")
+      .description("Offset of the boundary origin in relation to the brush radius")
+      .update("rna_Brush_update");
+
+  srna.add_float("surface_smooth_shape_preservation", PROP_FACTOR)
+      .sdna("surface_smooth_shape_preservation")
+      .range(0.0f, 1.0f)
+      .label("Shape Preservation")
+      .description("How much of the original shape is preserved when smoothing")
+      .update("rna_Brush_update");
+
+  srna.add_float("surface_smooth_current_vertex", PROP_FACTOR)
+      .sdna("surface_smooth_current_vertex")
+      .range(0.0f, 1.0f)
+      .label("Per Vertex Displacement")
+      .description("How much the position of each individual vertex influences the final result")
+      .update("rna_Brush_update");
+
+  srna.add_int("surface_smooth_iterations", PROP_UNSIGNED)
+      .sdna("surface_smooth_iterations")
+      .range(1, 10)
+      .label("Iterations")
+      .description("Number of smoothing iterations per brush step")
+      .update("rna_Brush_update");
+
+  srna.add_float("multiplane_scrape_angle", PROP_FACTOR)
+      .sdna("multiplane_scrape_angle")
+      .range(0.0f, 160.0f)
+      .label("Plane Angle")
+      .description("Angle between the planes of the crease")
+      .update("rna_Brush_update");
+
+  srna.add_int("pose_smooth_iterations", PROP_UNSIGNED)
+      .sdna("pose_smooth_iterations")
+      .range(0, 100)
+      .label("Smooth Iterations")
+      .description("Smooth iterations applied after calculating the pose factor of each vertex")
+      .update("rna_Brush_update");
+
+  srna.add_int("pose_ik_segments", PROP_UNSIGNED)
+      .sdna("pose_ik_segments")
+      .range(1, 20)
+      .label("Pose IK Segments")
+      .description("Number of segments of the inverse kinematics chain that will deform the mesh")
+      .update("rna_Brush_update");
+
+  srna.add_float("tip_roundness", PROP_FACTOR)
+      .sdna("tip_roundness")
+      .range(0.0f, 1.0f)
+      .label("Tip Roundness")
+      .description("Roundness of the brush tip")
+      .update("rna_Brush_update");
+
+  srna.add_float("cloth_mass", PROP_FACTOR)
+      .sdna("cloth_mass")
+      .range(0.01f, 2.0f)
+      .label("Cloth Mass")
+      .description("Mass of each simulation particle")
+      .update("rna_Brush_update");
+
+  srna.add_float("cloth_damping", PROP_FACTOR)
+      .sdna("cloth_damping")
+      .range(0.01f, 1.0f)
+      .label("Cloth Damping")
+      .description("How much the applied forces are propagated through the cloth")
+      .update("rna_Brush_update");
+
+  srna.add_float("cloth_sim_limit", PROP_FACTOR)
+      .sdna("cloth_sim_limit")
+      .range(0.1f, 10.0f)
+      .label("Simulation Limit")
+      .description(
+          "Factor added relative to the size of the radius to limit the cloth simulation effects")
+      .update("rna_Brush_update");
+
+  srna.add_float("cloth_sim_falloff", PROP_FACTOR)
+      .sdna("cloth_sim_falloff")
+      .range(0.0f, 1.0f)
+      .label("Simulation Falloff")
+      .description("Area to apply deformation falloff to the effects of the simulation")
+      .update("rna_Brush_update");
+
+  srna.add_float("cloth_constraint_softbody_strength", PROP_FACTOR)
+      .sdna("cloth_constraint_softbody_strength")
+      .range(0.0f, 1.0f)
+      .label("Soft Body Plasticity")
+      .description("How much the cloth preserves the original shape, acting as a soft body")
+      .update("rna_Brush_update");
+
+  srna.add_float("hardness", PROP_FACTOR)
+      .sdna("hardness")
+      .range(0.0f, 1.0f)
+      .label("Hardness")
+      .description("How close the brush falloff starts from the edge of the brush")
+      .update("rna_Brush_update");
+
+  srna.add_float("auto_smooth_factor", PROP_FACTOR)
+      .sdna("autosmooth_factor")
+      .default_value(0)
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Auto-Smooth")
+      .description("Amount of smoothing to automatically apply to each stroke")
+      .update("rna_Brush_update");
+
+  srna.add_float("topology_rake_factor", PROP_FACTOR)
+      .sdna("topology_rake_factor")
+      .default_value(0)
+      .range(0.0f, 1.0f)
+      .step(0.001)
+      .label("Topology Rake")
+      .description(
+          "Automatically align edges to the brush direction to "
+          "generate cleaner topology and define sharp features. "
+          "Best used on low-poly meshes as it has a performance impact.")
+      .update("rna_Brush_update");
+
+  srna.add_float("tilt_strength_factor", PROP_FACTOR)
+      .sdna("tilt_strength_factor")
+      .default_value(0)
+      .range(-1.0f, 1.0f)
+      .step(0.001)
+      .label("Tilt Strength")
+      .description(
+          "How much the tilt of the pen will affect the brush. Negative values "
+          "indicate inverting the tilt directions.")
+      .update("rna_Brush_update");
+
+  srna.add_float("normal_radius_factor", PROP_FACTOR)
+      .sdna("normal_radius_factor")
+      .range(0.0f, 2.0f)
+      .step(0.001)
+      .label("Normal Radius")
+      .description(
+          "Ratio between the brush radius and the radius that is going to be "
+          "used to sample the normal")
+      .update("rna_Brush_update");
+
+  srna.add_float("area_radius_factor", PROP_FACTOR)
+      .sdna("area_radius_factor")
+      .range(0.0f, 2.0f)
+      .step(0.001)
+      .label("Area Radius")
+      .description(
+          "Ratio between the brush radius and the radius that is going to be "
+          "used to sample the area center")
+      .update("rna_Brush_update");
+
+  srna.add_float("wet_paint_radius_factor", PROP_FACTOR)
+      .sdna("wet_paint_radius_factor")
+      .range(0.0f, 2.0f)
+      .step(0.001)
+      .label("Wet Paint Radius")
+      .description(
+          "Ratio between the brush radius and the radius that is going to be "
+          "used to sample the color to blend in wet paint")
+      .update("rna_Brush_update");
+
+  srna.add_float_array("stencil_pos", 2, PROP_XYZ)
+      .sdna("stencil_pos")
+      .label("Stencil Position")
+      .description("Position of stencil in viewport")
+      .update("rna_Brush_update");
+
+  srna.add_float_array("stencil_dimension", 2, PROP_XYZ)
+      .sdna("stencil_dimension")
+      .label("Stencil Dimensions")
+      .description("Dimensions of stencil in viewport")
+      .update("rna_Brush_update");
+
+  srna.add_float_array("mask_stencil_pos", 2, PROP_XYZ)
+      .sdna("mask_stencil_pos")
+      .label("Mask Stencil Position")
+      .description("Position of mask stencil in viewport")
+      .update("rna_Brush_update");
+
+  srna.add_float_array("mask_stencil_dimension", 2, PROP_XYZ)
+      .sdna("mask_stencil_dimension")
+      .label("Mask Stencil Dimensions")
+      .description("Dimensions of mask stencil in viewport")
+      .update("rna_Brush_update");
+
+  srna.add_float("sharp_threshold")
+      .range(0.0, 100.0)
+      .soft_range(0.0, 1.0)
+      .step(1)
+      .sdna("sharp_threshold")
+      .label("Sharp Threshold")
+      .description("Threshold below which, no sharpening is done")
+      .update("rna_Brush_update");
+
+  srna.add_float("fill_threshold")
+      .range(0.0, 100.0)
+      .soft_range(0.0, 1.0)
+      .step(1)
+      .sdna("fill_threshold")
+      .label("Fill Threshold")
+      .description("Threshold above which filling is not propagated")
+      .update("rna_Brush_update");
+
+  srna.add_int("blur_kernel_radius")
+      .sdna("blur_kernel_radius")
+      .range(1, 10000)
+      .soft_range(1, 50)
+      .label("Kernel Radius")
+      .description("Radius of kernel used for soften and sharpen in pixels")
+      .update("rna_Brush_update");
+
+  srna.add_enum("blur_mode")
+      .items(brush_blur_mode_items)
+      .label("Blur Mode")
+      .update("rna_Brush_update");
+
+  srna.add_float("falloff_angle", PROP_ANGLE)
+      .deprecated("Automasking 'View Normal' should be used instead", 503, 600)
+      .sdna("falloff_angle_legacy")
+      .range(0, M_PI_2)
+      .label("Falloff Angle")
+      .description("Paint most on faces pointing towards the view according to this angle")
+      .update("rna_Brush_update");
 
   /* flag */
-  prop = RNA_def_property(srna, "use_original_normal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_ORIGINAL_NORMAL);
-  RNA_def_property_ui_text(prop,
-                           "Original Normal",
-                           "When locked keep using normal of surface where stroke was initiated");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_original_normal")
+      .sdna("flag", BRUSH_ORIGINAL_NORMAL)
+      .label("Original Normal")
+      .description("When locked keep using normal of surface where stroke was initiated")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_original_plane", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_ORIGINAL_PLANE);
-  RNA_def_property_ui_text(
-      prop,
-      "Original Plane",
-      "When locked keep using the plane origin of surface where stroke was initiated");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_original_plane")
+      .sdna("flag", BRUSH_ORIGINAL_PLANE)
+      .label("Original Plane")
+      .description("When locked keep using the plane origin of surface where stroke was initiated")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_scene_spacing", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, brush_spacing_unit_items);
-  RNA_def_property_ui_text(
-      prop, "Spacing Distance", "Calculate the brush spacing using view or scene distance");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("use_scene_spacing")
+      .sdna_bitflag("flag")
+      .items(brush_spacing_unit_items)
+      .label("Spacing Distance")
+      .description("Calculate the brush spacing using view or scene distance")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_grab_active_vertex", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_GRAB_ACTIVE_VERTEX);
-  RNA_def_property_ui_text(
-      prop,
-      "Grab Active Vertex",
-      "Apply the maximum grab strength to the active vertex instead of the cursor location");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_grab_active_vertex")
+      .sdna("flag", BRUSH_GRAB_ACTIVE_VERTEX)
+      .label("Grab Active Vertex")
+      .description(
+          "Apply the maximum grab strength to the active vertex instead of the cursor location")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_grab_silhouette", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_GRAB_SILHOUETTE);
-  RNA_def_property_ui_text(
-      prop, "Grab Silhouette", "Grabs trying to automask the silhouette of the object");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_grab_silhouette")
+      .sdna("flag2", BRUSH_GRAB_SILHOUETTE)
+      .label("Grab Silhouette")
+      .description("Grabs trying to automask the silhouette of the object")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_antialiasing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "sampling_flag", BRUSH_PAINT_ANTIALIASING);
-  RNA_def_property_ui_text(prop, "Anti-Aliasing", "Smooths the edges of the strokes");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_antialiasing")
+      .sdna("sampling_flag", BRUSH_PAINT_ANTIALIASING)
+      .label("Anti-Aliasing")
+      .description("Smooths the edges of the strokes")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_multiplane_scrape_dynamic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_MULTIPLANE_SCRAPE_DYNAMIC);
-  RNA_def_property_ui_text(prop,
-                           "Dynamic Mode",
-                           "The angle between the planes changes during the stroke to fit the "
-                           "surface under the cursor");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_multiplane_scrape_dynamic")
+      .sdna("flag2", BRUSH_MULTIPLANE_SCRAPE_DYNAMIC)
+      .label("Dynamic Mode")
+      .description(
+          "The angle between the planes changes during the stroke to fit the "
+          "surface under the cursor")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "show_multiplane_scrape_planes_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_MULTIPLANE_SCRAPE_PLANES_PREVIEW);
-  RNA_def_property_ui_text(
-      prop, "Show Cursor Preview", "Preview the scrape planes in the cursor during the stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("show_multiplane_scrape_planes_preview")
+      .sdna("flag2", BRUSH_MULTIPLANE_SCRAPE_PLANES_PREVIEW)
+      .label("Show Cursor Preview")
+      .description("Preview the scrape planes in the cursor during the stroke")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_pose_ik_anchored", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_POSE_IK_ANCHORED);
-  RNA_def_property_ui_text(
-      prop, "Keep Anchor Point", "Keep the position of the last segment in the IK chain fixed");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_pose_ik_anchored")
+      .sdna("flag2", BRUSH_POSE_IK_ANCHORED)
+      .label("Keep Anchor Point")
+      .description("Keep the position of the last segment in the IK chain fixed")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_pose_lock_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_POSE_USE_LOCK_ROTATION);
-  RNA_def_property_ui_text(prop,
-                           "Lock Rotation When Scaling",
-                           "Do not rotate the segment when using the scale deform mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_pose_lock_rotation")
+      .sdna("flag2", BRUSH_POSE_USE_LOCK_ROTATION)
+      .label("Lock Rotation When Scaling")
+      .description("Do not rotate the segment when using the scale deform mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_connected_only", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_USE_CONNECTED_ONLY);
-  RNA_def_property_ui_text(prop, "Connected Only", "Affect only topologically connected elements");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_connected_only")
+      .sdna("flag2", BRUSH_USE_CONNECTED_ONLY)
+      .label("Connected Only")
+      .description("Affect only topologically connected elements")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_cloth_pin_simulation_boundary", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_CLOTH_PIN_SIMULATION_BOUNDARY);
-  RNA_def_property_ui_text(
-      prop,
-      "Pin Simulation Boundary",
-      "Lock the position of the vertices in the simulation falloff area to avoid artifacts and "
-      "create a softer transition with unaffected areas");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_cloth_pin_simulation_boundary")
+      .sdna("flag2", BRUSH_CLOTH_PIN_SIMULATION_BOUNDARY)
+      .label("Pin Simulation Boundary")
+      .description(
+          "Lock the position of the vertices in the simulation falloff area to avoid artifacts "
+          "and "
+          "create a softer transition with unaffected areas")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_cloth_collision", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_CLOTH_USE_COLLISION);
-  RNA_def_property_ui_text(prop, "Enable Collision", "Collide with objects during the simulation");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_cloth_collision")
+      .sdna("flag2", BRUSH_CLOTH_USE_COLLISION)
+      .label("Enable Collision")
+      .description("Collide with objects during the simulation")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "invert_to_scrape_fill", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_INVERT_TO_SCRAPE_FILL);
-  RNA_def_property_ui_text(prop,
-                           "Invert to Scrape or Fill",
-                           "Use Scrape or Fill brush when inverting this brush instead of "
-                           "inverting its displacement direction");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("invert_to_scrape_fill")
+      .sdna("flag", BRUSH_INVERT_TO_SCRAPE_FILL)
+      .label("Invert to Scrape or Fill")
+      .description(
+          "Use Scrape or Fill brush when inverting this brush instead of "
+          "inverting its displacement direction")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_pressure_strength", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_ALPHA_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Strength Pressure", "Enable tablet pressure sensitivity for strength");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_pressure_strength")
+      .sdna("flag", BRUSH_ALPHA_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Strength Pressure")
+      .description("Enable tablet pressure sensitivity for strength")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_offset_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_OFFSET_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Plane Offset Pressure", "Enable tablet pressure sensitivity for offset");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_offset_pressure")
+      .sdna("flag", BRUSH_OFFSET_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Plane Offset Pressure")
+      .description("Enable tablet pressure sensitivity for offset")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_pressure_area_radius", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_AREA_RADIUS_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Area Radius Pressure", "Enable tablet pressure sensitivity for area radius");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_pressure_area_radius")
+      .sdna("flag2", BRUSH_AREA_RADIUS_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Area Radius Pressure")
+      .description("Enable tablet pressure sensitivity for area radius")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_pressure_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SIZE_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Size Pressure", "Enable tablet pressure sensitivity for size");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_pressure_size")
+      .sdna("flag", BRUSH_SIZE_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Size Pressure")
+      .description("Enable tablet pressure sensitivity for size")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_pressure_jitter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_JITTER_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Jitter Pressure", "Enable tablet pressure sensitivity for jitter");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_pressure_jitter")
+      .sdna("flag", BRUSH_JITTER_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Jitter Pressure")
+      .description("Enable tablet pressure sensitivity for jitter")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_pressure_spacing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SPACING_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(
-      prop, "Spacing Pressure", "Enable tablet pressure sensitivity for spacing");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_pressure_spacing")
+      .sdna("flag", BRUSH_SPACING_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Spacing Pressure")
+      .description("Enable tablet pressure sensitivity for spacing")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_pressure_masking", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mask_pressure");
-  RNA_def_property_enum_items(prop, brush_mask_pressure_items);
-  RNA_def_property_ui_text(
-      prop, "Mask Pressure Mode", "Pen pressure makes texture influence smaller");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("use_pressure_masking")
+      .sdna("mask_pressure")
+      .items(brush_mask_pressure_items)
+      .label("Mask Pressure Mode")
+      .description("Pen pressure makes texture influence smaller")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_smooth_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SMOOTH_PRESSURE);
-  RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
-  RNA_def_property_ui_text(prop, "Smooth Pressure", "Use pressure to modulate auto-smoothing.");
-  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
+  srna.add_bool("use_smooth_pressure")
+      .sdna("flag", BRUSH_SMOOTH_PRESSURE)
+      .icon(ICON_STYLUS_PRESSURE)
+      .label("Smooth Pressure")
+      .description("Use pressure to modulate auto-smoothing.")
+      .update("rna_Brush_curves_update");
 
-  prop = RNA_def_property(srna, "use_plane_trim", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_PLANE_TRIM);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Plane Trim",
-      "Limit the distance from the offset plane that a vertex can be affected");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_plane_trim")
+      .sdna("flag", BRUSH_PLANE_TRIM)
+      .label("Use Plane Trim")
+      .description("Limit the distance from the offset plane that a vertex can be affected")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_frontface", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_FRONTFACE);
-  RNA_def_property_ui_text(
-      prop, "Use Front-Face", "Brush only affects vertices that face the viewer");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_frontface")
+      .sdna("flag", BRUSH_FRONTFACE)
+      .label("Use Front-Face")
+      .description("Brush only affects vertices that face the viewer")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_frontface_falloff", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_deprecated(prop, "Automasking 'View Normal' should be used instead", 503, 600);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_UNUSED_7);
-  RNA_def_property_ui_text(
-      prop, "Use Front-Face Falloff", "Blend brush influence by how much they face the front");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_frontface_falloff")
+      .deprecated("Automasking 'View Normal' should be used instead", 503, 600)
+      .sdna("flag", BRUSH_UNUSED_7)
+      .label("Use Front-Face Falloff")
+      .description("Blend brush influence by how much they face the front")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_smooth_stroke", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SMOOTH_STROKE);
-  RNA_def_property_ui_text(
-      prop, "Smooth Stroke", "Brush lags behind mouse and follows a smoother path");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_smooth_stroke")
+      .sdna("flag", BRUSH_SMOOTH_STROKE)
+      .label("Smooth Stroke")
+      .description("Brush lags behind mouse and follows a smoother path")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_persistent", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_PERSISTENT);
-  RNA_def_property_ui_text(prop, "Persistent", "Sculpt on a persistent layer of the mesh");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_persistent")
+      .sdna("flag", BRUSH_PERSISTENT)
+      .label("Persistent")
+      .description("Sculpt on a persistent layer of the mesh")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_bidirectional", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_PROJECT_USE_BIDIRECTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Bidirectional",
-                           "Project vertices both along the projection direction and its "
-                           "inverse, choosing the closest intersection.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_bidirectional")
+      .sdna("flag2", BRUSH_PROJECT_USE_BIDIRECTIONAL)
+      .label("Bidirectional")
+      .description(
+          "Project vertices both along the projection direction and its "
+          "inverse, choosing the closest intersection.")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_accumulate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_ACCUMULATE);
-  RNA_def_property_ui_text(prop, "Accumulate", "Accumulate stroke daubs on top of each other");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_accumulate")
+      .sdna("flag", BRUSH_ACCUMULATE)
+      .label("Accumulate")
+      .description("Accumulate stroke daubs on top of each other")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_space_attenuation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SPACE_ATTEN);
-  RNA_def_property_ui_text(
-      prop,
-      "Adjust Strength for Spacing",
-      "Automatically adjust strength to give consistent results for different spacings");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_space_attenuation")
+      .sdna("flag", BRUSH_SPACE_ATTEN)
+      .label("Adjust Strength for Spacing")
+      .description(
+          "Automatically adjust strength to give consistent results for different spacings")
+      .update("rna_Brush_update");
 
   /* adaptive space is not implemented yet */
-  prop = RNA_def_property(srna, "use_adaptive_space", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_ADAPTIVE_SPACE);
-  RNA_def_property_ui_text(prop,
-                           "Adaptive Spacing",
-                           "Space daubs according to surface orientation instead of screen space");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_adaptive_space")
+      .sdna("flag", BRUSH_ADAPTIVE_SPACE)
+      .label("Adaptive Spacing")
+      .description("Space daubs according to surface orientation instead of screen space")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_locked_size", PROP_ENUM, PROP_NONE); /* as an enum */
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, brush_size_unit_items);
-  RNA_def_property_ui_text(
-      prop, "Size Unit", "Measure brush size relative to the view or the scene");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("use_locked_size") /* as an enum */
+      .sdna_bitflag("flag")
+      .items(brush_size_unit_items)
+      .label("Size Unit")
+      .description("Measure brush size relative to the view or the scene")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "color_type", PROP_ENUM, PROP_NONE); /* as an enum */
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, color_gradient_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Brush_use_gradient_set", nullptr);
-  RNA_def_property_ui_text(prop, "Color Type", "Use single color or gradient when painting");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("color_type") /* as an enum */
+      .sdna_bitflag("flag")
+      .items(color_gradient_items)
+      .funcs(nullptr, "rna_Brush_use_gradient_set")
+      .label("Color Type")
+      .description("Use single color or gradient when painting")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_edge_to_edge", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_EDGE_TO_EDGE);
-  RNA_def_property_ui_text(prop, "Edge-to-Edge", "Drag anchor brush from edge-to-edge");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_edge_to_edge")
+      .sdna("flag", BRUSH_EDGE_TO_EDGE)
+      .label("Edge-to-Edge")
+      .description("Drag anchor brush from edge-to-edge")
+      .update("rna_Brush_update");
 
   /* only for projection paint & vertex paint, TODO: other paint modes. */
-  prop = RNA_def_property(srna, "use_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", BRUSH_LOCK_ALPHA);
-  RNA_def_property_ui_text(
-      prop, "Affect Alpha", "When this is disabled, lock alpha while painting");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_alpha")
+      .sdna_negative("flag", BRUSH_LOCK_ALPHA)
+      .label("Affect Alpha")
+      .description("When this is disabled, lock alpha while painting")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "curve_distance_falloff", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_ui_text(prop, "Falloff Curve", "Editable falloff curve");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_pointer("curve_distance_falloff")
+      .never_null()
+      .label("Falloff Curve")
+      .description("Editable falloff curve")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "paint_curve", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Paint Curve", "Active paint curve");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_pointer("paint_curve")
+      .editable()
+      .label("Paint Curve")
+      .description("Active paint curve")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gradient", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "gradient");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(prop, "Gradient", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_pointer("gradient")
+      .sdna("gradient")
+      .struct_type("ColorRamp")
+      .label("Gradient")
+      .update("rna_Brush_update");
 
   /* gradient source */
-  prop = RNA_def_property(srna, "gradient_stroke_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_gradient_items);
-  RNA_def_property_ui_text(prop, "Gradient Stroke Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("gradient_stroke_mode")
+      .items(brush_gradient_items)
+      .label("Gradient Stroke Mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gradient_fill_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, brush_gradient_fill_items);
-  RNA_def_property_ui_text(prop, "Gradient Fill Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_enum("gradient_fill_mode")
+      .items(brush_gradient_fill_items)
+      .label("Gradient Fill Mode")
+      .update("rna_Brush_update");
 
   /* overlay flags */
-  prop = RNA_def_property(srna, "use_primary_overlay", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay_flags", BRUSH_OVERLAY_PRIMARY);
-  RNA_def_property_ui_text(prop, "Use Texture Overlay", "Show texture in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_primary_overlay")
+      .sdna("overlay_flags", BRUSH_OVERLAY_PRIMARY)
+      .label("Use Texture Overlay")
+      .description("Show texture in viewport")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_secondary_overlay", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay_flags", BRUSH_OVERLAY_SECONDARY);
-  RNA_def_property_ui_text(prop, "Use Texture Overlay", "Show texture in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_secondary_overlay")
+      .sdna("overlay_flags", BRUSH_OVERLAY_SECONDARY)
+      .label("Use Texture Overlay")
+      .description("Show texture in viewport")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_cursor_overlay", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay_flags", BRUSH_OVERLAY_CURSOR);
-  RNA_def_property_ui_text(prop, "Use Cursor Overlay", "Show cursor in viewport");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_cursor_overlay")
+      .sdna("overlay_flags", BRUSH_OVERLAY_CURSOR)
+      .label("Use Cursor Overlay")
+      .description("Show cursor in viewport")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_cursor_overlay_override", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay_flags", BRUSH_OVERLAY_CURSOR_OVERRIDE_ON_STROKE);
-  RNA_def_property_ui_text(prop, "Override Overlay", "Don't show overlay during a stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_cursor_overlay_override")
+      .sdna("overlay_flags", BRUSH_OVERLAY_CURSOR_OVERRIDE_ON_STROKE)
+      .label("Override Overlay")
+      .description("Don't show overlay during a stroke")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_primary_overlay_override", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay_flags", BRUSH_OVERLAY_PRIMARY_OVERRIDE_ON_STROKE);
-  RNA_def_property_ui_text(prop, "Override Overlay", "Don't show overlay during a stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_primary_overlay_override")
+      .sdna("overlay_flags", BRUSH_OVERLAY_PRIMARY_OVERRIDE_ON_STROKE)
+      .label("Override Overlay")
+      .description("Don't show overlay during a stroke")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_secondary_overlay_override", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay_flags", BRUSH_OVERLAY_SECONDARY_OVERRIDE_ON_STROKE);
-  RNA_def_property_ui_text(prop, "Override Overlay", "Don't show overlay during a stroke");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_secondary_overlay_override")
+      .sdna("overlay_flags", BRUSH_OVERLAY_SECONDARY_OVERRIDE_ON_STROKE)
+      .label("Override Overlay")
+      .description("Don't show overlay during a stroke")
+      .update("rna_Brush_update");
 
   /* paint mode flags */
-  prop = RNA_def_property(srna, "use_paint_sculpt", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_SCULPT);
-  RNA_def_property_ui_text(prop, "Use Sculpt", "Use this brush in sculpt mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_sculpt")
+      .sdna("ob_mode", OB_MODE_SCULPT)
+      .label("Use Sculpt")
+      .description("Use this brush in sculpt mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_uv_sculpt", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_EDIT);
-  RNA_def_property_ui_text(prop, "Use UV Sculpt", "Use this brush in UV sculpt mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_uv_sculpt")
+      .sdna("ob_mode", OB_MODE_EDIT)
+      .label("Use UV Sculpt")
+      .description("Use this brush in UV sculpt mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_vertex", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_VERTEX_PAINT);
-  RNA_def_property_ui_text(prop, "Use Vertex", "Use this brush in vertex paint mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_vertex")
+      .sdna("ob_mode", OB_MODE_VERTEX_PAINT)
+      .label("Use Vertex")
+      .description("Use this brush in vertex paint mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_weight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_WEIGHT_PAINT);
-  RNA_def_property_ui_text(prop, "Use Weight", "Use this brush in weight paint mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_weight")
+      .sdna("ob_mode", OB_MODE_WEIGHT_PAINT)
+      .label("Use Weight")
+      .description("Use this brush in weight paint mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_image", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_TEXTURE_PAINT);
-  RNA_def_property_ui_text(prop, "Use Texture", "Use this brush in texture paint mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_image")
+      .sdna("ob_mode", OB_MODE_TEXTURE_PAINT)
+      .label("Use Texture")
+      .description("Use this brush in texture paint mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_grease_pencil", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_PAINT_GREASE_PENCIL);
-  RNA_def_property_ui_text(prop, "Use Paint", "Use this brush in Grease Pencil drawing mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_grease_pencil")
+      .sdna("ob_mode", OB_MODE_PAINT_GREASE_PENCIL)
+      .label("Use Paint")
+      .description("Use this brush in Grease Pencil drawing mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_vertex_grease_pencil", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_VERTEX_GREASE_PENCIL);
-  RNA_def_property_ui_text(
-      prop, "Use Vertex", "Use this brush in Grease Pencil vertex color mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_vertex_grease_pencil")
+      .sdna("ob_mode", OB_MODE_VERTEX_GREASE_PENCIL)
+      .label("Use Vertex")
+      .description("Use this brush in Grease Pencil vertex color mode")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_paint_sculpt_curves", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_mode", OB_MODE_SCULPT_CURVES);
-  RNA_def_property_ui_text(prop, "Use Sculpt", "Use this brush in sculpt curves mode");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_paint_sculpt_curves")
+      .sdna("ob_mode", OB_MODE_SCULPT_CURVES)
+      .label("Use Sculpt")
+      .description("Use this brush in sculpt curves mode")
+      .update("rna_Brush_update");
 
   /* texture */
-  prop = RNA_def_property(srna, "texture_slot", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushTextureSlot");
-  RNA_def_property_pointer_sdna(prop, nullptr, "mtex");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Texture Slot", "");
+  srna.add_pointer("texture_slot")
+      .never_null()
+      .struct_type("BrushTextureSlot")
+      .sdna("mtex")
+      .editable(false)
+      .label("Texture Slot");
 
-  prop = RNA_def_property(srna, "texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "mtex.tex");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Texture", "");
-  RNA_def_property_update(prop, NC_TEXTURE, "rna_Brush_main_tex_update");
+  srna.add_pointer("texture")
+      .sdna("mtex.tex")
+      .editable()
+      .context_update()
+      .label("Texture")
+      .update(NC_TEXTURE, "rna_Brush_main_tex_update");
 
-  prop = RNA_def_property(srna, "mask_texture_slot", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushTextureSlot");
-  RNA_def_property_pointer_sdna(prop, nullptr, "mask_mtex");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Mask Texture Slot", "");
+  srna.add_pointer("mask_texture_slot")
+      .never_null()
+      .struct_type("BrushTextureSlot")
+      .sdna("mask_mtex")
+      .editable(false)
+      .label("Mask Texture Slot");
 
-  prop = RNA_def_property(srna, "mask_texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "mask_mtex.tex");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Mask Texture", "");
-  RNA_def_property_update(prop, NC_TEXTURE, "rna_Brush_secondary_tex_update");
+  srna.add_pointer("mask_texture")
+      .sdna("mask_mtex.tex")
+      .editable()
+      .context_update()
+      .label("Mask Texture")
+      .update(NC_TEXTURE, "rna_Brush_secondary_tex_update");
 
-  prop = RNA_def_property(srna, "texture_overlay_alpha", PROP_INT, PROP_PERCENTAGE);
-  RNA_def_property_int_sdna(prop, nullptr, "texture_overlay_alpha");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Texture Overlay Alpha", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_int("texture_overlay_alpha", PROP_PERCENTAGE)
+      .sdna("texture_overlay_alpha")
+      .range(0, 100)
+      .label("Texture Overlay Alpha")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "mask_overlay_alpha", PROP_INT, PROP_PERCENTAGE);
-  RNA_def_property_int_sdna(prop, nullptr, "mask_overlay_alpha");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Mask Texture Overlay Alpha", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_int("mask_overlay_alpha", PROP_PERCENTAGE)
+      .sdna("mask_overlay_alpha")
+      .range(0, 100)
+      .label("Mask Texture Overlay Alpha")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "tip_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BrushTipSettings");
-  RNA_def_property_pointer_sdna(prop, nullptr, "tip_settings");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Tip Settings", "Brush tip orientation settings");
+  srna.add_pointer("tip_settings")
+      .struct_type("BrushTipSettings")
+      .sdna("tip_settings")
+      .editable(false)
+      .label("Tip Settings")
+      .description("Brush tip orientation settings");
 
-  prop = RNA_def_property(srna, "cursor_overlay_alpha", PROP_INT, PROP_PERCENTAGE);
-  RNA_def_property_int_sdna(prop, nullptr, "cursor_overlay_alpha");
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Mask Texture Overlay Alpha", "");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_int("cursor_overlay_alpha", PROP_PERCENTAGE)
+      .sdna("cursor_overlay_alpha")
+      .range(0, 100)
+      .label("Mask Texture Overlay Alpha")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "cursor_color_add", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "add_col");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Add Color", "Color of cursor when adding");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_float_array("cursor_color_add", 4, PROP_COLOR_GAMMA)
+      .sdna("add_col")
+      .label("Add Color")
+      .description("Color of cursor when adding")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "cursor_color_subtract", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "sub_col");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Subtract Color", "Color of cursor when subtracting");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_float_array("cursor_color_subtract", 4, PROP_COLOR_GAMMA)
+      .sdna("sub_col")
+      .label("Subtract Color")
+      .description("Color of cursor when subtracting")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "brush_capabilities", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushCapabilities");
-  RNA_def_property_pointer_funcs(prop, "rna_Brush_capabilities_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Brush Capabilities", "Brush's capabilities");
+  srna.add_pointer("brush_capabilities")
+      .never_null()
+      .struct_type("BrushCapabilities")
+      .funcs("rna_Brush_capabilities_get")
+      .label("Brush Capabilities")
+      .description("Brush's capabilities");
 
   /* brush capabilities (mode-dependent) */
-  prop = RNA_def_property(srna, "sculpt_capabilities", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushCapabilitiesSculpt");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Sculpt_brush_capabilities_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Sculpt Capabilities", "");
+  srna.add_pointer("sculpt_capabilities")
+      .never_null()
+      .struct_type("BrushCapabilitiesSculpt")
+      .funcs("rna_Sculpt_brush_capabilities_get")
+      .label("Sculpt Capabilities");
 
-  prop = RNA_def_property(srna, "image_paint_capabilities", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushCapabilitiesImagePaint");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Imapaint_brush_capabilities_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Image Paint Capabilities", "");
+  srna.add_pointer("image_paint_capabilities")
+      .never_null()
+      .struct_type("BrushCapabilitiesImagePaint")
+      .funcs("rna_Imapaint_brush_capabilities_get")
+      .label("Image Paint Capabilities");
 
-  prop = RNA_def_property(srna, "vertex_paint_capabilities", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushCapabilitiesVertexPaint");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Vertexpaint_brush_capabilities_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Vertex Paint Capabilities", "");
+  srna.add_pointer("vertex_paint_capabilities")
+      .never_null()
+      .struct_type("BrushCapabilitiesVertexPaint")
+      .funcs("rna_Vertexpaint_brush_capabilities_get")
+      .label("Vertex Paint Capabilities");
 
-  prop = RNA_def_property(srna, "weight_paint_capabilities", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "BrushCapabilitiesWeightPaint");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Weightpaint_brush_capabilities_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Weight Paint Capabilities", "");
+  srna.add_pointer("weight_paint_capabilities")
+      .never_null()
+      .struct_type("BrushCapabilitiesWeightPaint")
+      .funcs("rna_Weightpaint_brush_capabilities_get")
+      .label("Weight Paint Capabilities");
 
-  prop = RNA_def_property(srna, "gpencil_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BrushGpencilSettings");
-  RNA_def_property_pointer_sdna(prop, nullptr, "gpencil_settings");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Gpencil Settings", "");
+  srna.add_pointer("gpencil_settings")
+      .struct_type("BrushGpencilSettings")
+      .sdna("gpencil_settings")
+      .editable(false)
+      .label("Gpencil Settings");
 
-  prop = RNA_def_property(srna, "curves_sculpt_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BrushCurvesSculptSettings");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Curves Sculpt Settings", "");
+  srna.add_pointer("curves_sculpt_settings")
+      .struct_type("BrushCurvesSculptSettings")
+      .editable(false)
+      .label("Curves Sculpt Settings");
 
-  prop = RNA_def_property(srna, "mesh_automasking_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshAutomaskingSettings");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Mesh Automasking Settings", nullptr);
+  srna.add_pointer("mesh_automasking_settings")
+      .struct_type("MeshAutomaskingSettings")
+      .editable(false)
+      .label("Mesh Automasking Settings")
+      .description(nullptr);
 
-  prop = RNA_def_property(srna, "use_unified_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_SIZE);
-  RNA_def_property_ui_text(prop, "Use Unified Size", "Use shared size for this brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_unified_size")
+      .sdna("unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_SIZE)
+      .label("Use Unified Size")
+      .description("Use shared size for this brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_unified_strength", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_ALPHA);
-  RNA_def_property_ui_text(prop, "Use Unified Strength", "Use shared strength for this brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_unified_strength")
+      .sdna("unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_ALPHA)
+      .label("Use Unified Strength")
+      .description("Use shared strength for this brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_unified_weight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_WEIGHT);
-  RNA_def_property_ui_text(prop, "Use Unified Weight", "Use shared weight for this brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_unified_weight")
+      .sdna("unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_WEIGHT)
+      .label("Use Unified Weight")
+      .description("Use shared weight for this brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_unified_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_COLOR);
-  RNA_def_property_ui_text(prop, "Use Unified Color", "Use shared color for this brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_unified_color")
+      .sdna("unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_COLOR)
+      .label("Use Unified Color")
+      .description("Use shared color for this brush")
+      .update("rna_Brush_update");
 
-  prop = RNA_def_property(srna, "use_unified_input_samples", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_INPUT_SAMPLES);
-  RNA_def_property_ui_text(
-      prop, "Use Unified Input Samples", "Use shared input samples for this brush");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  srna.add_bool("use_unified_input_samples")
+      .sdna("unified_paint_flags", BRUSH_USE_UNIFIED_PAINT_INPUT_SAMPLES)
+      .label("Use Unified Input Samples")
+      .description("Use shared input samples for this brush")
+      .update("rna_Brush_update");
 }
 
 /**
@@ -4259,56 +4325,44 @@ static void rna_def_brush(BlenderRNA *brna)
  */
 static void rna_def_operator_stroke_element(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "OperatorStrokeElement", "PropertyGroup");
+  srna.label("Operator Stroke Element");
 
-  srna = RNA_def_struct(brna, "OperatorStrokeElement", "PropertyGroup");
-  RNA_def_struct_ui_text(srna, "Operator Stroke Element", "");
+  srna.add_float_array("location", 3, PROP_XYZ).idproperty().label("Location");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Location", "");
+  srna.add_float_array("mouse", 2, PROP_XYZ).idproperty().label("Mouse");
 
-  prop = RNA_def_property(srna, "mouse", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Mouse", "");
+  srna.add_float_array("mouse_event", 2, PROP_XYZ).idproperty().label("Mouse Event");
 
-  prop = RNA_def_property(srna, "mouse_event", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Mouse Event", "");
+  srna.add_float("pressure", PROP_FACTOR)
+      .idproperty()
+      .range(0.0f, 1.0f)
+      .label("Pressure")
+      .description("Tablet pressure");
 
-  prop = RNA_def_property(srna, "pressure", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Pressure", "Tablet pressure");
+  srna.add_float("size")
+      .idproperty()
+      .range(0.0f, FLT_MAX)
+      .label("Brush Size")
+      .description("Brush size in screen space");
 
-  prop = RNA_def_property(srna, "size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Brush Size", "Brush size in screen space");
+  srna.add_float("x_tilt", PROP_FACTOR)
+      .idproperty()
+      .range(-1.0f, 1.0f)
+      .label("Tilt X")
+      .description("Pen tilt from left (-1.0) to right (+1.0)");
 
-  prop = RNA_def_property(srna, "x_tilt", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Tilt X", "Pen tilt from left (-1.0) to right (+1.0)");
-
-  prop = RNA_def_property(srna, "y_tilt", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Tilt Y", "Pen tilt from backward (-1.0) to forward (+1.0)");
+  srna.add_float("y_tilt", PROP_FACTOR)
+      .idproperty()
+      .range(-1.0f, 1.0f)
+      .label("Tilt Y")
+      .description("Pen tilt from backward (-1.0) to forward (+1.0)");
 
   /* used in uv painting */
-  prop = RNA_def_property(srna, "time", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_ui_text(prop, "Time", "");
+  srna.add_float("time", PROP_UNSIGNED).idproperty().label("Time");
 
   /* used for Grease Pencil sketching sessions */
-  prop = RNA_def_property(srna, "is_start", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_IDPROPERTY);
-  RNA_def_property_ui_text(prop, "Is Stroke Start", "");
+  srna.add_bool("is_start").idproperty().label("Is Stroke Start");
 
   /* XXX: Tool: this will be for pressing a modifier key for a different brush,
    *      e.g. switching to a Smooth brush in the middle of the stroke */

@@ -21,6 +21,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_interface.hh"
@@ -163,15 +164,18 @@ void MESH_OT_space_edge_loops_evenly(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
   ot->ui = edbm_space_edge_loops_evenly_ui;
 
-  RNA_def_float_factor(
-      ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "Spacing effect factor", 0.0f, 1.0f);
-  RNA_def_enum(ot->srna,
-               "interpolation",
-               prop_interpolation_items,
-               0,
-               "Interpolation",
-               "Algorithm used for interpolation");
-  RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Spacing effect factor")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_enum("interpolation")
+      .label("Interpolation")
+      .description("Algorithm used for interpolation")
+      .items(prop_interpolation_items);
+  srna.add_bool_array("lock", 3).label("Lock").description("Lock editing of the axis");
 }
 
 }  // namespace blender

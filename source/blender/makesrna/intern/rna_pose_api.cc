@@ -12,6 +12,7 @@
 
 /* #include "BLI_sys_types.hh" */
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_types.hh"
 #include "rna_internal.hh" /* own include */
@@ -207,177 +208,166 @@ static void rna_Pose_backup_clear(ID *pose_owner)
 
 namespace blender {
 
-void RNA_api_pose(StructRNA *srna)
+void RNA_api_pose(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "apply_pose_from_action", "rna_Pose_apply_pose_from_action");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func,
-      "Apply the given action to this pose by evaluating it at a specific time. Only updates the "
+  rna::FunctionBuilder func = srna.add_function("apply_pose_from_action",
+                                                "rna_Pose_apply_pose_from_action");
+  func.use_self_id().use_context().no_self().description(
+      "Apply the given action to this pose by evaluating it at a specific time. Only updates "
+      "the "
       "pose of selected bones, or all bones if none are selected.");
-  parm = RNA_def_pointer(func, "action", "Action", "Action", "The Action containing the pose");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "evaluation_time",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Evaluation Time",
-                       "Time at which the given action is evaluated to obtain the pose",
-                       -FLT_MAX,
-                       FLT_MAX);
+  func.add_pointer("action")
+      .struct_type("Action")
+      .label("Action")
+      .description("The Action containing the pose")
+      .required();
+  func.add_float("evaluation_time")
+      .label("Evaluation Time")
+      .description("Time at which the given action is evaluated to obtain the pose")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 
-  func = RNA_def_function(srna, "blend_pose_from_action", "rna_Pose_blend_pose_from_action");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func,
-                                  "Blend the given action into this pose by evaluating it at a "
-                                  "specific time. Only updates the "
-                                  "pose of selected bones, or all bones if none are selected.");
-  parm = RNA_def_pointer(func, "action", "Action", "Action", "The Action containing the pose");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(func,
-                "blend_factor",
-                1.0f,
-                0.0f,
-                1.0f,
-                "Blend Factor",
-                "How much the given Action affects the final pose",
-                0.0f,
-                1.0f);
-  RNA_def_float(func,
-                "evaluation_time",
-                0.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Evaluation Time",
-                "Time at which the given action is evaluated to obtain the pose",
-                -FLT_MAX,
-                FLT_MAX);
+  func = srna.add_function("blend_pose_from_action", "rna_Pose_blend_pose_from_action");
+  func.use_self_id().use_context().no_self().description(
+      "Blend the given action into this pose by evaluating it at a "
+      "specific time. Only updates the "
+      "pose of selected bones, or all bones if none are selected.");
+  func.add_pointer("action")
+      .struct_type("Action")
+      .label("Action")
+      .description("The Action containing the pose")
+      .required();
+  func.add_float("blend_factor")
+      .label("Blend Factor")
+      .description("How much the given Action affects the final pose")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  func.add_float("evaluation_time")
+      .label("Evaluation Time")
+      .description("Time at which the given action is evaluated to obtain the pose")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 
-  func = RNA_def_function(srna, "backup_create", "rna_Pose_backup_create");
-  RNA_def_function_ui_description(
-      func,
-      "Create a backup of the current pose. Only those bones that are animated in the Action are "
-      "backed up. The object owns the backup, and each object can have only one backup at a time. "
-      "When you no longer need it, it must be freed use ``backup_clear()``.");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_NO_SELF);
-  parm = RNA_def_pointer(func,
-                         "action",
-                         "Action",
-                         "Action",
-                         "An Action with animation data for the bones. "
-                         "Only the animated bones will be included in the backup.");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("backup_create", "rna_Pose_backup_create");
+  func.description(
+          "Create a backup of the current pose. Only those bones that are animated in the Action "
+          "are "
+          "backed up. The object owns the backup, and each object can have only one backup at a "
+          "time. "
+          "When you no longer need it, it must be freed use ``backup_clear()``.")
+      .use_self_id()
+      .no_self();
+  func.add_pointer("action")
+      .struct_type("Action")
+      .label("Action")
+      .description(
+          "An Action with animation data for the bones. "
+          "Only the animated bones will be included in the backup.")
+      .required();
 
-  func = RNA_def_function(srna, "backup_restore", "rna_Pose_backup_restore");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("backup_restore", "rna_Pose_backup_restore");
+  func.use_self_id().use_context().no_self().description(
       "Restore the previously made pose backup. "
       "This can be called multiple times. See ``Pose.backup_create()`` for more info.");
   /* return value */
-  parm = RNA_def_boolean(
-      func,
-      "success",
-      false,
-      "",
-      "``True`` when the backup was restored, ``False`` if there was no backup to restore");
-  RNA_def_function_return(func, parm);
+  func.add_bool("success")
+      .label("")
+      .description(
+          "``True`` when the backup was restored, ``False`` if there was no backup to restore")
+      .function_return();
 
-  func = RNA_def_function(srna, "backup_clear", "rna_Pose_backup_clear");
-  RNA_def_function_ui_description(
-      func, "Free a previously made pose backup. See ``Pose.backup_create()`` for more info.");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_NO_SELF);
+  func = srna.add_function("backup_clear", "rna_Pose_backup_clear");
+  func.description(
+          "Free a previously made pose backup. See ``Pose.backup_create()`` for more info.")
+      .use_self_id()
+      .no_self();
 }
 
-void RNA_api_pose_channel(StructRNA *srna)
+void RNA_api_pose_channel(rna::StructBuilder srna)
 {
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
-  func = RNA_def_function(srna, "evaluate_envelope", "rna_PoseBone_do_envelope");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Calculate bone envelope at given point");
-  parm = RNA_def_float_vector_xyz(func,
-                                  "point",
-                                  3,
-                                  nullptr,
-                                  -FLT_MAX,
-                                  FLT_MAX,
-                                  "Point",
-                                  "Position in 3d space to evaluate",
-                                  -FLT_MAX,
-                                  FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("evaluate_envelope", "rna_PoseBone_do_envelope");
+  func.use_self_id().description("Calculate bone envelope at given point");
+  func.add_float_array("point", 3, PROP_XYZ_LENGTH)
+      .label("Point")
+      .description("Position in 3d space to evaluate")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
   /* return value */
-  parm = RNA_def_float(
-      func, "factor", 0, -FLT_MAX, FLT_MAX, "Factor", "Envelope factor", -FLT_MAX, FLT_MAX);
-  RNA_def_function_return(func, parm);
+  func.add_float("factor")
+      .label("Factor")
+      .description("Envelope factor")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_return();
 
   /* B-Bone segment index from point */
-  func = RNA_def_function(srna, "bbone_segment_index", "rna_PoseBone_bbone_segment_index");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(
-      func, "Retrieve the index and blend factor of the B-Bone segments based on vertex position");
-  parm = RNA_def_float_vector_xyz(func,
-                                  "point",
-                                  3,
-                                  nullptr,
-                                  -FLT_MAX,
-                                  FLT_MAX,
-                                  "Point",
-                                  "Vertex position in armature pose space",
-                                  -FLT_MAX,
-                                  FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("bbone_segment_index", "rna_PoseBone_bbone_segment_index");
+  func.use_reports().use_self_id().description(
+      "Retrieve the index and blend factor of the B-Bone segments based on vertex position");
+  func.add_float_array("point", 3, PROP_XYZ_LENGTH)
+      .label("Point")
+      .description("Vertex position in armature pose space")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
   /* outputs */
-  parm = RNA_def_property(func, "index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "", "The index of the first segment joint affecting the point");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_property(func, "blend_next", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "", "The blend factor between the given and the following joint");
-  RNA_def_function_output(func, parm);
+  func.add_int("index")
+      .label("")
+      .description("The index of the first segment joint affecting the point")
+      .function_output();
+  func.add_float("blend_next")
+      .label("")
+      .description("The blend factor between the given and the following joint")
+      .function_output();
 
   /* B-Bone segment matrices */
-  func = RNA_def_function(srna, "bbone_segment_matrix", "rna_PoseBone_bbone_segment_matrix");
-  RNA_def_function_ui_description(
-      func, "Retrieve the matrix of the joint between B-Bone segments if available");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  parm = RNA_def_property(func, "matrix_return", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The resulting matrix in bone local space");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_int(func, "index", 0, 0, INT_MAX, "", "Index of the segment endpoint", 0, 10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "rest", false, "", "Return the rest pose matrix");
+  func = srna.add_function("bbone_segment_matrix", "rna_PoseBone_bbone_segment_matrix");
+  func.description("Retrieve the matrix of the joint between B-Bone segments if available")
+      .use_reports()
+      .use_self_id();
+  func.add_float_array("matrix_return", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The resulting matrix in bone local space")
+      .function_output();
+  func.add_int("index")
+      .label("")
+      .description("Index of the segment endpoint")
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
+  func.add_bool("rest").label("").description("Return the rest pose matrix");
 
   /* B-Bone custom handle positions */
-  func = RNA_def_function(srna, "compute_bbone_handles", "rna_PoseBone_compute_bbone_handles");
-  RNA_def_function_ui_description(
-      func, "Retrieve the vectors and rolls coming from B-Bone custom handles");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_SELF_ID);
-  parm = RNA_def_property(func, "handle1", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(
-      parm, "", "The direction vector of the start handle in bone local space");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float(
-      func, "roll1", 0, -FLT_MAX, FLT_MAX, "", "Roll of the start handle", -FLT_MAX, FLT_MAX);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_property(func, "handle2", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(parm, "", "The direction vector of the end handle in bone local space");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float(
-      func, "roll2", 0, -FLT_MAX, FLT_MAX, "", "Roll of the end handle", -FLT_MAX, FLT_MAX);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_boolean(func, "rest", false, "", "Return the rest pose state");
-  parm = RNA_def_boolean(func, "ease", false, "", "Apply scale from ease values");
-  parm = RNA_def_boolean(
-      func, "offsets", false, "", "Apply roll and curve offsets from bone properties");
+  func = srna.add_function("compute_bbone_handles", "rna_PoseBone_compute_bbone_handles");
+  func.description("Retrieve the vectors and rolls coming from B-Bone custom handles")
+      .use_reports()
+      .use_self_id();
+  func.add_float_array("handle1", 3, PROP_XYZ)
+      .label("")
+      .description("The direction vector of the start handle in bone local space")
+      .function_output();
+  func.add_float("roll1")
+      .label("")
+      .description("Roll of the start handle")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_output();
+  func.add_float_array("handle2", 3, PROP_XYZ)
+      .label("")
+      .description("The direction vector of the end handle in bone local space")
+      .function_output();
+  func.add_float("roll2")
+      .label("")
+      .description("Roll of the end handle")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_output();
+  func.add_bool("rest").label("").description("Return the rest pose state");
+  func.add_bool("ease").label("").description("Apply scale from ease values");
+  func.add_bool("offsets").label("").description(
+      "Apply roll and curve offsets from bone properties");
 }
 
 }  // namespace blender

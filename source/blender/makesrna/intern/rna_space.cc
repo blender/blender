@@ -37,6 +37,7 @@
 #include "DNA_space_types.h"
 #include "DNA_view3d_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "RNA_types.hh"
@@ -4188,19 +4189,18 @@ static IDFilterEnumPropertyItem rna_enum_space_file_id_filter_categories[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static void rna_def_space_generic_show_region_toggles(StructRNA *srna, int region_type_mask)
+static void rna_def_space_generic_show_region_toggles(rna::StructBuilder srna,
+                                                      int region_type_mask)
 {
-  PropertyRNA *prop;
-
-#  define DEF_SHOW_REGION_PROPERTY(identifier, label, description) \
+#  define DEF_SHOW_REGION_PROPERTY(identifier, label_, description_) \
     { \
-      prop = RNA_def_property(srna, STRINGIFY(identifier), PROP_BOOLEAN, PROP_NONE); \
-      RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE); \
-      RNA_def_property_boolean_funcs(prop, \
-                                     STRINGIFY(rna_Space_##identifier##_get), \
-                                     STRINGIFY(rna_Space_##identifier##_set)); \
-      RNA_def_property_ui_text(prop, label, description); \
-      RNA_def_property_update(prop, 0, STRINGIFY(rna_Space_##identifier##_update)); \
+      srna.add_bool(STRINGIFY(identifier)) \
+          .context_update() \
+          .funcs(STRINGIFY(rna_Space_##identifier##_get), \
+                 STRINGIFY(rna_Space_##identifier##_set)) \
+          .label(label_) \
+          .description(description_) \
+          .update(STRINGIFY(rna_Space_##identifier##_update)); \
     } \
     ((void)0)
 
@@ -4239,56 +4239,52 @@ static void rna_def_space_generic_show_region_toggles(StructRNA *srna, int regio
   if (region_type_mask & ((1 << RGN_TYPE_ASSET_SHELF) | (1 << RGN_TYPE_ASSET_SHELF_HEADER))) {
     region_type_mask &= ~((1 << RGN_TYPE_ASSET_SHELF) | (1 << RGN_TYPE_ASSET_SHELF_HEADER));
 
-    prop = RNA_def_property(srna, "show_region_asset_shelf", PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-    RNA_def_property_boolean_funcs(
-        prop, "rna_Space_show_region_asset_shelf_get", "rna_Space_show_region_asset_shelf_set");
-    RNA_def_property_editable_func(prop, "rna_Space_show_region_asset_shelf_editable");
-    RNA_def_property_ui_text(
-        prop,
-        "Asset Shelf",
-        "Display a region with assets that may currently be relevant (such as "
-        "brushes in paint modes, or poses in Pose Mode)");
-    RNA_def_property_update(prop, 0, "rna_Space_show_region_asset_shelf_update");
+    srna.add_bool("show_region_asset_shelf")
+        .context_update()
+        .funcs("rna_Space_show_region_asset_shelf_get", "rna_Space_show_region_asset_shelf_set")
+        .editable_func("rna_Space_show_region_asset_shelf_editable")
+        .label("Asset Shelf")
+        .description(
+            "Display a region with assets that may currently be relevant (such as "
+            "brushes in paint modes, or poses in Pose Mode)")
+        .update("rna_Space_show_region_asset_shelf_update");
   }
   BLI_assert(region_type_mask == 0);
 }
 
 static void rna_def_space(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Space");
+  srna.sdna("SpaceLink")
+      .label("Space")
+      .description("Space data for a screen area")
+      .path_func("BKE_screen_path_to_space")
+      .refine_func("rna_Space_refine");
 
-  srna = RNA_def_struct(brna, "Space", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceLink");
-  RNA_def_struct_ui_text(srna, "Space", "Space data for a screen area");
-  RNA_def_struct_path_func(srna, "BKE_screen_path_to_space");
-  RNA_def_struct_refine_func(srna, "rna_Space_refine");
-
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "spacetype");
-  RNA_def_property_enum_items(prop, rna_enum_space_type_items);
-  /* When making this editable, take care for the special case of global areas
-   * (see rna_Area_type_set). */
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Type", "Space data type");
+  srna.add_enum("type")
+      .sdna("spacetype")
+      .items(rna_enum_space_type_items)
+      /* When making this editable, take care for the special case of global areas
+       * (see rna_Area_type_set). */
+      .editable(false)
+      .label("Type")
+      .description("Space data type");
 
   /* Access to #V2D_VIEWSYNC_SCREEN_TIME. */
-  prop = RNA_def_property(srna, "show_locked_time", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Space_view2d_sync_get", "rna_Space_view2d_sync_set");
-  RNA_def_property_ui_text(prop,
-                           "Sync Visible Range",
-                           "Synchronize the visible timeline range with other time-based editors");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, "rna_Space_view2d_sync_update");
+  srna.add_bool("show_locked_time")
+      .funcs("rna_Space_view2d_sync_get", "rna_Space_view2d_sync_set")
+      .label("Sync Visible Range")
+      .description("Synchronize the visible timeline range with other time-based editors")
+      .update(NC_SPACE | ND_SPACE_TIME, "rna_Space_view2d_sync_update");
 
   rna_def_space_generic_show_region_toggles(srna, (1 << RGN_TYPE_HEADER));
 }
 
 /* for all spaces that use a mask */
-static void rna_def_space_mask_info(StructRNA *srna, int noteflag, const char *mask_set_func)
+static void rna_def_space_mask_info(rna::StructBuilder srna,
+                                    int noteflag,
+                                    const char *mask_set_func)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem overlay_mode_items[] = {
       {MASK_OVERLAY_ALPHACHANNEL,
        "ALPHACHANNEL",
@@ -4303,50 +4299,52 @@ static void rna_def_space_mask_info(StructRNA *srna, int noteflag, const char *m
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "mask", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "mask_info.mask");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Mask", "Mask displayed and edited in this space");
-  RNA_def_property_pointer_funcs(prop, nullptr, mask_set_func, nullptr, nullptr);
-  RNA_def_property_update(prop, noteflag, nullptr);
+  srna.add_pointer("mask")
+      .sdna("mask_info.mask")
+      .editable()
+      .id_refcount(false)
+      .label("Mask")
+      .description("Mask displayed and edited in this space")
+      .funcs(nullptr, mask_set_func)
+      .update(noteflag);
 
   /* mask drawing */
-  prop = RNA_def_property(srna, "mask_display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mask_info.draw_type");
-  RNA_def_property_enum_items(prop, dt_uv_items);
-  RNA_def_property_ui_text(prop, "Edge Display Type", "Display type for mask splines");
-  RNA_def_property_update(prop, noteflag, nullptr);
+  srna.add_enum("mask_display_type")
+      .sdna("mask_info.draw_type")
+      .items(dt_uv_items)
+      .label("Edge Display Type")
+      .description("Display type for mask splines")
+      .update(noteflag);
 
-  prop = RNA_def_property(srna, "show_mask_spline", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mask_info.draw_flag", MASK_DRAWFLAG_SPLINE);
-  RNA_def_property_ui_text(prop, "Show Mask Spline", "");
-  RNA_def_property_update(prop, noteflag, nullptr);
+  srna.add_bool("show_mask_spline")
+      .sdna("mask_info.draw_flag", MASK_DRAWFLAG_SPLINE)
+      .label("Show Mask Spline")
+      .update(noteflag);
 
-  prop = RNA_def_property(srna, "show_mask_overlay", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mask_info.draw_flag", MASK_DRAWFLAG_OVERLAY);
-  RNA_def_property_ui_text(prop, "Show Mask Overlay", "");
-  RNA_def_property_update(prop, noteflag, nullptr);
+  srna.add_bool("show_mask_overlay")
+      .sdna("mask_info.draw_flag", MASK_DRAWFLAG_OVERLAY)
+      .label("Show Mask Overlay")
+      .update(noteflag);
 
-  prop = RNA_def_property(srna, "mask_overlay_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mask_info.overlay_mode");
-  RNA_def_property_enum_items(prop, overlay_mode_items);
-  RNA_def_property_ui_text(prop, "Overlay Mode", "Overlay mode of rasterized mask");
-  RNA_def_property_update(prop, noteflag, nullptr);
+  srna.add_enum("mask_overlay_mode")
+      .sdna("mask_info.overlay_mode")
+      .items(overlay_mode_items)
+      .label("Overlay Mode")
+      .description("Overlay mode of rasterized mask")
+      .update(noteflag);
 
-  prop = RNA_def_property(srna, "blend_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "mask_info.blend_factor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0, 1., 0.1, 1);
-  RNA_def_property_ui_text(prop, "Blending Factor", "Overlay blending factor of rasterized mask");
-  RNA_def_property_update(prop, noteflag, nullptr);
+  srna.add_float("blend_factor", PROP_FACTOR)
+      .sdna("mask_info.blend_factor")
+      .range(0.0f, 1.0f)
+      .step(0.1)
+      .precision(1)
+      .label("Blending Factor")
+      .description("Overlay blending factor of rasterized mask")
+      .update(noteflag);
 }
 
 static void rna_def_space_image_uv(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem dt_uvstretch_items[] = {
       {SI_UVDT_STRETCH_ANGLE, "ANGLE", 0, "Angle", "Angular distortion between UV and 3D angles"},
       {SI_UVDT_STRETCH_AREA, "AREA", 0, "Area", "Area distortion between UV and 3D faces"},
@@ -4367,143 +4365,147 @@ static void rna_def_space_image_uv(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceUVEditor", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceImage");
-  RNA_def_struct_nested(brna, srna, "SpaceImageEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceUVEditor_path");
-  RNA_def_struct_ui_text(srna, "Space UV Editor", "UV editor data for the image editor space");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceUVEditor");
+  srna.sdna("SpaceImage")
+      .nested(brna, "SpaceImageEditor")
+      .path_func("rna_SpaceUVEditor_path")
+      .label("Space UV Editor")
+      .description("UV editor data for the image editor space");
 
   /* drawing */
-  prop = RNA_def_property(srna, "edge_display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "dt_uv");
-  RNA_def_property_enum_items(prop, dt_uv_items);
-  RNA_def_property_ui_text(prop, "Display As", "Display style for UV edges");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_enum("edge_display_type")
+      .sdna("dt_uv")
+      .items(dt_uv_items)
+      .label("Display As")
+      .description("Display style for UV edges")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_stretch", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_DRAW_STRETCH);
-  RNA_def_property_ui_text(
-      prop,
-      "Display Stretch",
-      "Display faces colored according to the difference in shape between UVs and "
-      "their 3D coordinates (blue for low distortion, red for high distortion)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_stretch")
+      .sdna("flag", SI_DRAW_STRETCH)
+      .label("Display Stretch")
+      .description(
+          "Display faces colored according to the difference in shape between UVs and "
+          "their 3D coordinates (blue for low distortion, red for high distortion)")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "display_stretch_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "dt_uvstretch");
-  RNA_def_property_enum_items(prop, dt_uvstretch_items);
-  RNA_def_property_ui_text(prop, "Display Stretch Type", "Type of stretch to display");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_enum("display_stretch_type")
+      .sdna("dt_uvstretch")
+      .items(dt_uvstretch_items)
+      .label("Display Stretch Type")
+      .description("Type of stretch to display")
+      .translation_context(BLT_I18NCONTEXT_ID_MESH)
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_modified_edges", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_DRAWSHADOW);
-  RNA_def_property_ui_text(
-      prop, "Display Modified Edges", "Display edges after modifiers are applied");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_modified_edges")
+      .sdna("flag", SI_DRAWSHADOW)
+      .label("Display Modified Edges")
+      .description("Display edges after modifiers are applied")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_metadata", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_DRAW_METADATA);
-  RNA_def_property_ui_text(prop, "Show Metadata", "Display metadata properties of the image");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_metadata")
+      .sdna("flag", SI_DRAW_METADATA)
+      .label("Show Metadata")
+      .description("Display metadata properties of the image")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SI_NO_DRAW_UV_GUIDE);
-  RNA_def_property_ui_text(prop, "Display UVs", "Display overlay of UV layer");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_uv")
+      .sdna_negative("flag", SI_NO_DRAW_UV_GUIDE)
+      .label("Display UVs")
+      .description("Display overlay of UV layer")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_pixel_coords", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SI_COORDFLOATS);
-  RNA_def_property_ui_text(
-      prop, "Pixel Coordinates", "Display UV coordinates in pixels rather than from 0.0 to 1.0");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_pixel_coords")
+      .sdna_negative("flag", SI_COORDFLOATS)
+      .label("Pixel Coordinates")
+      .description("Display UV coordinates in pixels rather than from 0.0 to 1.0")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_faces", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SI_NO_DRAWFACES);
-  RNA_def_property_ui_text(prop, "Display Faces", "Display faces over the image");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_faces")
+      .sdna_negative("flag", SI_NO_DRAWFACES)
+      .label("Display Faces")
+      .description("Display faces over the image")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "tile_grid_shape", PROP_INT, PROP_XYZ);
-  RNA_def_property_int_sdna(prop, nullptr, "tile_grid_shape");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_int_default(prop, 1);
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_SpaceUVEditor_tile_grid_shape_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Tile Grid Shape", "How many tiles will be shown in the background");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_int_array("tile_grid_shape", 2, PROP_XYZ)
+      .sdna("tile_grid_shape")
+      .default_value(1)
+      .range(1, 100)
+      .funcs(nullptr, "rna_SpaceUVEditor_tile_grid_shape_set")
+      .label("Tile Grid Shape")
+      .description("How many tiles will be shown in the background")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_grid_over_image", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_GRID_OVER_IMAGE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Grid Over Image", "Show the grid over the image");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_grid_over_image")
+      .sdna("flag", SI_GRID_OVER_IMAGE)
+      .default_value(true)
+      .label("Grid Over Image")
+      .description("Show the grid over the image")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "grid_shape_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, grid_shape_source_items);
-  RNA_def_property_ui_text(prop, "Grid Shape Source", "Specify source for the grid shape");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_enum("grid_shape_source")
+      .items(grid_shape_source_items)
+      .label("Grid Shape Source")
+      .description("Specify source for the grid shape")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "custom_grid_subdivisions", PROP_INT, PROP_XYZ);
-  RNA_def_property_int_sdna(prop, nullptr, "custom_grid_subdiv");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_int_default(prop, 10);
-  RNA_def_property_range(prop, 1, 5000);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_SpaceUVEditor_custom_grid_subdiv_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Dynamic Grid Size", "Number of grid units in UV space that make one UV Unit");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_int_array("custom_grid_subdivisions", 2, PROP_XYZ)
+      .sdna("custom_grid_subdiv")
+      .default_value(10)
+      .range(1, 5000)
+      .funcs(nullptr, "rna_SpaceUVEditor_custom_grid_subdiv_set")
+      .label("Dynamic Grid Size")
+      .description("Number of grid units in UV space that make one UV Unit")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "uv_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "UV Opacity", "Opacity of UV overlays");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_float("uv_opacity", PROP_FACTOR)
+      .sdna("uv_opacity")
+      .range(0.0f, 1.0f)
+      .label("UV Opacity")
+      .description("Opacity of UV overlays")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "uv_face_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_face_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "UV Face Opacity", "Opacity of faces in UV overlays");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_float("uv_face_opacity", PROP_FACTOR)
+      .sdna("uv_face_opacity")
+      .range(0.0f, 1.0f)
+      .label("UV Face Opacity")
+      .description("Opacity of faces in UV overlays")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "uv_edge_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "uv_edge_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "UV Edge Opacity", "Opacity of edges in UV overlays");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_float("uv_edge_opacity", PROP_FACTOR)
+      .sdna("uv_edge_opacity")
+      .range(0.0f, 1.0f)
+      .label("UV Edge Opacity")
+      .description("Opacity of edges in UV overlays")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "stretch_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "stretch_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Stretch Opacity", "Opacity of the UV Stretch overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_float("stretch_opacity", PROP_FACTOR)
+      .sdna("stretch_opacity")
+      .range(0.0f, 1.0f)
+      .label("Stretch Opacity")
+      .description("Opacity of the UV Stretch overlay")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "pixel_round_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, pixel_round_mode_items);
-  RNA_def_property_ui_text(prop, "Round to Pixels", "Round UVs to pixels while editing");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_enum("pixel_round_mode")
+      .items(pixel_round_mode_items)
+      .label("Round to Pixels")
+      .description("Round UVs to pixels while editing")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "lock_bounds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_CLIP_UV);
-  RNA_def_property_ui_text(prop,
-                           "Constrain to Image Bounds",
-                           "Constraint to stay within the image bounds while editing");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("lock_bounds")
+      .sdna("flag", SI_CLIP_UV)
+      .label("Constrain to Image Bounds")
+      .description("Constraint to stay within the image bounds while editing")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "use_live_unwrap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_LIVE_UNWRAP);
-  RNA_def_property_ui_text(
-      prop,
-      "Live Unwrap",
-      "Continuously unwrap the selected UV island while transforming pinned vertices");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("use_live_unwrap")
+      .sdna("flag", SI_LIVE_UNWRAP)
+      .label("Live Unwrap")
+      .description("Continuously unwrap the selected UV island while transforming pinned vertices")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 }
 
 static void rna_def_space_outliner(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem display_mode_items[] = {
       {SO_SCENES,
        "SCENES",
@@ -4580,279 +4582,302 @@ static void rna_def_space_outliner(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceOutliner", "Space");
-  RNA_def_struct_sdna(srna, "SpaceOutliner");
-  RNA_def_struct_ui_text(srna, "Space Outliner", "Outliner space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceOutliner", "Space");
+  srna.sdna("SpaceOutliner").label("Space Outliner").description("Outliner space data");
 
-  prop = RNA_def_property(srna, "display_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "outlinevis");
-  RNA_def_property_enum_items(prop, display_mode_items);
-  RNA_def_property_ui_text(prop, "Display Mode", "Type of information to display");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_enum("display_mode")
+      .sdna("outlinevis")
+      .items(display_mode_items)
+      .label("Display Mode")
+      .description("Type of information to display")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "lib_override_view_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, lib_override_view_mode);
-  RNA_def_property_ui_text(prop,
-                           "Library Override View Mode",
-                           "Choose different visualizations of library override data");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_enum("lib_override_view_mode")
+      .items(lib_override_view_mode)
+      .label("Library Override View Mode")
+      .description("Choose different visualizations of library override data")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "filter_text", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "search_string");
-  RNA_def_property_ui_text(prop, "Display Filter", "Live search filtering string");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_string("filter_text")
+      .sdna("search_string")
+      .label("Display Filter")
+      .description("Live search filtering string")
+      .textedit_update()
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_case_sensitive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "search_flags", SO_FIND_CASE_SENSITIVE);
-  RNA_def_property_ui_text(
-      prop, "Case Sensitive Matches Only", "Only use case sensitive matches of search string");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_case_sensitive")
+      .sdna("search_flags", SO_FIND_CASE_SENSITIVE)
+      .label("Case Sensitive Matches Only")
+      .description("Only use case sensitive matches of search string")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_complete", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "search_flags", SO_FIND_COMPLETE);
-  RNA_def_property_ui_text(
-      prop, "Complete Matches Only", "Only use complete matches of search string");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_complete")
+      .sdna("search_flags", SO_FIND_COMPLETE)
+      .label("Complete Matches Only")
+      .description("Only use complete matches of search string")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "sort_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_space_outliner_sort_method_items);
-  RNA_def_property_ui_text(prop, "Sort Method", "Sorting method for Outliner elements");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_enum("sort_method")
+      .items(rna_enum_space_outliner_sort_method_items)
+      .label("Sort Method")
+      .description("Sorting method for Outliner elements")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_sync_select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_SYNC_SELECT);
-  RNA_def_property_ui_text(
-      prop, "Sync Outliner Selection", "Sync outliner selection with other editors");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_sync_select")
+      .sdna("flag", SO_SYNC_SELECT)
+      .label("Sync Outliner Selection")
+      .description("Sync outliner selection with other editors")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_mode_column", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_MODE_COLUMN);
-  RNA_def_property_ui_text(
-      prop, "Show Mode Column", "Show the mode column for mode toggle and activation");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_mode_column")
+      .sdna("flag", SO_MODE_COLUMN)
+      .label("Show Mode Column")
+      .description("Show the mode column for mode toggle and activation")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "scroll_to_active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_SCROLL_TO_ACTIVE);
-  RNA_def_property_ui_text(
-      prop,
-      "Scroll to Active",
-      "Scroll the active item into view when it changes outside of the outliner");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("scroll_to_active")
+      .sdna("flag", SO_SCROLL_TO_ACTIVE)
+      .label("Scroll to Active")
+      .description("Scroll the active item into view when it changes outside of the outliner")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "expand_on_focus", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_EXPAND_ON_FOCUS);
-  RNA_def_property_ui_text(
-      prop, "Expand on Focus", "Uncollapse the active item when scrolling it into view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("expand_on_focus")
+      .sdna("flag", SO_EXPAND_ON_FOCUS)
+      .label("Expand on Focus")
+      .description("Uncollapse the active item when scrolling it into view")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_users_column", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_USERS_COLUMN);
-  RNA_def_property_ui_text(prop,
-                           "Show Users Column",
-                           "Display a column showing the number of users for each data-block");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_users_column")
+      .sdna("flag", SO_USERS_COLUMN)
+      .label("Show Users Column")
+      .description("Display a column showing the number of users for each data-block")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
   /* Granular restriction column option. */
-  prop = RNA_def_property(srna, "show_restrict_column_enable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_ENABLE);
-  RNA_def_property_ui_text(prop, "Exclude from View Layer", "Exclude from view layer");
-  RNA_def_property_ui_icon(prop, ICON_CHECKBOX_HLT, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_enable")
+      .sdna("show_restrict_flags", SO_RESTRICT_ENABLE)
+      .label("Exclude from View Layer")
+      .description("Exclude from view layer")
+      .icon(ICON_CHECKBOX_HLT)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_restrict_column_select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_SELECT);
-  RNA_def_property_ui_text(prop, "Selectable", "Selectable");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_SELECT_OFF, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_select")
+      .sdna("show_restrict_flags", SO_RESTRICT_SELECT)
+      .label("Selectable")
+      .description("Selectable")
+      .icon(ICON_RESTRICT_SELECT_OFF)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_restrict_column_hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_HIDE);
-  RNA_def_property_ui_text(prop, "Hide in Viewport", "Temporarily hide in viewport");
-  RNA_def_property_ui_icon(prop, ICON_HIDE_OFF, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_hide")
+      .sdna("show_restrict_flags", SO_RESTRICT_HIDE)
+      .label("Hide in Viewport")
+      .description("Temporarily hide in viewport")
+      .icon(ICON_HIDE_OFF)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_restrict_column_viewport", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_VIEWPORT);
-  RNA_def_property_ui_text(prop, "Disable in Viewports", "Globally disable in viewports");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_viewport")
+      .sdna("show_restrict_flags", SO_RESTRICT_VIEWPORT)
+      .label("Disable in Viewports")
+      .description("Globally disable in viewports")
+      .icon(ICON_RESTRICT_VIEW_OFF)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_restrict_column_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_RENDER);
-  RNA_def_property_ui_text(prop, "Disable in Renders", "Globally disable in renders");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_RENDER_OFF, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_render")
+      .sdna("show_restrict_flags", SO_RESTRICT_RENDER)
+      .label("Disable in Renders")
+      .description("Globally disable in renders")
+      .icon(ICON_RESTRICT_RENDER_OFF)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_restrict_column_holdout", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_HOLDOUT);
-  RNA_def_property_ui_text(prop, "Holdout", "Holdout");
-  RNA_def_property_ui_icon(prop, ICON_HOLDOUT_ON, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_holdout")
+      .sdna("show_restrict_flags", SO_RESTRICT_HOLDOUT)
+      .label("Holdout")
+      .description("Holdout")
+      .icon(ICON_HOLDOUT_ON)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "show_restrict_column_indirect_only", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_restrict_flags", SO_RESTRICT_INDIRECT_ONLY);
-  RNA_def_property_ui_text(prop, "Indirect Only", "Indirect only");
-  RNA_def_property_ui_icon(prop, ICON_INDIRECT_ONLY_ON, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("show_restrict_column_indirect_only")
+      .sdna("show_restrict_flags", SO_RESTRICT_INDIRECT_ONLY)
+      .label("Indirect Only")
+      .description("Indirect only")
+      .icon(ICON_INDIRECT_ONLY_ON)
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
   /* Filters. */
-  prop = RNA_def_property(srna, "use_filter_object", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OBJECT);
-  RNA_def_property_ui_text(prop, "Filter Objects", "Show objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object")
+      .sdna_negative("filter", SO_FILTER_NO_OBJECT)
+      .label("Filter Objects")
+      .description("Show objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_content", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_CONTENT);
-  RNA_def_property_ui_text(
-      prop, "Show Object Contents", "Show what is inside the objects elements");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_content")
+      .sdna_negative("filter", SO_FILTER_NO_OB_CONTENT)
+      .label("Show Object Contents")
+      .description("Show what is inside the objects elements")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_children", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_CHILDREN);
-  RNA_def_property_ui_text(prop, "Show Object Children", "Show children");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_children")
+      .sdna_negative("filter", SO_FILTER_NO_CHILDREN)
+      .label("Show Object Children")
+      .description("Show children")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_collection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_COLLECTION);
-  RNA_def_property_ui_text(prop, "Show Collections", "Show collections");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_collection")
+      .sdna_negative("filter", SO_FILTER_NO_COLLECTION)
+      .label("Show Collections")
+      .description("Show collections")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_view_layers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_VIEW_LAYERS);
-  RNA_def_property_ui_text(prop, "Show All View Layers", "Show all the view layers");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_view_layers")
+      .sdna_negative("filter", SO_FILTER_NO_VIEW_LAYERS)
+      .label("Show All View Layers")
+      .description("Show all the view layers")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
   /* Filters object state. */
-  prop = RNA_def_property(srna, "filter_state", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "filter_state");
-  RNA_def_property_enum_items(prop, filter_state_items);
-  RNA_def_property_ui_text(prop, "Object State Filter", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_enum("filter_state")
+      .sdna("filter_state")
+      .items(filter_state_items)
+      .label("Object State Filter")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "filter_invert", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", SO_FILTER_OB_STATE_INVERSE);
-  RNA_def_property_ui_text(prop, "Invert", "Invert the object state filter");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("filter_invert")
+      .sdna("filter", SO_FILTER_OB_STATE_INVERSE)
+      .label("Invert")
+      .description("Invert the object state filter")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
   /* Filters object type. */
-  prop = RNA_def_property(srna, "use_filter_object_mesh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_MESH);
-  RNA_def_property_ui_text(prop, "Show Meshes", "Show mesh objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_mesh")
+      .sdna_negative("filter", SO_FILTER_NO_OB_MESH)
+      .label("Show Meshes")
+      .description("Show mesh objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_armature", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_ARMATURE);
-  RNA_def_property_ui_text(prop, "Show Armatures", "Show armature objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_armature")
+      .sdna_negative("filter", SO_FILTER_NO_OB_ARMATURE)
+      .label("Show Armatures")
+      .description("Show armature objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_empty", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_EMPTY);
-  RNA_def_property_ui_text(prop, "Show Empties", "Show empty objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_empty")
+      .sdna_negative("filter", SO_FILTER_NO_OB_EMPTY)
+      .label("Show Empties")
+      .description("Show empty objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_light", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_LAMP);
-  RNA_def_property_ui_text(prop, "Show Lights", "Show light objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_light")
+      .sdna_negative("filter", SO_FILTER_NO_OB_LAMP)
+      .label("Show Lights")
+      .description("Show light objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_CAMERA);
-  RNA_def_property_ui_text(prop, "Show Cameras", "Show camera objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_camera")
+      .sdna_negative("filter", SO_FILTER_NO_OB_CAMERA)
+      .label("Show Cameras")
+      .description("Show camera objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_grease_pencil", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_GREASE_PENCIL);
-  RNA_def_property_ui_text(prop, "Show Grease Pencil", "Show Grease Pencil objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_grease_pencil")
+      .sdna_negative("filter", SO_FILTER_NO_OB_GREASE_PENCIL)
+      .label("Show Grease Pencil")
+      .description("Show Grease Pencil objects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_others", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_OTHERS);
-  RNA_def_property_ui_text(
-      prop, "Show Other Objects", "Show curves, lattices, light probes, fonts, ...");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_others")
+      .sdna_negative("filter", SO_FILTER_NO_OB_OTHERS)
+      .label("Show Other Objects")
+      .description("Show curves, lattices, light probes, fonts, ...")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
   /* Libraries filter. */
-  prop = RNA_def_property(srna, "use_filter_id_type", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", SO_FILTER_ID_TYPE);
-  RNA_def_property_ui_text(prop, "Filter by Type", "Show only data-blocks of one type");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_id_type")
+      .sdna("filter", SO_FILTER_ID_TYPE)
+      .label("Filter by Type")
+      .description("Show only data-blocks of one type")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "filter_id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "filter_id_type");
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_ui_text(prop, "Filter by Type", "Data-block type to show");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
+  srna.add_enum("filter_id_type")
+      .sdna("filter_id_type")
+      .items(rna_enum_id_type_items)
+      .label("Filter by Type")
+      .description("Data-block type to show")
+      .translation_context(BLT_I18NCONTEXT_ID_ID);
 
-  prop = RNA_def_property(srna, "use_filter_lib_override_system", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", SO_FILTER_SHOW_SYSTEM_OVERRIDES);
-  RNA_def_property_ui_text(
-      prop,
-      "Show System Overrides",
-      "For libraries with overrides created, show the overridden values that are "
-      "defined/controlled automatically (e.g. to make users of an overridden data-block point to "
-      "the override data, not the original linked data)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_lib_override_system")
+      .sdna("filter", SO_FILTER_SHOW_SYSTEM_OVERRIDES)
+      .label("Show System Overrides")
+      .description(
+          "For libraries with overrides created, show the overridden values that are "
+          "defined/controlled automatically (e.g. to make users of an overridden data-block point "
+          "to "
+          "the override data, not the original linked data)")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
   /* Object data filters. */
-  prop = RNA_def_property(srna, "use_filter_object_data", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_DATA);
-  RNA_def_property_ui_text(prop, "Show Object Data", "Show object data");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_data")
+      .sdna_negative("filter", SO_FILTER_NO_OB_DATA)
+      .label("Show Object Data")
+      .description("Show object data")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_animation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_ANIMATION);
-  RNA_def_property_ui_text(prop, "Show Animation Data", "Show animation data");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_animation")
+      .sdna_negative("filter", SO_FILTER_NO_OB_ANIMATION)
+      .label("Show Animation Data")
+      .description("Show animation data")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_constraints", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_CONSTRAINTS);
-  RNA_def_property_ui_text(prop, "Show Object Constraints", "Show object constraints");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_constraints")
+      .sdna_negative("filter", SO_FILTER_NO_OB_CONSTRAINTS)
+      .label("Show Object Constraints")
+      .description("Show object constraints")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_shape_keys", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_SHAPE_KEYS);
-  RNA_def_property_ui_text(prop, "Show Object Shape Keys", "Show object shape keys");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_shape_keys")
+      .sdna_negative("filter", SO_FILTER_NO_OB_SHAPE_KEYS)
+      .label("Show Object Shape Keys")
+      .description("Show object shape keys")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_materials", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_MATERIAL);
-  RNA_def_property_ui_text(prop, "Show Object Materials", "Show object materials");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_materials")
+      .sdna_negative("filter", SO_FILTER_NO_OB_MATERIAL)
+      .label("Show Object Materials")
+      .description("Show object materials")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_vertex_groups", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_DEFGROUP);
-  RNA_def_property_ui_text(prop, "Show Object Vertex Groups", "Show object vertex groups");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_vertex_groups")
+      .sdna_negative("filter", SO_FILTER_NO_OB_DEFGROUP)
+      .label("Show Object Vertex Groups")
+      .description("Show object vertex groups")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_object_modifiers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_OB_MODIFIERS);
-  RNA_def_property_ui_text(prop, "Show Object Modifiers", "Show object modifiers");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_object_modifiers")
+      .sdna_negative("filter", SO_FILTER_NO_OB_MODIFIERS)
+      .label("Show Object Modifiers")
+      .description("Show object modifiers")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_bone_collections", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "filter", SO_FILTER_NO_ARMATURE_BONE_COLLECTION);
-  RNA_def_property_ui_text(prop, "Show Bone Collections", "Show armature bone collections");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_bone_collections")
+      .sdna_negative("filter", SO_FILTER_NO_ARMATURE_BONE_COLLECTION)
+      .label("Show Bone Collections")
+      .description("Show armature bone collections")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_grease_pencil_effects", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "filter", SO_FILTER_NO_GREASE_PENCIL_EFFECTS);
-  RNA_def_property_ui_text(prop, "Show Grease Pencil Effects", "Show grease pencil effects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_grease_pencil_effects")
+      .sdna_negative("filter", SO_FILTER_NO_GREASE_PENCIL_EFFECTS)
+      .label("Show Grease Pencil Effects")
+      .description("Show grease pencil effects")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 
-  prop = RNA_def_property(srna, "use_filter_pose_bones", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "filter", SO_FILTER_NO_POSE_BONES);
-  RNA_def_property_ui_text(prop, "Show Pose Bones", "Show pose bones of armatures");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  srna.add_bool("use_filter_pose_bones")
+      .sdna_negative("filter", SO_FILTER_NO_POSE_BONES)
+      .label("Show Pose Bones")
+      .description("Show pose bones of armatures")
+      .update(NC_SPACE | ND_SPACE_OUTLINER);
 }
 
 static void rna_def_space_view3d_shading(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem background_type_items[] = {
       {V3D_SHADING_BACKGROUND_THEME, "THEME", 0, "Theme", "Use the theme for background color"},
       {V3D_SHADING_BACKGROUND_WORLD, "WORLD", 0, "World", "Use the world for background color"},
@@ -4900,948 +4925,996 @@ static void rna_def_space_view3d_shading(BlenderRNA *brna)
 
   /* Note these settings are used for both 3D viewport and the OpenGL render
    * engine in the scene, so can't assume to always be part of a screen. */
-  srna = RNA_def_struct(brna, "View3DShading", nullptr);
-  RNA_def_struct_path_func(srna, "rna_View3DShading_path");
-  RNA_def_struct_ui_text(
-      srna, "3D View Shading Settings", "Settings for shading in the 3D viewport");
-  RNA_def_struct_system_idprops_func(srna, "rna_View3DShading_idprops");
+  rna::StructBuilder srna = rna::add_struct(brna, "View3DShading");
+  srna.path_func("rna_View3DShading_path")
+      .label("3D View Shading Settings")
+      .description("Settings for shading in the 3D viewport")
+      .system_idprops_func("rna_View3DShading_idprops");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_shading_type_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_3DViewShading_type_get",
-                              "rna_3DViewShading_type_set",
-                              "rna_3DViewShading_type_itemf");
-  RNA_def_property_ui_text(
-      prop, "Viewport Shading", "Method to display/shade objects in the 3D View");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, "rna_3DViewShading_type_update");
+  srna.add_enum("type")
+      .items(rna_enum_shading_type_items)
+      .funcs("rna_3DViewShading_type_get",
+             "rna_3DViewShading_type_set",
+             "rna_3DViewShading_type_itemf")
+      .label("Viewport Shading")
+      .description("Method to display/shade objects in the 3D View")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, "rna_3DViewShading_type_update");
 
-  prop = RNA_def_property(srna, "light", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "light");
-  RNA_def_property_enum_items(prop, rna_enum_viewport_lighting_items);
-  RNA_def_property_ui_text(prop, "Lighting", "Lighting Method for Solid/Texture Viewport Shading");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("light")
+      .sdna("light")
+      .items(rna_enum_viewport_lighting_items)
+      .label("Lighting")
+      .description("Lighting Method for Solid/Texture Viewport Shading")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_object_outline", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_OBJECT_OUTLINE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Outline", "Show Object Outline");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_object_outline")
+      .sdna("flag", V3D_SHADING_OBJECT_OUTLINE)
+      .animatable(false)
+      .label("Outline")
+      .description("Show Object Outline")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "studio_light", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_studio_light_items);
-  RNA_def_property_enum_default(prop, 0);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_View3DShading_studio_light_get",
-                              "rna_View3DShading_studio_light_set",
-                              "rna_View3DShading_studio_light_itemf");
-  RNA_def_property_ui_text(prop, "Studiolight", "Studio lighting setup");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("studio_light")
+      .items(rna_enum_studio_light_items)
+      .default_value(0)
+      .funcs("rna_View3DShading_studio_light_get",
+             "rna_View3DShading_studio_light_set",
+             "rna_View3DShading_studio_light_itemf")
+      .label("Studiolight")
+      .description("Studio lighting setup")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_world_space_lighting", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_WORLD_ORIENTATION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "World Space Lighting", "Make the lighting fixed and not follow the camera");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_world_space_lighting")
+      .sdna("flag", V3D_SHADING_WORLD_ORIENTATION)
+      .animatable(false)
+      .label("World Space Lighting")
+      .description("Make the lighting fixed and not follow the camera")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_backface_culling", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_BACKFACE_CULLING);
-  RNA_def_property_ui_text(
-      prop, "Backface Culling", "Use back face culling to hide the back side of faces");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_backface_culling")
+      .sdna("flag", V3D_SHADING_BACKFACE_CULLING)
+      .label("Backface Culling")
+      .description("Use back face culling to hide the back side of faces")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_cavity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_CAVITY);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Cavity", "Show Cavity");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_cavity")
+      .sdna("flag", V3D_SHADING_CAVITY)
+      .animatable(false)
+      .label("Cavity")
+      .description("Show Cavity")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "cavity_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, cavity_type_items);
-  RNA_def_property_ui_text(prop, "Cavity Type", "Way to display the cavity shading");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("cavity_type")
+      .items(cavity_type_items)
+      .label("Cavity Type")
+      .description("Way to display the cavity shading")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_VIEW3D)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "curvature_ridge_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "curvature_ridge_factor");
-  RNA_def_property_ui_text(prop, "Curvature Ridge", "Factor for the curvature ridges");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("curvature_ridge_factor", PROP_FACTOR)
+      .sdna("curvature_ridge_factor")
+      .label("Curvature Ridge")
+      .description("Factor for the curvature ridges")
+      .range(0.0f, 2.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "curvature_valley_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "curvature_valley_factor");
-  RNA_def_property_ui_text(prop, "Curvature Valley", "Factor for the curvature valleys");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("curvature_valley_factor", PROP_FACTOR)
+      .sdna("curvature_valley_factor")
+      .label("Curvature Valley")
+      .description("Factor for the curvature valleys")
+      .range(0.0f, 2.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "cavity_ridge_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cavity_ridge_factor");
-  RNA_def_property_ui_text(prop, "Cavity Ridge", "Factor for the cavity ridges");
-  RNA_def_property_range(prop, 0.0f, 250.0f);
-  RNA_def_property_ui_range(prop, 0.00f, 2.5f, 1, 3);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("cavity_ridge_factor", PROP_FACTOR)
+      .sdna("cavity_ridge_factor")
+      .label("Cavity Ridge")
+      .description("Factor for the cavity ridges")
+      .range(0.0f, 250.0f)
+      .soft_range(0.00f, 2.5f)
+      .step(1)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "cavity_valley_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "cavity_valley_factor");
-  RNA_def_property_ui_text(prop, "Cavity Valley", "Factor for the cavity valleys");
-  RNA_def_property_range(prop, 0.0f, 250.0f);
-  RNA_def_property_ui_range(prop, 0.00f, 2.5f, 1, 3);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("cavity_valley_factor", PROP_FACTOR)
+      .sdna("cavity_valley_factor")
+      .label("Cavity Valley")
+      .description("Factor for the cavity valleys")
+      .range(0.0f, 250.0f)
+      .soft_range(0.00f, 2.5f)
+      .step(1)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "selected_studio_light", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "StudioLight");
   RNA_define_verify_sdna(false);
-  RNA_def_property_ui_text(prop, "Studio Light", "Selected StudioLight");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_View3DShading_selected_studio_light_get", nullptr, nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE | PROP_EDITABLE);
+  srna.add_pointer("selected_studio_light")
+      .struct_type("StudioLight")
+      .label("Studio Light")
+      .description("Selected StudioLight")
+      .funcs("rna_View3DShading_selected_studio_light_get")
+      .animatable(false)
+      .editable(false);
   RNA_define_verify_sdna(true);
 
-  prop = RNA_def_property(srna, "studiolight_rotate_z", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "studiolight_rot_z");
-  RNA_def_property_ui_text(
-      prop, "Studiolight Rotation", "Rotation of the studiolight around the Z-Axis");
-  RNA_def_property_range(prop, -M_PI, M_PI);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("studiolight_rotate_z", PROP_ANGLE)
+      .sdna("studiolight_rot_z")
+      .label("Studiolight Rotation")
+      .description("Rotation of the studiolight around the Z-Axis")
+      .range(-M_PI, M_PI)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "studiolight_intensity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "studiolight_intensity");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Strength", "Strength of the studiolight");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 2.0f, 1, 3);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("studiolight_intensity", PROP_FACTOR)
+      .sdna("studiolight_intensity")
+      .animatable(false)
+      .label("Strength")
+      .description("Strength of the studiolight")
+      .translation_context(BLT_I18NCONTEXT_AMOUNT)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 2.0f)
+      .step(1)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "studiolight_background_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "studiolight_background");
-  RNA_def_property_ui_text(prop, "World Opacity", "Show the studiolight in the background");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("studiolight_background_alpha", PROP_FACTOR)
+      .sdna("studiolight_background")
+      .label("World Opacity")
+      .description("Show the studiolight in the background")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "studiolight_background_blur", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "studiolight_blur");
-  RNA_def_property_ui_text(prop, "Blur", "Blur the studiolight in the background");
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("studiolight_background_blur", PROP_FACTOR)
+      .sdna("studiolight_blur")
+      .label("Blur")
+      .description("Blur the studiolight in the background")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_studiolight_view_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "flag", V3D_SHADING_STUDIOLIGHT_VIEW_ROTATION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "World Space Lighting", "Make the HDR rotation fixed and not follow the camera");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_studiolight_view_rotation")
+      .sdna_negative("flag", V3D_SHADING_STUDIOLIGHT_VIEW_ROTATION)
+      .animatable(false)
+      .label("World Space Lighting")
+      .description("Make the HDR rotation fixed and not follow the camera")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "color_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "color_type");
-  RNA_def_property_enum_items(prop, rna_enum_shading_color_type_items);
-  RNA_def_property_ui_text(prop, "Color", "Color Type");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("color_type")
+      .sdna("color_type")
+      .items(rna_enum_shading_color_type_items)
+      .label("Color")
+      .description("Color Type")
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "wireframe_color_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "wire_color_type");
-  RNA_def_property_enum_items(prop, rna_enum_shading_wire_color_type_items);
-  RNA_def_property_ui_text(prop, "Wire Color", "Wire Color Type");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("wireframe_color_type")
+      .sdna("wire_color_type")
+      .items(rna_enum_shading_wire_color_type_items)
+      .label("Wire Color")
+      .description("Wire Color Type")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "single_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "single_color");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Color", "Color for single color mode");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float_array("single_color", 3, PROP_COLOR)
+      .sdna("single_color")
+      .label("Color")
+      .description("Color for single color mode")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "background_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, background_type_items);
-  RNA_def_property_ui_text(prop, "Background", "Way to display the background");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_VIEW3D);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("background_type")
+      .items(background_type_items)
+      .label("Background")
+      .description("Way to display the background")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_VIEW3D)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "background_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Background Color", "Color for custom background color");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float_array("background_color", 3, PROP_COLOR)
+      .label("Background Color")
+      .description("Color for custom background color")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_shadows", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_SHADOW);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Shadow", "Show Shadow");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_shadows")
+      .sdna("flag", V3D_SHADING_SHADOW)
+      .animatable(false)
+      .label("Shadow")
+      .description("Show Shadow")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_xray", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_XRAY);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Show X-Ray", "Show whole scene transparent");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_xray")
+      .sdna("flag", V3D_SHADING_XRAY)
+      .animatable(false)
+      .label("Show X-Ray")
+      .description("Show whole scene transparent")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_xray_wireframe", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_XRAY_WIREFRAME);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Show X-Ray", "Show whole scene transparent");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_xray_wireframe")
+      .sdna("flag", V3D_SHADING_XRAY_WIREFRAME)
+      .animatable(false)
+      .label("Show X-Ray")
+      .description("Show whole scene transparent")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "xray_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "xray_alpha");
-  RNA_def_property_ui_text(prop, "X-Ray Opacity", "Amount of opacity to use");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("xray_alpha", PROP_FACTOR)
+      .sdna("xray_alpha")
+      .label("X-Ray Opacity")
+      .description("Amount of opacity to use")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "xray_alpha_wireframe", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "xray_alpha_wire");
-  RNA_def_property_ui_text(prop, "X-Ray Opacity", "Amount of opacity to use");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("xray_alpha_wireframe", PROP_FACTOR)
+      .sdna("xray_alpha_wire")
+      .label("X-Ray Opacity")
+      .description("Amount of opacity to use")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_dof", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_DEPTH_OF_FIELD);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Depth Of Field",
-      "Use depth of field on viewport using the values from the active camera");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_dof")
+      .sdna("flag", V3D_SHADING_DEPTH_OF_FIELD)
+      .animatable(false)
+      .label("Depth Of Field")
+      .description("Use depth of field on viewport using the values from the active camera")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_scene_lights", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_SCENE_LIGHTS);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Scene Lights", "Render lights and light probes of the scene");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_scene_lights")
+      .sdna("flag", V3D_SHADING_SCENE_LIGHTS)
+      .default_value(false)
+      .animatable(false)
+      .label("Scene Lights")
+      .description("Render lights and light probes of the scene")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_scene_world", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_SCENE_WORLD);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Scene World", "Use scene world for lighting");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_scene_world")
+      .sdna("flag", V3D_SHADING_SCENE_WORLD)
+      .default_value(false)
+      .animatable(false)
+      .label("Scene World")
+      .description("Use scene world for lighting")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_scene_lights_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_SCENE_LIGHTS_RENDER);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Scene Lights", "Render lights and light probes of the scene");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_scene_lights_render")
+      .sdna("flag", V3D_SHADING_SCENE_LIGHTS_RENDER)
+      .animatable(false)
+      .label("Scene Lights")
+      .description("Render lights and light probes of the scene")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "use_scene_world_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_SCENE_WORLD_RENDER);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Scene World", "Use scene world for lighting");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("use_scene_world_render")
+      .sdna("flag", V3D_SHADING_SCENE_WORLD_RENDER)
+      .animatable(false)
+      .label("Scene World")
+      .description("Use scene world for lighting")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_specular_highlight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SHADING_SPECULAR_HIGHLIGHT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Specular Highlights", "Render specular highlights");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_specular_highlight")
+      .sdna("flag", V3D_SHADING_SPECULAR_HIGHLIGHT)
+      .animatable(false)
+      .label("Specular Highlights")
+      .description("Render specular highlights")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "object_outline_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "object_outline_color");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Outline Color", "Color for object outline");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float_array("object_outline_color", 3, PROP_COLOR)
+      .sdna("object_outline_color")
+      .label("Outline Color")
+      .description("Color for object outline")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "shadow_intensity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "shadow_intensity");
-  RNA_def_property_ui_text(prop, "Shadow Intensity", "Darkness of shadows");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.00f, 1.0f, 1, 3);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_float("shadow_intensity", PROP_FACTOR)
+      .sdna("shadow_intensity")
+      .label("Shadow Intensity")
+      .description("Darkness of shadows")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "render_pass", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "render_pass");
-  RNA_def_property_enum_items(prop, rna_enum_view3dshading_render_pass_type_items);
-  RNA_def_property_ui_text(prop, "Render Pass", "Render Pass to show in the viewport");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_RENDER_LAYER);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_3DViewShading_render_pass_get",
-                              "rna_3DViewShading_render_pass_set",
-                              "rna_3DViewShading_render_pass_itemf");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_enum("render_pass")
+      .sdna("render_pass")
+      .items(rna_enum_view3dshading_render_pass_type_items)
+      .label("Render Pass")
+      .description("Render Pass to show in the viewport")
+      .translation_context(BLT_I18NCONTEXT_RENDER_LAYER)
+      .funcs("rna_3DViewShading_render_pass_get",
+             "rna_3DViewShading_render_pass_set",
+             "rna_3DViewShading_render_pass_itemf")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "aov_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "aov_name");
-  RNA_def_property_ui_text(prop, "Shader AOV Name", "Name of the active Shader AOV");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_string("aov_name")
+      .sdna("aov_name")
+      .label("Shader AOV Name")
+      .description("Name of the active Shader AOV")
+      .hidden()
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_compositor", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "use_compositor");
-  RNA_def_property_enum_items(prop, use_compositor_items);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Compositor", "When to preview the compositor output inside the viewport");
-  RNA_def_property_update(prop,
-                          NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING,
-                          "rna_SpaceView3D_shading_use_compositor_update");
+  srna.add_enum("use_compositor")
+      .sdna("use_compositor")
+      .items(use_compositor_items)
+      .animatable(false)
+      .label("Compositor")
+      .description("When to preview the compositor output inside the viewport")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING,
+              "rna_SpaceView3D_shading_use_compositor_update");
 }
 
 static void rna_def_space_view3d_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "View3DOverlay");
+  srna.sdna("View3D")
+      .nested(brna, "SpaceView3D")
+      .path_func("rna_View3DOverlay_path")
+      .label("3D View Overlay Settings")
+      .description("Settings for display of overlays in the 3D viewport");
 
-  srna = RNA_def_struct(brna, "View3DOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "View3D");
-  RNA_def_struct_nested(brna, srna, "SpaceView3D");
-  RNA_def_struct_path_func(srna, "rna_View3DOverlay_path");
-  RNA_def_struct_ui_text(
-      srna, "3D View Overlay Settings", "Settings for display of overlays in the 3D viewport");
+  srna.add_bool("show_overlays")
+      .sdna_negative("flag2", V3D_HIDE_OVERLAYS)
+      .label("Show Overlays")
+      .description("Display overlays like gizmos and outlines")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_show_overlay_update");
 
-  prop = RNA_def_property(srna, "show_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag2", V3D_HIDE_OVERLAYS);
-  RNA_def_property_ui_text(prop, "Show Overlays", "Display overlays like gizmos and outlines");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_show_overlay_update");
+  srna.add_bool("show_ortho_grid")
+      .sdna("gridflag", V3D_SHOW_ORTHO_GRID)
+      .label("Display Grid")
+      .description("Show grid in orthographic side view")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_ortho_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gridflag", V3D_SHOW_ORTHO_GRID);
-  RNA_def_property_ui_text(prop, "Display Grid", "Show grid in orthographic side view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_floor")
+      .sdna("gridflag", V3D_SHOW_FLOOR)
+      .label("Display Grid Floor")
+      .description("Show the ground plane grid")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_floor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gridflag", V3D_SHOW_FLOOR);
-  RNA_def_property_ui_text(prop, "Display Grid Floor", "Show the ground plane grid");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_axis_x")
+      .sdna("gridflag", V3D_SHOW_X)
+      .label("Display X Axis")
+      .description("Show the X axis line")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_axis_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gridflag", V3D_SHOW_X);
-  RNA_def_property_ui_text(prop, "Display X Axis", "Show the X axis line");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_axis_y")
+      .sdna("gridflag", V3D_SHOW_Y)
+      .label("Display Y Axis")
+      .description("Show the Y axis line")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_axis_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gridflag", V3D_SHOW_Y);
-  RNA_def_property_ui_text(prop, "Display Y Axis", "Show the Y axis line");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_axis_z")
+      .sdna("gridflag", V3D_SHOW_Z)
+      .label("Display Z Axis")
+      .description("Show the Z axis line")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_axis_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gridflag", V3D_SHOW_Z);
-  RNA_def_property_ui_text(prop, "Display Z Axis", "Show the Z axis line");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("grid_scale")
+      .sdna("grid")
+      .label("Grid Scale")
+      .description("Multiplier for the distance between 3D View grid lines")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.001f, 1000.0f)
+      .step(0.1f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "grid_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "grid");
-  RNA_def_property_ui_text(
-      prop, "Grid Scale", "Multiplier for the distance between 3D View grid lines");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 1000.0f, 0.1f, 3);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_int("grid_lines")
+      .sdna("gridlines")
+      .label("Grid Lines")
+      .description("Number of grid lines to display in perspective view")
+      .range(0, 1024)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "grid_lines", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "gridlines");
-  RNA_def_property_ui_text(
-      prop, "Grid Lines", "Number of grid lines to display in perspective view");
-  RNA_def_property_range(prop, 0, 1024);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_int("grid_subdivisions")
+      .sdna("gridsubdiv")
+      .label("Grid Subdivisions")
+      .description("Number of subdivisions between grid lines")
+      .range(1, 1024)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "grid_subdivisions", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "gridsubdiv");
-  RNA_def_property_ui_text(prop, "Grid Subdivisions", "Number of subdivisions between grid lines");
-  RNA_def_property_range(prop, 1, 1024);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("grid_scale_unit")
+      .editable(false)
+      .funcs("rna_View3DOverlay_GridScaleUnit_get")
+      .label("Grid Scale Unit")
+      .description("Grid cell size scaled by scene unit system settings");
 
-  prop = RNA_def_property(srna, "grid_scale_unit", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_View3DOverlay_GridScaleUnit_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Grid Scale Unit", "Grid cell size scaled by scene unit system settings");
+  srna.add_bool("show_outline_selected")
+      .sdna("flag", V3D_SELECT_OUTLINE)
+      .label("Outline Selected")
+      .description("Show an outline highlight around selected objects")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_outline_selected", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_SELECT_OUTLINE);
-  RNA_def_property_ui_text(
-      prop, "Outline Selected", "Show an outline highlight around selected objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_object_origins")
+      .sdna_negative("overlay.flag", V3D_OVERLAY_HIDE_OBJECT_ORIGINS)
+      .label("Object Origins")
+      .description("Show object center dots")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_object_origins", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "overlay.flag", V3D_OVERLAY_HIDE_OBJECT_ORIGINS);
-  RNA_def_property_ui_text(prop, "Object Origins", "Show object center dots");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_object_origins_all")
+      .sdna("flag", V3D_DRAW_CENTERS)
+      .label("All Object Origins")
+      .description("Show the object origin center dot for all (selected and unselected) objects")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_object_origins_all", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_DRAW_CENTERS);
-  RNA_def_property_ui_text(
-      prop,
-      "All Object Origins",
-      "Show the object origin center dot for all (selected and unselected) objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_relationship_lines")
+      .sdna_negative("flag", V3D_HIDE_HELPLINES)
+      .label("Relationship Lines")
+      .description("Show dashed lines indicating parent or constraint relationships")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_relationship_lines", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", V3D_HIDE_HELPLINES);
-  RNA_def_property_ui_text(prop,
-                           "Relationship Lines",
-                           "Show dashed lines indicating parent or constraint relationships");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_cursor")
+      .sdna_negative("overlay.flag", V3D_OVERLAY_HIDE_CURSOR)
+      .label("Show 3D Cursor")
+      .description("Display 3D Cursor Overlay")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_HIDE_CURSOR);
-  RNA_def_property_ui_text(prop, "Show 3D Cursor", "Display 3D Cursor Overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_text")
+      .sdna_negative("overlay.flag", V3D_OVERLAY_HIDE_TEXT)
+      .label("Show Text")
+      .description("Display overlay text")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_text", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_HIDE_TEXT);
-  RNA_def_property_ui_text(prop, "Show Text", "Display overlay text");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_stats")
+      .sdna("overlay.flag", V3D_OVERLAY_STATS)
+      .label("Show Statistics")
+      .description("Display scene statistics overlay text")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_stats", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_STATS);
-  RNA_def_property_ui_text(prop, "Show Statistics", "Display scene statistics overlay text");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
-
-  prop = RNA_def_property(srna, "show_performance", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_PERFORMANCE);
-  RNA_def_property_ui_text(prop,
-                           "Show Performance",
-                           "Display viewport performance timings:\n"
-                           " \u2022 Evaluation: Time to evaluate the dependency graph.\n"
-                           " \u2022 Synchronization: Time to build the GPU buffers.");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_performance")
+      .sdna("overlay.flag", V3D_OVERLAY_PERFORMANCE)
+      .label("Show Performance")
+      .description(
+          "Display viewport performance timings:\n"
+          " \u2022 Evaluation: Time to evaluate the dependency graph.\n"
+          " \u2022 Synchronization: Time to build the GPU buffers.")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* show camera composition guides */
-  prop = RNA_def_property(srna, "show_camera_guides", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_CAMERA_GUIDES);
-  RNA_def_property_ui_text(prop, "Show Camera Guides", "Show camera composition guides");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_camera_guides")
+      .sdna("flag2", V3D_SHOW_CAMERA_GUIDES)
+      .label("Show Camera Guides")
+      .description("Show camera composition guides")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_camera_passepartout", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_CAMERA_PASSEPARTOUT);
-  RNA_def_property_ui_text(prop, "Show Passepartout", "Show camera passepartout");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_camera_passepartout")
+      .sdna("flag2", V3D_SHOW_CAMERA_PASSEPARTOUT)
+      .label("Show Passepartout")
+      .description("Show camera passepartout")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_extras", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "overlay.flag", V3D_OVERLAY_HIDE_OBJECT_XTRAS);
-  RNA_def_property_ui_text(
-      prop, "Extras", "Object details, including empty wire, cameras and other visual guides");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_extras")
+      .sdna_negative("overlay.flag", V3D_OVERLAY_HIDE_OBJECT_XTRAS)
+      .label("Extras")
+      .description("Object details, including empty wire, cameras and other visual guides")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_light_colors", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_SHOW_LIGHT_COLORS);
-  RNA_def_property_ui_text(prop, "Light Colors", "Show light colors");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_light_colors")
+      .sdna("overlay.flag", V3D_OVERLAY_SHOW_LIGHT_COLORS)
+      .label("Light Colors")
+      .description("Show light colors")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_bones", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_HIDE_BONES);
-  RNA_def_property_ui_text(
-      prop, "Show Bones", "Display bones (disable to show motion paths only)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_bones")
+      .sdna_negative("overlay.flag", V3D_OVERLAY_HIDE_BONES)
+      .label("Show Bones")
+      .description("Display bones (disable to show motion paths only)")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_face_orientation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_FACE_ORIENTATION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Face Orientation", "Show the Face Orientation Overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_face_orientation")
+      .sdna("overlay.flag", V3D_OVERLAY_FACE_ORIENTATION)
+      .animatable(false)
+      .label("Face Orientation")
+      .description("Show the Face Orientation Overlay")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_fade_inactive", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_FADE_INACTIVE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Fade Inactive Objects", "Fade inactive geometry using the viewport background color");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_fade_inactive")
+      .sdna("overlay.flag", V3D_OVERLAY_FADE_INACTIVE)
+      .animatable(false)
+      .label("Fade Inactive Objects")
+      .description("Fade inactive geometry using the viewport background color")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "fade_inactive_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.fade_alpha");
-  RNA_def_property_ui_text(prop, "Opacity", "Strength of the fade effect");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("fade_inactive_alpha", PROP_FACTOR)
+      .sdna("overlay.fade_alpha")
+      .label("Opacity")
+      .description("Strength of the fade effect")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_xray_bone", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_BONE_SELECT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Show Bone X-Ray", "Show the bone selection overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_xray_bone")
+      .sdna("overlay.flag", V3D_OVERLAY_BONE_SELECT)
+      .animatable(false)
+      .label("Show Bone X-Ray")
+      .description("Show the bone selection overlay")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "xray_alpha_bone", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.xray_alpha_bone");
-  RNA_def_property_ui_text(prop, "Opacity", "Opacity to use for bone selection");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("xray_alpha_bone", PROP_FACTOR)
+      .sdna("overlay.xray_alpha_bone")
+      .label("Opacity")
+      .description("Opacity to use for bone selection")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "bone_wire_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.bone_wire_alpha");
-  RNA_def_property_ui_text(
-      prop, "Bone Wireframe Opacity", "Maximum opacity of bones in wireframe display mode");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 2);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("bone_wire_alpha", PROP_FACTOR)
+      .sdna("overlay.bone_wire_alpha")
+      .label("Bone Wireframe Opacity")
+      .description("Maximum opacity of bones in wireframe display mode")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .precision(2)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_motion_paths", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "overlay.flag", V3D_OVERLAY_HIDE_MOTION_PATHS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Motion Paths", "Show the Motion Paths Overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_motion_paths")
+      .sdna_negative("overlay.flag", V3D_OVERLAY_HIDE_MOTION_PATHS)
+      .animatable(false)
+      .label("Motion Paths")
+      .description("Show the Motion Paths Overlay")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_onion_skins", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_ONION_SKINS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Onion Skins", "Show the Onion Skinning Overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_onion_skins")
+      .sdna("overlay.flag", V3D_OVERLAY_ONION_SKINS)
+      .animatable(false)
+      .label("Onion Skins")
+      .description("Show the Onion Skinning Overlay")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_look_dev", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_LOOK_DEV);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Reference Spheres",
-                           "Show reference spheres with neutral shading that react to lighting to "
-                           "assist in look development");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_look_dev")
+      .sdna("overlay.flag", V3D_OVERLAY_LOOK_DEV)
+      .animatable(false)
+      .label("Reference Spheres")
+      .description(
+          "Show reference spheres with neutral shading that react to lighting to "
+          "assist in look development")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
-  prop = RNA_def_property(srna, "show_wireframes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_WIREFRAMES);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Wireframe", "Show face edges wires");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_wireframes")
+      .sdna("overlay.flag", V3D_OVERLAY_WIREFRAMES)
+      .animatable(false)
+      .label("Wireframe")
+      .description("Show face edges wires")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "wireframe_threshold", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.wireframe_threshold");
-  RNA_def_property_ui_text(prop,
-                           "Wireframe Threshold",
-                           "Adjust the angle threshold for displaying edges "
-                           "(1.0 for all)");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("wireframe_threshold", PROP_FACTOR)
+      .sdna("overlay.wireframe_threshold")
+      .label("Wireframe Threshold")
+      .description(
+          "Adjust the angle threshold for displaying edges "
+          "(1.0 for all)")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "wireframe_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.wireframe_opacity");
-  RNA_def_property_ui_text(prop,
-                           "Wireframe Opacity",
-                           "Opacity of the displayed edges "
-                           "(1.0 for opaque)");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("wireframe_opacity", PROP_FACTOR)
+      .sdna("overlay.wireframe_opacity")
+      .label("Wireframe Opacity")
+      .description(
+          "Opacity of the displayed edges "
+          "(1.0 for opaque)")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_viewer_attribute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_VIEWER_ATTRIBUTE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Viewer Node", "Show attribute overlay for active viewer node");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_viewer_attribute")
+      .sdna("overlay.flag", V3D_OVERLAY_VIEWER_ATTRIBUTE)
+      .animatable(false)
+      .label("Viewer Node")
+      .description("Show attribute overlay for active viewer node")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "viewer_attribute_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.viewer_attribute_opacity");
-  RNA_def_property_ui_text(
-      prop, "Viewer Attribute Opacity", "Opacity of the attribute that is currently visualized");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("viewer_attribute_opacity", PROP_FACTOR)
+      .sdna("overlay.viewer_attribute_opacity")
+      .label("Viewer Attribute Opacity")
+      .description("Opacity of the attribute that is currently visualized")
+      .range(0.0f, 1.0f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_viewer_text", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_VIEWER_ATTRIBUTE_TEXT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "View Attribute Text", "Show attribute values as text in viewport");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_viewer_text")
+      .sdna("overlay.flag", V3D_OVERLAY_VIEWER_ATTRIBUTE_TEXT)
+      .animatable(false)
+      .label("View Attribute Text")
+      .description("Show attribute values as text in viewport")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_paint_wire", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.paint_flag", V3D_OVERLAY_PAINT_WIRE);
-  RNA_def_property_ui_text(prop, "Show Wire", "Use wireframe display in painting modes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_paint_wire")
+      .sdna("overlay.paint_flag", V3D_OVERLAY_PAINT_WIRE)
+      .label("Show Wire")
+      .description("Use wireframe display in painting modes")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_wpaint_contours", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.wpaint_flag", V3D_OVERLAY_WPAINT_CONTOURS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Weight Contours",
-      "Show contour lines formed by points with the same interpolated weight");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_wpaint_contours")
+      .sdna("overlay.wpaint_flag", V3D_OVERLAY_WPAINT_CONTOURS)
+      .label("Show Weight Contours")
+      .description("Show contour lines formed by points with the same interpolated weight")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_weight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_WEIGHT);
-  RNA_def_property_ui_text(prop, "Show Weights", "Display weights in editmode");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_weight")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_WEIGHT)
+      .label("Show Weights")
+      .description("Display weights in editmode")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_retopology", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_RETOPOLOGY);
-  RNA_def_property_ui_text(prop,
-                           "Retopology",
-                           "Hide the solid mesh and offset the overlay towards the view. "
-                           "Selection is occluded by inactive geometry, unless X-Ray is enabled");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, "rna_SpaceView3D_retopology_update");
+  srna.add_bool("show_retopology")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_RETOPOLOGY)
+      .label("Retopology")
+      .description(
+          "Hide the solid mesh and offset the overlay towards the view. "
+          "Selection is occluded by inactive geometry, unless X-Ray is enabled")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, "rna_SpaceView3D_retopology_update");
 
-  prop = RNA_def_property(srna, "retopology_offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.retopology_offset");
-  RNA_def_property_ui_text(
-      prop, "Retopology Offset", "Offset used to draw edit mesh in front of other geometry");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 0.1f, 3);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("retopology_offset", PROP_DISTANCE)
+      .sdna("overlay.retopology_offset")
+      .label("Retopology Offset")
+      .description("Offset used to draw edit mesh in front of other geometry")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(0.1f)
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_face_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_NORMALS);
-  RNA_def_property_ui_text(prop, "Display Normals", "Display face normals as lines");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_face_normals")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_NORMALS)
+      .label("Display Normals")
+      .description("Display face normals as lines")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_vertex_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_VERT_NORMALS);
-  RNA_def_property_ui_text(prop, "Display Vertex Normals", "Display vertex normals as lines");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_vertex_normals")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_VERT_NORMALS)
+      .label("Display Vertex Normals")
+      .description("Display vertex normals as lines")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_split_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_LOOP_NORMALS);
-  RNA_def_property_ui_text(
-      prop, "Display Custom Normals", "Display vertex-per-face normals as lines");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_split_normals")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_LOOP_NORMALS)
+      .label("Display Custom Normals")
+      .description("Display vertex-per-face normals as lines")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_faces", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FACES);
-  RNA_def_property_ui_text(prop, "Display Faces", "Display a face selection overlay");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_faces")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FACES)
+      .label("Display Faces")
+      .description("Display a face selection overlay")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_face_center", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_DOT);
-  RNA_def_property_ui_text(
-      prop,
-      "Display Face Center",
-      "Display face center when face selection is enabled in solid shading modes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_face_center")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_DOT)
+      .label("Display Face Center")
+      .description("Display face center when face selection is enabled in solid shading modes")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_edge_crease", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_CREASES);
-  RNA_def_property_ui_text(
-      prop, "Display Creases", "Display creases created for Subdivision Surface modifier");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_edge_crease")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_CREASES)
+      .label("Display Creases")
+      .description("Display creases created for Subdivision Surface modifier")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_edge_bevel_weight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_BWEIGHTS);
-  RNA_def_property_ui_text(
-      prop, "Display Bevel Weights", "Display weights created for the Bevel modifier");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_edge_bevel_weight")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_BWEIGHTS)
+      .label("Display Bevel Weights")
+      .description("Display weights created for the Bevel modifier")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_edge_seams", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_SEAMS);
-  RNA_def_property_ui_text(prop, "Display Seams", "Display UV unwrapping seams");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_edge_seams")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_SEAMS)
+      .label("Display Seams")
+      .description("Display UV unwrapping seams")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_edge_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_SHARP);
-  RNA_def_property_ui_text(
-      prop, "Display Sharp", "Display sharp edges, used with the Edge Split modifier");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_edge_sharp")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_SHARP)
+      .label("Display Sharp")
+      .description("Display sharp edges, used with the Edge Split modifier")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_freestyle_edge_marks", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FREESTYLE_EDGE);
-  RNA_def_property_ui_text(prop,
-                           "Display Freestyle Edge Marks",
-                           "Display Freestyle edge marks, used with the Freestyle renderer");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_freestyle_edge_marks")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FREESTYLE_EDGE)
+      .label("Display Freestyle Edge Marks")
+      .description("Display Freestyle edge marks, used with the Freestyle renderer")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_freestyle_face_marks", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FREESTYLE_FACE);
-  RNA_def_property_ui_text(prop,
-                           "Display Freestyle Face Marks",
-                           "Display Freestyle face marks, used with the Freestyle renderer");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_freestyle_face_marks")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FREESTYLE_FACE)
+      .label("Display Freestyle Face Marks")
+      .description("Display Freestyle face marks, used with the Freestyle renderer")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_statvis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_STATVIS);
-  RNA_def_property_ui_text(
-      prop, "Mesh Analysis", "Display statistical information about the mesh");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_statvis")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_STATVIS)
+      .label("Mesh Analysis")
+      .description("Display statistical information about the mesh")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_extra_edge_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_EDGE_LEN);
-  RNA_def_property_ui_text(
-      prop,
-      "Edge Length",
-      "Display selected edge lengths, using global values when set in the transform panel");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_extra_edge_length")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_EDGE_LEN)
+      .label("Edge Length")
+      .description(
+          "Display selected edge lengths, using global values when set in the transform panel")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_extra_edge_angle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_EDGE_ANG);
-  RNA_def_property_ui_text(
-      prop,
-      "Edge Angle",
-      "Display selected edge angle, using global values when set in the transform panel");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_extra_edge_angle")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_EDGE_ANG)
+      .label("Edge Angle")
+      .description(
+          "Display selected edge angle, using global values when set in the transform panel")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_extra_face_angle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_ANG);
-  RNA_def_property_ui_text(prop,
-                           "Face Angles",
-                           "Display the angles in the selected edges, "
-                           "using global values when set in the transform panel");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_extra_face_angle")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_ANG)
+      .label("Face Angles")
+      .description(
+          "Display the angles in the selected edges, "
+          "using global values when set in the transform panel")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_extra_face_area", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_AREA);
-  RNA_def_property_ui_text(prop,
-                           "Face Area",
-                           "Display the area of selected faces, "
-                           "using global values when set in the transform panel");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_extra_face_area")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_FACE_AREA)
+      .label("Face Area")
+      .description(
+          "Display the area of selected faces, "
+          "using global values when set in the transform panel")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_extra_indices", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_INDICES);
-  RNA_def_property_ui_text(
-      prop, "Indices", "Display the index numbers of selected vertices, edges, and faces");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_extra_indices")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_INDICES)
+      .label("Indices")
+      .description("Display the index numbers of selected vertices, edges, and faces")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "display_handle", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "overlay.handle_display");
-  RNA_def_property_enum_items(prop, rna_enum_curve_display_handle_items);
-  RNA_def_property_ui_text(
-      prop, "Display Handles", "Limit the display of curve handles in Edit Mode");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_enum("display_handle")
+      .sdna("overlay.handle_display")
+      .items(rna_enum_curve_display_handle_items)
+      .label("Display Handles")
+      .description("Limit the display of curve handles in Edit Mode")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_curve_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_CU_NORMALS);
-  RNA_def_property_ui_text(prop, "Draw Normals", "Display 3D curve normals in Edit Mode");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_curve_normals")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_CU_NORMALS)
+      .label("Draw Normals")
+      .description("Display 3D curve normals in Edit Mode")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "normals_length", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.normals_length");
-  RNA_def_property_ui_text(prop, "Normal Size", "Display size for normals in the 3D view");
-  RNA_def_property_range(prop, 0.00001, 100000.0);
-  RNA_def_property_ui_range(prop, 0.01, 2.0, 1, 2);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("normals_length", PROP_FACTOR)
+      .sdna("overlay.normals_length")
+      .label("Normal Size")
+      .description("Display size for normals in the 3D view")
+      .range(0.00001, 100000.0)
+      .soft_range(0.01, 2.0)
+      .step(1)
+      .precision(2)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "normals_constant_screen_size", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.normals_constant_screen_size");
-  RNA_def_property_ui_text(prop, "Normal Screen Size", "Screen size for normals in the 3D view");
-  RNA_def_property_range(prop, 0.0, 100000.0);
-  RNA_def_property_ui_range(prop, 1.0, 100.0, 50, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("normals_constant_screen_size", PROP_PIXEL)
+      .sdna("overlay.normals_constant_screen_size")
+      .label("Normal Screen Size")
+      .description("Screen size for normals in the 3D view")
+      .range(0.0, 100000.0)
+      .soft_range(1.0, 100.0)
+      .step(50)
+      .precision(0)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_normals_constant_screen_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay.edit_flag", V3D_OVERLAY_EDIT_CONSTANT_SCREEN_SIZE_NORMALS);
-  RNA_def_property_ui_text(prop,
-                           "Constant Screen Size Normals",
-                           "Keep size of normals constant in relation to 3D view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_normals_constant_screen_size")
+      .sdna("overlay.edit_flag", V3D_OVERLAY_EDIT_CONSTANT_SCREEN_SIZE_NORMALS)
+      .label("Constant Screen Size Normals")
+      .description("Keep size of normals constant in relation to 3D view")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "texture_paint_mode_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.texture_paint_mode_opacity");
-  RNA_def_property_ui_text(
-      prop, "Stencil Mask Opacity", "Opacity of the texture paint mode stencil mask overlay");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("texture_paint_mode_opacity", PROP_FACTOR)
+      .sdna("overlay.texture_paint_mode_opacity")
+      .label("Stencil Mask Opacity")
+      .description("Opacity of the texture paint mode stencil mask overlay")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "vertex_paint_mode_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.vertex_paint_mode_opacity");
-  RNA_def_property_ui_text(
-      prop, "Stencil Mask Opacity", "Opacity of the texture paint mode stencil mask overlay");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("vertex_paint_mode_opacity", PROP_FACTOR)
+      .sdna("overlay.vertex_paint_mode_opacity")
+      .label("Stencil Mask Opacity")
+      .description("Opacity of the texture paint mode stencil mask overlay")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "weight_paint_mode_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.weight_paint_mode_opacity");
-  RNA_def_property_ui_text(
-      prop, "Weight Paint Opacity", "Opacity of the weight paint mode overlay");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("weight_paint_mode_opacity", PROP_FACTOR)
+      .sdna("overlay.weight_paint_mode_opacity")
+      .label("Weight Paint Opacity")
+      .description("Opacity of the weight paint mode overlay")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "sculpt_mode_mask_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.sculpt_mode_mask_opacity");
-  RNA_def_property_ui_text(prop, "Sculpt Mask Opacity", "");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("sculpt_mode_mask_opacity", PROP_FACTOR)
+      .sdna("overlay.sculpt_mode_mask_opacity")
+      .label("Sculpt Mask Opacity")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_sculpt_curves_cage", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_SCULPT_CURVES_CAGE);
-  RNA_def_property_ui_text(
-      prop, "Sculpt Curves Cage", "Show original curves that are currently being edited");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_sculpt_curves_cage")
+      .sdna("overlay.flag", V3D_OVERLAY_SCULPT_CURVES_CAGE)
+      .label("Sculpt Curves Cage")
+      .description("Show original curves that are currently being edited")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "sculpt_curves_cage_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.sculpt_curves_cage_opacity");
-  RNA_def_property_ui_text(
-      prop, "Curves Sculpt Cage Opacity", "Opacity of the cage overlay in curves sculpt mode");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("sculpt_curves_cage_opacity", PROP_FACTOR)
+      .sdna("overlay.sculpt_curves_cage_opacity")
+      .label("Curves Sculpt Cage Opacity")
+      .description("Opacity of the cage overlay in curves sculpt mode")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "sculpt_mode_face_sets_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.sculpt_mode_face_sets_opacity");
-  RNA_def_property_ui_text(prop, "Sculpt Face Sets Opacity", "");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("sculpt_mode_face_sets_opacity", PROP_FACTOR)
+      .sdna("overlay.sculpt_mode_face_sets_opacity")
+      .label("Sculpt Face Sets Opacity")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_sculpt_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_SCULPT_SHOW_MASK);
-  RNA_def_property_ui_text(prop, "Sculpt Show Mask", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_sculpt_mask")
+      .sdna("overlay.flag", V3D_OVERLAY_SCULPT_SHOW_MASK)
+      .label("Sculpt Show Mask")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_sculpt_face_sets", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_SCULPT_SHOW_FACE_SETS);
-  RNA_def_property_ui_text(prop, "Sculpt Show Face Sets", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_sculpt_face_sets")
+      .sdna("overlay.flag", V3D_OVERLAY_SCULPT_SHOW_FACE_SETS)
+      .label("Sculpt Show Face Sets")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* grease pencil paper settings */
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_ANNOTATION);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_annotation")
+      .sdna("flag2", V3D_SHOW_ANNOTATION)
+      .label("Show Annotation")
+      .description("Show annotations for this view")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_fade_objects", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_FADE_OBJECTS);
-  RNA_def_property_ui_text(
-      prop,
-      "Fade Objects",
-      "Fade all viewport objects with a full color layer to improve visibility");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_fade_objects")
+      .sdna("gp_flag", V3D_GP_FADE_OBJECTS)
+      .label("Fade Objects")
+      .description("Fade all viewport objects with a full color layer to improve visibility")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_GRID);
-  RNA_def_property_ui_text(prop, "Use Grid", "Display a grid over Grease Pencil paper");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_grid")
+      .sdna("gp_flag", V3D_GP_SHOW_GRID)
+      .label("Use Grid")
+      .description("Display a grid over Grease Pencil paper")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_fade_layers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_FADE_NOACTIVE_LAYERS);
-  RNA_def_property_ui_text(
-      prop, "Fade Layers", "Toggle fading of Grease Pencil layers except the active one");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_fade_layers")
+      .sdna("gp_flag", V3D_GP_FADE_NOACTIVE_LAYERS)
+      .label("Fade Layers")
+      .description("Toggle fading of Grease Pencil layers except the active one")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_fade_gp_objects", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_FADE_NOACTIVE_GPENCIL);
-  RNA_def_property_ui_text(
-      prop, "Fade Grease Pencil Objects", "Fade Grease Pencil Objects, except the active one");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_fade_gp_objects")
+      .sdna("gp_flag", V3D_GP_FADE_NOACTIVE_GPENCIL)
+      .label("Fade Grease Pencil Objects")
+      .description("Fade Grease Pencil Objects, except the active one")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_canvas_xray", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_GRID_XRAY);
-  RNA_def_property_ui_text(prop, "Canvas X-Ray", "Show Canvas grid in front");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_canvas_xray")
+      .sdna("gp_flag", V3D_GP_SHOW_GRID_XRAY)
+      .label("Canvas X-Ray")
+      .description("Show Canvas grid in front")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_show_directions", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_STROKE_DIRECTION);
-  RNA_def_property_ui_text(prop,
-                           "Stroke Direction",
-                           "Show stroke drawing direction with a bigger green dot (start) "
-                           "and smaller red dot (end) points");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_show_directions")
+      .sdna("gp_flag", V3D_GP_SHOW_STROKE_DIRECTION)
+      .label("Stroke Direction")
+      .description(
+          "Show stroke drawing direction with a bigger green dot (start) "
+          "and smaller red dot (end) points")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_show_material_name", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_MATERIAL_NAME);
-  RNA_def_property_ui_text(
-      prop, "Stroke Material Name", "Show material name assigned to each stroke");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_show_material_name")
+      .sdna("gp_flag", V3D_GP_SHOW_MATERIAL_NAME)
+      .label("Stroke Material Name")
+      .description("Show material name assigned to each stroke")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "gpencil_grid_opacity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_grid_opacity");
-  RNA_def_property_range(prop, 0.1f, 1.0f);
-  RNA_def_property_ui_text(prop, "Opacity", "Canvas grid opacity");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("gpencil_grid_opacity")
+      .sdna("overlay.gpencil_grid_opacity")
+      .range(0.1f, 1.0f)
+      .label("Opacity")
+      .description("Canvas grid opacity")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "gpencil_grid_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_grid_color");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Grid Color", "Canvas grid color");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float_array("gpencil_grid_color", 3, PROP_COLOR)
+      .sdna("overlay.gpencil_grid_color")
+      .label("Grid Color")
+      .description("Canvas grid color")
+      .range(0.0f, 1.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "gpencil_grid_scale", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_grid_scale");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Scale", "Canvas grid scale");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float_array("gpencil_grid_scale", 2, PROP_XYZ)
+      .sdna("overlay.gpencil_grid_scale")
+      .label("Scale")
+      .description("Canvas grid scale")
+      .range(0.0f, FLT_MAX)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "gpencil_grid_offset", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_grid_offset");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Offset", "Canvas grid offset");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float_array("gpencil_grid_offset", 2, PROP_DISTANCE)
+      .sdna("overlay.gpencil_grid_offset")
+      .label("Offset")
+      .description("Canvas grid offset")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "gpencil_grid_subdivisions", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "overlay.gpencil_grid_subdivisions");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_text(prop, "Subdivisions", "Canvas grid subdivisions");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
-
-  /* Paper opacity factor */
-  prop = RNA_def_property(srna, "gpencil_fade_objects", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_paper_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Opacity", "Fade factor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_int("gpencil_grid_subdivisions")
+      .sdna("overlay.gpencil_grid_subdivisions")
+      .range(1, 100)
+      .label("Subdivisions")
+      .description("Canvas grid subdivisions")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Paper opacity factor */
-  prop = RNA_def_property(srna, "gpencil_fade_layer", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_fade_layer");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_ui_text(
-      prop, "Opacity", "Fade layer opacity for Grease Pencil layers except the active one");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("gpencil_fade_objects")
+      .sdna("overlay.gpencil_paper_opacity")
+      .range(0.0f, 1.0f)
+      .label("Opacity")
+      .description("Fade factor")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
+
+  /* Paper opacity factor */
+  srna.add_float("gpencil_fade_layer")
+      .sdna("overlay.gpencil_fade_layer")
+      .range(0.0f, 1.0f)
+      .default_value(0.5f)
+      .label("Opacity")
+      .description("Fade layer opacity for Grease Pencil layers except the active one")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* show edit lines */
-  prop = RNA_def_property(srna, "use_gpencil_edit_lines", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_EDIT_LINES);
-  RNA_def_property_ui_text(prop, "Show Edit Lines", "Show Edit Lines when editing strokes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_edit_lines")
+      .sdna("gp_flag", V3D_GP_SHOW_EDIT_LINES)
+      .label("Show Edit Lines")
+      .description("Show Edit Lines when editing strokes")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_gpencil_multiedit_line_only", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_MULTIEDIT_LINES);
-  RNA_def_property_ui_text(prop, "Lines Only", "Show Edit Lines only in multiframe");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_multiedit_line_only")
+      .sdna("gp_flag", V3D_GP_SHOW_MULTIEDIT_LINES)
+      .label("Lines Only")
+      .description("Show Edit Lines only in multiframe")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* main grease pencil onion switch */
-  prop = RNA_def_property(srna, "use_gpencil_onion_skin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_SHOW_ONION_SKIN);
-  RNA_def_property_ui_text(
-      prop, "Onion Skins", "Show ghosts of the keyframes before and after the current frame");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_onion_skin")
+      .sdna("gp_flag", V3D_GP_SHOW_ONION_SKIN)
+      .label("Onion Skins")
+      .description("Show ghosts of the keyframes before and after the current frame")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Show onion skin for active object only. */
-  prop = RNA_def_property(srna, "use_gpencil_onion_skin_active_object", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gp_flag", V3D_GP_ONION_SKIN_ACTIVE_OBJECT);
-  RNA_def_property_ui_text(
-      prop, "Active Object Only", "Show only the onion skins of the active object");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_gpencil_onion_skin_active_object")
+      .sdna("gp_flag", V3D_GP_ONION_SKIN_ACTIVE_OBJECT)
+      .label("Active Object Only")
+      .description("Show only the onion skins of the active object")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* vertex opacity */
-  prop = RNA_def_property(srna, "vertex_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "vertex_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Vertex Opacity", "Opacity for edit vertices");
-  RNA_def_parameter_clear_flags(prop, PROP_ANIMATABLE, ParameterFlag(0));
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
+  srna.add_float("vertex_opacity", PROP_FACTOR)
+      .sdna("vertex_opacity")
+      .range(0.0f, 1.0f)
+      .label("Vertex Opacity")
+      .description("Opacity for edit vertices")
+      .animatable(false)
+      .update(NC_SCENE | ND_TOOLSETTINGS);
 
   /* Vertex Paint opacity factor */
-  prop = RNA_def_property(srna, "gpencil_vertex_paint_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.gpencil_vertex_paint_opacity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Opacity", "Vertex Paint mix factor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("gpencil_vertex_paint_opacity", PROP_FACTOR)
+      .sdna("overlay.gpencil_vertex_paint_opacity")
+      .range(0.0f, 1.0f)
+      .label("Opacity")
+      .description("Vertex Paint mix factor")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Developer Debug overlay */
 
-  prop = RNA_def_property(srna, "use_debug_freeze_view_culling", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "debug_flag", V3D_DEBUG_FREEZE_CULLING);
-  RNA_def_property_ui_text(prop, "Freeze Culling", "Freeze view culling bounds");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_debug_freeze_view_culling")
+      .sdna("debug_flag", V3D_DEBUG_FREEZE_CULLING)
+      .label("Freeze Culling")
+      .description("Freeze view culling bounds")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 }
 
 static void rna_def_space_view3d(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem rv3d_persp_items[] = {
       {RV3D_PERSP, "PERSP", 0, "Perspective", ""},
       {RV3D_ORTHO, "ORTHO", 0, "Orthographic", ""},
@@ -5860,340 +5933,350 @@ static void rna_def_space_view3d(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceView3D", "Space");
-  RNA_def_struct_sdna(srna, "View3D");
-  RNA_def_struct_ui_text(srna, "3D View Space", "3D View space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceView3D", "Space");
+  srna.sdna("View3D").label("3D View Space").description("3D View space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             ((1 << RGN_TYPE_TOOL_HEADER) | (1 << RGN_TYPE_TOOLS) |
                                              (1 << RGN_TYPE_UI) | (1 << RGN_TYPE_HUD) |
                                              (1 << RGN_TYPE_ASSET_SHELF)));
 
-  prop = RNA_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "camera");
-  RNA_def_property_ui_text(
-      prop,
-      "Camera",
-      "Active camera used in this view (when unlocked from the scene's active camera)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_camera_update");
+  srna.add_pointer("camera")
+      .editable()
+      .sdna("camera")
+      .label("Camera")
+      .description(
+          "Active camera used in this view (when unlocked from the scene's active camera)")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_camera_update");
 
   /* render border */
-  prop = RNA_def_property(srna, "use_render_border", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_RENDER_BORDER);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Render Region",
-                           "Use a region within the frame size for rendered viewport "
-                           "(when not viewing through the camera)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_render_border")
+      .sdna("flag2", V3D_RENDER_BORDER)
+      .animatable(false)
+      .label("Render Region")
+      .description(
+          "Use a region within the frame size for rendered viewport "
+          "(when not viewing through the camera)")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "render_border_min_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "render_border.xmin");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Region Minimum X", "Minimum X value for the render region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("render_border_min_x")
+      .sdna("render_border.xmin")
+      .range(0.0f, 1.0f)
+      .label("Region Minimum X")
+      .description("Minimum X value for the render region")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "render_border_min_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "render_border.ymin");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Region Minimum Y", "Minimum Y value for the render region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("render_border_min_y")
+      .sdna("render_border.ymin")
+      .range(0.0f, 1.0f)
+      .label("Region Minimum Y")
+      .description("Minimum Y value for the render region")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "render_border_max_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "render_border.xmax");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Region Maximum X", "Maximum X value for the render region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("render_border_max_x")
+      .sdna("render_border.xmax")
+      .range(0.0f, 1.0f)
+      .label("Region Maximum X")
+      .description("Maximum X value for the render region")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "render_border_max_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "render_border.ymax");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Region Maximum Y", "Maximum Y value for the render region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("render_border_max_y")
+      .sdna("render_border.ymax")
+      .range(0.0f, 1.0f)
+      .label("Region Maximum Y")
+      .description("Maximum Y value for the render region")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "lock_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob_center");
-  RNA_def_property_ui_text(
-      prop, "Lock to Object", "3D View center is locked to this object's position");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_pointer("lock_object")
+      .editable()
+      .sdna("ob_center")
+      .label("Lock to Object")
+      .description("3D View center is locked to this object's position")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "lock_bone", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "ob_center_bone");
-  RNA_def_property_ui_text(
-      prop, "Lock to Bone", "3D View center is locked to this bone's position");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_string("lock_bone")
+      .sdna("ob_center_bone")
+      .label("Lock to Bone")
+      .description("3D View center is locked to this bone's position")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "lock_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "ob_center_cursor", 1);
-  RNA_def_property_ui_text(
-      prop, "Lock to Cursor", "3D View center is locked to the cursor's position");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("lock_cursor")
+      .sdna("ob_center_cursor", 1)
+      .label("Lock to Cursor")
+      .description("3D View center is locked to the cursor's position")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "local_view", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "localvd");
-  RNA_def_property_ui_text(
-      prop,
-      "Local View",
-      "Display an isolated subset of objects, apart from the scene visibility");
+  srna.add_pointer("local_view")
+      .sdna("localvd")
+      .label("Local View")
+      .description("Display an isolated subset of objects, apart from the scene visibility");
 
-  prop = RNA_def_property(srna, "lens", PROP_FLOAT, PROP_UNIT_CAMERA);
-  RNA_def_property_float_sdna(prop, nullptr, "lens");
-  RNA_def_property_ui_text(prop, "Lens", "Viewport lens angle");
-  RNA_def_property_range(prop, 1.0f, 250.0f);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("lens", PropertySubType(PROP_UNIT_CAMERA))
+      .sdna("lens")
+      .label("Lens")
+      .description("Viewport lens angle")
+      .range(1.0f, 250.0f)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "clip_start", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_ui_text(
-      prop, "Clip Start", "3D View near clipping distance (perspective view only)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("clip_start", PROP_DISTANCE)
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .label("Clip Start")
+      .description("3D View near clipping distance (perspective view only)")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "clip_end", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_ui_text(prop, "Clip End", "3D View far clipping distance");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("clip_end", PROP_DISTANCE)
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .label("Clip End")
+      .description("3D View far clipping distance")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "lock_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_LOCK_CAMERA);
-  RNA_def_property_ui_text(
-      prop, "Lock Camera to View", "Enable view navigation within the camera view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("lock_camera")
+      .sdna("flag2", V3D_LOCK_CAMERA)
+      .label("Lock Camera to View")
+      .description("Enable view navigation within the camera view")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", V3D_GIZMO_HIDE);
-  RNA_def_property_ui_text(prop, "Show Gizmo", "Show gizmos of all types");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo")
+      .sdna_negative("gizmo_flag", V3D_GIZMO_HIDE)
+      .label("Show Gizmo")
+      .description("Show gizmos of all types")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_navigate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", V3D_GIZMO_HIDE_NAVIGATE);
-  RNA_def_property_ui_text(prop, "Navigate Gizmo", "Viewport navigation gizmo");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_navigate")
+      .sdna_negative("gizmo_flag", V3D_GIZMO_HIDE_NAVIGATE)
+      .label("Navigate Gizmo")
+      .description("Viewport navigation gizmo")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_context", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", V3D_GIZMO_HIDE_CONTEXT);
-  RNA_def_property_ui_text(prop, "Context Gizmo", "Context sensitive gizmos for the active item");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_context")
+      .sdna_negative("gizmo_flag", V3D_GIZMO_HIDE_CONTEXT)
+      .label("Context Gizmo")
+      .description("Context sensitive gizmos for the active item")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_modifier", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", V3D_GIZMO_HIDE_MODIFIER);
-  RNA_def_property_ui_text(prop, "Modifier Gizmo", "Gizmos for the active modifier");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_modifier")
+      .sdna_negative("gizmo_flag", V3D_GIZMO_HIDE_MODIFIER)
+      .label("Modifier Gizmo")
+      .description("Gizmos for the active modifier")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_tool", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", V3D_GIZMO_HIDE_TOOL);
-  RNA_def_property_ui_text(prop, "Tool Gizmo", "Active tool gizmo");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_tool")
+      .sdna_negative("gizmo_flag", V3D_GIZMO_HIDE_TOOL)
+      .label("Tool Gizmo")
+      .description("Active tool gizmo")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Per object type gizmo display flags. */
 
-  prop = RNA_def_property(srna, "show_gizmo_object_translate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "gizmo_show_object", V3D_GIZMO_SHOW_OBJECT_TRANSLATE);
-  RNA_def_property_ui_text(prop, "Show Object Location", "Gizmo to adjust location");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_object_translate")
+      .sdna("gizmo_show_object", V3D_GIZMO_SHOW_OBJECT_TRANSLATE)
+      .label("Show Object Location")
+      .description("Gizmo to adjust location")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_object_rotate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gizmo_show_object", V3D_GIZMO_SHOW_OBJECT_ROTATE);
-  RNA_def_property_ui_text(prop, "Show Object Rotation", "Gizmo to adjust rotation");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_object_rotate")
+      .sdna("gizmo_show_object", V3D_GIZMO_SHOW_OBJECT_ROTATE)
+      .label("Show Object Rotation")
+      .description("Gizmo to adjust rotation")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_object_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gizmo_show_object", V3D_GIZMO_SHOW_OBJECT_SCALE);
-  RNA_def_property_ui_text(prop, "Show Object Scale", "Gizmo to adjust scale");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_object_scale")
+      .sdna("gizmo_show_object", V3D_GIZMO_SHOW_OBJECT_SCALE)
+      .label("Show Object Scale")
+      .description("Gizmo to adjust scale")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Empty Object Data. */
-  prop = RNA_def_property(srna, "show_gizmo_empty_image", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gizmo_show_empty", V3D_GIZMO_SHOW_EMPTY_IMAGE);
-  RNA_def_property_ui_text(prop, "Show Empty Image", "Gizmo to adjust image size and position");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_empty_image")
+      .sdna("gizmo_show_empty", V3D_GIZMO_SHOW_EMPTY_IMAGE)
+      .label("Show Empty Image")
+      .description("Gizmo to adjust image size and position")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_empty_force_field", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "gizmo_show_empty", V3D_GIZMO_SHOW_EMPTY_FORCE_FIELD);
-  RNA_def_property_ui_text(prop, "Show Empty Force Field", "Gizmo to adjust the force field");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_empty_force_field")
+      .sdna("gizmo_show_empty", V3D_GIZMO_SHOW_EMPTY_FORCE_FIELD)
+      .label("Show Empty Force Field")
+      .description("Gizmo to adjust the force field")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Light Object Data. */
-  prop = RNA_def_property(srna, "show_gizmo_light_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gizmo_show_light", V3D_GIZMO_SHOW_LIGHT_SIZE);
-  RNA_def_property_ui_text(prop, "Show Light Size", "Gizmo to adjust spot and area size");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_light_size")
+      .sdna("gizmo_show_light", V3D_GIZMO_SHOW_LIGHT_SIZE)
+      .label("Show Light Size")
+      .description("Gizmo to adjust spot and area size")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_light_look_at", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gizmo_show_light", V3D_GIZMO_SHOW_LIGHT_LOOK_AT);
-  RNA_def_property_ui_text(
-      prop, "Show Light Look-At", "Gizmo to adjust the direction of the light");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_light_look_at")
+      .sdna("gizmo_show_light", V3D_GIZMO_SHOW_LIGHT_LOOK_AT)
+      .label("Show Light Look-At")
+      .description("Gizmo to adjust the direction of the light")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* Camera Object Data. */
-  prop = RNA_def_property(srna, "show_gizmo_camera_lens", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gizmo_show_camera", V3D_GIZMO_SHOW_CAMERA_LENS);
-  RNA_def_property_ui_text(
-      prop, "Show Camera Lens", "Gizmo to adjust camera focal length or orthographic scale");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_camera_lens")
+      .sdna("gizmo_show_camera", V3D_GIZMO_SHOW_CAMERA_LENS)
+      .label("Show Camera Lens")
+      .description("Gizmo to adjust camera focal length or orthographic scale")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_gizmo_camera_dof_distance", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "gizmo_show_camera", V3D_GIZMO_SHOW_CAMERA_DOF_DIST);
-  RNA_def_property_ui_text(prop,
-                           "Show Camera Focus Distance",
-                           "Gizmo to adjust camera focus distance "
-                           "(depends on limits display)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_gizmo_camera_dof_distance")
+      .sdna("gizmo_show_camera", V3D_GIZMO_SHOW_CAMERA_DOF_DIST)
+      .label("Show Camera Focus Distance")
+      .description(
+          "Gizmo to adjust camera focus distance "
+          "(depends on limits display)")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_local_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "scenelock", 1);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_SpaceView3D_use_local_camera_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_ui_text(prop,
-                           "Use Local Camera",
-                           "Use a local camera in this view, rather than scene's active camera");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_local_camera")
+      .sdna_negative("scenelock", 1)
+      .funcs(nullptr, "rna_SpaceView3D_use_local_camera_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .label("Use Local Camera")
+      .description("Use a local camera in this view, rather than scene's active camera")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "region_3d", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RegionView3D");
-  RNA_def_property_pointer_funcs(prop, "rna_SpaceView3D_region_3d_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "3D Region",
-      "3D region for this space. When the space is in quad view, the camera region");
+  srna.add_pointer("region_3d")
+      .struct_type("RegionView3D")
+      .funcs("rna_SpaceView3D_region_3d_get")
+      .label("3D Region")
+      .description("3D region for this space. When the space is in quad view, the camera region");
 
-  prop = RNA_def_property(srna, "region_quadviews", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RegionView3D");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_SpaceView3D_region_quadviews_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_SpaceView3D_region_quadviews_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Quad View Regions",
-                           "3D regions (the third one defines quad view settings, "
-                           "the fourth one is same as 'region_3d')");
+  srna.add_collection("region_quadviews")
+      .struct_type("RegionView3D")
+      .funcs("rna_SpaceView3D_region_quadviews_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_SpaceView3D_region_quadviews_get")
+      .label("Quad View Regions")
+      .description(
+          "3D regions (the third one defines quad view settings, "
+          "the fourth one is same as 'region_3d')");
 
-  prop = RNA_def_property(srna, "show_reconstruction", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_RECONSTRUCTION);
-  RNA_def_property_ui_text(
-      prop, "Show Reconstruction", "Display reconstruction data from active movie clip");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_reconstruction")
+      .sdna("flag2", V3D_SHOW_RECONSTRUCTION)
+      .label("Show Reconstruction")
+      .description("Display reconstruction data from active movie clip")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "tracks_display_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0, 5, 1, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "bundle_size");
-  RNA_def_property_ui_text(prop, "Tracks Size", "Display size of tracks from reconstructed data");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("tracks_display_size")
+      .range(0.0, FLT_MAX)
+      .soft_range(0, 5)
+      .step(1)
+      .sdna("bundle_size")
+      .label("Tracks Size")
+      .description("Display size of tracks from reconstructed data")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "tracks_display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "bundle_drawtype");
-  RNA_def_property_enum_items(prop, bundle_drawtype_items);
-  RNA_def_property_ui_text(prop, "Tracks Display Type", "Viewport display style for tracks");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_enum("tracks_display_type")
+      .sdna("bundle_drawtype")
+      .items(bundle_drawtype_items)
+      .label("Tracks Display Type")
+      .description("Viewport display style for tracks")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_camera_path", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_CAMERAPATH);
-  RNA_def_property_ui_text(prop, "Show Camera Path", "Show reconstructed camera path");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_camera_path")
+      .sdna("flag2", V3D_SHOW_CAMERAPATH)
+      .label("Show Camera Path")
+      .description("Show reconstructed camera path")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_bundle_names", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_BUNDLENAME);
-  RNA_def_property_ui_text(
-      prop, "Show 3D Marker Names", "Show names for reconstructed tracks objects");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_bundle_names")
+      .sdna("flag2", V3D_SHOW_BUNDLENAME)
+      .label("Show 3D Marker Names")
+      .description("Show names for reconstructed tracks objects")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "use_local_collections", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_LOCAL_COLLECTIONS);
-  RNA_def_property_ui_text(
-      prop, "Local Collections", "Display a different set of collections in this viewport");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_use_local_collections_update");
+  srna.add_bool("use_local_collections")
+      .sdna("flag", V3D_LOCAL_COLLECTIONS)
+      .label("Local Collections")
+      .description("Display a different set of collections in this viewport")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_use_local_collections_update");
 
   /* Stereo Settings */
-  prop = RNA_def_property(srna, "stereo_3d_eye", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "multiview_eye");
-  RNA_def_property_enum_items(prop, stereo3d_eye_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_SpaceView3D_stereo3d_camera_itemf");
-  RNA_def_property_ui_text(prop, "Stereo Eye", "Current stereo eye being displayed");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("stereo_3d_eye")
+      .sdna("multiview_eye")
+      .items(stereo3d_eye_items)
+      .funcs(nullptr, nullptr, "rna_SpaceView3D_stereo3d_camera_itemf")
+      .label("Stereo Eye")
+      .description("Current stereo eye being displayed")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "stereo_3d_camera", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "stereo3d_camera");
-  RNA_def_property_enum_items(prop, stereo3d_camera_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_SpaceView3D_stereo3d_camera_itemf");
-  RNA_def_property_ui_text(prop, "Camera", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_enum("stereo_3d_camera")
+      .sdna("stereo3d_camera")
+      .items(stereo3d_camera_items)
+      .funcs(nullptr, nullptr, "rna_SpaceView3D_stereo3d_camera_itemf")
+      .label("Camera")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_stereo_3d_cameras", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "stereo3d_flag", V3D_S3D_DISPCAMERAS);
-  RNA_def_property_ui_text(prop, "Cameras", "Show the left and right cameras");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_stereo_3d_cameras")
+      .sdna("stereo3d_flag", V3D_S3D_DISPCAMERAS)
+      .label("Cameras")
+      .description("Show the left and right cameras")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_stereo_3d_convergence_plane", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "stereo3d_flag", V3D_S3D_DISPPLANE);
-  RNA_def_property_ui_text(prop, "Plane", "Show the stereo 3D convergence plane");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_stereo_3d_convergence_plane")
+      .sdna("stereo3d_flag", V3D_S3D_DISPPLANE)
+      .label("Plane")
+      .description("Show the stereo 3D convergence plane")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "stereo_3d_convergence_plane_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "stereo3d_convergence_alpha");
-  RNA_def_property_ui_text(prop, "Plane Alpha", "Opacity (alpha) of the convergence plane");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("stereo_3d_convergence_plane_alpha", PROP_FACTOR)
+      .sdna("stereo3d_convergence_alpha")
+      .label("Plane Alpha")
+      .description("Opacity (alpha) of the convergence plane")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "show_stereo_3d_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "stereo3d_flag", V3D_S3D_DISPVOLUME);
-  RNA_def_property_ui_text(prop, "Volume", "Show the stereo 3D frustum volume");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("show_stereo_3d_volume")
+      .sdna("stereo3d_flag", V3D_S3D_DISPVOLUME)
+      .label("Volume")
+      .description("Show the stereo 3D frustum volume")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "stereo_3d_volume_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "stereo3d_volume_alpha");
-  RNA_def_property_ui_text(prop, "Volume Alpha", "Opacity (alpha) of the cameras' frustum volume");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("stereo_3d_volume_alpha", PROP_FACTOR)
+      .sdna("stereo3d_volume_alpha")
+      .label("Volume Alpha")
+      .description("Opacity (alpha) of the cameras' frustum volume")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "mirror_xr_session", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", V3D_XR_SESSION_MIRROR);
-  RNA_def_property_ui_text(
-      prop,
-      "Mirror VR Session",
-      "Synchronize the viewer perspective of virtual reality sessions with this 3D viewport");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_mirror_xr_session_update");
+  srna.add_bool("mirror_xr_session")
+      .sdna("flag", V3D_XR_SESSION_MIRROR)
+      .label("Mirror VR Session")
+      .description(
+          "Synchronize the viewer perspective of virtual reality sessions with this 3D viewport")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_SpaceView3D_mirror_xr_session_update");
 
   rna_def_object_type_visibility_flags_common(srna,
                                               NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING,
                                               "rna_SpaceView3D_object_type_visibility_update");
 
   /* Helper for drawing the icon. */
-  prop = RNA_def_property(srna, "icon_from_show_object_viewport", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(
-      prop, "rna_SpaceView3D_icon_from_show_object_viewport_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Visibility Icon", "");
+  srna.add_int("icon_from_show_object_viewport")
+      .funcs("rna_SpaceView3D_icon_from_show_object_viewport_get")
+      .editable(false)
+      .label("Visibility Icon");
 
-  prop = RNA_def_property(srna, "show_viewer", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag2", V3D_SHOW_VIEWER);
-  RNA_def_property_ui_text(prop, "Show Viewer", "Display non-final geometry from viewer nodes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
+  srna.add_bool("show_viewer")
+      .sdna("flag2", V3D_SHOW_VIEWER)
+      .label("Show Viewer")
+      .description("Display non-final geometry from viewer nodes")
+      .update(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING);
 
   /* Nested Structs */
-  prop = RNA_def_property(srna, "shading", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "View3DShading");
-  RNA_def_property_ui_text(prop, "Shading Settings", "Settings for shading in the 3D viewport");
+  srna.add_pointer("shading")
+      .never_null()
+      .struct_type("View3DShading")
+      .label("Shading Settings")
+      .description("Settings for shading in the 3D viewport");
 
-  prop = RNA_def_property(srna, "overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "View3DOverlay");
-  RNA_def_property_pointer_funcs(prop, "rna_SpaceView3D_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Overlay Settings", "Settings for display of overlays in the 3D viewport");
+  srna.add_pointer("overlay")
+      .never_null()
+      .struct_type("View3DOverlay")
+      .funcs("rna_SpaceView3D_overlay_get")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the 3D viewport");
 
   rna_def_space_view3d_shading(brna);
   rna_def_space_view3d_overlay(brna);
@@ -6202,157 +6285,143 @@ static void rna_def_space_view3d(BlenderRNA *brna)
   RNA_define_animate_sdna(true);
   /* region */
 
-  srna = RNA_def_struct(brna, "RegionView3D", nullptr);
-  RNA_def_struct_sdna(srna, "RegionView3D");
-  RNA_def_struct_ui_text(srna, "3D View Region", "3D View region data");
+  srna = rna::add_struct(brna, "RegionView3D");
+  srna.sdna("RegionView3D").label("3D View Region").description("3D View region data");
 
-  prop = RNA_def_property(srna, "lock_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "viewlock", RV3D_LOCK_ROTATION);
-  RNA_def_property_ui_text(
-      prop, "Lock Rotation", "Lock view rotation of side views to Top/Front/Right");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_quadview_update");
+  srna.add_bool("lock_rotation")
+      .sdna("viewlock", RV3D_LOCK_ROTATION)
+      .label("Lock Rotation")
+      .description("Lock view rotation of side views to Top/Front/Right")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_quadview_update");
 
-  prop = RNA_def_property(srna, "show_sync_view", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "viewlock", RV3D_BOXVIEW);
-  RNA_def_property_ui_text(prop, "Sync Zoom/Pan", "Sync view position between side views");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_quadview_update");
+  srna.add_bool("show_sync_view")
+      .sdna("viewlock", RV3D_BOXVIEW)
+      .label("Sync Zoom/Pan")
+      .description("Sync view position between side views")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_quadview_update");
 
-  prop = RNA_def_property(srna, "use_box_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "viewlock", RV3D_BOXCLIP);
-  RNA_def_property_ui_text(
-      prop, "Clip Contents", "Clip view contents based on what is visible in other side views");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_quadview_clip_update");
+  srna.add_bool("use_box_clip")
+      .sdna("viewlock", RV3D_BOXCLIP)
+      .label("Clip Contents")
+      .description("Clip view contents based on what is visible in other side views")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_quadview_clip_update");
 
-  prop = RNA_def_property(srna, "perspective_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "persmat");
-  RNA_def_property_clear_flag(
-      prop, PROP_EDITABLE); /* XXX: for now, it's too risky for users to do this */
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
-      prop, "Perspective Matrix", "Current perspective matrix (``window_matrix * view_matrix``)");
+  srna.add_float_array("perspective_matrix", {4, 4}, PROP_MATRIX)
+      .sdna("persmat")
+      .editable(false) /* XXX: for now, it's too risky for users to do this */
+      .label("Perspective Matrix")
+      .description("Current perspective matrix (``window_matrix * view_matrix``)");
 
-  prop = RNA_def_property(srna, "window_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "winmat");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(prop, "Window Matrix", "Current window matrix");
+  srna.add_float_array("window_matrix", {4, 4}, PROP_MATRIX)
+      .sdna("winmat")
+      .editable(false)
+      .label("Window Matrix")
+      .description("Current window matrix");
 
-  prop = RNA_def_property(srna, "view_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "viewmat");
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RegionView3D_view_matrix_set", nullptr);
-  RNA_def_property_ui_text(prop, "View Matrix", "Current view matrix");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float_array("view_matrix", {4, 4}, PROP_MATRIX)
+      .sdna("viewmat")
+      .funcs(nullptr, "rna_RegionView3D_view_matrix_set")
+      .label("View Matrix")
+      .description("Current view matrix")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "view_perspective", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "persp");
-  RNA_def_property_enum_items(prop, rv3d_persp_items);
-  RNA_def_property_ui_text(prop, "Perspective", "View Perspective");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_enum("view_perspective")
+      .sdna("persp")
+      .items(rv3d_persp_items)
+      .label("Perspective")
+      .description("View Perspective")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "is_perspective", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "is_persp", 1);
-  RNA_def_property_ui_text(prop, "Is Perspective", "");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_perspective").sdna("is_persp", 1).label("Is Perspective").editable();
 
   /* WARNING: Using "orthographic" in this name isn't correct and could be changed. */
-  prop = RNA_def_property(srna, "is_orthographic_side_view", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "view", 0);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_RegionView3D_is_orthographic_side_view_get",
-                                 "rna_RegionView3D_is_orthographic_side_view_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Is Axis Aligned",
-      "Whether the current view is aligned to an axis "
-      "(does not check whether the view is orthographic, use \"is_perspective\" for that). "
-      "Setting this will rotate the view to the closest axis");
+  srna.add_bool("is_orthographic_side_view")
+      .sdna("view")
+      .funcs("rna_RegionView3D_is_orthographic_side_view_get",
+             "rna_RegionView3D_is_orthographic_side_view_set")
+      .label("Is Axis Aligned")
+      .description(
+          "Whether the current view is aligned to an axis "
+          "(does not check whether the view is orthographic, use \"is_perspective\" for that). "
+          "Setting this will rotate the view to the closest axis");
 
   /* This isn't directly accessible from the UI, only an operator. */
-  prop = RNA_def_property(srna, "use_clip_planes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rflag", RV3D_CLIPPING);
-  RNA_def_property_ui_text(prop, "Use Clip Planes", "");
+  srna.add_bool("use_clip_planes").sdna("rflag", RV3D_CLIPPING).label("Use Clip Planes");
 
-  prop = RNA_def_property(srna, "use_view_flip_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rflag", RV3D_FLIP_X);
-  RNA_def_property_ui_text(prop, "Flip", "Flip view horizontally");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_bool("use_view_flip_x")
+      .sdna("rflag", RV3D_FLIP_X)
+      .label("Flip")
+      .description("Flip view horizontally")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  const int default_value[] = {6, 4};
-  prop = RNA_def_property(srna, "clip_planes", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clip");
-  RNA_def_property_multi_array(prop, 2, default_value);
-  RNA_def_property_ui_text(prop, "Clip Planes", "");
+  srna.add_float_array("clip_planes", {6, 4}).sdna("clip").label("Clip Planes");
 
-  prop = RNA_def_property(srna, "view_location", PROP_FLOAT, PROP_TRANSLATION);
+  srna.add_float_array("view_location", 3, PROP_TRANSLATION)
 #  if 0
-  RNA_def_property_float_sdna(prop, nullptr, "ofs"); /* can't use because it's negated */
+      .sdna("ofs") /* can't use because it's negated */
 #  else
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_RegionView3D_view_location_get", "rna_RegionView3D_view_location_set", nullptr);
+      .funcs("rna_RegionView3D_view_location_get", "rna_RegionView3D_view_location_set")
 #  endif
-  RNA_def_property_ui_text(prop, "View Location", "View pivot location");
-  RNA_def_property_ui_range(prop, -10000.0, 10000.0, 10, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_WINDOW, nullptr);
+      .label("View Location")
+      .description("View pivot location")
+      .soft_range(-10000.0, 10000.0)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_WINDOW);
 
-  prop = RNA_def_property(
-      srna, "view_rotation", PROP_FLOAT, PROP_QUATERNION); /* can't use because it's inverted */
+  srna.add_float_array("view_rotation", 4, PROP_QUATERNION) /* can't use because it's inverted */
 #  if 0
-  RNA_def_property_float_sdna(prop, nullptr, "viewquat");
+      .sdna("viewquat")
 #  else
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
-      prop, "rna_RegionView3D_view_rotation_get", "rna_RegionView3D_view_rotation_set", nullptr);
+      .funcs("rna_RegionView3D_view_rotation_get", "rna_RegionView3D_view_rotation_set")
 #  endif
-  RNA_def_property_ui_text(prop, "View Rotation", "Rotation in quaternions (keep normalized)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+      .label("View Rotation")
+      .description("Rotation in quaternions (keep normalized)")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
   /* not sure we need rna access to these but adding anyway */
-  prop = RNA_def_property(srna, "view_distance", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "dist");
-  RNA_def_property_ui_text(prop, "Distance", "Distance to the view location");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("view_distance", PROP_UNSIGNED)
+      .sdna("dist")
+      .label("Distance")
+      .description("Distance to the view location")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "view_camera_zoom", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_sdna(prop, nullptr, "camzoom");
-  RNA_def_property_ui_text(prop, "Camera Zoom", "Zoom factor in camera view");
-  RNA_def_property_range(prop, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("view_camera_zoom", PROP_UNSIGNED)
+      .sdna("camzoom")
+      .label("Camera Zoom")
+      .description("Zoom factor in camera view")
+      .range(RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "view_camera_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "camdx");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Camera Offset", "View shift in camera view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float_array("view_camera_offset", 2)
+      .sdna("camdx")
+      .label("Camera Offset")
+      .description("View shift in camera view")
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "view_camera_roll", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "camroll");
-  RNA_def_property_ui_text(prop, "Camera Roll", "Roll angle in camera view");
-  RNA_def_property_range(prop, -M_PI, M_PI);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  srna.add_float("view_camera_roll", PROP_ANGLE)
+      .sdna("camroll")
+      .label("Camera Roll")
+      .description("Roll angle in camera view")
+      .range(-M_PI, M_PI)
+      .update(NC_SPACE | ND_SPACE_VIEW3D);
 
-  prop = RNA_def_property(srna, "pause_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_RegionView3D_pause_render_get", "rna_RegionView3D_pause_render_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Pause Render", "Pause the rendered viewport");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_pause_render_update");
+  srna.add_bool("pause_render")
+      .funcs("rna_RegionView3D_pause_render_get", "rna_RegionView3D_pause_render_set")
+      .animatable(false)
+      .label("Pause Render")
+      .description("Pause the rendered viewport")
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_RegionView3D_pause_render_update");
 
-  prop = RNA_def_property(srna, "support_pause_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Support Pause Render",
-      "The render engine currently rendering this viewport can be paused and resumed");
-  RNA_def_property_boolean_funcs(prop, "rna_RegionView3D_support_pause_render_get", nullptr);
+  srna.add_bool("support_pause_render")
+      .editable(false)
+      .label("Support Pause Render")
+      .description("The render engine currently rendering this viewport can be paused and resumed")
+      .funcs("rna_RegionView3D_support_pause_render_get");
 
   RNA_api_region_view3d(srna);
 }
 
-static void rna_def_space_properties_filter(StructRNA *srna)
+static void rna_def_space_properties_filter(rna::StructBuilder srna)
 {
   /* Order must follow `buttons_context_items`. */
   constexpr std::array<StringRefNull, BCONTEXT_TOT> filter_items = {
@@ -6374,19 +6443,15 @@ static void rna_def_space_properties_filter(StructRNA *srna)
     const int value = (1 << item.value);
     StringRefNull prop_name = filter_items[i];
 
-    PropertyRNA *prop = RNA_def_property(srna, prop_name.c_str(), PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_boolean_sdna(prop, nullptr, "visible_tabs", value);
-    RNA_def_property_ui_text(prop, item.name, "");
-    RNA_def_property_update(
-        prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_context_update");
+    srna.add_bool(prop_name.c_str())
+        .sdna("visible_tabs", value)
+        .label(item.name)
+        .update(NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_context_update");
   }
 }
 
 static void rna_def_space_properties(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem tab_sync_items[] = {
       {PROPERTIES_SYNC_ALWAYS,
        "ALWAYS",
@@ -6406,118 +6471,110 @@ static void rna_def_space_properties(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceProperties", "Space");
-  RNA_def_struct_sdna(srna, "SpaceProperties");
-  RNA_def_struct_ui_text(srna, "Properties Space", "Properties space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceProperties", "Space");
+  srna.sdna("SpaceProperties").label("Properties Space").description("Properties space data");
 
-  prop = RNA_def_property(srna, "context", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mainb");
-  RNA_def_property_enum_items(prop, buttons_context_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_SpaceProperties_context_set", "rna_SpaceProperties_context_itemf");
-  RNA_def_property_ui_text(prop, "", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_context_update");
+  srna.add_enum("context")
+      .sdna("mainb")
+      .items(buttons_context_items)
+      .funcs(nullptr, "rna_SpaceProperties_context_set", "rna_SpaceProperties_context_itemf")
+      .label("")
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      .update(NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_context_update");
 
   rna_def_space_properties_filter(srna);
 
   /* pinned data */
-  prop = RNA_def_property(srna, "pin_id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "pinid");
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, "rna_SpaceProperties_pin_id_typef", nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_pin_id_update");
+  srna.add_pointer("pin_id")
+      .sdna("pinid")
+      .struct_type("ID")
+      .funcs(nullptr, nullptr, "rna_SpaceProperties_pin_id_typef")
+      .editable()
+      .never_unlink()
+      .id_refcount(false)
+      .update(NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_pin_id_update");
 
-  prop = RNA_def_property(srna, "use_pin_id", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SB_PIN_CONTEXT);
-  RNA_def_property_ui_text(prop, "Pin ID", "Use the pinned context");
+  srna.add_bool("use_pin_id")
+      .sdna("flag", SB_PIN_CONTEXT)
+      .label("Pin ID")
+      .description("Use the pinned context");
 
   /* Property search. */
 
-  prop = RNA_def_property(srna, "tab_search_results", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_array(prop, 0); /* Dynamic length, see next line. */
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceProperties_tab_search_results_get", nullptr);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_SpaceProperties_tab_search_results_getlength");
-  RNA_def_property_ui_text(
-      prop, "Tab Search Results", "Whether or not each visible tab has a search result");
+  srna.add_bool_array("tab_search_results", 0)
+      .editable(false)
+      .funcs("rna_SpaceProperties_tab_search_results_get")
+      .dynamic("rna_SpaceProperties_tab_search_results_getlength")
+      .label("Tab Search Results")
+      .description("Whether or not each visible tab has a search result");
 
-  prop = RNA_def_property(srna, "search_filter", PROP_STRING, PROP_NONE);
-  /* The search filter is stored in the property editor's runtime which
-   * is only defined in an internal header, so use the getter / setter here. */
-  RNA_def_property_string_funcs(prop,
-                                "rna_SpaceProperties_search_filter_get",
-                                "rna_SpaceProperties_search_filter_length",
-                                "rna_SpaceProperties_search_filter_set");
-  RNA_def_property_ui_text(prop, "Display Filter", "Live search filtering string");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_search_filter_update");
+  srna.add_string("search_filter")
+      /* The search filter is stored in the property editor's runtime which
+       * is only defined in an internal header, so use the getter / setter here. */
+      .funcs("rna_SpaceProperties_search_filter_get",
+             "rna_SpaceProperties_search_filter_length",
+             "rna_SpaceProperties_search_filter_set")
+      .label("Display Filter")
+      .description("Live search filtering string")
+      .textedit_update()
+      .update(NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceProperties_search_filter_update");
 
   /* Outliner sync. */
-  prop = RNA_def_property(srna, "outliner_sync", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "outliner_sync");
-  RNA_def_property_enum_items(prop, tab_sync_items);
-  RNA_def_property_ui_text(prop,
-                           "Outliner Sync",
-                           "Change to the corresponding tab when outliner data icons are clicked");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_PROPERTIES, nullptr);
+  srna.add_enum("outliner_sync")
+      .sdna("outliner_sync")
+      .items(tab_sync_items)
+      .label("Outliner Sync")
+      .description("Change to the corresponding tab when outliner data icons are clicked")
+      .update(NC_SPACE | ND_SPACE_PROPERTIES);
 }
 
 static void rna_def_space_image_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceImageOverlay");
+  srna.sdna("SpaceImage")
+      .nested(brna, "SpaceImageEditor")
+      .path_func("rna_SpaceImageOverlay_path")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the UV/Image editor");
 
-  srna = RNA_def_struct(brna, "SpaceImageOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceImage");
-  RNA_def_struct_nested(brna, srna, "SpaceImageEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceImageOverlay_path");
-  RNA_def_struct_ui_text(
-      srna, "Overlay Settings", "Settings for display of overlays in the UV/Image editor");
+  srna.add_bool("show_overlays")
+      .sdna("overlay.flag", SI_OVERLAY_SHOW_OVERLAYS)
+      .label("Show Overlays")
+      .description("Display overlays like UV Maps and Metadata")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SI_OVERLAY_SHOW_OVERLAYS);
-  RNA_def_property_ui_text(prop, "Show Overlays", "Display overlays like UV Maps and Metadata");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_grid_background")
+      .sdna("overlay.flag", SI_OVERLAY_SHOW_GRID_BACKGROUND)
+      .label("Display Background")
+      .description("Show the grid background and borders")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_grid_background", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SI_OVERLAY_SHOW_GRID_BACKGROUND);
-  RNA_def_property_ui_text(prop, "Display Background", "Show the grid background and borders");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_render_size")
+      .sdna("overlay.flag", SI_OVERLAY_DRAW_RENDER_REGION)
+      .label("Render Region")
+      .description("Display the region of the final render")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_render_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SI_OVERLAY_DRAW_RENDER_REGION);
-  RNA_def_property_ui_text(prop, "Render Region", "Display the region of the final render");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_text_info")
+      .sdna("overlay.flag", SI_OVERLAY_DRAW_TEXT_INFO)
+      .label("Text Info")
+      .description("Display overlay text")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_text_info", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SI_OVERLAY_DRAW_TEXT_INFO);
-  RNA_def_property_ui_text(prop, "Text Info", "Display overlay text");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
-
-  prop = RNA_def_property(srna, "passepartout_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.passepartout_alpha");
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_ui_text(
-      prop, "Passepartout Alpha", "Opacity of the darkened overlay outside the render region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_float("passepartout_alpha", PROP_FACTOR)
+      .sdna("overlay.passepartout_alpha")
+      .default_value(0.5f)
+      .label("Passepartout Alpha")
+      .description("Opacity of the darkened overlay outside the render region")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 }
 
 static void rna_def_space_image(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpaceImageEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceImage");
-  RNA_def_struct_ui_text(srna, "Space Image Editor", "Image and UV editor space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceImageEditor", "Space");
+  srna.sdna("SpaceImage")
+      .label("Space Image Editor")
+      .description("Image and UV editor space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             ((1 << RGN_TYPE_TOOL_HEADER) | (1 << RGN_TYPE_TOOLS) |
@@ -6525,205 +6582,210 @@ static void rna_def_space_image(BlenderRNA *brna)
                                              (1 << RGN_TYPE_ASSET_SHELF)));
 
   /* image */
-  prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, "rna_SpaceImageEditor_image_set", nullptr, nullptr);
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_ui_text(prop, "Image", "Image displayed and edited in this space");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_update(
-      prop,
-      NC_GEOM | ND_DATA,
-      "rna_SpaceImageEditor_image_update"); /* is handled in image editor too */
+  srna.add_pointer("image")
+      .funcs(nullptr, "rna_SpaceImageEditor_image_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .label("Image")
+      .description("Image displayed and edited in this space")
+      .editable()
+      .id_refcount(false)
+      .update(NC_GEOM | ND_DATA,
+              "rna_SpaceImageEditor_image_update"); /* is handled in image editor too */
 
-  prop = RNA_def_property(srna, "image_user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "iuser");
-  RNA_def_property_ui_text(
-      prop,
-      "Image User",
-      "Parameters defining which layer, pass and frame of the image is displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_pointer("image_user")
+      .never_null()
+      .sdna("iuser")
+      .label("Image User")
+      .description("Parameters defining which layer, pass and frame of the image is displayed")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "scopes", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "scopes");
-  RNA_def_property_struct_type(prop, "Scopes");
-  RNA_def_property_ui_text(prop, "Scopes", "Scopes to visualize image statistics");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_scopes_update");
+  srna.add_pointer("scopes")
+      .never_null()
+      .sdna("scopes")
+      .struct_type("Scopes")
+      .label("Scopes")
+      .description("Scopes to visualize image statistics")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_scopes_update");
 
-  prop = RNA_def_property(srna, "use_image_pin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "pin", 0);
-  RNA_def_property_ui_text(
-      prop, "Image Pin", "Display current image regardless of object selection");
-  RNA_def_property_ui_icon(prop, ICON_UNPINNED, 1);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("use_image_pin")
+      .sdna("pin")
+      .label("Image Pin")
+      .description("Display current image regardless of object selection")
+      .icon(ICON_UNPINNED, 1)
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "sample_histogram", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "sample_line_hist");
-  RNA_def_property_struct_type(prop, "Histogram");
-  RNA_def_property_ui_text(prop, "Line Sample", "Sampled colors along line");
+  srna.add_pointer("sample_histogram")
+      .never_null()
+      .sdna("sample_line_hist")
+      .struct_type("Histogram")
+      .label("Line Sample")
+      .description("Sampled colors along line");
 
-  prop = RNA_def_property(srna, "zoom", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_SpaceImageEditor_zoom_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Zoom", "Zoom factor");
+  srna.add_float_array("zoom", 2)
+      .editable(false)
+      .funcs("rna_SpaceImageEditor_zoom_get")
+      .label("Zoom")
+      .description("Zoom factor");
 
-  prop = RNA_def_property(srna, "zoom_percentage", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_SpaceImageEditor_zoom_percentage_get",
-                               "rna_SpaceImageEditor_zoom_percentage_set",
-                               nullptr);
-  RNA_def_property_float_default(prop, 100.0);
-  RNA_def_property_range(prop, .4, 80000);
-  RNA_def_property_ui_range(prop, 25, 400, 100, 0);
-  RNA_def_property_ui_text(prop, "Zoom", "Zoom percentage");
+  srna.add_float("zoom_percentage", PROP_PERCENTAGE)
+      .funcs("rna_SpaceImageEditor_zoom_percentage_get",
+             "rna_SpaceImageEditor_zoom_percentage_set")
+      .default_value(100.0)
+      .range(.4, 80000)
+      .soft_range(25, 400)
+      .step(100)
+      .precision(0)
+      .label("Zoom")
+      .description("Zoom percentage");
 
   /* image draw */
-  prop = RNA_def_property(srna, "show_repeat", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_DRAW_TILE);
-  RNA_def_property_ui_text(
-      prop, "Display Repeated", "Display the image repeated outside of the main view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_repeat")
+      .sdna("flag", SI_DRAW_TILE)
+      .label("Display Repeated")
+      .description("Display the image repeated outside of the main view")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SI_SHOW_GPENCIL);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_annotation")
+      .sdna("flag", SI_SHOW_GPENCIL)
+      .label("Show Annotation")
+      .description("Show annotations for this view")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "display_channels", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, display_channels_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_SpaceImageEditor_display_channels_get",
-                              nullptr,
-                              "rna_SpaceImageEditor_display_channels_itemf");
-  RNA_def_property_ui_text(prop, "Display Channels", "Channels of the image to display");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_enum("display_channels")
+      .sdna_bitflag("flag")
+      .items(display_channels_items)
+      .funcs("rna_SpaceImageEditor_display_channels_get",
+             nullptr,
+             "rna_SpaceImageEditor_display_channels_itemf")
+      .label("Display Channels")
+      .description("Channels of the image to display")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_stereo_3d", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_SpaceImageEditor_show_stereo_get", "rna_SpaceImageEditor_show_stereo_set");
-  RNA_def_property_ui_text(prop, "Show Stereo", "Display the image in Stereo 3D");
-  RNA_def_property_ui_icon(prop, ICON_CAMERA_STEREO, 0);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_show_stereo_update");
+  srna.add_bool("show_stereo_3d")
+      .funcs("rna_SpaceImageEditor_show_stereo_get", "rna_SpaceImageEditor_show_stereo_set")
+      .label("Show Stereo")
+      .description("Display the image in Stereo 3D")
+      .icon(ICON_CAMERA_STEREO)
+      .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_show_stereo_update");
 
-  prop = RNA_def_property(srna, "show_sequencer_scene", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_SpaceImageEditor_show_sequencer_scene_get",
-                                 "rna_SpaceImageEditor_show_sequencer_scene_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Show Sequencer Scene",
-      "Display the render result for the sequencer scene instead of the active scene");
-  RNA_def_property_ui_icon(prop, ICON_SEQ_SEQUENCER, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_sequencer_scene")
+      .funcs("rna_SpaceImageEditor_show_sequencer_scene_get",
+             "rna_SpaceImageEditor_show_sequencer_scene_set")
+      .label("Show Sequencer Scene")
+      .description("Display the render result for the sequencer scene instead of the active scene")
+      .icon(ICON_SEQ_SEQUENCER)
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
   /* uv */
-  prop = RNA_def_property(srna, "uv_editor", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SpaceUVEditor");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_SpaceImageEditor_uvedit_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "UV Editor", "UV editor settings");
+  srna.add_pointer("uv_editor")
+      .never_null()
+      .struct_type("SpaceUVEditor")
+      .funcs("rna_SpaceImageEditor_uvedit_get")
+      .label("UV Editor")
+      .description("UV editor settings");
 
   /* mode (hidden in the UI, see 'ui_mode') */
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_space_image_mode_all_items);
-  RNA_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_mode_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_space_image_mode_all_items)
+      .label("Mode")
+      .description("Editing context being displayed")
+      .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_mode_update");
 
-  prop = RNA_def_property(srna, "ui_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_space_image_mode_ui_items);
-  RNA_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_mode_update");
+  srna.add_enum("ui_mode")
+      .sdna("mode")
+      .items(rna_enum_space_image_mode_ui_items)
+      .label("Mode")
+      .description("Editing context being displayed")
+      .update(NC_SPACE | ND_SPACE_IMAGE, "rna_SpaceImageEditor_mode_update");
 
   /* transform */
-  prop = RNA_def_property(srna, "cursor_location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(prop,
-                               "rna_SpaceImageEditor_cursor_location_get",
-                               "rna_SpaceImageEditor_cursor_location_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop, "2D Cursor Location", "2D cursor location for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_float_array("cursor_location", 2, PROP_XYZ)
+      .funcs("rna_SpaceImageEditor_cursor_location_get",
+             "rna_SpaceImageEditor_cursor_location_set")
+      .label("2D Cursor Location")
+      .description("2D cursor location for this view")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "pivot_point", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "around");
-  RNA_def_property_enum_items(prop, rna_enum_transform_pivot_full_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_SpaceImageEditor_pivot_itemf");
-  RNA_def_property_ui_text(prop, "Pivot", "Rotation/Scaling Pivot");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_enum("pivot_point")
+      .sdna("around")
+      .items(rna_enum_transform_pivot_full_items)
+      .funcs(nullptr, nullptr, "rna_SpaceImageEditor_pivot_itemf")
+      .label("Pivot")
+      .description("Rotation/Scaling Pivot")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
   /* Annotations */
-  prop = RNA_def_property(srna, "annotation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "gpd");
-  RNA_def_property_struct_type(prop, "Annotation");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Annotation", "Annotation data for this space");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_pointer("annotation")
+      .sdna("gpd")
+      .struct_type("Annotation")
+      .funcs(nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll")
+      .editable()
+      .id_refcount()
+      .label("Annotation")
+      .description("Annotation data for this space")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
   /* update */
-  prop = RNA_def_property(srna, "use_realtime_update", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "lock", 0);
-  RNA_def_property_ui_text(prop,
-                           "Update Automatically",
-                           "Update other affected window spaces automatically to reflect changes "
-                           "during interactive operations such as transform");
+  srna.add_bool("use_realtime_update")
+      .sdna("lock")
+      .label("Update Automatically")
+      .description(
+          "Update other affected window spaces automatically to reflect changes "
+          "during interactive operations such as transform");
 
   /* state */
-  prop = RNA_def_property(srna, "show_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceImageEditor_show_render_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Show Render", "Show render related properties");
+  srna.add_bool("show_render")
+      .funcs("rna_SpaceImageEditor_show_render_get")
+      .editable(false)
+      .label("Show Render")
+      .description("Show render related properties");
 
-  prop = RNA_def_property(srna, "show_paint", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceImageEditor_show_paint_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Show Paint", "Show paint related properties");
+  srna.add_bool("show_paint")
+      .funcs("rna_SpaceImageEditor_show_paint_get")
+      .editable(false)
+      .label("Show Paint")
+      .description("Show paint related properties");
 
-  prop = RNA_def_property(srna, "show_uvedit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceImageEditor_show_uvedit_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Show UV Editor", "Show UV editing related properties");
+  srna.add_bool("show_uvedit")
+      .funcs("rna_SpaceImageEditor_show_uvedit_get")
+      .editable(false)
+      .label("Show UV Editor")
+      .description("Show UV editing related properties");
 
-  prop = RNA_def_property(srna, "show_maskedit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceImageEditor_show_maskedit_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Show Mask Editor", "Show Mask editing related properties");
+  srna.add_bool("show_maskedit")
+      .funcs("rna_SpaceImageEditor_show_maskedit_get")
+      .editable(false)
+      .label("Show Mask Editor")
+      .description("Show Mask editing related properties");
 
   /* Gizmo Toggles. */
-  prop = RNA_def_property(srna, "show_gizmo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SI_GIZMO_HIDE);
-  RNA_def_property_ui_text(prop, "Show Gizmo", "Show gizmos of all types");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_gizmo")
+      .sdna_negative("gizmo_flag", SI_GIZMO_HIDE)
+      .label("Show Gizmo")
+      .description("Show gizmos of all types")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_gizmo_navigate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SI_GIZMO_HIDE_NAVIGATE);
-  RNA_def_property_ui_text(prop, "Navigate Gizmo", "Viewport navigation gizmo");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_gizmo_navigate")
+      .sdna_negative("gizmo_flag", SI_GIZMO_HIDE_NAVIGATE)
+      .label("Navigate Gizmo")
+      .description("Viewport navigation gizmo")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
-  prop = RNA_def_property(srna, "show_gizmo_active_node", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SI_GIZMO_HIDE_ACTIVE_NODE);
-  RNA_def_property_ui_text(prop, "Active Node", "Context sensitive gizmo for the active node");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_IMAGE, nullptr);
+  srna.add_bool("show_gizmo_active_node")
+      .sdna_negative("gizmo_flag", SI_GIZMO_HIDE_ACTIVE_NODE)
+      .label("Active Node")
+      .description("Context sensitive gizmo for the active node")
+      .update(NC_SPACE | ND_SPACE_IMAGE);
 
   /* Overlays */
-  prop = RNA_def_property(srna, "overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SpaceImageOverlay");
-  RNA_def_property_pointer_funcs(prop, "rna_SpaceImage_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Overlay Settings", "Settings for display of overlays in the UV/Image editor");
+  srna.add_pointer("overlay")
+      .never_null()
+      .struct_type("SpaceImageOverlay")
+      .funcs("rna_SpaceImage_overlay_get")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the UV/Image editor");
 
   rna_def_space_image_uv(brna);
   rna_def_space_image_overlay(brna);
@@ -6734,125 +6796,115 @@ static void rna_def_space_image(BlenderRNA *brna)
 
 static void rna_def_space_sequencer_preview_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SequencerPreviewOverlay");
+  srna.sdna("SpaceSeq")
+      .nested(brna, "SpaceSequenceEditor")
+      .path_func("rna_SpaceSequencerPreviewOverlay_path")
+      .label("Preview Overlay Settings");
 
-  srna = RNA_def_struct(brna, "SequencerPreviewOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceSeq");
-  RNA_def_struct_nested(brna, srna, "SpaceSequenceEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceSequencerPreviewOverlay_path");
-  RNA_def_struct_ui_text(srna, "Preview Overlay Settings", "");
+  srna.add_bool("show_safe_areas")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_SAFE_MARGINS)
+      .label("Safe Areas")
+      .description("Show TV title safe and action safe areas in preview")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_safe_areas", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_SAFE_MARGINS);
-  RNA_def_property_ui_text(
-      prop, "Safe Areas", "Show TV title safe and action safe areas in preview");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
-
-  prop = RNA_def_property(srna, "show_safe_center", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_SAFE_CENTER);
-  RNA_def_property_ui_text(
-      prop, "Center-Cut Safe Areas", "Show safe areas to fit content in a different aspect ratio");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_safe_center")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_SAFE_CENTER)
+      .label("Center-Cut Safe Areas")
+      .description("Show safe areas to fit content in a different aspect ratio")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   /* Composition Guides */
-  prop = RNA_def_property(srna, "show_composition_center", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_CENTER);
-  RNA_def_property_ui_text(prop, "Center", "Display center composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_center")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_CENTER)
+      .label("Center")
+      .description("Display center composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_center_diagonal", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_CENTER_DIAG);
-  RNA_def_property_ui_text(prop, "Center Diagonal", "Display diagonal center composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_center_diagonal")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_CENTER_DIAG)
+      .label("Center Diagonal")
+      .description("Display diagonal center composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_thirds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_THIRDS);
-  RNA_def_property_ui_text(prop, "Thirds", "Display rule of thirds composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_thirds")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_THIRDS)
+      .label("Thirds")
+      .description("Display rule of thirds composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_golden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_GOLDEN);
-  RNA_def_property_ui_text(prop, "Golden Ratio", "Display golden ratio composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_golden")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_GOLDEN)
+      .label("Golden Ratio")
+      .description("Display golden ratio composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_golden_tria_a", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_A);
-  RNA_def_property_ui_text(
-      prop, "Golden Triangle A", "Display golden triangle A composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_golden_tria_a")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_A)
+      .label("Golden Triangle A")
+      .description("Display golden triangle A composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_golden_tria_b", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_B);
-  RNA_def_property_ui_text(
-      prop, "Golden Triangle B", "Display golden triangle B composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_golden_tria_b")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_GOLDEN_TRI_B)
+      .label("Golden Triangle B")
+      .description("Display golden triangle B composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_harmony_tri_a", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_A);
-  RNA_def_property_ui_text(prop, "Harmonious Triangle A", "Display harmony A composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_harmony_tri_a")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_A)
+      .label("Harmonious Triangle A")
+      .description("Display harmony A composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_harmony_tri_b", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_B);
-  RNA_def_property_ui_text(prop, "Harmonious Triangle B", "Display harmony B composition guide");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_harmony_tri_b")
+      .sdna("preview_overlay.composition_guide_flags", COMPOSITION_GUIDES_HARMONY_TRI_B)
+      .label("Harmonious Triangle B")
+      .description("Display harmony B composition guide")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "composition_guide_color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "preview_overlay.composition_guide_color");
-  RNA_def_property_ui_text(
-      prop, "Composition Guide Color", "Color and alpha for compositional guide overlays");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_float_array("composition_guide_color", 4, PROP_COLOR)
+      .sdna("preview_overlay.composition_guide_color")
+      .label("Composition Guide Color")
+      .description("Color and alpha for compositional guide overlays")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_metadata", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_METADATA);
-  RNA_def_property_ui_text(prop, "Show Metadata", "Show metadata of first visible strip");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_metadata")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_METADATA)
+      .label("Show Metadata")
+      .description("Show metadata of first visible strip")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_GPENCIL);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_annotation")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_GPENCIL)
+      .label("Show Annotation")
+      .description("Show annotations for this view")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_image_outline", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_OUTLINE_SELECTED);
-  RNA_def_property_ui_text(prop, "Image Outline", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_image_outline")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_OUTLINE_SELECTED)
+      .label("Image Outline")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_2D_CURSOR);
-  RNA_def_property_ui_text(prop, "2D Cursor", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_cursor")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_2D_CURSOR)
+      .label("2D Cursor")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_composition_guides", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "preview_overlay.flag", SEQ_PREVIEW_SHOW_COMPOSITION_GUIDES);
-  RNA_def_property_ui_text(
-      prop, "Composition Guides", "Display composition guides over the preview");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_composition_guides")
+      .sdna("preview_overlay.flag", SEQ_PREVIEW_SHOW_COMPOSITION_GUIDES)
+      .label("Composition Guides")
+      .description("Display composition guides over the preview")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 }
 
 static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SequencerTimelineOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceSeq");
-  RNA_def_struct_nested(brna, srna, "SpaceSequenceEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceSequencerTimelineOverlay_path");
-  RNA_def_struct_ui_text(srna, "Timeline Overlay Settings", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "SequencerTimelineOverlay");
+  srna.sdna("SpaceSeq")
+      .nested(brna, "SpaceSequenceEditor")
+      .path_func("rna_SpaceSequencerTimelineOverlay_path")
+      .label("Timeline Overlay Settings");
 
   static const EnumPropertyItem waveform_type_display_items[] = {
       {SEQ_TIMELINE_ALL_WAVEFORMS,
@@ -6869,12 +6921,13 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "waveform_display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "timeline_overlay.flag");
-  RNA_def_property_enum_items(prop, waveform_type_display_items);
-  RNA_def_property_enum_default(prop, 0);
-  RNA_def_property_ui_text(prop, "Waveform Display", "How Waveforms are displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_enum("waveform_display_type")
+      .sdna_bitflag("timeline_overlay.flag")
+      .items(waveform_type_display_items)
+      .default_value(0)
+      .label("Waveform Display")
+      .description("How Waveforms are displayed")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   static const EnumPropertyItem waveform_style_display_items[] = {
       {0, "FULL_WAVEFORMS", 0, "Full", "Display full waveform"},
@@ -6886,12 +6939,13 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "waveform_display_style", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "timeline_overlay.flag");
-  RNA_def_property_enum_items(prop, waveform_style_display_items);
-  RNA_def_property_enum_default(prop, SEQ_TIMELINE_WAVEFORMS_HALF);
-  RNA_def_property_ui_text(prop, "Waveform Style", "How Waveforms are displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_enum("waveform_display_style")
+      .sdna_bitflag("timeline_overlay.flag")
+      .items(waveform_style_display_items)
+      .default_value(SEQ_TIMELINE_WAVEFORMS_HALF)
+      .label("Waveform Style")
+      .description("How Waveforms are displayed")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   static const EnumPropertyItem thumbnail_style_items[] = {
       {SEQ_TIMELINE_MIDDLE_THUMBNAILS,
@@ -6911,101 +6965,97 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
        "Display thumbnails as a filmstrip"},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  prop = RNA_def_property(srna, "show_thumbnails", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_THUMBNAILS);
-  RNA_def_property_ui_text(prop, "Show Thumbnails", "Display strip thumbnails");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_thumbnails")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_THUMBNAILS)
+      .label("Show Thumbnails")
+      .description("Display strip thumbnails")
+      .animatable(false)
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "thumbnail_display_style", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "timeline_overlay.flag");
-  RNA_def_property_enum_items(prop, thumbnail_style_items);
-  RNA_def_property_enum_default(prop, SEQ_TIMELINE_STRIP_END_THUMBNAILS);
-  RNA_def_property_ui_text(prop, "Thumbnail style", "How thumbnails are displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_enum("thumbnail_display_style")
+      .sdna_bitflag("timeline_overlay.flag")
+      .items(thumbnail_style_items)
+      .default_value(SEQ_TIMELINE_STRIP_END_THUMBNAILS)
+      .label("Thumbnail style")
+      .description("How thumbnails are displayed")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_fcurves", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_FCURVES);
-  RNA_def_property_ui_text(prop, "Show F-Curves", "Display strip opacity/volume curve");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_fcurves")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_FCURVES)
+      .label("Show F-Curves")
+      .description("Display strip opacity/volume curve")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_strip_name", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_NAME);
-  RNA_def_property_ui_text(prop, "Show Name", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_strip_name")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_NAME)
+      .label("Show Name")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_strip_source", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_SOURCE);
-  RNA_def_property_ui_text(
-      prop, "Show Source", "Display path to source file, or name of source data-block");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_strip_source")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_SOURCE)
+      .label("Show Source")
+      .description("Display path to source file, or name of source data-block")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_strip_duration", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_DURATION);
-  RNA_def_property_ui_text(prop, "Show Duration", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_strip_duration")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_DURATION)
+      .label("Show Duration")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_GRID);
-  RNA_def_property_ui_text(prop, "Show Grid", "Show vertical grid lines");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_grid")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_GRID)
+      .label("Show Grid")
+      .description("Show vertical grid lines")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_strip_offset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_OFFSETS);
-  RNA_def_property_ui_text(prop, "Show Offsets", "Display strip in/out offsets");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_strip_offset")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_OFFSETS)
+      .label("Show Offsets")
+      .description("Display strip in/out offsets")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_strip_tag_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_COLOR_TAG);
-  RNA_def_property_ui_text(
-      prop, "Show Color Tags", "Display the strip color tags in the sequencer");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_strip_tag_color")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_COLOR_TAG)
+      .label("Show Color Tags")
+      .description("Display the strip color tags in the sequencer")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_strip_retiming", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_RETIMING);
-  RNA_def_property_ui_text(prop, "Show Retiming Keys", "Display retiming keys on top of strips");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_strip_retiming")
+      .sdna("timeline_overlay.flag", SEQ_TIMELINE_SHOW_STRIP_RETIMING)
+      .label("Show Retiming Keys")
+      .description("Display retiming keys on top of strips")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 }
 
 static void rna_def_space_sequencer_cache_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SequencerCacheOverlay");
+  srna.sdna("SpaceSeq")
+      .nested(brna, "SpaceSequenceEditor")
+      .path_func("rna_SpaceSequencerCacheOverlay_path")
+      .label("Cache Overlay Settings");
 
-  srna = RNA_def_struct(brna, "SequencerCacheOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceSeq");
-  RNA_def_struct_nested(brna, srna, "SpaceSequenceEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceSequencerCacheOverlay_path");
-  RNA_def_struct_ui_text(srna, "Cache Overlay Settings", "");
+  srna.add_bool("show_cache")
+      .sdna("cache_overlay.flag", SEQ_CACHE_SHOW)
+      .label("Show Cache")
+      .description("Visualize cached images on the timeline")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_cache", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_overlay.flag", SEQ_CACHE_SHOW);
-  RNA_def_property_ui_text(prop, "Show Cache", "Visualize cached images on the timeline");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_cache_final_out")
+      .sdna("cache_overlay.flag", SEQ_CACHE_SHOW_FINAL_OUT)
+      .label("Final Images")
+      .description("Visualize cached complete frames")
+      .update(NC_SCENE | ND_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_cache_final_out", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_overlay.flag", SEQ_CACHE_SHOW_FINAL_OUT);
-  RNA_def_property_ui_text(prop, "Final Images", "Visualize cached complete frames");
-  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, nullptr);
-
-  prop = RNA_def_property(srna, "show_cache_raw", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_overlay.flag", SEQ_CACHE_SHOW_RAW);
-  RNA_def_property_ui_text(prop, "Raw Images", "Visualize cached raw images");
-  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, nullptr);
+  srna.add_bool("show_cache_raw")
+      .sdna("cache_overlay.flag", SEQ_CACHE_SHOW_RAW)
+      .label("Raw Images")
+      .description("Visualize cached raw images")
+      .update(NC_SCENE | ND_SEQUENCER);
 }
 
 static void rna_def_space_sequencer(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem display_mode_items[] = {
       {SEQ_DRAW_IMG_IMBUF, "IMAGE", ICON_SEQ_PREVIEW, "Image Preview", ""},
       {SEQ_DRAW_IMG_WAVEFORM, "WAVEFORM", ICON_SEQ_LUMA_WAVEFORM, "Luma Waveform", ""},
@@ -7042,9 +7092,8 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceSequenceEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceSeq");
-  RNA_def_struct_ui_text(srna, "Space Sequence Editor", "Sequence editor space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceSequenceEditor", "Space");
+  srna.sdna("SpaceSeq").label("Space Sequence Editor").description("Sequence editor space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             (1 << RGN_TYPE_TOOL_HEADER) | (1 << RGN_TYPE_FOOTER) |
@@ -7052,520 +7101,530 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
                                                 (1 << RGN_TYPE_HUD) | (1 << RGN_TYPE_CHANNELS));
 
   /* view type, fairly important */
-  prop = RNA_def_property(srna, "view_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "view");
-  RNA_def_property_enum_items(prop, rna_enum_space_sequencer_view_type_items);
-  RNA_def_property_ui_text(
-      prop, "View Type", "Type of the Sequencer view (sequencer, preview or both)");
-  RNA_def_property_update(prop, 0, "rna_Sequencer_view_type_update");
+  srna.add_enum("view_type")
+      .sdna("view")
+      .items(rna_enum_space_sequencer_view_type_items)
+      .label("View Type")
+      .description("Type of the Sequencer view (sequencer, preview or both)")
+      .update("rna_Sequencer_view_type_update");
 
   /* display type, fairly important */
-  prop = RNA_def_property(srna, "display_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mainb");
-  RNA_def_property_enum_items(prop, display_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Display Mode", "View mode to use for displaying sequencer output");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_enum("display_mode")
+      .sdna("mainb")
+      .items(display_mode_items)
+      .label("Display Mode")
+      .description("View mode to use for displaying sequencer output")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   /* flags */
-  prop = RNA_def_property(srna, "show_frames", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_DRAWFRAMES);
-  RNA_def_property_ui_text(prop, "Display Frames", "Display frames rather than seconds");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_frames")
+      .sdna("flag", SEQ_DRAWFRAMES)
+      .label("Display Frames")
+      .description("Display frames rather than seconds")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "use_marker_sync", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_MARKER_TRANS);
-  RNA_def_property_ui_text(prop, "Sync Markers", "Transform markers as well as strips");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("use_marker_sync")
+      .sdna("flag", SEQ_MARKER_TRANS)
+      .label("Sync Markers")
+      .description("Transform markers as well as strips")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_seconds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SEQ_DRAWFRAMES);
-  RNA_def_property_ui_text(prop, "Use Timecode", "Show timing as a timecode instead of frames");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_seconds")
+      .sdna_negative("flag", SEQ_DRAWFRAMES)
+      .label("Use Timecode")
+      .description("Show timing as a timecode instead of frames")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_SHOW_MARKERS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Markers",
-      "If any exists, show markers in a separate row at the bottom of the editor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_markers")
+      .sdna("flag", SEQ_SHOW_MARKERS)
+      .label("Show Markers")
+      .description("If any exists, show markers in a separate row at the bottom of the editor")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "display_channel", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "chanshown");
-  RNA_def_property_ui_text(
-      prop,
-      "Display Channel",
-      "Preview all channels less than or equal to this value. 0 shows every channel, and negative "
-      "values climb that many meta-strip levels if applicable, showing every channel there.");
-  RNA_def_property_range(prop, -5, seq::MAX_CHANNELS);
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
+  srna.add_int("display_channel")
+      .sdna("chanshown")
+      .label("Display Channel")
+      .description(
+          "Preview all channels less than or equal to this value. 0 shows every channel, and "
+          "negative "
+          "values climb that many meta-strip levels if applicable, showing every channel there.")
+      .range(-5, seq::MAX_CHANNELS)
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
-  prop = RNA_def_property(srna, "preview_channels", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, preview_channels_items);
-  RNA_def_property_enum_default(prop, SEQ_USE_ALPHA);
-  RNA_def_property_ui_text(prop, "Display Channels", "Channels of the preview to display");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
+  srna.add_enum("preview_channels")
+      .sdna_bitflag("flag")
+      .items(preview_channels_items)
+      .default_value(SEQ_USE_ALPHA)
+      .label("Display Channels")
+      .description("Channels of the preview to display")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
-  prop = RNA_def_property(srna, "use_zoom_to_fit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_ZOOM_TO_FIT);
-  RNA_def_property_ui_text(
-      prop, "Zoom to Fit", "Automatically zoom preview image to make it fully fit the region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("use_zoom_to_fit")
+      .sdna("flag", SEQ_ZOOM_TO_FIT)
+      .label("Zoom to Fit")
+      .description("Automatically zoom preview image to make it fully fit the region")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_overexposed", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "zebra");
-  RNA_def_property_ui_text(prop, "Show Overexposed", "Show overexposed areas with zebra stripes");
-  RNA_def_property_range(prop, 0, 110);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_int("show_overexposed")
+      .sdna("zebra")
+      .label("Show Overexposed")
+      .description("Show overexposed areas with zebra stripes")
+      .range(0, 110)
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "proxy_render_size", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "render_size");
-  RNA_def_property_enum_items(prop, proxy_render_size_items);
-  RNA_def_property_ui_text(prop,
-                           "Proxy Render Size",
-                           "Display preview using full resolution or different proxy resolutions");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_render_size_update");
+  srna.add_enum("proxy_render_size")
+      .sdna("render_size")
+      .items(proxy_render_size_items)
+      .label("Proxy Render Size")
+      .description("Display preview using full resolution or different proxy resolutions")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_render_size_update");
 
-  prop = RNA_def_property(srna, "use_proxies", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_USE_PROXIES);
-  RNA_def_property_ui_text(
-      prop, "Use Proxies", "Use optimized files for faster scrubbing when available");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
+  srna.add_bool("use_proxies")
+      .sdna("flag", SEQ_USE_PROXIES)
+      .label("Use Proxies")
+      .description("Use optimized files for faster scrubbing when available")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
-  prop = RNA_def_property(srna, "use_clamp_view", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_CLAMP_VIEW);
-  RNA_def_property_ui_text(
-      prop, "Limit View to Contents", "Limit timeline height to maximum used channel slot");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("use_clamp_view")
+      .sdna("flag", SEQ_CLAMP_VIEW)
+      .label("Limit View to Contents")
+      .description("Limit timeline height to maximum used channel slot")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_scrubbing_region", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_SHOW_SCRUBBING_REGION);
-  RNA_def_property_ui_text(prop,
-                           "Show Scrubbing Region",
-                           "Region with full playback range for scrubbing in the sequencer");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_scrubbing_region")
+      .sdna("flag", SEQ_SHOW_SCRUBBING_REGION)
+      .label("Show Scrubbing Region")
+      .description("Region with full playback range for scrubbing in the sequencer")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   /* Annotations */
-  prop = RNA_def_property(srna, "annotation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "gpd");
-  RNA_def_property_struct_type(prop, "Annotation");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Annotation", "Annotation data for this Preview region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_pointer("annotation")
+      .sdna("gpd")
+      .struct_type("Annotation")
+      .funcs(nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll")
+      .editable()
+      .id_refcount()
+      .label("Annotation")
+      .description("Annotation data for this Preview region")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "overlay_frame_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "overlay_frame_type");
-  RNA_def_property_enum_items(prop, overlay_frame_type_items);
-  RNA_def_property_ui_text(prop, "Overlay Type", "Overlay display method");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_enum("overlay_frame_type")
+      .sdna("overlay_frame_type")
+      .items(overlay_frame_type_items)
+      .label("Overlay Type")
+      .description("Overlay display method")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_transform_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flag", SEQ_DRAW_EDIT_POINT_PREVIEW);
-  RNA_def_property_ui_text(
-      prop,
-      "Preview Edit Point",
-      "While editing in the timeline, show the affected frame instead of "
-      "the current frame, such as in the blade tool, or when tweaking handles");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_transform_preview")
+      .sdna("draw_flag", SEQ_DRAW_EDIT_POINT_PREVIEW)
+      .label("Preview Edit Point")
+      .description(
+          "While editing in the timeline, show the affected frame instead of "
+          "the current frame, such as in the blade tool, or when tweaking handles")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   /* Gizmo toggles. */
-  prop = RNA_def_property(srna, "show_gizmo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SEQ_GIZMO_HIDE);
-  RNA_def_property_ui_text(prop, "Show Gizmo", "Show gizmos of all types");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_gizmo")
+      .sdna_negative("gizmo_flag", SEQ_GIZMO_HIDE)
+      .label("Show Gizmo")
+      .description("Show gizmos of all types")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_gizmo_navigate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SEQ_GIZMO_HIDE_NAVIGATE);
-  RNA_def_property_ui_text(prop, "Navigate Gizmo", "Viewport navigation gizmo");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_gizmo_navigate")
+      .sdna_negative("gizmo_flag", SEQ_GIZMO_HIDE_NAVIGATE)
+      .label("Navigate Gizmo")
+      .description("Viewport navigation gizmo")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_gizmo_context", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SEQ_GIZMO_HIDE_CONTEXT);
-  RNA_def_property_ui_text(prop, "Context Gizmo", "Context sensitive gizmos for the active item");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_gizmo_context")
+      .sdna_negative("gizmo_flag", SEQ_GIZMO_HIDE_CONTEXT)
+      .label("Context Gizmo")
+      .description("Context sensitive gizmos for the active item")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "show_gizmo_tool", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SEQ_GIZMO_HIDE_TOOL);
-  RNA_def_property_ui_text(prop, "Tool Gizmo", "Active tool gizmo");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_gizmo_tool")
+      .sdna_negative("gizmo_flag", SEQ_GIZMO_HIDE_TOOL)
+      .label("Tool Gizmo")
+      .description("Active tool gizmo")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   /* Overlay settings. */
-  prop = RNA_def_property(srna, "show_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_SHOW_OVERLAY);
-  RNA_def_property_ui_text(prop, "Show Overlays", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_bool("show_overlays")
+      .sdna("flag", SEQ_SHOW_OVERLAY)
+      .label("Show Overlays")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
-  prop = RNA_def_property(srna, "preview_overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SequencerPreviewOverlay");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_SpaceSequenceEditor_preview_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Preview Overlay Settings", "Settings for display of overlays");
+  srna.add_pointer("preview_overlay")
+      .never_null()
+      .struct_type("SequencerPreviewOverlay")
+      .funcs("rna_SpaceSequenceEditor_preview_overlay_get")
+      .label("Preview Overlay Settings")
+      .description("Settings for display of overlays");
 
-  prop = RNA_def_property(srna, "timeline_overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SequencerTimelineOverlay");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_SpaceSequenceEditor_timeline_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Timeline Overlay Settings", "Settings for display of overlays");
+  srna.add_pointer("timeline_overlay")
+      .never_null()
+      .struct_type("SequencerTimelineOverlay")
+      .funcs("rna_SpaceSequenceEditor_timeline_overlay_get")
+      .label("Timeline Overlay Settings")
+      .description("Settings for display of overlays");
 
-  prop = RNA_def_property(srna, "cache_overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SequencerCacheOverlay");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_SpaceSequenceEditor_cache_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Cache Overlay Settings", "Settings for display of overlays");
+  srna.add_pointer("cache_overlay")
+      .never_null()
+      .struct_type("SequencerCacheOverlay")
+      .funcs("rna_SpaceSequenceEditor_cache_overlay_get")
+      .label("Cache Overlay Settings")
+      .description("Settings for display of overlays");
   rna_def_space_sequencer_preview_overlay(brna);
   rna_def_space_sequencer_timeline_overlay(brna);
   rna_def_space_sequencer_cache_overlay(brna);
 
   /* transform */
-  prop = RNA_def_property(srna, "cursor_location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "cursor");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "2D Cursor Location", "2D cursor location for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
+  srna.add_float_array("cursor_location", 2, PROP_XYZ)
+      .sdna("cursor")
+      .label("2D Cursor Location")
+      .description("2D cursor location for this view")
+      .update(NC_SPACE | ND_SPACE_SEQUENCER);
 
   /* Zoom. */
-  prop = RNA_def_property(srna, "zoom_percentage", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_SpaceSequenceEditor_zoom_percentage_get",
-                               "rna_SpaceSequenceEditor_zoom_percentage_set",
-                               nullptr);
-  RNA_def_property_float_default(prop, 100.0);
-  RNA_def_property_range(prop, .4, 80000);
-  RNA_def_property_ui_range(prop, 25, 400, 100, 0);
-  RNA_def_property_ui_text(prop, "Zoom", "Zoom percentage");
+  srna.add_float("zoom_percentage", PROP_PERCENTAGE)
+      .funcs("rna_SpaceSequenceEditor_zoom_percentage_get",
+             "rna_SpaceSequenceEditor_zoom_percentage_set")
+      .default_value(100.0)
+      .range(.4, 80000)
+      .soft_range(25, 400)
+      .step(100)
+      .precision(0)
+      .label("Zoom")
+      .description("Zoom percentage");
 }
 
 static void rna_def_space_text(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-
-  srna = RNA_def_struct(brna, "SpaceTextEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceText");
-  RNA_def_struct_ui_text(srna, "Space Text Editor", "Text editor space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceTextEditor", "Space");
+  srna.sdna("SpaceText").label("Space Text Editor").description("Text editor space data");
 
   rna_def_space_generic_show_region_toggles(srna, (1 << RGN_TYPE_UI) | (1 << RGN_TYPE_FOOTER));
 
   /* text */
-  prop = RNA_def_property(srna, "text", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Text", "Text displayed and edited in this space");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_SpaceTextEditor_text_set", nullptr, nullptr);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_pointer("text")
+      .editable()
+      .label("Text")
+      .description("Text displayed and edited in this space")
+      .funcs(nullptr, "rna_SpaceTextEditor_text_set")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
   /* display */
-  prop = RNA_def_property(srna, "show_word_wrap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "wordwrap", 0);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_SpaceTextEditor_word_wrap_set");
-  RNA_def_property_ui_text(
-      prop, "Word Wrap", "Wrap words if there is not enough horizontal space");
-  RNA_def_property_ui_icon(prop, ICON_WORDWRAP_ON, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("show_word_wrap")
+      .sdna("wordwrap")
+      .funcs(nullptr, "rna_SpaceTextEditor_word_wrap_set")
+      .label("Word Wrap")
+      .description("Wrap words if there is not enough horizontal space")
+      .icon(ICON_WORDWRAP_ON)
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "show_line_numbers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "showlinenrs", 0);
-  RNA_def_property_ui_text(prop, "Line Numbers", "Show line numbers next to the text");
-  RNA_def_property_ui_icon(prop, ICON_LINENUMBERS_ON, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("show_line_numbers")
+      .sdna("showlinenrs")
+      .label("Line Numbers")
+      .description("Show line numbers next to the text")
+      .icon(ICON_LINENUMBERS_ON)
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  func = RNA_def_function(srna,
-                          "is_syntax_highlight_supported",
-                          "rna_SpaceTextEditor_text_is_syntax_highlight_supported");
-  RNA_def_function_return(func,
-                          RNA_def_boolean(func, "is_syntax_highlight_supported", false, "", ""));
-  RNA_def_function_ui_description(func,
-                                  "Returns True if the editor supports syntax highlighting "
-                                  "for the current text data-block");
+  rna::FunctionBuilder func = srna.add_function(
+      "is_syntax_highlight_supported", "rna_SpaceTextEditor_text_is_syntax_highlight_supported");
+  func.add_bool("is_syntax_highlight_supported").label("").function_return();
+  func.description(
+      "Returns True if the editor supports syntax highlighting "
+      "for the current text data-block");
 
-  prop = RNA_def_property(srna, "show_syntax_highlight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "showsyntax", 0);
-  RNA_def_property_ui_text(prop, "Syntax Highlight", "Syntax highlight for scripting");
-  RNA_def_property_ui_icon(prop, ICON_SYNTAX_ON, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("show_syntax_highlight")
+      .sdna("showsyntax")
+      .label("Syntax Highlight")
+      .description("Syntax highlight for scripting")
+      .icon(ICON_SYNTAX_ON)
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "show_line_highlight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "line_hlight", 0);
-  RNA_def_property_ui_text(prop, "Highlight Line", "Highlight the current line");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("show_line_highlight")
+      .sdna("line_hlight")
+      .label("Highlight Line")
+      .description("Highlight the current line")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "tab_width", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "tabnumber");
-  RNA_def_property_range(prop, 2, 8);
-  RNA_def_property_ui_text(prop, "Tab Width", "Number of spaces to display tabs with");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, "rna_SpaceTextEditor_updateEdited");
+  srna.add_int("tab_width")
+      .sdna("tabnumber")
+      .range(2, 8)
+      .label("Tab Width")
+      .description("Number of spaces to display tabs with")
+      .update(NC_SPACE | ND_SPACE_TEXT, "rna_SpaceTextEditor_updateEdited");
 
-  prop = RNA_def_property(srna, "font_size", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "line_height");
-  RNA_def_property_range(prop, 1, 256); /* Large range since Hi-DPI scales down size. */
-  RNA_def_property_ui_text(prop, "Font Size", "Font size to use for displaying the text");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_int("font_size")
+      .sdna("line_height")
+      .range(1, 256) /* Large range since Hi-DPI scales down size. */
+      .label("Font Size")
+      .description("Font size to use for displaying the text")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "show_margin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", ST_SHOW_MARGIN);
-  RNA_def_property_ui_text(prop, "Show Margin", "Show right margin");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("show_margin")
+      .sdna("flags", ST_SHOW_MARGIN)
+      .label("Show Margin")
+      .description("Show right margin")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "margin_column", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "margin_column");
-  RNA_def_property_range(prop, 0, 1024);
-  RNA_def_property_ui_text(prop, "Margin Column", "Column number to show right margin at");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_int("margin_column")
+      .sdna("margin_column")
+      .range(0, 1024)
+      .label("Margin Column")
+      .description("Column number to show right margin at")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "top", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "top");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(prop, "Top Line", "Top line visible");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_int("top")
+      .sdna("top")
+      .range(0, INT_MAX)
+      .label("Top Line")
+      .description("Top line visible")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "visible_lines", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_SpaceTextEditor_visible_lines_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Visible Lines", "Amount of lines that can be visible in current editor");
+  srna.add_int("visible_lines")
+      .editable(false)
+      .funcs("rna_SpaceTextEditor_visible_lines_get")
+      .label("Visible Lines")
+      .description("Amount of lines that can be visible in current editor");
 
   /* functionality options */
-  prop = RNA_def_property(srna, "use_overwrite", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overwrite", 1);
-  RNA_def_property_ui_text(
-      prop, "Overwrite", "Overwrite characters when typing rather than inserting them");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("use_overwrite")
+      .sdna("overwrite", 1)
+      .label("Overwrite")
+      .description("Overwrite characters when typing rather than inserting them")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "use_live_edit", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "live_edit", 1);
-  RNA_def_property_ui_text(prop, "Live Edit", "Run Python while editing");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("use_live_edit")
+      .sdna("live_edit", 1)
+      .label("Live Edit")
+      .description("Run Python while editing")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
   /* find */
-  prop = RNA_def_property(srna, "use_find_all", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", ST_FIND_ALL);
-  RNA_def_property_ui_text(
-      prop, "Find All", "Search in all text data-blocks, instead of only the active one");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("use_find_all")
+      .sdna("flags", ST_FIND_ALL)
+      .label("Find All")
+      .description("Search in all text data-blocks, instead of only the active one")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "use_find_wrap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", ST_FIND_WRAP);
-  RNA_def_property_ui_text(
-      prop, "Find Wrap", "Search again from the start of the file when reaching the end");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("use_find_wrap")
+      .sdna("flags", ST_FIND_WRAP)
+      .label("Find Wrap")
+      .description("Search again from the start of the file when reaching the end")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "use_match_case", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", ST_MATCH_CASE);
-  RNA_def_property_ui_text(
-      prop, "Match Case", "Search string is sensitive to uppercase and lowercase letters");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_bool("use_match_case")
+      .sdna("flags", ST_MATCH_CASE)
+      .label("Match Case")
+      .description("Search string is sensitive to uppercase and lowercase letters")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "find_text", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "findstr");
-  RNA_def_property_ui_text(prop, "Find Text", "Text to search for with the find tool");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_string("find_text")
+      .sdna("findstr")
+      .label("Find Text")
+      .description("Text to search for with the find tool")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
-  prop = RNA_def_property(srna, "replace_text", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "replacestr");
-  RNA_def_property_ui_text(
-      prop, "Replace Text", "Text to replace selected text with using the replace tool");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TEXT, nullptr);
+  srna.add_string("replace_text")
+      .sdna("replacestr")
+      .label("Replace Text")
+      .description("Text to replace selected text with using the replace tool")
+      .update(NC_SPACE | ND_SPACE_TEXT);
 
   RNA_api_space_text(srna);
 }
 
 static void rna_def_space_dopesheet_overlays(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceDopeSheetOverlay");
+  srna.sdna("SpaceAction")
+      .nested(brna, "SpaceDopeSheetEditor")
+      .path_func("rna_SpaceDopeSheetOverlay_path")
+      .label("Overlay Settings");
 
-  srna = RNA_def_struct(brna, "SpaceDopeSheetOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceAction");
-  RNA_def_struct_nested(brna, srna, "SpaceDopeSheetEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceDopeSheetOverlay_path");
-  RNA_def_struct_ui_text(srna, "Overlay Settings", "");
+  srna.add_bool("show_overlays")
+      .sdna("overlays.flag", ADS_OVERLAY_SHOW_OVERLAYS)
+      .default_value(true)
+      .label("Show Overlays")
+      .description("Display overlays")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlays.flag", ADS_OVERLAY_SHOW_OVERLAYS);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Show Overlays", "Display overlays");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
-
-  prop = RNA_def_property(srna, "show_scene_strip_range", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlays.flag", ADS_SHOW_SCENE_STRIP_FRAME_RANGE);
-  RNA_def_property_ui_text(prop,
-                           "Show Scene Strip Range",
-                           "When using scene time synchronization in the sequence editor, display "
-                           "the range of the current scene strip");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_scene_strip_range")
+      .sdna("overlays.flag", ADS_SHOW_SCENE_STRIP_FRAME_RANGE)
+      .label("Show Scene Strip Range")
+      .description(
+          "When using scene time synchronization in the sequence editor, display "
+          "the range of the current scene strip")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 }
 
 static void rna_def_space_dopesheet(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpaceDopeSheetEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceAction");
-  RNA_def_struct_ui_text(srna, "Space Dope Sheet Editor", "Dope Sheet space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceDopeSheetEditor", "Space");
+  srna.sdna("SpaceAction").label("Space Dope Sheet Editor").description("Dope Sheet space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             (1 << RGN_TYPE_FOOTER) | (1 << RGN_TYPE_UI) |
                                                 (1 << RGN_TYPE_HUD) | (1 << RGN_TYPE_CHANNELS));
 
   /* mode (hidden in the UI, see 'ui_mode') */
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_space_action_mode_all_items);
-  RNA_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_DOPESHEET, "rna_SpaceDopeSheetEditor_mode_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_space_action_mode_all_items)
+      .label("Mode")
+      .description("Editing context being displayed")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_DOPESHEET, "rna_SpaceDopeSheetEditor_mode_update");
 
-  prop = RNA_def_property(srna, "ui_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_space_action_ui_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_DOPESHEET, "rna_SpaceDopeSheetEditor_mode_update");
+  srna.add_enum("ui_mode")
+      .sdna("mode")
+      .items(rna_enum_space_action_ui_mode_items)
+      .label("Mode")
+      .description("Editing context being displayed")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_DOPESHEET, "rna_SpaceDopeSheetEditor_mode_update");
 
   /* display */
-  prop = RNA_def_property(srna, "show_seconds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_DRAWTIME);
-  RNA_def_property_ui_text(prop, "Use Timecode", "Show timing as a timecode instead of frames");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_seconds")
+      .sdna("flag", SACTION_DRAWTIME)
+      .label("Use Timecode")
+      .description("Show timing as a timecode instead of frames")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "show_sliders", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_SLIDERS);
-  RNA_def_property_ui_text(prop, "Show Sliders", "Show sliders beside F-Curve channels");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_sliders")
+      .sdna("flag", SACTION_SLIDERS)
+      .label("Show Sliders")
+      .description("Show sliders beside F-Curve channels")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "show_pose_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_POSEMARKERS_SHOW);
-  RNA_def_property_ui_text(prop,
-                           "Show Pose Markers",
-                           "Show markers belonging to the active action instead of Scene markers "
-                           "(Action and Shape Key Editors only)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_pose_markers")
+      .sdna("flag", SACTION_POSEMARKERS_SHOW)
+      .label("Show Pose Markers")
+      .description(
+          "Show markers belonging to the active action instead of Scene markers "
+          "(Action and Shape Key Editors only)")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "show_interpolation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_SHOW_INTERPOLATION);
-  RNA_def_property_ui_text(prop,
-                           "Show Handles and Interpolation",
-                           "Display keyframe handle types and non-Bézier interpolation modes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_interpolation")
+      .sdna("flag", SACTION_SHOW_INTERPOLATION)
+      .label("Show Handles and Interpolation")
+      .description("Display keyframe handle types and non-Bézier interpolation modes")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "show_extremes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_SHOW_EXTREMES);
-  RNA_def_property_ui_text(prop,
-                           "Show Curve Extremes",
-                           "Mark keyframes where the key value flow changes direction, based on "
-                           "comparison with adjacent keys");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_extremes")
+      .sdna("flag", SACTION_SHOW_EXTREMES)
+      .label("Show Curve Extremes")
+      .description(
+          "Mark keyframes where the key value flow changes direction, based on "
+          "comparison with adjacent keys")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "show_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_SHOW_MARKERS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Markers",
-      "If any exists, show markers in a separate row at the bottom of the editor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("show_markers")
+      .sdna("flag", SACTION_SHOW_MARKERS)
+      .label("Show Markers")
+      .description("If any exists, show markers in a separate row at the bottom of the editor")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
   /* editing */
-  prop = RNA_def_property(srna, "use_auto_merge_keyframes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SACTION_NOTRANSKEYCULL);
-  RNA_def_property_ui_text(prop, "Auto-Merge Keyframes", "Automatically merge nearby keyframes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("use_auto_merge_keyframes")
+      .sdna_negative("flag", SACTION_NOTRANSKEYCULL)
+      .label("Auto-Merge Keyframes")
+      .description("Automatically merge nearby keyframes")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "use_realtime_update", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SACTION_NOREALTIMEUPDATES);
-  RNA_def_property_ui_text(
-      prop,
-      "Realtime Updates",
-      "When transforming keyframes, changes to the animation data are flushed to other views");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_DOPESHEET, nullptr);
+  srna.add_bool("use_realtime_update")
+      .sdna_negative("flag", SACTION_NOREALTIMEUPDATES)
+      .label("Realtime Updates")
+      .description(
+          "When transforming keyframes, changes to the animation data are flushed to other views")
+      .update(NC_SPACE | ND_SPACE_DOPESHEET);
 
-  prop = RNA_def_property(srna, "use_marker_sync", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SACTION_MARKERS_MOVE);
-  RNA_def_property_ui_text(prop, "Sync Markers", "Sync Markers with keyframe edits");
+  srna.add_bool("use_marker_sync")
+      .sdna("flag", SACTION_MARKERS_MOVE)
+      .label("Sync Markers")
+      .description("Sync Markers with keyframe edits");
 
   /* dopesheet */
-  prop = RNA_def_property(srna, "dopesheet", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "DopeSheet");
-  RNA_def_property_pointer_sdna(prop, nullptr, "ads");
-  RNA_def_property_ui_text(prop, "Dope Sheet", "Settings for filtering animation data");
+  srna.add_pointer("dopesheet")
+      .never_null()
+      .struct_type("DopeSheet")
+      .sdna("ads")
+      .label("Dope Sheet")
+      .description("Settings for filtering animation data");
 
   /* displaying cache status */
-  prop = RNA_def_property(srna, "show_cache", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_DISPLAY);
-  RNA_def_property_ui_text(prop, "Show Cache", "Show the status of cached frames in the timeline");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("show_cache")
+      .sdna("cache_display", TIME_CACHE_DISPLAY)
+      .label("Show Cache")
+      .description("Show the status of cached frames in the timeline")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_softbody", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_SOFTBODY);
-  RNA_def_property_ui_text(prop, "Softbody", "Show the active object's softbody point cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_softbody")
+      .sdna("cache_display", TIME_CACHE_SOFTBODY)
+      .label("Softbody")
+      .description("Show the active object's softbody point cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_PARTICLES);
-  RNA_def_property_ui_text(prop, "Particles", "Show the active object's particle point cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_particles")
+      .sdna("cache_display", TIME_CACHE_PARTICLES)
+      .label("Particles")
+      .description("Show the active object's particle point cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_cloth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_CLOTH);
-  RNA_def_property_ui_text(prop, "Cloth", "Show the active object's cloth point cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_cloth")
+      .sdna("cache_display", TIME_CACHE_CLOTH)
+      .label("Cloth")
+      .description("Show the active object's cloth point cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_smoke", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_SMOKE);
-  RNA_def_property_ui_text(prop, "Smoke", "Show the active object's smoke cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_smoke")
+      .sdna("cache_display", TIME_CACHE_SMOKE)
+      .label("Smoke")
+      .description("Show the active object's smoke cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_compositor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_COMPOSITOR);
-  RNA_def_property_ui_text(prop, "Compositor", "Show the interactive compositor playback cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_compositor")
+      .sdna("cache_display", TIME_CACHE_COMPOSITOR)
+      .label("Compositor")
+      .description("Show the interactive compositor playback cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_simulation_nodes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_SIMULATION_NODES);
-  RNA_def_property_ui_text(
-      prop, "Simulation Nodes", "Show the active object's simulation nodes cache and bake data");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_simulation_nodes")
+      .sdna("cache_display", TIME_CACHE_SIMULATION_NODES)
+      .label("Simulation Nodes")
+      .description("Show the active object's simulation nodes cache and bake data")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_dynamicpaint", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_DYNAMICPAINT);
-  RNA_def_property_ui_text(prop, "Dynamic Paint", "Show the active object's Dynamic Paint cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_dynamicpaint")
+      .sdna("cache_display", TIME_CACHE_DYNAMICPAINT)
+      .label("Dynamic Paint")
+      .description("Show the active object's Dynamic Paint cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "cache_rigidbody", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_display", TIME_CACHE_RIGIDBODY);
-  RNA_def_property_ui_text(prop, "Rigid Body", "Show the active object's Rigid Body cache");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_TIME, nullptr);
+  srna.add_bool("cache_rigidbody")
+      .sdna("cache_display", TIME_CACHE_RIGIDBODY)
+      .label("Rigid Body")
+      .description("Show the active object's Rigid Body cache")
+      .update(NC_SPACE | ND_SPACE_TIME);
 
-  prop = RNA_def_property(srna, "overlays", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SpaceDopeSheetOverlay");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_SpaceDopeSheet_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Overlay Settings", "Settings for display of overlays");
+  srna.add_pointer("overlays")
+      .never_null()
+      .struct_type("SpaceDopeSheetOverlay")
+      .funcs("rna_SpaceDopeSheet_overlay_get")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays");
 
   rna_def_space_dopesheet_overlays(brna);
 }
 
 static void rna_def_space_graph(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* this is basically the same as the one for the 3D-View, but with some entries omitted */
   static const EnumPropertyItem gpivot_items[] = {
       {V3D_AROUND_CENTER_BOUNDS,
@@ -7584,189 +7643,185 @@ static void rna_def_space_graph(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceGraphEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceGraph");
-  RNA_def_struct_ui_text(srna, "Space Graph Editor", "Graph Editor space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceGraphEditor", "Space");
+  srna.sdna("SpaceGraph").label("Space Graph Editor").description("Graph Editor space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             (1 << RGN_TYPE_FOOTER) | (1 << RGN_TYPE_UI) |
                                                 (1 << RGN_TYPE_HUD) | (1 << RGN_TYPE_CHANNELS));
 
   /* mode */
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_space_graph_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_GRAPH, "rna_SpaceGraphEditor_display_mode_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_space_graph_mode_items)
+      .label("Mode")
+      .description("Editing context being displayed")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_GRAPH, "rna_SpaceGraphEditor_display_mode_update");
 
   /* display */
-  prop = RNA_def_property(srna, "show_seconds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIPO_DRAWTIME);
-  RNA_def_property_ui_text(prop, "Use Timecode", "Show timing as a timecode instead of frames");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("show_seconds")
+      .sdna("flag", SIPO_DRAWTIME)
+      .label("Use Timecode")
+      .description("Show timing as a timecode instead of frames")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "show_sliders", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIPO_SLIDERS);
-  RNA_def_property_ui_text(prop, "Show Sliders", "Show sliders beside F-Curve channels");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("show_sliders")
+      .sdna("flag", SIPO_SLIDERS)
+      .label("Show Sliders")
+      .description("Show sliders beside F-Curve channels")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "show_handles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIPO_NOHANDLES);
-  RNA_def_property_ui_text(prop, "Show Handles", "Show handles of Bézier control points");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("show_handles")
+      .sdna_negative("flag", SIPO_NOHANDLES)
+      .label("Show Handles")
+      .description("Show handles of Bézier control points")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "use_auto_lock_translation_axis", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIPO_AUTOLOCK_AXIS);
-  RNA_def_property_ui_text(prop,
-                           "Auto-Lock Key Axis",
-                           "Automatically locks the movement of keyframes to the dominant axis");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("use_auto_lock_translation_axis")
+      .sdna("flag", SIPO_AUTOLOCK_AXIS)
+      .label("Auto-Lock Key Axis")
+      .description("Automatically locks the movement of keyframes to the dominant axis")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "use_only_selected_keyframe_handles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIPO_SELVHANDLESONLY);
-  RNA_def_property_ui_text(
-      prop, "Only Selected Keyframes Handles", "Only show and edit handles of selected keyframes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("use_only_selected_keyframe_handles")
+      .sdna("flag", SIPO_SELVHANDLESONLY)
+      .label("Only Selected Keyframes Handles")
+      .description("Only show and edit handles of selected keyframes")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "show_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIPO_SHOW_MARKERS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Markers",
-      "If any exists, show markers in a separate row at the bottom of the editor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("show_markers")
+      .sdna("flag", SIPO_SHOW_MARKERS)
+      .label("Show Markers")
+      .description("If any exists, show markers in a separate row at the bottom of the editor")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "show_extrapolation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIPO_NO_DRAW_EXTRAPOLATION);
-  RNA_def_property_ui_text(prop, "Show Extrapolation", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("show_extrapolation")
+      .sdna_negative("flag", SIPO_NO_DRAW_EXTRAPOLATION)
+      .label("Show Extrapolation")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
   /* editing */
-  prop = RNA_def_property(srna, "use_auto_merge_keyframes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIPO_NOTRANSKEYCULL);
-  RNA_def_property_ui_text(prop, "Auto-Merge Keyframes", "Automatically merge nearby keyframes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("use_auto_merge_keyframes")
+      .sdna_negative("flag", SIPO_NOTRANSKEYCULL)
+      .label("Auto-Merge Keyframes")
+      .description("Automatically merge nearby keyframes")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "use_realtime_update", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIPO_NOREALTIMEUPDATES);
-  RNA_def_property_ui_text(
-      prop,
-      "Realtime Updates",
-      "When transforming keyframes, changes to the animation data are flushed to other views");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("use_realtime_update")
+      .sdna_negative("flag", SIPO_NOREALTIMEUPDATES)
+      .label("Realtime Updates")
+      .description(
+          "When transforming keyframes, changes to the animation data are flushed to other views")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
   /* cursor */
-  prop = RNA_def_property(srna, "show_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIPO_NODRAWCURSOR);
-  RNA_def_property_ui_text(prop, "Show Cursor", "Show 2D cursor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("show_cursor")
+      .sdna_negative("flag", SIPO_NODRAWCURSOR)
+      .label("Show Cursor")
+      .description("Show 2D cursor")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "cursor_position_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cursorTime");
-  RNA_def_property_ui_text(
-      prop, "Cursor X-Value", "Graph Editor 2D-Value cursor - X-Value component");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_float("cursor_position_x")
+      .sdna("cursorTime")
+      .label("Cursor X-Value")
+      .description("Graph Editor 2D-Value cursor - X-Value component")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "cursor_position_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cursorVal");
-  RNA_def_property_ui_text(
-      prop, "Cursor Y-Value", "Graph Editor 2D-Value cursor - Y-Value component");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_float("cursor_position_y")
+      .sdna("cursorVal")
+      .label("Cursor Y-Value")
+      .description("Graph Editor 2D-Value cursor - Y-Value component")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
-  prop = RNA_def_property(srna, "pivot_point", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "around");
-  RNA_def_property_enum_items(prop, gpivot_items);
-  RNA_def_property_ui_text(prop, "Pivot Point", "Pivot center for rotation/scaling");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_enum("pivot_point")
+      .sdna("around")
+      .items(gpivot_items)
+      .label("Pivot Point")
+      .description("Pivot center for rotation/scaling")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 
   /* Dope-sheet. */
-  prop = RNA_def_property(srna, "dopesheet", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "DopeSheet");
-  RNA_def_property_pointer_sdna(prop, nullptr, "ads");
-  RNA_def_property_ui_text(prop, "Dope Sheet", "Settings for filtering animation data");
+  srna.add_pointer("dopesheet")
+      .struct_type("DopeSheet")
+      .sdna("ads")
+      .label("Dope Sheet")
+      .description("Settings for filtering animation data");
 
   /* Read-only state info. */
-  prop = RNA_def_property(srna, "has_ghost_curves", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceGraphEditor_has_ghost_curves_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Has Ghost Curves", "Graph Editor instance has some ghost curves stored");
+  srna.add_bool("has_ghost_curves")
+      .funcs("rna_SpaceGraphEditor_has_ghost_curves_get")
+      .editable(false)
+      .label("Has Ghost Curves")
+      .description("Graph Editor instance has some ghost curves stored");
 
   /* Normalize curves. */
-  prop = RNA_def_property(srna, "use_normalization", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SIPO_NORMALIZE);
-  RNA_def_property_ui_text(prop,
-                           "Use Normalization",
-                           "Display curves in normalized range from -1 to 1, "
-                           "for easier editing of multiple curves with different ranges");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_GRAPH, "rna_SpaceGraphEditor_normalize_update");
+  srna.add_bool("use_normalization")
+      .sdna("flag", SIPO_NORMALIZE)
+      .label("Use Normalization")
+      .description(
+          "Display curves in normalized range from -1 to 1, "
+          "for easier editing of multiple curves with different ranges")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_GRAPH, "rna_SpaceGraphEditor_normalize_update");
 
-  prop = RNA_def_property(srna, "use_auto_normalization", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SIPO_NORMALIZE_FREEZE);
-  RNA_def_property_ui_text(prop,
-                           "Auto Normalization",
-                           "Automatically recalculate curve normalization on every curve edit");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_GRAPH, nullptr);
+  srna.add_bool("use_auto_normalization")
+      .sdna_negative("flag", SIPO_NORMALIZE_FREEZE)
+      .label("Auto Normalization")
+      .description("Automatically recalculate curve normalization on every curve edit")
+      .update(NC_SPACE | ND_SPACE_GRAPH);
 }
 
 static void rna_def_space_nla(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpaceNLA", "Space");
-  RNA_def_struct_sdna(srna, "SpaceNla");
-  RNA_def_struct_ui_text(srna, "Space Nla Editor", "NLA editor space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceNLA", "Space");
+  srna.sdna("SpaceNla").label("Space Nla Editor").description("NLA editor space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             (1 << RGN_TYPE_FOOTER) | (1 << RGN_TYPE_UI) |
                                                 (1 << RGN_TYPE_HUD) | (1 << RGN_TYPE_CHANNELS));
 
   /* display */
-  prop = RNA_def_property(srna, "show_seconds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SNLA_DRAWTIME);
-  RNA_def_property_ui_text(prop, "Use Timecode", "Show timing as a timecode instead of frames");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NLA, nullptr);
+  srna.add_bool("show_seconds")
+      .sdna("flag", SNLA_DRAWTIME)
+      .label("Use Timecode")
+      .description("Show timing as a timecode instead of frames")
+      .update(NC_SPACE | ND_SPACE_NLA);
 
-  prop = RNA_def_property(srna, "show_strip_curves", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SNLA_NOSTRIPCURVES);
-  RNA_def_property_ui_text(prop, "Show Control F-Curves", "Show influence F-Curves on strips");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NLA, nullptr);
+  srna.add_bool("show_strip_curves")
+      .sdna_negative("flag", SNLA_NOSTRIPCURVES)
+      .label("Show Control F-Curves")
+      .description("Show influence F-Curves on strips")
+      .update(NC_SPACE | ND_SPACE_NLA);
 
-  prop = RNA_def_property(srna, "show_local_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SNLA_NOLOCALMARKERS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Local Markers",
-      "Show action-local markers on the strips, useful when synchronizing timing across strips");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NLA, nullptr);
+  srna.add_bool("show_local_markers")
+      .sdna_negative("flag", SNLA_NOLOCALMARKERS)
+      .label("Show Local Markers")
+      .description(
+          "Show action-local markers on the strips, useful when synchronizing timing across "
+          "strips")
+      .update(NC_SPACE | ND_SPACE_NLA);
 
-  prop = RNA_def_property(srna, "show_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SNLA_SHOW_MARKERS);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Markers",
-      "If any exists, show markers in a separate row at the bottom of the editor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NLA, nullptr);
+  srna.add_bool("show_markers")
+      .sdna("flag", SNLA_SHOW_MARKERS)
+      .label("Show Markers")
+      .description("If any exists, show markers in a separate row at the bottom of the editor")
+      .update(NC_SPACE | ND_SPACE_NLA);
 
   /* editing */
-  prop = RNA_def_property(srna, "use_realtime_update", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SNLA_NOREALTIMEUPDATES);
-  RNA_def_property_ui_text(
-      prop,
-      "Realtime Updates",
-      "When transforming strips, changes to the animation data are flushed to other views");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NLA, nullptr);
+  srna.add_bool("use_realtime_update")
+      .sdna_negative("flag", SNLA_NOREALTIMEUPDATES)
+      .label("Realtime Updates")
+      .description(
+          "When transforming strips, changes to the animation data are flushed to other views")
+      .update(NC_SPACE | ND_SPACE_NLA);
 
   /* dopesheet */
-  prop = RNA_def_property(srna, "dopesheet", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "DopeSheet");
-  RNA_def_property_pointer_sdna(prop, nullptr, "ads");
-  RNA_def_property_ui_text(prop, "Dope Sheet", "Settings for filtering animation data");
+  srna.add_pointer("dopesheet")
+      .struct_type("DopeSheet")
+      .sdna("ads")
+      .label("Dope Sheet")
+      .description("Settings for filtering animation data");
 }
 
 static void rna_def_console_line(BlenderRNA *brna)
@@ -7779,86 +7834,77 @@ static void rna_def_console_line(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ConsoleLine");
+  srna.label("Console Input").description("Input line for the interactive console");
 
-  srna = RNA_def_struct(brna, "ConsoleLine", nullptr);
-  RNA_def_struct_ui_text(srna, "Console Input", "Input line for the interactive console");
+  srna.add_string("body")
+      .funcs("rna_ConsoleLine_body_get", "rna_ConsoleLine_body_length", "rna_ConsoleLine_body_set")
+      .label("Line")
+      .description("Text in the line")
+      .update(NC_SPACE | ND_SPACE_CONSOLE)
+      .translation_context(BLT_I18NCONTEXT_ID_TEXT);
 
-  prop = RNA_def_property(srna, "body", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_ConsoleLine_body_get", "rna_ConsoleLine_body_length", "rna_ConsoleLine_body_set");
-  RNA_def_property_ui_text(prop, "Line", "Text in the line");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CONSOLE, nullptr);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXT);
+  srna.add_int("current_character") /* copied from text editor */
+      .funcs("rna_ConsoleLine_current_character_get", "rna_ConsoleLine_current_character_set")
+      .update(NC_SPACE | ND_SPACE_CONSOLE);
 
-  prop = RNA_def_property(
-      srna, "current_character", PROP_INT, PROP_NONE); /* copied from text editor */
-  RNA_def_property_int_funcs(prop,
-                             "rna_ConsoleLine_current_character_get",
-                             "rna_ConsoleLine_current_character_set",
-                             nullptr);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CONSOLE, nullptr);
-
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, console_line_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Console line type when used in scrollback");
+  srna.add_enum("type")
+      .sdna("type")
+      .items(console_line_type_items)
+      .label("Type")
+      .description("Console line type when used in scrollback");
 }
 
 static void rna_def_space_console(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpaceConsole", "Space");
-  RNA_def_struct_sdna(srna, "SpaceConsole");
-  RNA_def_struct_ui_text(srna, "Space Console", "Interactive Python console");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceConsole", "Space");
+  srna.sdna("SpaceConsole").label("Space Console").description("Interactive Python console");
 
   /* display */
-  prop = RNA_def_property(srna, "font_size", PROP_INT, PROP_NONE); /* copied from text editor */
-  RNA_def_property_int_sdna(prop, nullptr, "line_height");
-  RNA_def_property_range(prop, 1, 256); /* Large range since Hi-DPI scales down size. */
-  RNA_def_property_ui_text(prop, "Font Size", "Font size to use for displaying the text");
-  RNA_def_property_update(prop, 0, "rna_SpaceConsole_rect_update");
+  srna.add_int("font_size") /* copied from text editor */
+      .sdna("line_height")
+      .range(1, 256) /* Large range since Hi-DPI scales down size. */
+      .label("Font Size")
+      .description("Font size to use for displaying the text")
+      .update("rna_SpaceConsole_rect_update");
 
-  prop = RNA_def_property(
-      srna, "select_start", PROP_INT, PROP_UNSIGNED); /* copied from text editor */
-  RNA_def_property_int_sdna(prop, nullptr, "sel_start");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CONSOLE, nullptr);
+  srna.add_int("select_start", PROP_UNSIGNED) /* copied from text editor */
+      .sdna("sel_start")
+      .update(NC_SPACE | ND_SPACE_CONSOLE);
 
-  prop = RNA_def_property(
-      srna, "select_end", PROP_INT, PROP_UNSIGNED); /* copied from text editor */
-  RNA_def_property_int_sdna(prop, nullptr, "sel_end");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CONSOLE, nullptr);
+  srna.add_int("select_end", PROP_UNSIGNED) /* copied from text editor */
+      .sdna("sel_end")
+      .update(NC_SPACE | ND_SPACE_CONSOLE);
 
-  prop = RNA_def_property(srna, "prompt", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Prompt", "Command line prompt");
+  srna.add_string("prompt").label("Prompt").description("Command line prompt");
 
-  prop = RNA_def_property(srna, "language", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Language", "Command line prompt language");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_PYTHON_CONSOLE);
+  srna.add_string("language")
+      .label("Language")
+      .description("Command line prompt language")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_PYTHON_CONSOLE);
 
-  prop = RNA_def_property(srna, "history", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "history", nullptr);
-  RNA_def_property_struct_type(prop, "ConsoleLine");
-  RNA_def_property_ui_text(prop, "History", "Command history");
+  srna.add_collection("history")
+      .sdna("history")
+      .struct_type("ConsoleLine")
+      .label("History")
+      .description("Command history");
 
-  prop = RNA_def_property(srna, "scrollback", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "scrollback", nullptr);
-  RNA_def_property_struct_type(prop, "ConsoleLine");
-  RNA_def_property_ui_text(prop, "Output", "Command output");
+  srna.add_collection("scrollback")
+      .sdna("scrollback")
+      .struct_type("ConsoleLine")
+      .label("Output")
+      .description("Command output");
 }
 
 /* Filter for datablock types in link/append. */
 static void rna_def_fileselect_idfilter(BlenderRNA *brna)
 {
 
-  StructRNA *srna = RNA_def_struct(brna, "FileSelectIDFilter", nullptr);
-  RNA_def_struct_sdna(srna, "FileSelectParams");
-  RNA_def_struct_nested(brna, srna, "FileSelectParams");
-  RNA_def_struct_ui_text(
-      srna, "File Select ID Filter", "Which ID types to show/hide, when browsing a library");
+  rna::StructBuilder srna = rna::add_struct(brna, "FileSelectIDFilter");
+  srna.sdna("FileSelectParams")
+      .nested(brna, "FileSelectParams")
+      .label("File Select ID Filter")
+      .description("Which ID types to show/hide, when browsing a library");
 
   const IDFilterEnumPropertyItem *individual_ids_and_categories[] = {
       rna_enum_id_type_filter_items,
@@ -7867,15 +7913,12 @@ static void rna_def_fileselect_idfilter(BlenderRNA *brna)
   };
   for (uint i = 0; individual_ids_and_categories[i]; i++) {
     for (int j = 0; individual_ids_and_categories[i][j].identifier; j++) {
-      PropertyRNA *prop = RNA_def_property(
-          srna, individual_ids_and_categories[i][j].identifier, PROP_BOOLEAN, PROP_NONE);
-      RNA_def_property_boolean_sdna(
-          prop, nullptr, "filter_id", individual_ids_and_categories[i][j].flag);
-      RNA_def_property_ui_text(prop,
-                               individual_ids_and_categories[i][j].name,
-                               individual_ids_and_categories[i][j].description);
-      RNA_def_property_ui_icon(prop, individual_ids_and_categories[i][j].icon, 0);
-      RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+      srna.add_bool(individual_ids_and_categories[i][j].identifier)
+          .sdna("filter_id", individual_ids_and_categories[i][j].flag)
+          .label(individual_ids_and_categories[i][j].name)
+          .description(individual_ids_and_categories[i][j].description)
+          .icon(individual_ids_and_categories[i][j].icon)
+          .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
     }
   }
 }
@@ -7883,12 +7926,11 @@ static void rna_def_fileselect_idfilter(BlenderRNA *brna)
 /* Filter for datablock types in the Asset Browser. */
 static void rna_def_fileselect_asset_idfilter(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "FileAssetSelectIDFilter", nullptr);
-  RNA_def_struct_sdna(srna, "FileSelectParams");
-  RNA_def_struct_nested(brna, srna, "FileSelectParams");
-  RNA_def_struct_ui_text(srna,
-                         "File Select Asset Filter",
-                         "Which asset types to show/hide, when browsing an asset library");
+  rna::StructBuilder srna = rna::add_struct(brna, "FileAssetSelectIDFilter");
+  srna.sdna("FileSelectParams")
+      .nested(brna, "FileSelectParams")
+      .label("File Select Asset Filter")
+      .description("Which asset types to show/hide, when browsing an asset library");
 
   static char experimental_prop_names[INDEX_ID_MAX][MAX_NAME];
 
@@ -7903,69 +7945,56 @@ static void rna_def_fileselect_asset_idfilter(BlenderRNA *brna)
       identifier = experimental_prop_names[i];
     }
 
-    PropertyRNA *prop = RNA_def_property(srna, identifier, PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_boolean_sdna(prop, nullptr, "filter_id", item->flag);
-    RNA_def_property_ui_text(prop, item->name, item->description);
-    RNA_def_property_ui_icon(prop, item->icon, 0);
-    RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+    srna.add_bool(identifier)
+        .sdna("filter_id", item->flag)
+        .label(item->name)
+        .description(item->description)
+        .icon(item->icon)
+        .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
   }
 }
 
 static void rna_def_fileselect_entry(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-  StructRNA *srna = RNA_def_struct(brna, "FileSelectEntry", nullptr);
-  RNA_def_struct_sdna(srna, "FileDirEntry");
-  RNA_def_struct_ui_text(srna, "File Select Entry", "A file viewable in the File Browser");
+  rna::StructBuilder srna = rna::add_struct(brna, "FileSelectEntry");
+  srna.sdna("FileDirEntry")
+      .label("File Select Entry")
+      .description("A file viewable in the File Browser");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_FILENAME);
-  RNA_def_property_editable_func(prop, "rna_FileBrowser_FileSelectEntry_name_editable");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_FileBrowser_FileSelectEntry_name_get",
-                                "rna_FileBrowser_FileSelectEntry_name_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name", PROP_FILENAME)
+      .editable_func("rna_FileBrowser_FileSelectEntry_name_editable")
+      .editable(false)
+      .funcs("rna_FileBrowser_FileSelectEntry_name_get",
+             "rna_FileBrowser_FileSelectEntry_name_length")
+      .label("Name")
+      .name_property();
 
-  prop = RNA_def_property(srna, "relative_path", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_funcs(prop,
-                                "rna_FileBrowser_FileSelectEntry_relative_path_get",
-                                "rna_FileBrowser_FileSelectEntry_relative_path_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Relative Path",
-                           "Path relative to the directory currently displayed in the File "
-                           "Browser (includes the file name)");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("relative_path", PROP_FILEPATH)
+      .funcs("rna_FileBrowser_FileSelectEntry_relative_path_get",
+             "rna_FileBrowser_FileSelectEntry_relative_path_length")
+      .label("Relative Path")
+      .description(
+          "Path relative to the directory currently displayed in the File "
+          "Browser (includes the file name)")
+      .editable(false);
 
-  prop = RNA_def_int(
-      srna,
-      "preview_icon_id",
-      0,
-      INT_MIN,
-      INT_MAX,
-      "Icon ID",
-      "Unique integer identifying the preview of this file as an icon (zero means invalid)",
-      INT_MIN,
-      INT_MAX);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(
-      prop, "rna_FileBrowser_FileSelectEntry_preview_icon_id_get", nullptr, nullptr);
+  srna.add_int("preview_icon_id")
+      .label("Icon ID")
+      .description(
+          "Unique integer identifying the preview of this file as an icon (zero means invalid)")
+      .range(INT_MIN, INT_MAX)
+      .editable(false)
+      .funcs("rna_FileBrowser_FileSelectEntry_preview_icon_id_get");
 
-  prop = RNA_def_property(srna, "asset_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "AssetMetaData");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_FileBrowser_FileSelectEntry_asset_data_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Asset Data", "Asset data, valid if the file represents an asset");
+  srna.add_pointer("asset_data")
+      .struct_type("AssetMetaData")
+      .funcs("rna_FileBrowser_FileSelectEntry_asset_data_get")
+      .label("Asset Data")
+      .description("Asset data, valid if the file represents an asset");
 }
 
 static void rna_def_fileselect_params(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem display_size_items[] = {
       {32, "TINY", 0, "Tiny", ""},
       {64, "SMALL", 0, "Small", ""},
@@ -7975,534 +8004,484 @@ static void rna_def_fileselect_params(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FileSelectParams", nullptr);
-  RNA_def_struct_path_func(srna, "rna_FileSelectParams_path");
-  RNA_def_struct_ui_text(srna, "File Select Parameters", "File Select Parameters");
+  rna::StructBuilder srna = rna::add_struct(brna, "FileSelectParams");
+  srna.path_func("rna_FileSelectParams_path")
+      .label("File Select Parameters")
+      .description("File Select Parameters");
 
-  prop = RNA_def_property(srna, "title", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "title");
-  RNA_def_property_ui_text(prop, "Title", "Title for the file browser");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("title")
+      .sdna("title")
+      .label("Title")
+      .description("Title for the file browser")
+      .editable(false);
 
   /* Use BYTESTRING rather than DIRPATH as sub-type so UI code doesn't add OT_directory_browse
    * button when displaying this prop in the file browser (it would just open a file browser). That
    * should be the only effective difference between the two. */
-  prop = RNA_def_property(srna, "directory", PROP_STRING, PROP_BYTESTRING);
-  RNA_def_property_string_sdna(prop, nullptr, "dir");
-  RNA_def_property_ui_text(prop, "Directory", "Directory displayed in the file browser");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_string("directory", PROP_BYTESTRING)
+      .sdna("dir")
+      .label("Directory")
+      .description("Directory displayed in the file browser")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "filename", PROP_STRING, PROP_FILENAME);
-  RNA_def_property_string_sdna(prop, nullptr, "file");
-  RNA_def_property_ui_text(prop, "File Name", "Active file in the file browser");
-  RNA_def_property_editable_func(prop, "rna_FileSelectParams_filename_editable");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_string("filename", PROP_FILENAME)
+      .sdna("file")
+      .label("File Name")
+      .description("Active file in the file browser")
+      .editable_func("rna_FileSelectParams_filename_editable")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_library_browsing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Library Browser", "Whether we may browse Blender files' content or not");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_FileSelectParams_use_lib_get", nullptr);
+  srna.add_bool("use_library_browsing")
+      .label("Library Browser")
+      .description("Whether we may browse Blender files' content or not")
+      .editable(false)
+      .funcs("rna_FileSelectParams_use_lib_get");
 
-  prop = RNA_def_property(srna, "display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "display");
-  RNA_def_property_enum_items(prop, fileselectparams_display_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_FileSelectParams_display_type_itemf");
-  RNA_def_property_enum_default_func(prop, "rna_FileSelectParams_display_type_default");
-  RNA_def_property_ui_text(prop, "Display Mode", "Display mode for the file list");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_enum("display_type")
+      .sdna("display")
+      .items(fileselectparams_display_type_items)
+      .funcs(nullptr, nullptr, "rna_FileSelectParams_display_type_itemf")
+      .default_func("rna_FileSelectParams_display_type_default")
+      .label("Display Mode")
+      .description("Display mode for the file list")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "recursion_level", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, fileselectparams_recursion_level_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_FileSelectParams_recursion_level_itemf");
-  RNA_def_property_ui_text(prop, "Recursion", "Numbers of dirtree levels to show simultaneously");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_enum("recursion_level")
+      .items(fileselectparams_recursion_level_items)
+      .funcs(nullptr, nullptr, "rna_FileSelectParams_recursion_level_itemf")
+      .label("Recursion")
+      .description("Numbers of dirtree levels to show simultaneously")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "show_details_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "details_flags", FILE_DETAILS_SIZE);
-  RNA_def_property_ui_text(prop, "File Size", "Show a column listing the size of each file");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("show_details_size")
+      .sdna("details_flags", FILE_DETAILS_SIZE)
+      .label("File Size")
+      .description("Show a column listing the size of each file")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "show_details_datetime", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "details_flags", FILE_DETAILS_DATETIME);
-  RNA_def_property_ui_text(
-      prop,
-      "File Modification Date",
-      "Show a column listing the date and time of modification for each file");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("show_details_datetime")
+      .sdna("details_flags", FILE_DETAILS_DATETIME)
+      .label("File Modification Date")
+      .description("Show a column listing the date and time of modification for each file")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FILE_FILTER);
-  RNA_def_property_ui_text(prop, "Filter Files", "Enable filtering of files");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter")
+      .sdna("flag", FILE_FILTER)
+      .label("Filter Files")
+      .description("Enable filtering of files")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "show_hidden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", FILE_HIDE_DOT);
-  RNA_def_property_ui_text(prop, "Show Hidden", "Show hidden dot files");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("show_hidden")
+      .sdna_negative("flag", FILE_HIDE_DOT)
+      .label("Show Hidden")
+      .description("Show hidden dot files")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "sort_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "sort");
-  RNA_def_property_enum_items(prop, rna_enum_fileselect_params_sort_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_FileSelectParams_sort_method_itemf");
-  RNA_def_property_ui_text(prop, "Sort", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_enum("sort_method")
+      .sdna("sort")
+      .items(rna_enum_fileselect_params_sort_items)
+      .funcs(nullptr, nullptr, "rna_FileSelectParams_sort_method_itemf")
+      .label("Sort")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_sort_invert", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FILE_SORT_INVERT);
-  RNA_def_property_ui_text(
-      prop, "Reverse Sorting", "Sort items descending, from highest value to lowest");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_sort_invert")
+      .sdna("flag", FILE_SORT_INVERT)
+      .label("Reverse Sorting")
+      .description("Sort items descending, from highest value to lowest")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_image", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_IMAGE);
-  RNA_def_property_ui_text(prop, "Filter Images", "Show image files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_IMAGE, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_image")
+      .sdna("filter", FILE_TYPE_IMAGE)
+      .label("Filter Images")
+      .description("Show image files")
+      .icon(ICON_FILE_IMAGE)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_blender", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_BLENDER);
-  RNA_def_property_ui_text(prop, "Filter Blender", "Show .blend files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_BLEND, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_blender")
+      .sdna("filter", FILE_TYPE_BLENDER)
+      .label("Filter Blender")
+      .description("Show .blend files")
+      .icon(ICON_FILE_BLEND)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_backup", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_BLENDER_BACKUP);
-  RNA_def_property_ui_text(
-      prop, "Filter Blender Backup Files", "Show .blend1, .blend2, etc. files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_BACKUP, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_backup")
+      .sdna("filter", FILE_TYPE_BLENDER_BACKUP)
+      .label("Filter Blender Backup Files")
+      .description("Show .blend1, .blend2, etc. files")
+      .icon(ICON_FILE_BACKUP)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_movie", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_MOVIE);
-  RNA_def_property_ui_text(prop, "Filter Movies", "Show movie files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_MOVIE, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_movie")
+      .sdna("filter", FILE_TYPE_MOVIE)
+      .label("Filter Movies")
+      .description("Show movie files")
+      .icon(ICON_FILE_MOVIE)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_script", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_PYSCRIPT);
-  RNA_def_property_ui_text(prop, "Filter Script", "Show script files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_SCRIPT, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_script")
+      .sdna("filter", FILE_TYPE_PYSCRIPT)
+      .label("Filter Script")
+      .description("Show script files")
+      .icon(ICON_FILE_SCRIPT)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_font", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_FTFONT);
-  RNA_def_property_ui_text(prop, "Filter Fonts", "Show font files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_FONT, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_font")
+      .sdna("filter", FILE_TYPE_FTFONT)
+      .label("Filter Fonts")
+      .description("Show font files")
+      .icon(ICON_FILE_FONT)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_sound", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_SOUND);
-  RNA_def_property_ui_text(prop, "Filter Sound", "Show sound files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_SOUND, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_sound")
+      .sdna("filter", FILE_TYPE_SOUND)
+      .label("Filter Sound")
+      .description("Show sound files")
+      .icon(ICON_FILE_SOUND)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_text", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_TEXT);
-  RNA_def_property_ui_text(prop, "Filter Text", "Show text files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_TEXT, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_text")
+      .sdna("filter", FILE_TYPE_TEXT)
+      .label("Filter Text")
+      .description("Show text files")
+      .icon(ICON_FILE_TEXT)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_VOLUME);
-  RNA_def_property_ui_text(prop, "Filter Volume", "Show 3D volume files");
-  RNA_def_property_ui_icon(prop, ICON_FILE_VOLUME, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_volume")
+      .sdna("filter", FILE_TYPE_VOLUME)
+      .label("Filter Volume")
+      .description("Show 3D volume files")
+      .icon(ICON_FILE_VOLUME)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_folder", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_FOLDER);
-  RNA_def_property_ui_text(prop, "Filter Folder", "Show folders");
-  RNA_def_property_ui_icon(prop, ICON_FILE_FOLDER, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_folder")
+      .sdna("filter", FILE_TYPE_FOLDER)
+      .label("Filter Folder")
+      .description("Show folders")
+      .icon(ICON_FILE_FOLDER)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_blendid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter", FILE_TYPE_BLENDERLIB);
-  RNA_def_property_ui_text(
-      prop, "Filter Blender IDs", "Show .blend files items (objects, materials, etc.)");
-  RNA_def_property_ui_icon(prop, ICON_BLENDER, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_blendid")
+      .sdna("filter", FILE_TYPE_BLENDERLIB)
+      .label("Filter Blender IDs")
+      .description("Show .blend files items (objects, materials, etc.)")
+      .icon(ICON_BLENDER)
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "use_filter_asset_only", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", FILE_ASSETS_ONLY);
-  RNA_def_property_ui_text(
-      prop, "Only Assets", "Hide .blend files items that are not data-blocks with asset metadata");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("use_filter_asset_only")
+      .sdna("flag", FILE_ASSETS_ONLY)
+      .label("Only Assets")
+      .description("Hide .blend files items that are not data-blocks with asset metadata")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "filter_id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "FileSelectIDFilter");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_FileSelectParams_filter_id_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Filter ID Types", "Which ID types to show/hide, when browsing a library");
+  srna.add_pointer("filter_id")
+      .never_null()
+      .struct_type("FileSelectIDFilter")
+      .funcs("rna_FileSelectParams_filter_id_get")
+      .label("Filter ID Types")
+      .description("Which ID types to show/hide, when browsing a library");
 
-  prop = RNA_def_property(srna, "filter_glob", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "filter_glob");
-  RNA_def_property_ui_text(prop,
-                           "Extension Filter",
-                           "UNIX shell-like filename patterns matching, supports wildcards ('*') "
-                           "and list of patterns separated by ';'");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_FileSelectParams_filter_glob_set");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
+  srna.add_string("filter_glob")
+      .sdna("filter_glob")
+      .label("Extension Filter")
+      .description(
+          "UNIX shell-like filename patterns matching, supports wildcards ('*') "
+          "and list of patterns separated by ';'")
+      .funcs(nullptr, nullptr, "rna_FileSelectParams_filter_glob_set")
+      .update(NC_SPACE | ND_SPACE_FILE_LIST);
 
-  prop = RNA_def_property(srna, "filter_search", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "filter_search");
-  RNA_def_property_ui_text(
-      prop, "Name or Tag Filter", "Filter by name or tag, supports '*' wildcard");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
+  srna.add_string("filter_search")
+      .sdna("filter_search")
+      .label("Name or Tag Filter")
+      .description("Filter by name or tag, supports '*' wildcard")
+      .textedit_update()
+      .update(NC_SPACE | ND_SPACE_FILE_LIST);
 
-  prop = RNA_def_property(srna, "display_size", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "thumbnail_size");
-  RNA_def_property_ui_text(prop, "Display Size", "Change the size of thumbnails");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
-  RNA_def_property_int_default(prop, 96);
-  RNA_def_property_range(prop, 16, 256);
-  RNA_def_property_ui_range(prop, 24, 256, 1, 0);
+  srna.add_int("display_size")
+      .sdna("thumbnail_size")
+      .label("Display Size")
+      .description("Change the size of thumbnails")
+      .update(NC_SPACE | ND_SPACE_FILE_LIST)
+      .default_value(96)
+      .range(16, 256)
+      .soft_range(24, 256);
 
-  prop = RNA_def_property(srna, "display_size_discrete", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "thumbnail_size");
-  RNA_def_property_enum_items(prop, display_size_items);
-  RNA_def_property_ui_text(
-      prop, "Display Size", "Change the size of thumbnails in discrete steps");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
+  srna.add_enum("display_size_discrete")
+      .sdna("thumbnail_size")
+      .items(display_size_items)
+      .label("Display Size")
+      .description("Change the size of thumbnails in discrete steps")
+      .update(NC_SPACE | ND_SPACE_FILE_LIST);
 
-  prop = RNA_def_property(srna, "list_display_size", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "list_thumbnail_size");
-  RNA_def_property_ui_text(prop, "Display Size", "Change the size of thumbnails in list views");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
-  RNA_def_property_int_default(prop, 32);
-  RNA_def_property_range(prop, 16, 128);
-  RNA_def_property_ui_range(prop, 16, 128, 1, 0);
+  srna.add_int("list_display_size")
+      .sdna("list_thumbnail_size")
+      .label("Display Size")
+      .description("Change the size of thumbnails in list views")
+      .update(NC_SPACE | ND_SPACE_FILE_LIST)
+      .default_value(32)
+      .range(16, 128);
 
-  prop = RNA_def_property(srna, "list_column_size", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Columns Size", "The width of columns in horizontal list views");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
-  RNA_def_property_int_default(prop, 32);
-  RNA_def_property_range(prop, 32, 750);
-  RNA_def_property_ui_range(prop, 32, 750, 1, 0);
+  srna.add_int("list_column_size")
+      .label("Columns Size")
+      .description("The width of columns in horizontal list views")
+      .update(NC_SPACE | ND_SPACE_FILE_LIST)
+      .default_value(32)
+      .range(32, 750);
 }
 
 static void rna_def_fileselect_asset_params(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "FileAssetSelectParams", "FileSelectParams");
+  srna.label("Asset Select Parameters")
+      .description("Settings for the file selection in Asset Browser mode");
 
-  srna = RNA_def_struct(brna, "FileAssetSelectParams", "FileSelectParams");
-  RNA_def_struct_ui_text(
-      srna, "Asset Select Parameters", "Settings for the file selection in Asset Browser mode");
+  rna_def_asset_library_ui_reference_common(srna,
+                                            "rna_FileAssetSelectParams_asset_library_get",
+                                            "rna_FileAssetSelectParams_asset_library_set")
+      .label("Asset Library")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = rna_def_asset_library_ui_reference_common(srna,
-                                                   "rna_FileAssetSelectParams_asset_library_get",
-                                                   "rna_FileAssetSelectParams_asset_library_set");
-  RNA_def_property_ui_text(prop, "Asset Library", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_string("catalog_id")
+      .funcs("rna_FileAssetSelectParams_catalog_id_get",
+             "rna_FileAssetSelectParams_catalog_id_length",
+             "rna_FileAssetSelectParams_catalog_id_set")
+      .label("Catalog UUID")
+      .description("The UUID of the catalog shown in the browser")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "catalog_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_FileAssetSelectParams_catalog_id_get",
-                                "rna_FileAssetSelectParams_catalog_id_length",
-                                "rna_FileAssetSelectParams_catalog_id_set");
-  RNA_def_property_ui_text(prop, "Catalog UUID", "The UUID of the catalog shown in the browser");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_enum("asset_catalog_visibility")
+      .sdna("asset_catalog_visibility")
+      .items(rna_enum_asset_catalog_visibility_items)
+      .label("Catalog Visibility")
+      .description("Which assets to show based on catalog filter")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "asset_catalog_visibility", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "asset_catalog_visibility");
-  RNA_def_property_enum_items(prop, rna_enum_asset_catalog_visibility_items);
-  RNA_def_property_ui_text(
-      prop, "Catalog Visibility", "Which assets to show based on catalog filter");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_pointer("filter_asset_id")
+      .never_null()
+      .struct_type("FileAssetSelectIDFilter")
+      .funcs("rna_FileAssetSelectParams_filter_id_get")
+      .label("Filter Asset Types")
+      .description("Which asset types to show/hide, when browsing an asset library");
 
-  prop = RNA_def_property(srna, "filter_asset_id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "FileAssetSelectIDFilter");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_FileAssetSelectParams_filter_id_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Filter Asset Types",
-                           "Which asset types to show/hide, when browsing an asset library");
+  srna.add_enum("import_method")
+      .items(rna_enum_fileselect_params_asset_import_method_items)
+      .funcs(nullptr, nullptr, "rna_FileAssetSelectParams_import_method_itemf")
+      .label("Import Method")
+      .description("Determine how the asset will be imported")
+      /* Asset drag info saved by buttons stores the import method, so the space must redraw when
+       * import method changes. */
+      .update(NC_SPACE | ND_SPACE_FILE_LIST);
 
-  prop = RNA_def_property(srna, "import_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_fileselect_params_asset_import_method_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_FileAssetSelectParams_import_method_itemf");
-  RNA_def_property_ui_text(prop, "Import Method", "Determine how the asset will be imported");
-  /* Asset drag info saved by buttons stores the import method, so the space must redraw when
-   * import method changes. */
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
+  srna.add_bool("instance_collections_on_link")
+      .sdna("import_flags", FILE_ASSET_IMPORT_INSTANCE_COLLECTIONS_ON_LINK)
+      .label("Instance Collections on Linking")
+      .description(
+          "Create instances for collections when linking, rather than adding "
+          "them directly to the scene")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "instance_collections_on_link", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "import_flags", FILE_ASSET_IMPORT_INSTANCE_COLLECTIONS_ON_LINK);
-  RNA_def_property_ui_text(prop,
-                           "Instance Collections on Linking",
-                           "Create instances for collections when linking, rather than adding "
-                           "them directly to the scene");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_enum("asset_access")
+      .items(rna_enum_asset_access_items)
+      .label("Asset Access")
+      .description("Choose the visibility of online and offline assets")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 
-  prop = RNA_def_property(srna, "asset_access", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_asset_access_items);
-  RNA_def_property_ui_text(
-      prop, "Asset Access", "Choose the visibility of online and offline assets");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
-
-  prop = RNA_def_property(srna, "instance_collections_on_append", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "import_flags", FILE_ASSET_IMPORT_INSTANCE_COLLECTIONS_ON_APPEND);
-  RNA_def_property_ui_text(prop,
-                           "Instance Collections on Appending",
-                           "Create instances for collections when appending, rather than adding "
-                           "them directly to the scene");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
+  srna.add_bool("instance_collections_on_append")
+      .sdna("import_flags", FILE_ASSET_IMPORT_INSTANCE_COLLECTIONS_ON_APPEND)
+      .label("Instance Collections on Appending")
+      .description(
+          "Create instances for collections when appending, rather than adding "
+          "them directly to the scene")
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS);
 }
 
 static void rna_def_filemenu_entry(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "FileBrowserFSMenuEntry");
+  srna.sdna("FSMenuEntry").label("File Select Parameters").description("File Select Parameters");
 
-  srna = RNA_def_struct(brna, "FileBrowserFSMenuEntry", nullptr);
-  RNA_def_struct_sdna(srna, "FSMenuEntry");
-  RNA_def_struct_ui_text(srna, "File Select Parameters", "File Select Parameters");
-
-  prop = RNA_def_property(srna, "path", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_funcs(prop,
-                                "rna_FileBrowser_FSMenuEntry_path_get",
-                                "rna_FileBrowser_FSMenuEntry_path_length",
-                                "rna_FileBrowser_FSMenuEntry_path_set");
-  RNA_def_property_ui_text(prop, "Path", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  srna.add_string("path", PROP_FILEPATH)
+      .funcs("rna_FileBrowser_FSMenuEntry_path_get",
+             "rna_FileBrowser_FSMenuEntry_path_length",
+             "rna_FileBrowser_FSMenuEntry_path_set")
+      .label("Path")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
 
   /* Use #PROP_FILENAME sub-type so the UI can manipulate non-UTF8 names. */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_FILENAME);
-  RNA_def_property_string_funcs(prop,
-                                "rna_FileBrowser_FSMenuEntry_name_get",
-                                "rna_FileBrowser_FSMenuEntry_name_length",
-                                "rna_FileBrowser_FSMenuEntry_name_set");
-  RNA_def_property_editable_func(prop, "rna_FileBrowser_FSMenuEntry_name_get_editable");
-  RNA_def_property_ui_text(prop, "Name", "");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name", PROP_FILENAME)
+      .funcs("rna_FileBrowser_FSMenuEntry_name_get",
+             "rna_FileBrowser_FSMenuEntry_name_length",
+             "rna_FileBrowser_FSMenuEntry_name_set")
+      .editable_func("rna_FileBrowser_FSMenuEntry_name_get_editable")
+      .label("Name")
+      .name_property();
 
-  prop = RNA_def_property(srna, "icon", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_FileBrowser_FSMenuEntry_icon_get",
-                             "rna_FileBrowser_FSMenuEntry_icon_set",
-                             nullptr);
-  RNA_def_property_ui_text(prop, "Icon", "");
+  srna.add_int("icon")
+      .funcs("rna_FileBrowser_FSMenuEntry_icon_get", "rna_FileBrowser_FSMenuEntry_icon_set")
+      .label("Icon");
 
-  prop = RNA_def_property(srna, "use_save", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_FileBrowser_FSMenuEntry_use_save_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Save", "Whether this path is saved in bookmarks, or generated from OS");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("use_save")
+      .funcs("rna_FileBrowser_FSMenuEntry_use_save_get")
+      .label("Save")
+      .description("Whether this path is saved in bookmarks, or generated from OS")
+      .editable(false);
 }
 
 static void rna_def_space_filebrowser(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpaceFileBrowser", "Space");
-  RNA_def_struct_sdna(srna, "SpaceFile");
-  RNA_def_struct_ui_text(srna, "Space File Browser", "File browser space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceFileBrowser", "Space");
+  srna.sdna("SpaceFile").label("Space File Browser").description("File browser space data");
 
   rna_def_space_generic_show_region_toggles(
       srna, (1 << RGN_TYPE_TOOLS) | (1 << RGN_TYPE_UI) | (1 << RGN_TYPE_TOOL_PROPS));
 
-  prop = RNA_def_property(srna, "browse_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_space_file_browse_mode_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Browsing Mode",
-      "Type of the File Editor view (regular file browsing or asset browsing)");
-  RNA_def_property_update(prop, 0, "rna_SpaceFileBrowser_browse_mode_update");
+  srna.add_enum("browse_mode")
+      .items(rna_enum_space_file_browse_mode_items)
+      .label("Browsing Mode")
+      .description("Type of the File Editor view (regular file browsing or asset browsing)")
+      .update("rna_SpaceFileBrowser_browse_mode_update");
 
-  prop = RNA_def_property(srna, "params", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "FileSelectParams");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_FileBrowser_params_get", nullptr, "rna_FileBrowser_params_typef", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Filebrowser Parameter", "Parameters and Settings for the Filebrowser");
+  srna.add_pointer("params")
+      .struct_type("FileSelectParams")
+      .funcs("rna_FileBrowser_params_get", nullptr, "rna_FileBrowser_params_typef")
+      .label("Filebrowser Parameter")
+      .description("Parameters and Settings for the Filebrowser");
 
-  prop = RNA_def_property(srna, "active_operator", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "op");
-  RNA_def_property_ui_text(prop, "Active Operator", "");
+  srna.add_pointer("active_operator").sdna("op").label("Active Operator");
 
   /* Keep this for compatibility with existing presets,
    * not exposed in c++ API because of keyword conflict. */
-  prop = RNA_def_property(srna, "operator", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "op");
-  RNA_def_property_ui_text(prop, "Active Operator", "");
+  srna.add_pointer("operator").sdna("op").label("Active Operator");
 
   /* bookmarks, recent files etc. */
-  prop = RNA_def_collection(srna,
-                            "system_folders",
-                            "FileBrowserFSMenuEntry",
-                            "System Folders",
-                            "System's folders (usually root, available hard drives, etc)");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_FileBrowser_FSMenuSystem_data_begin",
-                                    "rna_FileBrowser_FSMenu_next",
-                                    "rna_FileBrowser_FSMenu_end",
-                                    "rna_FileBrowser_FSMenu_get",
-                                    "rna_FileBrowser_FSMenuSystem_data_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_collection("system_folders")
+      .struct_type("FileBrowserFSMenuEntry")
+      .label("System Folders")
+      .description("System's folders (usually root, available hard drives, etc)")
+      .funcs("rna_FileBrowser_FSMenuSystem_data_begin",
+             "rna_FileBrowser_FSMenu_next",
+             "rna_FileBrowser_FSMenu_end",
+             "rna_FileBrowser_FSMenu_get",
+             "rna_FileBrowser_FSMenuSystem_data_length")
+      .editable(false);
 
-  prop = RNA_def_int(srna,
-                     "system_folders_active",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Active System Folder",
-                     "Index of active system folder (-1 if none)",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_int_sdna(prop, nullptr, "systemnr");
-  RNA_def_property_int_funcs(prop,
-                             "rna_FileBrowser_FSMenuSystem_active_get",
-                             "rna_FileBrowser_FSMenuSystem_active_set",
-                             "rna_FileBrowser_FSMenuSystem_active_range");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
+  srna.add_int("system_folders_active")
+      .label("Active System Folder")
+      .description("Index of active system folder (-1 if none)")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .sdna("systemnr")
+      .funcs("rna_FileBrowser_FSMenuSystem_active_get",
+             "rna_FileBrowser_FSMenuSystem_active_set",
+             "rna_FileBrowser_FSMenuSystem_active_range")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
 
-  prop = RNA_def_collection(srna,
-                            "system_bookmarks",
-                            "FileBrowserFSMenuEntry",
-                            "System Bookmarks",
-                            "System's bookmarks");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_FileBrowser_FSMenuSystemBookmark_data_begin",
-                                    "rna_FileBrowser_FSMenu_next",
-                                    "rna_FileBrowser_FSMenu_end",
-                                    "rna_FileBrowser_FSMenu_get",
-                                    "rna_FileBrowser_FSMenuSystemBookmark_data_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_collection("system_bookmarks")
+      .struct_type("FileBrowserFSMenuEntry")
+      .label("System Bookmarks")
+      .description("System's bookmarks")
+      .funcs("rna_FileBrowser_FSMenuSystemBookmark_data_begin",
+             "rna_FileBrowser_FSMenu_next",
+             "rna_FileBrowser_FSMenu_end",
+             "rna_FileBrowser_FSMenu_get",
+             "rna_FileBrowser_FSMenuSystemBookmark_data_length")
+      .editable(false);
 
-  prop = RNA_def_int(srna,
-                     "system_bookmarks_active",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Active System Bookmark",
-                     "Index of active system bookmark (-1 if none)",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_int_sdna(prop, nullptr, "system_bookmarknr");
-  RNA_def_property_int_funcs(prop,
-                             "rna_FileBrowser_FSMenuSystemBookmark_active_get",
-                             "rna_FileBrowser_FSMenuSystemBookmark_active_set",
-                             "rna_FileBrowser_FSMenuSystemBookmark_active_range");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
+  srna.add_int("system_bookmarks_active")
+      .label("Active System Bookmark")
+      .description("Index of active system bookmark (-1 if none)")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .sdna("system_bookmarknr")
+      .funcs("rna_FileBrowser_FSMenuSystemBookmark_active_get",
+             "rna_FileBrowser_FSMenuSystemBookmark_active_set",
+             "rna_FileBrowser_FSMenuSystemBookmark_active_range")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
 
-  prop = RNA_def_collection(
-      srna, "bookmarks", "FileBrowserFSMenuEntry", "Bookmarks", "User's bookmarks");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_FileBrowser_FSMenuBookmark_data_begin",
-                                    "rna_FileBrowser_FSMenu_next",
-                                    "rna_FileBrowser_FSMenu_end",
-                                    "rna_FileBrowser_FSMenu_get",
-                                    "rna_FileBrowser_FSMenuBookmark_data_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
+  srna.add_collection("bookmarks")
+      .struct_type("FileBrowserFSMenuEntry")
+      .label("Bookmarks")
+      .description("User's bookmarks")
+      .funcs("rna_FileBrowser_FSMenuBookmark_data_begin",
+             "rna_FileBrowser_FSMenu_next",
+             "rna_FileBrowser_FSMenu_end",
+             "rna_FileBrowser_FSMenu_get",
+             "rna_FileBrowser_FSMenuBookmark_data_length")
+      .editable();
 
-  prop = RNA_def_int(srna,
-                     "bookmarks_active",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Active Bookmark",
-                     "Index of active bookmark (-1 if none)",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_int_sdna(prop, nullptr, "bookmarknr");
-  RNA_def_property_int_funcs(prop,
-                             "rna_FileBrowser_FSMenuBookmark_active_get",
-                             "rna_FileBrowser_FSMenuBookmark_active_set",
-                             "rna_FileBrowser_FSMenuBookmark_active_range");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
+  srna.add_int("bookmarks_active")
+      .label("Active Bookmark")
+      .description("Index of active bookmark (-1 if none)")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .sdna("bookmarknr")
+      .funcs("rna_FileBrowser_FSMenuBookmark_active_get",
+             "rna_FileBrowser_FSMenuBookmark_active_set",
+             "rna_FileBrowser_FSMenuBookmark_active_range")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
 
-  prop = RNA_def_collection(
-      srna, "recent_folders", "FileBrowserFSMenuEntry", "Recent Folders", "");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_FileBrowser_FSMenuRecent_data_begin",
-                                    "rna_FileBrowser_FSMenu_next",
-                                    "rna_FileBrowser_FSMenu_end",
-                                    "rna_FileBrowser_FSMenu_get",
-                                    "rna_FileBrowser_FSMenuRecent_data_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
+  srna.add_collection("recent_folders")
+      .struct_type("FileBrowserFSMenuEntry")
+      .label("Recent Folders")
+      .funcs("rna_FileBrowser_FSMenuRecent_data_begin",
+             "rna_FileBrowser_FSMenu_next",
+             "rna_FileBrowser_FSMenu_end",
+             "rna_FileBrowser_FSMenu_get",
+             "rna_FileBrowser_FSMenuRecent_data_length")
+      .editable();
 
-  prop = RNA_def_int(srna,
-                     "recent_folders_active",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Active Recent Folder",
-                     "Index of active recent folder (-1 if none)",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_int_sdna(prop, nullptr, "recentnr");
-  RNA_def_property_int_funcs(prop,
-                             "rna_FileBrowser_FSMenuRecent_active_get",
-                             "rna_FileBrowser_FSMenuRecent_active_set",
-                             "rna_FileBrowser_FSMenuRecent_active_range");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
+  srna.add_int("recent_folders_active")
+      .label("Active Recent Folder")
+      .description("Index of active recent folder (-1 if none)")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .sdna("recentnr")
+      .funcs("rna_FileBrowser_FSMenuRecent_active_get",
+             "rna_FileBrowser_FSMenuRecent_active_set",
+             "rna_FileBrowser_FSMenuRecent_active_range")
+      .context_update()
+      .update(NC_SPACE | ND_SPACE_FILE_PARAMS, "rna_FileBrowser_FSMenu_active_update");
 
   RNA_api_space_filebrowser(srna);
 }
 
 static void rna_def_space_info(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpaceInfo", "Space");
-  RNA_def_struct_sdna(srna, "SpaceInfo");
-  RNA_def_struct_ui_text(srna, "Space Info", "Info space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceInfo", "Space");
+  srna.sdna("SpaceInfo").label("Space Info").description("Info space data");
 
   /* reporting display */
-  prop = RNA_def_property(srna, "show_report_debug", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rpt_mask", INFO_RPT_DEBUG);
-  RNA_def_property_ui_text(prop, "Show Debug", "Display debug reporting info");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_INFO_REPORT, nullptr);
+  srna.add_bool("show_report_debug")
+      .sdna("rpt_mask", INFO_RPT_DEBUG)
+      .label("Show Debug")
+      .description("Display debug reporting info")
+      .update(NC_SPACE | ND_SPACE_INFO_REPORT);
 
-  prop = RNA_def_property(srna, "show_report_info", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rpt_mask", INFO_RPT_INFO);
-  RNA_def_property_ui_text(prop, "Show Info", "Display general information");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_INFO_REPORT, nullptr);
+  srna.add_bool("show_report_info")
+      .sdna("rpt_mask", INFO_RPT_INFO)
+      .label("Show Info")
+      .description("Display general information")
+      .update(NC_SPACE | ND_SPACE_INFO_REPORT);
 
-  prop = RNA_def_property(srna, "show_report_operator", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rpt_mask", INFO_RPT_OP);
-  RNA_def_property_ui_text(prop, "Show Operator", "Display the operator log");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_INFO_REPORT, nullptr);
+  srna.add_bool("show_report_operator")
+      .sdna("rpt_mask", INFO_RPT_OP)
+      .label("Show Operator")
+      .description("Display the operator log")
+      .update(NC_SPACE | ND_SPACE_INFO_REPORT);
 
-  prop = RNA_def_property(srna, "show_report_warning", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rpt_mask", INFO_RPT_WARN);
-  RNA_def_property_ui_text(prop, "Show Warn", "Display warnings");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_INFO_REPORT, nullptr);
+  srna.add_bool("show_report_warning")
+      .sdna("rpt_mask", INFO_RPT_WARN)
+      .label("Show Warn")
+      .description("Display warnings")
+      .update(NC_SPACE | ND_SPACE_INFO_REPORT);
 
-  prop = RNA_def_property(srna, "show_report_error", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "rpt_mask", INFO_RPT_ERR);
-  RNA_def_property_ui_text(prop, "Show Error", "Display error text");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_INFO_REPORT, nullptr);
+  srna.add_bool("show_report_error")
+      .sdna("rpt_mask", INFO_RPT_ERR)
+      .label("Show Error")
+      .description("Display error text")
+      .update(NC_SPACE | ND_SPACE_INFO_REPORT);
 }
 
 static void rna_def_space_userpref(BlenderRNA *brna)
@@ -8513,110 +8492,104 @@ static void rna_def_space_userpref(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "SpacePreferences", "Space");
-  RNA_def_struct_sdna(srna, "SpaceUserPref");
-  RNA_def_struct_ui_text(srna, "Space Preferences", "Blender preferences space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpacePreferences", "Space");
+  srna.sdna("SpaceUserPref")
+      .label("Space Preferences")
+      .description("Blender preferences space data");
 
   rna_def_space_generic_show_region_toggles(srna, (1 << RGN_TYPE_UI));
 
-  prop = RNA_def_property(srna, "filter_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "filter_type");
-  RNA_def_property_enum_items(prop, filter_type_items);
-  RNA_def_property_ui_text(prop, "Filter Type", "Filter method");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_enum("filter_type")
+      .sdna("filter_type")
+      .items(filter_type_items)
+      .label("Filter Type")
+      .description("Filter method")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "filter_text", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "filter");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_ui_text(prop, "Filter", "Search term for filtering in the UI");
+  srna.add_string("filter_text")
+      .sdna("filter")
+      .textedit_update()
+      .label("Filter")
+      .description("Search term for filtering in the UI");
 
-  prop = RNA_def_property(srna, "tab_search_results", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_array(prop, 0); /* Dynamic length, see next line. */
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceUserPref_tab_search_results_get", nullptr);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_SpaceUserPref_tab_search_results_getlength");
-  RNA_def_property_ui_text(
-      prop, "Tab Search Results", "Whether or not each visible tab has a search result");
-  prop = RNA_def_property(srna, "search_filter", PROP_STRING, PROP_NONE);
-  /* The search filter is stored in the property editor's runtime which
-   * is only defined in an internal header, so use the getter / setter here. */
-  RNA_def_property_string_funcs(prop,
-                                "rna_SpaceUserPref_search_filter_get",
-                                "rna_SpaceUserPref_search_filter_length",
-                                "rna_SpaceUserPref_search_filter_set");
-  RNA_def_property_editable_func(prop, "rna_SpaceUserPref_search_filter_editable");
-  RNA_def_property_ui_text(prop, "Display Filter", "Live search filtering string");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceUserPref_search_filter_update");
+  srna.add_bool_array("tab_search_results", 0)
+      .editable(false)
+      .funcs("rna_SpaceUserPref_tab_search_results_get")
+      .dynamic("rna_SpaceUserPref_tab_search_results_getlength")
+      .label("Tab Search Results")
+      .description("Whether or not each visible tab has a search result");
+  srna.add_string("search_filter")
+      /* The search filter is stored in the property editor's runtime which
+       * is only defined in an internal header, so use the getter / setter here. */
+      .funcs("rna_SpaceUserPref_search_filter_get",
+             "rna_SpaceUserPref_search_filter_length",
+             "rna_SpaceUserPref_search_filter_set")
+      .editable_func("rna_SpaceUserPref_search_filter_editable")
+      .label("Display Filter")
+      .description("Live search filtering string")
+      .textedit_update()
+      .update(NC_SPACE | ND_SPACE_PROPERTIES, "rna_SpaceUserPref_search_filter_update");
 }
 
 static void rna_def_node_tree_path(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeTreePath");
+  srna.sdna("bNodeTreePath")
+      .label("Node Tree Path")
+      .description("Element of the node space tree path");
 
-  srna = RNA_def_struct(brna, "NodeTreePath", nullptr);
-  RNA_def_struct_sdna(srna, "bNodeTreePath");
-  RNA_def_struct_ui_text(srna, "Node Tree Path", "Element of the node space tree path");
-
-  prop = RNA_def_property(srna, "node_tree", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "nodetree");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Node Tree", "Base node tree from context");
+  srna.add_pointer("node_tree")
+      .sdna("nodetree")
+      .editable(false)
+      .label("Node Tree")
+      .description("Base node tree from context");
 }
 
-static void rna_def_space_node_path_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_space_node_path_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop, *parm;
-  FunctionRNA *func;
+  cprop.srna("SpaceNodeEditorPath");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceNodeEditorPath");
+  srna.sdna("SpaceNode")
+      .label("Space Node Editor Path")
+      .description("History of node trees in the editor");
 
-  RNA_def_property_srna(cprop, "SpaceNodeEditorPath");
-  srna = RNA_def_struct(brna, "SpaceNodeEditorPath", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceNode");
-  RNA_def_struct_ui_text(srna, "Space Node Editor Path", "History of node trees in the editor");
+  srna.add_string("to_string")
+      .funcs("rna_SpaceNodeEditor_path_get", "rna_SpaceNodeEditor_path_length")
+      .editable(false)
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  srna.label("Path").description("Get the node tree path as a string");
 
-  prop = RNA_def_property(srna, "to_string", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(
-      prop, "rna_SpaceNodeEditor_path_get", "rna_SpaceNodeEditor_path_length", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_struct_ui_text(srna, "Path", "Get the node tree path as a string");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+  rna::FunctionBuilder func = srna.add_function("clear", "rna_SpaceNodeEditor_path_clear");
+  func.description("Reset the node tree path").use_context();
 
-  func = RNA_def_function(srna, "clear", "rna_SpaceNodeEditor_path_clear");
-  RNA_def_function_ui_description(func, "Reset the node tree path");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("start", "rna_SpaceNodeEditor_path_start");
+  func.description("Set the root node tree").use_context();
+  func.add_pointer("node_tree")
+      .struct_type("NodeTree")
+      .label("Node Tree")
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "start", "rna_SpaceNodeEditor_path_start");
-  RNA_def_function_ui_description(func, "Set the root node tree");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "node_tree", "NodeTree", "Node Tree", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("append", "rna_SpaceNodeEditor_path_append");
+  func.description("Append a node group tree to the path").use_context();
+  func.add_pointer("node_tree")
+      .struct_type("NodeTree")
+      .label("Node Tree")
+      .description("Node tree to append to the node editor path")
+      .required()
+      .rna_pointer();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("Node")
+      .description("Group node linking to this node tree")
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "append", "rna_SpaceNodeEditor_path_append");
-  RNA_def_function_ui_description(func, "Append a node group tree to the path");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(
-      func, "node_tree", "NodeTree", "Node Tree", "Node tree to append to the node editor path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(func, "node", "Node", "Node", "Group node linking to this node tree");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-
-  func = RNA_def_function(srna, "pop", "rna_SpaceNodeEditor_path_pop");
-  RNA_def_function_ui_description(func, "Remove the last node tree from the path");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("pop", "rna_SpaceNodeEditor_path_pop");
+  func.description("Remove the last node tree from the path").use_context();
 }
 
 static void rna_def_space_node_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem preview_shapes[] = {
       {SN_OVERLAY_PREVIEW_FLAT, "FLAT", ICON_MESH_PLANE, "Flat", "Use the default flat previews"},
       {SN_OVERLAY_PREVIEW_3D,
@@ -8627,90 +8600,94 @@ static void rna_def_space_node_overlay(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceNodeOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceNode");
-  RNA_def_struct_nested(brna, srna, "SpaceNodeEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceNodeOverlay_path");
-  RNA_def_struct_ui_text(
-      srna, "Overlay Settings", "Settings for display of overlays in the Node Editor");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceNodeOverlay");
+  srna.sdna("SpaceNode")
+      .nested(brna, "SpaceNodeEditor")
+      .path_func("rna_SpaceNodeOverlay_path")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the Node Editor");
 
-  prop = RNA_def_property(srna, "show_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_OVERLAYS);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Show Overlays", "Display overlays like colored or dashed wires");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_overlays")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_OVERLAYS)
+      .default_value(true)
+      .label("Show Overlays")
+      .description("Display overlays like colored or dashed wires")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_wire_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_WIRE_COLORS);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop, "Show Wire Colors", "Color node links based on their connected sockets");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_wire_color")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_WIRE_COLORS)
+      .default_value(true)
+      .label("Show Wire Colors")
+      .description("Color node links based on their connected sockets")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_reroute_auto_labels", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_REROUTE_AUTO_LABELS);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop,
-                           "Show Reroute Auto Labels",
-                           "Label reroute nodes based on the label of connected reroute nodes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_reroute_auto_labels")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_REROUTE_AUTO_LABELS)
+      .default_value(false)
+      .label("Show Reroute Auto Labels")
+      .description("Label reroute nodes based on the label of connected reroute nodes")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_timing", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_TIMINGS);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(prop, "Show Timing", "Display each node's last execution time");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_timing")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_TIMINGS)
+      .default_value(false)
+      .label("Show Timing")
+      .description("Display each node's last execution time")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_context_path", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_PATH);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Show Tree Path", "Display breadcrumbs for the editor's context");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_context_path")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_PATH)
+      .default_value(true)
+      .label("Show Tree Path")
+      .description("Display breadcrumbs for the editor's context")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_named_attributes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_NAMED_ATTRIBUTES);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop, "Show Named Attributes", "Show when nodes are using named attributes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_named_attributes")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_NAMED_ATTRIBUTES)
+      .default_value(true)
+      .label("Show Named Attributes")
+      .description("Show when nodes are using named attributes")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_previews", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_PREVIEWS);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(
-      prop, "Show Node Previews", "Display each node's preview if node is toggled");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_previews")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_PREVIEWS)
+      .default_value(false)
+      .label("Show Node Previews")
+      .description("Display each node's preview if node is toggled")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "preview_shape", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "overlay.preview_shape");
-  RNA_def_property_enum_items(prop, preview_shapes);
-  RNA_def_property_enum_default(prop, SN_OVERLAY_PREVIEW_FLAT);
-  RNA_def_property_ui_text(prop, "Preview Shape", "Preview shape used by the node previews");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_enum("preview_shape")
+      .sdna("overlay.preview_shape")
+      .items(preview_shapes)
+      .default_value(SN_OVERLAY_PREVIEW_FLAT)
+      .label("Preview Shape")
+      .description("Preview shape used by the node previews")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_render_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_RENDER_REGION);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Render Region", "Display the region of the final render");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_render_size")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_RENDER_REGION)
+      .default_value(true)
+      .label("Render Region")
+      .description("Display the region of the final render")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_text_info", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_TEXT_INFO);
-  RNA_def_property_ui_text(prop, "Text Info", "Display overlay text");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("show_text_info")
+      .sdna("overlay.flag", SN_OVERLAY_SHOW_TEXT_INFO)
+      .label("Text Info")
+      .description("Display overlay text")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "passepartout_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "overlay.passepartout_alpha");
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_ui_text(
-      prop, "Passepartout Alpha", "Opacity of the darkened overlay outside the render region");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_float("passepartout_alpha", PROP_FACTOR)
+      .sdna("overlay.passepartout_alpha")
+      .default_value(0.5f)
+      .label("Passepartout Alpha")
+      .description("Opacity of the darkened overlay outside the render region")
+      .update(NC_SPACE | ND_SPACE_NODE);
 }
 
 static void rna_def_space_node(BlenderRNA *brna)
 {
-  StructRNA *srna;
+  rna::StructBuilder srna;
   PropertyRNA *prop;
 
   static const EnumPropertyItem texture_id_type_items[] = {
@@ -8759,168 +8736,168 @@ static void rna_def_space_node(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceNodeEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceNode");
-  RNA_def_struct_ui_text(srna, "Space Node Editor", "Node editor space data");
+  srna = rna::add_struct(brna, "SpaceNodeEditor", "Space");
+  srna.sdna("SpaceNode").label("Space Node Editor").description("Node editor space data");
 
   rna_def_space_generic_show_region_toggles(
       srna, (1 << RGN_TYPE_TOOLS) | (1 << RGN_TYPE_UI) | (1 << RGN_TYPE_ASSET_SHELF));
 
-  prop = RNA_def_property(srna, "tree_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_SpaceNodeEditor_tree_type_get",
-                              "rna_SpaceNodeEditor_tree_type_set",
-                              "rna_SpaceNodeEditor_tree_type_itemf");
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_ui_text(prop, "Tree Type", "Node tree type to display and edit");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_enum("tree_type")
+      .items(rna_enum_dummy_DEFAULT_items)
+      .funcs("rna_SpaceNodeEditor_tree_type_get",
+             "rna_SpaceNodeEditor_tree_type_set",
+             "rna_SpaceNodeEditor_tree_type_itemf")
+      .enum_no_context()
+      .label("Tree Type")
+      .description("Node tree type to display and edit")
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "texture_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "texfrom");
-  RNA_def_property_enum_items(prop, texture_id_type_items);
-  RNA_def_property_ui_text(prop, "Texture Type", "Type of data to take texture from");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_enum("texture_type")
+      .sdna("texfrom")
+      .items(texture_id_type_items)
+      .label("Texture Type")
+      .description("Type of data to take texture from")
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "shader_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shaderfrom");
-  RNA_def_property_enum_items(prop, shader_type_items);
-  RNA_def_property_ui_text(prop, "Shader Type", "Type of data to take shader from");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_enum("shader_type")
+      .sdna("shaderfrom")
+      .items(shader_type_items)
+      .label("Shader Type")
+      .description("Type of data to take shader from")
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "node_tree_sub_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "node_tree_sub_type");
-  RNA_def_property_enum_items(prop, rna_enum_dummy_NULL_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_SpaceNodeEditor_node_tree_sub_type_itemf");
-  RNA_def_property_ui_text(prop, "Node Tree Sub-Type", "");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_NODE, "rna_SpaceNodeEditor_node_tree_sub_type_update");
+  srna.add_enum("node_tree_sub_type")
+      .sdna("node_tree_sub_type")
+      .items(rna_enum_dummy_NULL_items)
+      .funcs(nullptr, nullptr, "rna_SpaceNodeEditor_node_tree_sub_type_itemf")
+      .label("Node Tree Sub-Type")
+      .update(NC_SPACE | ND_SPACE_NODE, "rna_SpaceNodeEditor_node_tree_sub_type_update");
 
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "ID", "Data-block whose nodes are being edited");
+  srna.add_pointer("id").editable(false).label("ID").description(
+      "Data-block whose nodes are being edited");
 
-  prop = RNA_def_property(srna, "id_from", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "from");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "ID From", "Data-block from which the edited data-block is linked");
+  srna.add_pointer("id_from").sdna("from").editable(false).label("ID From").description(
+      "Data-block from which the edited data-block is linked");
 
-  prop = RNA_def_property(srna, "path", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "treepath", nullptr);
-  RNA_def_property_struct_type(prop, "NodeTreePath");
-  RNA_def_property_ui_text(
-      prop, "Node Tree Path", "Path from the data-block to the currently edited node tree");
+  prop = srna.add_collection("path")
+             .sdna("treepath")
+             .struct_type("NodeTreePath")
+             .label("Node Tree Path")
+             .description("Path from the data-block to the currently edited node tree");
   rna_def_space_node_path_api(brna, prop);
 
-  prop = RNA_def_property(srna, "node_tree", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(prop,
-                                 nullptr,
-                                 "rna_SpaceNodeEditor_node_tree_set",
-                                 nullptr,
-                                 "rna_SpaceNodeEditor_node_tree_poll");
-  RNA_def_property_pointer_sdna(prop, nullptr, "nodetree");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_CONTEXT_UPDATE);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Node Tree", "Base node tree from context");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, "rna_SpaceNodeEditor_node_tree_update");
+  srna.add_pointer("node_tree")
+      .funcs(nullptr,
+             "rna_SpaceNodeEditor_node_tree_set",
+             nullptr,
+             "rna_SpaceNodeEditor_node_tree_poll")
+      .sdna("nodetree")
+      .editable()
+      .context_update()
+      .id_refcount(false)
+      .label("Node Tree")
+      .description("Base node tree from context")
+      .update(NC_SPACE | ND_SPACE_NODE, "rna_SpaceNodeEditor_node_tree_update");
 
-  prop = RNA_def_property(srna, "edit_tree", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "edittree");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Edit Tree", "Node tree being displayed and edited");
+  srna.add_pointer("edit_tree")
+      .sdna("edittree")
+      .editable(false)
+      .label("Edit Tree")
+      .description("Node tree being displayed and edited");
 
-  prop = RNA_def_property(srna, "pin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SNODE_PIN);
-  RNA_def_property_ui_text(prop, "Pinned", "Use the pinned node tree");
-  RNA_def_property_ui_icon(prop, ICON_UNPINNED, 1);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+  srna.add_bool("pin")
+      .sdna("flag", SNODE_PIN)
+      .label("Pinned")
+      .description("Use the pinned node tree")
+      .icon(ICON_UNPINNED, 1)
+      .update(NC_SPACE | ND_SPACE_NODE);
 
-  prop = RNA_def_property(srna, "show_backdrop", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SNODE_BACKDRAW);
-  RNA_def_property_ui_text(
-      prop, "Backdrop", "Use active Viewer Node output as backdrop for compositing nodes");
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_NODE_VIEW, "rna_SpaceNodeEditor_show_backdrop_update");
+  srna.add_bool("show_backdrop")
+      .sdna("flag", SNODE_BACKDRAW)
+      .label("Backdrop")
+      .description("Use active Viewer Node output as backdrop for compositing nodes")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW, "rna_SpaceNodeEditor_show_backdrop_update");
 
-  prop = RNA_def_property(srna, "selected_node_group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_SpaceNodeEditor_selected_node_group_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_CONTEXT_UPDATE);
-  RNA_def_property_ui_text(prop, "Selected Node Group", "Node group to edit");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, "rna_SpaceNodeEditor_node_tree_update");
+  srna.add_pointer("selected_node_group")
+      .id_refcount(false)
+      .funcs(nullptr, nullptr, nullptr, "rna_SpaceNodeEditor_selected_node_group_poll")
+      .editable()
+      .context_update()
+      .label("Selected Node Group")
+      .description("Node group to edit")
+      .update(NC_SPACE | ND_SPACE_NODE, "rna_SpaceNodeEditor_node_tree_update");
 
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SNODE_SHOW_GPENCIL);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_bool("show_annotation")
+      .sdna("flag", SNODE_SHOW_GPENCIL)
+      .label("Show Annotation")
+      .description("Show annotations for this view")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
-  prop = RNA_def_property(srna, "backdrop_zoom", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "zoom");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0.01f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.01, 100, 1, 2);
-  RNA_def_property_ui_text(prop, "Backdrop Zoom", "Backdrop zoom factor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_float("backdrop_zoom")
+      .sdna("zoom")
+      .default_value(1.0f)
+      .range(0.01f, FLT_MAX)
+      .soft_range(0.01, 100)
+      .step(1)
+      .precision(2)
+      .label("Backdrop Zoom")
+      .description("Backdrop zoom factor")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
-  prop = RNA_def_property(srna, "backdrop_offset", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "xof");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Backdrop Offset", "Backdrop offset");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_float_array("backdrop_offset", 2, PROP_XYZ)
+      .sdna("xof")
+      .label("Backdrop Offset")
+      .description("Backdrop offset")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
-  prop = RNA_def_property(srna, "backdrop_channels", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, backdrop_channels_items);
-  RNA_def_property_ui_text(prop, "Display Channels", "Channels of the image to draw");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_enum("backdrop_channels")
+      .sdna_bitflag("flag")
+      .items(backdrop_channels_items)
+      .label("Display Channels")
+      .description("Channels of the image to draw")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
   /* the mx/my "cursor" in the node editor is used only by operators to store the mouse position */
-  prop = RNA_def_property(srna, "cursor_location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(prop,
-                               "rna_SpaceNodeEditor_cursor_location_get",
-                               "rna_SpaceNodeEditor_cursor_location_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop, "Cursor Location", "Location for adding new nodes");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_float_array("cursor_location", 2, PROP_XYZ)
+      .funcs("rna_SpaceNodeEditor_cursor_location_get", "rna_SpaceNodeEditor_cursor_location_set")
+      .label("Cursor Location")
+      .description("Location for adding new nodes")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
-  prop = RNA_def_property(srna, "insert_offset_direction", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "insert_ofs_dir");
-  RNA_def_property_enum_items(prop, insert_ofs_dir_items);
-  RNA_def_property_ui_text(
-      prop, "Auto-offset Direction", "Direction to offset nodes on insertion");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_enum("insert_offset_direction")
+      .sdna_bitflag("insert_ofs_dir")
+      .items(insert_ofs_dir_items)
+      .label("Auto-offset Direction")
+      .description("Direction to offset nodes on insertion")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
   /* Gizmo Toggles. */
-  prop = RNA_def_property(srna, "show_gizmo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SNODE_GIZMO_HIDE);
-  RNA_def_property_ui_text(prop, "Show Gizmo", "Show gizmos of all types");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_bool("show_gizmo")
+      .sdna_negative("gizmo_flag", SNODE_GIZMO_HIDE)
+      .label("Show Gizmo")
+      .description("Show gizmos of all types")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
-  prop = RNA_def_property(srna, "show_gizmo_active_node", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "gizmo_flag", SNODE_GIZMO_HIDE_ACTIVE_NODE);
-  RNA_def_property_ui_text(prop, "Active Node", "Context sensitive gizmo for the active node");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE_VIEW, nullptr);
+  srna.add_bool("show_gizmo_active_node")
+      .sdna_negative("gizmo_flag", SNODE_GIZMO_HIDE_ACTIVE_NODE)
+      .label("Active Node")
+      .description("Context sensitive gizmo for the active node")
+      .update(NC_SPACE | ND_SPACE_NODE_VIEW);
 
   /* Overlays */
-  prop = RNA_def_property(srna, "overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SpaceNodeOverlay");
-  RNA_def_property_pointer_funcs(prop, "rna_SpaceNode_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Overlay Settings", "Settings for display of overlays in the Node Editor");
+  srna.add_pointer("overlay")
+      .never_null()
+      .struct_type("SpaceNodeOverlay")
+      .funcs("rna_SpaceNode_overlay_get")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the Node Editor");
 
-  prop = RNA_def_property(srna, "supports_previews", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_SpaceNode_supports_previews", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Supports Previews",
-                           "Whether the node editor's type supports displaying node previews");
+  srna.add_bool("supports_previews")
+      .funcs("rna_SpaceNode_supports_previews")
+      .editable(false)
+      .label("Supports Previews")
+      .description("Whether the node editor's type supports displaying node previews");
 
   rna_def_space_node_overlay(brna);
   RNA_api_space_node(srna);
@@ -8928,32 +8905,28 @@ static void rna_def_space_node(BlenderRNA *brna)
 
 static void rna_def_space_clip_overlay(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceClipOverlay");
+  srna.sdna("SpaceClip")
+      .nested(brna, "SpaceClipEditor")
+      .path_func("rna_SpaceClipOverlay_path")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the Movie Clip editor");
 
-  srna = RNA_def_struct(brna, "SpaceClipOverlay", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceClip");
-  RNA_def_struct_nested(brna, srna, "SpaceClipEditor");
-  RNA_def_struct_path_func(srna, "rna_SpaceClipOverlay_path");
-  RNA_def_struct_ui_text(
-      srna, "Overlay Settings", "Settings for display of overlays in the Movie Clip editor");
+  srna.add_bool("show_overlays")
+      .sdna("overlay.flag", SC_SHOW_OVERLAYS)
+      .label("Show Overlays")
+      .description("Display overlays like cursor and annotations")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
-  prop = RNA_def_property(srna, "show_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SC_SHOW_OVERLAYS);
-  RNA_def_property_ui_text(prop, "Show Overlays", "Display overlays like cursor and annotations");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
-
-  prop = RNA_def_property(srna, "show_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SC_SHOW_CURSOR);
-  RNA_def_property_ui_text(prop, "Show Overlays", "Display 2D cursor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_cursor")
+      .sdna("overlay.flag", SC_SHOW_CURSOR)
+      .label("Show Overlays")
+      .description("Display 2D cursor")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 }
 
 static void rna_def_space_clip(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem view_items[] = {
       {SC_VIEW_CLIP, "CLIP", ICON_SEQUENCE, "Clip", "Show editing clip preview"},
       {SC_VIEW_GRAPH, "GRAPH", ICON_GRAPH, "Graph", "Show graph view for active element"},
@@ -8999,313 +8972,324 @@ static void rna_def_space_clip(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpaceClipEditor", "Space");
-  RNA_def_struct_sdna(srna, "SpaceClip");
-  RNA_def_struct_ui_text(srna, "Space Clip Editor", "Clip editor space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceClipEditor", "Space");
+  srna.sdna("SpaceClip").label("Space Clip Editor").description("Clip editor space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             (1 << RGN_TYPE_TOOLS) | (1 << RGN_TYPE_UI) |
                                                 (1 << RGN_TYPE_HUD) | (1 << RGN_TYPE_CHANNELS));
 
   /* movieclip */
-  prop = RNA_def_property(srna, "clip", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Movie Clip", "Movie clip displayed and edited in this space");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_SpaceClipEditor_clip_set", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_pointer("clip")
+      .editable()
+      .label("Movie Clip")
+      .description("Movie clip displayed and edited in this space")
+      .funcs(nullptr, "rna_SpaceClipEditor_clip_set")
+      .id_refcount(false)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* clip user */
-  prop = RNA_def_property(srna, "clip_user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieClipUser");
-  RNA_def_property_pointer_sdna(prop, nullptr, "user");
-  RNA_def_property_ui_text(
-      prop, "Movie Clip User", "Parameters defining which frame of the movie clip is displayed");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_pointer("clip_user")
+      .never_null()
+      .struct_type("MovieClipUser")
+      .sdna("user")
+      .label("Movie Clip User")
+      .description("Parameters defining which frame of the movie clip is displayed")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* mask */
   rna_def_space_mask_info(srna, NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_mask_set");
 
   /* mode */
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, rna_enum_clip_editor_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Editing context being displayed");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_clip_mode_update");
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(rna_enum_clip_editor_mode_items)
+      .label("Mode")
+      .description("Editing context being displayed")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_clip_mode_update");
 
   /* view */
-  prop = RNA_def_property(srna, "view", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "view");
-  RNA_def_property_enum_items(prop, view_items);
-  RNA_def_property_ui_text(prop, "View", "Type of the clip editor view");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_view_type_update");
+  srna.add_enum("view")
+      .sdna("view")
+      .items(view_items)
+      .label("View")
+      .description("Type of the clip editor view")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_view_type_update");
 
   /* show pattern */
-  prop = RNA_def_property(srna, "show_marker_pattern", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Show Marker Pattern", "Show pattern boundbox for markers");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_MARKER_PATTERN);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_marker_pattern")
+      .label("Show Marker Pattern")
+      .description("Show pattern boundbox for markers")
+      .sdna("flag", SC_SHOW_MARKER_PATTERN)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show search */
-  prop = RNA_def_property(srna, "show_marker_search", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Show Marker Search", "Show search boundbox for markers");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_MARKER_SEARCH);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_marker_search")
+      .label("Show Marker Search")
+      .description("Show search boundbox for markers")
+      .sdna("flag", SC_SHOW_MARKER_SEARCH)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* lock to selection */
-  prop = RNA_def_property(srna, "lock_selection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Lock to Selection", "Lock viewport to selected markers during playback");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_LOCK_SELECTION);
-  RNA_def_property_update(
-      prop, NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_lock_selection_update");
+  srna.add_bool("lock_selection")
+      .label("Lock to Selection")
+      .description("Lock viewport to selected markers during playback")
+      .sdna("flag", SC_LOCK_SELECTION)
+      .update(NC_SPACE | ND_SPACE_CLIP, "rna_SpaceClipEditor_lock_selection_update");
 
   /* lock to time cursor */
-  prop = RNA_def_property(srna, "lock_time_cursor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Lock to Time Cursor", "Lock curves view to time cursor during playback and tracking");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_LOCK_TIMECURSOR);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("lock_time_cursor")
+      .label("Lock to Time Cursor")
+      .description("Lock curves view to time cursor during playback and tracking")
+      .sdna("flag", SC_LOCK_TIMECURSOR)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show markers paths */
-  prop = RNA_def_property(srna, "show_track_path", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_TRACK_PATH);
-  RNA_def_property_ui_text(prop, "Show Track Path", "Show path of how track moves");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_track_path")
+      .sdna("flag", SC_SHOW_TRACK_PATH)
+      .label("Show Track Path")
+      .description("Show path of how track moves")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* path length */
-  prop = RNA_def_property(srna, "path_length", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "path_length");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(prop, "Path Length", "Length of displaying path, in frames");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_int("path_length")
+      .sdna("path_length")
+      .range(0, INT_MAX)
+      .label("Path Length")
+      .description("Length of displaying path, in frames")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show tiny markers */
-  prop = RNA_def_property(srna, "show_tiny_markers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Show Tiny Markers", "Show markers in a more compact manner");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_TINY_MARKER);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_tiny_markers")
+      .label("Show Tiny Markers")
+      .description("Show markers in a more compact manner")
+      .sdna("flag", SC_SHOW_TINY_MARKER)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show bundles */
-  prop = RNA_def_property(srna, "show_bundles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Show Bundles", "Show projection of 3D markers into footage");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_BUNDLES);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_bundles")
+      .label("Show Bundles")
+      .description("Show projection of 3D markers into footage")
+      .sdna("flag", SC_SHOW_BUNDLES)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* mute footage */
-  prop = RNA_def_property(srna, "use_mute_footage", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Mute Footage", "Mute footage and show black background instead");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_MUTE_FOOTAGE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("use_mute_footage")
+      .label("Mute Footage")
+      .description("Mute footage and show black background instead")
+      .sdna("flag", SC_MUTE_FOOTAGE)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* hide disabled */
-  prop = RNA_def_property(srna, "show_disabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Show Disabled", "Show disabled tracks from the footage");
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SC_HIDE_DISABLED);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_disabled")
+      .label("Show Disabled")
+      .description("Show disabled tracks from the footage")
+      .sdna_negative("flag", SC_HIDE_DISABLED)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
-  prop = RNA_def_property(srna, "show_metadata", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_METADATA);
-  RNA_def_property_ui_text(prop, "Show Metadata", "Show metadata of clip");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_metadata")
+      .sdna("flag", SC_SHOW_METADATA)
+      .label("Show Metadata")
+      .description("Show metadata of clip")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* scopes */
-  prop = RNA_def_property(srna, "scopes", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "scopes");
-  RNA_def_property_struct_type(prop, "MovieClipScopes");
-  RNA_def_property_ui_text(prop, "Scopes", "Scopes to visualize movie clip statistics");
+  srna.add_pointer("scopes")
+      .never_null()
+      .sdna("scopes")
+      .struct_type("MovieClipScopes")
+      .label("Scopes")
+      .description("Scopes to visualize movie clip statistics");
 
   /* show names */
-  prop = RNA_def_property(srna, "show_names", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_NAMES);
-  RNA_def_property_ui_text(prop, "Show Names", "Show track names and status");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_names")
+      .sdna("flag", SC_SHOW_NAMES)
+      .label("Show Names")
+      .description("Show track names and status")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show grid */
-  prop = RNA_def_property(srna, "show_grid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_GRID);
-  RNA_def_property_ui_text(prop, "Show Grid", "Show grid showing lens distortion");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_grid")
+      .sdna("flag", SC_SHOW_GRID)
+      .label("Show Grid")
+      .description("Show grid showing lens distortion")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show stable */
-  prop = RNA_def_property(srna, "show_stable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_STABLE);
-  RNA_def_property_ui_text(
-      prop, "Show Stable", "Show stable footage in editor (if stabilization is enabled)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_stable")
+      .sdna("flag", SC_SHOW_STABLE)
+      .label("Show Stable")
+      .description("Show stable footage in editor (if stabilization is enabled)")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* manual calibration */
-  prop = RNA_def_property(srna, "use_manual_calibration", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_MANUAL_CALIBRATION);
-  RNA_def_property_ui_text(prop, "Manual Calibration", "Use manual calibration helpers");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("use_manual_calibration")
+      .sdna("flag", SC_MANUAL_CALIBRATION)
+      .label("Manual Calibration")
+      .description("Use manual calibration helpers")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show annotation */
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_ANNOTATION);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_annotation")
+      .sdna("flag", SC_SHOW_ANNOTATION)
+      .label("Show Annotation")
+      .description("Show annotations for this view")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show filters */
-  prop = RNA_def_property(srna, "show_filters", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_FILTERS);
-  RNA_def_property_ui_text(prop, "Show Filters", "Show filters for graph editor");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_filters")
+      .sdna("flag", SC_SHOW_FILTERS)
+      .label("Show Filters")
+      .description("Show filters for graph editor")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show graph_frames */
-  prop = RNA_def_property(srna, "show_graph_frames", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_GRAPH_FRAMES);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Frames",
-      "Show curve for per-frame average error (camera motion should be solved first)");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_graph_frames")
+      .sdna("flag", SC_SHOW_GRAPH_FRAMES)
+      .label("Show Frames")
+      .description("Show curve for per-frame average error (camera motion should be solved first)")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show graph tracks motion */
-  prop = RNA_def_property(srna, "show_graph_tracks_motion", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_GRAPH_TRACKS_MOTION);
-  RNA_def_property_ui_text(
-      prop, "Show Tracks Motion", "Display speed curves for the selected tracks");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_graph_tracks_motion")
+      .sdna("flag", SC_SHOW_GRAPH_TRACKS_MOTION)
+      .label("Show Tracks Motion")
+      .description("Display speed curves for the selected tracks")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show graph tracks motion */
-  prop = RNA_def_property(srna, "show_graph_tracks_error", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_GRAPH_TRACKS_ERROR);
-  RNA_def_property_ui_text(
-      prop, "Show Tracks Error", "Display the reprojection error curve for selected tracks");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_graph_tracks_error")
+      .sdna("flag", SC_SHOW_GRAPH_TRACKS_ERROR)
+      .label("Show Tracks Error")
+      .description("Display the reprojection error curve for selected tracks")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show_only_selected */
-  prop = RNA_def_property(srna, "show_graph_only_selected", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_GRAPH_SEL_ONLY);
-  RNA_def_property_ui_text(
-      prop, "Only Show Selected", "Only include channels relating to selected objects and data");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_SELECT_OFF, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_graph_only_selected")
+      .sdna("flag", SC_SHOW_GRAPH_SEL_ONLY)
+      .label("Only Show Selected")
+      .description("Only include channels relating to selected objects and data")
+      .icon(ICON_RESTRICT_SELECT_OFF)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show_hidden */
-  prop = RNA_def_property(srna, "show_graph_hidden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_GRAPH_HIDDEN);
-  RNA_def_property_ui_text(
-      prop, "Display Hidden", "Include channels from objects/bone that are not visible");
-  RNA_def_property_ui_icon(prop, ICON_GHOST_ENABLED, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_graph_hidden")
+      .sdna("flag", SC_SHOW_GRAPH_HIDDEN)
+      .label("Display Hidden")
+      .description("Include channels from objects/bone that are not visible")
+      .icon(ICON_GHOST_ENABLED)
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* ** channels ** */
 
   /* show_red_channel */
-  prop = RNA_def_property(srna, "show_red_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "postproc_flag", int(MovieClipPostprocFlag::DisableRed));
-  RNA_def_property_ui_text(prop, "Show Red Channel", "Show red channel in the frame");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_red_channel")
+      .sdna_negative("postproc_flag", int(MovieClipPostprocFlag::DisableRed))
+      .label("Show Red Channel")
+      .description("Show red channel in the frame")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show_green_channel */
-  prop = RNA_def_property(srna, "show_green_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "postproc_flag", int(MovieClipPostprocFlag::DisableGreen));
-  RNA_def_property_ui_text(prop, "Show Green Channel", "Show green channel in the frame");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_green_channel")
+      .sdna_negative("postproc_flag", int(MovieClipPostprocFlag::DisableGreen))
+      .label("Show Green Channel")
+      .description("Show green channel in the frame")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* show_blue_channel */
-  prop = RNA_def_property(srna, "show_blue_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "postproc_flag", int(MovieClipPostprocFlag::DisableBlue));
-  RNA_def_property_ui_text(prop, "Show Blue Channel", "Show blue channel in the frame");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_blue_channel")
+      .sdna_negative("postproc_flag", int(MovieClipPostprocFlag::DisableBlue))
+      .label("Show Blue Channel")
+      .description("Show blue channel in the frame")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* preview_grayscale */
-  prop = RNA_def_property(srna, "use_grayscale_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "postproc_flag", int(MovieClipPostprocFlag::PreviewGray));
-  RNA_def_property_ui_text(prop, "Grayscale", "Display frame in grayscale mode");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_grayscale_preview")
+      .sdna("postproc_flag", int(MovieClipPostprocFlag::PreviewGray))
+      .label("Grayscale")
+      .description("Display frame in grayscale mode")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* timeline */
-  prop = RNA_def_property(srna, "show_seconds", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SC_SHOW_SECONDS);
-  RNA_def_property_ui_text(prop, "Use Timecode", "Show timing as a timecode instead of frames");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("show_seconds")
+      .sdna("flag", SC_SHOW_SECONDS)
+      .label("Use Timecode")
+      .description("Show timing as a timecode instead of frames")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* grease pencil source */
-  prop = RNA_def_property(srna, "annotation_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gpencil_src");
-  RNA_def_property_enum_items(prop, annotation_source_items);
-  RNA_def_property_ui_text(prop, "Annotation Source", "Where the annotation comes from");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_enum("annotation_source")
+      .sdna("gpencil_src")
+      .items(annotation_source_items)
+      .label("Annotation Source")
+      .description("Where the annotation comes from")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* transform */
-  prop = RNA_def_property(srna, "cursor_location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "cursor");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "2D Cursor Location", "2D cursor location for this view");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_float_array("cursor_location", 2, PROP_XYZ)
+      .sdna("cursor")
+      .label("2D Cursor Location")
+      .description("2D cursor location for this view")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* pivot point */
-  prop = RNA_def_property(srna, "pivot_point", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "around");
-  RNA_def_property_enum_items(prop, pivot_items);
-  RNA_def_property_ui_text(prop, "Pivot Point", "Pivot center for rotation/scaling");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_enum("pivot_point")
+      .sdna("around")
+      .items(pivot_items)
+      .label("Pivot Point")
+      .description("Pivot center for rotation/scaling")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* Gizmo Toggles. */
-  prop = RNA_def_property(srna, "show_gizmo", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SCLIP_GIZMO_HIDE);
-  RNA_def_property_ui_text(prop, "Show Gizmo", "Show gizmos of all types");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_gizmo")
+      .sdna_negative("gizmo_flag", SCLIP_GIZMO_HIDE)
+      .label("Show Gizmo")
+      .description("Show gizmos of all types")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
-  prop = RNA_def_property(srna, "show_gizmo_navigate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "gizmo_flag", SCLIP_GIZMO_HIDE_NAVIGATE);
-  RNA_def_property_ui_text(prop, "Navigate Gizmo", "Viewport navigation gizmo");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_CLIP, nullptr);
+  srna.add_bool("show_gizmo_navigate")
+      .sdna_negative("gizmo_flag", SCLIP_GIZMO_HIDE_NAVIGATE)
+      .label("Navigate Gizmo")
+      .description("Viewport navigation gizmo")
+      .update(NC_SPACE | ND_SPACE_CLIP);
 
   /* Zoom. */
-  prop = RNA_def_property(srna, "zoom_percentage", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_SpaceClipEditor_zoom_percentage_get",
-                               "rna_SpaceClipEditor_zoom_percentage_set",
-                               nullptr);
-  RNA_def_property_float_default(prop, 100.0);
-  RNA_def_property_range(prop, .4f, 80000);
-  RNA_def_property_ui_range(prop, 25, 400, 100, 0);
-  RNA_def_property_ui_text(prop, "Zoom", "Zoom percentage");
+  srna.add_float("zoom_percentage", PROP_PERCENTAGE)
+      .funcs("rna_SpaceClipEditor_zoom_percentage_get", "rna_SpaceClipEditor_zoom_percentage_set")
+      .default_value(100.0)
+      .range(.4f, 80000)
+      .soft_range(25, 400)
+      .step(100)
+      .precision(0)
+      .label("Zoom")
+      .description("Zoom percentage");
 
   /* Overlays */
-  prop = RNA_def_property(srna, "overlay", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "SpaceClipOverlay");
-  RNA_def_property_pointer_funcs(prop, "rna_SpaceClip_overlay_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Overlay Settings", "Settings for display of overlays in the Movie Clip editor");
+  srna.add_pointer("overlay")
+      .never_null()
+      .struct_type("SpaceClipOverlay")
+      .funcs("rna_SpaceClip_overlay_get")
+      .label("Overlay Settings")
+      .description("Settings for display of overlays in the Movie Clip editor");
 
   rna_def_space_clip_overlay(brna);
 }
 
 static void rna_def_spreadsheet_column_id(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetColumnID");
+  srna.sdna("SpreadsheetColumnID")
+      .label("Spreadsheet Column ID")
+      .description("Data used to identify a spreadsheet column");
 
-  srna = RNA_def_struct(brna, "SpreadsheetColumnID", nullptr);
-  RNA_def_struct_sdna(srna, "SpreadsheetColumnID");
-  RNA_def_struct_ui_text(
-      srna, "Spreadsheet Column ID", "Data used to identify a spreadsheet column");
-
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Column Name", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_string("name").label("Column Name").update(NC_SPACE | ND_SPACE_SPREADSHEET);
 }
 
 static void rna_def_spreadsheet_column(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem data_type_items[] = {
       {SPREADSHEET_VALUE_TYPE_INT32, "INT32", ICON_NONE, "Integer", ""},
       {SPREADSHEET_VALUE_TYPE_FLOAT, "FLOAT", ICON_NONE, "Float", ""},
@@ -9314,134 +9298,121 @@ static void rna_def_spreadsheet_column(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpreadsheetColumn", nullptr);
-  RNA_def_struct_sdna(srna, "SpreadsheetColumn");
-  RNA_def_struct_ui_text(
-      srna, "Spreadsheet Column", "Persistent data associated with a spreadsheet column");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetColumn");
+  srna.sdna("SpreadsheetColumn")
+      .label("Spreadsheet Column")
+      .description("Persistent data associated with a spreadsheet column");
 
-  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "data_type");
-  RNA_def_property_enum_items(prop, data_type_items);
-  RNA_def_property_ui_text(
-      prop, "Data Type", "The data type of the corresponding column visible in the spreadsheet");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_enum("data_type")
+      .sdna("data_type")
+      .items(data_type_items)
+      .label("Data Type")
+      .description("The data type of the corresponding column visible in the spreadsheet")
+      .editable(false)
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
   rna_def_spreadsheet_column_id(brna);
 
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SpreadsheetColumnID");
-  RNA_def_property_ui_text(
-      prop, "ID", "Data used to identify the corresponding data from the data source");
+  srna.add_pointer("id")
+      .struct_type("SpreadsheetColumnID")
+      .label("ID")
+      .description("Data used to identify the corresponding data from the data source");
 }
 
 static void rna_def_spreadsheet_table_id(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetTableID");
+  srna.label("Spreadsheet Table ID")
+      .description("Data used to identify a spreadsheet table")
+      .refine_func("rna_SpreadsheetTableID_refine");
 
-  srna = RNA_def_struct(brna, "SpreadsheetTableID", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Spreadsheet Table ID", "Data used to identify a spreadsheet table");
-  RNA_def_struct_refine_func(srna, "rna_SpreadsheetTableID_refine");
-
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, spreadsheet_table_id_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Type", "The type of the table identifier");
+  srna.add_enum("type")
+      .items(spreadsheet_table_id_type_items)
+      .editable(false)
+      .label("Type")
+      .description("The type of the table identifier");
 }
 
 static void rna_def_spreadsheet_table_id_geometry(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* The properties below are read-only, because they are used as key for a table. */
-  srna = RNA_def_struct(brna, "SpreadsheetTableIDGeometry", "SpreadsheetTableID");
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "SpreadsheetTableIDGeometry", "SpreadsheetTableID");
 
-  prop = RNA_def_property(srna, "object_eval_state", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, spreadsheet_object_eval_state_items);
-  RNA_def_property_ui_text(prop, "Object Evaluation State", "");
+  srna.add_enum("object_eval_state")
+      .editable(false)
+      .items(spreadsheet_object_eval_state_items)
+      .label("Object Evaluation State");
 
-  prop = RNA_def_property(srna, "geometry_component_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_geometry_component_type_items);
-  RNA_def_property_ui_text(
-      prop, "Geometry Component", "Part of the geometry to display data from");
+  srna.add_enum("geometry_component_type")
+      .editable(false)
+      .items(rna_enum_geometry_component_type_items)
+      .label("Geometry Component")
+      .description("Part of the geometry to display data from");
 
-  prop = RNA_def_property(srna, "attribute_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_ui_text(prop, "Attribute Domain", "Attribute domain to display");
+  srna.add_enum("attribute_domain")
+      .editable(false)
+      .items(rna_enum_attribute_domain_items)
+      .label("Attribute Domain")
+      .description("Attribute domain to display");
 
-  prop = RNA_def_property(srna, "geometry_item_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_geometry_item_type_items);
-  RNA_def_property_ui_text(prop, "Geometry Item Type", "Item Type");
+  srna.add_enum("geometry_item_type")
+      .editable(false)
+      .items(rna_enum_geometry_item_type_items)
+      .label("Geometry Item Type")
+      .description("Item Type");
 
-  prop = RNA_def_property(srna, "viewer_path", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_ui_text(prop, "Viewer Path", "Path to the data that is displayed");
+  srna.add_pointer("viewer_path")
+      .never_null()
+      .label("Viewer Path")
+      .description("Path to the data that is displayed");
 
-  prop = RNA_def_property(srna, "layer_index", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Layer Index", "Index of the Grease Pencil layer");
+  srna.add_int("layer_index")
+      .editable(false)
+      .label("Layer Index")
+      .description("Index of the Grease Pencil layer");
 }
 
 static void rna_def_spreadsheet_table(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   rna_def_spreadsheet_table_id(brna);
   rna_def_spreadsheet_table_id_geometry(brna);
   rna_def_spreadsheet_column(brna);
 
-  srna = RNA_def_struct(brna, "SpreadsheetTable", nullptr);
-  RNA_def_struct_ui_text(srna, "Spreadsheet Table", "Persistent data associated with a table");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetTable");
+  srna.label("Spreadsheet Table").description("Persistent data associated with a table");
 
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SpreadsheetTableID");
-  RNA_def_property_ui_text(prop, "ID", "Data used to identify the table");
+  srna.add_pointer("id")
+      .struct_type("SpreadsheetTableID")
+      .label("ID")
+      .description("Data used to identify the table");
 
-  prop = RNA_def_property(srna, "columns", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SpreadsheetColumn");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_iterator_SpreadsheetTable_columns_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
-                                    "rna_iterator_SpreadsheetTable_columns_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Columns", "Columns within the table");
+  srna.add_collection("columns")
+      .struct_type("SpreadsheetColumn")
+      .funcs("rna_iterator_SpreadsheetTable_columns_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get",
+             "rna_iterator_SpreadsheetTable_columns_length")
+      .label("Columns")
+      .description("Columns within the table");
 }
 
 static void rna_def_spreadsheet_tables(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetTables");
+  srna.sdna("SpaceSpreadsheet")
+      .label("Spreadsheet Tables")
+      .description("Active table and persisted state of previously displayed tables");
 
-  srna = RNA_def_struct(brna, "SpreadsheetTables", nullptr);
-  RNA_def_struct_sdna(srna, "SpaceSpreadsheet");
-  RNA_def_struct_ui_text(srna,
-                         "Spreadsheet Tables",
-                         "Active table and persisted state of previously displayed tables");
-
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SpreadsheetTable");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_SpreadsheetTables_active_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Table", "");
+  srna.add_pointer("active")
+      .struct_type("SpreadsheetTable")
+      .funcs("rna_SpreadsheetTables_active_get")
+      .label("Active Table");
 }
 
 static void rna_def_spreadsheet_row_filter(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem rule_operation_items[] = {
       {SPREADSHEET_ROW_FILTER_EQUAL, "EQUAL", ICON_NONE, "Equal To", ""},
       {SPREADSHEET_ROW_FILTER_GREATER, "GREATER", ICON_NONE, "Greater Than", ""},
@@ -9449,89 +9420,77 @@ static void rna_def_spreadsheet_row_filter(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "SpreadsheetRowFilter", nullptr);
-  RNA_def_struct_sdna(srna, "SpreadsheetRowFilter");
-  RNA_def_struct_ui_text(srna, "Spreadsheet Row Filter", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpreadsheetRowFilter");
+  srna.sdna("SpreadsheetRowFilter").label("Spreadsheet Row Filter");
 
-  prop = RNA_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPREADSHEET_ROW_FILTER_ENABLED);
-  RNA_def_property_ui_text(prop, "Enabled", "");
-  RNA_def_property_ui_icon(prop, ICON_CHECKBOX_DEHLT, 1);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("enabled")
+      .sdna("flag", SPREADSHEET_ROW_FILTER_ENABLED)
+      .label("Enabled")
+      .icon(ICON_CHECKBOX_DEHLT, 1)
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPREADSHEET_ROW_FILTER_UI_EXPAND);
-  RNA_def_property_ui_text(prop, "Show Expanded", "");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("show_expanded")
+      .sdna("flag", SPREADSHEET_ROW_FILTER_UI_EXPAND)
+      .label("Show Expanded")
+      .icon(ICON_RIGHTARROW, 1)
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "column_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Column Name", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_string("column_name").label("Column Name").update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "operation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rule_operation_items);
-  RNA_def_property_ui_text(prop, "Operation", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_enum("operation")
+      .items(rule_operation_items)
+      .label("Operation")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_float", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Float Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_float("value_float").label("Float Value").update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_float2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "2D Vector Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_float_array("value_float2", 2)
+      .label("2D Vector Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_float3", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Vector Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_float_array("value_float3", 3)
+      .label("Vector Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_float4", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "4D Vector Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_float_array("value_float4", 4)
+      .label("4D Vector Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_color", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Color Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_float_array("value_color", 4)
+      .label("Color Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_string", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Text Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_string("value_string").label("Text Value").update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Threshold", "How close float values need to be to be equal");
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .description("How close float values need to be to be equal")
+      .range(0.0, FLT_MAX)
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_int", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "value_int");
-  RNA_def_property_ui_text(prop, "Integer Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_int("value_int")
+      .sdna("value_int")
+      .label("Integer Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_int8", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "value_int");
-  RNA_def_property_range(prop, -128, 127);
-  RNA_def_property_ui_text(prop, "8-Bit Integer Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_int("value_int8")
+      .sdna("value_int")
+      .range(-128, 127)
+      .label("8-Bit Integer Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_int2", PROP_INT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "2D Vector Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_int_array("value_int2", 2)
+      .label("2D Vector Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_int3", PROP_INT, PROP_NONE);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "3D Vector Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_int_array("value_int3", 3)
+      .label("3D Vector Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "value_boolean", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPREADSHEET_ROW_FILTER_BOOL_VALUE);
-  RNA_def_property_ui_text(prop, "Boolean Value", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("value_boolean")
+      .sdna("flag", SPREADSHEET_ROW_FILTER_BOOL_VALUE)
+      .label("Boolean Value")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 }
 
 static const EnumPropertyItem viewer_path_elem_type_items[] = {
@@ -9552,123 +9511,90 @@ static const EnumPropertyItem viewer_path_elem_type_items[] = {
 
 static void rna_def_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ViewerPathElem");
+  srna.label("Viewer Path Element")
+      .description("Element of a viewer path")
+      .refine_func("rna_viewer_path_elem_refine");
 
-  srna = RNA_def_struct(brna, "ViewerPathElem", nullptr);
-  RNA_def_struct_ui_text(srna, "Viewer Path Element", "Element of a viewer path");
-  RNA_def_struct_refine_func(srna, "rna_viewer_path_elem_refine");
+  srna.add_enum("type")
+      .items(viewer_path_elem_type_items)
+      .label("Type")
+      .description("Type of the path element")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, viewer_path_elem_type_items);
-  RNA_def_property_ui_text(prop, "Type", "Type of the path element");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "ui_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "UI Name", "Name that can be displayed in the UI for this element");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("ui_name")
+      .label("UI Name")
+      .description("Name that can be displayed in the UI for this element")
+      .editable(false);
 }
 
 static void rna_def_id_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "IDViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "IDViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "ID", "");
+  srna.add_pointer("id").label("ID");
 }
 
 static void rna_def_modifier_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ModifierViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "ModifierViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "modifier_uid", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Modifier UID", "The persistent UID of the modifier");
+  srna.add_int("modifier_uid")
+      .label("Modifier UID")
+      .description("The persistent UID of the modifier");
 }
 
 static void rna_def_group_node_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "GroupNodeViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "GroupNodeViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Node ID", "");
+  srna.add_int("node_id").label("Node ID");
 }
 
 static void rna_def_simulation_zone_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "SimulationZoneViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "SimulationZoneViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "sim_output_node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Simulation Output Node ID", "");
+  srna.add_int("sim_output_node_id").label("Simulation Output Node ID");
 }
 
 static void rna_def_repeat_zone_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "RepeatZoneViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "RepeatZoneViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "repeat_output_node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Repeat Output Node ID", "");
+  srna.add_int("repeat_output_node_id").label("Repeat Output Node ID");
 }
 
 static void rna_def_foreach_geometry_element_zone_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "ForeachGeometryElementZoneViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "ForeachGeometryElementZoneViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "zone_output_node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Zone Output Node ID", "");
+  srna.add_int("zone_output_node_id").label("Zone Output Node ID");
 }
 
 static void rna_def_evaluate_closure_node_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "EvaluateClosureNodeViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "EvaluateClosureNodeViewerPathElem", "ViewerPathElem");
+  srna.add_int("evaluate_node_id").label("Evaluate Node ID");
 
-  prop = RNA_def_property(srna, "evaluate_node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Evaluate Node ID", "");
+  srna.add_int("source_output_node_id").label("Closure Node ID");
 
-  prop = RNA_def_property(srna, "source_output_node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Closure Node ID", "");
-
-  prop = RNA_def_property(srna, "source_node_tree", PROP_POINTER, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Source Tree", "");
+  srna.add_pointer("source_node_tree").label("Source Tree");
 }
 
 static void rna_def_viewer_node_viewer_path_elem(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ViewerNodeViewerPathElem", "ViewerPathElem");
 
-  srna = RNA_def_struct(brna, "ViewerNodeViewerPathElem", "ViewerPathElem");
-
-  prop = RNA_def_property(srna, "node_id", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Node ID", "");
+  srna.add_int("node_id").label("Node ID");
 }
 
 static void rna_def_viewer_path(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   rna_def_viewer_path_elem(brna);
   rna_def_id_viewer_path_elem(brna);
   rna_def_modifier_viewer_path_elem(brna);
@@ -9679,132 +9605,122 @@ static void rna_def_viewer_path(BlenderRNA *brna)
   rna_def_evaluate_closure_node_viewer_path_elem(brna);
   rna_def_viewer_node_viewer_path_elem(brna);
 
-  srna = RNA_def_struct(brna, "ViewerPath", nullptr);
-  RNA_def_struct_ui_text(srna, "Viewer Path", "Path to data that is viewed");
+  rna::StructBuilder srna = rna::add_struct(brna, "ViewerPath");
+  srna.label("Viewer Path").description("Path to data that is viewed");
 
-  prop = RNA_def_property(srna, "path", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ViewerPathElem");
-  RNA_def_property_ui_text(prop, "Viewer Path", nullptr);
+  srna.add_collection("path")
+      .struct_type("ViewerPathElem")
+      .label("Viewer Path")
+      .description(nullptr);
 }
 
 static void rna_def_space_spreadsheet(BlenderRNA *brna)
 {
-  PropertyRNA *prop;
-  StructRNA *srna;
-
   rna_def_spreadsheet_table(brna);
   rna_def_spreadsheet_tables(brna);
 
-  srna = RNA_def_struct(brna, "SpaceSpreadsheet", "Space");
-  RNA_def_struct_ui_text(srna, "Space Spreadsheet", "Spreadsheet space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceSpreadsheet", "Space");
+  srna.label("Space Spreadsheet").description("Spreadsheet space data");
 
   rna_def_space_generic_show_region_toggles(srna,
                                             (1 << RGN_TYPE_TOOLS) | (1 << RGN_TYPE_UI) |
                                                 (1 << RGN_TYPE_CHANNELS) | (1 << RGN_TYPE_FOOTER));
 
-  prop = RNA_def_property(srna, "is_pinned", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPREADSHEET_FLAG_PINNED);
-  RNA_def_property_ui_text(prop, "Is Pinned", "Context path is pinned");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("is_pinned")
+      .sdna("flag", SPREADSHEET_FLAG_PINNED)
+      .label("Is Pinned")
+      .description("Context path is pinned")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "show_internal_attributes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SPREADSHEET_FLAG_SHOW_INTERNAL_ATTRIBUTES);
-  RNA_def_property_ui_text(
-      prop,
-      "Show Internal Attributes",
-      "Display attributes with names starting with a period that are meant for internal use");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("show_internal_attributes")
+      .sdna("flag", SPREADSHEET_FLAG_SHOW_INTERNAL_ATTRIBUTES)
+      .label("Show Internal Attributes")
+      .description(
+          "Display attributes with names starting with a period that are meant for internal use")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "use_filter", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_flag", SPREADSHEET_FILTER_ENABLE);
-  RNA_def_property_ui_text(prop, "Use Filter", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("use_filter")
+      .sdna("filter_flag", SPREADSHEET_FILTER_ENABLE)
+      .label("Use Filter")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "viewer_path", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "geometry_id.viewer_path");
-  RNA_def_property_ui_text(
-      prop, "Viewer Path", "Path to the data that is displayed in the spreadsheet");
+  srna.add_pointer("viewer_path")
+      .never_null()
+      .sdna("geometry_id.viewer_path")
+      .label("Viewer Path")
+      .description("Path to the data that is displayed in the spreadsheet");
 
-  prop = RNA_def_property(srna, "show_only_selected", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_flag", SPREADSHEET_FILTER_SELECTED_ONLY);
-  RNA_def_property_ui_text(
-      prop, "Show Only Selected", "Only include rows that correspond to selected elements");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_SELECT_OFF, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_bool("show_only_selected")
+      .sdna("filter_flag", SPREADSHEET_FILTER_SELECTED_ONLY)
+      .label("Show Only Selected")
+      .description("Only include rows that correspond to selected elements")
+      .icon(ICON_RESTRICT_SELECT_OFF)
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "geometry_item_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "geometry_id.geometry_item_type");
-  RNA_def_property_enum_items(prop, rna_enum_geometry_item_type_items);
-  RNA_def_property_ui_text(prop, "Geometry Item Type", "Item Type");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_enum("geometry_item_type")
+      .sdna("geometry_id.geometry_item_type")
+      .items(rna_enum_geometry_item_type_items)
+      .label("Geometry Item Type")
+      .description("Item Type")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "geometry_component_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "geometry_id.geometry_component_type");
-  RNA_def_property_enum_items(prop, rna_enum_geometry_component_type_items);
-  RNA_def_property_ui_text(
-      prop, "Geometry Component", "Part of the geometry to display data from");
-  RNA_def_property_update(prop,
-                          NC_SPACE | ND_SPACE_SPREADSHEET,
-                          "rna_SpaceSpreadsheet_geometry_component_type_update");
+  srna.add_enum("geometry_component_type")
+      .sdna("geometry_id.geometry_component_type")
+      .items(rna_enum_geometry_component_type_items)
+      .label("Geometry Component")
+      .description("Part of the geometry to display data from")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET,
+              "rna_SpaceSpreadsheet_geometry_component_type_update");
 
-  prop = RNA_def_property(srna, "attribute_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "geometry_id.attribute_domain");
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_SpaceSpreadsheet_attribute_domain_itemf");
-  RNA_def_property_ui_text(prop, "Attribute Domain", "Attribute domain to display");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_enum("attribute_domain")
+      .sdna("geometry_id.attribute_domain")
+      .items(rna_enum_attribute_domain_items)
+      .funcs(nullptr, nullptr, "rna_SpaceSpreadsheet_attribute_domain_itemf")
+      .label("Attribute Domain")
+      .description("Attribute domain to display")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "object_eval_state", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "geometry_id.object_eval_state");
-  RNA_def_property_enum_items(prop, spreadsheet_object_eval_state_items);
-  RNA_def_property_ui_text(prop, "Object Evaluation State", "");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_enum("object_eval_state")
+      .sdna("geometry_id.object_eval_state")
+      .items(spreadsheet_object_eval_state_items)
+      .label("Object Evaluation State")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 
-  prop = RNA_def_property(srna, "tables", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "SpreadsheetTable");
-  RNA_def_property_srna(prop, "SpreadsheetTables");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_iterator_SpaceSpreadsheet_tables_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
-                                    "rna_iterator_SpaceSpreadsheet_tables_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop, "Tables", "Persistent data for the tables shown in this spreadsheet editor");
+  srna.add_collection("tables")
+      .struct_type("SpreadsheetTable")
+      .srna("SpreadsheetTables")
+      .funcs("rna_iterator_SpaceSpreadsheet_tables_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get",
+             "rna_iterator_SpaceSpreadsheet_tables_length")
+      .label("Tables")
+      .description("Persistent data for the tables shown in this spreadsheet editor");
 
   rna_def_spreadsheet_row_filter(brna);
 
-  prop = RNA_def_property(srna, "row_filters", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "row_filters", nullptr);
-  RNA_def_property_struct_type(prop, "SpreadsheetRowFilter");
-  RNA_def_property_ui_text(prop, "Row Filters", "Filters to remove rows from the displayed data");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
+  srna.add_collection("row_filters")
+      .sdna("row_filters")
+      .struct_type("SpreadsheetRowFilter")
+      .label("Row Filters")
+      .description("Filters to remove rows from the displayed data")
+      .update(NC_SPACE | ND_SPACE_SPREADSHEET);
 }
 
 static void rna_def_space_project(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "SpaceProject", "Space");
-  RNA_def_struct_sdna(srna, "SpaceProject");
-  RNA_def_struct_ui_text(srna, "Space Project", "Project space data");
+  rna::StructBuilder srna = rna::add_struct(brna, "SpaceProject", "Space");
+  srna.sdna("SpaceProject").label("Space Project").description("Project space data");
 
   rna_def_space_generic_show_region_toggles(srna, 1 << RGN_TYPE_UI);
 
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "active_section", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_region_panel_category_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_SpaceProject_active_section_get",
-                              "rna_SpaceProject_active_section_set",
-                              "rna_SpaceProject_active_section_itemf");
-  RNA_def_property_ui_text(prop, "Active Section", "Choose the category of options to display");
+  srna.add_enum("active_section")
+      .items(rna_enum_region_panel_category_items)
+      .funcs("rna_SpaceProject_active_section_get",
+             "rna_SpaceProject_active_section_set",
+             "rna_SpaceProject_active_section_itemf")
+      .label("Active Section")
+      .description("Choose the category of options to display");
 }
 
 void RNA_def_space(BlenderRNA *brna)

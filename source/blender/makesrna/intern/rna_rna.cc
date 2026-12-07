@@ -12,6 +12,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -3241,686 +3242,634 @@ namespace blender {
 
 static void rna_def_struct(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Struct");
+  srna.label("Struct Definition")
+      .description("RNA structure definition")
+      .icon(ICON_RNA)
+      .rna_definition();
 
-  srna = RNA_def_struct(brna, "Struct", nullptr);
-  RNA_def_struct_ui_text(srna, "Struct Definition", "RNA structure definition");
-  RNA_def_struct_ui_icon(srna, ICON_RNA);
-  RNA_def_struct_flag(srna, STRUCT_RNA_DEFINITION);
+  srna.add_string("name")
+      .editable(false)
+      .funcs("rna_Struct_name_get", "rna_Struct_name_length")
+      .label("Name")
+      .description("Human readable name");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop, "rna_Struct_name_get", "rna_Struct_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Human readable name");
+  srna.add_string("identifier")
+      .editable(false)
+      .funcs("rna_Struct_identifier_get", "rna_Struct_identifier_length")
+      .label("Identifier")
+      .description("Unique name used in the code and scripting")
+      .name_property();
 
-  prop = RNA_def_property(srna, "identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Struct_identifier_get", "rna_Struct_identifier_length", nullptr);
-  RNA_def_property_ui_text(prop, "Identifier", "Unique name used in the code and scripting");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("description")
+      .editable(false)
+      .funcs("rna_Struct_description_get", "rna_Struct_description_length")
+      .label("Description")
+      .description("Description of the Struct's purpose");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Struct_description_get", "rna_Struct_description_length", nullptr);
-  RNA_def_property_ui_text(prop, "Description", "Description of the Struct's purpose");
+  srna.add_string("translation_context")
+      .editable(false)
+      .funcs("rna_Struct_translation_context_get", "rna_Struct_translation_context_length")
+      .label("Translation Context")
+      .description("Translation context of the struct's name");
 
-  prop = RNA_def_property(srna, "translation_context", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_Struct_translation_context_get",
-                                "rna_Struct_translation_context_length",
-                                nullptr);
-  RNA_def_property_ui_text(
-      prop, "Translation Context", "Translation context of the struct's name");
+  srna.add_pointer("base")
+      .editable(false)
+      .struct_type("Struct")
+      .funcs("rna_Struct_base_get")
+      .label("Base")
+      .description("Struct definition this is derived from");
 
-  prop = RNA_def_property(srna, "base", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Struct");
-  RNA_def_property_pointer_funcs(prop, "rna_Struct_base_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Base", "Struct definition this is derived from");
+  srna.add_pointer("nested")
+      .editable(false)
+      .struct_type("Struct")
+      .funcs("rna_Struct_nested_get")
+      .label("Nested")
+      .description(
+          "Struct in which this struct is always nested, and to which it logically belongs");
 
-  prop = RNA_def_property(srna, "nested", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Struct");
-  RNA_def_property_pointer_funcs(prop, "rna_Struct_nested_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Nested",
-      "Struct in which this struct is always nested, and to which it logically belongs");
+  srna.add_pointer("name_property")
+      .editable(false)
+      .struct_type("StringProperty")
+      .funcs("rna_Struct_name_property_get")
+      .label("Name Property")
+      .description("Property that gives the name of the struct");
 
-  prop = RNA_def_property(srna, "name_property", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "StringProperty");
-  RNA_def_property_pointer_funcs(prop, "rna_Struct_name_property_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Name Property", "Property that gives the name of the struct");
+  srna.add_collection("properties")
+      .editable(false)
+      .struct_type("Property")
+      .funcs("rna_Struct_properties_begin",
+             "rna_Struct_properties_next",
+             "rna_iterator_listbase_end",
+             "rna_Struct_properties_get")
+      .label("Properties")
+      .description("Properties in the struct");
 
-  prop = RNA_def_property(srna, "properties", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Property");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Struct_properties_begin",
-                                    "rna_Struct_properties_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_Struct_properties_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Properties", "Properties in the struct");
+  srna.add_collection("functions")
+      .editable(false)
+      .struct_type("Function")
+      .funcs("rna_Struct_functions_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_Struct_functions_get")
+      .label("Functions");
 
-  prop = RNA_def_property(srna, "functions", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Function");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Struct_functions_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_Struct_functions_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Functions", "");
-
-  prop = RNA_def_property(srna, "property_tags", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "EnumPropertyItem");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Struct_property_tags_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop, "Property Tags", "Tags that properties can use to influence behavior");
+  srna.add_collection("property_tags")
+      .editable(false)
+      .struct_type("EnumPropertyItem")
+      .funcs("rna_Struct_property_tags_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get")
+      .label("Property Tags")
+      .description("Tags that properties can use to influence behavior");
 }
 
 static void rna_def_property(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
   static const EnumPropertyItem dummy_prop_tags[] = {
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Property", nullptr);
-  RNA_def_struct_ui_text(srna, "Property Definition", "RNA property definition");
-  RNA_def_struct_refine_func(srna, "rna_Property_refine");
-  RNA_def_struct_ui_icon(srna, ICON_RNA);
-  RNA_def_struct_flag(srna, STRUCT_RNA_DEFINITION);
+  rna::StructBuilder srna = rna::add_struct(brna, "Property");
+  srna.label("Property Definition")
+      .description("RNA property definition")
+      .refine_func("rna_Property_refine")
+      .icon(ICON_RNA)
+      .rna_definition();
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Property_name_get", "rna_Property_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Human readable name");
+  srna.add_string("name")
+      .editable(false)
+      .funcs("rna_Property_name_get", "rna_Property_name_length")
+      .label("Name")
+      .description("Human readable name");
 
-  prop = RNA_def_property(srna, "identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Property_identifier_get", "rna_Property_identifier_length", nullptr);
-  RNA_def_property_ui_text(prop, "Identifier", "Unique name used in the code and scripting");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("identifier")
+      .editable(false)
+      .funcs("rna_Property_identifier_get", "rna_Property_identifier_length")
+      .label("Identifier")
+      .description("Unique name used in the code and scripting")
+      .name_property();
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Property_description_get", "rna_Property_description_length", nullptr);
-  RNA_def_property_ui_text(prop, "Description", "Description of the property for tooltips");
+  srna.add_string("description")
+      .editable(false)
+      .funcs("rna_Property_description_get", "rna_Property_description_length")
+      .label("Description")
+      .description("Description of the property for tooltips");
 
-  prop = RNA_def_property(srna, "translation_context", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_Property_translation_context_get",
-                                "rna_Property_translation_context_length",
-                                nullptr);
-  RNA_def_property_ui_text(
-      prop, "Translation Context", "Translation context of the property's name");
+  srna.add_string("translation_context")
+      .editable(false)
+      .funcs("rna_Property_translation_context_get", "rna_Property_translation_context_length")
+      .label("Translation Context")
+      .description("Translation context of the property's name");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_property_type_items);
-  RNA_def_property_enum_funcs(prop, "rna_Property_type_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Type", "Data type of the property");
+  srna.add_enum("type")
+      .editable(false)
+      .items(rna_enum_property_type_items)
+      .funcs("rna_Property_type_get")
+      .label("Type")
+      .description("Data type of the property");
 
-  prop = RNA_def_property(srna, "subtype", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_property_subtype_items);
-  RNA_def_property_enum_funcs(prop, "rna_Property_subtype_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Subtype", "Semantic interpretation of the property");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
+  srna.add_enum("subtype")
+      .editable(false)
+      .items(rna_enum_property_subtype_items)
+      .funcs("rna_Property_subtype_get")
+      .label("Subtype")
+      .description("Semantic interpretation of the property")
+      .translation_context(BLT_I18NCONTEXT_UNIT);
 
-  prop = RNA_def_property(srna, "srna", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Struct");
-  RNA_def_property_pointer_funcs(prop, "rna_Property_srna_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Base", "Struct definition used for properties assigned to this item");
+  srna.add_pointer("srna")
+      .editable(false)
+      .struct_type("Struct")
+      .funcs("rna_Property_srna_get")
+      .label("Base")
+      .description("Struct definition used for properties assigned to this item");
 
-  prop = RNA_def_property(srna, "unit", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_property_unit_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
-  RNA_def_property_enum_funcs(prop, "rna_Property_unit_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Unit", "Type of units for this property");
+  srna.add_enum("unit")
+      .editable(false)
+      .items(rna_enum_property_unit_items)
+      .translation_context(BLT_I18NCONTEXT_UNIT)
+      .funcs("rna_Property_unit_get")
+      .label("Unit")
+      .description("Type of units for this property");
 
-  prop = RNA_def_property(srna, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_enum_funcs(prop, "rna_Property_icon_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Icon", "Icon of the item");
+  srna.add_enum("icon")
+      .editable(false)
+      .items(rna_enum_icon_items)
+      .funcs("rna_Property_icon_get")
+      .label("Icon")
+      .description("Icon of the item");
 
-  prop = RNA_def_property(srna, "is_readonly", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_readonly_get", nullptr);
-  RNA_def_property_ui_text(prop, "Read Only", "Property is editable through RNA");
+  srna.add_bool("is_readonly")
+      .editable(false)
+      .funcs("rna_Property_readonly_get")
+      .label("Read Only")
+      .description("Property is editable through RNA");
 
-  prop = RNA_def_property(srna, "is_animatable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_animatable_get", nullptr);
-  RNA_def_property_ui_text(prop, "Animatable", "Property is animatable through RNA");
+  srna.add_bool("is_animatable")
+      .editable(false)
+      .funcs("rna_Property_animatable_get")
+      .label("Animatable")
+      .description("Property is animatable through RNA");
 
-  prop = RNA_def_property(srna, "is_overridable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_overridable_get", nullptr);
-  RNA_def_property_ui_text(prop, "Overridable", "Property is overridable through RNA");
+  srna.add_bool("is_overridable")
+      .editable(false)
+      .funcs("rna_Property_overridable_get")
+      .label("Overridable")
+      .description("Property is overridable through RNA");
 
-  prop = RNA_def_property(srna, "is_required", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_required_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Required", "False when this property is an optional argument in an RNA function");
+  srna.add_bool("is_required")
+      .editable(false)
+      .funcs("rna_Property_is_required_get")
+      .label("Required")
+      .description("False when this property is an optional argument in an RNA function");
 
-  prop = RNA_def_property(srna, "is_argument_optional", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_argument_optional_get", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Optional Argument",
-      "True when the property is optional in a Python function implementing an RNA function");
+  srna.add_bool("is_argument_optional")
+      .editable(false)
+      .funcs("rna_Property_is_argument_optional_get")
+      .label("Optional Argument")
+      .description(
+          "True when the property is optional in a Python function implementing an RNA function");
 
-  prop = RNA_def_property(srna, "is_never_none", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_never_none_get", nullptr);
-  RNA_def_property_ui_text(prop, "Never None", "True when this value cannot be set to None");
+  srna.add_bool("is_never_none")
+      .editable(false)
+      .funcs("rna_Property_is_never_none_get")
+      .label("Never None")
+      .description("True when this value cannot be set to None");
 
-  prop = RNA_def_property(srna, "is_hidden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_hidden_get", nullptr);
-  RNA_def_property_ui_text(prop, "Hidden", "True when the property is hidden");
+  srna.add_bool("is_hidden")
+      .editable(false)
+      .funcs("rna_Property_is_hidden_get")
+      .label("Hidden")
+      .description("True when the property is hidden");
 
-  prop = RNA_def_property(srna, "is_skip_save", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_skip_save_get", nullptr);
-  RNA_def_property_ui_text(prop, "Skip Save", "True when the property uses ghost values");
+  srna.add_bool("is_skip_save")
+      .editable(false)
+      .funcs("rna_Property_is_skip_save_get")
+      .label("Skip Save")
+      .description("True when the property uses ghost values");
 
-  prop = RNA_def_property(srna, "is_skip_preset", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_skip_preset_get", nullptr);
-  RNA_def_property_ui_text(prop, "Skip Preset", "True when the property is not saved in presets");
+  srna.add_bool("is_skip_preset")
+      .editable(false)
+      .funcs("rna_Property_is_skip_preset_get")
+      .label("Skip Preset")
+      .description("True when the property is not saved in presets");
 
-  prop = RNA_def_property(srna, "is_output", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_use_output_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Return", "True when this property is an output value from an RNA function");
+  srna.add_bool("is_output")
+      .editable(false)
+      .funcs("rna_Property_use_output_get")
+      .label("Return")
+      .description("True when this property is an output value from an RNA function");
 
-  prop = RNA_def_property(srna, "is_registered", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_registered_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Registered", "Property is registered as part of type registration");
+  srna.add_bool("is_registered")
+      .editable(false)
+      .funcs("rna_Property_is_registered_get")
+      .label("Registered")
+      .description("Property is registered as part of type registration");
 
-  prop = RNA_def_property(srna, "is_registered_optional", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_registered_optional_get", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Registered Optionally",
-                           "Property is optionally registered as part of type registration");
+  srna.add_bool("is_registered_optional")
+      .editable(false)
+      .funcs("rna_Property_is_registered_optional_get")
+      .label("Registered Optionally")
+      .description("Property is optionally registered as part of type registration");
 
-  prop = RNA_def_property(srna, "is_runtime", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_runtime_get", nullptr);
-  RNA_def_property_ui_text(prop, "Runtime", "Property has been dynamically created at runtime");
+  srna.add_bool("is_runtime")
+      .editable(false)
+      .funcs("rna_Property_is_runtime_get")
+      .label("Runtime")
+      .description("Property has been dynamically created at runtime");
 
-  prop = RNA_def_property(srna, "is_enum_flag", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_enum_flag_get", nullptr);
-  RNA_def_property_ui_text(prop, "Enum Flag", "True when multiple enums");
+  srna.add_bool("is_enum_flag")
+      .editable(false)
+      .funcs("rna_Property_is_enum_flag_get")
+      .label("Enum Flag")
+      .description("True when multiple enums");
 
-  prop = RNA_def_property(srna, "is_library_editable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_library_editable_flag_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Library Editable", "Property is editable from linked instances (changes not saved)");
+  srna.add_bool("is_library_editable")
+      .editable(false)
+      .funcs("rna_Property_is_library_editable_flag_get")
+      .label("Library Editable")
+      .description("Property is editable from linked instances (changes not saved)");
 
-  prop = RNA_def_property(srna, "is_path_output", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_path_output_flag_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Path Output", "Property is a filename, filepath or directory output");
+  srna.add_bool("is_path_output")
+      .editable(false)
+      .funcs("rna_Property_is_path_output_flag_get")
+      .label("Path Output")
+      .description("Property is a filename, filepath or directory output");
 
-  prop = RNA_def_property(srna, "is_path_supports_blend_relative", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Property_is_path_supports_blend_relative_flag_get", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Path Relative",
-      "Property is a path which supports the \"//\" prefix, "
-      "signifying the location as relative to the \".blend\" file's directory");
+  srna.add_bool("is_path_supports_blend_relative")
+      .editable(false)
+      .funcs("rna_Property_is_path_supports_blend_relative_flag_get")
+      .label("Path Relative")
+      .description(
+          "Property is a path which supports the \"//\" prefix, "
+          "signifying the location as relative to the \".blend\" file's directory");
 
-  prop = RNA_def_property(srna, "is_path_supports_templates", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Property_is_path_supports_templates_flag_get", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Variable Expression Support",
-      "Property is a path which supports the \"{variable_name}\" variable expression syntax, "
-      "which substitutes the value of the referenced variable in place of the expression");
+  srna.add_bool("is_path_supports_templates")
+      .editable(false)
+      .funcs("rna_Property_is_path_supports_templates_flag_get")
+      .label("Variable Expression Support")
+      .description(
+          "Property is a path which supports the \"{variable_name}\" variable expression syntax, "
+          "which substitutes the value of the referenced variable in place of the expression");
 
-  prop = RNA_def_property(srna, "is_deprecated", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Property_is_deprecated_get", nullptr);
-  RNA_def_property_ui_text(prop, "Deprecated", "The property is deprecated");
+  srna.add_bool("is_deprecated")
+      .editable(false)
+      .funcs("rna_Property_is_deprecated_get")
+      .label("Deprecated")
+      .description("The property is deprecated");
 
-  prop = RNA_def_property(srna, "deprecated_note", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Property_deprecated_note_get", "rna_Property_deprecated_note_length", nullptr);
-  RNA_def_property_ui_text(prop, "Deprecated Note", "A note regarding deprecation");
+  srna.add_string("deprecated_note")
+      .editable(false)
+      .funcs("rna_Property_deprecated_note_get", "rna_Property_deprecated_note_length")
+      .label("Deprecated Note")
+      .description("A note regarding deprecation");
 
-  prop = RNA_def_property(srna, "deprecated_version", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  /* Use 3 values to match `bpy.app.version`. */
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Deprecated Version", "The Blender version this was deprecated");
-  RNA_def_property_int_funcs(prop, "rna_Property_deprecated_version_get", nullptr, nullptr);
+  srna.add_int_array("deprecated_version", 3)
+      .editable(false)
+      /* Use 3 values to match `bpy.app.version`. */
+      .label("Deprecated Version")
+      .description("The Blender version this was deprecated")
+      .funcs("rna_Property_deprecated_version_get");
 
-  prop = RNA_def_property(srna, "deprecated_removal_version", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
-      prop, "Deprecated Removal Version", "The Blender version this is expected to be removed");
-  RNA_def_property_int_funcs(
-      prop, "rna_Property_deprecated_removal_version_get", nullptr, nullptr);
+  srna.add_int_array("deprecated_removal_version", 3)
+      .editable(false)
+      .label("Deprecated Removal Version")
+      .description("The Blender version this is expected to be removed")
+      .funcs("rna_Property_deprecated_removal_version_get");
 
-  prop = RNA_def_property(srna, "tags", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_items(prop, dummy_prop_tags);
-  RNA_def_property_enum_funcs(prop, "rna_Property_tags_get", nullptr, "rna_Property_tags_itemf");
-  RNA_def_property_ui_text(
-      prop, "Tags", "Subset of tags (defined in parent struct) that are set for this property");
+  srna.add_enum_flag("tags")
+      .editable(false)
+      .registerable_optional()
+      .items(dummy_prop_tags)
+      .funcs("rna_Property_tags_get", nullptr, "rna_Property_tags_itemf")
+      .label("Tags")
+      .description("Subset of tags (defined in parent struct) that are set for this property");
 }
 
 static void rna_def_function(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Function");
+  srna
+      /* While this is technically a meta-data definition, functions never really wrap actual data,
+       * so all of there parameters should always be accessible.
+       *
+       * TODO: Re-check this and see if maybe all parameters of functions should automatically be
+       * tagged as `PROP_INTERN_RNA_DEFINITION` instead? */
+      // .rna_definition()
+      .label("Function Definition")
+      .description("RNA function definition")
+      .icon(ICON_RNA);
 
-  srna = RNA_def_struct(brna, "Function", nullptr);
-  /* While this is technically a meta-data definition, functions never really wrap actual data, so
-   * all of there parameters should always be accessible.
-   *
-   * TODO: Re-check this and see if maybe all parameters of functions should automatically be
-   * tagged as `PROP_INTERN_RNA_DEFINITION` instead? */
-  // RNA_def_struct_flag(srna, STRUCT_RNA_DEFINITION);
-  RNA_def_struct_ui_text(srna, "Function Definition", "RNA function definition");
-  RNA_def_struct_ui_icon(srna, ICON_RNA);
+  srna.add_string("identifier")
+      .editable(false)
+      .funcs("rna_Function_identifier_get", "rna_Function_identifier_length")
+      .label("Identifier")
+      .description("Unique name used in the code and scripting")
+      .name_property();
 
-  prop = RNA_def_property(srna, "identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Function_identifier_get", "rna_Function_identifier_length", nullptr);
-  RNA_def_property_ui_text(prop, "Identifier", "Unique name used in the code and scripting");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("description")
+      .editable(false)
+      .funcs("rna_Function_description_get", "rna_Function_description_length")
+      .label("Description")
+      .description("Description of the Function's purpose");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_Function_description_get", "rna_Function_description_length", nullptr);
-  RNA_def_property_ui_text(prop, "Description", "Description of the Function's purpose");
+  srna.add_collection("parameters")
+      // .editable(false)
+      .struct_type("Property")
+      .funcs("rna_Function_parameters_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .label("Parameters")
+      .description("Parameters for the function");
 
-  prop = RNA_def_property(srna, "parameters", PROP_COLLECTION, PROP_NONE);
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Property");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Function_parameters_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Parameters", "Parameters for the function");
+  srna.add_bool("is_registered")
+      .editable(false)
+      .funcs("rna_Function_registered_get")
+      .label("Registered")
+      .description("Function is registered as callback as part of type registration");
 
-  prop = RNA_def_property(srna, "is_registered", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Function_registered_get", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Registered", "Function is registered as callback as part of type registration");
+  srna.add_bool("is_registered_optional")
+      .editable(false)
+      .funcs("rna_Function_registered_optional_get")
+      .label("Registered Optionally")
+      .description("Function is optionally registered as callback part of type registration");
 
-  prop = RNA_def_property(srna, "is_registered_optional", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Function_registered_optional_get", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Registered Optionally",
-      "Function is optionally registered as callback part of type registration");
+  srna.add_bool("use_self")
+      .editable(false)
+      .funcs("rna_Function_no_self_get")
+      .label("No Self")
+      .description(
+          "Function does not pass itself as an argument (becomes a static method in Python)");
 
-  prop = RNA_def_property(srna, "use_self", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Function_no_self_get", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "No Self",
-      "Function does not pass itself as an argument (becomes a static method in Python)");
-
-  prop = RNA_def_property(srna, "use_self_type", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_Function_use_self_type_get", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Use Self Type",
-                           "Function passes itself type as an argument (becomes a class method "
-                           "in Python if use_self is false)");
+  srna.add_bool("use_self_type")
+      .editable(false)
+      .funcs("rna_Function_use_self_type_get")
+      .label("Use Self Type")
+      .description(
+          "Function passes itself type as an argument (becomes a class method "
+          "in Python if use_self is false)");
 }
 
-static void rna_def_number_property(StructRNA *srna, PropertyType type)
+static void rna_def_number_property(rna::StructBuilder srna, PropertyType type)
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_property(srna, "default", type, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Default", "Default value for this number");
+  prop = srna.add_property("default", type)
+             .editable(false)
+             .label("Default")
+             .description("Default value for this number");
 
   switch (type) {
     case PROP_BOOLEAN:
-      RNA_def_property_boolean_funcs(prop, "rna_BoolProperty_default_get", nullptr);
+      rna::BoolPropertyBuilder(prop).funcs("rna_BoolProperty_default_get", nullptr);
       break;
     case PROP_INT:
-      RNA_def_property_int_funcs(prop, "rna_IntProperty_default_get", nullptr, nullptr);
+      rna::IntPropertyBuilder(prop).funcs("rna_IntProperty_default_get", nullptr, nullptr);
       break;
     case PROP_FLOAT:
-      RNA_def_property_float_funcs(prop, "rna_FloatProperty_default_get", nullptr, nullptr);
+      rna::FloatPropertyBuilder(prop).funcs("rna_FloatProperty_default_get", nullptr, nullptr);
       break;
     default:
       break;
   }
-
-  prop = RNA_def_property(srna, "default_array", type, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
   /* no fixed default length, important its not 0 though. */
-  RNA_def_property_array(prop, RNA_MAX_ARRAY_DIMENSION);
-
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_dynamic_array_funcs(
-      prop, "rna_NumberProperty_default_array_get_length"); /* same for all types */
-
   switch (type) {
     case PROP_BOOLEAN:
-      RNA_def_property_boolean_funcs(prop, "rna_BoolProperty_default_array_get", nullptr);
+      prop = srna.add_bool_array("default_array", RNA_MAX_ARRAY_DIMENSION)
+                 .editable(false)
+                 /* same for all types */
+                 .dynamic("rna_NumberProperty_default_array_get_length")
+                 .funcs("rna_BoolProperty_default_array_get", nullptr);
       break;
     case PROP_INT:
-      RNA_def_property_int_funcs(prop, "rna_IntProperty_default_array_get", nullptr, nullptr);
+      prop = srna.add_int_array("default_array", RNA_MAX_ARRAY_DIMENSION)
+                 .editable(false)
+                 .dynamic("rna_NumberProperty_default_array_get_length")
+                 .funcs("rna_IntProperty_default_array_get", nullptr, nullptr);
       break;
     case PROP_FLOAT:
-      RNA_def_property_float_funcs(prop, "rna_FloatProperty_default_array_get", nullptr, nullptr);
+      prop = srna.add_float_array("default_array", RNA_MAX_ARRAY_DIMENSION)
+                 .editable(false)
+                 .dynamic("rna_NumberProperty_default_array_get_length")
+                 .funcs("rna_FloatProperty_default_array_get", nullptr, nullptr);
       break;
     default:
-      break;
+      BLI_assert_unreachable();
+      return;
   }
-  RNA_def_property_ui_text(prop, "Default Array", "Default value for this array");
+  rna::PropertyBuilder(prop).label("Default Array").description("Default value for this array");
 
-  prop = RNA_def_property(srna, "array_length", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_Property_array_length_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Array Length", "Maximum length of the array, 0 means unlimited");
+  srna.add_int("array_length", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_Property_array_length_get")
+      .label("Array Length")
+      .description("Maximum length of the array, 0 means unlimited");
 
-  prop = RNA_def_property(srna, "array_dimensions", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_array(prop, RNA_MAX_ARRAY_DIMENSION);
-  RNA_def_property_int_funcs(prop, "rna_Property_array_dimensions_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Array Dimensions", "Length of each dimension of the array");
+  srna.add_int_array("array_dimensions", RNA_MAX_ARRAY_DIMENSION, PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_Property_array_dimensions_get")
+      .label("Array Dimensions")
+      .description("Length of each dimension of the array");
 
-  prop = RNA_def_property(srna, "is_array", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_NumberProperty_is_array_get", nullptr);
-  RNA_def_property_ui_text(prop, "Is Array", "");
+  srna.add_bool("is_array")
+      .editable(false)
+      .funcs("rna_NumberProperty_is_array_get")
+      .label("Is Array");
 
   if (type == PROP_BOOLEAN) {
     return;
   }
 
-  prop = RNA_def_property(srna, "hard_min", type, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = srna.add_property("hard_min", type).editable(false);
   if (type == PROP_INT) {
-    RNA_def_property_int_funcs(prop, "rna_IntProperty_hard_min_get", nullptr, nullptr);
+    rna::IntPropertyBuilder(prop).funcs("rna_IntProperty_hard_min_get", nullptr, nullptr);
   }
   else {
-    RNA_def_property_float_funcs(prop, "rna_FloatProperty_hard_min_get", nullptr, nullptr);
+    rna::FloatPropertyBuilder(prop).funcs("rna_FloatProperty_hard_min_get", nullptr, nullptr);
   }
-  RNA_def_property_ui_text(
-      prop,
-      "Hard Minimum",
-      "Hard minimum, trying to assign a value below will silently assign this minimum instead");
+  rna::PropertyBuilder(prop)
+      .label("Hard Minimum")
+      .description(
+          "Hard minimum, trying to assign a value below will silently assign this minimum "
+          "instead");
 
-  prop = RNA_def_property(srna, "hard_max", type, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = srna.add_property("hard_max", type).editable(false);
   if (type == PROP_INT) {
-    RNA_def_property_int_funcs(prop, "rna_IntProperty_hard_max_get", nullptr, nullptr);
+    rna::IntPropertyBuilder(prop).funcs("rna_IntProperty_hard_max_get", nullptr, nullptr);
   }
   else {
-    RNA_def_property_float_funcs(prop, "rna_FloatProperty_hard_max_get", nullptr, nullptr);
+    rna::FloatPropertyBuilder(prop).funcs("rna_FloatProperty_hard_max_get", nullptr, nullptr);
   }
-  RNA_def_property_ui_text(
-      prop,
-      "Hard Maximum",
-      "Hard maximum, trying to assign a value above will silently assign this maximum instead");
+  rna::PropertyBuilder(prop)
+      .label("Hard Maximum")
+      .description(
+          "Hard maximum, trying to assign a value above will silently assign this maximum "
+          "instead");
 
-  prop = RNA_def_property(srna, "soft_min", type, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = srna.add_property("soft_min", type).editable(false);
   if (type == PROP_INT) {
-    RNA_def_property_int_funcs(prop, "rna_IntProperty_soft_min_get", nullptr, nullptr);
+    rna::IntPropertyBuilder(prop).funcs("rna_IntProperty_soft_min_get", nullptr, nullptr);
   }
   else {
-    RNA_def_property_float_funcs(prop, "rna_FloatProperty_soft_min_get", nullptr, nullptr);
+    rna::FloatPropertyBuilder(prop).funcs("rna_FloatProperty_soft_min_get", nullptr, nullptr);
   }
-  RNA_def_property_ui_text(
-      prop,
-      "Soft Minimum",
-      "Soft minimum (>= hard_min), user cannot drag widgets below this value in the UI");
+  rna::PropertyBuilder(prop)
+      .label("Soft Minimum")
+      .description(
+          "Soft minimum (>= hard_min), user cannot drag widgets below this value in the UI");
 
-  prop = RNA_def_property(srna, "soft_max", type, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = srna.add_property("soft_max", type).editable(false);
   if (type == PROP_INT) {
-    RNA_def_property_int_funcs(prop, "rna_IntProperty_soft_max_get", nullptr, nullptr);
+    rna::IntPropertyBuilder(prop).funcs("rna_IntProperty_soft_max_get", nullptr, nullptr);
   }
   else {
-    RNA_def_property_float_funcs(prop, "rna_FloatProperty_soft_max_get", nullptr, nullptr);
+    rna::FloatPropertyBuilder(prop).funcs("rna_FloatProperty_soft_max_get", nullptr, nullptr);
   }
-  RNA_def_property_ui_text(
-      prop,
-      "Soft Maximum",
-      "Soft maximum (<= hard_max), user cannot drag widgets above this value in the UI");
+  rna::PropertyBuilder(prop)
+      .label("Soft Maximum")
+      .description(
+          "Soft maximum (<= hard_max), user cannot drag widgets above this value in the UI");
 
-  prop = RNA_def_property(srna, "step", type, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  prop = srna.add_property("step", type, PROP_UNSIGNED).editable(false);
   if (type == PROP_INT) {
-    RNA_def_property_int_funcs(prop, "rna_IntProperty_step_get", nullptr, nullptr);
+    rna::IntPropertyBuilder(prop).funcs("rna_IntProperty_step_get", nullptr, nullptr);
   }
   else {
-    RNA_def_property_float_funcs(prop, "rna_FloatProperty_step_get", nullptr, nullptr);
+    rna::FloatPropertyBuilder(prop).funcs("rna_FloatProperty_step_get", nullptr, nullptr);
   }
-  RNA_def_property_ui_text(
-      prop, "Step", "Step size used by number buttons, for floats 1/100th of the step size");
+  rna::PropertyBuilder(prop).label("Step").description(
+      "Step size used by number buttons, for floats 1/100th of the step size");
 
   if (type == PROP_FLOAT) {
-    prop = RNA_def_property(srna, "precision", PROP_INT, PROP_UNSIGNED);
-    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-    RNA_def_property_int_funcs(prop, "rna_FloatProperty_precision_get", nullptr, nullptr);
-    RNA_def_property_ui_text(prop,
-                             "Precision",
-                             "Number of digits after the dot used by buttons. Fraction is "
-                             "automatically hidden for exact integer values of fields with unit "
-                             "'NONE' or 'TIME' (frame count) and step divisible by 100.");
+    srna.add_int("precision", PROP_UNSIGNED)
+        .editable(false)
+        .funcs("rna_FloatProperty_precision_get")
+        .label("Precision")
+        .description(
+            "Number of digits after the dot used by buttons. Fraction is "
+            "automatically hidden for exact integer values of fields with unit "
+            "'NONE' or 'TIME' (frame count) and step divisible by 100.");
   }
 }
 
-static void rna_def_string_property(StructRNA *srna)
+static void rna_def_string_property(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
+  srna.add_string("default")
+      .editable(false)
+      .funcs("rna_StringProperty_default_get", "rna_StringProperty_default_length")
+      .label("Default")
+      .description("String default value");
 
-  prop = RNA_def_property(srna, "default", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_StringProperty_default_get", "rna_StringProperty_default_length", nullptr);
-  RNA_def_property_ui_text(prop, "Default", "String default value");
-
-  prop = RNA_def_property(srna, "length_max", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_StringProperty_max_length_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Maximum Length", "Maximum length of the string, 0 means unlimited");
+  srna.add_int("length_max", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_StringProperty_max_length_get")
+      .label("Maximum Length")
+      .description("Maximum length of the string, 0 means unlimited");
 }
 
-static void rna_def_enum_property(BlenderRNA *brna, StructRNA *srna)
+static void rna_def_enum_property(BlenderRNA *brna, rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "default", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_EnumProperty_default_get", nullptr, "rna_EnumProperty_default_itemf");
-  RNA_def_property_ui_text(prop, "Default", "Default value for this enum");
+  srna.add_enum("default")
+      .editable(false)
+      .items(rna_enum_dummy_DEFAULT_items)
+      .funcs("rna_EnumProperty_default_get", nullptr, "rna_EnumProperty_default_itemf")
+      .label("Default")
+      .description("Default value for this enum");
 
   /* same 'default' but uses 'PROP_ENUM_FLAG' */
-  prop = RNA_def_property(srna, "default_flag", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
-  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_EnumProperty_default_get", nullptr, "rna_EnumProperty_default_itemf");
-  RNA_def_property_ui_text(prop, "Default", "Default value for this enum");
+  srna.add_enum_flag("default_flag")
+      .editable(false)
+      .items(rna_enum_dummy_DEFAULT_items)
+      .funcs("rna_EnumProperty_default_get", nullptr, "rna_EnumProperty_default_itemf")
+      .label("Default")
+      .description("Default value for this enum");
 
-  prop = RNA_def_property(srna, "enum_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "EnumPropertyItem");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_EnumProperty_items_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Items", "Possible values for the property");
+  srna.add_collection("enum_items")
+      .editable(false)
+      .struct_type("EnumPropertyItem")
+      .funcs("rna_EnumProperty_items_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get")
+      .label("Items")
+      .description("Possible values for the property");
 
-  prop = RNA_def_property(srna, "enum_items_static", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "EnumPropertyItem");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_EnumProperty_items_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Static Items",
-      "Possible values for the property (never calls optional dynamic generation of those)");
+  srna.add_collection("enum_items_static")
+      .editable(false)
+      .struct_type("EnumPropertyItem")
+      .funcs("rna_EnumProperty_items_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get")
+      .label("Static Items")
+      .description(
+          "Possible values for the property (never calls optional dynamic generation of those)");
 
   /* Expose a UI version of `enum_items_static` to allow separator & title access,
    * needed for the tool-system to access separators from brush enums. */
-  prop = RNA_def_property(srna, "enum_items_static_ui", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "EnumPropertyItem");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_EnumProperty_items_ui_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Static Items with UI Elements",
-      "Possible values for the property (never calls optional dynamic generation of those). "
-      "Includes UI elements (separators and section headings).");
+  srna.add_collection("enum_items_static_ui")
+      .editable(false)
+      .struct_type("EnumPropertyItem")
+      .funcs("rna_EnumProperty_items_ui_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get")
+      .label("Static Items with UI Elements")
+      .description(
+          "Possible values for the property (never calls optional dynamic generation of those). "
+          "Includes UI elements (separators and section headings).");
 
-  srna = RNA_def_struct(brna, "EnumPropertyItem", nullptr);
-  RNA_def_struct_flag(srna, STRUCT_RNA_DEFINITION);
-  RNA_def_struct_ui_text(
-      srna, "Enum Item Definition", "Definition of a choice in an RNA enum property");
-  RNA_def_struct_ui_icon(srna, ICON_RNA);
+  srna = rna::add_struct(brna, "EnumPropertyItem");
+  srna.rna_definition()
+      .label("Enum Item Definition")
+      .description("Definition of a choice in an RNA enum property")
+      .icon(ICON_RNA);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_EnumPropertyItem_name_get", "rna_EnumPropertyItem_name_length", nullptr);
-  RNA_def_property_ui_text(prop, "Name", "Human readable name");
+  srna.add_string("name")
+      .editable(false)
+      .funcs("rna_EnumPropertyItem_name_get", "rna_EnumPropertyItem_name_length")
+      .label("Name")
+      .description("Human readable name");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_EnumPropertyItem_description_get",
-                                "rna_EnumPropertyItem_description_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop, "Description", "Description of the item's purpose");
+  srna.add_string("description")
+      .editable(false)
+      .funcs("rna_EnumPropertyItem_description_get", "rna_EnumPropertyItem_description_length")
+      .label("Description")
+      .description("Description of the item's purpose");
 
-  prop = RNA_def_property(srna, "identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_EnumPropertyItem_identifier_get",
-                                "rna_EnumPropertyItem_identifier_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop, "Identifier", "Unique name used in the code and scripting");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("identifier")
+      .editable(false)
+      .funcs("rna_EnumPropertyItem_identifier_get", "rna_EnumPropertyItem_identifier_length")
+      .label("Identifier")
+      .description("Unique name used in the code and scripting")
+      .name_property();
 
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_EnumPropertyItem_value_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Value", "Value of the item");
+  srna.add_int("value", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_EnumPropertyItem_value_get")
+      .label("Value")
+      .description("Value of the item");
 
-  prop = RNA_def_property(srna, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_enum_funcs(prop, "rna_EnumPropertyItem_icon_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Icon", "Icon of the item");
+  srna.add_enum("icon")
+      .editable(false)
+      .items(rna_enum_icon_items)
+      .funcs("rna_EnumPropertyItem_icon_get")
+      .label("Icon")
+      .description("Icon of the item");
 }
 
-static void rna_def_pointer_property(StructRNA *srna, PropertyType type)
+static void rna_def_pointer_property(rna::StructBuilder srna, PropertyType type)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_property(srna, "fixed_type", PROP_POINTER, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Struct");
-  if (type == PROP_POINTER) {
-    RNA_def_property_pointer_funcs(
-        prop, "rna_PointerProperty_fixed_type_get", nullptr, nullptr, nullptr);
-  }
-  else {
-    RNA_def_property_pointer_funcs(
-        prop, "rna_CollectionProperty_fixed_type_get", nullptr, nullptr, nullptr);
-  }
-  RNA_def_property_ui_text(prop, "Pointer Type", "Fixed pointer type, empty if variable type");
+  srna.add_pointer("fixed_type")
+      .editable(false)
+      .struct_type("Struct")
+      .funcs(type == PROP_POINTER ? "rna_PointerProperty_fixed_type_get" :
+                                    "rna_CollectionProperty_fixed_type_get")
+      .label("Pointer Type")
+      .description("Fixed pointer type, empty if variable type");
 }
 
 static void rna_def_rna_primitive(BlenderRNA *brna)
@@ -3928,40 +3877,27 @@ static void rna_def_rna_primitive(BlenderRNA *brna)
   /* Primitive Values, use when passing #PointerRNA is used for primitive types.
    * For the rare cases we want to pass a value as RNA which wraps a primitive data. */
 
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "PrimitiveString");
+  srna.label("String Value").description("RNA wrapped string");
+  srna.add_string("value", PROP_BYTESTRING)
+      .editable(false)
+      .funcs("rna_PrimitiveString_value_get", "rna_PrimitiveString_value_length");
 
-  srna = RNA_def_struct(brna, "PrimitiveString", nullptr);
-  RNA_def_struct_ui_text(srna, "String Value", "RNA wrapped string");
-  prop = RNA_def_property(srna, "value", PROP_STRING, PROP_BYTESTRING);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_PrimitiveString_value_get", "rna_PrimitiveString_value_length", nullptr);
+  srna = rna::add_struct(brna, "PrimitiveInt");
+  srna.label("Primitive Int").description("RNA wrapped int");
+  srna.add_int("value").editable(false).funcs("rna_PrimitiveInt_value_get");
 
-  srna = RNA_def_struct(brna, "PrimitiveInt", nullptr);
-  RNA_def_struct_ui_text(srna, "Primitive Int", "RNA wrapped int");
-  prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_PrimitiveInt_value_get", nullptr, nullptr);
+  srna = rna::add_struct(brna, "PrimitiveFloat");
+  srna.label("Primitive Float").description("RNA wrapped float");
+  srna.add_float("value").editable(false).funcs("rna_PrimitiveFloat_value_get");
 
-  srna = RNA_def_struct(brna, "PrimitiveFloat", nullptr);
-  RNA_def_struct_ui_text(srna, "Primitive Float", "RNA wrapped float");
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_PrimitiveFloat_value_get", nullptr, nullptr);
-
-  srna = RNA_def_struct(brna, "PrimitiveBoolean", nullptr);
-  RNA_def_struct_ui_text(srna, "Primitive Boolean", "RNA wrapped boolean");
-  prop = RNA_def_property(srna, "value", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_PrimitiveBoolean_value_get", nullptr);
+  srna = rna::add_struct(brna, "PrimitiveBoolean");
+  srna.label("Primitive Boolean").description("RNA wrapped boolean");
+  srna.add_bool("value").editable(false).funcs("rna_PrimitiveBoolean_value_get");
 }
 
 void RNA_def_rna(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* Struct */
   rna_def_struct(brna);
 
@@ -3969,79 +3905,76 @@ void RNA_def_rna(BlenderRNA *brna)
   rna_def_property(brna);
 
   /* BoolProperty */
-  srna = RNA_def_struct(brna, "BoolProperty", "Property");
-  RNA_def_struct_ui_text(srna, "Boolean Definition", "RNA boolean property definition");
+  rna::StructBuilder srna = rna::add_struct(brna, "BoolProperty", "Property");
+  srna.label("Boolean Definition").description("RNA boolean property definition");
   rna_def_number_property(srna, PROP_BOOLEAN);
 
   /* IntProperty */
-  srna = RNA_def_struct(brna, "IntProperty", "Property");
-  RNA_def_struct_ui_text(srna, "Int Definition", "RNA integer number property definition");
+  srna = rna::add_struct(brna, "IntProperty", "Property");
+  srna.label("Int Definition").description("RNA integer number property definition");
   rna_def_number_property(srna, PROP_INT);
 
   /* FloatProperty */
-  srna = RNA_def_struct(brna, "FloatProperty", "Property");
-  RNA_def_struct_ui_text(srna,
-                         "Float Definition",
-                         "RNA floating-point number (single precision) property definition");
+  srna = rna::add_struct(brna, "FloatProperty", "Property");
+  srna.label("Float Definition")
+      .description("RNA floating-point number (single precision) property definition");
   rna_def_number_property(srna, PROP_FLOAT);
 
   /* StringProperty */
-  srna = RNA_def_struct(brna, "StringProperty", "Property");
-  RNA_def_struct_ui_text(srna, "String Definition", "RNA text string property definition");
+  srna = rna::add_struct(brna, "StringProperty", "Property");
+  srna.label("String Definition").description("RNA text string property definition");
   rna_def_string_property(srna);
 
   /* EnumProperty */
-  srna = RNA_def_struct(brna, "EnumProperty", "Property");
-  RNA_def_struct_ui_text(
-      srna,
-      "Enum Definition",
-      "RNA enumeration property definition, to choose from a number of predefined options");
+  srna = rna::add_struct(brna, "EnumProperty", "Property");
+  srna.label("Enum Definition")
+      .description(
+          "RNA enumeration property definition, to choose from a number of predefined options");
   rna_def_enum_property(brna, srna);
 
   /* PointerProperty */
-  srna = RNA_def_struct(brna, "PointerProperty", "Property");
-  RNA_def_struct_ui_text(
-      srna, "Pointer Definition", "RNA pointer property to point to another RNA struct");
+  srna = rna::add_struct(brna, "PointerProperty", "Property");
+  srna.label("Pointer Definition")
+      .description("RNA pointer property to point to another RNA struct");
   rna_def_pointer_property(srna, PROP_POINTER);
 
   /* CollectionProperty */
-  srna = RNA_def_struct(brna, "CollectionProperty", "Property");
-  RNA_def_struct_ui_text(srna,
-                         "Collection Definition",
-                         "RNA collection property to define lists, arrays and mappings");
+  srna = rna::add_struct(brna, "CollectionProperty", "Property");
+  srna.label("Collection Definition")
+      .description("RNA collection property to define lists, arrays and mappings");
   rna_def_pointer_property(srna, PROP_COLLECTION);
 
   /* Function */
   rna_def_function(brna);
 
   /* Blender RNA */
-  srna = RNA_def_struct(brna, "BlenderRNA", nullptr);
-  RNA_def_struct_flag(srna, STRUCT_RNA_DEFINITION);
-  RNA_def_struct_ui_text(srna, "Blender RNA", "Blender RNA structure definitions");
-  RNA_def_struct_ui_icon(srna, ICON_RNA);
+  srna = rna::add_struct(brna, "BlenderRNA");
+  srna.rna_definition()
+      .label("Blender RNA")
+      .description("Blender RNA structure definitions")
+      .icon(ICON_RNA);
 
-  prop = RNA_def_property(srna, "structs", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_struct_type(prop, "Struct");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_BlenderRNA_structs_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
+  srna.add_collection("structs")
+      .editable(false)
+      .struct_type("Struct")
+      .funcs("rna_BlenderRNA_structs_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get",
 /* included for speed, can be removed */
 #  if 0
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr)
 #  else
-                                    "rna_BlenderRNA_structs_length",
-                                    "rna_BlenderRNA_structs_lookup_int",
-                                    "rna_BlenderRNA_structs_lookup_string",
-                                    nullptr);
+             "rna_BlenderRNA_structs_length",
+             "rna_BlenderRNA_structs_lookup_int",
+             "rna_BlenderRNA_structs_lookup_string",
+             nullptr)
 #  endif
-
-  RNA_def_property_ui_text(prop, "Structs", "");
+      .label("Structs")
+      .description("");
 
   rna_def_rna_primitive(brna);
 }

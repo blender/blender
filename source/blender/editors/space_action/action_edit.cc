@@ -28,6 +28,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -818,7 +819,6 @@ static std::string actkeys_paste_get_description(bContext * /*C*/,
 
 void ACTION_OT_paste(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   /* identifiers */
   ot->name = "Paste Keyframes";
   ot->idname = "ACTION_OT_paste";
@@ -837,21 +837,21 @@ void ACTION_OT_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_enum(ot->srna,
-               "offset",
-               rna_enum_keyframe_paste_offset_items,
-               KEYFRAME_PASTE_OFFSET_CFRA_START,
-               "Offset",
-               "Paste time offset of keys");
-  RNA_def_enum(ot->srna,
-               "merge",
-               rna_enum_keyframe_paste_merge_items,
-               KEYFRAME_PASTE_MERGE_MIX,
-               "Type",
-               "Method of merging pasted keys and existing");
-  prop = RNA_def_boolean(
-      ot->srna, "flipped", false, "Flipped", "Paste keyframes from mirrored bones if they exist");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("offset")
+      .label("Offset")
+      .description("Paste time offset of keys")
+      .items(rna_enum_keyframe_paste_offset_items)
+      .default_value(KEYFRAME_PASTE_OFFSET_CFRA_START);
+  srna.add_enum("merge")
+      .label("Type")
+      .description("Method of merging pasted keys and existing")
+      .items(rna_enum_keyframe_paste_merge_items)
+      .default_value(KEYFRAME_PASTE_MERGE_MIX);
+  srna.add_bool("flipped")
+      .label("Flipped")
+      .description("Paste keyframes from mirrored bones if they exist")
+      .skip_save();
 }
 
 /** \} */
@@ -1126,7 +1126,8 @@ void ACTION_OT_keyframe_insert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_actkeys_insertkey_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_actkeys_insertkey_types);
 }
 
 /** \} */
@@ -1503,9 +1504,14 @@ void ACTION_OT_clean(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_float(
-      ot->srna, "threshold", 0.001f, 0.0f, FLT_MAX, "Threshold", "", 0.0f, 1000.0f);
-  RNA_def_boolean(ot->srna, "channels", false, "Channels", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("threshold")
+                 .label("Threshold")
+                 .default_value(0.001f)
+                 .range(0.0f, FLT_MAX)
+                 .soft_range(0.0f, 1000.0f)
+                 .step(1);
+  srna.add_bool("channels").label("Channels");
 }
 
 /** \} */
@@ -1708,7 +1714,8 @@ void ACTION_OT_extrapolation_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_actkeys_expo_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_actkeys_expo_types);
 }
 
 /** \} */
@@ -1765,9 +1772,11 @@ void ACTION_OT_interpolation_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_beztriple_interpolation_mode_items, 0, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ACTION);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_beztriple_interpolation_mode_items)
+                 .translation_context(BLT_I18NCONTEXT_ID_ACTION);
 }
 
 /** \} */
@@ -1819,8 +1828,9 @@ void ACTION_OT_easing_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_beztriple_interpolation_easing_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(
+      rna_enum_beztriple_interpolation_easing_items);
 }
 
 /** \} */
@@ -1908,7 +1918,8 @@ void ACTION_OT_handle_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_keyframe_handle_type_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(rna_enum_keyframe_handle_type_items);
 }
 
 /** \} */
@@ -2003,7 +2014,8 @@ void ACTION_OT_keyframe_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_beztriple_keyframe_type_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(rna_enum_beztriple_keyframe_type_items);
 }
 
 /** \} */
@@ -2250,7 +2262,8 @@ void ACTION_OT_snap(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_actkeys_snap_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_actkeys_snap_types);
 }
 
 /** \} */
@@ -2385,7 +2398,8 @@ void ACTION_OT_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* id-props */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_actkeys_mirror_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_actkeys_mirror_types);
 }
 
 /** \} */

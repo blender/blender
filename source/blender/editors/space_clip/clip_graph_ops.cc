@@ -32,6 +32,7 @@
 #include "ED_select_utils.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_view2d.hh"
@@ -320,8 +321,6 @@ static wmOperatorStatus select_invoke(bContext *C, wmOperator *op, const wmEvent
 
 void CLIP_OT_graph_select(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select";
   ot->description = "Select graph curves";
@@ -336,22 +335,17 @@ void CLIP_OT_graph_select(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Mouse location to select nearest entity",
-                       -100.0f,
-                       100.0f);
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection rather than clearing the existing selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Mouse location to select nearest entity")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1);
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection rather than clearing the existing selection")
+      .skip_save();
 }
 
 /********************** box select operator *********************/
@@ -780,7 +774,11 @@ void CLIP_OT_graph_disable_markers(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "action", actions_items, 0, "Action", "Disable action to execute");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description("Disable action to execute")
+      .items(actions_items);
 }
 
 }  // namespace blender

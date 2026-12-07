@@ -20,6 +20,7 @@
 #include "DEG_depsgraph_build.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -405,8 +406,9 @@ void MASK_OT_shape_key_rekey(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "location", true, "Location", "");
-  RNA_def_boolean(ot->srna, "feather", true, "Feather", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("location").label("Location").default_value(true);
+  srna.add_bool("feather").label("Feather").default_value(true);
 }
 
 /* *** Shape Key Utils *** */

@@ -9,6 +9,7 @@
 #include "WM_api.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "view3d_intern.hh"
@@ -84,8 +85,11 @@ void VIEW3D_OT_view_pan(wmOperatorType *ot)
   ot->flag = 0;
 
   /* Properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", prop_view_pan_items, 0, "Pan", "Direction of View Pan");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Pan")
+                 .description("Direction of View Pan")
+                 .items(prop_view_pan_items);
 }
 
 /** \} */

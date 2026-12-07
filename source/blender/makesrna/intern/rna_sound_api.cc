@@ -6,6 +6,7 @@
  * \ingroup RNA
  */
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -51,19 +52,18 @@ static void rna_Sound_unpack(bSound *sound, Main *bmain, ReportList *reports, in
 
 namespace blender {
 
-void RNA_api_sound(StructRNA *srna)
+void RNA_api_sound(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
+  rna::FunctionBuilder func = srna.add_function("pack", "rna_Sound_pack");
+  func.description("Pack the sound into the current blend file").use_reports().use_main();
 
-  func = RNA_def_function(srna, "pack", "rna_Sound_pack");
-  RNA_def_function_ui_description(func, "Pack the sound into the current blend file");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
-
-  func = RNA_def_function(srna, "unpack", "rna_Sound_unpack");
-  RNA_def_function_ui_description(func, "Unpack the sound to the samples filename");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_MAIN);
-  RNA_def_enum(
-      func, "method", rna_enum_unpack_method_items, PF_USE_LOCAL, "method", "How to unpack");
+  func = srna.add_function("unpack", "rna_Sound_unpack");
+  func.description("Unpack the sound to the samples filename").use_reports().use_main();
+  func.add_enum("method")
+      .label("method")
+      .description("How to unpack")
+      .items(rna_enum_unpack_method_items)
+      .default_value(PF_USE_LOCAL);
 }
 
 }  // namespace blender

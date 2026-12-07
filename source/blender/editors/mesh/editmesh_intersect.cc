@@ -24,6 +24,7 @@
 #include "BKE_report.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_types.hh"
@@ -310,17 +311,23 @@ void MESH_OT_intersect(wmOperatorType *ot)
   ot->ui = edbm_intersect_ui;
 
   /* props */
-  RNA_def_enum(ot->srna, "mode", isect_mode_items, ISECT_SEL_UNSEL, "Source", "");
-  RNA_def_enum(
-      ot->srna, "separate_mode", isect_separate_items, ISECT_SEPARATE_CUT, "Separate Mode", "");
-  RNA_def_float_distance(
-      ot->srna, "threshold", 0.000001f, 0.0, 0.01, "Merge Threshold", "", 0.0, 0.001);
-  RNA_def_enum(ot->srna,
-               "solver",
-               isect_intersect_solver_items,
-               ISECT_SOLVER_EXACT,
-               "Solver",
-               "Which Intersect solver to use");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode").label("Source").items(isect_mode_items).default_value(ISECT_SEL_UNSEL);
+  srna.add_enum("separate_mode")
+      .label("Separate Mode")
+      .items(isect_separate_items)
+      .default_value(ISECT_SEPARATE_CUT);
+  srna.add_float("threshold", PROP_DISTANCE)
+      .label("Merge Threshold")
+      .default_value(0.000001f)
+      .range(0.0, 0.01)
+      .soft_range(0.0, 0.001)
+      .step(1);
+  srna.add_enum("solver")
+      .label("Solver")
+      .description("Which Intersect solver to use")
+      .items(isect_intersect_solver_items)
+      .default_value(ISECT_SOLVER_EXACT);
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -448,27 +455,29 @@ void MESH_OT_intersect_boolean(wmOperatorType *ot)
   ot->ui = edbm_intersect_boolean_ui;
 
   /* props */
-  RNA_def_enum(ot->srna,
-               "operation",
-               isect_boolean_operation_items,
-               BMESH_ISECT_BOOLEAN_DIFFERENCE,
-               "Boolean Operation",
-               "Which boolean operation to apply");
-  RNA_def_boolean(ot->srna,
-                  "use_swap",
-                  false,
-                  "Swap",
-                  "Use with difference intersection to swap which side is kept");
-  RNA_def_boolean(
-      ot->srna, "use_self", false, "Self Intersection", "Do self-union or self-intersection");
-  RNA_def_float_distance(
-      ot->srna, "threshold", 0.000001f, 0.0, 0.01, "Merge Threshold", "", 0.0, 0.001);
-  RNA_def_enum(ot->srna,
-               "solver",
-               isect_boolean_solver_items,
-               ISECT_SOLVER_EXACT,
-               "Solver",
-               "Which Boolean solver to use");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("operation")
+      .label("Boolean Operation")
+      .description("Which boolean operation to apply")
+      .items(isect_boolean_operation_items)
+      .default_value(BMESH_ISECT_BOOLEAN_DIFFERENCE);
+  srna.add_bool("use_swap")
+      .label("Swap")
+      .description("Use with difference intersection to swap which side is kept");
+  srna.add_bool("use_self")
+      .label("Self Intersection")
+      .description("Do self-union or self-intersection");
+  srna.add_float("threshold", PROP_DISTANCE)
+      .label("Merge Threshold")
+      .default_value(0.000001f)
+      .range(0.0, 0.01)
+      .soft_range(0.0, 0.001)
+      .step(1);
+  srna.add_enum("solver")
+      .label("Solver")
+      .description("Which Boolean solver to use")
+      .items(isect_boolean_solver_items)
+      .default_value(ISECT_SOLVER_EXACT);
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;

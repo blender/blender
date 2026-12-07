@@ -42,6 +42,7 @@
 #  include "BLT_translation.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 
 #  include "UI_interface_icons.hh"
@@ -394,11 +395,11 @@ void RENDER_OT_generate_texture_cache(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "generate_sequences",
-                  true,
-                  "Image Sequences",
-                  "Generate texture cache files for all frames of image sequences");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("generate_sequences")
+      .label("Image Sequences")
+      .description("Generate texture cache files for all frames of image sequences")
+      .default_value(true);
 }
 
 /** \} */

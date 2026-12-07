@@ -26,6 +26,7 @@
 #include "BKE_idprop.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -112,10 +113,10 @@ static wmOperatorType *wm_operatortype_append__begin()
 
   BLI_assert(ot_prop_basic_count == -1);
 
-  ot->srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), "", RNA_OperatorProperties);
-  RNA_def_struct_property_tags(ot->srna, rna_enum_operator_property_tag_items);
+  ot->srna = rna::add_struct(&RNA_blender_rna_get(), "", RNA_OperatorProperties);
+  rna::StructBuilder(ot->srna).property_tags(rna_enum_operator_property_tag_items);
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  RNA_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  rna::StructBuilder(ot->srna).translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
   ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
   ot->cursor_pending = WM_CURSOR_PICK_AREA;
 
@@ -132,9 +133,10 @@ static void wm_operatortype_append__end(wmOperatorType *ot)
   WM_operatortype_props_advanced_end(ot);
 
   /* XXX All ops should have a description but for now allow them not to. */
-  RNA_def_struct_ui_text(
-      ot->srna, ot->name, ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP);
-  RNA_def_struct_identifier(&RNA_blender_rna_get(), ot->srna, ot->idname);
+  rna::StructBuilder(ot->srna)
+      .label(ot->name)
+      .description(ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP)
+      .identifier(RNA_blender_rna_get(), ot->idname);
 
   BLI_assert(WM_operator_bl_idname_is_valid(ot->idname));
   get_operators_map().add_new(ot);
@@ -503,7 +505,7 @@ wmOperatorType *WM_operatortype_append_macro(const char *idname,
   }
 
   ot = MEM_new<wmOperatorType>(__func__);
-  ot->srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), "", RNA_OperatorProperties);
+  ot->srna = rna::add_struct(&RNA_blender_rna_get(), "", RNA_OperatorProperties);
 
   ot->idname = idname;
   ot->name = name;
@@ -519,13 +521,14 @@ wmOperatorType *WM_operatortype_append_macro(const char *idname,
   /* XXX All ops should have a description but for now allow them not to. */
   BLI_assert((ot->description == nullptr) || (ot->description[0]));
 
-  RNA_def_struct_ui_text(
-      ot->srna, ot->name, ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP);
-  RNA_def_struct_identifier(&RNA_blender_rna_get(), ot->srna, ot->idname);
+  rna::StructBuilder(ot->srna)
+      .label(ot->name)
+      .description(ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP)
+      .identifier(RNA_blender_rna_get(), ot->idname);
   /* Use i18n context from rna_ext.srna if possible (py operators). */
   i18n_context = ot->rna_ext.srna ? RNA_struct_translation_context(ot->rna_ext.srna) :
                                     BLT_I18NCONTEXT_OPERATOR_DEFAULT;
-  RNA_def_struct_translation_context(ot->srna, i18n_context);
+  rna::StructBuilder(ot->srna).translation_context(i18n_context);
   ot->translation_context = i18n_context;
 
   BLI_assert(WM_operator_bl_idname_is_valid(ot->idname));
@@ -540,7 +543,7 @@ void WM_operatortype_append_macro_ptr(void (*opfunc)(wmOperatorType *ot, void *u
   wmOperatorType *ot;
 
   ot = MEM_new<wmOperatorType>(__func__);
-  ot->srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), "", RNA_OperatorProperties);
+  ot->srna = rna::add_struct(&RNA_blender_rna_get(), "", RNA_OperatorProperties);
 
   ot->flag = OPTYPE_MACRO;
   ot->exec = wm_macro_exec;
@@ -553,13 +556,14 @@ void WM_operatortype_append_macro_ptr(void (*opfunc)(wmOperatorType *ot, void *u
   BLI_assert((ot->description == nullptr) || (ot->description[0]));
 
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  RNA_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  rna::StructBuilder(ot->srna).translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
   ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
   opfunc(ot, userdata);
 
-  RNA_def_struct_ui_text(
-      ot->srna, ot->name, ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP);
-  RNA_def_struct_identifier(&RNA_blender_rna_get(), ot->srna, ot->idname);
+  rna::StructBuilder(ot->srna)
+      .label(ot->name)
+      .description(ot->description ? ot->description : UNDOCUMENTED_OPERATOR_TIP)
+      .identifier(RNA_blender_rna_get(), ot->idname);
 
   BLI_assert(WM_operator_bl_idname_is_valid(ot->idname));
   get_operators_map().add_new(ot);
@@ -578,8 +582,12 @@ wmOperatorTypeMacro *WM_operatortype_macro_define(wmOperatorType *ot, const char
   BLI_addtail(&ot->macro, otmacro);
 
   /* Operator should always be found but in the event its not. don't segfault. */
+  rna::StructBuilder srna = ot->srna;
   if (wmOperatorType *otsub = WM_operatortype_find(idname, false)) {
-    RNA_def_pointer_runtime(ot->srna, otsub->idname, otsub->srna, otsub->name, otsub->description);
+    srna.add_pointer(otsub->idname)
+        .struct_type(otsub->srna)
+        .label(otsub->name)
+        .description(otsub->description);
   }
 
   return otmacro;

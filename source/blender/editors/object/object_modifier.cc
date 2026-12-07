@@ -83,6 +83,7 @@
 
 #include "NOD_geometry_nodes_srna.hh"
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -1394,13 +1395,12 @@ Vector<PointerRNA> modifier_get_edit_objects(const bContext &C, const wmOperator
 
 void modifier_register_use_selected_objects_prop(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "use_selected_objects",
-      false,
-      "Selected Objects",
-      "Affect all selected objects instead of just the active object");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_selected_objects")
+      .label("Selected Objects")
+      .description("Affect all selected objects instead of just the active object")
+      .hidden()
+      .skip_save();
 }
 
 /* ------------------------------------------------------------------- */
@@ -1506,9 +1506,12 @@ void OBJECT_OT_modifier_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_object_modifier_type_items, eModifierType_Subsurf, "Type", "");
-  RNA_def_enum_funcs(prop, modifier_add_itemf);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("type")
+             .label("Type")
+             .items(rna_enum_object_modifier_type_items)
+             .default_value(eModifierType_Subsurf)
+             .items_func(modifier_add_itemf);
   ot->prop = prop;
   modifier_register_use_selected_objects_prop(ot);
 }
@@ -1584,16 +1587,21 @@ static bool edit_modifier_liboverride_allowed_poll(bContext *C)
 
 void edit_modifier_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_string(
-      ot->srna, "modifier", nullptr, MAX_NAME, "Modifier", "Name of the modifier to edit");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("modifier")
+      .label("Modifier")
+      .description("Name of the modifier to edit")
+      .maxlength(MAX_NAME)
+      .hidden();
 }
 
 static void edit_modifier_report_property(wmOperatorType *ot)
 {
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "report", false, "Report", "Create a notification after the operation");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("report")
+      .label("Report")
+      .description("Create a notification after the operation")
+      .hidden();
 }
 
 /** \} */
@@ -1953,8 +1961,11 @@ void OBJECT_OT_modifier_move_to_index(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
-  RNA_def_int(
-      ot->srna, "index", 0, 0, INT_MAX, "Index", "The index to move the modifier to", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("The index to move the modifier to")
+      .range(0, INT_MAX);
   modifier_register_use_selected_objects_prop(ot);
 }
 
@@ -2113,8 +2124,6 @@ static wmOperatorStatus modifier_apply_invoke(bContext *C, wmOperator *op, const
 
 void OBJECT_OT_modifier_apply(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Apply Modifier";
   ot->description = "Apply modifier and remove from the stack";
   ot->idname = "OBJECT_OT_modifier_apply";
@@ -2129,24 +2138,23 @@ void OBJECT_OT_modifier_apply(wmOperatorType *ot)
   edit_modifier_properties(ot);
   edit_modifier_report_property(ot);
 
-  RNA_def_boolean(ot->srna,
-                  "merge_customdata",
-                  true,
-                  "Merge UVs",
-                  "For mesh objects, merge UV coordinates that share a vertex to account for "
-                  "imprecision in some modifiers");
-  prop = RNA_def_boolean(ot->srna,
-                         "single_user",
-                         false,
-                         "Make Data Single User",
-                         "Make the object's data single user if needed");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "all_keyframes",
-                         false,
-                         "Apply to all keyframes",
-                         "For Grease Pencil objects, apply the modifier to all the keyframes");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("merge_customdata")
+      .label("Merge UVs")
+      .description(
+          "For mesh objects, merge UV coordinates that share a vertex to account for "
+          "imprecision in some modifiers")
+      .default_value(true);
+  srna.add_bool("single_user")
+      .label("Make Data Single User")
+      .description("Make the object's data single user if needed")
+      .hidden()
+      .skip_save();
+  srna.add_bool("all_keyframes")
+      .label("Apply to all keyframes")
+      .description("For Grease Pencil objects, apply the modifier to all the keyframes")
+      .hidden()
+      .skip_save();
   modifier_register_use_selected_objects_prop(ot);
 }
 
@@ -2205,8 +2213,10 @@ void OBJECT_OT_modifier_apply_as_shapekey(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_boolean(
-      ot->srna, "keep_modifier", false, "Keep Modifier", "Do not remove the modifier from stack");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_modifier")
+      .label("Keep Modifier")
+      .description("Do not remove the modifier from stack");
   edit_modifier_properties(ot);
   edit_modifier_report_property(ot);
   modifier_register_use_selected_objects_prop(ot);
@@ -2713,7 +2723,12 @@ void OBJECT_OT_skin_loose_mark_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "action", action_items, SKIN_LOOSE_MARK, "Action", nullptr);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description(nullptr)
+      .items(action_items)
+      .default_value(SKIN_LOOSE_MARK);
 }
 
 static wmOperatorStatus skin_radii_equalize_exec(bContext *C, wmOperator * /*op*/)
@@ -3350,7 +3365,8 @@ void OBJECT_OT_ocean_bake(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  RNA_def_boolean(ot->srna, "free", false, "Free", "Free the bake, rather than generating it");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("free").label("Free").description("Free the bake, rather than generating it");
 }
 
 /** \} */
@@ -3568,8 +3584,9 @@ void OBJECT_OT_geometry_nodes_input_attribute_toggle(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_string(ot->srna, "input_name", nullptr, 0, "Input Name", "");
-  RNA_def_string(ot->srna, "modifier_name", nullptr, MAX_NAME, "Modifier Name", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("input_name").label("Input Name");
+  srna.add_string("modifier_name").label("Modifier Name").maxlength(MAX_NAME);
 }
 
 /** \} */
@@ -3773,8 +3790,11 @@ void OBJECT_OT_grease_pencil_dash_modifier_segment_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  RNA_def_int(
-      ot->srna, "index", 0, 0, INT_MAX, "Index", "Index of the segment to remove", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("Index of the segment to remove")
+      .range(0, INT_MAX);
 }
 
 enum class DashSegmentMoveDirection {
@@ -3861,7 +3881,8 @@ void OBJECT_OT_grease_pencil_dash_modifier_segment_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  ot->prop = RNA_def_enum(ot->srna, "type", segment_move, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(segment_move);
 }
 
 /** \} */
@@ -4007,8 +4028,11 @@ void OBJECT_OT_grease_pencil_time_modifier_segment_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  RNA_def_int(
-      ot->srna, "index", 0, 0, INT_MAX, "Index", "Index of the segment to remove", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("Index of the segment to remove")
+      .range(0, INT_MAX);
 }
 
 enum class TimeSegmentMoveDirection {
@@ -4095,7 +4119,8 @@ void OBJECT_OT_grease_pencil_time_modifier_segment_move(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
 
-  ot->prop = RNA_def_enum(ot->srna, "type", segment_move, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(segment_move);
 }
 
 /** \} */

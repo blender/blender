@@ -26,55 +26,52 @@ const EnumPropertyItem *enum_items_filter(const EnumPropertyItem *original_item_
   return item_array;
 }
 
-PropertyRNA *RNA_def_node_enum(StructRNA *srna,
-                               const char *identifier,
-                               const char *ui_name,
-                               const char *ui_description,
-                               const EnumPropertyItem *static_items,
-                               const EnumRNAAccessors accessors,
-                               std::optional<int> default_value,
-                               const EnumPropertyItemFunc item_func,
-                               const bool allow_animation)
+rna::EnumPropertyBuilder RNA_def_node_enum(StructRNA *srna,
+                                           const char *identifier,
+                                           const char *ui_name,
+                                           const char *ui_description,
+                                           const EnumPropertyItem *static_items,
+                                           const EnumRNAAccessors accessors,
+                                           std::optional<int> default_value,
+                                           const EnumPropertyItemFunc item_func,
+                                           const bool allow_animation)
 {
-  PropertyRNA *prop = RNA_def_property(srna, identifier, PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs_runtime(
-      prop, accessors.getter, accessors.setter, item_func, nullptr, nullptr);
-  RNA_def_property_enum_items(prop, static_items);
+  rna::EnumPropertyBuilder prop = rna::StructBuilder(srna)
+                                      .add_enum(identifier)
+                                      .funcs(accessors.getter, accessors.setter, item_func)
+                                      .items(static_items);
   if (default_value.has_value()) {
-    RNA_def_property_enum_default(prop, *default_value);
+    prop.default_value(*default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop.label(ui_name).description(ui_description);
   if (allow_animation) {
-    RNA_def_property_update_runtime(prop, rna_Node_update);
+    prop.update(rna_Node_update);
   }
   else {
-    RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-    RNA_def_property_update_runtime(prop, rna_Node_socket_update);
+    prop.clear_flag(PROP_ANIMATABLE).update(rna_Node_socket_update);
   }
-  RNA_def_property_update_notifier(prop, NC_NODE | NA_EDITED);
+  prop.update(NC_NODE | NA_EDITED);
   return prop;
 }
 
-PropertyRNA *RNA_def_node_boolean(StructRNA *srna,
-                                  const char *identifier,
-                                  const char *ui_name,
-                                  const char *ui_description,
-                                  const BooleanRNAAccessors accessors,
-                                  std::optional<bool> default_value,
-                                  bool allow_animation)
+rna::BoolPropertyBuilder RNA_def_node_boolean(StructRNA *srna,
+                                              const char *identifier,
+                                              const char *ui_name,
+                                              const char *ui_description,
+                                              const BooleanRNAAccessors accessors,
+                                              std::optional<bool> default_value,
+                                              bool allow_animation)
 {
-  PropertyRNA *prop = RNA_def_property(srna, identifier, PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs_runtime(
-      prop, accessors.getter, accessors.setter, nullptr, nullptr);
+  rna::BoolPropertyBuilder prop =
+      rna::StructBuilder(srna).add_bool(identifier).funcs(accessors.getter, accessors.setter);
   if (default_value.has_value()) {
-    RNA_def_property_boolean_default(prop, *default_value);
+    prop.default_value(*default_value);
   }
-  RNA_def_property_ui_text(prop, ui_name, ui_description);
+  prop.label(ui_name).description(ui_description);
   if (!allow_animation) {
-    RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+    prop.clear_flag(PROP_ANIMATABLE);
   }
-  RNA_def_property_update_runtime(prop, rna_Node_socket_update);
-  RNA_def_property_update_notifier(prop, NC_NODE | NA_EDITED);
+  prop.update(NC_NODE | NA_EDITED, rna_Node_socket_update);
   return prop;
 }
 

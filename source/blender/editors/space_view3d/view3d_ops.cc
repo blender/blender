@@ -23,6 +23,7 @@
 #include "BLO_readfile.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -193,12 +194,15 @@ static void VIEW3D_OT_pastebuffer(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "autoselect", true, "Select", "Select pasted objects");
-  RNA_def_boolean(ot->srna,
-                  "active_collection",
-                  true,
-                  "Active Collection",
-                  "Put pasted objects in the active collection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("autoselect")
+      .label("Select")
+      .description("Select pasted objects")
+      .default_value(true);
+  srna.add_bool("active_collection")
+      .label("Active Collection")
+      .description("Put pasted objects in the active collection")
+      .default_value(true);
 }
 
 /** \} */

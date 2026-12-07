@@ -15,6 +15,7 @@
 #include "BKE_context.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -619,12 +620,7 @@ void WM_gizmo_properties_sanitize(PointerRNA *ptr, const bool no_context)
   RNA_STRUCT_BEGIN (ptr, prop) {
     switch (RNA_property_type(prop)) {
       case PROP_ENUM:
-        if (no_context) {
-          RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-        }
-        else {
-          RNA_def_property_clear_flag(prop, PROP_ENUM_NO_CONTEXT);
-        }
+        rna::EnumPropertyBuilder(prop).enum_no_context(no_context);
         break;
       case PROP_POINTER: {
         StructRNA *ptype = RNA_property_pointer_type(ptr, prop);

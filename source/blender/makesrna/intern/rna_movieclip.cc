@@ -11,6 +11,7 @@
 #include "DNA_movieclip_types.h"
 #include "DNA_scene_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -141,84 +142,80 @@ namespace blender {
 
 static void rna_def_movieclip_proxy(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MovieClipProxy", nullptr);
-  RNA_def_struct_ui_text(srna, "Movie Clip Proxy", "Proxy parameters for a movie clip");
-  RNA_def_struct_sdna(srna, "MovieClipProxy");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieClipProxy");
+  srna.label("Movie Clip Proxy")
+      .description("Proxy parameters for a movie clip")
+      .sdna("MovieClipProxy");
 
   /* build proxy sized */
-  prop = RNA_def_property(srna, "build_25", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_SIZE_25);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "25%", "Build proxy resolution 25% of the original footage dimension");
+  srna.add_bool("build_25")
+      .sdna("build_size_flag", MCLIP_PROXY_SIZE_25)
+      .animatable(false)
+      .label("25%")
+      .description("Build proxy resolution 25% of the original footage dimension");
 
-  prop = RNA_def_property(srna, "build_50", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_SIZE_50);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "50%", "Build proxy resolution 50% of the original footage dimension");
+  srna.add_bool("build_50")
+      .sdna("build_size_flag", MCLIP_PROXY_SIZE_50)
+      .animatable(false)
+      .label("50%")
+      .description("Build proxy resolution 50% of the original footage dimension");
 
-  prop = RNA_def_property(srna, "build_75", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_SIZE_75);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "75%", "Build proxy resolution 75% of the original footage dimension");
+  srna.add_bool("build_75")
+      .sdna("build_size_flag", MCLIP_PROXY_SIZE_75)
+      .animatable(false)
+      .label("75%")
+      .description("Build proxy resolution 75% of the original footage dimension");
 
-  prop = RNA_def_property(srna, "build_100", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_SIZE_100);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "100%", "Build proxy resolution 100% of the original footage dimension");
+  srna.add_bool("build_100")
+      .sdna("build_size_flag", MCLIP_PROXY_SIZE_100)
+      .animatable(false)
+      .label("100%")
+      .description("Build proxy resolution 100% of the original footage dimension");
 
-  prop = RNA_def_property(srna, "build_undistorted_25", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_25);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "25%", "Build proxy resolution 25% of the original undistorted footage dimension");
+  srna.add_bool("build_undistorted_25")
+      .sdna("build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_25)
+      .animatable(false)
+      .label("25%")
+      .description("Build proxy resolution 25% of the original undistorted footage dimension");
 
-  prop = RNA_def_property(srna, "build_undistorted_50", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_50);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "50%", "Build proxy resolution 50% of the original undistorted footage dimension");
+  srna.add_bool("build_undistorted_50")
+      .sdna("build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_50)
+      .animatable(false)
+      .label("50%")
+      .description("Build proxy resolution 50% of the original undistorted footage dimension");
 
-  prop = RNA_def_property(srna, "build_undistorted_75", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_75);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "75%", "Build proxy resolution 75% of the original undistorted footage dimension");
+  srna.add_bool("build_undistorted_75")
+      .sdna("build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_75)
+      .animatable(false)
+      .label("75%")
+      .description("Build proxy resolution 75% of the original undistorted footage dimension");
 
-  prop = RNA_def_property(srna, "build_undistorted_100", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_100);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "100%", "Build proxy resolution 100% of the original undistorted footage dimension");
+  srna.add_bool("build_undistorted_100")
+      .sdna("build_size_flag", MCLIP_PROXY_UNDISTORTED_SIZE_100)
+      .animatable(false)
+      .label("100%")
+      .description("Build proxy resolution 100% of the original undistorted footage dimension");
 
   /* quality of proxied image */
-  prop = RNA_def_property(srna, "quality", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "quality");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Quality", "JPEG quality of proxy images");
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
+  srna.add_int("quality", PROP_UNSIGNED)
+      .sdna("quality")
+      .animatable(false)
+      .label("Quality")
+      .description("JPEG quality of proxy images")
+      .soft_range(1, 100);
 
   /* directory */
-  prop = RNA_def_property(srna, "directory", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "dir");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Directory", "Location to store the proxy files");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
+  srna.add_string("directory", PROP_DIRPATH)
+      .sdna("dir")
+      .path_supports_blend_relative()
+      .animatable(false)
+      .label("Directory")
+      .description("Location to store the proxy files")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
 }
 
 static void rna_def_movieclipUser(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem clip_render_size_items[] = {
       {MCLIP_PROXY_RENDER_SIZE_25, "PROXY_25", 0, "25%", ""},
       {MCLIP_PROXY_RENDER_SIZE_50, "PROXY_50", 0, "50%", ""},
@@ -228,184 +225,169 @@ static void rna_def_movieclipUser(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MovieClipUser", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "Movie Clip User",
-      "Parameters defining how a MovieClip data-block is used by another data-block");
-  RNA_def_struct_path_func(srna, "rna_MovieClipUser_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieClipUser");
+  srna.label("Movie Clip User")
+      .description("Parameters defining how a MovieClip data-block is used by another data-block")
+      .path_func("rna_MovieClipUser_path");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "frame_current", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "framenr");
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_text(
-      prop, "Current Frame", "Current frame number in movie or image sequence");
+  srna.add_int("frame_current", PROP_TIME)
+      .sdna("framenr")
+      .range(MINAFRAME, MAXFRAME)
+      .label("Current Frame")
+      .description("Current frame number in movie or image sequence");
 
   /* render size */
-  prop = RNA_def_property(srna, "proxy_render_size", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "render_size");
-  RNA_def_property_enum_items(prop, clip_render_size_items);
-  RNA_def_property_ui_text(prop,
-                           "Proxy Render Size",
-                           "Display preview using full resolution or different proxy resolutions");
-  RNA_def_property_update(
-      prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClipUser_proxy_render_settings_update");
+  srna.add_enum("proxy_render_size")
+      .sdna("render_size")
+      .items(clip_render_size_items)
+      .label("Proxy Render Size")
+      .description("Display preview using full resolution or different proxy resolutions")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClipUser_proxy_render_settings_update");
 
   /* render undistorted */
-  prop = RNA_def_property(srna, "use_render_undistorted", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "render_flag", MCLIP_PROXY_RENDER_UNDISTORT);
-  RNA_def_property_ui_text(prop, "Render Undistorted", "Render preview using undistorted proxy");
-  RNA_def_property_update(
-      prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClipUser_proxy_render_settings_update");
+  srna.add_bool("use_render_undistorted")
+      .sdna("render_flag", MCLIP_PROXY_RENDER_UNDISTORT)
+      .label("Render Undistorted")
+      .description("Render preview using undistorted proxy")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClipUser_proxy_render_settings_update");
 
   RNA_define_lib_overridable(false);
 }
 
 static void rna_def_movieClipScopes(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "MovieClipScopes", nullptr);
-  RNA_def_struct_ui_text(srna, "MovieClipScopes", "Scopes for statistical view of a movie clip");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieClipScopes");
+  srna.label("MovieClipScopes").description("Scopes for statistical view of a movie clip");
 }
 
 static void rna_def_movieclip(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
   static const EnumPropertyItem clip_source_items[] = {
       {MCLIP_SRC_SEQUENCE, "SEQUENCE", 0, "Image Sequence", "Multiple image files, as a sequence"},
       {MCLIP_SRC_MOVIE, "MOVIE", 0, "Movie File", "Movie file"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MovieClip", "ID");
-  RNA_def_struct_ui_text(
-      srna, "MovieClip", "MovieClip data-block referencing an external movie file");
-  RNA_def_struct_ui_icon(srna, ICON_SEQUENCE);
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieClip", "ID");
+  srna.label("MovieClip")
+      .description("MovieClip data-block referencing an external movie file")
+      .icon(ICON_SEQUENCE);
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_ui_text(prop, "File Path", "Filename of the movie or sequence file");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
+  srna.add_string("filepath", PROP_FILEPATH)
+      .sdna("filepath")
+      .label("File Path")
+      .description("Filename of the movie or sequence file")
+      .path_supports_blend_relative()
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
 
-  prop = RNA_def_property(srna, "tracking", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieTracking");
+  srna.add_pointer("tracking").never_null().struct_type("MovieTracking");
 
-  prop = RNA_def_property(srna, "proxy", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieClipProxy");
+  srna.add_pointer("proxy").never_null().struct_type("MovieClipProxy");
 
   /* use proxy */
-  prop = RNA_def_property(srna, "use_proxy", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MCLIP_USE_PROXY);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Use Proxy", "Use a preview proxy for this clip");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_use_proxy_update");
+  srna.add_bool("use_proxy")
+      .sdna("flag", MCLIP_USE_PROXY)
+      .animatable(false)
+      .label("Use Proxy")
+      .description("Use a preview proxy for this clip")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_use_proxy_update");
 
-  prop = RNA_def_int_vector(srna,
-                            "size",
-                            2,
-                            nullptr,
-                            0,
-                            0,
-                            "Size",
-                            "Width and height in pixels, zero when image data cannot be loaded",
-                            0,
-                            0);
-  RNA_def_property_int_funcs(prop, "rna_MovieClip_size_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int_array("size", 2, PROP_XYZ)
+      .label("Size")
+      .description("Width and height in pixels, zero when image data cannot be loaded")
+      .soft_range(0, 0)
+      .funcs("rna_MovieClip_size_get")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "display_aspect", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "aspx");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_range(prop, 0.1f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.1f, 5000.0f, 1, 2);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Display Aspect", "Display Aspect for this clip, does not affect rendering");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_float_array("display_aspect", 2, PROP_XYZ)
+      .sdna("aspx")
+      .range(0.1f, FLT_MAX)
+      .soft_range(0.1f, 5000.0f)
+      .step(1)
+      .precision(2)
+      .animatable(false)
+      .label("Display Aspect")
+      .description("Display Aspect for this clip, does not affect rendering")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* source */
-  prop = RNA_def_property(srna, "source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, clip_source_items);
-  RNA_def_property_ui_text(prop, "Source", "Where the clip comes from");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("source")
+      .items(clip_source_items)
+      .label("Source")
+      .description("Where the clip comes from")
+      .editable(false);
 
   /* custom proxy directory */
-  prop = RNA_def_property(srna, "use_proxy_custom_directory", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MCLIP_USE_PROXY_CUSTOM_DIR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Proxy Custom Directory",
-      "Create proxy images in a custom directory (default is movie location)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
+  srna.add_bool("use_proxy_custom_directory")
+      .sdna("flag", MCLIP_USE_PROXY_CUSTOM_DIR)
+      .animatable(false)
+      .label("Proxy Custom Directory")
+      .description("Create proxy images in a custom directory (default is movie location)")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
 
   /* annotations */
-  prop = RNA_def_property(srna, "annotation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "gpd");
-  RNA_def_property_struct_type(prop, "Annotation");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Annotation", "Annotation data for this movie clip");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_pointer("annotation")
+      .sdna("gpd")
+      .struct_type("Annotation")
+      .funcs(nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll")
+      .editable()
+      .id_refcount()
+      .label("Annotation")
+      .description("Annotation data for this movie clip")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* start_frame */
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "start_frame");
-  RNA_def_property_ui_text(prop,
-                           "Start Frame",
-                           "Global scene frame number at which this movie starts playing "
-                           "(affects all data associated with a clip)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_int("frame_start")
+      .sdna("start_frame")
+      .label("Start Frame")
+      .description(
+          "Global scene frame number at which this movie starts playing "
+          "(affects all data associated with a clip)")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* frame_offset */
-  prop = RNA_def_property(srna, "frame_offset", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "frame_offset");
-  RNA_def_property_ui_text(
-      prop,
-      "Frame Offset",
-      "Offset of footage first frame relative to its file name "
-      "(affects only how footage is loading, does not change data associated with a clip)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_int("frame_offset")
+      .sdna("frame_offset")
+      .label("Frame Offset")
+      .description(
+          "Offset of footage first frame relative to its file name "
+          "(affects only how footage is loading, does not change data associated with a clip)")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* length */
-  prop = RNA_def_property(srna, "frame_duration", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "len");
-  RNA_def_property_ui_text(prop, "Duration", "Detected duration of movie clip in frames");
+  srna.add_int("frame_duration")
+      .editable(false)
+      .sdna("len")
+      .label("Duration")
+      .description("Detected duration of movie clip in frames");
 
   /* FPS */
-  prop = RNA_def_property(srna, "fps", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MovieClip_fps_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Frame Rate", "Detected frame rate of the movie clip in frames per second");
+  srna.add_float("fps")
+      .editable(false)
+      .funcs("rna_MovieClip_fps_get")
+      .label("Frame Rate")
+      .description("Detected frame rate of the movie clip in frames per second");
 
   /* color management */
-  prop = RNA_def_property(srna, "colorspace_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "colorspace_settings");
-  RNA_def_property_struct_type(prop, "ColorManagedInputColorspaceSettings");
-  RNA_def_property_ui_text(prop, "Color Space Settings", "Input color space settings");
+  srna.add_pointer("colorspace_settings")
+      .never_null()
+      .sdna("colorspace_settings")
+      .struct_type("ColorManagedInputColorspaceSettings")
+      .label("Color Space Settings")
+      .description("Input color space settings");
 
   /* metadata */
-  func = RNA_def_function(srna, "metadata", "rna_MovieClip_metadata_get");
-  RNA_def_function_ui_description(func, "Retrieve metadata of the movie file");
+  rna::FunctionBuilder func = srna.add_function("metadata", "rna_MovieClip_metadata_get");
+  func.description("Retrieve metadata of the movie file");
   /* return type */
-  parm = RNA_def_pointer(
-      func, "metadata", "IDPropertyWrapPtr", "", "Dict-like object containing the metadata");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("metadata")
+      .struct_type("IDPropertyWrapPtr")
+      .label("")
+      .description("Dict-like object containing the metadata")
+      .rna_pointer()
+      .function_return();
 
   rna_def_animdata_common(srna);
 }

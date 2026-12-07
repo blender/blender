@@ -18,6 +18,7 @@
 #  include "BKE_file_handler.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 
 #  include "WM_api.hh"
@@ -61,8 +62,6 @@ static void wm_spz_import_draw(bContext * /*C*/, wmOperator * /*op*/) {}
 
 void WM_OT_spz_import(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Import SPZ";
   ot->description = "Import an SPZ file as a gaussian splat point cloud object";
   ot->idname = "WM_OT_spz_import";
@@ -82,8 +81,8 @@ void WM_OT_spz_import(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   /* Only show `.spz` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.spz", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("Extension Filter").default_value("*.spz").hidden();
 }
 
 namespace ed::io {

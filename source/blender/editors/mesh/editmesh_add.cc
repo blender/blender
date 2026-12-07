@@ -38,6 +38,7 @@
 #include "GEO_mesh_primitive_uv_sphere.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -364,9 +365,14 @@ void MESH_OT_primitive_circle_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("vertices")
+      .label("Vertices")
+      .default_value(32)
+      .range(3, MESH_ADD_VERTS_MAXI)
+      .soft_range(3, 500);
   ed::object::add_unit_props_radius(ot);
-  RNA_def_enum(ot->srna, "fill_type", fill_type_items, 0, "Fill Type", "");
+  srna.add_enum("fill_type").label("Fill Type").items(fill_type_items);
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -412,11 +418,20 @@ void MESH_OT_primitive_cylinder_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("vertices")
+      .label("Vertices")
+      .default_value(32)
+      .range(3, MESH_ADD_VERTS_MAXI)
+      .soft_range(3, 500);
   ed::object::add_unit_props_radius(ot);
-  RNA_def_float_distance(
-      ot->srna, "depth", 2.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Depth", "", 0.001, 100.00);
-  RNA_def_enum(ot->srna, "end_fill_type", fill_type_items, 1, "Cap Fill Type", "");
+  srna.add_float("depth", PROP_DISTANCE)
+      .label("Depth")
+      .default_value(2.0f)
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.001, 100.00)
+      .step(1);
+  srna.add_enum("end_fill_type").label("Cap Fill Type").items(fill_type_items).default_value(1);
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -463,14 +478,30 @@ void MESH_OT_primitive_cone_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "vertices", 32, 3, MESH_ADD_VERTS_MAXI, "Vertices", "", 3, 500);
-  RNA_def_float_distance(
-      ot->srna, "radius1", 1.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Radius 1", "", 0.001, 100.00);
-  RNA_def_float_distance(
-      ot->srna, "radius2", 0.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Radius 2", "", 0.0, 100.00);
-  RNA_def_float_distance(
-      ot->srna, "depth", 2.0f, 0.0, OBJECT_ADD_SIZE_MAXF, "Depth", "", 0.001, 100.00);
-  RNA_def_enum(ot->srna, "end_fill_type", fill_type_items, 1, "Base Fill Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("vertices")
+      .label("Vertices")
+      .default_value(32)
+      .range(3, MESH_ADD_VERTS_MAXI)
+      .soft_range(3, 500);
+  srna.add_float("radius1", PROP_DISTANCE)
+      .label("Radius 1")
+      .default_value(1.0f)
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.001, 100.00)
+      .step(1);
+  srna.add_float("radius2", PROP_DISTANCE)
+      .label("Radius 2")
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.0, 100.00)
+      .step(1);
+  srna.add_float("depth", PROP_DISTANCE)
+      .label("Depth")
+      .default_value(2.0f)
+      .range(0.0, OBJECT_ADD_SIZE_MAXF)
+      .soft_range(0.001, 100.00)
+      .step(1);
+  srna.add_enum("end_fill_type").label("Base Fill Type").items(fill_type_items).default_value(1);
 
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -507,10 +538,17 @@ void MESH_OT_primitive_grid_add(wmOperatorType *ot)
   /* props */
   /* Note that if you use MESH_ADD_VERTS_MAXI for both x and y at the same time
    * you will still reach impossible values (10^12 vertices or so...). */
-  RNA_def_int(
-      ot->srna, "x_subdivisions", 10, 1, MESH_ADD_VERTS_MAXI, "X Subdivisions", "", 1, 1000);
-  RNA_def_int(
-      ot->srna, "y_subdivisions", 10, 1, MESH_ADD_VERTS_MAXI, "Y Subdivisions", "", 1, 1000);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("x_subdivisions")
+      .label("X Subdivisions")
+      .default_value(10)
+      .range(1, MESH_ADD_VERTS_MAXI)
+      .soft_range(1, 1000);
+  srna.add_int("y_subdivisions")
+      .label("Y Subdivisions")
+      .default_value(10)
+      .range(1, MESH_ADD_VERTS_MAXI)
+      .soft_range(1, 1000);
 
   ed::object::add_unit_props_size(ot);
   ed::object::add_mesh_props(ot);
@@ -592,13 +630,13 @@ void MESH_OT_primitive_quad_sphere_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "segments", 4, 1, 500, "Segments", "", 1, 200);
-  RNA_def_enum(ot->srna,
-               "method",
-               quadsphere_method_items,
-               QUADSPHERE_METHOD_EQUI_ANGULAR_EVEN_AREA,
-               "Method",
-               "Mapping from the cube onto the sphere");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("segments").label("Segments").default_value(4).range(1, 500).soft_range(1, 200);
+  srna.add_enum("method")
+      .label("Method")
+      .description("Mapping from the cube onto the sphere")
+      .items(quadsphere_method_items)
+      .default_value(QUADSPHERE_METHOD_EQUI_ANGULAR_EVEN_AREA);
   ed::object::add_unit_props_radius(ot);
   ed::object::add_mesh_props(ot);
   ed::object::add_generic_props(ot, true);
@@ -633,8 +671,17 @@ void MESH_OT_primitive_uv_sphere_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "segments", 32, 3, MESH_ADD_VERTS_MAXI / 100, "Segments", "", 3, 500);
-  RNA_def_int(ot->srna, "ring_count", 16, 3, MESH_ADD_VERTS_MAXI / 100, "Rings", "", 3, 500);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("segments")
+      .label("Segments")
+      .default_value(32)
+      .range(3, MESH_ADD_VERTS_MAXI / 100)
+      .soft_range(3, 500);
+  srna.add_int("ring_count")
+      .label("Rings")
+      .default_value(16)
+      .range(3, MESH_ADD_VERTS_MAXI / 100)
+      .soft_range(3, 500);
 
   ed::object::add_unit_props_radius(ot);
   ed::object::add_mesh_props(ot);
@@ -666,7 +713,12 @@ void MESH_OT_primitive_ico_sphere_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(ot->srna, "subdivisions", 2, 1, 10, "Subdivisions", "", 1, 8);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("subdivisions")
+      .label("Subdivisions")
+      .default_value(2)
+      .range(1, 10)
+      .soft_range(1, 8);
 
   ed::object::add_unit_props_radius(ot);
   ed::object::add_mesh_props(ot);

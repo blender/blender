@@ -8,6 +8,7 @@
 
 #include "DNA_node_tree_interface_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_types.hh"
@@ -388,7 +389,7 @@ static StructRNA *rna_NodeTreeInterfaceSocket_register(Main *bmain,
     RNA_struct_free_extension(srna, &st->ext_interface);
     RNA_struct_free(&RNA_blender_rna_get(), srna);
   }
-  st->ext_interface.srna = RNA_def_struct_ptr(
+  st->ext_interface.srna = rna::add_struct(
       &RNA_blender_rna_get(), identifier, RNA_NodeTreeInterfaceSocket);
   st->ext_interface.data = data;
   st->ext_interface.call = call;
@@ -1243,459 +1244,469 @@ namespace blender {
 
 static void rna_def_node_interface_item(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeTreeInterfaceItem");
+  srna.label("Node Tree Interface Item")
+      .description("Item in a node tree interface")
+      .sdna("bNodeTreeInterfaceItem")
+      .refine_func("rna_NodeTreeInterfaceItem_refine")
+      .path_func("rna_NodeTreeInterfaceItem_path");
 
-  srna = RNA_def_struct(brna, "NodeTreeInterfaceItem", nullptr);
-  RNA_def_struct_ui_text(srna, "Node Tree Interface Item", "Item in a node tree interface");
-  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceItem");
-  RNA_def_struct_refine_func(srna, "rna_NodeTreeInterfaceItem_refine");
-  RNA_def_struct_path_func(srna, "rna_NodeTreeInterfaceItem_path");
+  srna.add_enum("item_type")
+      .sdna("item_type")
+      .items(rna_enum_node_tree_interface_item_type_items)
+      .editable(false)
+      .label("Item Type")
+      .description("Type of interface item");
 
-  prop = RNA_def_property(srna, "item_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "item_type");
-  RNA_def_property_enum_items(prop, rna_enum_node_tree_interface_item_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Item Type", "Type of interface item");
+  srna.add_pointer("parent")
+      .struct_type("NodeTreeInterfacePanel")
+      .funcs("rna_NodeTreeInterfaceItem_parent_get")
+      .editable(false)
+      .override_no_comparison()
+      .label("Parent")
+      .description("Panel that contains the item");
 
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeTreeInterfacePanel");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeTreeInterfaceItem_parent_get", nullptr, nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_ui_text(prop, "Parent", "Panel that contains the item");
+  srna.add_int("position")
+      .funcs("rna_NodeTreeInterfaceItem_position_get")
+      .range(-1, INT_MAX)
+      .editable(false)
+      .label("Position")
+      .description("Position of the item in its parent panel");
 
-  prop = RNA_def_property(srna, "position", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop, "rna_NodeTreeInterfaceItem_position_get", nullptr, nullptr);
-  RNA_def_property_range(prop, -1, INT_MAX);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Position", "Position of the item in its parent panel");
-
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop, "rna_NodeTreeInterfaceItem_index_get", nullptr, nullptr);
-  RNA_def_property_range(prop, -1, INT_MAX);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Index", "Global index of the item among all items in the interface");
+  srna.add_int("index")
+      .funcs("rna_NodeTreeInterfaceItem_index_get")
+      .range(-1, INT_MAX)
+      .editable(false)
+      .label("Index")
+      .description("Global index of the item among all items in the interface");
 }
 
 static void rna_def_node_interface_socket(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "NodeTreeInterfaceSocket", "NodeTreeInterfaceItem");
+  srna.label("Node Tree Interface Socket")
+      .description("Declaration of a node socket")
+      .sdna("bNodeTreeInterfaceSocket")
+      .register_funcs("rna_NodeTreeInterfaceSocket_register",
+                      "rna_NodeTreeInterfaceSocket_unregister",
+                      nullptr)
+      .system_idprops_func("rna_NodeTreeInterfaceSocket_idprops");
 
-  srna = RNA_def_struct(brna, "NodeTreeInterfaceSocket", "NodeTreeInterfaceItem");
-  RNA_def_struct_ui_text(srna, "Node Tree Interface Socket", "Declaration of a node socket");
-  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
-  RNA_def_struct_register_funcs(srna,
-                                "rna_NodeTreeInterfaceSocket_register",
-                                "rna_NodeTreeInterfaceSocket_unregister",
-                                nullptr);
-  RNA_def_struct_system_idprops_func(srna, "rna_NodeTreeInterfaceSocket_idprops");
+  srna.add_string("name")
+      .sdna("name_")
+      .label("Name")
+      .description("Socket name")
+      .name_property()
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name_");
-  RNA_def_property_ui_text(prop, "Name", "Socket name");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_string("identifier")
+      .funcs("rna_NodeTreeInterfaceSocket_identifier_get",
+             "rna_NodeTreeInterfaceSocket_identifier_length")
+      .editable(false)
+      .label("Identifier")
+      .description("Unique identifier for mapping sockets");
 
-  prop = RNA_def_property(srna, "identifier", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_NodeTreeInterfaceSocket_identifier_get",
-                                "rna_NodeTreeInterfaceSocket_identifier_length",
-                                nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Identifier", "Unique identifier for mapping sockets");
+  srna.add_string("description")
+      .sdna("description_")
+      .label("Description")
+      .description("Socket description")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description_");
-  RNA_def_property_ui_text(prop, "Description", "Socket description");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_enum("socket_type")
+      .items(rna_enum_dummy_DEFAULT_items)
+      .funcs("rna_NodeTreeInterfaceSocket_socket_type_get",
+             "rna_NodeTreeInterfaceSocket_socket_type_set",
+             "rna_NodeTreeInterfaceSocket_socket_type_itemf")
+      .animatable(false)
+      .label("Socket Type")
+      .description("Type of the socket generated by this interface item")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "socket_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_NodeTreeInterfaceSocket_socket_type_get",
-                              "rna_NodeTreeInterfaceSocket_socket_type_set",
-                              "rna_NodeTreeInterfaceSocket_socket_type_itemf");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Socket Type", "Type of the socket generated by this interface item");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_enum("in_out")
+      .sdna_bitflag("flag")
+      .items(node_tree_interface_socket_in_out_items)
+      .editable(false)
+      .label("Input/Output Type")
+      .description("Input or output socket type");
 
-  prop = RNA_def_property(srna, "in_out", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, node_tree_interface_socket_in_out_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Input/Output Type", "Input or output socket type");
+  srna.add_bool("hide_value")
+      .sdna("flag", NODE_INTERFACE_SOCKET_HIDE_VALUE)
+      .animatable(false)
+      .label("Hide Value")
+      .description("Hide the socket input value even when the socket is not connected")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "hide_value", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_HIDE_VALUE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Hide Value", "Hide the socket input value even when the socket is not connected");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("hide_in_modifier")
+      .sdna("flag", NODE_INTERFACE_SOCKET_HIDE_IN_MODIFIER)
+      .animatable(false)
+      .label("Hide in Modifier")
+      .description("Don't show the input value in the geometry nodes modifier interface")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "hide_in_modifier", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_HIDE_IN_MODIFIER);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Hide in Modifier",
-                           "Don't show the input value in the geometry nodes modifier interface");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("force_non_field")
+      .sdna("flag", NODE_INTERFACE_SOCKET_SINGLE_VALUE_ONLY_LEGACY)
+      .funcs(nullptr, "rna_NodeTreeInterfaceSocket_force_non_field_set")
+      .animatable(false)
+      .label("Single Value")
+      .description(
+          "Only allow single value inputs rather than field.\nDeprecated. Will be remove in 5.0.")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "force_non_field", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "flag", NODE_INTERFACE_SOCKET_SINGLE_VALUE_ONLY_LEGACY);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_NodeTreeInterfaceSocket_force_non_field_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Single Value",
-      "Only allow single value inputs rather than field.\nDeprecated. Will be remove in 5.0.");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("is_inspect_output")
+      .sdna("flag", NODE_INTERFACE_SOCKET_INSPECT)
+      .animatable(false)
+      .label("Is Inspect Output")
+      .description("Take link out of node group to connect to root tree output node")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "is_inspect_output", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_INSPECT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Is Inspect Output",
-                           "Take link out of node group to connect to root tree output node");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("is_panel_toggle")
+      .sdna("flag", NODE_INTERFACE_SOCKET_PANEL_TOGGLE)
+      .funcs(nullptr, "rna_NodeTreeInterfaceSocket_is_panel_toggle_set")
+      .animatable(false)
+      .label("Is Panel Toggle")
+      .description("This socket is meant to be used as the toggle in its panel header")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "is_panel_toggle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_PANEL_TOGGLE);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_NodeTreeInterfaceSocket_is_panel_toggle_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Is Panel Toggle",
-                           "This socket is meant to be used as the toggle in its panel header");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("layer_selection_field")
+      .sdna("flag", NODE_INTERFACE_SOCKET_LAYER_SELECTION)
+      .animatable(false)
+      .label("Layer Selection")
+      .description("Take Grease Pencil Layer or Layer Group as selection field")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "layer_selection_field", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_LAYER_SELECTION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Layer Selection", "Take Grease Pencil Layer or Layer Group as selection field");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("menu_expanded")
+      .sdna("flag", NODE_INTERFACE_SOCKET_MENU_EXPANDED)
+      .animatable(false)
+      .label("Menu Expanded")
+      .description("Draw the menu socket as an expanded drop-down menu")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "menu_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_MENU_EXPANDED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Menu Expanded", "Draw the menu socket as an expanded drop-down menu");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("optional_label")
+      .sdna("flag", NODE_INTERFACE_SOCKET_OPTIONAL_LABEL)
+      .animatable(false)
+      .label("Optional Label")
+      .description(
+          "Indicate that the label of this socket is not necessary to understand its meaning. "
+          "This "
+          "may result in the label being skipped in some cases")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "optional_label", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_OPTIONAL_LABEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Optional Label",
-      "Indicate that the label of this socket is not necessary to understand its meaning. This "
-      "may result in the label being skipped in some cases");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("select")
+      .sdna("flag", NODE_INTERFACE_SOCKET_SELECT)
+      .animatable(false)
+      .label("Select")
+      .description("Socket is selected in the interface")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_SOCKET_SELECT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "Socket is selected in the interface");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_enum("attribute_domain")
+      .items(rna_enum_attribute_domain_items)
+      .funcs(nullptr, nullptr, "rna_NodeTreeInterfaceSocket_attribute_domain_itemf")
+      .label("Attribute Domain")
+      .description(
+          "Attribute domain used by the geometry nodes modifier to create an attribute output")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "attribute_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_domain_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_NodeTreeInterfaceSocket_attribute_domain_itemf");
-  RNA_def_property_ui_text(
-      prop,
-      "Attribute Domain",
-      "Attribute domain used by the geometry nodes modifier to create an attribute output");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_string("default_attribute_name")
+      .sdna("default_attribute_name")
+      .label("Default Attribute")
+      .description(
+          "The attribute name used by default when the node group is used by a "
+          "geometry nodes modifier")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "default_attribute_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "default_attribute_name");
-  RNA_def_property_ui_text(prop,
-                           "Default Attribute",
-                           "The attribute name used by default when the node group is used by a "
-                           "geometry nodes modifier");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_enum("structure_type")
+      .items(rna_enum_node_socket_structure_type_items)
+      .label("Structure Type")
+      .description("What kind of higher order types are expected to flow through this socket")
+      .funcs(nullptr,
+             "rna_NodeTreeInterfaceSocket_structure_type_set",
+             "rna_NodeTreeInterfaceSocket_structure_type_itemf")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "structure_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_node_socket_structure_type_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Structure Type",
-      "What kind of higher order types are expected to flow through this socket");
-  RNA_def_property_enum_funcs(prop,
-                              nullptr,
-                              "rna_NodeTreeInterfaceSocket_structure_type_set",
-                              "rna_NodeTreeInterfaceSocket_structure_type_itemf");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
-
-  prop = RNA_def_property(srna, "default_input", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, node_default_input_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Default Input",
-      "Input to use when the socket is unconnected. Requires \"Hide Value\".");
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_NodeTreeInterfaceSocket_default_input_itemf");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_enum("default_input")
+      .items(node_default_input_items)
+      .label("Default Input")
+      .description("Input to use when the socket is unconnected. Requires \"Hide Value\".")
+      .funcs(nullptr, nullptr, "rna_NodeTreeInterfaceSocket_default_input_itemf")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
   /* Registered properties and functions for custom socket types. */
-  prop = RNA_def_property(srna, "bl_socket_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "socket_type");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Socket Type Name", "Name of the socket type");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_string("bl_socket_idname")
+      .sdna("socket_type")
+      .registerable()
+      .label("Socket Type Name")
+      .description("Name of the socket type")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_ui_description(func, "Draw properties of the socket interface");
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_property(func, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(parm, "UILayout");
-  RNA_def_property_ui_text(parm, "Layout", "Layout in the UI");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("draw");
+  func.registerable_optional().description("Draw properties of the socket interface");
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Layout in the UI")
+      .never_null()
+      .required();
 
-  func = RNA_def_function(srna, "init_socket", nullptr);
-  RNA_def_function_ui_description(func, "Initialize a node socket instance");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "node", "Node", "Node", "Node of the socket to initialize");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "socket", "NodeSocket", "Socket", "Socket to initialize");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "data_path", nullptr, 0, "Data Path", "Path to specialized socket data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("init_socket");
+  func.description("Initialize a node socket instance").registerable_optional().allow_write();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("Node")
+      .description("Node of the socket to initialize")
+      .never_null()
+      .required();
+  func.add_pointer("socket")
+      .struct_type("NodeSocket")
+      .label("Socket")
+      .description("Socket to initialize")
+      .never_null()
+      .required();
+  func.add_string("data_path")
+      .label("Data Path")
+      .description("Path to specialized socket data")
+      .required();
 
-  func = RNA_def_function(srna, "from_socket", nullptr);
-  RNA_def_function_ui_description(func, "Setup template parameters from an existing socket");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "node", "Node", "Node", "Node of the original socket");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "socket", "NodeSocket", "Socket", "Original socket");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("from_socket");
+  func.description("Setup template parameters from an existing socket")
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("node")
+      .struct_type("Node")
+      .label("Node")
+      .description("Node of the original socket")
+      .never_null()
+      .required();
+  func.add_pointer("socket")
+      .struct_type("NodeSocket")
+      .label("Socket")
+      .description("Original socket")
+      .never_null()
+      .required();
 }
 
 static void rna_def_node_interface_panel(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "NodeTreeInterfacePanel", "NodeTreeInterfaceItem");
+  srna.label("Node Tree Interface Item")
+      .description("Declaration of a node panel")
+      .sdna("bNodeTreeInterfacePanel");
 
-  srna = RNA_def_struct(brna, "NodeTreeInterfacePanel", "NodeTreeInterfaceItem");
-  RNA_def_struct_ui_text(srna, "Node Tree Interface Item", "Declaration of a node panel");
-  RNA_def_struct_sdna(srna, "bNodeTreeInterfacePanel");
+  srna.add_string("name")
+      .sdna("name_")
+      .label("Name")
+      .description("Panel name")
+      .name_property()
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name_");
-  RNA_def_property_ui_text(prop, "Name", "Panel name");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_string("description")
+      .sdna("description_")
+      .label("Description")
+      .description("Panel description")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "description_");
-  RNA_def_property_ui_text(prop, "Description", "Panel description");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("default_closed")
+      .sdna("flag", NODE_INTERFACE_PANEL_DEFAULT_CLOSED)
+      .animatable(false)
+      .label("Default Closed")
+      .description("Panel is closed by default on new nodes")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "default_closed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_PANEL_DEFAULT_CLOSED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Default Closed", "Panel is closed by default on new nodes");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_bool("select")
+      .sdna("flag", NODE_INTERFACE_PANEL_SELECT)
+      .animatable(false)
+      .label("Select")
+      .description("Panel is selected in the interface")
+      .update(NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_INTERFACE_PANEL_SELECT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "Panel is selected in the interface");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+  srna.add_collection("interface_items")
+      .sdna("items_array", "items_num")
+      .struct_type("NodeTreeInterfaceItem")
+      .editable(false)
+      .label("Items")
+      .description("Items in the node panel");
 
-  prop = RNA_def_property(srna, "interface_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items_array", "items_num");
-  RNA_def_property_struct_type(prop, "NodeTreeInterfaceItem");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Items", "Items in the node panel");
+  srna.add_int("persistent_uid")
+      .sdna("identifier")
+      .label("Persistent Identifier")
+      .description("Unique identifier for this panel within this node tree")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "persistent_uid", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "identifier");
-  RNA_def_property_ui_text(
-      prop, "Persistent Identifier", "Unique identifier for this panel within this node tree");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "identifier", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "identifier");
-  RNA_def_property_ui_text(
-      prop, "Identifier", "Unique identifier for this panel within this node tree");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("identifier")
+      .sdna("identifier")
+      .label("Identifier")
+      .description("Unique identifier for this panel within this node tree")
+      .editable(false);
 }
 
-static void rna_def_node_tree_interface_items_api(StructRNA *srna)
+static void rna_def_node_tree_interface_items_api(rna::StructBuilder srna)
 {
-  PropertyRNA *prop;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_index")
+      .funcs(nullptr, "rna_NodeTreeInterfaceItems_active_index_set")
+      .label("Active Index")
+      .description("Index of the active item")
+      .animatable(false)
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_index");
-  RNA_def_property_int_funcs(
-      prop, nullptr, "rna_NodeTreeInterfaceItems_active_index_set", nullptr);
-  RNA_def_property_ui_text(prop, "Active Index", "Index of the active item");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_NODE, nullptr);
+  srna.add_pointer("active")
+      .struct_type("NodeTreeInterfaceItem")
+      .editable()
+      .funcs("rna_NodeTreeInterfaceItems_active_get", "rna_NodeTreeInterfaceItems_active_set")
+      .label("Active")
+      .description("Active item")
+      .update(NC_NODE);
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "NodeTreeInterfaceItem");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_NodeTreeInterfaceItems_active_get",
-                                 "rna_NodeTreeInterfaceItems_active_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_ui_text(prop, "Active", "Active item");
-  RNA_def_property_update(prop, NC_NODE, nullptr);
-
-  func = RNA_def_function(srna, "new_socket", "rna_NodeTreeInterfaceItems_new_socket");
-  RNA_def_function_ui_description(func, "Add a new socket to the interface");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "Name of the socket");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func, "description", nullptr, 0, "Description", "Description of the socket");
-  RNA_def_enum(func,
-               "in_out",
-               node_tree_interface_socket_in_out_items,
-               NODE_INTERFACE_SOCKET_INPUT,
-               "Input/Output Type",
-               "Create an input or output socket");
-  parm = RNA_def_enum(func,
-                      "socket_type",
-                      rna_enum_dummy_DEFAULT_items,
-                      0,
-                      "Socket Type",
-                      "Type of socket generated on nodes");
-  /* NOTE: itemf callback works for the function parameter, it does not require a data pointer. */
-  RNA_def_property_enum_funcs(
-      parm, nullptr, nullptr, "rna_NodeTreeInterfaceSocket_socket_type_itemf");
-  RNA_def_pointer(
-      func, "parent", "NodeTreeInterfacePanel", "Parent", "Panel to add the socket in");
+  rna::FunctionBuilder func = srna.add_function("new_socket",
+                                                "rna_NodeTreeInterfaceItems_new_socket");
+  func.description("Add a new socket to the interface").use_self_id().use_main().use_reports();
+  func.add_string("name").label("Name").description("Name of the socket").required();
+  func.add_string("description").label("Description").description("Description of the socket");
+  func.add_enum("in_out")
+      .label("Input/Output Type")
+      .description("Create an input or output socket")
+      .items(node_tree_interface_socket_in_out_items)
+      .default_value(NODE_INTERFACE_SOCKET_INPUT);
+  func.add_enum("socket_type")
+      .label("Socket Type")
+      .description("Type of socket generated on nodes")
+      .items(rna_enum_dummy_DEFAULT_items)
+      /* NOTE: itemf callback works for the function parameter, it does not require a data pointer.
+       */
+      .funcs(nullptr, nullptr, "rna_NodeTreeInterfaceSocket_socket_type_itemf");
+  func.add_pointer("parent")
+      .struct_type("NodeTreeInterfacePanel")
+      .label("Parent")
+      .description("Panel to add the socket in");
   /* return value */
-  parm = RNA_def_pointer(func, "item", "NodeTreeInterfaceSocket", "Socket", "New socket");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type("NodeTreeInterfaceSocket")
+      .label("Socket")
+      .description("New socket")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_panel", "rna_NodeTreeInterfaceItems_new_panel");
-  RNA_def_function_ui_description(func, "Add a new panel to the interface");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "Name of the new panel");
-  RNA_def_string(func, "description", nullptr, 0, "Description", "Description of the panel");
-  RNA_def_boolean(
-      func, "default_closed", false, "Default Closed", "Panel is closed by default on new nodes");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("new_panel", "rna_NodeTreeInterfaceItems_new_panel");
+  func.description("Add a new panel to the interface").use_self_id().use_main().use_reports();
+  func.add_string("name").label("Name").description("Name of the new panel").required();
+  func.add_string("description").label("Description").description("Description of the panel");
+  func.add_bool("default_closed")
+      .label("Default Closed")
+      .description("Panel is closed by default on new nodes");
   /* return value */
-  parm = RNA_def_pointer(func, "item", "NodeTreeInterfacePanel", "Panel", "New panel");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item")
+      .struct_type("NodeTreeInterfacePanel")
+      .label("Panel")
+      .description("New panel")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "copy", "rna_NodeTreeInterfaceItems_copy");
-  RNA_def_function_ui_description(func, "Add a copy of an item to the interface");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "NodeTreeInterfaceItem", "Item", "Item to copy");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("copy", "rna_NodeTreeInterfaceItems_copy");
+  func.description("Add a copy of an item to the interface")
+      .use_self_id()
+      .use_main()
+      .use_reports();
+  func.add_pointer("item")
+      .struct_type("NodeTreeInterfaceItem")
+      .label("Item")
+      .description("Item to copy")
+      .never_null()
+      .required();
   /* return value */
-  parm = RNA_def_pointer(
-      func, "item_copy", "NodeTreeInterfaceItem", "Item Copy", "Copy of the item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("item_copy")
+      .struct_type("NodeTreeInterfaceItem")
+      .label("Item Copy")
+      .description("Copy of the item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_NodeTreeInterfaceItems_remove");
-  RNA_def_function_ui_description(func, "Remove an item from the interface");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "NodeTreeInterfaceItem", "Item", "The item to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_boolean(
-      func,
-      "move_content_to_parent",
-      true,
-      "Move Content",
-      "If the item is a panel, move the contents to the parent instead of deleting it");
+  func = srna.add_function("remove", "rna_NodeTreeInterfaceItems_remove");
+  func.description("Remove an item from the interface").use_self_id().use_main().use_reports();
+  func.add_pointer("item")
+      .struct_type("NodeTreeInterfaceItem")
+      .label("Item")
+      .description("The item to remove")
+      .never_null()
+      .required();
+  func.add_bool("move_content_to_parent")
+      .label("Move Content")
+      .description(
+          "If the item is a panel, move the contents to the parent instead of deleting it")
+      .default_value(true);
 
-  func = RNA_def_function(srna, "clear", "rna_NodeTreeInterfaceItems_clear");
-  RNA_def_function_ui_description(func, "Remove all items from the interface");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  func = srna.add_function("clear", "rna_NodeTreeInterfaceItems_clear");
+  func.description("Remove all items from the interface").use_self_id().use_main();
 
-  func = RNA_def_function(srna, "move", "rna_NodeTreeInterfaceItems_move");
-  RNA_def_function_ui_description(func, "Move an item to another position");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "NodeTreeInterfaceItem", "Item", "The item to move");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "to_position",
-                     -1,
-                     0,
-                     INT_MAX,
-                     "To Position",
-                     "Target position for the item in its current panel",
-                     0,
-                     10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move", "rna_NodeTreeInterfaceItems_move");
+  func.description("Move an item to another position").use_self_id().use_main().use_reports();
+  func.add_pointer("item")
+      .struct_type("NodeTreeInterfaceItem")
+      .label("Item")
+      .description("The item to move")
+      .never_null()
+      .required();
+  func.add_int("to_position")
+      .label("To Position")
+      .description("Target position for the item in its current panel")
+      .default_value(-1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 
-  func = RNA_def_function(srna, "move_to_parent", "rna_NodeTreeInterfaceItems_move_to_parent");
-  RNA_def_function_ui_description(func, "Move an item to a new panel and/or position.");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "NodeTreeInterfaceItem", "Item", "The item to move");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "parent", "NodeTreeInterfacePanel", "Parent", "New parent of the item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "to_position",
-                     -1,
-                     0,
-                     INT_MAX,
-                     "To Position",
-                     "Target position for the item in the new parent panel",
-                     0,
-                     10000);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("move_to_parent", "rna_NodeTreeInterfaceItems_move_to_parent");
+  func.description("Move an item to a new panel and/or position.")
+      .use_self_id()
+      .use_main()
+      .use_reports();
+  func.add_pointer("item")
+      .struct_type("NodeTreeInterfaceItem")
+      .label("Item")
+      .description("The item to move")
+      .never_null()
+      .required();
+  func.add_pointer("parent")
+      .struct_type("NodeTreeInterfacePanel")
+      .label("Parent")
+      .description("New parent of the item")
+      .required();
+  func.add_int("to_position")
+      .label("To Position")
+      .description("Target position for the item in the new parent panel")
+      .default_value(-1)
+      .range(0, INT_MAX)
+      .soft_range(0, 10000)
+      .required();
 }
 
 static void rna_def_node_tree_interface(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "NodeTreeInterface");
+  srna.label("Node Tree Interface")
+      .description("Declaration of sockets and ui panels of a node group")
+      .sdna("bNodeTreeInterface");
 
-  srna = RNA_def_struct(brna, "NodeTreeInterface", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Node Tree Interface", "Declaration of sockets and ui panels of a node group");
-  RNA_def_struct_sdna(srna, "bNodeTreeInterface");
+  srna.add_collection("items_tree")
+      .funcs("rna_NodeTreeInterface_items_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_dereference_get",
+             "rna_NodeTreeInterface_items_length",
+             "rna_NodeTreeInterface_items_lookup_int",
+             "rna_NodeTreeInterface_items_lookup_string")
+      .struct_type("NodeTreeInterfaceItem")
+      .editable(false)
+      .label("Items")
+      .description("Items in the node interface");
 
-  prop = RNA_def_property(srna, "items_tree", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_NodeTreeInterface_items_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_dereference_get",
-                                    "rna_NodeTreeInterface_items_length",
-                                    "rna_NodeTreeInterface_items_lookup_int",
-                                    "rna_NodeTreeInterface_items_lookup_string",
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "NodeTreeInterfaceItem");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Items", "Items in the node interface");
-
-  prop = RNA_def_property(srna, "root_panel", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "NodeTreeInterfacePanel");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_NodeTreeInterface_root_panel_get", nullptr, nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Root Panel",
-      "Root panel containing all items not directly parented to another panel");
+  srna.add_pointer("root_panel")
+      .never_null()
+      .struct_type("NodeTreeInterfacePanel")
+      .funcs("rna_NodeTreeInterface_root_panel_get")
+      .editable(false)
+      .label("Root Panel")
+      .description("Root panel containing all items not directly parented to another panel");
 
   rna_def_node_tree_interface_items_api(srna);
 }

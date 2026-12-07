@@ -24,6 +24,7 @@
 
 #include "WM_api.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include <algorithm>
@@ -604,13 +605,13 @@ void GREASE_PENCIL_OT_join_selection(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna,
-      "type",
-      active_layer_behavior,
-      int(ActiveLayerBehavior::JoinStrokes),
-      "Type",
-      "Defines how the operator will behave on the selection in the active layer");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description(
+                     "Defines how the operator will behave on the selection in the active layer")
+                 .items(active_layer_behavior)
+                 .default_value(int(ActiveLayerBehavior::JoinStrokes));
 }
 
 }  // namespace

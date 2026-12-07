@@ -14,6 +14,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BKE_context.hh"
@@ -355,12 +356,12 @@ void LATTICE_OT_flip(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "axis",
-                          flip_items,
-                          LATTICE_FLIP_U,
-                          "Flip Axis",
-                          "Coordinates along this axis get flipped");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("axis")
+                 .label("Flip Axis")
+                 .description("Coordinates along this axis get flipped")
+                 .items(flip_items)
+                 .default_value(LATTICE_FLIP_U);
 }
 
 /** \} */

@@ -36,6 +36,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "bmesh.hh"
@@ -687,12 +688,12 @@ static void hide_show_operator_properties(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "action",
-               action_items,
-               int(VisAction::Hide),
-               "Visibility Action",
-               "Whether to hide or show vertices");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Visibility Action")
+      .description("Whether to hide or show vertices")
+      .items(action_items)
+      .default_value(int(VisAction::Hide));
 }
 
 void PAINT_OT_hide_show_masked(wmOperatorType *ot)
@@ -1206,23 +1207,19 @@ void PAINT_OT_visibility_filter(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "action", actions, int(VisAction::Show), "Action", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action").label("Action").items(actions).default_value(int(VisAction::Show));
 
-  RNA_def_int(ot->srna,
-              "iterations",
-              1,
-              1,
-              100,
-              "Iterations",
-              "Number of times that the filter is going to be applied",
-              1,
-              100);
-  RNA_def_boolean(
-      ot->srna,
-      "auto_iteration_count",
-      true,
-      "Auto Iteration Count",
-      "Use an automatic number of iterations based on the number of vertices of the sculpt");
+  srna.add_int("iterations")
+      .label("Iterations")
+      .description("Number of times that the filter is going to be applied")
+      .default_value(1)
+      .range(1, 100);
+  srna.add_bool("auto_iteration_count")
+      .label("Auto Iteration Count")
+      .description(
+          "Use an automatic number of iterations based on the number of vertices of the sculpt")
+      .default_value(true);
 }
 
 /** \} */
@@ -1447,12 +1444,12 @@ static void hide_show_operator_gesture_properties(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "area",
-               area_items,
-               int(gesture::SelectionType::Inside),
-               "Visibility Area",
-               "Which vertices to hide or show");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("area")
+      .label("Visibility Area")
+      .description("Which vertices to hide or show")
+      .items(area_items)
+      .default_value(int(gesture::SelectionType::Inside));
 }
 
 void PAINT_OT_hide_show(wmOperatorType *ot)

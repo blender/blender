@@ -30,6 +30,7 @@
 
 #include "WM_api.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_view2d.hh"
@@ -250,15 +251,11 @@ void SEQUENCER_OT_retiming_key_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "timeline_frame",
-              0,
-              0,
-              INT_MAX,
-              "Timeline Frame",
-              "Frame where key will be added",
-              0,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("timeline_frame")
+      .label("Timeline Frame")
+      .description("Frame where key will be added")
+      .range(0, INT_MAX);
 }
 
 /** \} */
@@ -375,15 +372,11 @@ void SEQUENCER_OT_retiming_freeze_frame_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_int(ot->srna,
-              "duration",
-              0,
-              0,
-              INT_MAX,
-              "Duration",
-              "Duration of freeze frame segment",
-              0,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("duration")
+      .label("Duration")
+      .description("Duration of freeze frame segment")
+      .range(0, INT_MAX);
 }
 
 /** \} */
@@ -481,15 +474,11 @@ void SEQUENCER_OT_retiming_transition_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_int(ot->srna,
-              "duration",
-              0,
-              0,
-              INT_MAX,
-              "Duration",
-              "Duration of speed transition segment",
-              0,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("duration")
+      .label("Duration")
+      .description("Duration of speed transition segment")
+      .range(0, INT_MAX);
 }
 
 /** \} */
@@ -698,15 +687,14 @@ void SEQUENCER_OT_retiming_segment_speed_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float(ot->srna,
-                "speed",
-                100.0f,
-                0.001f,
-                FLT_MAX,
-                "Speed",
-                "New speed of retimed segment",
-                0.1f,
-                FLT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("speed")
+      .label("Speed")
+      .description("New speed of retimed segment")
+      .default_value(100.0f)
+      .range(0.001f, FLT_MAX)
+      .soft_range(0.1f, FLT_MAX)
+      .step(1);
 }
 
 /** \} */

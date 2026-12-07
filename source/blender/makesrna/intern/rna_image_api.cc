@@ -13,6 +13,7 @@
 
 #include "BLI_path_utils.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -260,186 +261,160 @@ static void rna_Image_buffers_free(Image *image)
 
 namespace blender {
 
-void RNA_api_image_packed_file(StructRNA *srna)
+void RNA_api_image_packed_file(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-
-  func = RNA_def_function(srna, "save", "rna_ImagePackedFile_save");
-  RNA_def_function_ui_description(func, "Save the packed file to its filepath");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  rna::FunctionBuilder func = srna.add_function("save", "rna_ImagePackedFile_save");
+  func.description("Save the packed file to its filepath").use_main().use_reports();
 }
 
-void RNA_api_image(StructRNA *srna)
+void RNA_api_image(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("save_render", "rna_Image_save_render");
+  func.description("Save image to a specific path using a scenes render settings")
+      .use_context()
+      .use_reports();
+  func.add_string("filepath", PROP_FILEPATH).label("").description("Output path").required();
+  func.add_pointer("scene").struct_type("Scene").label("").description(
+      "Scene to take image parameters from");
+  func.add_int("quality")
+      .label("Quality")
+      .description(
+          "Quality for image formats that support lossy compression, uses default quality if "
+          "not specified")
+      .range(0, 100);
 
-  func = RNA_def_function(srna, "save_render", "rna_Image_save_render");
-  RNA_def_function_ui_description(func,
-                                  "Save image to a specific path using a scenes render settings");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_string_file_path(func, "filepath", nullptr, 0, "", "Output path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_pointer(func, "scene", "Scene", "", "Scene to take image parameters from");
-  RNA_def_int(func,
-              "quality",
-              0,
-              0,
-              100,
-              "Quality",
-              "Quality for image formats that support lossy compression, uses default quality if "
-              "not specified",
-              0,
-              100);
+  func = srna.add_function("save", "rna_Image_save");
+  func.description("Save image").use_main().use_context().use_reports();
+  func.add_string("filepath", PROP_FILEPATH)
+      .label("")
+      .description("Output path, uses image data-block filepath if not specified");
+  func.add_int("quality")
+      .label("Quality")
+      .description(
+          "Quality for image formats that support lossy compression, uses default quality if "
+          "not specified")
+      .range(0, 100);
+  func.add_bool("save_copy")
+      .label("Save Copy")
+      .description("Save the image as a copy, without updating current image's filepath");
 
-  func = RNA_def_function(srna, "save", "rna_Image_save");
-  RNA_def_function_ui_description(func, "Save image");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_string_file_path(func,
-                           "filepath",
-                           nullptr,
-                           0,
-                           "",
-                           "Output path, uses image data-block filepath if not specified");
-  RNA_def_int(func,
-              "quality",
-              0,
-              0,
-              100,
-              "Quality",
-              "Quality for image formats that support lossy compression, uses default quality if "
-              "not specified",
-              0,
-              100);
-  RNA_def_boolean(func,
-                  "save_copy",
-                  false,
-                  "Save Copy",
-                  "Save the image as a copy, without updating current image's filepath");
+  func = srna.add_function("pack", "rna_Image_pack");
+  func.description("Pack an image as embedded data into the .blend file")
+      .use_main()
+      .use_context()
+      .use_reports();
+  func.add_string("data", PROP_BYTESTRING)
+      .label("data")
+      .description("Raw data (bytes, exact content of the embedded file)");
+  func.add_int("data_len")
+      .label("data_len")
+      .description("length of given data (mandatory if data is provided)")
+      .range(0, INT_MAX);
 
-  func = RNA_def_function(srna, "pack", "rna_Image_pack");
-  RNA_def_function_ui_description(func, "Pack an image as embedded data into the .blend file");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_property(func, "data", PROP_STRING, PROP_BYTESTRING);
-  RNA_def_property_ui_text(parm, "data", "Raw data (bytes, exact content of the embedded file)");
-  RNA_def_int(func,
-              "data_len",
-              0,
-              0,
-              INT_MAX,
-              "data_len",
-              "length of given data (mandatory if data is provided)",
-              0,
-              INT_MAX);
+  func = srna.add_function("unpack", "rna_Image_unpack");
+  func.description("Save an image packed in the .blend file to disk").use_main().use_reports();
+  func.add_enum("method")
+      .label("method")
+      .description("How to unpack")
+      .items(rna_enum_unpack_method_items)
+      .default_value(PF_USE_LOCAL);
 
-  func = RNA_def_function(srna, "unpack", "rna_Image_unpack");
-  RNA_def_function_ui_description(func, "Save an image packed in the .blend file to disk");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_enum(
-      func, "method", rna_enum_unpack_method_items, PF_USE_LOCAL, "method", "How to unpack");
+  func = srna.add_function("reload", "rna_Image_reload");
+  func.use_main().description("Reload the image from its source path");
 
-  func = RNA_def_function(srna, "reload", "rna_Image_reload");
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
-  RNA_def_function_ui_description(func, "Reload the image from its source path");
+  func = srna.add_function("update", "rna_Image_update");
+  func.description("Update the display image from the floating-point buffer").use_reports();
 
-  func = RNA_def_function(srna, "update", "rna_Image_update");
-  RNA_def_function_ui_description(func, "Update the display image from the floating-point buffer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  func = srna.add_function("scale", "rna_Image_scale");
+  func.description("Scale the buffer of the image, in pixels").use_reports();
+  func.add_int("width")
+      .label("")
+      .description("Width")
+      .default_value(1)
+      .range(1, INT_MAX)
+      .required();
+  func.add_int("height")
+      .label("")
+      .description("Height")
+      .default_value(1)
+      .range(1, INT_MAX)
+      .required();
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame (for image sequences)")
+      .range(0, INT_MAX);
+  func.add_int("tile_index")
+      .label("Tile")
+      .description("Tile index (for tiled images)")
+      .range(0, INT_MAX);
 
-  func = RNA_def_function(srna, "scale", "rna_Image_scale");
-  RNA_def_function_ui_description(func, "Scale the buffer of the image, in pixels");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func, "width", 1, 1, INT_MAX, "", "Width", 1, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "height", 1, 1, INT_MAX, "", "Height", 1, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "frame", 0, 0, INT_MAX, "Frame", "Frame (for image sequences)", 0, INT_MAX);
-  RNA_def_int(
-      func, "tile_index", 0, 0, INT_MAX, "Tile", "Tile index (for tiled images)", 0, INT_MAX);
-
-  func = RNA_def_function(srna, "gl_touch", "rna_Image_gl_touch");
-  RNA_def_function_ui_description(
-      func, "Delay the image from being cleaned from the cache due inactivity");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_int(
-      func, "frame", 0, 0, INT_MAX, "Frame", "Frame of image sequence or movie", 0, INT_MAX);
-  RNA_def_int(func,
-              "layer_index",
-              0,
-              0,
-              INT_MAX,
-              "Layer",
-              "Index of layer that should be loaded",
-              0,
-              INT_MAX);
-  RNA_def_int(func,
-              "pass_index",
-              0,
-              0,
-              INT_MAX,
-              "Pass",
-              "Index of pass that should be loaded",
-              0,
-              INT_MAX);
+  func = srna.add_function("gl_touch", "rna_Image_gl_touch");
+  func.description("Delay the image from being cleaned from the cache due inactivity")
+      .use_reports();
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame of image sequence or movie")
+      .range(0, INT_MAX);
+  func.add_int("layer_index")
+      .label("Layer")
+      .description("Index of layer that should be loaded")
+      .range(0, INT_MAX);
+  func.add_int("pass_index")
+      .label("Pass")
+      .description("Index of pass that should be loaded")
+      .range(0, INT_MAX);
   /* return value */
-  parm = RNA_def_int(
-      func, "error", 0, INT_MIN, INT_MAX, "Error", "OpenGL error value", INT_MIN, INT_MAX);
-  RNA_def_function_return(func, parm);
+  func.add_int("error")
+      .label("Error")
+      .description("OpenGL error value")
+      .range(INT_MIN, INT_MAX)
+      .function_return();
 
-  func = RNA_def_function(srna, "gl_load", "rna_Image_gl_load");
-  RNA_def_function_ui_description(
-      func,
-      "Load the image into an OpenGL texture. On success, image.bindcode will contain the "
-      "OpenGL texture bindcode. Colors read from the texture will be in scene linear color space "
-      "and have premultiplied or straight alpha matching the image alpha mode.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_int(
-      func, "frame", 0, 0, INT_MAX, "Frame", "Frame of image sequence or movie", 0, INT_MAX);
-  RNA_def_int(func,
-              "layer_index",
-              0,
-              0,
-              INT_MAX,
-              "Layer",
-              "Index of layer that should be loaded",
-              0,
-              INT_MAX);
-  RNA_def_int(func,
-              "pass_index",
-              0,
-              0,
-              INT_MAX,
-              "Pass",
-              "Index of pass that should be loaded",
-              0,
-              INT_MAX);
+  func = srna.add_function("gl_load", "rna_Image_gl_load");
+  func.description(
+          "Load the image into an OpenGL texture. On success, image.bindcode will contain the "
+          "OpenGL texture bindcode. Colors read from the texture will be in scene linear color "
+          "space "
+          "and have premultiplied or straight alpha matching the image alpha mode.")
+      .use_reports();
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame of image sequence or movie")
+      .range(0, INT_MAX);
+  func.add_int("layer_index")
+      .label("Layer")
+      .description("Index of layer that should be loaded")
+      .range(0, INT_MAX);
+  func.add_int("pass_index")
+      .label("Pass")
+      .description("Index of pass that should be loaded")
+      .range(0, INT_MAX);
   /* return value */
-  parm = RNA_def_int(
-      func, "error", 0, INT_MIN, INT_MAX, "Error", "OpenGL error value", INT_MIN, INT_MAX);
-  RNA_def_function_return(func, parm);
+  func.add_int("error")
+      .label("Error")
+      .description("OpenGL error value")
+      .range(INT_MIN, INT_MAX)
+      .function_return();
 
-  func = RNA_def_function(srna, "gl_free", "rna_Image_gl_free");
-  RNA_def_function_ui_description(func, "Free the image from OpenGL graphics memory");
+  func = srna.add_function("gl_free", "rna_Image_gl_free");
+  func.description("Free the image from OpenGL graphics memory");
 
   /* path to an frame specified by image user */
-  func = RNA_def_function(srna, "filepath_from_user", "rna_Image_filepath_from_user");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("filepath_from_user", "rna_Image_filepath_from_user");
+  func.description(
       "Return the absolute path to the filepath of an image frame specified by the image user");
-  RNA_def_pointer(
-      func, "image_user", "ImageUser", "", "Image user of the image to get filepath for");
-  parm = RNA_def_string_file_path(func,
-                                  "filepath",
-                                  nullptr,
-                                  FILE_MAX,
-                                  "File Path",
-                                  "The resulting filepath from the image and its user");
-  RNA_def_parameter_flags(
-      parm, PROP_THICK_WRAP, ParameterFlag(0)); /* needed for string return value */
-  RNA_def_function_output(func, parm);
+  func.add_pointer("image_user")
+      .struct_type("ImageUser")
+      .label("")
+      .description("Image user of the image to get filepath for");
+  func.add_string("filepath", PROP_FILEPATH)
+      .label("File Path")
+      .description("The resulting filepath from the image and its user")
+      .buffer(FILE_MAX) /* needed for string return value */
+      .function_output();
 
-  func = RNA_def_function(srna, "buffers_free", "rna_Image_buffers_free");
-  RNA_def_function_ui_description(func, "Free the image buffers from memory");
+  func = srna.add_function("buffers_free", "rna_Image_buffers_free");
+  func.description("Free the image buffers from memory");
 
   /* TODO: pack/unpack, maybe should be generic functions? */
 }

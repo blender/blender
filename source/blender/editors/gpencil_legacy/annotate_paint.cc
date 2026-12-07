@@ -49,6 +49,7 @@
 #include "GPU_state.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -3025,8 +3026,6 @@ static const EnumPropertyItem arrow_types[] = {
 
 void GPENCIL_OT_annotate(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Annotation Draw";
   ot->idname = "GPENCIL_OT_annotate";
@@ -3043,51 +3042,53 @@ void GPENCIL_OT_annotate(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* settings for drawing */
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", prop_gpencil_drawmodes, 0, "Mode", "Way to interpret mouse movements");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .description("Way to interpret mouse movements")
+                 .items(prop_gpencil_drawmodes);
 
   /* properties */
-  prop = RNA_def_enum(
-      ot->srna, "arrowstyle_start", arrow_types, 0, "Start Arrow Style", "Stroke start style");
-  prop = RNA_def_enum(
-      ot->srna, "arrowstyle_end", arrow_types, 0, "End Arrow Style", "Stroke end style");
-  prop = RNA_def_boolean(ot->srna,
-                         "use_stabilizer",
-                         false,
-                         "Stabilize Stroke",
-                         "Helper to draw smooth and clean lines. Press Shift for an invert effect "
-                         "(even if this option is not active)");
-  prop = RNA_def_float(ot->srna,
-                       "stabilizer_factor",
-                       0.75f,
-                       0.0f,
-                       1.0f,
-                       "Stabilizer Stroke Factor",
-                       "Higher values give a smoother stroke",
-                       0.0f,
-                       1.0f);
-  prop = RNA_def_int(ot->srna,
-                     "stabilizer_radius",
-                     35,
-                     0,
-                     200,
-                     "Stabilizer Stroke Radius",
-                     "Minimum distance from last point before stroke continues",
-                     1,
-                     100);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
+  srna.add_enum("arrowstyle_start")
+      .label("Start Arrow Style")
+      .description("Stroke start style")
+      .items(arrow_types);
+  srna.add_enum("arrowstyle_end")
+      .label("End Arrow Style")
+      .description("Stroke end style")
+      .items(arrow_types);
+  srna.add_bool("use_stabilizer")
+      .label("Stabilize Stroke")
+      .description(
+          "Helper to draw smooth and clean lines. Press Shift for an invert effect "
+          "(even if this option is not active)");
+  srna.add_float("stabilizer_factor")
+      .label("Stabilizer Stroke Factor")
+      .description("Higher values give a smoother stroke")
+      .default_value(0.75f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_int("stabilizer_radius")
+      .label("Stabilizer Stroke Radius")
+      .description("Minimum distance from last point before stroke continues")
+      .default_value(35)
+      .range(0, 200)
+      .soft_range(1, 100)
+      .subtype(PROP_PIXEL);
 
-  prop = RNA_def_collection_runtime(ot->srna, "stroke", RNA_OperatorStrokeElement, "Stroke", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_collection("stroke")
+      .struct_type(RNA_OperatorStrokeElement)
+      .label("Stroke")
+      .hidden()
+      .skip_save();
 
   /* NOTE: wait for input is enabled by default,
    * so that all UI code can work properly without needing users to know about this */
-  prop = RNA_def_boolean(ot->srna,
-                         "wait_for_input",
-                         true,
-                         "Wait for Input",
-                         "Wait for first click instead of painting immediately");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("wait_for_input")
+      .label("Wait for Input")
+      .description("Wait for first click instead of painting immediately")
+      .default_value(true)
+      .skip_save();
 }
 
 }  // namespace blender

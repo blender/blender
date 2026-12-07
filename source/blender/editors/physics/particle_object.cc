@@ -44,6 +44,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -681,8 +682,10 @@ void PARTICLE_OT_disconnect_hair(wmOperatorType *ot)
   /* No REGISTER, redo does not work due to missing update, see #47750. */
   ot->flag = OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "all", false, "All Hair", "Disconnect all hair systems from the emitter mesh");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All Hair")
+      .description("Disconnect all hair systems from the emitter mesh");
 }
 
 /* from/to_world_space : whether from/to particles are in world or hair space
@@ -1000,8 +1003,10 @@ void PARTICLE_OT_connect_hair(wmOperatorType *ot)
   /* No REGISTER, redo does not work due to missing update, see #47750. */
   ot->flag = OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "all", false, "All Hair", "Connect all hair systems to the emitter mesh");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All Hair")
+      .description("Connect all hair systems to the emitter mesh");
 }
 
 /************************ particle system copy operator *********************/
@@ -1327,22 +1332,19 @@ void PARTICLE_OT_copy_particle_systems(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "space",
-               space_items,
-               PAR_COPY_SPACE_OBJECT,
-               "Space",
-               "Space transform for copying from one object to another");
-  RNA_def_boolean(ot->srna,
-                  "remove_target_particles",
-                  true,
-                  "Remove Target Particles",
-                  "Remove particle systems on the target objects");
-  RNA_def_boolean(ot->srna,
-                  "use_active",
-                  false,
-                  "Use Active",
-                  "Use the active particle system from the context");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("space")
+      .label("Space")
+      .description("Space transform for copying from one object to another")
+      .items(space_items)
+      .default_value(PAR_COPY_SPACE_OBJECT);
+  srna.add_bool("remove_target_particles")
+      .label("Remove Target Particles")
+      .description("Remove particle systems on the target objects")
+      .default_value(true);
+  srna.add_bool("use_active")
+      .label("Use Active")
+      .description("Use the active particle system from the context");
 }
 
 static bool duplicate_particle_systems_poll(bContext *C)
@@ -1390,11 +1392,10 @@ void PARTICLE_OT_duplicate_particle_system(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "use_duplicate_settings",
-                  false,
-                  "Duplicate Settings",
-                  "Duplicate settings as well, so the new particle system uses its own settings");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_duplicate_settings")
+      .label("Duplicate Settings")
+      .description("Duplicate settings as well, so the new particle system uses its own settings");
 }
 
 static bool remove_all_particle_systems_poll(bContext *C)

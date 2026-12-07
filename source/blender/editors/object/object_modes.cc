@@ -35,6 +35,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph.hh"
@@ -626,11 +627,11 @@ void OBJECT_OT_transfer_mode(wmOperatorType *ot)
 
   ot->cursor_pending = WM_CURSOR_EYEDROPPER;
 
-  RNA_def_boolean(ot->srna,
-                  "use_flash_on_transfer",
-                  true,
-                  "Flash On Transfer",
-                  "Flash the target object when transferring the mode");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_flash_on_transfer")
+      .label("Flash On Transfer")
+      .description("Flash the target object when transferring the mode")
+      .default_value(true);
 }
 
 /** \} */

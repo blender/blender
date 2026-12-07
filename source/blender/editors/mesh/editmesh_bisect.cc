@@ -27,6 +27,7 @@
 #include "BLI_math_vector_c.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -397,8 +398,6 @@ static void MESH_GGT_bisect(wmGizmoGroupType *gzgt);
 
 void MESH_OT_bisect(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Bisect";
   ot->description = "Cut geometry along a plane (click-drag to define plane)";
@@ -414,48 +413,43 @@ void MESH_OT_bisect(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float_vector_xyz(ot->srna,
-                                  "plane_co",
-                                  3,
-                                  nullptr,
-                                  -1e12f,
-                                  1e12f,
-                                  "Plane Point",
-                                  "A point on the plane",
-                                  -1e4f,
-                                  1e4f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float_vector(ot->srna,
-                              "plane_no",
-                              3,
-                              nullptr,
-                              -1.0f,
-                              1.0f,
-                              "Plane Normal",
-                              "The direction the plane points",
-                              -1.0f,
-                              1.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("plane_co", 3, PROP_XYZ_LENGTH)
+      .label("Plane Point")
+      .description("A point on the plane")
+      .range(-1e12f, 1e12f)
+      .soft_range(-1e4f, 1e4f)
+      .step(1)
+      .skip_save();
+  srna.add_float_array("plane_no", 3, PROP_XYZ)
+      .label("Plane Normal")
+      .description("The direction the plane points")
+      .range(-1.0f, 1.0f)
+      .step(1)
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "use_fill", false, "Fill", "Fill in the cut");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
+  srna.add_bool("use_fill")
+      .label("Fill")
+      .description("Fill in the cut")
+      .translation_context(BLT_I18NCONTEXT_ID_MASK);
 
-  RNA_def_boolean(
-      ot->srna, "clear_inner", false, "Clear Inner", "Remove geometry behind the plane");
-  RNA_def_boolean(
-      ot->srna, "clear_outer", false, "Clear Outer", "Remove geometry in front of the plane");
+  srna.add_bool("clear_inner")
+      .label("Clear Inner")
+      .description("Remove geometry behind the plane");
+  srna.add_bool("clear_outer")
+      .label("Clear Outer")
+      .description("Remove geometry in front of the plane");
 
-  prop = RNA_def_float(ot->srna,
-                       "threshold",
-                       0.0001,
-                       0.0,
-                       10.0,
-                       "Axis Threshold",
-                       "Preserves the existing geometry along the cut plane",
-                       0.00001,
-                       0.1);
-  /* Without higher precision, the default value displays as zero. */
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 0.01, 5);
+  srna.add_float("threshold")
+      .label("Axis Threshold")
+      .description("Preserves the existing geometry along the cut plane")
+      .default_value(0.0001)
+      .range(0.0, 10.0)
+      .soft_range(0.00001, 0.1)
+      /* Without higher precision, the default value displays as zero. */
+      .soft_range(0.0, 10.0)
+      .step(0.01)
+      .precision(5);
 
   WM_operator_properties_gesture_straightline(ot, WM_CURSOR_EDIT);
 

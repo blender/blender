@@ -46,6 +46,7 @@
 #include "DRW_engine.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -921,7 +922,7 @@ static void node_socket_template_properties_update(bke::bNodeType *ntype,
   PropertyRNA *prop = RNA_struct_type_find_property(srna, stemp->identifier);
 
   if (prop) {
-    RNA_def_property_update_runtime(prop, node_property_update_default);
+    rna::PropertyBuilder(prop).update(node_property_update_default);
   }
 }
 

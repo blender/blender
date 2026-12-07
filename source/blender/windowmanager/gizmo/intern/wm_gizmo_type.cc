@@ -20,6 +20,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -74,10 +75,10 @@ const wmGizmoType *WM_gizmotype_find(const StringRef idname, bool quiet)
 static wmGizmoType *wm_gizmotype_append__begin()
 {
   wmGizmoType *gzt = MEM_new_zeroed<wmGizmoType>("gizmotype");
-  gzt->srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), "", RNA_GizmoProperties);
+  gzt->srna = rna::add_struct(&RNA_blender_rna_get(), "", RNA_GizmoProperties);
 #if 0
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  RNA_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  rna::StructBuilder(ot->srna).translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
   ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
 #endif
   return gzt;
@@ -86,7 +87,7 @@ static void wm_gizmotype_append__end(wmGizmoType *gzt)
 {
   BLI_assert(gzt->struct_size >= sizeof(wmGizmo));
 
-  RNA_def_struct_identifier(&RNA_blender_rna_get(), gzt->srna, gzt->idname);
+  rna::StructBuilder(gzt->srna).identifier(RNA_blender_rna_get(), gzt->idname);
 
   get_gizmo_type_map().add(gzt);
 }

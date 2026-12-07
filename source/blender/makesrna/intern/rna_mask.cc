@@ -15,6 +15,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -615,9 +616,6 @@ namespace blender {
 
 static void rna_def_maskParent(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem mask_id_type_items[] = {
       {ID_MC, "MOVIECLIP", ICON_SEQUENCE, "Movie Clip", ""},
       {0, nullptr, 0, nullptr, nullptr},
@@ -629,87 +627,84 @@ static void rna_def_maskParent(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MaskParent", nullptr);
-  RNA_def_struct_ui_text(srna, "Mask Parent", "Parenting settings for masking element");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskParent");
+  srna.label("Mask Parent").description("Parenting settings for masking element");
 
   /* Target Properties - ID-block to Drive */
-  prop = RNA_def_property(srna, "id", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ID");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  // RNA_def_property_editable_func(prop, "rna_maskSpline_id_editable");
-  RNA_def_property_pointer_funcs(prop, nullptr, nullptr, "rna_MaskParent_id_typef", nullptr);
-  RNA_def_property_ui_text(
-      prop, "ID", "ID-block to which masking element would be parented to or to its property");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_parent");
+  srna.add_pointer("id")
+      .struct_type("ID")
+      .editable()
+      .id_refcount(false)
+      // .editable_func("rna_maskSpline_id_editable")
+      .funcs(nullptr, nullptr, "rna_MaskParent_id_typef")
+      .label("ID")
+      .description("ID-block to which masking element would be parented to or to its property")
+      .update("rna_Mask_update_parent");
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "id_type");
-  RNA_def_property_enum_items(prop, mask_id_type_items);
-  RNA_def_property_enum_default(prop, ID_MC);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_MaskParent_id_type_set", nullptr);
-  // RNA_def_property_editable_func(prop, "rna_MaskParent_id_type_editable");
-  RNA_def_property_ui_text(prop, "ID Type", "Type of ID-block that can be used");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_parent");
+  srna.add_enum("id_type")
+      .sdna("id_type")
+      .items(mask_id_type_items)
+      .default_value(ID_MC)
+      .funcs(nullptr, "rna_MaskParent_id_type_set")
+      // .editable_func("rna_MaskParent_id_type_editable")
+      .label("ID Type")
+      .description("Type of ID-block that can be used")
+      .update("rna_Mask_update_parent");
 
   /* type */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, parent_type_items);
-  RNA_def_property_ui_text(prop, "Parent Type", "Parent Type");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_parent");
+  srna.add_enum("type")
+      .items(parent_type_items)
+      .label("Parent Type")
+      .description("Parent Type")
+      .update("rna_Mask_update_parent");
 
   /* parent */
-  prop = RNA_def_property(srna, "parent", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Parent", "Name of parent object in specified data-block to which parenting happens");
-  RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
-  RNA_def_property_update(prop, 0, "rna_Mask_update_parent");
+  srna.add_string("parent")
+      .label("Parent")
+      .description("Name of parent object in specified data-block to which parenting happens")
+      .maxlength(MAX_ID_NAME - 2)
+      .update("rna_Mask_update_parent");
 
   /* sub_parent */
-  prop = RNA_def_property(srna, "sub_parent", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop,
-      "Sub Parent",
-      "Name of parent sub-object in specified data-block to which parenting happens");
-  RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
-  RNA_def_property_update(prop, 0, "rna_Mask_update_parent");
+  srna.add_string("sub_parent")
+      .label("Sub Parent")
+      .description("Name of parent sub-object in specified data-block to which parenting happens")
+      .maxlength(MAX_ID_NAME - 2)
+      .update("rna_Mask_update_parent");
 }
 
 static void rna_def_maskSplinePointUW(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MaskSplinePointUW", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Mask Spline UW Point", "Single point in spline segment defining feather");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskSplinePointUW");
+  srna.label("Mask Spline UW Point")
+      .description("Single point in spline segment defining feather");
 
   /* u */
-  prop = RNA_def_property(srna, "u", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "u");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "U", "U coordinate of point along spline segment");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_float("u")
+      .sdna("u")
+      .range(0.0, 1.0)
+      .label("U")
+      .description("U coordinate of point along spline segment")
+      .update("rna_Mask_update_data");
 
   /* weight */
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "w");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Weight", "Weight of feather point");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_float("weight")
+      .sdna("w")
+      .range(0.0, 1.0)
+      .label("Weight")
+      .description("Weight of feather point")
+      .update("rna_Mask_update_data");
 
   /* select */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Selection status");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_bool("select")
+      .sdna("flag", SELECT)
+      .label("Select")
+      .description("Selection status")
+      .update("rna_Mask_update_data");
 }
 
 static void rna_def_maskSplinePoint(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem handle_type_items[] = {
       {HD_AUTO, "AUTO", 0, "Auto", ""},
       {HD_VECT, "VECTOR", 0, "Vector", ""},
@@ -721,190 +716,180 @@ static void rna_def_maskSplinePoint(BlenderRNA *brna)
 
   rna_def_maskSplinePointUW(brna);
 
-  srna = RNA_def_struct(brna, "MaskSplinePoint", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Mask Spline Point", "Single point in spline used for defining mask");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskSplinePoint");
+  srna.label("Mask Spline Point").description("Single point in spline used for defining mask");
 
   /* Vector values */
-  prop = RNA_def_property(srna, "handle_left", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
-      prop, "rna_MaskSplinePoint_handle1_get", "rna_MaskSplinePoint_handle1_set", nullptr);
-  RNA_def_property_ui_text(prop, "Handle 1", "Coordinates of the first handle");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_float_array("handle_left", 2, PROP_TRANSLATION)
+      .funcs("rna_MaskSplinePoint_handle1_get", "rna_MaskSplinePoint_handle1_set")
+      .label("Handle 1")
+      .description("Coordinates of the first handle")
+      .update("rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
-      prop, "rna_MaskSplinePoint_ctrlpoint_get", "rna_MaskSplinePoint_ctrlpoint_set", nullptr);
-  RNA_def_property_ui_text(prop, "Control Point", "Coordinates of the control point");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_float_array("co", 2, PROP_TRANSLATION)
+      .funcs("rna_MaskSplinePoint_ctrlpoint_get", "rna_MaskSplinePoint_ctrlpoint_set")
+      .label("Control Point")
+      .description("Coordinates of the control point")
+      .update("rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "handle_right", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
-      prop, "rna_MaskSplinePoint_handle2_get", "rna_MaskSplinePoint_handle2_set", nullptr);
-  RNA_def_property_ui_text(prop, "Handle 2", "Coordinates of the second handle");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_float_array("handle_right", 2, PROP_TRANSLATION)
+      .funcs("rna_MaskSplinePoint_handle2_get", "rna_MaskSplinePoint_handle2_set")
+      .label("Handle 2")
+      .description("Coordinates of the second handle")
+      .update("rna_Mask_update_data");
 
   /* handle_type */
-  prop = RNA_def_property(srna, "handle_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs(
-      prop, "rna_MaskSplinePoint_handle_type_get", "rna_MaskSplinePoint_handle_type_set", nullptr);
-  RNA_def_property_enum_items(prop, handle_type_items);
-  RNA_def_property_ui_text(prop, "Handle Type", "Handle type");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_enum("handle_type")
+      .funcs("rna_MaskSplinePoint_handle_type_get", "rna_MaskSplinePoint_handle_type_set")
+      .items(handle_type_items)
+      .label("Handle Type")
+      .description("Handle type")
+      .update("rna_Mask_update_data");
 
   /* handle_type */
-  prop = RNA_def_property(srna, "handle_left_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_MaskSplinePoint_handle_left_type_get",
-                              "rna_MaskSplinePoint_handle_left_type_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, handle_type_items);
-  RNA_def_property_ui_text(prop, "Handle 1 Type", "Handle type");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_enum("handle_left_type")
+      .funcs("rna_MaskSplinePoint_handle_left_type_get",
+             "rna_MaskSplinePoint_handle_left_type_set")
+      .items(handle_type_items)
+      .label("Handle 1 Type")
+      .description("Handle type")
+      .update("rna_Mask_update_data");
 
   /* handle_right */
-  prop = RNA_def_property(srna, "handle_right_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_MaskSplinePoint_handle_right_type_get",
-                              "rna_MaskSplinePoint_handle_right_type_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, handle_type_items);
-  RNA_def_property_ui_text(prop, "Handle 2 Type", "Handle type");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_enum("handle_right_type")
+      .funcs("rna_MaskSplinePoint_handle_right_type_get",
+             "rna_MaskSplinePoint_handle_right_type_set")
+      .items(handle_type_items)
+      .label("Handle 2 Type")
+      .description("Handle type")
+      .update("rna_Mask_update_data");
 
   /* weight */
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "bezt.weight");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Weight", "Weight of the point");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_float("weight")
+      .sdna("bezt.weight")
+      .range(0.0, 1.0)
+      .label("Weight")
+      .description("Weight of the point")
+      .update("rna_Mask_update_data");
 
   /* select */
 
   /* DEPRECATED */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "bezt.f2", SELECT);
-  RNA_def_property_ui_text(
-      prop,
-      "Select",
-      "Selection status of the control point. (Deprecated: use Select Control Point instead)");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_bool("select")
+      .sdna("bezt.f2", SELECT)
+      .label("Select")
+      .description(
+          "Selection status of the control point. (Deprecated: use Select Control Point instead)")
+      .update("rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "select_left_handle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "bezt.f1", SELECT);
-  RNA_def_property_ui_text(prop, "Select Left Handle", "Selection status of the left handle");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_bool("select_left_handle")
+      .sdna("bezt.f1", SELECT)
+      .label("Select Left Handle")
+      .description("Selection status of the left handle")
+      .update("rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "select_control_point", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "bezt.f2", SELECT);
-  RNA_def_property_ui_text(prop, "Select Control Point", "Selection status of the control point");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_bool("select_control_point")
+      .sdna("bezt.f2", SELECT)
+      .label("Select Control Point")
+      .description("Selection status of the control point")
+      .update("rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "select_right_handle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "bezt.f3", SELECT);
-  RNA_def_property_ui_text(prop, "Select Right Handle", "Selection status of the right handle");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_bool("select_right_handle")
+      .sdna("bezt.f3", SELECT)
+      .label("Select Right Handle")
+      .description("Selection status of the right handle")
+      .update("rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "select_single_handle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_MaskSplinePoint_handle_single_select_get",
-                                 "rna_MaskSplinePoint_handle_single_select_set");
-  RNA_def_property_ui_text(
-      prop, "Select Aligned Single Handle", "Selection status of the Aligned Single handle");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_bool("select_single_handle")
+      .funcs("rna_MaskSplinePoint_handle_single_select_get",
+             "rna_MaskSplinePoint_handle_single_select_set")
+      .label("Select Aligned Single Handle")
+      .description("Selection status of the Aligned Single handle")
+      .update("rna_Mask_update_data");
 
   /* parent */
-  prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MaskParent");
+  srna.add_pointer("parent").never_null().struct_type("MaskParent");
 
   /* feather points */
-  prop = RNA_def_property(srna, "feather_points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MaskSplinePointUW");
-  RNA_def_property_collection_sdna(prop, nullptr, "uw", "tot_uw");
-  RNA_def_property_ui_text(prop, "Feather Points", "Points defining feather");
+  srna.add_collection("feather_points")
+      .struct_type("MaskSplinePointUW")
+      .sdna("uw", "tot_uw")
+      .label("Feather Points")
+      .description("Points defining feather");
 }
 
 static void rna_def_mask_splines(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
-
-  srna = RNA_def_struct(brna, "MaskSplines", nullptr);
-  RNA_def_struct_sdna(srna, "MaskLayer");
-  RNA_def_struct_ui_text(srna, "Mask Splines", "Collection of masking splines");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskSplines");
+  srna.sdna("MaskLayer").label("Mask Splines").description("Collection of masking splines");
 
   /* Create new spline */
-  func = RNA_def_function(srna, "new", "rna_MaskLayer_spline_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Add a new spline to the layer");
-  parm = RNA_def_pointer(func, "spline", "MaskSpline", "", "The newly created spline");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_MaskLayer_spline_new");
+  func.use_self_id().description("Add a new spline to the layer");
+  func.add_pointer("spline")
+      .struct_type("MaskSpline")
+      .label("")
+      .description("The newly created spline")
+      .never_null()
+      .function_return();
 
   /* Remove the spline */
-  func = RNA_def_function(srna, "remove", "rna_MaskLayer_spline_remove");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Remove a spline from a layer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "spline", "MaskSpline", "", "The spline to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_MaskLayer_spline_remove");
+  func.use_self_id().description("Remove a spline from a layer").use_reports();
+  func.add_pointer("spline")
+      .struct_type("MaskSpline")
+      .label("")
+      .description("The spline to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* active spline */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MaskSpline");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_MaskLayer_active_spline_get",
-                                 "rna_MaskLayer_active_spline_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Spline", "Active spline of masking layer");
+  srna.add_pointer("active")
+      .struct_type("MaskSpline")
+      .funcs("rna_MaskLayer_active_spline_get", "rna_MaskLayer_active_spline_set")
+      .editable()
+      .never_unlink()
+      .label("Active Spline")
+      .description("Active spline of masking layer");
 
   /* active point */
-  prop = RNA_def_property(srna, "active_point", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MaskSplinePoint");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_MaskLayer_active_spline_point_get",
-                                 "rna_MaskLayer_active_spline_point_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Point", "Active point of masking layer");
+  srna.add_pointer("active_point")
+      .struct_type("MaskSplinePoint")
+      .funcs("rna_MaskLayer_active_spline_point_get", "rna_MaskLayer_active_spline_point_set")
+      .editable()
+      .never_unlink()
+      .label("Active Point")
+      .description("Active point of masking layer");
 }
 
 static void rna_def_maskSplinePoints(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  srna = RNA_def_struct(brna, "MaskSplinePoints", nullptr);
-  RNA_def_struct_sdna(srna, "MaskSpline");
-  RNA_def_struct_ui_text(srna, "Mask Spline Points", "Collection of masking spline points");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskSplinePoints");
+  srna.sdna("MaskSpline")
+      .label("Mask Spline Points")
+      .description("Collection of masking spline points");
 
   /* Create new point */
-  func = RNA_def_function(srna, "add", "rna_MaskSpline_points_add");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Add a number of point to this spline");
-  parm = RNA_def_int(
-      func, "count", 1, 0, INT_MAX, "Number", "Number of points to add to the spline", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("add", "rna_MaskSpline_points_add");
+  func.use_self_id().description("Add a number of point to this spline");
+  func.add_int("count")
+      .label("Number")
+      .description("Number of points to add to the spline")
+      .default_value(1)
+      .range(0, INT_MAX)
+      .required();
 
   /* Remove the point */
-  func = RNA_def_function(srna, "remove", "rna_MaskSpline_point_remove");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Remove a point from a spline");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "point", "MaskSplinePoint", "", "The point to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_MaskSpline_point_remove");
+  func.use_self_id().description("Remove a point from a spline").use_reports();
+  func.add_pointer("point")
+      .struct_type("MaskSplinePoint")
+      .label("")
+      .description("The point to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_maskSpline(BlenderRNA *brna)
@@ -925,59 +910,59 @@ static void rna_def_maskSpline(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   rna_def_maskSplinePoint(brna);
 
-  srna = RNA_def_struct(brna, "MaskSpline", nullptr);
-  RNA_def_struct_ui_text(srna, "Mask spline", "Single spline used for defining mask shape");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskSpline");
+  srna.label("Mask spline").description("Single spline used for defining mask shape");
 
   /* offset mode */
-  prop = RNA_def_property(srna, "offset_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "offset_mode");
-  RNA_def_property_enum_items(prop, spline_offset_mode_items);
-  RNA_def_property_ui_text(
-      prop, "Feather Offset", "The method used for calculating the feather offset");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_enum("offset_mode")
+      .sdna("offset_mode")
+      .items(spline_offset_mode_items)
+      .label("Feather Offset")
+      .description("The method used for calculating the feather offset")
+      .translation_context(BLT_I18NCONTEXT_ID_MASK)
+      .update("rna_Mask_update_data");
 
   /* weight interpolation */
-  prop = RNA_def_property(srna, "weight_interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "weight_interp");
-  RNA_def_property_enum_items(prop, spline_interpolation_items);
-  RNA_def_property_ui_text(
-      prop, "Weight Interpolation", "The type of weight interpolation for spline");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
+  srna.add_enum("weight_interpolation")
+      .sdna("weight_interp")
+      .items(spline_interpolation_items)
+      .label("Weight Interpolation")
+      .description("The type of weight interpolation for spline")
+      .update("rna_Mask_update_data");
 
   /* cyclic */
-  prop = RNA_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MASK_SPLINE_CYCLIC);
-  RNA_def_property_ui_text(prop, "Cyclic", "Make this spline a closed loop");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
+  srna.add_bool("use_cyclic")
+      .animatable(false)
+      .sdna("flag", MASK_SPLINE_CYCLIC)
+      .label("Cyclic")
+      .description("Make this spline a closed loop")
+      .update(NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   /* fill */
-  prop = RNA_def_property(srna, "use_fill", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", MASK_SPLINE_NOFILL);
-  RNA_def_property_ui_text(prop, "Fill", "Make this spline filled");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MASK);
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
+  srna.add_bool("use_fill")
+      .animatable(false)
+      .sdna_negative("flag", MASK_SPLINE_NOFILL)
+      .label("Fill")
+      .description("Make this spline filled")
+      .translation_context(BLT_I18NCONTEXT_ID_MASK)
+      .update(NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   /* self-intersection check */
-  prop = RNA_def_property(srna, "use_self_intersection_check", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MASK_SPLINE_NOINTERSECT);
-  RNA_def_property_ui_text(
-      prop, "Self Intersection Check", "Prevent feather from self-intersections");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
+  srna.add_bool("use_self_intersection_check")
+      .animatable(false)
+      .sdna("flag", MASK_SPLINE_NOINTERSECT)
+      .label("Self Intersection Check")
+      .description("Prevent feather from self-intersections")
+      .update(NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MaskSplinePoint");
-  RNA_def_property_collection_sdna(prop, nullptr, "points", "tot_point");
-  RNA_def_property_ui_text(prop, "Points", "Collection of points");
-  RNA_def_property_srna(prop, "MaskSplinePoints");
+  srna.add_collection("points")
+      .struct_type("MaskSplinePoint")
+      .sdna("points", "tot_point")
+      .label("Points")
+      .description("Collection of points")
+      .srna("MaskSplinePoints");
 }
 
 static void rna_def_mask_layer(BlenderRNA *brna)
@@ -1009,210 +994,212 @@ static void rna_def_mask_layer(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   rna_def_maskSpline(brna);
   rna_def_mask_splines(brna);
   rna_def_maskSplinePoints(brna);
 
-  srna = RNA_def_struct(brna, "MaskLayer", nullptr);
-  RNA_def_struct_ui_text(srna, "Mask Layer", "Single layer used for masking pixels");
-  RNA_def_struct_path_func(srna, "rna_MaskLayer_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskLayer");
+  srna.label("Mask Layer")
+      .description("Single layer used for masking pixels")
+      .path_func("rna_MaskLayer_path");
 
   /* name */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Unique name of layer");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_MaskLayer_name_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Unique name of layer")
+      .funcs(nullptr, nullptr, "rna_MaskLayer_name_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .maxlength(MAX_ID_NAME - 2)
+      .update("rna_Mask_update_data")
+      .name_property();
 
   /* splines */
-  prop = RNA_def_property(srna, "splines", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_MaskLayer_splines_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MaskSpline");
-  RNA_def_property_ui_text(prop, "Splines", "Collection of splines which defines this layer");
-  RNA_def_property_srna(prop, "MaskSplines");
+  srna.add_collection("splines")
+      .funcs("rna_MaskLayer_splines_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MaskSpline")
+      .label("Splines")
+      .description("Collection of splines which defines this layer")
+      .srna("MaskSplines");
 
   /* restrict */
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", MASK_HIDE_VIEW);
-  RNA_def_property_ui_text(prop, "Restrict View", "Restrict visibility in the viewport");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_VIEW_OFF, -1);
-  RNA_def_property_update(prop, NC_MASK | ND_DRAW, nullptr);
+  srna.add_bool("hide")
+      .sdna("visibility_flag", MASK_HIDE_VIEW)
+      .label("Restrict View")
+      .description("Restrict visibility in the viewport")
+      .icon(ICON_RESTRICT_VIEW_OFF, -1)
+      .update(NC_MASK | ND_DRAW);
 
-  prop = RNA_def_property(srna, "hide_select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", MASK_HIDE_SELECT);
-  RNA_def_property_ui_text(prop, "Restrict Select", "Restrict selection in the viewport");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_SELECT_OFF, -1);
-  RNA_def_property_update(prop, NC_MASK | ND_DRAW, nullptr);
+  srna.add_bool("hide_select")
+      .sdna("visibility_flag", MASK_HIDE_SELECT)
+      .label("Restrict Select")
+      .description("Restrict selection in the viewport")
+      .icon(ICON_RESTRICT_SELECT_OFF, -1)
+      .update(NC_MASK | ND_DRAW);
 
-  prop = RNA_def_property(srna, "hide_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "visibility_flag", MASK_HIDE_RENDER);
-  RNA_def_property_ui_text(prop, "Restrict Render", "Restrict renderability");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_RENDER_OFF, -1);
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_bool("hide_render")
+      .sdna("visibility_flag", MASK_HIDE_RENDER)
+      .label("Restrict Render")
+      .description("Restrict renderability")
+      .icon(ICON_RESTRICT_RENDER_OFF, -1)
+      .update(NC_MASK | NA_EDITED);
 
   /* Select (for dope-sheet). */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MASK_LAYERFLAG_SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Layer is selected for editing in the Dope Sheet");
-  //  RNA_def_property_update(prop, NC_SCREEN | ND_MASK, nullptr);
+  srna.add_bool("select")
+      .sdna("flag", MASK_LAYERFLAG_SELECT)
+      .label("Select")
+      .description("Layer is selected for editing in the Dope Sheet");
+  //  .update(NC_SCREEN | ND_MASK)
 
   /* render settings */
-  prop = RNA_def_property(srna, "alpha", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "alpha");
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Opacity", "Render Opacity");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_float("alpha")
+      .sdna("alpha")
+      .soft_range(0.0f, 1.0f)
+      .step(0.1)
+      .label("Opacity")
+      .description("Render Opacity")
+      .update(NC_MASK | NA_EDITED);
 
   /* weight interpolation */
-  prop = RNA_def_property(srna, "blend", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "blend");
-  RNA_def_property_enum_items(prop, masklay_blend_mode_items);
-  RNA_def_property_ui_text(prop, "Blend", "Method of blending mask layers");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_enum("blend")
+      .sdna("blend")
+      .items(masklay_blend_mode_items)
+      .label("Blend")
+      .description("Method of blending mask layers")
+      .update("rna_Mask_update_data")
+      .update(NC_MASK | NA_EDITED);
 
-  prop = RNA_def_property(srna, "invert", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "blend_flag", MASK_BLENDFLAG_INVERT);
-  RNA_def_property_ui_text(prop, "Invert", "Invert the mask black/white");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_bool("invert")
+      .sdna("blend_flag", MASK_BLENDFLAG_INVERT)
+      .label("Invert")
+      .description("Invert the mask black/white")
+      .update(NC_MASK | NA_EDITED);
 
-  prop = RNA_def_property(srna, "falloff", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "falloff");
-  RNA_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
-  RNA_def_property_ui_text(prop, "Falloff", "Falloff type of the feather");
-  RNA_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_enum("falloff")
+      .sdna("falloff")
+      .items(rna_enum_proportional_falloff_curve_only_items)
+      .label("Falloff")
+      .description("Falloff type of the feather")
+      .translation_context(BLT_I18NCONTEXT_ID_CURVE_LEGACY) /* Abusing id_curve :/ */
+      .update(NC_MASK | NA_EDITED);
 
   /* filling options */
-  prop = RNA_def_property(srna, "fill_solver", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "fill_solver");
-  RNA_def_property_enum_items(prop, fill_solver_items);
-  RNA_def_property_ui_text(prop, "Fill Solver", "Triangulation solver for filling 2D curves");
-  RNA_def_property_update(prop, NC_MASK | ND_DRAW, nullptr);
+  srna.add_enum("fill_solver")
+      .sdna("fill_solver")
+      .items(fill_solver_items)
+      .label("Fill Solver")
+      .description("Triangulation solver for filling 2D curves")
+      .update(NC_MASK | ND_DRAW);
 
-  prop = RNA_def_property(srna, "use_fill_holes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", MASK_LAYERFLAG_FILL_DISCRETE);
-  RNA_def_property_ui_text(
-      prop, "Calculate Holes", "Calculate holes when filling overlapping curves");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_bool("use_fill_holes")
+      .sdna_negative("flag", MASK_LAYERFLAG_FILL_DISCRETE)
+      .label("Calculate Holes")
+      .description("Calculate holes when filling overlapping curves")
+      .update(NC_MASK | NA_EDITED);
 
-  prop = RNA_def_property(srna, "use_fill_overlap", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MASK_LAYERFLAG_FILL_OVERLAP);
-  RNA_def_property_ui_text(prop,
-                           "Calculate Overlap",
-                           "Calculate self intersections and overlap before filling "
-                           "(only for the sweep-line solver)");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  srna.add_bool("use_fill_overlap")
+      .sdna("flag", MASK_LAYERFLAG_FILL_OVERLAP)
+      .label("Calculate Overlap")
+      .description(
+          "Calculate self intersections and overlap before filling "
+          "(only for the sweep-line solver)")
+      .update(NC_MASK | NA_EDITED);
 }
 
-static void rna_def_masklayers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_masklayers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("MaskLayers");
+  rna::StructBuilder srna = rna::add_struct(brna, "MaskLayers");
+  srna.sdna("Mask").label("Mask Layers").description("Collection of layers used by mask");
 
-  RNA_def_property_srna(cprop, "MaskLayers");
-  srna = RNA_def_struct(brna, "MaskLayers", nullptr);
-  RNA_def_struct_sdna(srna, "Mask");
-  RNA_def_struct_ui_text(srna, "Mask Layers", "Collection of layers used by mask");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Mask_layers_new");
+  func.description("Add layer to this mask");
+  func.add_string("name").label("Name").description("Name of new layer");
+  func.add_pointer("layer")
+      .struct_type("MaskLayer")
+      .label("")
+      .description("New mask layer")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_Mask_layers_new");
-  RNA_def_function_ui_description(func, "Add layer to this mask");
-  RNA_def_string(func, "name", nullptr, 0, "Name", "Name of new layer");
-  parm = RNA_def_pointer(func, "layer", "MaskLayer", "", "New mask layer");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_Mask_layers_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove layer from this mask");
-  parm = RNA_def_pointer(func, "layer", "MaskLayer", "", "Shape to be removed");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_Mask_layers_remove");
+  func.use_reports().description("Remove layer from this mask");
+  func.add_pointer("layer")
+      .struct_type("MaskLayer")
+      .label("")
+      .description("Shape to be removed")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* clear all layers */
-  func = RNA_def_function(srna, "clear", "rna_Mask_layers_clear");
-  RNA_def_function_ui_description(func, "Remove all mask layers");
+  func = srna.add_function("clear", "rna_Mask_layers_clear");
+  func.description("Remove all mask layers");
 
   /* active layer */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MaskLayer");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Mask_layer_active_get", "rna_Mask_layer_active_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Shape", "Active layer in this mask");
+  srna.add_pointer("active")
+      .struct_type("MaskLayer")
+      .funcs("rna_Mask_layer_active_get", "rna_Mask_layer_active_set")
+      .editable()
+      .never_unlink()
+      .label("Active Shape")
+      .description("Active layer in this mask");
 }
 
 static void rna_def_mask(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   rna_def_mask_layer(brna);
 
-  srna = RNA_def_struct(brna, "Mask", "ID");
-  RNA_def_struct_ui_text(srna, "Mask", "Mask data-block defining mask for compositing");
-  RNA_def_struct_ui_icon(srna, ICON_MOD_MASK);
+  rna::StructBuilder srna = rna::add_struct(brna, "Mask", "ID");
+  srna.label("Mask")
+      .description("Mask data-block defining mask for compositing")
+      .icon(ICON_MOD_MASK);
 
   /* mask layers */
-  prop = RNA_def_property(srna, "layers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mask_layers_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MaskLayer");
-  RNA_def_property_ui_text(prop, "Layers", "Collection of layers which defines this mask");
+  prop = srna.add_collection("layers")
+             .funcs("rna_Mask_layers_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get")
+             .struct_type("MaskLayer")
+             .label("Layers")
+             .description("Collection of layers which defines this mask");
   rna_def_masklayers(brna, prop);
 
   /* active masklay index */
-  prop = RNA_def_property(srna, "active_layer_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "masklay_act");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Mask_layer_active_index_get",
-                             "rna_Mask_layer_active_index_set",
-                             "rna_Mask_layer_active_index_range");
-  RNA_def_property_ui_text(
-      prop, "Active Shape Index", "Index of active layer in list of all mask's layers");
-  RNA_def_property_update(prop, NC_MASK | ND_DRAW, nullptr);
+  srna.add_int("active_layer_index")
+      .sdna("masklay_act")
+      .animatable(false)
+      .funcs("rna_Mask_layer_active_index_get",
+             "rna_Mask_layer_active_index_set",
+             "rna_Mask_layer_active_index_range")
+      .label("Active Shape Index")
+      .description("Index of active layer in list of all mask's layers")
+      .update(NC_MASK | ND_DRAW);
 
   /* frame range */
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "sfra");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Mask_start_frame_set", nullptr);
-  RNA_def_property_range(prop, MINFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "Start Frame", "First frame of the mask (used for sequencer)");
-  RNA_def_property_update(prop, NC_MASK | ND_DRAW, nullptr);
+  srna.add_int("frame_start", PROP_TIME)
+      .animatable(false)
+      .sdna("sfra")
+      .funcs(nullptr, "rna_Mask_start_frame_set")
+      .range(MINFRAME, MAXFRAME)
+      .label("Start Frame")
+      .description("First frame of the mask (used for sequencer)")
+      .update(NC_MASK | ND_DRAW);
 
-  prop = RNA_def_property(srna, "frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "efra");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Mask_end_frame_set", nullptr);
-  RNA_def_property_range(prop, MINFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop, "End Frame", "Final frame of the mask (used for sequencer)");
-  RNA_def_property_update(prop, NC_MASK | ND_DRAW, nullptr);
+  srna.add_int("frame_end", PROP_TIME)
+      .animatable(false)
+      .sdna("efra")
+      .funcs(nullptr, "rna_Mask_end_frame_set")
+      .range(MINFRAME, MAXFRAME)
+      .label("End Frame")
+      .description("Final frame of the mask (used for sequencer)")
+      .update(NC_MASK | ND_DRAW);
 
   /* pointers */
   rna_def_animdata_common(srna);

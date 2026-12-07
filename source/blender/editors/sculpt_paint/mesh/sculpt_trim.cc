@@ -31,6 +31,7 @@
 #include "ED_sculpt.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -704,51 +705,39 @@ static void init_operation(gesture::GestureData &gesture_data, wmOperator &op)
 
 static void operator_properties(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Mouse location")
+      .range(INT_MIN, INT_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_int_vector(ot->srna,
-                            "location",
-                            2,
-                            nullptr,
-                            INT_MIN,
-                            INT_MAX,
-                            "Location",
-                            "Mouse location",
-                            INT_MIN,
-                            INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_enum("trim_mode")
+      .label("Trim Mode")
+      .description(nullptr)
+      .items(operation_types)
+      .default_value(int(OperationType::Difference));
+  srna.add_bool("use_cursor_depth")
+      .label("Use Cursor for Depth")
+      .description(
+          "Use cursor location and radius for the dimensions and position of the trimming shape");
+  srna.add_enum("trim_orientation")
+      .label("Shape Orientation")
+      .description(nullptr)
+      .items(orientation_types)
+      .default_value(int(OrientationType::View));
+  srna.add_enum("trim_extrude_mode")
+      .label("Extrude Mode")
+      .description(nullptr)
+      .items(extrude_modes)
+      .default_value(int(ExtrudeMode::Fixed));
 
-  RNA_def_enum(ot->srna,
-               "trim_mode",
-               operation_types,
-               int(OperationType::Difference),
-               "Trim Mode",
-               nullptr);
-  RNA_def_boolean(
-      ot->srna,
-      "use_cursor_depth",
-      false,
-      "Use Cursor for Depth",
-      "Use cursor location and radius for the dimensions and position of the trimming shape");
-  RNA_def_enum(ot->srna,
-               "trim_orientation",
-               orientation_types,
-               int(OrientationType::View),
-               "Shape Orientation",
-               nullptr);
-  RNA_def_enum(ot->srna,
-               "trim_extrude_mode",
-               extrude_modes,
-               int(ExtrudeMode::Fixed),
-               "Extrude Mode",
-               nullptr);
-
-  RNA_def_enum(ot->srna,
-               "trim_solver",
-               solver_items,
-               int(blender::geometry::boolean::Solver::Manifold),
-               "Solver",
-               nullptr);
+  srna.add_enum("trim_solver")
+      .label("Solver")
+      .description(nullptr)
+      .items(solver_items)
+      .default_value(int(blender::geometry::boolean::Solver::Manifold));
 }
 
 static bool can_invoke(const bContext &C)

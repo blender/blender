@@ -11,6 +11,7 @@
 #include "BLI_kdopbvh.hh"
 #include "BLI_path_utils.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -218,133 +219,137 @@ static void rna_Scene_sequencer_editing_free(Scene *scene)
 
 namespace blender {
 
-void RNA_api_scene(StructRNA *srna)
+void RNA_api_scene(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("frame_set", "rna_Scene_frame_set");
+  func.description("Set scene frame updating all objects and view layers immediately");
+  func.add_int("frame")
+      .label("")
+      .description("Frame number to set")
+      .range(MINAFRAME, MAXFRAME)
+      .required();
+  func.add_float("subframe")
+      .label("")
+      .description("Subframe time, between 0.0 and 1.0")
+      .range(0.0, 1.0)
+      .step(1);
+  func.use_main();
 
-  func = RNA_def_function(srna, "frame_set", "rna_Scene_frame_set");
-  RNA_def_function_ui_description(
-      func, "Set scene frame updating all objects and view layers immediately");
-  parm = RNA_def_int(
-      func, "frame", 0, MINAFRAME, MAXFRAME, "", "Frame number to set", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(
-      func, "subframe", 0.0, 0.0, 1.0, "", "Subframe time, between 0.0 and 1.0", 0.0, 1.0);
-  RNA_def_function_flag(func, FUNC_USE_MAIN);
-
-  func = RNA_def_function(srna, "uvedit_aspect", "rna_Scene_uvedit_aspect");
-  RNA_def_function_ui_description(func, "Get uv aspect for current object");
-  parm = RNA_def_pointer(func, "object", "Object", "", "Object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float_vector(
-      func, "result", 2, nullptr, 0.0f, FLT_MAX, "", "aspect", 0.0f, FLT_MAX);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("uvedit_aspect", "rna_Scene_uvedit_aspect");
+  func.description("Get uv aspect for current object");
+  func.add_pointer("object")
+      .struct_type("Object")
+      .label("")
+      .description("Object")
+      .never_null()
+      .required();
+  func.add_float_array("result", 2, PROP_XYZ)
+      .label("")
+      .description("aspect")
+      .range(0.0f, FLT_MAX)
+      .step(1)
+      .function_output();
 
   /* Ray Cast */
-  func = RNA_def_function(srna, "ray_cast", "rna_Scene_ray_cast");
-  RNA_def_function_ui_description(func, "Cast a ray onto evaluated geometry in world-space");
+  func = srna.add_function("ray_cast", "rna_Scene_ray_cast");
+  func.description("Cast a ray onto evaluated geometry in world-space");
 
-  parm = RNA_def_pointer(func, "depsgraph", "Depsgraph", "", "The current dependency graph");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func.add_pointer("depsgraph")
+      .struct_type("Depsgraph")
+      .label("")
+      .description("The current dependency graph")
+      .never_null()
+      .required();
   /* ray start and end */
-  parm = RNA_def_float_vector(func, "origin", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func, "direction", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float(func,
-                "distance",
-                BVH_RAYCAST_DIST_MAX,
-                0.0,
-                BVH_RAYCAST_DIST_MAX,
-                "",
-                "Maximum distance",
-                0.0,
-                BVH_RAYCAST_DIST_MAX);
+  func.add_float_array("origin", 3, PROP_XYZ)
+      .label("")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
+  func.add_float_array("direction", 3, PROP_XYZ)
+      .label("")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
+  func.add_float("distance")
+      .label("")
+      .description("Maximum distance")
+      .default_value(BVH_RAYCAST_DIST_MAX)
+      .range(0.0, BVH_RAYCAST_DIST_MAX)
+      .step(1);
   /* return location and normal */
-  parm = RNA_def_boolean(func, "result", false, "", "");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "location",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Location",
-                              "The hit location of this ray cast",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "normal",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Normal",
-                              "The face normal at the ray cast hit location",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_int(
-      func, "index", 0, 0, 0, "", "The face index, -1 when original data isn't available", 0, 0);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(func,
-                         "object",
-                         "Object",
-                         "",
-                         "The original (un-evaluated) object that was hit. "
-                         "Note that ``location``, ``normal``, and ``index`` "
-                         "correspond to the evaluated object's mesh.");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_function_output(func, parm);
+  func.add_bool("result").label("").function_output();
+  func.add_float_array("location", 3, PROP_XYZ)
+      .label("Location")
+      .description("The hit location of this ray cast")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_float_array("normal", 3, PROP_XYZ)
+      .label("Normal")
+      .description("The face normal at the ray cast hit location")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_int("index")
+      .label("")
+      .description("The face index, -1 when original data isn't available")
+      .soft_range(0, 0)
+      .function_output();
+  func.add_pointer("object")
+      .struct_type("Object")
+      .label("")
+      .description(
+          "The original (un-evaluated) object that was hit. "
+          "Note that ``location``, ``normal``, and ``index`` "
+          "correspond to the evaluated object's mesh.")
+      .function_output();
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .function_output();
 
   /* Sequencer. */
-  func = RNA_def_function(srna, "sequence_editor_create", "seq::editing_ensure");
-  RNA_def_function_ui_description(func, "Ensure sequence editor is valid in this scene");
-  parm = RNA_def_pointer(func, "sequence_editor", "SequenceEditor", "", "Sequence editor data");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("sequence_editor_create", "seq::editing_ensure");
+  func.description("Ensure sequence editor is valid in this scene");
+  func.add_pointer("sequence_editor")
+      .struct_type("SequenceEditor")
+      .label("")
+      .description("Sequence editor data")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "sequence_editor_clear", "rna_Scene_sequencer_editing_free");
-  RNA_def_function_ui_description(func, "Clear sequence editor in this scene");
+  func = srna.add_function("sequence_editor_clear", "rna_Scene_sequencer_editing_free");
+  func.description("Clear sequence editor in this scene");
 }
 
-void RNA_api_scene_render(StructRNA *srna)
+void RNA_api_scene_render(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "frame_path", "rna_SceneRender_get_frame_path");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
-      func, "Return the absolute path to the filename to be written for a given frame");
-  RNA_def_int(func,
-              "frame",
-              INT_MIN,
-              INT_MIN,
-              INT_MAX,
-              "",
-              "Frame number to use, if unset the current frame will be used",
-              MINAFRAME,
-              MAXFRAME);
-  RNA_def_boolean(func, "preview", false, "Preview", "Use preview range");
-  RNA_def_string_file_path(func,
-                           "view",
-                           nullptr,
-                           FILE_MAX,
-                           "View",
-                           "The name of the view to use to replace the \"%\" chars");
-  parm = RNA_def_string_file_path(func,
-                                  "filepath",
-                                  nullptr,
-                                  FILE_MAX,
-                                  "File Path",
-                                  "The resulting filepath from the scenes render settings");
-  RNA_def_parameter_flags(
-      parm, PROP_THICK_WRAP, ParameterFlag(0)); /* needed for string return value */
-  RNA_def_function_output(func, parm);
+  rna::FunctionBuilder func = srna.add_function("frame_path", "rna_SceneRender_get_frame_path");
+  func.use_self_id().use_main().use_reports().description(
+      "Return the absolute path to the filename to be written for a given frame");
+  func.add_int("frame")
+      .label("")
+      .description("Frame number to use, if unset the current frame will be used")
+      .default_value(INT_MIN)
+      .range(INT_MIN, INT_MAX)
+      .soft_range(MINAFRAME, MAXFRAME);
+  func.add_bool("preview").label("Preview").description("Use preview range");
+  func.add_string("view", PROP_FILEPATH)
+      .label("View")
+      .description("The name of the view to use to replace the \"%\" chars")
+      .maxlength(FILE_MAX);
+  func.add_string("filepath", PROP_FILEPATH)
+      .label("File Path")
+      .description("The resulting filepath from the scenes render settings")
+      .buffer(FILE_MAX) /* needed for string return value */
+      .function_output();
 }
 
 }  // namespace blender

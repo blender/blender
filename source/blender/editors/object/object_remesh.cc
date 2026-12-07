@@ -51,6 +51,7 @@
 #include "ED_view3d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "GPU_immediate.hh"
@@ -1084,15 +1085,15 @@ static bool quadriflow_poll_property(const bContext *C, wmOperator *op, const Pr
         if (area < -0.8f) {
           area += 0.2f;
           /* Make sure we have up to date values from the start */
-          RNA_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+          rna::PropertyBuilder(const_cast<PropertyRNA *>(prop)).editable();
           quadriflow_check(const_cast<bContext *>(C), op);
         }
 
         /* Only disable input */
-        RNA_def_property_clear_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+        rna::PropertyBuilder(const_cast<PropertyRNA *>(prop)).editable(false);
       }
       else {
-        RNA_def_property_flag(const_cast<PropertyRNA *>(prop), PROP_EDITABLE);
+        rna::PropertyBuilder(const_cast<PropertyRNA *>(prop)).editable();
       }
     }
     else if (STREQ(prop_id, "target_ratio") && mode != QUADRIFLOW_REMESH_RATIO) {
@@ -1142,104 +1143,78 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "use_mesh_symmetry",
-                  true,
-                  "Use Mesh Symmetry",
-                  "Generates a symmetrical mesh using the mesh symmetry configuration");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_mesh_symmetry")
+      .label("Use Mesh Symmetry")
+      .description("Generates a symmetrical mesh using the mesh symmetry configuration")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "use_preserve_sharp",
-                  false,
-                  "Preserve Sharp",
-                  "Try to preserve sharp features on the mesh");
+  srna.add_bool("use_preserve_sharp")
+      .label("Preserve Sharp")
+      .description("Try to preserve sharp features on the mesh");
 
-  RNA_def_boolean(ot->srna,
-                  "use_preserve_boundary",
-                  false,
-                  "Preserve Mesh Boundary",
-                  "Try to preserve mesh boundary on the mesh");
+  srna.add_bool("use_preserve_boundary")
+      .label("Preserve Mesh Boundary")
+      .description("Try to preserve mesh boundary on the mesh");
 #ifdef USE_MESH_CURVATURE
-  RNA_def_boolean(ot->srna,
-                  "use_mesh_curvature",
-                  false,
-                  "Use Mesh Curvature",
-                  "Take the mesh curvature into account when remeshing");
+  srna.add_bool("use_mesh_curvature")
+      .label("Use Mesh Curvature")
+      .description("Take the mesh curvature into account when remeshing");
 #endif
-  RNA_def_boolean(ot->srna,
-                  "preserve_attributes",
-                  false,
-                  "Preserve Attributes",
-                  "Reproject attributes onto the new mesh");
+  srna.add_bool("preserve_attributes")
+      .label("Preserve Attributes")
+      .description("Reproject attributes onto the new mesh");
 
-  RNA_def_boolean(ot->srna,
-                  "smooth_normals",
-                  false,
-                  "Smooth Normals",
-                  "Set the output mesh normals to smooth");
+  srna.add_bool("smooth_normals")
+      .label("Smooth Normals")
+      .description("Set the output mesh normals to smooth");
 
-  RNA_def_enum(ot->srna,
-               "mode",
-               mode_type_items,
-               QUADRIFLOW_REMESH_FACES,
-               "Mode",
-               "How to specify the amount of detail for the new mesh");
+  srna.add_enum("mode")
+      .label("Mode")
+      .description("How to specify the amount of detail for the new mesh")
+      .items(mode_type_items)
+      .default_value(QUADRIFLOW_REMESH_FACES);
 
-  prop = RNA_def_float(ot->srna,
-                       "target_ratio",
-                       1,
-                       0,
-                       FLT_MAX,
-                       "Ratio",
-                       "Relative number of faces compared to the current mesh",
-                       0.0f,
-                       1.0f);
+  srna.add_float("target_ratio")
+      .label("Ratio")
+      .description("Relative number of faces compared to the current mesh")
+      .default_value(1)
+      .range(0, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 
-  prop = RNA_def_float(ot->srna,
-                       "target_edge_length",
-                       0.1f,
-                       0.0000001f,
-                       FLT_MAX,
-                       "Edge Length",
-                       "Target edge length in the new mesh",
-                       0.00001f,
-                       1.0f);
+  srna.add_float("target_edge_length")
+      .label("Edge Length")
+      .description("Target edge length in the new mesh")
+      .default_value(0.1f)
+      .range(0.0000001f, FLT_MAX)
+      .soft_range(0.00001f, 1.0f)
+      .step(1);
 
-  prop = RNA_def_int(ot->srna,
-                     "target_faces",
-                     4000,
-                     1,
-                     INT_MAX,
-                     "Number of Faces",
-                     "Approximate number of faces (quads) in the new mesh",
-                     1,
-                     INT_MAX);
+  srna.add_int("target_faces")
+      .label("Number of Faces")
+      .description("Approximate number of faces (quads) in the new mesh")
+      .default_value(4000)
+      .range(1, INT_MAX);
 
-  prop = RNA_def_float(
-      ot->srna,
-      "mesh_area",
-      -1.0f,
-      -FLT_MAX,
-      FLT_MAX,
-      "Old Object Face Area",
-      "This property is only used to cache the object area for later calculations",
-      0.0f,
-      FLT_MAX);
-  RNA_def_property_flag(prop, (PROP_HIDDEN | PROP_SKIP_SAVE));
+  srna.add_float("mesh_area")
+      .label("Old Object Face Area")
+      .description("This property is only used to cache the object area for later calculations")
+      .default_value(-1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0.0f, FLT_MAX)
+      .step(1)
+      .hidden()
+      .skip_save();
 
-  RNA_def_int(ot->srna,
-              "seed",
-              0,
-              0,
-              INT_MAX,
-              "Seed",
-              "Random seed to use with the solver. Different seeds will cause the remesher to "
-              "come up with different quad layouts on the mesh",
-              0,
-              255);
+  srna.add_int("seed")
+      .label("Seed")
+      .description(
+          "Random seed to use with the solver. Different seeds will cause the remesher to "
+          "come up with different quad layouts on the mesh")
+      .range(0, INT_MAX)
+      .soft_range(0, 255);
 }
 
 /** \} */

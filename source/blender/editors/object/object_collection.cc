@@ -45,6 +45,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -212,14 +213,13 @@ void COLLECTION_OT_objects_add_active(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
-                      "collection",
-                      rna_enum_dummy_NULL_items,
-                      0,
-                      "Collection",
-                      "The collection to add other selected objects to");
-  RNA_def_enum_funcs(prop, collection_object_active_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("collection")
+             .label("Collection")
+             .description("The collection to add other selected objects to")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(collection_object_active_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -291,14 +291,13 @@ void COLLECTION_OT_objects_remove_active(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
-                      "collection",
-                      rna_enum_dummy_NULL_items,
-                      0,
-                      "Collection",
-                      "The collection to remove other selected objects from");
-  RNA_def_enum_funcs(prop, collection_object_active_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("collection")
+             .label("Collection")
+             .description("The collection to remove other selected objects from")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(collection_object_active_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -398,14 +397,13 @@ void COLLECTION_OT_objects_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna,
-                      "collection",
-                      rna_enum_dummy_NULL_items,
-                      0,
-                      "Collection",
-                      "The collection to remove this object from");
-  RNA_def_enum_funcs(prop, collection_object_active_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("collection")
+             .label("Collection")
+             .description("The collection to remove this object from")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(collection_object_active_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -450,7 +448,11 @@ void COLLECTION_OT_create(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "Name of the new collection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the new collection")
+      .maxlength(MAX_ID_NAME - 2);
 }
 
 static bool collection_importer_add_collection_validate(const Collection *collection,
@@ -656,8 +658,6 @@ static wmOperatorStatus collection_importer_add_invoke(bContext *C,
 
 static void COLLECTION_OT_importer_add(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Add Importer";
   ot->description = "Add Importer";
@@ -671,25 +671,28 @@ static void COLLECTION_OT_importer_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "FileHandler idname");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("FileHandler idname")
+      .maxlength(MAX_ID_NAME - 2)
+      .hidden();
 
-  prop = RNA_def_string(
-      ot->srna, "filepath", nullptr, FILE_MAX, "Filepath", "Filepath for the collection import");
-  RNA_def_property_subtype(prop, PROP_FILEPATH);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_string(ot->srna,
-                        "filter_glob",
-                        nullptr,
-                        FH_MAX_FILE_EXTENSIONS_STR,
-                        "File Extension",
-                        "'Glob' file type extension(s), as defined by the selected file handler");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  RNA_def_boolean(ot->srna,
-                  "relative_path",
-                  true,
-                  "Relative Path",
-                  "Select the file relative to the blend file");
+  srna.add_string("filepath")
+      .label("Filepath")
+      .description("Filepath for the collection import")
+      .maxlength(FILE_MAX)
+      .subtype(PROP_FILEPATH)
+      .hidden();
+  srna.add_string("filter_glob")
+      .label("File Extension")
+      .description("'Glob' file type extension(s), as defined by the selected file handler")
+      .maxlength(FH_MAX_FILE_EXTENSIONS_STR)
+      .hidden();
+  srna.add_bool("relative_path")
+      .label("Relative Path")
+      .description("Select the file relative to the blend file")
+      .default_value(true);
 }
 
 /* Removes all imported IDs from a collection including the external archive library and its parent
@@ -1118,7 +1121,11 @@ static void COLLECTION_OT_exporter_add(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna, "name", nullptr, MAX_ID_NAME - 2, "Name", "FileHandler idname");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Name")
+      .description("FileHandler idname")
+      .maxlength(MAX_ID_NAME - 2);
 }
 
 static wmOperatorStatus collection_exporter_remove_exec(bContext *C, wmOperator *op)
@@ -1157,7 +1164,8 @@ static void COLLECTION_OT_exporter_remove(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "Exporter index", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index").label("Index").description("Exporter index").range(0, INT_MAX);
 }
 
 static wmOperatorStatus collection_exporter_move_exec(bContext *C, wmOperator *op)
@@ -1197,12 +1205,11 @@ static void COLLECTION_OT_exporter_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               exporter_move,
-               0,
-               "Direction",
-               "Direction to move the active exporter");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Direction to move the active exporter")
+      .items(exporter_move);
 }
 
 static wmOperatorStatus collection_exporter_export(bContext *C,
@@ -1304,7 +1311,8 @@ static void COLLECTION_OT_exporter_export(wmOperatorType *ot)
   /* flags */
   ot->flag = 0;
 
-  RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "Exporter index", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index").label("Index").description("Exporter index").range(0, INT_MAX);
 }
 
 struct CollectionExportStats {
@@ -1636,9 +1644,12 @@ void OBJECT_OT_collection_link(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "collection", rna_enum_dummy_NULL_items, 0, "Collection", "");
-  RNA_def_enum_funcs(prop, RNA_collection_local_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("collection")
+             .label("Collection")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_collection_local_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 

@@ -1601,10 +1601,10 @@ void WM_operatortype_props_advanced_begin(wmOperatorType *ot);
  */
 void WM_operatortype_props_advanced_end(wmOperatorType *ot);
 
-#define WM_operatortype_prop_tag(property, tags) \
+#define WM_operatortype_prop_tag(property, prop_tags) \
   { \
-    CHECK_TYPE(tags, eOperatorPropTags); \
-    RNA_def_property_tags(prop, tags); \
+    CHECK_TYPE(prop_tags, eOperatorPropTags); \
+    rna::PropertyBuilder(property).tags(prop_tags); \
   } \
   (void)0
 

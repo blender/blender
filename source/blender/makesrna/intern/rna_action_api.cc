@@ -10,6 +10,7 @@
 #include <cstring>
 #include <ctime>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -43,18 +44,17 @@ static void rna_Action_flip_with_pose(bAction *act, ReportList *reports, Object 
 
 namespace blender {
 
-void RNA_api_action(StructRNA *srna)
+void RNA_api_action(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("flip_with_pose", "rna_Action_flip_with_pose");
+  func.description("Flip the action around the X axis using a pose").use_reports();
 
-  func = RNA_def_function(srna, "flip_with_pose", "rna_Action_flip_with_pose");
-  RNA_def_function_ui_description(func, "Flip the action around the X axis using a pose");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-
-  parm = RNA_def_pointer(
-      func, "object", "Object", "", "The reference armature object to use when flipping");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func.add_pointer("object")
+      .struct_type("Object")
+      .label("")
+      .description("The reference armature object to use when flipping")
+      .never_null()
+      .required();
 }
 
 }  // namespace blender

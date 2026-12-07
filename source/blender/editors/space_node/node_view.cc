@@ -22,6 +22,7 @@
 #include "ED_space_api.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -412,8 +413,12 @@ void NODE_OT_backimage_zoom(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING;
 
   /* internal */
-  RNA_def_float(ot->srna, "factor", 1.2f, 0.0f, 10.0f, "Factor", "", 0.0f, 10.0f);
-  RNA_def_boolean(ot->srna, "use_mouse_pos", true, "Use Mouse Position", "Zoom to mouse position");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor").label("Factor").default_value(1.2f).range(0.0f, 10.0f).step(1);
+  srna.add_bool("use_mouse_pos")
+      .label("Use Mouse Position")
+      .description("Zoom to mouse position")
+      .default_value(true);
 }
 
 /** \} */

@@ -13,6 +13,7 @@
 
 #include "BLI_math_rotation_c.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -860,307 +861,275 @@ static const float tilt_limit = DEG2RADF(21600.0f);
 
 static void rna_def_keydata(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ShapeKeyPoint");
+  srna.sdna("vec3f")
+      .label("Shape Key Point")
+      .description("Point in a shape key")
+      .path_func("rna_ShapeKeyPoint_path");
 
-  srna = RNA_def_struct(brna, "ShapeKeyPoint", nullptr);
-  RNA_def_struct_sdna(srna, "vec3f");
-  RNA_def_struct_ui_text(srna, "Shape Key Point", "Point in a shape key");
-  RNA_def_struct_path_func(srna, "rna_ShapeKeyPoint_path");
+  srna.add_float_array("co", 3, PROP_TRANSLATION)
+      .sdna("x")
+      .label("Location")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Location", "");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna = rna::add_struct(brna, "ShapeKeyCurvePoint");
+  srna.label("Shape Key Curve Point")
+      .description("Point in a shape key for curves")
+      /* there's nothing type specific here, so this is fine for now */
+      .path_func("rna_ShapeKeyPoint_path");
 
-  srna = RNA_def_struct(brna, "ShapeKeyCurvePoint", nullptr);
-  RNA_def_struct_ui_text(srna, "Shape Key Curve Point", "Point in a shape key for curves");
-  /* there's nothing type specific here, so this is fine for now */
-  RNA_def_struct_path_func(srna, "rna_ShapeKeyPoint_path");
+  srna.add_float_array("co", 3, PROP_TRANSLATION)
+      .funcs("rna_ShapeKeyPoint_co_get", "rna_ShapeKeyPoint_co_set")
+      .label("Location")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_ShapeKeyPoint_co_get", "rna_ShapeKeyPoint_co_set", nullptr);
-  RNA_def_property_ui_text(prop, "Location", "");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float("tilt", PROP_ANGLE)
+      .funcs("rna_ShapeKeyCurvePoint_tilt_get", "rna_ShapeKeyCurvePoint_tilt_set")
+      .range(-tilt_limit, tilt_limit)
+      .label("Tilt")
+      .description("Tilt in 3D View")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "tilt", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_funcs(
-      prop, "rna_ShapeKeyCurvePoint_tilt_get", "rna_ShapeKeyCurvePoint_tilt_set", nullptr);
-  RNA_def_property_range(prop, -tilt_limit, tilt_limit);
-  RNA_def_property_ui_range(prop, -tilt_limit, tilt_limit, 10, 3);
-  RNA_def_property_ui_text(prop, "Tilt", "Tilt in 3D View");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float("radius")
+      .funcs("rna_ShapeKeyCurvePoint_radius_get", "rna_ShapeKeyCurvePoint_radius_set")
+      .range(0.0f, FLT_MAX)
+      .label("Radius")
+      .description("Radius for beveling")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
-      prop, "rna_ShapeKeyCurvePoint_radius_get", "rna_ShapeKeyCurvePoint_radius_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Radius", "Radius for beveling");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna = rna::add_struct(brna, "ShapeKeyBezierPoint");
+  srna.label("Shape Key Bézier Point")
+      .description("Point in a shape key for Bézier curves")
+      /* there's nothing type specific here, so this is fine for now */
+      .path_func("rna_ShapeKeyPoint_path");
 
-  srna = RNA_def_struct(brna, "ShapeKeyBezierPoint", nullptr);
-  RNA_def_struct_ui_text(srna, "Shape Key Bézier Point", "Point in a shape key for Bézier curves");
-  /* there's nothing type specific here, so this is fine for now */
-  RNA_def_struct_path_func(srna, "rna_ShapeKeyPoint_path");
+  srna.add_float_array("co", 3, PROP_TRANSLATION)
+      .funcs("rna_ShapeKeyBezierPoint_co_get", "rna_ShapeKeyBezierPoint_co_set")
+      .label("Location")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_ShapeKeyBezierPoint_co_get", "rna_ShapeKeyBezierPoint_co_set", nullptr);
-  RNA_def_property_ui_text(prop, "Location", "");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float_array("handle_left", 3, PROP_TRANSLATION)
+      .funcs("rna_ShapeKeyBezierPoint_handle_1_co_get", "rna_ShapeKeyBezierPoint_handle_1_co_set")
+      .label("Handle 1 Location")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "handle_left", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop,
-                               "rna_ShapeKeyBezierPoint_handle_1_co_get",
-                               "rna_ShapeKeyBezierPoint_handle_1_co_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop, "Handle 1 Location", "");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float_array("handle_right", 3, PROP_TRANSLATION)
+      .funcs("rna_ShapeKeyBezierPoint_handle_2_co_get", "rna_ShapeKeyBezierPoint_handle_2_co_set")
+      .label("Handle 2 Location")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "handle_right", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop,
-                               "rna_ShapeKeyBezierPoint_handle_2_co_get",
-                               "rna_ShapeKeyBezierPoint_handle_2_co_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop, "Handle 2 Location", "");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float("tilt", PROP_ANGLE)
+      .funcs("rna_ShapeKeyBezierPoint_tilt_get", "rna_ShapeKeyBezierPoint_tilt_set")
+      .range(-tilt_limit, tilt_limit)
+      .label("Tilt")
+      .description("Tilt in 3D View")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "tilt", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_funcs(
-      prop, "rna_ShapeKeyBezierPoint_tilt_get", "rna_ShapeKeyBezierPoint_tilt_set", nullptr);
-  RNA_def_property_range(prop, -tilt_limit, tilt_limit);
-  RNA_def_property_ui_range(prop, -tilt_limit, tilt_limit, 10, 3);
-  RNA_def_property_ui_text(prop, "Tilt", "Tilt in 3D View");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
-
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
-      prop, "rna_ShapeKeyBezierPoint_radius_get", "rna_ShapeKeyBezierPoint_radius_set", nullptr);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Radius", "Radius for beveling");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float("radius")
+      .funcs("rna_ShapeKeyBezierPoint_radius_get", "rna_ShapeKeyBezierPoint_radius_set")
+      .range(0.0f, FLT_MAX)
+      .label("Radius")
+      .description("Radius for beveling")
+      .update("rna_Key_update_data");
 }
 
 static void rna_def_keyblock(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop, *parm;
-  FunctionRNA *func;
+  rna::StructBuilder srna = rna::add_struct(brna, "ShapeKey");
+  srna.label("Shape Key")
+      .description("Shape key in a shape keys data-block")
+      .sdna("KeyBlock")
+      .path_func("rna_ShapeKey_path")
+      .icon(ICON_SHAPEKEY_DATA);
 
-  srna = RNA_def_struct(brna, "ShapeKey", nullptr);
-  RNA_def_struct_ui_text(srna, "Shape Key", "Shape key in a shape keys data-block");
-  RNA_def_struct_sdna(srna, "KeyBlock");
-  RNA_def_struct_path_func(srna, "rna_ShapeKey_path");
-  RNA_def_struct_ui_icon(srna, ICON_SHAPEKEY_DATA);
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of Shape Key")
+      .funcs(nullptr, nullptr, "rna_ShapeKey_name_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .update("rna_Key_update_data")
+      .name_property();
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of Shape Key");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_ShapeKey_name_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
-  RNA_def_struct_name_property(srna, prop);
-
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KEYBLOCK_SEL);
-  RNA_def_property_ui_text(prop, "Select", "Shape key selection state");
+  srna.add_bool("select")
+      .sdna("flag", KEYBLOCK_SEL)
+      .label("Select")
+      .description("Shape key selection state");
 
   /* keys need to be sorted to edit this */
-  prop = RNA_def_property(srna, "frame", PROP_FLOAT, PROP_TIME);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "pos");
-  RNA_def_property_float_funcs(prop, "rna_ShapeKey_frame_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Frame", "Frame for absolute keys");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float("frame", PROP_TIME)
+      .editable(false)
+      .sdna("pos")
+      .funcs("rna_ShapeKey_frame_get")
+      .label("Frame")
+      .description("Frame for absolute keys")
+      .update("rna_Key_update_data");
 
   /* for now, this is editable directly, as users can set this even if they're not animating them
    * (to test results) */
-  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "curval");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_ShapeKey_value_set", "rna_ShapeKey_value_range");
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 10, 3);
-  RNA_def_property_ui_text(prop, "Value", "Value of shape key at the current frame");
-  RNA_def_property_update(prop, ND_KEYS, "rna_Key_update_data");
+  srna.add_float("value", PROP_FACTOR)
+      .sdna("curval")
+      .overridable_library()
+      .default_value(0.0f)
+      .funcs(nullptr, "rna_ShapeKey_value_set", "rna_ShapeKey_value_range")
+      .soft_range(-10.0f, 10.0f)
+      .label("Value")
+      .description("Value of shape key at the current frame")
+      .update(ND_KEYS, "rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_keyblock_type_items);
-  RNA_def_property_ui_text(prop, "Interpolation", "Interpolation type for absolute shape keys");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_enum("interpolation")
+      .sdna("type")
+      .items(rna_enum_keyblock_type_items)
+      .label("Interpolation")
+      .description("Interpolation type for absolute shape keys")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "vgroup");
-  RNA_def_property_ui_text(prop, "Vertex Group", "Vertex weight group, to blend with basis shape");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_string("vertex_group")
+      .sdna("vgroup")
+      .label("Vertex Group")
+      .description("Vertex weight group, to blend with basis shape")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "relative_key", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "ShapeKey");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_NULL | PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_ShapeKey_relative_key_get", "rna_ShapeKey_relative_key_set", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Relative Key", "Shape used as a relative key");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_pointer("relative_key")
+      .struct_type("ShapeKey")
+      .editable()
+      .never_null()
+      .no_ownership()
+      .funcs("rna_ShapeKey_relative_key_get", "rna_ShapeKey_relative_key_set")
+      .label("Relative Key")
+      .description("Shape used as a relative key")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KEYBLOCK_MUTE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Mute", "Toggle the effect of the shape key");
-  RNA_def_property_ui_icon(prop, ICON_CHECKBOX_HLT, -1);
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_bool("mute")
+      .sdna("flag", KEYBLOCK_MUTE)
+      .overridable_library()
+      .label("Mute")
+      .description("Toggle the effect of the shape key")
+      .icon(ICON_CHECKBOX_HLT, -1)
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "lock_shape", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", KEYBLOCK_LOCKED_SHAPE);
-  RNA_def_property_ui_text(
-      prop, "Lock Shape", "Protect the shape key from accidental sculpting and editing");
-  RNA_def_property_ui_icon(prop, ICON_UNLOCKED, 1);
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_bool("lock_shape")
+      .sdna("flag", KEYBLOCK_LOCKED_SHAPE)
+      .label("Lock Shape")
+      .description("Protect the shape key from accidental sculpting and editing")
+      .icon(ICON_UNLOCKED, 1)
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "slider_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "slidermin");
-  RNA_def_property_range(prop, -10.0f, 10.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_ShapeKey_slider_min_set", "rna_ShapeKey_slider_min_range");
-  RNA_def_property_ui_text(prop, "Slider Min", "Lowest value allowed by the shape key slider");
-  RNA_def_property_update(prop, 0, "rna_ShapeKey_update_minmax");
+  srna.add_float("slider_min")
+      .sdna("slidermin")
+      .range(-10.0f, 10.0f)
+      .funcs(nullptr, "rna_ShapeKey_slider_min_set", "rna_ShapeKey_slider_min_range")
+      .label("Slider Min")
+      .description("Lowest value allowed by the shape key slider")
+      .update("rna_ShapeKey_update_minmax");
 
-  prop = RNA_def_property(srna, "slider_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "slidermax");
-  RNA_def_property_range(prop, -10.0f, 10.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_ShapeKey_slider_max_set", "rna_ShapeKey_slider_max_range");
-  RNA_def_property_ui_text(prop, "Slider Max", "Highest value allowed by the shape key slider");
-  RNA_def_property_update(prop, 0, "rna_ShapeKey_update_minmax");
+  srna.add_float("slider_max")
+      .sdna("slidermax")
+      .range(-10.0f, 10.0f)
+      .default_value(1.0f)
+      .funcs(nullptr, "rna_ShapeKey_slider_max_set", "rna_ShapeKey_slider_max_range")
+      .label("Slider Max")
+      .description("Highest value allowed by the shape key slider")
+      .update("rna_ShapeKey_update_minmax");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "data", "totelem");
-  RNA_def_property_struct_type(prop, "UnknownType");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Data", "");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_ShapeKey_data_begin",
-                                    nullptr,
-                                    nullptr,
-                                    "rna_ShapeKey_data_get",
-                                    "rna_ShapeKey_data_length",
-                                    "rna_ShapeKey_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("data")
+      .sdna("data", "totelem")
+      .struct_type("UnknownType")
+      .override_ignore()
+      .label("Data")
+      .funcs("rna_ShapeKey_data_begin",
+             nullptr,
+             nullptr,
+             "rna_ShapeKey_data_get",
+             "rna_ShapeKey_data_length",
+             "rna_ShapeKey_data_lookup_int");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "data", nullptr);
-  RNA_def_property_struct_type(prop, "ShapeKeyPoint");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop,
-                           "Points",
-                           "Optimized access to shape keys point data, when using "
-                           "foreach_get/foreach_set accessors. "
-                           "Warning: Does not support legacy Curve shape keys.");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_ShapeKey_points_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_ShapeKey_points_length",
-                                    "rna_ShapeKey_points_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("points")
+      .sdna("data")
+      .struct_type("ShapeKeyPoint")
+      .override_ignore()
+      .label("Points")
+      .description(
+          "Optimized access to shape keys point data, when using "
+          "foreach_get/foreach_set accessors. "
+          "Warning: Does not support legacy Curve shape keys.")
+      .funcs("rna_ShapeKey_points_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_ShapeKey_points_length",
+             "rna_ShapeKey_points_lookup_int");
 
   /* XXX multi-dim dynamic arrays are very badly supported by (py)rna currently,
    *     those are defined for the day it works better, for now user will get a 1D tuple.
    */
-  func = RNA_def_function(srna, "normals_vertex_get", "rna_KeyBlock_normals_vert_calc");
-  RNA_def_function_ui_description(func,
-                                  "Compute local space vertices' normals for this shape key");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_property(func, "normals", PROP_FLOAT, /*PROP_DIRECTION*/ PROP_NONE);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
-  RNA_def_property_multi_array(parm, 2, nullptr);
-  RNA_def_property_range(parm, -1.0f, 1.0f);
-  RNA_def_property_dynamic_array_funcs(parm, "rna_KeyBlock_normals_vert_len");
+  rna::FunctionBuilder func = srna.add_function("normals_vertex_get",
+                                                "rna_KeyBlock_normals_vert_calc");
+  func.description("Compute local space vertices' normals for this shape key").use_self_id();
+  func.add_float_array("normals" /*, PROP_DIRECTION*/, {0, 0})
+      .output()
+      .range(-1.0f, 1.0f)
+      .dynamic("rna_KeyBlock_normals_vert_len");
 
-  func = RNA_def_function(srna, "normals_polygon_get", "rna_KeyBlock_normals_poly_calc");
-  RNA_def_function_ui_description(func, "Compute local space faces' normals for this shape key");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_property(func, "normals", PROP_FLOAT, /*PROP_DIRECTION*/ PROP_NONE);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
-  RNA_def_property_multi_array(parm, 2, nullptr);
-  RNA_def_property_range(parm, -1.0f, 1.0f);
-  RNA_def_property_dynamic_array_funcs(parm, "rna_KeyBlock_normals_poly_len");
+  func = srna.add_function("normals_polygon_get", "rna_KeyBlock_normals_poly_calc");
+  func.description("Compute local space faces' normals for this shape key").use_self_id();
+  func.add_float_array("normals" /*, PROP_DIRECTION*/, {0, 0})
+      .output()
+      .range(-1.0f, 1.0f)
+      .dynamic("rna_KeyBlock_normals_poly_len");
 
-  func = RNA_def_function(srna, "normals_split_get", "rna_KeyBlock_normals_loop_calc");
-  RNA_def_function_ui_description(func,
-                                  "Compute local space face corners' normals for this shape key");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_property(func, "normals", PROP_FLOAT, /*PROP_DIRECTION*/ PROP_NONE);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
-  RNA_def_property_multi_array(parm, 2, nullptr);
-  RNA_def_property_range(parm, -1.0f, 1.0f);
-  RNA_def_property_dynamic_array_funcs(parm, "rna_KeyBlock_normals_loop_len");
+  func = srna.add_function("normals_split_get", "rna_KeyBlock_normals_loop_calc");
+  func.description("Compute local space face corners' normals for this shape key").use_self_id();
+  func.add_float_array("normals" /*, PROP_DIRECTION*/, {0, 0})
+      .output()
+      .range(-1.0f, 1.0f)
+      .dynamic("rna_KeyBlock_normals_loop_len");
 }
 
 static void rna_def_key(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "Key", "ID");
+  srna.label("Key")
+      .description("Shape keys data-block containing different shapes of geometric data-blocks")
+      .icon(ICON_SHAPEKEY_DATA);
 
-  srna = RNA_def_struct(brna, "Key", "ID");
-  RNA_def_struct_ui_text(
-      srna, "Key", "Shape keys data-block containing different shapes of geometric data-blocks");
-  RNA_def_struct_ui_icon(srna, ICON_SHAPEKEY_DATA);
+  srna.add_pointer("reference_key")
+      .never_null()
+      .editable(false)
+      .sdna("refkey")
+      .label("Reference Key");
 
-  prop = RNA_def_property(srna, "reference_key", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "refkey");
-  RNA_def_property_ui_text(prop, "Reference Key", "");
-
-  prop = RNA_def_property(srna, "key_blocks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "block", nullptr);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_struct_type(prop, "ShapeKey");
-  RNA_def_property_ui_text(prop, "Key Blocks", "Shape keys");
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "rna_KeyBlock_lookup_string",
-                                    nullptr);
+  srna.add_collection("key_blocks")
+      .sdna("block")
+      .overridable_library()
+      .struct_type("ShapeKey")
+      .label("Key Blocks")
+      .description("Shape keys")
+      .funcs(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "rna_KeyBlock_lookup_string");
 
   rna_def_animdata_common(srna);
 
-  prop = RNA_def_property(srna, "user", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
-  RNA_def_property_pointer_sdna(prop, nullptr, "from");
-  RNA_def_property_ui_text(prop, "User", "Data-block using these shape keys");
+  srna.add_pointer("user")
+      .never_null()
+      .override_no_comparison()
+      .sdna("from")
+      .label("User")
+      .description("Data-block using these shape keys");
 
-  prop = RNA_def_property(srna, "use_relative", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type", KEY_RELATIVE);
-  RNA_def_property_ui_text(
-      prop,
-      "Relative",
-      "Make shape keys relative, "
-      "otherwise play through shapes as a sequence using the evaluation time");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_bool("use_relative")
+      .sdna("type", KEY_RELATIVE)
+      .label("Relative")
+      .description(
+          "Make shape keys relative, "
+          "otherwise play through shapes as a sequence using the evaluation time")
+      .update("rna_Key_update_data");
 
-  prop = RNA_def_property(srna, "eval_time", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "ctime");
-  RNA_def_property_range(prop, MINFRAME, MAXFRAME);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Evaluation Time", "Evaluation time for absolute shape keys");
-  RNA_def_property_update(prop, 0, "rna_Key_update_data");
+  srna.add_float("eval_time")
+      .sdna("ctime")
+      .range(MINFRAME, MAXFRAME)
+      .overridable_library()
+      .label("Evaluation Time")
+      .description("Evaluation time for absolute shape keys")
+      .update("rna_Key_update_data");
 }
 
 void RNA_def_key(BlenderRNA *brna)

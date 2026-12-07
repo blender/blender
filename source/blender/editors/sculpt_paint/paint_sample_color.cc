@@ -45,6 +45,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "IMB_imbuf_types.hh"
@@ -591,14 +592,17 @@ void PAINT_OT_sample_color(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* properties */
-  PropertyRNA *prop;
 
-  prop = RNA_def_int_vector(
-      ot->srna, "location", 2, nullptr, 0, INT_MAX, "Location", "", 0, 16384);
-  RNA_def_property_flag(prop, (PROP_SKIP_SAVE | PROP_HIDDEN));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .range(0, INT_MAX)
+      .soft_range(0, 16384)
+      .hidden()
+      .skip_save();
 
-  RNA_def_boolean(ot->srna, "merged", false, "Sample Merged", "Sample the output display color");
-  RNA_def_boolean(ot->srna, "palette", false, "Add to Palette", "");
+  srna.add_bool("merged").label("Sample Merged").description("Sample the output display color");
+  srna.add_bool("palette").label("Add to Palette");
 }
 
 }  // namespace blender::ed::sculpt_paint

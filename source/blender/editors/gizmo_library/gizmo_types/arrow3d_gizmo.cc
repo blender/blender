@@ -36,6 +36,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -581,33 +582,33 @@ static void GIZMO_GT_arrow_3d(wmGizmoType *gzt)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(gzt->srna,
-               "draw_style",
-               rna_enum_draw_style_items,
-               ED_GIZMO_ARROW_STYLE_NORMAL,
-               "Draw Style",
-               "");
-  RNA_def_enum_flag(gzt->srna,
-                    "draw_options",
-                    rna_enum_draw_options_items,
-                    ED_GIZMO_ARROW_DRAW_FLAG_STEM,
-                    "Draw Options",
-                    "");
-  RNA_def_enum_flag(gzt->srna, "transform", rna_enum_transform_items, 0, "Transform", "");
+  rna::StructBuilder srna = gzt->srna;
+  srna.add_enum("draw_style")
+      .label("Draw Style")
+      .items(rna_enum_draw_style_items)
+      .default_value(ED_GIZMO_ARROW_STYLE_NORMAL);
+  srna.add_enum_flag("draw_options")
+      .label("Draw Options")
+      .items(rna_enum_draw_options_items)
+      .default_value(ED_GIZMO_ARROW_DRAW_FLAG_STEM);
+  srna.add_enum_flag("transform").label("Transform").items(rna_enum_transform_items);
 
-  RNA_def_float(
-      gzt->srna, "length", 1.0f, -FLT_MAX, FLT_MAX, "Arrow Line Length", "", -FLT_MAX, FLT_MAX);
-  RNA_def_float_vector(
-      gzt->srna, "aspect", 2, nullptr, 0, FLT_MAX, "Aspect", "Cone/box style only", 0.0f, FLT_MAX);
-  RNA_def_float(gzt->srna,
-                "incremental_snap_step",
-                SNAP_INCREMENTAL_SNAP_STEP,
-                0.0f,
-                FLT_MAX,
-                "Incremental snap step",
-                "Offset to snap in steps",
-                0.0f,
-                FLT_MAX);
+  srna.add_float("length")
+      .label("Arrow Line Length")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
+  srna.add_float_array("aspect", 2, PROP_XYZ)
+      .label("Aspect")
+      .description("Cone/box style only")
+      .range(0, FLT_MAX)
+      .step(1);
+  srna.add_float("incremental_snap_step")
+      .label("Incremental snap step")
+      .description("Offset to snap in steps")
+      .default_value(SNAP_INCREMENTAL_SNAP_STEP)
+      .range(0.0f, FLT_MAX)
+      .step(1);
   WM_gizmotype_target_property_def(gzt, "offset", PROP_FLOAT, 1);
 }
 

@@ -27,6 +27,7 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_types.hh"
@@ -161,11 +162,10 @@ void MESH_OT_knife_project(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* parameters */
-  RNA_def_boolean(ot->srna,
-                  "cut_through",
-                  false,
-                  "Cut Through",
-                  "Cut through all faces, not just visible ones");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("cut_through")
+      .label("Cut Through")
+      .description("Cut through all faces, not just visible ones");
 }
 
 }  // namespace blender

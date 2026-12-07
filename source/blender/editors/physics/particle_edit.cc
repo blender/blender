@@ -74,6 +74,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph_query.hh"
@@ -2155,12 +2156,12 @@ void PARTICLE_OT_select_random(wmOperatorType *ot)
 
   /* properties */
   WM_operator_properties_select_random(ot);
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          select_random_type_items,
-                          RAN_HAIR,
-                          "Type",
-                          "Select either hair or points");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Select either hair or points")
+                 .items(select_random_type_items)
+                 .default_value(RAN_HAIR);
 }
 
 /** \} */
@@ -2247,9 +2248,14 @@ void PARTICLE_OT_select_linked_pick(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
-      ot->srna, "deselect", false, "Deselect", "Deselect linked keys rather than selecting them");
-  RNA_def_int_vector(ot->srna, "location", 2, nullptr, 0, INT_MAX, "Location", "", 0, 16384);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect")
+      .label("Deselect")
+      .description("Deselect linked keys rather than selecting them");
+  srna.add_int_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .range(0, INT_MAX)
+      .soft_range(0, 16384);
 }
 
 /** \} */
@@ -2537,8 +2543,10 @@ void PARTICLE_OT_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected");
 }
 
 /** \} */
@@ -2589,7 +2597,8 @@ void PARTICLE_OT_reveal(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select").label("Select").default_value(true);
 }
 
 /** \} */
@@ -2834,7 +2843,12 @@ void PARTICLE_OT_rekey(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_int(ot->srna, "keys_number", 2, 2, INT_MAX, "Number of Keys", "", 2, 100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("keys_number")
+      .label("Number of Keys")
+      .default_value(2)
+      .range(2, INT_MAX)
+      .soft_range(2, 100);
 }
 
 static void rekey_particle_to_time(
@@ -3287,15 +3301,14 @@ void PARTICLE_OT_remove_doubles(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float(ot->srna,
-                "threshold",
-                0.0002f,
-                0.0f,
-                FLT_MAX,
-                "Merge Distance",
-                "Threshold distance within which particles are removed",
-                0.00001f,
-                0.1f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("threshold")
+      .label("Merge Distance")
+      .description("Threshold distance within which particles are removed")
+      .default_value(0.0002f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.00001f, 0.1f)
+      .step(1);
 }
 
 static wmOperatorStatus weight_set_exec(bContext *C, wmOperator *op)
@@ -3345,15 +3358,13 @@ void PARTICLE_OT_weight_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float(ot->srna,
-                "factor",
-                1,
-                0,
-                1,
-                "Factor",
-                "Interpolation factor between current brush weight, and keys' weights",
-                0,
-                1);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor")
+      .label("Factor")
+      .description("Interpolation factor between current brush weight, and keys' weights")
+      .default_value(1)
+      .range(0, 1)
+      .step(1);
 }
 
 /** \} */
@@ -3478,12 +3489,12 @@ void PARTICLE_OT_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          delete_type_items,
-                          DEL_PARTICLE,
-                          "Type",
-                          "Delete a full particle or only keys");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Delete a full particle or only keys")
+                 .items(delete_type_items)
+                 .default_value(DEL_PARTICLE);
 }
 
 /** \} */
@@ -5049,12 +5060,17 @@ void PARTICLE_OT_brush_edit(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
   /* properties */
-  PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "stroke", RNA_OperatorStrokeElement, "Stroke", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "pen_flip", false, "Pen Flip", "Whether a tablet's eraser mode is being used");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("stroke")
+      .struct_type(RNA_OperatorStrokeElement)
+      .label("Stroke")
+      .hidden()
+      .skip_save();
+  srna.add_bool("pen_flip")
+      .label("Pen Flip")
+      .description("Whether a tablet's eraser mode is being used")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */

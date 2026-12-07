@@ -41,6 +41,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_anim_api.hh"
@@ -754,16 +755,14 @@ void VIEW3D_OT_snap_selected_to_cursor(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* rna */
-  RNA_def_boolean(ot->srna,
-                  "use_offset",
-                  true,
-                  "Offset",
-                  "If the selection should be snapped as a whole or by each object center");
-  RNA_def_boolean(ot->srna,
-                  "use_rotation",
-                  false,
-                  "Rotation",
-                  "If the selection should be rotated to match the cursor");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_offset")
+      .label("Offset")
+      .description("If the selection should be snapped as a whole or by each object center")
+      .default_value(true);
+  srna.add_bool("use_rotation")
+      .label("Rotation")
+      .description("If the selection should be rotated to match the cursor");
 }
 
 /** \} */

@@ -2755,7 +2755,7 @@ static void rna_auto_types()
           }
 
           /* Only automatically define `PROP_ID_REFCOUNT` if it was not already explicitly set or
-           * cleared by calls to `RNA_def_property_flag` or `RNA_def_property_clear_flag`. */
+           * cleared by calls to builder `flag` or `clear_flag`. */
           if ((pprop->flag_internal & PROP_INTERN_PTR_ID_REFCOUNT_FORCED) == 0 &&
               pprop->pointer_type)
           {
@@ -3544,7 +3544,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
       if (type && (type->flag & STRUCT_ID) &&
           !(prop->flag_internal & PROP_INTERN_PTR_OWNERSHIP_FORCED))
       {
-        RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+        prop->flag |= PROP_PTR_NO_OWNERSHIP;
       }
       break;
     }
@@ -3557,7 +3557,7 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
       if (type && (type->flag & STRUCT_ID) &&
           !(prop->flag_internal & PROP_INTERN_PTR_OWNERSHIP_FORCED))
       {
-        RNA_def_property_flag(prop, PROP_PTR_NO_OWNERSHIP);
+        prop->flag |= PROP_PTR_NO_OWNERSHIP;
       }
       break;
     }

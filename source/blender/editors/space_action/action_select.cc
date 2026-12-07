@@ -25,6 +25,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -832,15 +833,17 @@ void ACTION_OT_select_box(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* rna */
-  ot->prop = RNA_def_boolean(ot->srna, "axis_range", false, "Axis Range", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("axis_range").label("Axis Range");
 
   /* properties */
   WM_operator_properties_gesture_box(ot);
   WM_operator_properties_select_operation_simple(ot);
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "tweak", false, "Tweak", "Operator has been activated using a click-drag event");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("tweak")
+      .label("Tweak")
+      .description("Operator has been activated using a click-drag event")
+      .skip_save();
 }
 
 /** \} */
@@ -1424,8 +1427,8 @@ void ACTION_OT_select_column(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_enum(ot->srna, "mode", prop_column_select_types, 0, "Mode", "");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode").label("Mode").items(prop_column_select_types).hidden();
 }
 
 /** \} */
@@ -1800,8 +1803,6 @@ static wmOperatorStatus actkeys_select_leftright_invoke(bContext *C,
 
 void ACTION_OT_select_leftright(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Left/Right";
   ot->idname = "ACTION_OT_select_leftright";
@@ -1816,12 +1817,14 @@ void ACTION_OT_select_leftright(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", prop_actkeys_leftright_select_types, ACTKEYS_LRSEL_TEST, "Mode", "");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .items(prop_actkeys_leftright_select_types)
+                 .default_value(ACTKEYS_LRSEL_TEST)
+                 .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend Select", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("extend").label("Extend Select").skip_save();
 }
 
 /** \} */
@@ -2319,8 +2322,6 @@ static wmOperatorStatus actkeys_clickselect_exec(bContext *C, wmOperator *op)
 
 void ACTION_OT_clickselect(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Keyframes";
   ot->idname = "ACTION_OT_clickselect";
@@ -2338,37 +2339,28 @@ void ACTION_OT_clickselect(wmOperatorType *ot)
   /* properties */
   WM_operator_properties_generic_select(ot);
   /* Key-map: Enable with `Shift`. */
-  prop = RNA_def_boolean(
-      ot->srna,
-      "extend",
-      false,
-      "Extend Select",
-      "Toggle keyframe selection instead of leaving newly selected keyframes only");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend Select")
+      .description("Toggle keyframe selection instead of leaving newly selected keyframes only")
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "deselect_all",
-                         false,
-                         "Deselect On Nothing",
-                         "Deselect all when nothing under the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("deselect_all")
+      .label("Deselect On Nothing")
+      .description("Deselect all when nothing under the cursor")
+      .skip_save();
 
   /* Key-map: Enable with `Alt`. */
-  prop = RNA_def_boolean(
-      ot->srna,
-      "column",
-      false,
-      "Column Select",
-      "Select all keyframes that occur on the same frame as the one under the mouse");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("column")
+      .label("Column Select")
+      .description("Select all keyframes that occur on the same frame as the one under the mouse")
+      .skip_save();
 
   /* Key-map: Enable with `Ctrl-Alt`. */
-  prop = RNA_def_boolean(ot->srna,
-                         "channel",
-                         false,
-                         "Only Channel",
-                         "Select all the keyframes in the channel under the mouse");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("channel")
+      .label("Only Channel")
+      .description("Select all the keyframes in the channel under the mouse")
+      .skip_save();
 }
 
 /** \} */
@@ -2464,20 +2456,19 @@ void ACTION_OT_select_by_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_boolean(ot->srna,
-                                      "extend",
-                                      true,
-                                      "Extend Selection",
-                                      "Keeps the current selection and adds the given type to it. "
-                                      "If disabled, only keys of the type will be selected");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend Selection")
+      .description(
+          "Keeps the current selection and adds the given type to it. "
+          "If disabled, only keys of the type will be selected")
+      .default_value(true)
+      .skip_save();
 
-  RNA_def_enum(ot->srna,
-               "type",
-               rna_enum_beztriple_keyframe_type_items,
-               0,
-               "Type",
-               "The type of keyframe to select");
+  srna.add_enum("type")
+      .label("Type")
+      .description("The type of keyframe to select")
+      .items(rna_enum_beztriple_keyframe_type_items);
 }
 
 /** \} */

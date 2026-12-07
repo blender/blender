@@ -22,6 +22,7 @@
 #include "DNA_windowmanager_enums.h"
 #include "DNA_windowmanager_types.h"
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -194,19 +195,18 @@ void WM_OT_set_working_color_space(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
-  RNA_def_boolean(ot->srna,
-                  "convert_colors",
-                  true,
-                  "Convert Colors in All Data-blocks",
-                  "Change colors in all data-blocks to the new working space");
-  PropertyRNA *prop = RNA_def_enum(ot->srna,
-                                   "working_space",
-                                   rna_enum_dummy_NULL_items,
-                                   -1,
-                                   "Working Space",
-                                   "Color space to set");
-  RNA_def_enum_funcs(prop, working_space_itemf);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("convert_colors")
+      .label("Convert Colors in All Data-blocks")
+      .description("Change colors in all data-blocks to the new working space")
+      .default_value(true);
+  PropertyRNA *prop = srna.add_enum("working_space")
+                          .label("Working Space")
+                          .description("Color space to set")
+                          .items(rna_enum_dummy_NULL_items)
+                          .default_value(-1)
+                          .items_func(working_space_itemf)
+                          .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT);
 
   ot->prop = prop;
 }

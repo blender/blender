@@ -65,6 +65,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -578,7 +579,8 @@ void SEQUENCER_OT_gap_remove(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "all", false, "All Gaps", "Do all gaps to right of current frame");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all").label("All Gaps").description("Do all gaps to right of current frame");
 }
 
 /** \} */
@@ -616,15 +618,13 @@ void SEQUENCER_OT_gap_insert(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "frames",
-              10,
-              0,
-              INT_MAX,
-              "Frames",
-              "Frames to insert after current strip",
-              0,
-              1000);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frames")
+      .label("Frames")
+      .description("Frames to insert after current strip")
+      .default_value(10)
+      .range(0, INT_MAX)
+      .soft_range(0, 1000);
 }
 
 /** \} */
@@ -800,32 +800,24 @@ void SEQUENCER_OT_snap(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
-  RNA_def_int(ot->srna,
-              "frame",
-              0,
-              INT_MIN,
-              INT_MAX,
-              "Frame",
-              "Frame where selected strips will be snapped",
-              INT_MIN,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frame")
+      .label("Frame")
+      .description("Frame where selected strips will be snapped")
+      .range(INT_MIN, INT_MAX);
 
-  PropertyRNA *prop;
-  prop = RNA_def_enum(
-      ot->srna,
-      "side",
-      prop_snap_side_types,
-      int(seq::Side::Left),
-      "Snap Side",
-      "Which side of the playhead strips should snap to when no handles are selected");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_enum("side")
+      .label("Snap Side")
+      .description("Which side of the playhead strips should snap to when no handles are selected")
+      .items(prop_snap_side_types)
+      .default_value(int(seq::Side::Left))
+      .skip_save();
 
-  RNA_def_boolean(
-      ot->srna,
-      "keep_offset",
-      true,
-      "Keep Offset",
-      "Whether the selection should be snapped as a whole or by each individual strip");
+  srna.add_bool("keep_offset")
+      .label("Keep Offset")
+      .description(
+          "Whether the selection should be snapped as a whole or by each individual strip")
+      .default_value(true);
 }
 
 /** \} */
@@ -1290,33 +1282,23 @@ void SEQUENCER_OT_slip(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  PropertyRNA *prop;
 
-  prop = RNA_def_float(ot->srna,
-                       "offset",
-                       0,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Offset",
-                       "Offset to the data of the strip",
-                       -FLT_MAX,
-                       FLT_MAX);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 100, 0);
-  RNA_def_boolean(ot->srna,
-                  "slip_keyframes",
-                  false,
-                  "Slip Keyframes",
-                  "Move the keyframes alongside the media");
-  RNA_def_boolean(ot->srna,
-                  "use_cursor_position",
-                  false,
-                  "Use Cursor Position",
-                  "Slip strips under mouse cursor instead of all selected strips");
-  RNA_def_boolean(ot->srna,
-                  "ignore_connections",
-                  false,
-                  "Ignore Connections",
-                  "Do not slip connected strips if using cursor position");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("offset")
+      .label("Offset")
+      .description("Offset to the data of the strip")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(100)
+      .precision(0);
+  srna.add_bool("slip_keyframes")
+      .label("Slip Keyframes")
+      .description("Move the keyframes alongside the media");
+  srna.add_bool("use_cursor_position")
+      .label("Use Cursor Position")
+      .description("Slip strips under mouse cursor instead of all selected strips");
+  srna.add_bool("ignore_connections")
+      .label("Ignore Connections")
+      .description("Do not slip connected strips if using cursor position");
 }
 
 /** \} */
@@ -1367,8 +1349,10 @@ void SEQUENCER_OT_mute(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Mute unselected rather than selected strips");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Mute unselected rather than selected strips");
 }
 
 /** \} */
@@ -1427,11 +1411,10 @@ void SEQUENCER_OT_unmute(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "unselected",
-                  false,
-                  "Unselected",
-                  "Unmute unselected rather than selected strips");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Unmute unselected rather than selected strips");
 }
 
 /** \} */
@@ -1549,7 +1532,11 @@ void SEQUENCER_OT_connect(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "toggle", true, "Toggle", "Toggle strip connections");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("toggle")
+      .label("Toggle")
+      .description("Toggle strip connections")
+      .default_value(true);
 }
 
 /** \} */
@@ -1619,8 +1606,6 @@ static wmOperatorStatus sequencer_reload_exec(bContext *C, wmOperator *op)
 
 void SEQUENCER_OT_reload(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Reload Strips";
   ot->idname = "SEQUENCER_OT_reload";
@@ -1633,12 +1618,11 @@ void SEQUENCER_OT_reload(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER; /* No undo, the data changed is stored outside 'main'. */
 
-  prop = RNA_def_boolean(ot->srna,
-                         "adjust_length",
-                         false,
-                         "Adjust Length",
-                         "Adjust length of strips to their data length");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("adjust_length")
+      .label("Adjust Length")
+      .description("Adjust length of strips to their data length")
+      .skip_save();
 }
 
 /** \} */
@@ -2073,73 +2057,57 @@ void SEQUENCER_OT_split(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  RNA_def_int(ot->srna,
-              "frame",
-              0,
-              INT_MIN,
-              INT_MAX,
-              "Frame",
-              "Frame where selected strips will be split",
-              INT_MIN,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frame")
+      .label("Frame")
+      .description("Frame where selected strips will be split")
+      .range(INT_MIN, INT_MAX);
 
-  prop = RNA_def_int(ot->srna,
-                     "channel",
-                     0,
-                     INT_MIN,
-                     INT_MAX,
-                     "Channel",
-                     "Initial channel used for the split, which may propagate to channels of "
-                     "effects, connections, or all other channels",
-                     INT_MIN,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_int("channel")
+      .label("Channel")
+      .description(
+          "Initial channel used for the split, which may propagate to channels of "
+          "effects, connections, or all other channels")
+      .range(INT_MIN, INT_MAX)
+      .hidden()
+      .skip_save();
 
-  RNA_def_enum(ot->srna,
-               "type",
-               prop_split_types,
-               seq::SPLIT_SOFT,
-               "Type",
-               "The type of split operation to perform on strips");
+  srna.add_enum("type")
+      .label("Type")
+      .description("The type of split operation to perform on strips")
+      .items(prop_split_types)
+      .default_value(seq::SPLIT_SOFT);
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_cursor_position",
-                         false,
-                         "Split at Cursor",
-                         "Split at the position of the mouse cursor instead of the current frame");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("use_cursor_position")
+      .label("Split at Cursor")
+      .description("Split at the position of the mouse cursor instead of the current frame")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "all_channels",
-                         false,
-                         "All Channels",
-                         "Split strips in all channels at the split frame, not only the one under "
-                         "the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("all_channels")
+      .label("All Channels")
+      .description(
+          "Split strips in all channels at the split frame, not only the one under "
+          "the cursor")
+      .skip_save();
 
-  RNA_def_boolean(ot->srna, "only_selected", false, "Only Selected", "Only split selected strips");
-  prop = RNA_def_boolean(ot->srna,
-                         "ignore_selection",
-                         false,
-                         "Ignore Selection",
-                         "Deprecated, will be removed in 6.0. Use only_selected instead");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("only_selected").label("Only Selected").description("Only split selected strips");
+  srna.add_bool("ignore_selection")
+      .label("Ignore Selection")
+      .description("Deprecated, will be removed in 6.0. Use only_selected instead")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_enum(ot->srna,
-                      "side",
-                      prop_split_side_types,
-                      int(seq::Side::Mouse),
-                      "Side",
-                      "The side that remains selected after splitting");
+  srna.add_enum("side")
+      .label("Side")
+      .description("The side that remains selected after splitting")
+      .items(prop_split_side_types)
+      .default_value(int(seq::Side::Mouse))
+      .skip_save();
 
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-
-  RNA_def_boolean(ot->srna,
-                  "ignore_connections",
-                  false,
-                  "Ignore Connections",
-                  "Don't propagate split to connected strips");
+  srna.add_bool("ignore_connections")
+      .label("Ignore Connections")
+      .description("Don't propagate split to connected strips");
 }
 
 /** \} */
@@ -2394,31 +2362,27 @@ void SEQUENCER_OT_box_blade(wmOperatorType *ot)
 
   WM_operator_properties_gesture_box(ot);
   WM_operator_properties_select_operation_simple(ot);
-  RNA_def_enum(ot->srna,
-               "type",
-               prop_split_types,
-               seq::SPLIT_SOFT,
-               "Type",
-               "The type of split operation to perform on strips");
-  RNA_def_boolean(ot->srna, "only_selected", false, "Only Selected", "Only split selected strips");
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "ignore_selection",
-      false,
-      "Ignore Selection",
-      "Deprecated, will be removed in 6.0. Use only_selected instead");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  RNA_def_boolean(ot->srna,
-                  "ignore_connections",
-                  false,
-                  "Ignore Connections",
-                  "Don't propagate split to connected strips");
-  RNA_def_boolean(ot->srna,
-                  "remove_gaps",
-                  true,
-                  "Remove Gaps",
-                  "In box blade mode, close gaps between cut strips, rippling later strips on the "
-                  "same channel");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description("The type of split operation to perform on strips")
+      .items(prop_split_types)
+      .default_value(seq::SPLIT_SOFT);
+  srna.add_bool("only_selected").label("Only Selected").description("Only split selected strips");
+  srna.add_bool("ignore_selection")
+      .label("Ignore Selection")
+      .description("Deprecated, will be removed in 6.0. Use only_selected instead")
+      .hidden()
+      .skip_save();
+  srna.add_bool("ignore_connections")
+      .label("Ignore Connections")
+      .description("Don't propagate split to connected strips");
+  srna.add_bool("remove_gaps")
+      .label("Remove Gaps")
+      .description(
+          "In box blade mode, close gaps between cut strips, rippling later strips on the "
+          "same channel")
+      .default_value(true);
 }
 
 /** \} */
@@ -2584,8 +2548,6 @@ static wmOperatorStatus sequencer_add_duplicate_exec(bContext *C, wmOperator *op
 
 void SEQUENCER_OT_duplicate(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Duplicate Strips";
   ot->idname = "SEQUENCER_OT_duplicate";
@@ -2598,12 +2560,11 @@ void SEQUENCER_OT_duplicate(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna,
-                         "linked",
-                         false,
-                         "Linked",
-                         "Duplicate strip but not strip data, linking to the original data");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("linked")
+      .label("Linked")
+      .description("Duplicate strip but not strip data, linking to the original data")
+      .skip_save();
 }
 
 /** \} */
@@ -2694,12 +2655,11 @@ void SEQUENCER_OT_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "delete_data",
-                             false,
-                             "Delete Data",
-                             "After removing the Strip, delete the associated data also");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("delete_data")
+                 .label("Delete Data")
+                 .description("After removing the Strip, delete the associated data also")
+                 .skip_save();
 }
 
 /** \} */
@@ -2710,43 +2670,42 @@ void SEQUENCER_OT_delete(wmOperatorType *ot)
 
 void operator_properties_ripple(wmOperatorType *ot, const eSeqRippleFlag options)
 {
-  PropertyRNA *prop;
-
+  rna::StructBuilder srna = ot->srna;
   if ((options & SEQ_RIPPLE_ALL_CHANNELS) != 0) {
-    prop = RNA_def_boolean(ot->srna,
-                           "all_channels",
-                           true,
-                           "All Channels",
-                           "Ripple strips on other channels too, else only strips on the same "
-                           "channels as the edited strips");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    srna.add_bool("all_channels")
+        .label("All Channels")
+        .description(
+            "Ripple strips on other channels too, else only strips on the same "
+            "channels as the edited strips")
+        .default_value(true)
+        .skip_save();
   }
 
   if ((options & SEQ_RIPPLE_MARKERS) != 0) {
-    prop = RNA_def_boolean(
-        ot->srna, "markers", true, "Markers", "Ripple markers along with strips");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    srna.add_bool("markers")
+        .label("Markers")
+        .description("Ripple markers along with strips")
+        .default_value(true)
+        .skip_save();
   }
 
   if ((options & SEQ_RIPPLE_CLEAR_RANGES) != 0) {
-    prop = RNA_def_boolean(
-        ot->srna,
-        "clear_ranges",
-        true,
-        "Clear Ranges",
-        "Delete strip contents inside the removed ranges on rippled channels so later strips "
-        "close the full gap, else ripple later strips only as far as they can");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    srna.add_bool("clear_ranges")
+        .label("Clear Ranges")
+        .description(
+            "Delete strip contents inside the removed ranges on rippled channels so later strips "
+            "close the full gap, else ripple later strips only as far as they can")
+        .default_value(true)
+        .skip_save();
   }
 
   if ((options & SEQ_RIPPLE_INSERT) != 0) {
-    prop = RNA_def_boolean(ot->srna,
-                           "insert",
-                           false,
-                           "Insert",
-                           "Split strips at the leftmost edited handle and push the remainder "
-                           "aside, else ripple only as far as needed to resolve the overlap");
-    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    srna.add_bool("insert")
+        .label("Insert")
+        .description(
+            "Split strips at the leftmost edited handle and push the remainder "
+            "aside, else ripple only as far as needed to resolve the overlap")
+        .skip_save();
   }
 }
 
@@ -3148,12 +3107,12 @@ void SEQUENCER_OT_ripple_trim(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum(ot->srna,
-               "side",
-               prop_snap_side_types,
-               int(seq::Side::Left),
-               "Side",
-               "The side of the strips to trim to the current frame");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("side")
+      .label("Side")
+      .description("The side of the strips to trim to the current frame")
+      .items(prop_snap_side_types)
+      .default_value(int(seq::Side::Left));
   operator_properties_ripple(
       ot, SEQ_RIPPLE_ALL_CHANNELS | SEQ_RIPPLE_MARKERS | SEQ_RIPPLE_CLEAR_RANGES);
 }
@@ -3329,7 +3288,13 @@ void SEQUENCER_OT_images_separate(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna, "length", 1, 1, INT_MAX, "Length", "Length of each frame", 1, 1000);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("length")
+      .label("Length")
+      .description("Length of each frame")
+      .default_value(1)
+      .range(1, INT_MAX)
+      .soft_range(1, 1000);
 }
 
 /** \} */
@@ -3611,16 +3576,15 @@ void SEQUENCER_OT_strip_jump(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna,
-                  "next",
-                  true,
-                  "Next Strip",
-                  "Jump to the next handle or center, else the previous");
-  RNA_def_boolean(ot->srna,
-                  "center",
-                  true,
-                  "Use Strip Center",
-                  "Jump to the center of the strip rather than its handles");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("next")
+      .label("Next Strip")
+      .description("Jump to the next handle or center, else the previous")
+      .default_value(true);
+  srna.add_bool("center")
+      .label("Use Strip Center")
+      .description("Jump to the center of the strip rather than its handles")
+      .default_value(true);
 }
 
 /** \} */
@@ -3777,12 +3741,12 @@ void SEQUENCER_OT_swap(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_enum(ot->srna,
-               "side",
-               prop_side_lr_types,
-               int(seq::Side::Right),
-               "Side",
-               "Side of the strip to swap");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("side")
+      .label("Side")
+      .description("Side of the strip to swap")
+      .items(prop_side_lr_types)
+      .default_value(int(seq::Side::Right));
 }
 
 /** \} */
@@ -3887,17 +3851,13 @@ void SEQUENCER_OT_paste(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "keep_offset",
-      false,
-      "Keep Offset",
-      "Keep strip offset relative to the current frame when pasting");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "x", 0, INT_MIN, INT_MAX, "X", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "y", 0, INT_MIN, INT_MAX, "Y", "", INT_MIN, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_offset")
+      .label("Keep Offset")
+      .description("Keep strip offset relative to the current frame when pasting")
+      .skip_save();
+  srna.add_int("x").label("X").range(INT_MIN, INT_MAX).hidden().skip_save();
+  srna.add_int("y").label("Y").range(INT_MIN, INT_MAX).hidden().skip_save();
 }
 
 /** \} */
@@ -4046,13 +4006,13 @@ void SEQUENCER_OT_change_effect_type(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          sequencer_prop_effect_types,
-                          STRIP_TYPE_CROSS,
-                          "Type",
-                          "Strip effect type");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SEQUENCE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Strip effect type")
+                 .items(sequencer_prop_effect_types)
+                 .default_value(STRIP_TYPE_CROSS)
+                 .translation_context(BLT_I18NCONTEXT_ID_SEQUENCE);
 }
 
 /** \} */
@@ -4247,18 +4207,16 @@ void SEQUENCER_OT_change_path(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   /* Required for `ED_image_filesel_detect_sequences`. */
-  RNA_def_boolean(
-      ot->srna,
-      "use_sequence_detection",
-      true,
-      "Detect Sequences",
-      "Automatically detect animated sequences in selected images (based on file names)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_sequence_detection")
+      .label("Detect Sequences")
+      .description(
+          "Automatically detect animated sequences in selected images (based on file names)")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "use_placeholders",
-                  false,
-                  "Use Placeholders",
-                  "Use placeholders for missing frames of the strip");
+  srna.add_bool("use_placeholders")
+      .label("Use Placeholders")
+      .description("Use placeholders for missing frames of the strip");
 }
 
 /** \} */
@@ -4338,10 +4296,13 @@ void SEQUENCER_OT_change_scene(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  prop = RNA_def_enum(
-      ot->srna, "scene", rna_enum_dummy_NULL_items, 0, "Scene", "Scene to assign to the strip");
-  RNA_def_enum_funcs(prop, RNA_scene_without_sequencer_scene_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("scene")
+             .label("Scene")
+             .description("Scene to assign to the strip")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_scene_without_sequencer_scene_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -4550,8 +4511,6 @@ static wmOperatorStatus sequencer_set_range_to_strips_exec(bContext *C, wmOperat
 
 void SEQUENCER_OT_set_range_to_strips(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Set Range to Strips";
   ot->idname = "SEQUENCER_OT_set_range_to_strips";
@@ -4564,8 +4523,12 @@ void SEQUENCER_OT_set_range_to_strips(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "preview", false, "Preview", "Set the preview range instead");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("preview")
+      .label("Preview")
+      .description("Set the preview range instead")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -4683,12 +4646,12 @@ void SEQUENCER_OT_strip_transform_clear(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "property",
-                          transform_reset_properties,
-                          STRIP_TRANSFORM_ALL,
-                          "Property",
-                          "Strip transform property to be reset");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("property")
+                 .label("Property")
+                 .description("Strip transform property to be reset")
+                 .items(transform_reset_properties)
+                 .default_value(STRIP_TRANSFORM_ALL);
 }
 
 /** \} */
@@ -4728,12 +4691,12 @@ void SEQUENCER_OT_strip_transform_fit(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "fit_method",
-                          rna_enum_strip_scale_method_items,
-                          SEQ_SCALE_TO_FIT,
-                          "Fit Method",
-                          "Mode for fitting the image to the canvas");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("fit_method")
+                 .label("Fit Method")
+                 .description("Mode for fitting the image to the canvas")
+                 .items(rna_enum_strip_scale_method_items)
+                 .default_value(SEQ_SCALE_TO_FIT);
 }
 
 static wmOperatorStatus sequencer_strip_color_tag_set_exec(bContext *C, wmOperator *op)
@@ -4792,12 +4755,12 @@ void SEQUENCER_OT_strip_color_tag_set(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "color",
-               rna_enum_strip_color_items,
-               STRIP_COLOR_NONE,
-               "Color Tag",
-               "Color used to tag strips for organizing them in the timeline");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("color")
+      .label("Color Tag")
+      .description("Color used to tag strips for organizing them in the timeline")
+      .items(rna_enum_strip_color_items)
+      .default_value(STRIP_COLOR_NONE);
 }
 
 /** \} */
@@ -4853,16 +4816,13 @@ void SEQUENCER_OT_cursor_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Cursor location in normalized preview coordinates",
-                       -10.0f,
-                       10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Cursor location in normalized preview coordinates")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-10.0f, 10.0f)
+      .step(1);
 }
 
 /** \} */

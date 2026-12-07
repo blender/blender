@@ -11,6 +11,7 @@
 #include "DNA_curve_types.h"
 #include "DNA_curveprofile_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "rna_internal.hh"
 
@@ -135,84 +136,74 @@ static const EnumPropertyItem prop_handle_type_items[] = {
 
 static void rna_def_curveprofilepoint(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveProfilePoint");
+  srna.label("CurveProfilePoint").description("Point of a path used to define a profile");
 
-  srna = RNA_def_struct(brna, "CurveProfilePoint", nullptr);
-  RNA_def_struct_ui_text(srna, "CurveProfilePoint", "Point of a path used to define a profile");
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .sdna("x")
+      .label("Location")
+      .description("X/Y coordinates of the path point");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Location", "X/Y coordinates of the path point");
+  srna.add_enum("handle_type_1")
+      .sdna("h1")
+      .items(prop_handle_type_items)
+      .funcs(nullptr, "rna_CurveProfilePoint_handle_type_set")
+      .label("First Handle Type")
+      .description("Path interpolation at this point");
 
-  prop = RNA_def_property(srna, "handle_type_1", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "h1");
-  RNA_def_property_enum_items(prop, prop_handle_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_CurveProfilePoint_handle_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "First Handle Type", "Path interpolation at this point");
+  srna.add_enum("handle_type_2")
+      .sdna("h2")
+      .items(prop_handle_type_items)
+      .funcs(nullptr, "rna_CurveProfilePoint_handle_type_set")
+      .label("Second Handle Type")
+      .description("Path interpolation at this point");
 
-  prop = RNA_def_property(srna, "handle_type_2", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "h2");
-  RNA_def_property_enum_items(prop, prop_handle_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_CurveProfilePoint_handle_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Second Handle Type", "Path interpolation at this point");
-
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PROF_SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Selection state of the path point");
+  srna.add_bool("select")
+      .sdna("flag", PROF_SELECT)
+      .label("Select")
+      .description("Selection state of the path point");
 }
 
-static void rna_def_curveprofile_points_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_curveprofile_points_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  cprop.srna("CurveProfilePoints");
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveProfilePoints");
+  srna.sdna("CurveProfile").label("Profile Point").description("Collection of Profile Points");
 
-  RNA_def_property_srna(cprop, "CurveProfilePoints");
-  srna = RNA_def_struct(brna, "CurveProfilePoints", nullptr);
-  RNA_def_struct_sdna(srna, "CurveProfile");
-  RNA_def_struct_ui_text(srna, "Profile Point", "Collection of Profile Points");
+  rna::FunctionBuilder func = srna.add_function("add", "BKE_curveprofile_insert");
+  func.description("Add point to the profile");
+  func.add_float("x")
+      .label("X Position")
+      .description("X Position for new point")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_float("y")
+      .label("Y Position")
+      .description("Y Position for new point")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_pointer("point")
+      .struct_type("CurveProfilePoint")
+      .label("")
+      .description("New point")
+      .function_return();
 
-  func = RNA_def_function(srna, "add", "BKE_curveprofile_insert");
-  RNA_def_function_ui_description(func, "Add point to the profile");
-  parm = RNA_def_float(func,
-                       "x",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "X Position",
-                       "X Position for new point",
-                       -FLT_MAX,
-                       FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "y",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Y Position",
-                       "Y Position for new point",
-                       -FLT_MAX,
-                       FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "point", "CurveProfilePoint", "", "New point");
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_CurveProfile_remove_point");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Delete point from the profile");
-  parm = RNA_def_pointer(func, "point", "CurveProfilePoint", "", "Point to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_CurveProfile_remove_point");
+  func.use_reports().description("Delete point from the profile");
+  func.add_pointer("point")
+      .struct_type("CurveProfilePoint")
+      .label("")
+      .description("Point to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_curveprofile(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
-  PropertyRNA *parm;
-  FunctionRNA *func;
 
   static const EnumPropertyItem rna_enum_curveprofile_preset_items[] = {
       {PROF_PRESET_LINE, "LINE", 0, "Line", "Default"},
@@ -223,85 +214,78 @@ static void rna_def_curveprofile(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CurveProfile", nullptr);
-  RNA_def_struct_ui_text(srna, "CurveProfile", "Profile Path editor used to build a profile path");
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveProfile");
+  srna.label("CurveProfile").description("Profile Path editor used to build a profile path");
 
-  prop = RNA_def_property(srna, "preset", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "preset");
-  RNA_def_property_enum_items(prop, rna_enum_curveprofile_preset_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_property_ui_text(prop, "Preset", "");
+  srna.add_enum("preset")
+      .sdna("preset")
+      .items(rna_enum_curveprofile_preset_items)
+      .translation_context(BLT_I18NCONTEXT_ID_MESH)
+      .label("Preset");
 
-  prop = RNA_def_property(srna, "use_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PROF_USE_CLIP);
-  RNA_def_property_ui_text(prop, "Clip", "Force the path view to fit a defined boundary");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_CurveProfile_clip_set");
+  srna.add_bool("use_clip")
+      .sdna("flag", PROF_USE_CLIP)
+      .label("Clip")
+      .description("Force the path view to fit a defined boundary")
+      .funcs(nullptr, "rna_CurveProfile_clip_set");
 
-  prop = RNA_def_property(srna, "use_sample_straight_edges", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PROF_SAMPLE_STRAIGHT_EDGES);
-  RNA_def_property_ui_text(prop, "Sample Straight Edges", "Sample edges with vector handles");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_CurveProfile_sample_straight_set");
+  srna.add_bool("use_sample_straight_edges")
+      .sdna("flag", PROF_SAMPLE_STRAIGHT_EDGES)
+      .label("Sample Straight Edges")
+      .description("Sample edges with vector handles")
+      .funcs(nullptr, "rna_CurveProfile_sample_straight_set");
 
-  prop = RNA_def_property(srna, "use_sample_even_lengths", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PROF_SAMPLE_EVEN_LENGTHS);
-  RNA_def_property_ui_text(prop, "Sample Even Lengths", "Sample edges with even lengths");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_CurveProfile_sample_even_set");
+  srna.add_bool("use_sample_even_lengths")
+      .sdna("flag", PROF_SAMPLE_EVEN_LENGTHS)
+      .label("Sample Even Lengths")
+      .description("Sample edges with even lengths")
+      .funcs(nullptr, "rna_CurveProfile_sample_even_set");
 
-  func = RNA_def_function(srna, "update", "rna_CurveProfile_update");
-  RNA_def_function_ui_description(func, "Refresh internal data, remove doubles and clip points");
+  rna::FunctionBuilder func = srna.add_function("update", "rna_CurveProfile_update");
+  func.description("Refresh internal data, remove doubles and clip points");
 
-  func = RNA_def_function(srna, "reset_view", "BKE_curveprofile_reset_view");
-  RNA_def_function_ui_description(func, "Reset the curve profile grid to its clipping size");
+  func = srna.add_function("reset_view", "BKE_curveprofile_reset_view");
+  func.description("Reset the curve profile grid to its clipping size");
 
-  func = RNA_def_function(srna, "initialize", "rna_CurveProfile_initialize");
-  parm = RNA_def_int(func,
-                     "totsegments",
-                     1,
-                     1,
-                     1000,
-                     "",
-                     "The number of segment values to"
-                     " initialize the segments table with",
-                     1,
-                     100);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Set the number of display segments and fill tables");
+  func = srna.add_function("initialize", "rna_CurveProfile_initialize");
+  func.add_int("totsegments")
+      .label("")
+      .description(
+          "The number of segment values to"
+          " initialize the segments table with")
+      .default_value(1)
+      .range(1, 1000)
+      .soft_range(1, 100)
+      .required();
+  func.description("Set the number of display segments and fill tables");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "path", "path_len");
-  RNA_def_property_struct_type(prop, "CurveProfilePoint");
-  RNA_def_property_ui_text(prop, "Points", "Profile control points");
+  prop = srna.add_collection("points")
+             .sdna("path", "path_len")
+             .struct_type("CurveProfilePoint")
+             .label("Points")
+             .description("Profile control points");
   rna_def_curveprofile_points_api(brna, prop);
 
-  prop = RNA_def_property(srna, "segments", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "segments", "segments_len");
-  RNA_def_property_struct_type(prop, "CurveProfilePoint");
-  RNA_def_property_ui_text(prop, "Segments", "Segments sampled from control points");
+  srna.add_collection("segments")
+      .sdna("segments", "segments_len")
+      .struct_type("CurveProfilePoint")
+      .label("Segments")
+      .description("Segments sampled from control points");
 
-  func = RNA_def_function(srna, "evaluate", "rna_CurveProfile_evaluate");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Evaluate the at the given portion of the path length");
-  parm = RNA_def_float(func,
-                       "length_portion",
-                       0.0f,
-                       0.0f,
-                       1.0f,
-                       "Length Portion",
-                       "Portion of the path length to travel before evaluation",
-                       0.0f,
-                       1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
-                              "location",
-                              2,
-                              nullptr,
-                              -100.0f,
-                              100.0f,
-                              "Location",
-                              "The location at the given portion of the profile",
-                              -100.0f,
-                              100.0f);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("evaluate", "rna_CurveProfile_evaluate");
+  func.use_reports().description("Evaluate the at the given portion of the path length");
+  func.add_float("length_portion")
+      .label("Length Portion")
+      .description("Portion of the path length to travel before evaluation")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .required();
+  func.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("The location at the given portion of the profile")
+      .range(-100.0f, 100.0f)
+      .step(1)
+      .function_output();
 }
 
 void RNA_def_profile(BlenderRNA *brna)

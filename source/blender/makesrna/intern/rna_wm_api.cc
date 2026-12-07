@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -944,97 +945,98 @@ namespace blender {
 #  define WM_GEN_INVOKE_SIZE (1 << 1)
 #  define WM_GEN_INVOKE_RETURN (1 << 2)
 
-static void rna_generic_op_invoke(FunctionRNA *func, int flag)
+static void rna_generic_op_invoke(rna::FunctionBuilder func, int flag)
 {
-  PropertyRNA *parm;
-
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "operator", "Operator", "", "Operator to call");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.use_context().no_self();
+  func.add_pointer("operator")
+      .struct_type("Operator")
+      .label("")
+      .description("Operator to call")
+      .required();
 
   if (flag & WM_GEN_INVOKE_EVENT) {
-    parm = RNA_def_pointer(func, "event", "Event", "", "Event");
-    RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+    func.add_pointer("event").struct_type("Event").label("").description("Event").required();
   }
 
   if (flag & WM_GEN_INVOKE_SIZE) {
-    RNA_def_int(func, "width", 300, 0, INT_MAX, "", "Width of the popup", 0, INT_MAX);
+    func.add_int("width")
+        .label("")
+        .description("Width of the popup")
+        .default_value(300)
+        .range(0, INT_MAX);
   }
 
   if (flag & WM_GEN_INVOKE_RETURN) {
-    parm = RNA_def_enum_flag(
-        func, "result", rna_enum_operator_return_items, OPERATOR_FINISHED, "result", "");
-    RNA_def_function_return(func, parm);
+    func.add_enum_flag("result")
+        .label("result")
+        .items(rna_enum_operator_return_items)
+        .default_value(OPERATOR_FINISHED)
+        .function_return();
   }
 }
 
-void RNA_api_window(StructRNA *srna)
+void RNA_api_window(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("cursor_warp", "WM_cursor_warp");
+  func.add_int("x").label("").range(INT_MIN, INT_MAX).required();
+  func.add_int("y").label("").range(INT_MIN, INT_MAX).required();
+  func.description("Set the cursor position");
 
-  func = RNA_def_function(srna, "cursor_warp", "WM_cursor_warp");
-  parm = RNA_def_int(func, "x", 0, INT_MIN, INT_MAX, "", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "y", 0, INT_MIN, INT_MAX, "", "", INT_MIN, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Set the cursor position");
+  func = srna.add_function("cursor_set", "WM_cursor_set");
+  func.add_enum("cursor").items(rna_enum_window_cursor_items).required();
+  func.description("Set the cursor");
 
-  func = RNA_def_function(srna, "cursor_set", "WM_cursor_set");
-  parm = RNA_def_property(func, "cursor", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_window_cursor_items);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Set the cursor");
+  func = srna.add_function("cursor_modal_set", "WM_cursor_modal_set");
+  func.add_enum("cursor").items(rna_enum_window_cursor_items).required();
+  func.description("Set the cursor, so the previous cursor can be restored");
 
-  func = RNA_def_function(srna, "cursor_modal_set", "WM_cursor_modal_set");
-  parm = RNA_def_property(func, "cursor", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_window_cursor_items);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "Set the cursor, so the previous cursor can be restored");
-
-  func = RNA_def_function(srna, "cursor_modal_restore", "WM_cursor_modal_restore");
-  RNA_def_function_ui_description(
-      func, "Restore the previous cursor after calling ``cursor_modal_set``");
+  func = srna.add_function("cursor_modal_restore", "WM_cursor_modal_restore");
+  func.description("Restore the previous cursor after calling ``cursor_modal_set``");
 
   /* Arguments match 'rna_KeyMap_item_new'. */
-  func = RNA_def_function(srna, "event_simulate", "rna_Window_event_add_simulate");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_enum(func, "type", rna_enum_event_type_items, 0, "Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "value", rna_enum_event_value_items, 0, "Value", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "unicode", nullptr, 0, "", "");
-  RNA_def_parameter_clear_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  func = srna.add_function("event_simulate", "rna_Window_event_add_simulate");
+  func.use_reports();
+  func.add_enum("type").label("Type").items(rna_enum_event_type_items).required();
+  func.add_enum("value").label("Value").items(rna_enum_event_value_items).required();
+  func.add_string("unicode").label("").never_null(false);
 
-  RNA_def_int(func, "x", 0, INT_MIN, INT_MAX, "", "", INT_MIN, INT_MAX);
-  RNA_def_int(func, "y", 0, INT_MIN, INT_MAX, "", "", INT_MIN, INT_MAX);
+  func.add_int("x").label("").range(INT_MIN, INT_MAX);
+  func.add_int("y").label("").range(INT_MIN, INT_MAX);
 
-  RNA_def_boolean(func, "shift", false, "Shift", "");
-  RNA_def_boolean(func, "ctrl", false, "Ctrl", "");
-  RNA_def_boolean(func, "alt", false, "Alt", "");
-  RNA_def_boolean(func, "oskey", false, "OS Key", "");
-  RNA_def_boolean(func, "hyper", false, "Hyper", "");
-  parm = RNA_def_pointer(func, "event", "Event", "Item", "Added key map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_bool("shift").label("Shift");
+  func.add_bool("ctrl").label("Ctrl");
+  func.add_bool("alt").label("Alt");
+  func.add_bool("oskey").label("OS Key");
+  func.add_bool("hyper").label("Hyper");
+  func.add_pointer("event")
+      .struct_type("Event")
+      .label("Item")
+      .description("Added key map item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "find_playing_scene", "rna_Window_find_playing_scene");
-  RNA_def_boolean(
-      func, "scrub", false, "Scrubbing", "Check if time in the scene is being scrubbed");
-  parm = RNA_def_pointer(func, "scene", "Scene", "Scene", "Scene that is currently playing");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_playing_scene", "rna_Window_find_playing_scene");
+  func.add_bool("scrub")
+      .label("Scrubbing")
+      .description("Check if time in the scene is being scrubbed");
+  func.add_pointer("scene")
+      .struct_type("Scene")
+      .label("Scene")
+      .description("Scene that is currently playing")
+      .function_return();
 }
 
-void RNA_api_windows(StructRNA *srna)
+void RNA_api_windows(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *param;
-
-  func = RNA_def_function(srna, "find_playing", "rna_Windows_find_playing");
-  RNA_def_boolean(
-      func, "scrub", false, "Scrubbing", "Check if time in the window is being scrubbed");
-  param = RNA_def_pointer(func, "window", "Window", "Window", "Window that is currently playing");
-  RNA_def_function_return(func, param);
+  rna::FunctionBuilder func = srna.add_function("find_playing", "rna_Windows_find_playing");
+  func.add_bool("scrub")
+      .label("Scrubbing")
+      .description("Check if time in the window is being scrubbed");
+  func.add_pointer("window")
+      .struct_type("Window")
+      .label("Window")
+      .description("Window that is currently playing")
+      .function_return();
 }
 
 const EnumPropertyItem rna_operator_popup_icon_items[] = {
@@ -1054,415 +1056,389 @@ const EnumPropertyItem rna_button_activation[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-void RNA_api_wm(StructRNA *srna)
+void RNA_api_wm(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "fileselect_add", "WM_event_add_fileselect");
-  /* Note that a full description is located at:
-   * `doc/python_api/examples/bpy.types.WindowManager.fileselect_add.py`. */
-  RNA_def_function_ui_description(func, "Opens a file selector with an operator.");
+  rna::FunctionBuilder func = srna.add_function("fileselect_add", "WM_event_add_fileselect");
+  func
+      /* Note that a full description is located at:
+       * `doc/python_api/examples/bpy.types.WindowManager.fileselect_add.py`. */
+      .description("Opens a file selector with an operator.");
   rna_generic_op_invoke(func, 0);
 
-  func = RNA_def_function(srna, "modal_handler_add", "rna_event_modal_handler_add");
-  RNA_def_function_ui_description(
-      func,
-      "Add a modal handler to the window manager, for the given modal operator "
-      "(called by invoke() with self, just before returning {'RUNNING_MODAL'})");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "operator", "Operator", "", "Operator to call");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_return(
-      func,
-      RNA_def_boolean(func, "handle", true, "", "Whether adding the handler was successful"));
+  func = srna.add_function("modal_handler_add", "rna_event_modal_handler_add");
+  func.description(
+          "Add a modal handler to the window manager, for the given modal operator "
+          "(called by invoke() with self, just before returning {'RUNNING_MODAL'})")
+      .use_context()
+      .use_reports()
+      .no_self();
+  func.add_pointer("operator")
+      .struct_type("Operator")
+      .label("")
+      .description("Operator to call")
+      .required();
+  func.add_bool("handle")
+      .label("")
+      .description("Whether adding the handler was successful")
+      .default_value(true)
+      .function_return();
 
-  func = RNA_def_function(srna, "event_timer_add", "rna_event_timer_add");
-  RNA_def_function_ui_description(
-      func, "Add a timer to the given window, to generate periodic 'TIMER' events");
-  parm = RNA_def_property(func, "time_step", PROP_FLOAT, PROP_NONE);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_range(parm, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(parm, "Time Step", "Interval in seconds between timer events");
-  RNA_def_pointer(func, "window", "Window", "", "Window to attach the timer to, or None");
-  parm = RNA_def_pointer(func, "result", "Timer", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("event_timer_add", "rna_event_timer_add");
+  func.description("Add a timer to the given window, to generate periodic 'TIMER' events");
+  func.add_float("time_step")
+      .required()
+      .range(0.0, FLT_MAX)
+      .label("Time Step")
+      .description("Interval in seconds between timer events");
+  func.add_pointer("window").struct_type("Window").label("").description(
+      "Window to attach the timer to, or None");
+  func.add_pointer("result").struct_type("Timer").label("").never_null().function_return();
 
-  func = RNA_def_function(srna, "event_timer_remove", "rna_event_timer_remove");
-  parm = RNA_def_pointer(func, "timer", "Timer", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("event_timer_remove", "rna_event_timer_remove");
+  func.add_pointer("timer").struct_type("Timer").label("").never_null().required();
 
-  func = RNA_def_function(srna, "gizmo_group_type_ensure", "rna_gizmo_group_type_ensure");
-  RNA_def_function_ui_description(
-      func, "Activate an existing widget group (when the persistent option isn't set)");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "identifier", nullptr, 0, "", "Gizmo group type name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("gizmo_group_type_ensure", "rna_gizmo_group_type_ensure");
+  func.description("Activate an existing widget group (when the persistent option isn't set)")
+      .use_reports()
+      .no_self();
+  func.add_string("identifier").label("").description("Gizmo group type name").required();
 
-  func = RNA_def_function(
-      srna, "gizmo_group_type_unlink_delayed", "rna_gizmo_group_type_unlink_delayed");
-  RNA_def_function_ui_description(func,
-                                  "Unlink a widget group (when the persistent option is set)");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "identifier", nullptr, 0, "", "Gizmo group type name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("gizmo_group_type_unlink_delayed",
+                           "rna_gizmo_group_type_unlink_delayed");
+  func.description("Unlink a widget group (when the persistent option is set)")
+      .use_reports()
+      .no_self();
+  func.add_string("identifier").label("").description("Gizmo group type name").required();
 
   /* Progress bar interface */
-  func = RNA_def_function(srna, "progress_begin", "rna_progress_begin");
-  RNA_def_function_ui_description(func, "Start progress report");
-  parm = RNA_def_property(func, "min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "min", "any value in range [0,9999]");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "max", PROP_FLOAT, PROP_NONE);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_ui_text(parm, "max", "any value in range [min+1,9998]");
+  func = srna.add_function("progress_begin", "rna_progress_begin");
+  func.description("Start progress report");
+  func.add_float("min").label("min").description("any value in range [0,9999]").required();
+  func.add_float("max").required().label("max").description("any value in range [min+1,9998]");
 
-  func = RNA_def_function(srna, "progress_update", "rna_progress_update");
-  RNA_def_function_ui_description(func, "Update the progress feedback");
-  parm = RNA_def_property(func, "value", PROP_FLOAT, PROP_NONE);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_ui_text(
-      parm, "value", "Any value between min and max as set in progress_begin()");
+  func = srna.add_function("progress_update", "rna_progress_update");
+  func.description("Update the progress feedback");
+  func.add_float("value").required().label("value").description(
+      "Any value between min and max as set in progress_begin()");
 
-  func = RNA_def_function(srna, "progress_end", "rna_progress_end");
-  RNA_def_function_ui_description(func, "Terminate progress report");
+  func = srna.add_function("progress_end", "rna_progress_end");
+  func.description("Terminate progress report");
 
   /* invoke functions, for use with python */
-  func = RNA_def_function(srna, "invoke_props_popup", "rna_Operator_props_popup");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("invoke_props_popup", "rna_Operator_props_popup");
+  func.description(
       "Operator popup invoke "
       "(show operator properties and execute it automatically on changes)");
   rna_generic_op_invoke(func, WM_GEN_INVOKE_EVENT | WM_GEN_INVOKE_RETURN);
 
   /* invoked dialog opens popup with OK button, does not auto-exec operator. */
-  func = RNA_def_function(srna, "invoke_props_dialog", "rna_Operator_props_dialog_popup");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("invoke_props_dialog", "rna_Operator_props_dialog_popup");
+  func.description(
       "Operator dialog (non-autoexec popup) invoke "
       "(show operator properties and only execute it on click on OK button)");
   rna_generic_op_invoke(func, WM_GEN_INVOKE_SIZE | WM_GEN_INVOKE_RETURN);
 
-  parm = RNA_def_property(func, "title", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(parm, "Title", "Optional text to show as title of the popup");
-  parm = RNA_def_property(func, "confirm_text", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      parm,
-      "Confirm Text",
-      "Optional text to show instead to the default \"OK\" confirmation button text");
-  RNA_def_property(func, "cancel_default", PROP_BOOLEAN, PROP_NONE);
+  func.add_string("title").label("Title").description(
+      "Optional text to show as title of the popup");
+  func.add_string("confirm_text")
+      .label("Confirm Text")
+      .description("Optional text to show instead to the default \"OK\" confirmation button text");
+  func.add_bool("cancel_default");
   api_ui_item_common_translation(func);
 
   /* invoke enum */
-  func = RNA_def_function(srna, "invoke_search_popup", "rna_Operator_enum_search_invoke");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("invoke_search_popup", "rna_Operator_enum_search_invoke");
+  func.description(
       "Operator search popup invoke which "
       "searches values of the operator's :class:`bpy.types.Operator.bl_property` "
       "(which must be an EnumProperty), executing it on confirmation");
   rna_generic_op_invoke(func, 0);
 
   /* invoke functions, for use with python */
-  func = RNA_def_function(srna, "invoke_popup", "rna_Operator_ui_popup");
-  RNA_def_function_ui_description(func,
-                                  "Operator popup invoke "
-                                  "(only shows operator's properties, without executing it)");
+  func = srna.add_function("invoke_popup", "rna_Operator_ui_popup");
+  func.description(
+      "Operator popup invoke "
+      "(only shows operator's properties, without executing it)");
   rna_generic_op_invoke(func, WM_GEN_INVOKE_SIZE | WM_GEN_INVOKE_RETURN);
-  RNA_def_boolean(func,
-                  "auto_keymap",
-                  false,
-                  "Auto Keymap",
-                  "Assign accelerator keys to buttons, shown as underlined characters");
+  func.add_bool("auto_keymap")
+      .label("Auto Keymap")
+      .description("Assign accelerator keys to buttons, shown as underlined characters");
 
-  func = RNA_def_function(srna, "invoke_confirm", "rna_Operator_confirm");
-  RNA_def_function_ui_description(
-      func,
+  func = srna.add_function("invoke_confirm", "rna_Operator_confirm");
+  func.description(
       "Operator confirmation popup "
       "(only to let user confirm the execution, no operator properties shown)");
   rna_generic_op_invoke(func, WM_GEN_INVOKE_EVENT | WM_GEN_INVOKE_RETURN);
 
-  parm = RNA_def_property(func, "title", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(parm, "Title", "Optional text to show as title of the popup");
+  func.add_string("title").label("Title").description(
+      "Optional text to show as title of the popup");
 
-  parm = RNA_def_property(func, "message", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(parm, "Message", "Optional first line of content text");
+  func.add_string("message").label("Message").description("Optional first line of content text");
 
-  parm = RNA_def_property(func, "confirm_text", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      parm,
-      "Confirm Text",
-      "Optional text to show instead to the default \"OK\" confirmation button text");
+  func.add_string("confirm_text")
+      .label("Confirm Text")
+      .description("Optional text to show instead to the default \"OK\" confirmation button text");
 
-  parm = RNA_def_property(func, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_operator_popup_icon_items);
-  RNA_def_property_enum_default(parm, int(ui::AlertIcon::None));
-  RNA_def_property_ui_text(parm, "Icon", "Optional icon displayed in the dialog");
+  func.add_enum("icon")
+      .items(rna_operator_popup_icon_items)
+      .default_value(int(ui::AlertIcon::None))
+      .label("Icon")
+      .description("Optional icon displayed in the dialog");
 
   api_ui_item_common_translation(func);
 
-  func = RNA_def_function(srna, "try_activate_rna_button", "rna_WM_try_activate_rna_button");
-  RNA_def_function_ui_description(
-      func,
-      "Attempt to activate an button referencing an RNA property. If any other button in the "
-      "screen is active, it will be deactivated");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "region", "Region", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "state", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(
-      parm,
-      "State",
-      "Activation state for button. Some states are specific to certain button types; when an "
-      "incompatible state is provided, the button will be activated with the 'HIGHLIGHT' state.");
-  RNA_def_property_enum_items(parm, rna_button_activation);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "warp_cursor_at_button", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_default(parm, true);
-  parm = RNA_def_property(func, "index", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
-      parm,
-      "Index",
-      "RNA index of the button when a single member of the referenced RNA property is accessed");
-  RNA_def_property_int_default(parm, 0);
-  parm = RNA_def_property(func, "xy", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
-      parm,
-      "xy",
-      "The center point of the button in window coordinates when successfully activated");
-  RNA_def_property_array(parm, 2);
-  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
+  func = srna.add_function("try_activate_rna_button", "rna_WM_try_activate_rna_button");
+  func.description(
+          "Attempt to activate an button referencing an RNA property. If any other button in the "
+          "screen is active, it will be deactivated")
+      .use_context();
+  func.add_pointer("region").struct_type("Region").label("").never_null().required();
+  func.add_pointer("data").struct_type("AnyType").label("").never_null().required().rna_pointer();
+  func.add_string("property").label("").description("Identifier of property in data").required();
+  func.add_enum("state")
+      .label("State")
+      .description(
+          "Activation state for button. Some states are specific to certain button types; when an "
+          "incompatible state is provided, the button will be activated with the 'HIGHLIGHT' "
+          "state.")
+      .items(rna_button_activation)
+      .required();
+  func.add_bool("warp_cursor_at_button").default_value(true);
+  func.add_int("index")
+      .label("Index")
+      .description(
+          "RNA index of the button when a single member of the referenced RNA property is "
+          "accessed")
+      .default_value(0);
+  func.add_int_array("xy", 2)
+      .label("xy")
+      .description(
+          "The center point of the button in window coordinates when successfully activated")
+      .dynamic()
+      .output();
 
   /* wrap popup_menu_begin */
-  func = RNA_def_function(srna, "popmenu_begin__internal", "rna_PopMenuBegin");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "title", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_icon_items);
+  func = srna.add_function("popmenu_begin__internal", "rna_PopMenuBegin");
+  func.use_context().use_reports().no_self();
+  func.add_string("title").label("").required();
+  func.add_enum("icon").items(rna_enum_icon_items);
   /* return */
-  parm = RNA_def_pointer(func, "menu", "UIPopupMenu", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("menu")
+      .struct_type("UIPopupMenu")
+      .label("")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
   /* wrap popup_menu_end */
-  func = RNA_def_function(srna, "popmenu_end__internal", "rna_PopMenuEnd");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "menu", "UIPopupMenu", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR | PARM_REQUIRED);
+  func = srna.add_function("popmenu_end__internal", "rna_PopMenuEnd");
+  func.use_context().no_self();
+  func.add_pointer("menu")
+      .struct_type("UIPopupMenu")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
 
   /* wrap popover_begin */
-  func = RNA_def_function(srna, "popover_begin__internal", "rna_PopoverBegin");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_property(func, "ui_units_x", PROP_INT, PROP_UNSIGNED);
+  func = srna.add_function("popover_begin__internal", "rna_PopoverBegin");
+  func.use_context().use_reports().no_self();
+  func.add_int("ui_units_x", PROP_UNSIGNED);
   /* return */
-  parm = RNA_def_pointer(func, "menu", "UIPopover", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
-  RNA_def_boolean(
-      func, "from_active_button", false, "Use Button", "Use the active button for positioning");
-  RNA_def_boolean(func,
-                  "auto_keymap",
-                  false,
-                  "Auto Keymap",
-                  "Assign accelerator keys to buttons, shown as underlined characters");
+  func.add_pointer("menu")
+      .struct_type("UIPopover")
+      .label("")
+      .never_null()
+      .rna_pointer()
+      .function_return();
+  func.add_bool("from_active_button")
+      .label("Use Button")
+      .description("Use the active button for positioning");
+  func.add_bool("auto_keymap")
+      .label("Auto Keymap")
+      .description("Assign accelerator keys to buttons, shown as underlined characters");
 
   /* wrap popover_end */
-  func = RNA_def_function(srna, "popover_end__internal", "rna_PopoverEnd");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "menu", "UIPopover", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR | PARM_REQUIRED);
-  RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Active key map");
+  func = srna.add_function("popover_end__internal", "rna_PopoverEnd");
+  func.use_context().no_self();
+  func.add_pointer("menu")
+      .struct_type("UIPopover")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_pointer("keymap").struct_type("KeyMap").label("Key Map").description("Active key map");
 
   /* wrap ui::PieMenuBegin */
-  func = RNA_def_function(srna, "piemenu_begin__internal", "rna_PieMenuBegin");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "title", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_icon_items);
-  parm = RNA_def_pointer(func, "event", "Event", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
+  func = srna.add_function("piemenu_begin__internal", "rna_PieMenuBegin");
+  func.use_context().use_reports().no_self();
+  func.add_string("title").label("").required();
+  func.add_enum("icon").items(rna_enum_icon_items);
+  func.add_pointer("event").struct_type("Event").label("").never_null().rna_pointer();
   /* return */
-  parm = RNA_def_pointer(func, "menu_pie", "UIPieMenu", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("menu_pie")
+      .struct_type("UIPieMenu")
+      .label("")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
   /* wrap ui::PieMenuEnd */
-  func = RNA_def_function(srna, "piemenu_end__internal", "rna_PieMenuEnd");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "menu", "UIPieMenu", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR | PARM_REQUIRED);
+  func = srna.add_function("piemenu_end__internal", "rna_PieMenuEnd");
+  func.use_context().no_self();
+  func.add_pointer("menu")
+      .struct_type("UIPieMenu")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
 
   /* access last operator options (optionally create). */
-  func = RNA_def_function(
-      srna, "operator_properties_last", "rna_WindoManager_operator_properties_last");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("operator_properties_last",
+                           "rna_WindoManager_operator_properties_last");
+  func.no_self();
+  func.add_string("operator").label("").required();
   /* return */
-  parm = RNA_def_pointer(func, "result", "OperatorProperties", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("result")
+      .struct_type("OperatorProperties")
+      .label("")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
-  RNA_def_function(srna, "print_undo_steps", "rna_WindowManager_print_undo_steps");
+  srna.add_function("print_undo_steps", "rna_WindowManager_print_undo_steps");
 
   /* Used by (#SCRIPT_OT_reload). */
-  func = RNA_def_function(srna, "tag_script_reload", "rna_WindowManager_tag_script_reload");
-  RNA_def_function_ui_description(
-      func, "Tag for refreshing the interface after scripts have been reloaded");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
+  func = srna.add_function("tag_script_reload", "rna_WindowManager_tag_script_reload");
+  func.description("Tag for refreshing the interface after scripts have been reloaded").no_self();
 
-  parm = RNA_def_property(srna, "is_interface_locked", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(parm, nullptr, "runtime->is_interface_locked", 0);
-  RNA_def_property_ui_text(
-      parm,
-      "Is Interface Locked",
-      "If true, the interface is currently locked by a running job and data should not be "
-      "modified from application timers. Otherwise, the running job might conflict with the "
-      "handler causing unexpected results or even crashes.");
-  RNA_def_property_clear_flag(parm, PROP_EDITABLE);
+  srna.add_bool("is_interface_locked")
+      .sdna("runtime->is_interface_locked")
+      .label("Is Interface Locked")
+      .description(
+          "If true, the interface is currently locked by a running job and data should not be "
+          "modified from application timers. Otherwise, the running job might conflict with the "
+          "handler causing unexpected results or even crashes.")
+      .editable(false);
 }
 
-void RNA_api_operator(StructRNA *srna)
+void RNA_api_operator(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  /* utility, not for registering */
+  rna::FunctionBuilder func = srna.add_function("report", "rna_Operator_report");
+  func.add_enum_flag("type").label("Type").items(rna_enum_wm_report_items).required();
+  func.add_string("message").label("Report Message").required();
 
   /* utility, not for registering */
-  func = RNA_def_function(srna, "report", "rna_Operator_report");
-  parm = RNA_def_enum_flag(func, "type", rna_enum_wm_report_items, 0, "Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "message", nullptr, 0, "Report Message", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  /* utility, not for registering */
-  func = RNA_def_function(srna, "is_repeat", "rna_Operator_is_repeat");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  func = srna.add_function("is_repeat", "rna_Operator_is_repeat");
+  func.use_context();
   /* return */
-  parm = RNA_def_boolean(func, "result", false, "result", "");
-  RNA_def_function_return(func, parm);
+  func.add_bool("result").label("result").function_return();
 
   /* Registration */
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(func, "Test if the operator can be called or not");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("poll");
+  func.description("Test if the operator can be called or not").no_self().registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* exec */
-  func = RNA_def_function(srna, "execute", nullptr);
-  RNA_def_function_ui_description(func, "Execute the operator");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("execute");
+  func.description("Execute the operator").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* better name? */
-  parm = RNA_def_enum_flag(
-      func, "result", rna_enum_operator_return_items, OPERATOR_FINISHED, "result", "");
-  RNA_def_function_return(func, parm);
+  func.add_enum_flag("result")
+      .label("result")
+      .items(rna_enum_operator_return_items)
+      .default_value(OPERATOR_FINISHED)
+      .function_return();
 
   /* check */
-  func = RNA_def_function(srna, "check", nullptr);
-  RNA_def_function_ui_description(
-      func, "Check the operator settings, return True to signal a change to redraw");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("check");
+  func.description("Check the operator settings, return True to signal a change to redraw")
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  parm = RNA_def_boolean(func, "result", false, "result", ""); /* better name? */
-  RNA_def_function_return(func, parm);
+  func.add_bool("result")
+      .label("result") /* better name? */
+      .function_return();
 
   /* invoke */
-  func = RNA_def_function(srna, "invoke", nullptr);
-  RNA_def_function_ui_description(func, "Invoke the operator");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "event", "Event", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("invoke");
+  func.description("Invoke the operator").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("event").struct_type("Event").label("").never_null().required();
 
   /* better name? */
-  parm = RNA_def_enum_flag(
-      func, "result", rna_enum_operator_return_items, OPERATOR_FINISHED, "result", "");
-  RNA_def_function_return(func, parm);
+  func.add_enum_flag("result")
+      .label("result")
+      .items(rna_enum_operator_return_items)
+      .default_value(OPERATOR_FINISHED)
+      .function_return();
 
-  func = RNA_def_function(srna, "modal", nullptr); /* same as invoke */
-  RNA_def_function_ui_description(func, "Modal operator function");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "event", "Event", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("modal");
+  func
+      /* same as invoke */
+      .description("Modal operator function")
+      .registerable_optional()
+      .allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("event").struct_type("Event").label("").never_null().required();
 
   /* better name? */
-  parm = RNA_def_enum_flag(
-      func, "result", rna_enum_operator_return_items, OPERATOR_FINISHED, "result", "");
-  RNA_def_function_return(func, parm);
+  func.add_enum_flag("result")
+      .label("result")
+      .items(rna_enum_operator_return_items)
+      .default_value(OPERATOR_FINISHED)
+      .function_return();
 
   /* draw */
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw function for the operator");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw");
+  func.description("Draw function for the operator").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* cancel */
-  func = RNA_def_function(srna, "cancel", nullptr);
-  RNA_def_function_ui_description(func, "Called when the operator is canceled");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL | FUNC_ALLOW_WRITE);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("cancel");
+  func.description("Called when the operator is canceled").registerable_optional().allow_write();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* description */
-  func = RNA_def_function(srna, "description", nullptr);
-  RNA_def_function_ui_description(func, "Compute a description string that depends on parameters");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_string(func, "result", nullptr, 4096, "result", "");
-  RNA_def_parameter_clear_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "properties", "OperatorProperties", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("description");
+  func.description("Compute a description string that depends on parameters")
+      .no_self()
+      .registerable_optional();
+  func.add_string("result").label("result").buffer(4096).never_null(false).function_output();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("properties")
+      .struct_type("OperatorProperties")
+      .label("")
+      .never_null()
+      .required()
+      .rna_pointer();
 }
 
-void RNA_api_macro(StructRNA *srna)
+void RNA_api_macro(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
   /* utility, not for registering */
-  func = RNA_def_function(srna, "report", "rna_Operator_report");
-  parm = RNA_def_enum_flag(func, "type", rna_enum_wm_report_items, 0, "Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "message", nullptr, 0, "Report Message", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("report", "rna_Operator_report");
+  func.add_enum_flag("type").label("Type").items(rna_enum_wm_report_items).required();
+  func.add_string("message").label("Report Message").required();
 
   /* Registration */
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(func, "Test if the operator can be called or not");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("poll");
+  func.description("Test if the operator can be called or not").no_self().registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* draw */
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw function for the operator");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw");
+  func.description("Draw function for the operator").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 }
 
 void RNA_api_keyconfig(StructRNA * /*srna*/)
@@ -1471,495 +1447,453 @@ void RNA_api_keyconfig(StructRNA * /*srna*/)
   // PropertyRNA *parm;
 }
 
-void RNA_api_keymap(StructRNA *srna)
+void RNA_api_keymap(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("active", "rna_keymap_active");
+  func.use_context();
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("Active key map")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "active", "rna_keymap_active");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Active key map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("restore_to_default", "rna_keymap_restore_to_default");
+  func.use_context();
 
-  func = RNA_def_function(srna, "restore_to_default", "rna_keymap_restore_to_default");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-
-  func = RNA_def_function(srna, "restore_item_to_default", "rna_keymap_restore_item_to_default");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("restore_item_to_default", "rna_keymap_restore_item_to_default");
+  func.use_context();
+  func.add_pointer("item").struct_type("KeyMapItem").label("Item").never_null().required();
 }
 
-void RNA_api_keymapitem(StructRNA *srna)
+void RNA_api_keymapitem(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("compare", "rna_KeyMapItem_compare");
+  func.add_pointer("item").struct_type("KeyMapItem").label("Item").required();
+  func.add_bool("result").label("Comparison result").function_return();
 
-  func = RNA_def_function(srna, "compare", "rna_KeyMapItem_compare");
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Comparison result", "");
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "to_string", "rna_KeyMapItem_to_string");
-  RNA_def_boolean(func, "compact", false, "Compact", "");
-  parm = RNA_def_string(func, "result", nullptr, UI_MAX_SHORTCUT_STR, "result", "");
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("to_string", "rna_KeyMapItem_to_string");
+  func.add_bool("compact").label("Compact");
+  func.add_string("result").label("result").buffer(UI_MAX_SHORTCUT_STR).function_output();
 }
 
-void RNA_api_keymapitems(StructRNA *srna)
+void RNA_api_keymapitems(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("new", "rna_KeyMap_item_new");
+  func.use_reports();
+  func.add_string("idname").label("Operator Identifier").required();
+  func.add_enum("type").label("Type").items(rna_enum_event_type_items).required();
+  func.add_enum("value").label("Value").items(rna_enum_event_value_items).required();
+  func.add_bool("any").label("Any");
+  func.add_int("shift").label("Shift").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("ctrl").label("Ctrl").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("alt").label("Alt").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("oskey").label("OS Key").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("hyper").label("Hyper").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_enum("key_modifier").label("Key Modifier").items(rna_enum_event_type_items);
+  func.add_enum("direction")
+      .label("Direction")
+      .items(rna_enum_event_direction_items)
+      .default_value(KM_ANY);
+  func.add_bool("repeat").label("Repeat").description("When set, accept key-repeat events");
+  func.add_bool("head").label("At Head").description(
+      "Force item to be added at start (not end) of key map so that "
+      "it doesn't get blocked by an existing key map item");
+  func.add_pointer("item")
+      .struct_type("KeyMapItem")
+      .label("Item")
+      .description("Added key map item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_KeyMap_item_new");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "idname", nullptr, 0, "Operator Identifier", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "type", rna_enum_event_type_items, 0, "Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "value", rna_enum_event_value_items, 0, "Value", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "any", false, "Any", "");
-  RNA_def_int(func, "shift", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Shift", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "ctrl", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Ctrl", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "alt", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Alt", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "oskey", KM_NOTHING, KM_ANY, KM_MOD_HELD, "OS Key", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "hyper", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Hyper", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_enum(func, "key_modifier", rna_enum_event_type_items, 0, "Key Modifier", "");
-  RNA_def_enum(func, "direction", rna_enum_event_direction_items, KM_ANY, "Direction", "");
-  RNA_def_boolean(func, "repeat", false, "Repeat", "When set, accept key-repeat events");
-  RNA_def_boolean(func,
-                  "head",
-                  false,
-                  "At Head",
-                  "Force item to be added at start (not end) of key map so that "
-                  "it doesn't get blocked by an existing key map item");
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "Added key map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("new_modal", "rna_KeyMap_item_new_modal");
+  func.use_reports();
+  func.add_string("propvalue").label("Property Value").required();
+  func.add_enum("type").label("Type").items(rna_enum_event_type_items).required();
+  func.add_enum("value").label("Value").items(rna_enum_event_value_items).required();
+  func.add_bool("any").label("Any");
+  func.add_int("shift").label("Shift").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("ctrl").label("Ctrl").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("alt").label("Alt").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("oskey").label("OS Key").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_int("hyper").label("Hyper").default_value(KM_NOTHING).range(KM_ANY, KM_MOD_HELD);
+  func.add_enum("key_modifier").label("Key Modifier").items(rna_enum_event_type_items);
+  func.add_enum("direction")
+      .label("Direction")
+      .items(rna_enum_event_direction_items)
+      .default_value(KM_ANY);
+  func.add_bool("repeat").label("Repeat").description("When set, accept key-repeat events");
+  func.add_pointer("item")
+      .struct_type("KeyMapItem")
+      .label("Item")
+      .description("Added key map item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_modal", "rna_KeyMap_item_new_modal");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "propvalue", nullptr, 0, "Property Value", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "type", rna_enum_event_type_items, 0, "Type", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_enum(func, "value", rna_enum_event_value_items, 0, "Value", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func, "any", false, "Any", "");
-  RNA_def_int(func, "shift", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Shift", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "ctrl", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Ctrl", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "alt", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Alt", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "oskey", KM_NOTHING, KM_ANY, KM_MOD_HELD, "OS Key", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_int(func, "hyper", KM_NOTHING, KM_ANY, KM_MOD_HELD, "Hyper", "", KM_ANY, KM_MOD_HELD);
-  RNA_def_enum(func, "key_modifier", rna_enum_event_type_items, 0, "Key Modifier", "");
-  RNA_def_enum(func, "direction", rna_enum_event_direction_items, KM_ANY, "Direction", "");
-  RNA_def_boolean(func, "repeat", false, "Repeat", "When set, accept key-repeat events");
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "Added key map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("new_from_item", "rna_KeyMap_item_new_from_item");
+  func.use_reports();
+  func.add_pointer("item")
+      .struct_type("KeyMapItem")
+      .label("Item")
+      .description("Item to use as a reference")
+      .never_null()
+      .required();
+  func.add_bool("head").label("At Head");
+  func.add_pointer("result")
+      .struct_type("KeyMapItem")
+      .label("Item")
+      .description("Added key map item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_from_item", "rna_KeyMap_item_new_from_item");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "Item to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  RNA_def_boolean(func, "head", false, "At Head", "");
-  parm = RNA_def_pointer(func, "result", "KeyMapItem", "Item", "Added key map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_KeyMap_item_remove");
+  func.use_reports();
+  func.add_pointer("item")
+      .struct_type("KeyMapItem")
+      .label("Item")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_KeyMap_item_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "from_id", "WM_keymap_item_find_id");
-  parm = RNA_def_property(func, "id", PROP_INT, PROP_NONE);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_ui_text(parm, "id", "ID of the item");
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("from_id", "WM_keymap_item_find_id");
+  func.add_int("id").required().label("id").description("ID of the item");
+  func.add_pointer("item").struct_type("KeyMapItem").label("Item").function_return();
 
   /* Keymap introspection
    * Args follow: KeyConfigs.find_item_from_operator */
-  func = RNA_def_function(srna, "find_from_operator", "rna_KeyMap_item_find_from_operator");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  parm = RNA_def_string(func, "idname", nullptr, 0, "Operator Identifier", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "properties", "OperatorProperties", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_enum_flag(
-      func, "include", rna_enum_event_type_mask_items, EVT_TYPE_MASK_ALL, "Include", "");
-  RNA_def_enum_flag(func, "exclude", rna_enum_event_type_mask_items, 0, "Exclude", "");
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_from_operator", "rna_KeyMap_item_find_from_operator");
+  func.use_self_id();
+  func.add_string("idname").label("Operator Identifier").required();
+  func.add_pointer("properties").struct_type("OperatorProperties").label("").rna_pointer();
+  func.add_enum_flag("include")
+      .label("Include")
+      .items(rna_enum_event_type_mask_items)
+      .default_value(EVT_TYPE_MASK_ALL);
+  func.add_enum_flag("exclude").label("Exclude").items(rna_enum_event_type_mask_items);
+  func.add_pointer("item").struct_type("KeyMapItem").label("").rna_pointer().function_return();
 
-  func = RNA_def_function(srna, "find_match", "rna_KeyMap_item_find_match");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "", "The matching keymap");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "", "The matching keymap item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
-                         "result",
-                         "KeyMapItem",
-                         "",
-                         "The keymap item from this keymap which matches the keymap item from the "
-                         "arguments passed in");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_match", "rna_KeyMap_item_find_match");
+  func.use_self_id().use_reports();
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("")
+      .description("The matching keymap")
+      .required();
+  func.add_pointer("item")
+      .struct_type("KeyMapItem")
+      .label("")
+      .description("The matching keymap item")
+      .required();
+  func.add_pointer("result")
+      .struct_type("KeyMapItem")
+      .label("")
+      .description(
+          "The keymap item from this keymap which matches the keymap item from the "
+          "arguments passed in")
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "match_event", "rna_KeyMap_item_match_event");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  parm = RNA_def_pointer(func, "event", "Event", "", "Event to match against");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("match_event", "rna_KeyMap_item_match_event");
+  func.use_self_id().use_context();
+  func.add_pointer("event")
+      .struct_type("Event")
+      .label("")
+      .description("Event to match against")
+      .required();
+  func.add_pointer("item").struct_type("KeyMapItem").label("").rna_pointer().function_return();
 }
 
-void RNA_api_keymaps(StructRNA *srna)
+void RNA_api_keymaps(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "new", "rna_KeyMaps_new");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(
-      func,
-      "Ensure the keymap exists. This will return the one with the given name/space type/region "
+  rna::FunctionBuilder func = srna.add_function("new", "rna_KeyMaps_new");
+  func.use_reports().description(
+      "Ensure the keymap exists. This will return the one with the given name/space "
+      "type/region "
       "type, or create a new one if it does not exist yet.");
 
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_enum(func, "space_type", rna_enum_space_type_items, SPACE_EMPTY, "Space Type", "");
-  RNA_def_enum(
-      func, "region_type", rna_enum_region_type_items, RGN_TYPE_WINDOW, "Region Type", "");
-  RNA_def_boolean(func,
-                  "modal",
-                  false,
-                  "Modal",
-                  "Keymap for modal operators. "
-                  "Modal keymaps are not supported for :class:`KeyConfigs.addons`.");
-  RNA_def_boolean(func, "tool", false, "Tool", "Keymap for active tools");
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Added key map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_string("name").label("Name").required();
+  func.add_enum("space_type")
+      .label("Space Type")
+      .items(rna_enum_space_type_items)
+      .default_value(SPACE_EMPTY);
+  func.add_enum("region_type")
+      .label("Region Type")
+      .items(rna_enum_region_type_items)
+      .default_value(RGN_TYPE_WINDOW);
+  func.add_bool("modal").label("Modal").description(
+      "Keymap for modal operators. "
+      "Modal keymaps are not supported for :class:`KeyConfigs.addons`.");
+  func.add_bool("tool").label("Tool").description("Keymap for active tools");
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("Added key map")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_KeyMaps_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Removed key map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_KeyMaps_remove");
+  func.use_reports();
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("Removed key map")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "clear", "rna_KeyMaps_clear");
-  RNA_def_function_ui_description(func, "Remove all keymaps.");
+  func = srna.add_function("clear", "rna_KeyMaps_clear");
+  func.description("Remove all keymaps.");
 
-  func = RNA_def_function(srna, "find", "rna_KeyMaps_find");
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_enum(func, "space_type", rna_enum_space_type_items, SPACE_EMPTY, "Space Type", "");
-  RNA_def_enum(
-      func, "region_type", rna_enum_region_type_items, RGN_TYPE_WINDOW, "Region Type", "");
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Corresponding key map");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find", "rna_KeyMaps_find");
+  func.add_string("name").label("Name").required();
+  func.add_enum("space_type")
+      .label("Space Type")
+      .items(rna_enum_space_type_items)
+      .default_value(SPACE_EMPTY);
+  func.add_enum("region_type")
+      .label("Region Type")
+      .items(rna_enum_region_type_items)
+      .default_value(RGN_TYPE_WINDOW);
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("Corresponding key map")
+      .function_return();
 
-  func = RNA_def_function(srna, "find_match", "rna_KeyMaps_find_match");
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "The key map for comparison");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "result", "KeyMap", "Key Map", "Corresponding key map");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_match", "rna_KeyMaps_find_match");
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("The key map for comparison")
+      .required();
+  func.add_pointer("result")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("Corresponding key map")
+      .function_return();
 
-  func = RNA_def_function(srna, "find_modal", "rna_KeyMaps_find_modal");
-  parm = RNA_def_string(func, "name", nullptr, 0, "Operator Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Corresponding key map");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_modal", "rna_KeyMaps_find_modal");
+  func.add_string("name").label("Operator Name").required();
+  func.add_pointer("keymap")
+      .struct_type("KeyMap")
+      .label("Key Map")
+      .description("Corresponding key map")
+      .function_return();
 }
 
-void RNA_api_keyconfigs(StructRNA *srna)
+void RNA_api_keyconfigs(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("new", "rna_KeyConfig_new"); /* add_keyconfig */
+  func.add_string("name").label("Name").required();
+  func.add_pointer("keyconfig")
+      .struct_type("KeyConfig")
+      .label("Key Configuration")
+      .description("Added key configuration")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_KeyConfig_new"); /* add_keyconfig */
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "keyconfig", "KeyConfig", "Key Configuration", "Added key configuration");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_KeyConfig_remove"); /* remove_keyconfig */
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "keyconfig", "KeyConfig", "Key Configuration", "Removed key configuration");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_KeyConfig_remove");
+  func
+      /* remove_keyconfig */
+      .use_reports();
+  func.add_pointer("keyconfig")
+      .struct_type("KeyConfig")
+      .label("Key Configuration")
+      .description("Removed key configuration")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* Helper functions */
 
   /* Keymap introspection */
-  func = RNA_def_function(
-      srna, "find_item_from_operator", "rna_KeyConfig_find_item_from_operator");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func, "idname", nullptr, 0, "Operator Identifier", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "context", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_operator_context_items);
-  parm = RNA_def_pointer(func, "properties", "OperatorProperties", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_enum_flag(
-      func, "include", rna_enum_event_type_mask_items, EVT_TYPE_MASK_ALL, "Include", "");
-  RNA_def_enum_flag(func, "exclude", rna_enum_event_type_mask_items, 0, "Exclude", "");
-  parm = RNA_def_pointer(func, "keymap", "KeyMap", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR | PARM_OUTPUT);
-  parm = RNA_def_pointer(func, "item", "KeyMapItem", "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find_item_from_operator", "rna_KeyConfig_find_item_from_operator");
+  func.use_context();
+  func.add_string("idname").label("Operator Identifier").required();
+  func.add_enum("context").items(rna_enum_operator_context_items);
+  func.add_pointer("properties").struct_type("OperatorProperties").label("").rna_pointer();
+  func.add_enum_flag("include")
+      .label("Include")
+      .items(rna_enum_event_type_mask_items)
+      .default_value(EVT_TYPE_MASK_ALL);
+  func.add_enum_flag("exclude").label("Exclude").items(rna_enum_event_type_mask_items);
+  func.add_pointer("keymap").struct_type("KeyMap").label("").output().rna_pointer();
+  func.add_pointer("item").struct_type("KeyMapItem").label("").rna_pointer().function_return();
 
-  func = RNA_def_function(srna, "update", "rna_KeyConfig_update"); /* WM_keyconfig_update */
-  RNA_def_boolean(
-      func,
-      "keep_properties",
-      false,
-      "Keep Properties",
-      "Operator properties are kept to allow the operators to be registered again in the future");
+  func = srna.add_function("update", "rna_KeyConfig_update"); /* WM_keyconfig_update */
+  func.add_bool("keep_properties")
+      .label("Keep Properties")
+      .description(
+          "Operator properties are kept to allow the operators to be registered again in the "
+          "future");
 }
 
 /* Exposes the #blender::asset_system::asset_library_status_xxx() functions in the WM API, for the
  * lack of a better place. */
-void RNA_api_asset_library_loading_status(StructRNA *srna)
+void RNA_api_asset_library_loading_status(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("asset_library_status_begin_loading",
+                                                "rna_asset_library_status_begin_loading");
+  func.description(
+          "Inform the asset system that the asset library at the given URL is being loaded.")
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
+  func.add_float("timeout")
+      .label("Timeout")
+      .description(
+          "Maximum time in seconds after which the asset library loading will be considered "
+          "cancelled, if no further status reporting is done (e.g. by repeated calls to "
+          "`asset_library_status_ping_still_loading()`).")
+      .default_value(0.3)
+      .range(0.0, FLT_MAX)
+      .step(1);
 
-  func = RNA_def_function(
-      srna, "asset_library_status_begin_loading", "rna_asset_library_status_begin_loading");
-  RNA_def_function_ui_description(
-      func, "Inform the asset system that the asset library at the given URL is being loaded.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(
-      func,
-      "timeout",
-      0.3,
-      0.0,
-      FLT_MAX,
-      "Timeout",
-      "Maximum time in seconds after which the asset library loading will be considered "
-      "cancelled, if no further status reporting is done (e.g. by repeated calls to "
-      "`asset_library_status_ping_still_loading()`).",
-      0.0,
-      FLT_MAX);
+  func = srna.add_function("asset_library_status_ping_still_loading",
+                           "rna_asset_library_status_ping_still_loading");
+  func.description(
+          "Inform the asset system that the loading is still ongoing. "
+          "Call this regularly to prevent the loading status to timeout.")
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_still_loading",
-                          "rna_asset_library_status_ping_still_loading");
-  RNA_def_function_ui_description(func,
-                                  "Inform the asset system that the loading is still ongoing. "
-                                  "Call this regularly to prevent the loading status to timeout.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_metafiles_in_place",
+                           "rna_asset_library_status_ping_metafiles_in_place");
+  func.description(
+          "Inform the asset system that the asset meta files (_asset-library-meta.json, "
+          "asset-listing.json, blender_assets.cats.txt) are in place and ready to be loaded")
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_metafiles_in_place",
-                          "rna_asset_library_status_ping_metafiles_in_place");
-  RNA_def_function_ui_description(
-      func,
-      "Inform the asset system that the asset meta files (_asset-library-meta.json, "
-      "asset-listing.json, blender_assets.cats.txt) are in place and ready to be loaded");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_loaded_new_pages",
+                           "rna_asset_library_status_ping_loaded_new_pages");
+  func.description("Inform the asset system that new content").no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_loaded_new_pages",
-                          "rna_asset_library_status_ping_loaded_new_pages");
-  RNA_def_function_ui_description(func, "Inform the asset system that new content");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_loaded_new_preview",
+                           "rna_asset_library_status_ping_loaded_new_preview");
+  func.description("Inform the asset system that a new preview is available and ready for display")
+      .use_context()
+      .no_self();
+  func.add_string("preview_full_path")
+      .label("URL")
+      .description(
+          "The full path (not URL!) pointing to the asset preview that should be available now")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_loaded_new_preview",
-                          "rna_asset_library_status_ping_loaded_new_preview");
-  RNA_def_function_ui_description(
-      func, "Inform the asset system that a new preview is available and ready for display");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_string(
-      func,
-      "preview_full_path",
-      nullptr,
-      0,
-      "URL",
-      "The full path (not URL!) pointing to the asset preview that should be available now");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_asset_file_progress",
+                           "rna_asset_library_status_ping_asset_file_progress");
+  func.description("Inform the asset system about the current progress of an asset file.")
+      .no_self();
+  func.add_string("absolute_file_url")
+      .label("URL")
+      .description("The absolute URL this file was downloaded from")
+      .required();
+  func.add_int("size_written_high")
+      .label("Size Written to Disk (high bits)")
+      .description(
+          "The high 31 bits of the number of bytes written to disk (after "
+          "uncompressing the download data, if needed)")
+      .range(0, INT_MAX)
+      .soft_range(0, 0)
+      .required();
+  func.add_int("size_written_low")
+      .label("Size Written to Disk (low bits)")
+      .description(
+          "The low 31 bits of the number of bytes written to disk (after "
+          "uncompressing the download data, if needed)")
+      .range(0, INT_MAX)
+      .soft_range(0, 0)
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_asset_file_progress",
-                          "rna_asset_library_status_ping_asset_file_progress");
-  RNA_def_function_ui_description(
-      func, "Inform the asset system about the current progress of an asset file.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "absolute_file_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The absolute URL this file was downloaded from");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "size_written_high",
-                     0,
-                     0,
-                     INT_MAX,
-                     "Size Written to Disk (high bits)",
-                     "The high 31 bits of the number of bytes written to disk (after "
-                     "uncompressing the download data, if needed)",
-                     0,
-                     0);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "size_written_low",
-                     0,
-                     0,
-                     INT_MAX,
-                     "Size Written to Disk (low bits)",
-                     "The low 31 bits of the number of bytes written to disk (after "
-                     "uncompressing the download data, if needed)",
-                     0,
-                     0);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_asset_file_succeeded",
+                           "rna_asset_library_status_ping_asset_file_succeeded");
+  func.description(
+          "Inform the asset system that a single asset file download has "
+          "finished successfully.")
+      .use_context()
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
+  func.add_string("absolute_file_url")
+      .label("URL")
+      .description("The absolute URL this file was downloaded from")
+      .required();
+  func.add_string("local_file_abspath")
+      .label("Local Path")
+      .description("The absolute path this file was downloaded to")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_asset_file_succeeded",
-                          "rna_asset_library_status_ping_asset_file_succeeded");
-  RNA_def_function_ui_description(func,
-                                  "Inform the asset system that a single asset file download has "
-                                  "finished successfully.");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "absolute_file_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The absolute URL this file was downloaded from");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "local_file_abspath",
-                        nullptr,
-                        0,
-                        "Local Path",
-                        "The absolute path this file was downloaded to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_asset_file_failed",
+                           "rna_asset_library_status_ping_asset_file_failed");
+  func.description(
+          "Inform the asset system that a single asset file download has "
+          "stopped because of some failure.")
+      .use_context()
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
+  func.add_string("absolute_file_url")
+      .label("URL")
+      .description("The absolute URL this file was downloaded from")
+      .required();
+  func.add_string("local_file_abspath")
+      .label("Local Path")
+      .description("The absolute path this file was supposed to be downloaded to")
+      .required();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_asset_file_failed",
-                          "rna_asset_library_status_ping_asset_file_failed");
-  RNA_def_function_ui_description(func,
-                                  "Inform the asset system that a single asset file download has "
-                                  "stopped because of some failure.");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "absolute_file_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The absolute URL this file was downloaded from");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "local_file_abspath",
-                        nullptr,
-                        0,
-                        "Local Path",
-                        "The absolute path this file was supposed to be downloaded to");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_ping_finished_download_queue",
+                           "rna_asset_library_status_ping_finished_download_queue");
+  func.description(
+          "Inform the asset system that there are no more pending asset "
+          "file downloads for any asset library.")
+      .use_context()
+      .no_self();
 
-  func = RNA_def_function(srna,
-                          "asset_library_status_ping_finished_download_queue",
-                          "rna_asset_library_status_ping_finished_download_queue");
-  RNA_def_function_ui_description(func,
-                                  "Inform the asset system that there are no more pending asset "
-                                  "file downloads for any asset library.");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  func = srna.add_function("asset_library_status_finished_loading",
+                           "rna_asset_library_status_finished_loading");
+  func.description(
+          "Inform the asset system that the asset library at the given "
+          "URL has successfully finished loading.")
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
 
-  func = RNA_def_function(
-      srna, "asset_library_status_finished_loading", "rna_asset_library_status_finished_loading");
-  RNA_def_function_ui_description(func,
-                                  "Inform the asset system that the asset library at the given "
-                                  "URL has successfully finished loading.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_library_status_failed_loading",
+                           "rna_asset_library_status_failed_loading");
+  func.description(
+          "Inform the asset system that the asset library at the given "
+          "URL failed loading, and should be aborted.")
+      .no_self();
+  func.add_string("library_url")
+      .label("URL")
+      .description("The URL identifying the asset library being loaded")
+      .required();
+  func.add_string("message").label("Message").description("An error message to show to users");
 
-  func = RNA_def_function(
-      srna, "asset_library_status_failed_loading", "rna_asset_library_status_failed_loading");
-  RNA_def_function_ui_description(func,
-                                  "Inform the asset system that the asset library at the given "
-                                  "URL failed loading, and should be aborted.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func,
-                        "library_url",
-                        nullptr,
-                        0,
-                        "URL",
-                        "The URL identifying the asset library being loaded");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_string(func, "message", nullptr, 0, "Message", "An error message to show to users");
-
-  func = RNA_def_function(
-      srna, "register_node_group_operators", "rna_register_node_group_operators");
-  RNA_def_function_ui_description(func,
-                                  "Trigger manual re-registration of node group operators. Useful "
-                                  "in background mode where this doesn't happen automatically.");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  func = srna.add_function("register_node_group_operators", "rna_register_node_group_operators");
+  func.description(
+          "Trigger manual re-registration of node group operators. Useful "
+          "in background mode where this doesn't happen automatically.")
+      .use_context()
+      .no_self();
 }
 
 }  // namespace blender

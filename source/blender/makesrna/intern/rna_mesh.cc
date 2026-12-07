@@ -15,6 +15,7 @@
 #include "BKE_editmesh.hh"
 #include "BKE_mesh_types.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_types.hh"
@@ -2023,984 +2024,917 @@ namespace blender {
 
 static void rna_def_mvert_group(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "VertexGroupElement", nullptr);
-  RNA_def_struct_sdna(srna, "MDeformWeight");
-  RNA_def_struct_path_func(srna, "rna_VertexGroupElement_path");
-  RNA_def_struct_ui_text(
-      srna, "Vertex Group Element", "Weight value of a vertex in a vertex group");
-  RNA_def_struct_ui_icon(srna, ICON_GROUP_VERTEX);
+  rna::StructBuilder srna = rna::add_struct(brna, "VertexGroupElement");
+  srna.sdna("MDeformWeight")
+      .path_func("rna_VertexGroupElement_path")
+      .label("Vertex Group Element")
+      .description("Weight value of a vertex in a vertex group")
+      .icon(ICON_GROUP_VERTEX);
 
   /* we can't point to actual group, it is in the object and so
    * there is no unique group to point to, hence the index */
-  prop = RNA_def_property(srna, "group", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "def_nr");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Group Index", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_int("group", PROP_UNSIGNED)
+      .sdna("def_nr")
+      .editable(false)
+      .label("Group Index")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Weight", "Vertex Weight");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_edit_weight");
+  srna.add_float("weight")
+      .range(0.0f, 1.0f)
+      .label("Weight")
+      .description("Vertex Weight")
+      .update("rna_Mesh_update_data_edit_weight");
 }
 
 static void rna_def_mvert(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshVertex");
+  srna.label("Mesh Vertex")
+      .description("Vertex in a Mesh data-block")
+      .path_func("rna_MeshVertex_path")
+      .icon(ICON_VERTEXSEL);
 
-  srna = RNA_def_struct(brna, "MeshVertex", nullptr);
-  RNA_def_struct_ui_text(srna, "Mesh Vertex", "Vertex in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshVertex_path");
-  RNA_def_struct_ui_icon(srna, ICON_VERTEXSEL);
+  srna.add_float_array("co", 3, PROP_TRANSLATION)
+      .funcs("rna_MeshVertex_co_get", "rna_MeshVertex_co_set")
+      .label("Position")
+      .update("rna_Mesh_update_positions_tag");
 
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop, "rna_MeshVertex_co_get", "rna_MeshVertex_co_set", nullptr);
-  RNA_def_property_ui_text(prop, "Position", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_positions_tag");
+  srna.add_float_array("normal", 3, PROP_DIRECTION)
+      .editable(false)
+      .funcs("rna_MeshVertex_normal_get")
+      .label("Normal")
+      .description("Vertex Normal");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshVertex_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Normal", "Vertex Normal");
+  srna.add_bool("select")
+      .funcs("rna_MeshVertex_select_get", "rna_MeshVertex_select_set")
+      .animatable(false)
+      .label("Select")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshVertex_select_get", "rna_MeshVertex_select_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_bool("hide")
+      .animatable(false)
+      .label("Hide")
+      .funcs("rna_MeshVertex_hide_get", "rna_MeshVertex_hide_set")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_boolean_funcs(prop, "rna_MeshVertex_hide_get", "rna_MeshVertex_hide_set");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_collection("groups")
+      .funcs("rna_MeshVertex_groups_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get")
+      .struct_type("VertexGroupElement")
+      .label("Groups")
+      .description("Weights for the vertex groups this vertex is member of");
 
-  prop = RNA_def_property(srna, "groups", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_MeshVertex_groups_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "VertexGroupElement");
-  RNA_def_property_ui_text(
-      prop, "Groups", "Weights for the vertex groups this vertex is member of");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshVertex_index_get")
+      .label("Index")
+      .description("Index of this vertex");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshVertex_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this vertex");
-
-  prop = RNA_def_property(srna, "undeformed_co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Undeformed Location",
-      "For meshes with modifiers applied, the coordinate of the vertex with no deforming "
-      "modifiers applied, as used for generated texture coordinates");
-  RNA_def_property_float_funcs(prop, "rna_MeshVertex_undeformed_co_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float_array("undeformed_co", 3, PROP_TRANSLATION)
+      .label("Undeformed Location")
+      .description(
+          "For meshes with modifiers applied, the coordinate of the vertex with no deforming "
+          "modifiers applied, as used for generated texture coordinates")
+      .funcs("rna_MeshVertex_undeformed_co_get")
+      .editable(false);
 }
 
 static void rna_def_medge(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshEdge");
+  srna.sdna("vec2i")
+      .label("Mesh Edge")
+      .description("Edge in a Mesh data-block")
+      .path_func("rna_MeshEdge_path")
+      .icon(ICON_EDGESEL);
 
-  srna = RNA_def_struct(brna, "MeshEdge", nullptr);
-  RNA_def_struct_sdna(srna, "vec2i");
-  RNA_def_struct_ui_text(srna, "Mesh Edge", "Edge in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshEdge_path");
-  RNA_def_struct_ui_icon(srna, ICON_EDGESEL);
-
-  prop = RNA_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertices", "Vertex indices");
+  srna.add_int_array("vertices", 2, PROP_UNSIGNED)
+      .sdna("x")
+      .animatable(false)
+      .label("Vertices")
+      .description("Vertex indices");
   /* XXX allows creating invalid meshes */
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_select_get", "rna_MeshEdge_select_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_bool("select")
+      .funcs("rna_MeshEdge_select_get", "rna_MeshEdge_select_set")
+      .animatable(false)
+      .label("Select")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_hide_get", "rna_MeshEdge_hide_set");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_bool("hide")
+      .animatable(false)
+      .label("Hide")
+      .funcs("rna_MeshEdge_hide_get", "rna_MeshEdge_hide_set")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "use_seam", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_use_seam_get", "rna_MeshEdge_use_seam_set");
-  RNA_def_property_ui_text(prop, "Seam", "Seam edge for UV unwrapping");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_bool("use_seam")
+      .funcs("rna_MeshEdge_use_seam_get", "rna_MeshEdge_use_seam_set")
+      .label("Seam")
+      .description("Seam edge for UV unwrapping")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "use_edge_sharp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshEdge_use_edge_sharp_get", "rna_MeshEdge_use_edge_sharp_set");
-  RNA_def_property_ui_text(prop, "Sharp", "Sharp edge for shading");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("use_edge_sharp")
+      .funcs("rna_MeshEdge_use_edge_sharp_get", "rna_MeshEdge_use_edge_sharp_set")
+      .label("Sharp")
+      .description("Sharp edge for shading")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "is_loose", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshEdge_is_loose_get", nullptr);
-  RNA_def_property_ui_text(prop, "Loose", "Edge is not connected to any faces");
+  srna.add_bool("is_loose")
+      .editable(false)
+      .funcs("rna_MeshEdge_is_loose_get")
+      .label("Loose")
+      .description("Edge is not connected to any faces");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshEdge_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this edge");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshEdge_index_get")
+      .label("Index")
+      .description("Index of this edge");
 }
 
 static void rna_def_mlooptri(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  const int splitnor_dim[] = {3, 3};
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshLoopTriangle");
+  srna.sdna("vec3i")
+      .label("Mesh Loop Triangle")
+      .description("Tessellated triangle in a Mesh data-block")
+      .path_func("rna_MeshLoopTriangle_path")
+      .icon(ICON_FACESEL);
 
-  srna = RNA_def_struct(brna, "MeshLoopTriangle", nullptr);
-  RNA_def_struct_sdna(srna, "vec3i");
-  RNA_def_struct_ui_text(srna, "Mesh Loop Triangle", "Tessellated triangle in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshLoopTriangle_path");
-  RNA_def_struct_ui_icon(srna, ICON_FACESEL);
+  srna.add_int_array("vertices", 3, PROP_UNSIGNED)
+      .funcs("rna_MeshLoopTriangle_verts_get")
+      .label("Vertices")
+      .description("Indices of triangle vertices")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_verts_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Vertices", "Indices of triangle vertices");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int_array("loops", 3, PROP_UNSIGNED)
+      .sdna("x")
+      .label("Loops")
+      .description("Indices of mesh loops that make up the triangle")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "loops", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Loops", "Indices of mesh loops that make up the triangle");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("polygon_index", PROP_UNSIGNED)
+      .funcs("rna_MeshLoopTriangle_polygon_index_get")
+      .label("Polygon")
+      .description("Index of mesh face that the triangle is a part of")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "polygon_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_polygon_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Polygon", "Index of mesh face that the triangle is a part of");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float_array("normal", 3, PROP_DIRECTION)
+      .range(-1.0f, 1.0f)
+      .editable(false)
+      .funcs("rna_MeshLoopTriangle_normal_get")
+      .label("Triangle Normal")
+      .description("Local space unit length normal vector for this triangle");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoopTriangle_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Triangle Normal", "Local space unit length normal vector for this triangle");
+  srna.add_float_array("split_normals", {3, 3}, PROP_DIRECTION)
+      .range(-1.0f, 1.0f)
+      .editable(false)
+      .funcs("rna_MeshLoopTriangle_split_normals_get")
+      .label("Custom Normals")
+      .description(
+          "Local space unit length custom normal vectors of the face corners of this triangle");
 
-  prop = RNA_def_property(srna, "split_normals", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_multi_array(prop, 2, splitnor_dim);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoopTriangle_split_normals_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Custom Normals",
-      "Local space unit length custom normal vectors of the face corners of this triangle");
+  srna.add_float("area", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshLoopTriangle_area_get")
+      .label("Triangle Area")
+      .description("Area of this triangle");
 
-  prop = RNA_def_property(srna, "area", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoopTriangle_area_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Triangle Area", "Area of this triangle");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshLoopTriangle_index_get")
+      .label("Index")
+      .description("Index of this loop triangle");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this loop triangle");
+  srna.add_int("material_index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshLoopTriangle_material_index_get")
+      .label("Material Index")
+      .description("Material slot index of this triangle");
 
-  prop = RNA_def_property(srna, "material_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoopTriangle_material_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Material Index", "Material slot index of this triangle");
-
-  prop = RNA_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshLoopTriangle_use_smooth_get", nullptr);
-  RNA_def_property_ui_text(prop, "Smooth", "");
+  srna.add_bool("use_smooth")
+      .editable(false)
+      .funcs("rna_MeshLoopTriangle_use_smooth_get")
+      .label("Smooth");
 }
 
 static void rna_def_mloop(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshLoop");
+  srna.label("Mesh Loop")
+      .description("Loop in a Mesh data-block")
+      .path_func("rna_MeshLoop_path")
+      .icon(ICON_EDGESEL);
 
-  srna = RNA_def_struct(brna, "MeshLoop", nullptr);
-  RNA_def_struct_ui_text(srna, "Mesh Loop", "Loop in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshLoop_path");
-  RNA_def_struct_ui_icon(srna, ICON_EDGESEL);
+  srna.add_int("vertex_index", PROP_UNSIGNED)
+      .funcs("rna_MeshLoop_vertex_index_get", "rna_MeshLoop_vertex_index_set")
+      .animatable(false)
+      .label("Vertex")
+      .description("Vertex index");
 
-  prop = RNA_def_property(srna, "vertex_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(
-      prop, "rna_MeshLoop_vertex_index_get", "rna_MeshLoop_vertex_index_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertex", "Vertex index");
+  srna.add_int("edge_index", PROP_UNSIGNED)
+      .funcs("rna_MeshLoop_edge_index_get", "rna_MeshLoop_edge_index_set")
+      .animatable(false)
+      .label("Edge")
+      .description("Edge index");
 
-  prop = RNA_def_property(srna, "edge_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(
-      prop, "rna_MeshLoop_edge_index_get", "rna_MeshLoop_edge_index_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Edge", "Edge index");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshLoop_index_get")
+      .label("Index")
+      .description("Index of this loop");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshLoop_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this loop");
+  srna.add_float_array("normal", 3, PROP_DIRECTION)
+      .editable(false)
+      .range(-1.0f, 1.0f)
+      .funcs("rna_MeshLoop_normal_get")
+      .label("Normal")
+      .description(
+          "The normal direction of the face corner, taking into account sharp "
+          "faces, sharp edges, and custom normal data");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Normal",
-                           "The normal direction of the face corner, taking into account sharp "
-                           "faces, sharp edges, and custom normal data");
+  srna.add_float_array("tangent", 3, PROP_DIRECTION)
+      .range(-1.0f, 1.0f)
+      .editable(false)
+      .funcs("rna_MeshLoop_tangent_get")
+      .label("Tangent")
+      .description(
+          "Local space unit length tangent vector of this vertex for this face "
+          "(must be computed beforehand using calc_tangents)");
 
-  prop = RNA_def_property(srna, "tangent", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_tangent_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Tangent",
-                           "Local space unit length tangent vector of this vertex for this face "
-                           "(must be computed beforehand using calc_tangents)");
+  srna.add_float("bitangent_sign")
+      .range(-1.0f, 1.0f)
+      .editable(false)
+      .funcs("rna_MeshLoop_bitangent_sign_get")
+      .label("Bitangent Sign")
+      .description(
+          "Sign of the bitangent vector of this vertex for this face (must be computed "
+          "beforehand using calc_tangents, bitangent = bitangent_sign * cross(normal, tangent))");
 
-  prop = RNA_def_property(srna, "bitangent_sign", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_bitangent_sign_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Bitangent Sign",
-      "Sign of the bitangent vector of this vertex for this face (must be computed "
-      "beforehand using calc_tangents, bitangent = bitangent_sign * cross(normal, tangent))");
-
-  prop = RNA_def_property(srna, "bitangent", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshLoop_bitangent_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Bitangent",
-      "Bitangent vector of this vertex for this face (must be computed beforehand using "
-      "calc_tangents, use it only if really needed, slower access than bitangent_sign)");
+  srna.add_float_array("bitangent", 3, PROP_DIRECTION)
+      .range(-1.0f, 1.0f)
+      .editable(false)
+      .funcs("rna_MeshLoop_bitangent_get")
+      .label("Bitangent")
+      .description(
+          "Bitangent vector of this vertex for this face (must be computed beforehand using "
+          "calc_tangents, use it only if really needed, slower access than bitangent_sign)");
 }
 
 static void rna_def_mpolygon(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  FunctionRNA *func;
+  rna::FunctionBuilder func;
 
-  srna = RNA_def_struct(brna, "MeshPolygon", nullptr);
-  RNA_def_struct_sdna(srna, "MIntProperty");
-  RNA_def_struct_ui_text(srna, "Mesh Polygon", "Polygon in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshPolygon_path");
-  RNA_def_struct_ui_icon(srna, ICON_FACESEL);
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshPolygon");
+  srna.sdna("MIntProperty")
+      .label("Mesh Polygon")
+      .description("Polygon in a Mesh data-block")
+      .path_func("rna_MeshPolygon_path")
+      .icon(ICON_FACESEL);
 
   /* Faked, actually access to loop vertex values, don't this way because manually setting up
    * vertex/edge per loop is very low level.
    * Instead we setup face sizes, assign indices, then calc edges automatic when creating
    * meshes from rna/py. */
-  prop = RNA_def_property(srna, "vertices", PROP_INT, PROP_UNSIGNED);
-  /* Eek, this is still used in some cases but in fact we don't want to use it at all here. */
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_MeshPoly_vertices_get_length");
-  RNA_def_property_int_funcs(
-      prop, "rna_MeshPoly_vertices_get", "rna_MeshPoly_vertices_set", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertices", "Vertex indices");
+  srna.add_int_array("vertices", 3, PROP_UNSIGNED)
+      /* Eek, this is still used in some cases but in fact we don't want to use it at all here. */
+      .dynamic("rna_MeshPoly_vertices_get_length")
+      .funcs("rna_MeshPoly_vertices_get", "rna_MeshPoly_vertices_set")
+      .animatable(false)
+      .label("Vertices")
+      .description("Vertex indices");
 
   /* these are both very low level access */
-  prop = RNA_def_property(srna, "loop_start", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "i");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Loop Start", "Index of the first loop of this face");
+  srna.add_int("loop_start", PROP_UNSIGNED)
+      .sdna("i")
+      .animatable(false)
+      .label("Loop Start")
+      .description("Index of the first loop of this face");
   /* also low level */
-  prop = RNA_def_property(srna, "loop_total", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshPolygon_loop_total_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Loop Total", "Number of loops used by this face");
+  srna.add_int("loop_total", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshPolygon_loop_total_get")
+      .label("Loop Total")
+      .description("Number of loops used by this face");
 
-  prop = RNA_def_property(srna, "material_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(
-      prop, "rna_MeshPolygon_material_index_get", "rna_MeshPolygon_material_index_set", nullptr);
-  RNA_def_property_ui_text(prop, "Material Index", "Material slot index of this face");
+  srna.add_int("material_index", PROP_UNSIGNED)
+      .funcs("rna_MeshPolygon_material_index_get", "rna_MeshPolygon_material_index_set")
+      .label("Material Index")
+      .description("Material slot index of this face")
 #  if 0
-  RNA_def_property_int_funcs(prop, nullptr, nullptr, "rna_MeshPoly_material_index_range");
+      .funcs(nullptr, nullptr, "rna_MeshPoly_material_index_range")
 #  endif
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshPolygon_select_get", "rna_MeshPolygon_select_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Select", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_bool("select")
+      .funcs("rna_MeshPolygon_select_get", "rna_MeshPolygon_select_set")
+      .animatable(false)
+      .label("Select")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "");
-  RNA_def_property_boolean_funcs(prop, "rna_MeshPolygon_hide_get", "rna_MeshPolygon_hide_set");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_select");
+  srna.add_bool("hide")
+      .animatable(false)
+      .label("Hide")
+      .funcs("rna_MeshPolygon_hide_get", "rna_MeshPolygon_hide_set")
+      .update("rna_Mesh_update_select");
 
-  prop = RNA_def_property(srna, "use_smooth", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshPolygon_use_smooth_get", "rna_MeshPolygon_use_smooth_set");
-  RNA_def_property_ui_text(prop, "Smooth", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("use_smooth")
+      .funcs("rna_MeshPolygon_use_smooth_get", "rna_MeshPolygon_use_smooth_set")
+      .label("Smooth")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "normal", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1.0f, 1.0f);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshPolygon_normal_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Polygon Normal", "Local space unit length normal vector for this face");
+  srna.add_float_array("normal", 3, PROP_DIRECTION)
+      .range(-1.0f, 1.0f)
+      .editable(false)
+      .funcs("rna_MeshPolygon_normal_get")
+      .label("Polygon Normal")
+      .description("Local space unit length normal vector for this face");
 
-  prop = RNA_def_property(srna, "center", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshPolygon_center_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Polygon Center", "Center of this face");
+  srna.add_float_array("center", 3, PROP_XYZ)
+      .editable(false)
+      .funcs("rna_MeshPolygon_center_get")
+      .label("Polygon Center")
+      .description("Center of this face");
 
-  prop = RNA_def_property(srna, "area", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_MeshPolygon_area_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Polygon Area", "Read only area of this face");
+  srna.add_float("area", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshPolygon_area_get")
+      .label("Polygon Area")
+      .description("Read only area of this face");
 
-  prop = RNA_def_property(srna, "index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_funcs(prop, "rna_MeshPolygon_index_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Index", "Index of this face");
+  srna.add_int("index", PROP_UNSIGNED)
+      .editable(false)
+      .funcs("rna_MeshPolygon_index_get")
+      .label("Index")
+      .description("Index of this face");
 
-  func = RNA_def_function(srna, "flip", "rna_MeshPolygon_flip");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Invert winding of this face (flip its normal)");
+  func = srna.add_function("flip", "rna_MeshPolygon_flip");
+  func.use_self_id().description("Invert winding of this face (flip its normal)");
 }
 
 /* mesh.loop_uvs */
 static void rna_def_mloopuv(BlenderRNA *brna)
 {
-  FunctionRNA *func;
-  StructRNA *srna;
-  PropertyRNA *prop, *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshUVLoopLayer");
+  srna.path_func("rna_MeshUVLoopLayer_path");
 
-  srna = RNA_def_struct(brna, "MeshUVLoopLayer", nullptr);
-  RNA_def_struct_path_func(srna, "rna_MeshUVLoopLayer_path");
+  srna.add_collection("data")
+      .struct_type("MeshUVLoop")
+      .label("MeshUVLoop (Deprecated)")
+      .description(
+          "Deprecated, use 'uv', 'vertex_select', 'edge_select' or 'pin' properties instead")
+      .override_ignore()
+      .funcs("rna_Attribute_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Attribute_data_length",
+             "rna_MeshUVLoopLayer_data_lookup_int");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoop");
-  RNA_def_property_ui_text(
-      prop,
-      "MeshUVLoop (Deprecated)",
-      "Deprecated, use 'uv', 'vertex_select', 'edge_select' or 'pin' properties instead");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Attribute_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Attribute_data_length",
-                                    "rna_MeshUVLoopLayer_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_string("name")
+      .name_property()
+      .funcs("rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set")
+      .maxlength(MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX)
+      .label("Name")
+      .description("Name of UV map")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(
-      prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Name", "Name of UV map");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("active")
+      .funcs("rna_MeshUVLoopLayer_active_get", "rna_MeshUVLoopLayer_active_set")
+      .animatable(false)
+      .label("Active")
+      .description("Set the map as active for display and editing")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshUVLoopLayer_active_get", "rna_MeshUVLoopLayer_active_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active", "Set the map as active for display and editing");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("active_render")
+      .funcs("rna_MeshUVLoopLayer_active_render_get", "rna_MeshUVLoopLayer_active_render_set")
+      .animatable(false)
+      .label("Active Render")
+      .description("Set the UV map as active for rendering")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshUVLoopLayer_active_render_get", "rna_MeshUVLoopLayer_active_render_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Render", "Set the UV map as active for rendering");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("active_clone")
+      .funcs("rna_MeshUVLoopLayer_clone_get", "rna_MeshUVLoopLayer_clone_set")
+      .animatable(false)
+      .label("Active Clone")
+      .description("Set the map as active for cloning")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_clone", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshUVLoopLayer_clone_get", "rna_MeshUVLoopLayer_clone_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Clone", "Set the map as active for cloning");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_collection("uv")
+      .struct_type("Float2AttributeValue")
+      .label("UV")
+      .description("UV coordinates on face corners")
+      .override_ignore()
+      .funcs("rna_Attribute_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Attribute_data_length",
+             "rna_Attribute_data_lookup_int");
 
-  prop = RNA_def_property(srna, "uv", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Float2AttributeValue");
-  RNA_def_property_ui_text(prop, "UV", "UV coordinates on face corners");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Attribute_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Attribute_data_length",
-                                    "rna_Attribute_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("pin")
+      .struct_type("BoolAttributeValue")
+      .animatable(false)
+      .label("UV Pin")
+      .description("UV pinned state in the UV editor")
+      .override_ignore()
+      .funcs("rna_MeshUVLoopLayer_pin_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_MeshUVLoopLayer_pin_length",
+             "rna_Attribute_data_lookup_int");
 
-  prop = RNA_def_property(srna, "pin", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoolAttributeValue");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "UV Pin", "UV pinned state in the UV editor");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_MeshUVLoopLayer_pin_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_MeshUVLoopLayer_pin_length",
-                                    "rna_Attribute_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  rna::FunctionBuilder func = srna.add_function("pin_ensure", "rna_MeshUVLoopLayer_pin_ensure");
+  func.self_as_rna();
+  func.add_pointer("layer")
+      .struct_type("BoolAttribute")
+      .label("")
+      .description("The boolean attribute")
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "pin_ensure", "rna_MeshUVLoopLayer_pin_ensure");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
-  parm = RNA_def_pointer(func, "layer", "BoolAttribute", "", "The boolean attribute");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  srna = rna::add_struct(brna, "MeshUVLoop");
+  srna.label("Mesh UV Layer")
+      .description("(Deprecated) Layer of UV coordinates in a Mesh data-block")
+      .path_func("rna_MeshUVLoop_path");
 
-  srna = RNA_def_struct(brna, "MeshUVLoop", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Mesh UV Layer", "(Deprecated) Layer of UV coordinates in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshUVLoop_path");
+  srna.add_float_array("uv", 2, PROP_XYZ)
+      .funcs("rna_MeshUVLoop_uv_get", "rna_MeshUVLoop_uv_set")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "uv", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(prop, "rna_MeshUVLoop_uv_get", "rna_MeshUVLoop_uv_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
-
-  prop = RNA_def_property(srna, "pin_uv", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_MeshUVLoop_pin_uv_get", "rna_MeshUVLoop_pin_uv_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "UV Pinned", "");
+  srna.add_bool("pin_uv")
+      .funcs("rna_MeshUVLoop_pin_uv_get", "rna_MeshUVLoop_pin_uv_set")
+      .animatable(false)
+      .label("UV Pinned");
 }
 
 static void rna_def_mloopcol(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshLoopColorLayer");
+  srna.label("Mesh Vertex Color Layer")
+      .description("Layer of vertex colors in a Mesh data-block")
+      .path_func("rna_MeshLoopColorLayer_path")
+      .icon(ICON_GROUP_VCOL);
 
-  srna = RNA_def_struct(brna, "MeshLoopColorLayer", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Mesh Vertex Color Layer", "Layer of vertex colors in a Mesh data-block");
-  RNA_def_struct_path_func(srna, "rna_MeshLoopColorLayer_path");
-  RNA_def_struct_ui_icon(srna, ICON_GROUP_VCOL);
+  srna.add_string("name")
+      .name_property()
+      .funcs("rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set")
+      .maxlength(MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX)
+      .label("Name")
+      .description("Name of Vertex color layer")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(
-      prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Name", "Name of Vertex color layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("active")
+      .funcs("rna_mesh_color_active_get", "rna_mesh_color_active_set")
+      .animatable(false)
+      .label("Active")
+      .description("Sets the layer as active for display and editing")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_mesh_color_active_get", "rna_mesh_color_active_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active", "Sets the layer as active for display and editing");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("active_render")
+      .funcs("rna_mesh_color_active_render_get", "rna_mesh_color_active_render_set")
+      .animatable(false)
+      .label("Active Render")
+      .description("Sets the layer as active for rendering")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_mesh_color_active_render_get", "rna_mesh_color_active_render_set");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Render", "Sets the layer as active for rendering");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_collection("data")
+      .struct_type("MeshLoopColor")
+      .label("Data")
+      .override_ignore()
+      .funcs("rna_Attribute_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Attribute_data_length");
 
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshLoopColor");
-  RNA_def_property_ui_text(prop, "Data", "");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Attribute_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Attribute_data_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
+  srna = rna::add_struct(brna, "MeshLoopColor");
+  srna.sdna("MLoopCol")
+      .label("Mesh Vertex Color")
+      .description("Vertex loop colors in a Mesh")
+      .path_func("rna_MeshColor_path");
 
-  srna = RNA_def_struct(brna, "MeshLoopColor", nullptr);
-  RNA_def_struct_sdna(srna, "MLoopCol");
-  RNA_def_struct_ui_text(srna, "Mesh Vertex Color", "Vertex loop colors in a Mesh");
-  RNA_def_struct_path_func(srna, "rna_MeshColor_path");
-
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_funcs(
-      prop, "rna_MeshLoopColor_color_get", "rna_MeshLoopColor_color_set", nullptr);
-  RNA_def_property_ui_text(prop, "Color", "Color in sRGB color space");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_float_array("color", 4, PROP_COLOR)
+      .range(0.0f, 1.0f)
+      .funcs("rna_MeshLoopColor_color_get", "rna_MeshLoopColor_color_set")
+      .label("Color")
+      .description("Color in sRGB color space")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 }
 
-void rna_def_texmat_common(StructRNA *srna, const char *texspace_editable)
+void rna_def_texmat_common(rna::StructBuilder srna, const char *texspace_editable)
 {
-  PropertyRNA *prop;
-
   /* texture space */
-  prop = RNA_def_property(srna, "auto_texspace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "texspace_flag", ME_TEXSPACE_FLAG_AUTO);
-  RNA_def_property_ui_text(
-      prop,
-      "Auto Texture Space",
-      "Adjust active object's texture space automatically when transforming object");
+  srna.add_bool("auto_texspace")
+      .sdna("texspace_flag", ME_TEXSPACE_FLAG_AUTO)
+      .label("Auto Texture Space")
+      .description("Adjust active object's texture space automatically when transforming object");
 
-  prop = RNA_def_property(srna, "texspace_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_float_sdna(prop, nullptr, "texspace_location");
-  RNA_def_property_ui_text(prop, "Texture Space Location", "Texture space location");
-  RNA_def_property_float_funcs(prop, "rna_Mesh_texspace_location_get", nullptr, nullptr);
-  RNA_def_property_editable_func(prop, texspace_editable);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_float_array("texspace_location", 3, PROP_TRANSLATION)
+      .sdna("texspace_location")
+      .label("Texture Space Location")
+      .description("Texture space location")
+      .funcs("rna_Mesh_texspace_location_get")
+      .editable_func(texspace_editable)
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "texspace_size", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "texspace_size");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_ui_text(prop, "Texture Space Size", "Texture space size");
-  RNA_def_property_float_funcs(prop, "rna_Mesh_texspace_size_get", nullptr, nullptr);
-  RNA_def_property_editable_func(prop, texspace_editable);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_float_array("texspace_size", 3, PROP_XYZ)
+      .sdna("texspace_size")
+      .proportional()
+      .label("Texture Space Size")
+      .description("Texture space size")
+      .funcs("rna_Mesh_texspace_size_get")
+      .editable_func(texspace_editable)
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
   /* materials */
-  prop = RNA_def_property(srna, "materials", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "mat", "totcol");
-  RNA_def_property_struct_type(prop, "Material");
-  RNA_def_property_ui_text(prop, "Materials", "");
-  RNA_def_property_srna(prop, "IDMaterials"); /* see rna_ID.cc */
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_override_funcs(prop, nullptr, nullptr, "rna_Mesh_materials_override_apply");
-  RNA_def_property_collection_funcs(prop,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    "rna_IDMaterials_assign_int");
+  srna.add_collection("materials")
+      .sdna("mat", "totcol")
+      .struct_type("Material")
+      .label("Materials")
+      .srna("IDMaterials") /* see rna_ID.cc */
+      .overridable_library()
+      .override_funcs(nullptr, nullptr, "rna_Mesh_materials_override_apply")
+      .funcs(nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             nullptr,
+             "rna_IDMaterials_assign_int");
 }
 
 /* scene.objects */
 /* mesh.vertices */
-static void rna_def_mesh_vertices(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_mesh_vertices(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
   // PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("MeshVertices");
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshVertices");
+  srna.sdna("Mesh").label("Mesh Vertices").description("Collection of mesh vertices");
 
-  RNA_def_property_srna(cprop, "MeshVertices");
-  srna = RNA_def_struct(brna, "MeshVertices", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Vertices", "Collection of mesh vertices");
-
-  func = RNA_def_function(srna, "add", "ED_mesh_verts_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "count", 0, 0, INT_MAX, "Count", "Number of vertices to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("add", "ED_mesh_verts_add");
+  func.use_reports();
+  func.add_int("count")
+      .label("Count")
+      .description("Number of vertices to add")
+      .range(0, INT_MAX)
+      .required();
 #  if 0 /* BMESH_TODO Remove until BMesh merge */
-  func = RNA_def_function(srna, "remove", "ED_mesh_verts_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of vertices to remove", 0, INT_MAX);
+  func = srna.add_function("remove", "ED_mesh_verts_remove");
+  func
+      .use_reports();
+  func.add_int("count")
+      .label("Count")
+      .description("Number of vertices to remove")
+      .range(0, INT_MAX);
 #  endif
 }
 
 /* mesh.edges */
-static void rna_def_mesh_edges(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_mesh_edges(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
   // PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("MeshEdges");
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshEdges");
+  srna.sdna("Mesh").label("Mesh Edges").description("Collection of mesh edges");
 
-  RNA_def_property_srna(cprop, "MeshEdges");
-  srna = RNA_def_struct(brna, "MeshEdges", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Edges", "Collection of mesh edges");
-
-  func = RNA_def_function(srna, "add", "ED_mesh_edges_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of edges to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("add", "ED_mesh_edges_add");
+  func.use_reports();
+  func.add_int("count")
+      .label("Count")
+      .description("Number of edges to add")
+      .range(0, INT_MAX)
+      .required();
 #  if 0 /* BMESH_TODO Remove until BMesh merge */
-  func = RNA_def_function(srna, "remove", "ED_mesh_edges_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of edges to remove", 0, INT_MAX);
+  func = srna.add_function("remove", "ED_mesh_edges_remove");
+  func
+      .use_reports();
+  func.add_int("count")
+      .label("Count")
+      .description("Number of edges to remove")
+      .range(0, INT_MAX);
 #  endif
 }
 
 /* mesh.loop_triangles */
-static void rna_def_mesh_looptris(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_mesh_looptris(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-
-  RNA_def_property_srna(cprop, "MeshLoopTriangles");
-  srna = RNA_def_struct(brna, "MeshLoopTriangles", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(
-      srna, "Mesh Loop Triangles", "Tessellation of mesh polygons into triangles");
+  cprop.srna("MeshLoopTriangles");
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshLoopTriangles");
+  srna.sdna("Mesh")
+      .label("Mesh Loop Triangles")
+      .description("Tessellation of mesh polygons into triangles");
 }
 
 /* mesh.loops */
-static void rna_def_mesh_loops(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_mesh_loops(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-
   // PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("MeshLoops");
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshLoops");
+  srna.sdna("Mesh").label("Mesh Loops").description("Collection of mesh loops");
 
-  RNA_def_property_srna(cprop, "MeshLoops");
-  srna = RNA_def_struct(brna, "MeshLoops", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Loops", "Collection of mesh loops");
-
-  func = RNA_def_function(srna, "add", "ED_mesh_loops_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func, "count", 0, 0, INT_MAX, "Count", "Number of loops to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("add", "ED_mesh_loops_add");
+  func.use_reports();
+  func.add_int("count")
+      .label("Count")
+      .description("Number of loops to add")
+      .range(0, INT_MAX)
+      .required();
 }
 
 /* mesh.polygons */
-static void rna_def_mesh_polygons(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_mesh_polygons(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
 
-  PropertyRNA *prop;
+  cprop.srna("MeshPolygons");
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshPolygons");
+  srna.sdna("Mesh").label("Mesh Polygons").description("Collection of mesh polygons");
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  srna.add_int("active")
+      .sdna("act_face")
+      .animatable(false)
+      .label("Active Polygon")
+      .description("The active face for this mesh");
 
-  RNA_def_property_srna(cprop, "MeshPolygons");
-  srna = RNA_def_struct(brna, "MeshPolygons", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Mesh Polygons", "Collection of mesh polygons");
-
-  prop = RNA_def_property(srna, "active", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "act_face");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Polygon", "The active face for this mesh");
-
-  func = RNA_def_function(srna, "add", "ED_mesh_faces_add");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "count", 0, 0, INT_MAX, "Count", "Number of polygons to add", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("add", "ED_mesh_faces_add");
+  func.use_reports();
+  func.add_int("count")
+      .label("Count")
+      .description("Number of polygons to add")
+      .range(0, INT_MAX)
+      .required();
 }
 
 /* Defines a read-only vector type since normals can not be modified manually. */
 static void rna_def_normal_layer_value(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "MeshNormalValue", nullptr);
-  RNA_def_struct_sdna(srna, "vec3f");
-  RNA_def_struct_ui_text(srna, "Mesh Normal Vector", "Vector in a mesh normal array");
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshNormalValue");
+  srna.sdna("vec3f").label("Mesh Normal Vector").description("Vector in a mesh normal array");
 
-  PropertyRNA *prop = RNA_def_property(srna, "vector", PROP_FLOAT, PROP_DIRECTION);
-  RNA_def_property_ui_text(prop, "Vector", "3D vector");
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_float_array("vector", 3, PROP_DIRECTION)
+      .label("Vector")
+      .description("3D vector")
+      .sdna("x")
+      .editable(false);
 }
 
-static void rna_def_loop_colors(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_loop_colors(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("LoopColors");
+  rna::StructBuilder srna = rna::add_struct(brna, "LoopColors");
+  srna.sdna("Mesh").label("Loop Colors").description("Collection of vertex colors");
 
-  RNA_def_property_srna(cprop, "LoopColors");
-  srna = RNA_def_struct(brna, "LoopColors", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "Loop Colors", "Collection of vertex colors");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Mesh_vertex_color_new");
+  func.description("Add a vertex color layer to Mesh").use_reports();
+  func.add_string("name").label("").description("Vertex color name").default_value("Col");
+  func.add_bool("do_init")
+      .label("")
+      .description("Whether new layer's data should be initialized by copying current active one")
+      .default_value(true);
+  func.add_pointer("layer")
+      .struct_type("MeshLoopColorLayer")
+      .label("")
+      .description("The newly created layer")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_Mesh_vertex_color_new");
-  RNA_def_function_ui_description(func, "Add a vertex color layer to Mesh");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_string(func, "name", "Col", 0, "", "Vertex color name");
-  RNA_def_boolean(func,
-                  "do_init",
-                  true,
-                  "",
-                  "Whether new layer's data should be initialized by copying current active one");
-  parm = RNA_def_pointer(func, "layer", "MeshLoopColorLayer", "", "The newly created layer");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_Mesh_vertex_color_remove");
+  func.description("Remove a vertex color layer").use_reports();
+  func.add_pointer("layer")
+      .struct_type("MeshLoopColorLayer")
+      .label("")
+      .description("The layer to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_Mesh_vertex_color_remove");
-  RNA_def_function_ui_description(func, "Remove a vertex color layer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "layer", "MeshLoopColorLayer", "", "The layer to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_property_clear_flag(parm, PROP_THICK_WRAP);
+  srna.add_pointer("active")
+      .struct_type("MeshLoopColorLayer")
+      .funcs("rna_Mesh_vertex_color_active_get", "rna_Mesh_vertex_color_active_set")
+      .editable()
+      .never_unlink()
+      .label("Active Vertex Color Layer")
+      .description("Active vertex color layer")
+      .update("rna_Mesh_update_data_edit_active_color");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshLoopColorLayer");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_Mesh_vertex_color_active_get",
-                                 "rna_Mesh_vertex_color_active_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Vertex Color Layer", "Active vertex color layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_edit_active_color");
-
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Mesh_vertex_color_active_index_get",
-                             "rna_Mesh_vertex_color_active_index_set",
-                             "rna_Mesh_vertex_color_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Vertex Color Index", "Active vertex color index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_edit_active_color");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .funcs("rna_Mesh_vertex_color_active_index_get",
+             "rna_Mesh_vertex_color_active_index_set",
+             "rna_Mesh_vertex_color_index_range")
+      .animatable(false)
+      .label("Active Vertex Color Index")
+      .description("Active vertex color index")
+      .update("rna_Mesh_update_data_edit_active_color");
 }
 
-static void rna_def_uv_layers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_uv_layers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("UVLoopLayers");
+  rna::StructBuilder srna = rna::add_struct(brna, "UVLoopLayers");
+  srna.sdna("Mesh").label("UV Map Layers").description("Collection of UV map layers");
 
-  RNA_def_property_srna(cprop, "UVLoopLayers");
-  srna = RNA_def_struct(brna, "UVLoopLayers", nullptr);
-  RNA_def_struct_sdna(srna, "Mesh");
-  RNA_def_struct_ui_text(srna, "UV Map Layers", "Collection of UV map layers");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Mesh_uv_layers_new");
+  func.use_reports().description("Add a UV map layer to Mesh");
+  func.add_string("name").label("").description("UV map name").default_value("UVMap");
+  func.add_bool("do_init")
+      .label("")
+      .description(
+          "Whether new layer's data should be initialized by copying current active one, "
+          "or if none is active, with a default UVmap")
+      .default_value(true);
+  func.add_pointer("layer")
+      .struct_type("MeshUVLoopLayer")
+      .label("")
+      .description("The newly created layer")
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_Mesh_uv_layers_new");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Add a UV map layer to Mesh");
-  RNA_def_string(func, "name", "UVMap", 0, "", "UV map name");
-  RNA_def_boolean(func,
-                  "do_init",
-                  true,
-                  "",
-                  "Whether new layer's data should be initialized by copying current active one, "
-                  "or if none is active, with a default UVmap");
-  parm = RNA_def_pointer(func, "layer", "MeshUVLoopLayer", "", "The newly created layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_Mesh_uv_layers_remove");
+  func.description("Remove a UV map layer").use_reports();
+  func.add_pointer("layer")
+      .struct_type("MeshUVLoopLayer")
+      .label("")
+      .description("The layer to remove")
+      .never_null()
+      .required()
+      .rna_pointer();
 
-  func = RNA_def_function(srna, "remove", "rna_Mesh_uv_layers_remove");
-  RNA_def_function_ui_description(func, "Remove a UV map layer");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "layer", "MeshUVLoopLayer", "", "The layer to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  srna.add_pointer("active")
+      .struct_type("MeshUVLoopLayer")
+      .funcs("rna_Mesh_uv_layer_active_get", "rna_Mesh_uv_layer_active_set")
+      .animatable(false)
+      .editable()
+      .never_unlink()
+      .label("Active UV Map Layer")
+      .description("Active UV Map layer")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Mesh_uv_layer_active_get", "rna_Mesh_uv_layer_active_set", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active UV Map Layer", "Active UV Map layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .funcs("rna_Mesh_uv_layer_active_index_get",
+             "rna_Mesh_uv_layer_active_index_set",
+             "rna_Mesh_uv_layer_index_range")
+      .animatable(false)
+      .label("Active UV Map Index")
+      .description("Active UV map index")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Mesh_uv_layer_active_index_get",
-                             "rna_Mesh_uv_layer_active_index_set",
-                             "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active UV Map Index", "Active UV map index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_pointer("active_render")
+      .struct_type("MeshUVLoopLayer")
+      .funcs("rna_Mesh_uv_layer_default_get", "rna_Mesh_uv_layer_default_set")
+      .animatable(false)
+      .editable()
+      .never_unlink()
+      .label("Active Render UV Map Layer")
+      .description("Active Render UV Map layer")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "active_render", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Mesh_uv_layer_default_get", "rna_Mesh_uv_layer_default_set", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Render UV Map Layer", "Active Render UV Map layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
-
-  prop = RNA_def_property(srna, "active_render_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Mesh_uv_layer_default_index_get",
-                             "rna_Mesh_uv_layer_default_index_set",
-                             "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Active Render UV Map Index", "Active Render UV map index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_int("active_render_index", PROP_UNSIGNED)
+      .funcs("rna_Mesh_uv_layer_default_index_get",
+             "rna_Mesh_uv_layer_default_index_set",
+             "rna_Mesh_uv_layer_index_range")
+      .animatable(false)
+      .label("Active Render UV Map Index")
+      .description("Active Render UV map index")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 }
 
 /** TODO: Remove API in 6.0. */
 static void rna_def_skin_vertices(BlenderRNA *brna, PropertyRNA * /*cprop*/)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "MeshSkinVertexLayer");
+  srna.label("Mesh Skin Vertex Layer")
+      .description("Per-vertex skin data for use with the Skin modifier")
+      .path_func("rna_MeshSkinVertexLayer_path");
 
-  srna = RNA_def_struct(brna, "MeshSkinVertexLayer", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Mesh Skin Vertex Layer", "Per-vertex skin data for use with the Skin modifier");
-  RNA_def_struct_path_func(srna, "rna_MeshSkinVertexLayer_path");
+  srna.add_string("name")
+      .name_property()
+      .funcs("rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set")
+      .maxlength(MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX)
+      .label("Name")
+      .description("Name of skin layer")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(
-      prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX);
-  RNA_def_property_ui_text(prop, "Name", "Name of skin layer");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
-
-  prop = RNA_def_property(srna, "data", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshSkinVertex");
-  RNA_def_property_ui_text(prop, "Data", "");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Attribute_data_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Attribute_data_length",
-                                    "rna_MeshSkinVertexLayer_data_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("data")
+      .struct_type("MeshSkinVertex")
+      .label("Data")
+      .override_ignore()
+      .funcs("rna_Attribute_data_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Attribute_data_length",
+             "rna_MeshSkinVertexLayer_data_lookup_int");
 
   /* SkinVertex struct */
-  srna = RNA_def_struct(brna, "MeshSkinVertex", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Skin Vertex", "Per-vertex skin data for use with the Skin modifier");
-  RNA_def_struct_path_func(srna, "rna_MeshSkinVertex_path");
+  srna = rna::add_struct(brna, "MeshSkinVertex");
+  srna.label("Skin Vertex")
+      .description("Per-vertex skin data for use with the Skin modifier")
+      .path_func("rna_MeshSkinVertex_path");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_funcs(
-      prop, "rna_MeshSkinVertex_radius_get", "rna_MeshSkinVertex_radius_set", nullptr);
-  RNA_def_property_ui_range(prop, 0.001, 100.0, 1, 3);
-  RNA_def_property_ui_text(prop, "Radius", "Radius of the skin");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_float_array("radius", 2, PROP_UNSIGNED)
+      .funcs("rna_MeshSkinVertex_radius_get", "rna_MeshSkinVertex_radius_set")
+      .soft_range(0.001, 100.0)
+      .step(1)
+      .label("Radius")
+      .description("Radius of the skin")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
   /* Flags */
 
-  prop = RNA_def_property(srna, "use_root", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshSkinVertex_use_root_get", "rna_MeshSkinVertex_use_root_set");
-  RNA_def_property_ui_text(prop,
-                           "Root",
-                           "Vertex is a root for rotation calculations and armature generation, "
-                           "setting this flag does not clear other roots in the same mesh island");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("use_root")
+      .funcs("rna_MeshSkinVertex_use_root_get", "rna_MeshSkinVertex_use_root_set")
+      .label("Root")
+      .description(
+          "Vertex is a root for rotation calculations and armature generation, "
+          "setting this flag does not clear other roots in the same mesh island")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
-  prop = RNA_def_property(srna, "use_loose", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_MeshSkinVertex_use_loose_get", "rna_MeshSkinVertex_use_loose_set");
-  RNA_def_property_ui_text(
-      prop, "Loose", "If vertex has multiple adjacent edges, it is hulled to them directly");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_bool("use_loose")
+      .funcs("rna_MeshSkinVertex_use_loose_get", "rna_MeshSkinVertex_use_loose_set")
+      .label("Loose")
+      .description("If vertex has multiple adjacent edges, it is hulled to them directly")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 }
 
 static void rna_def_looptri_poly_value(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "ReadOnlyInteger", nullptr);
-  RNA_def_struct_sdna(srna, "MIntProperty");
-  RNA_def_struct_ui_text(srna, "Read-only Integer", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "ReadOnlyInteger");
+  srna.sdna("MIntProperty").label("Read-only Integer");
 
-  PropertyRNA *prop = RNA_def_property(srna, "value", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Value", "");
-  RNA_def_property_int_sdna(prop, nullptr, "i");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("value").label("Value").sdna("i").editable(false);
 }
 
 static void rna_def_mesh(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Mesh", "ID");
-  RNA_def_struct_ui_text(srna, "Mesh", "Mesh data-block defining geometric surfaces");
-  RNA_def_struct_ui_icon(srna, ICON_MESH_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "Mesh", "ID");
+  srna.label("Mesh")
+      .description("Mesh data-block defining geometric surfaces")
+      .icon(ICON_MESH_DATA);
 
-  prop = RNA_def_property(srna, "vertices", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_vertices_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_vertices_length",
-                                    "rna_Mesh_vertices_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshVertex");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Vertices", "Vertices of the mesh");
+  prop = srna.add_collection("vertices")
+             .funcs("rna_Mesh_vertices_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_iterator_array_get",
+                    "rna_Mesh_vertices_length",
+                    "rna_Mesh_vertices_lookup_int")
+             .struct_type("MeshVertex")
+             .override_ignore()
+             .label("Vertices")
+             .description("Vertices of the mesh");
   rna_def_mesh_vertices(brna, prop);
 
-  prop = RNA_def_property(srna, "edges", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_edges_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_edges_length",
-                                    "rna_Mesh_edges_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshEdge");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Edges", "Edges of the mesh");
+  prop = srna.add_collection("edges")
+             .funcs("rna_Mesh_edges_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_iterator_array_get",
+                    "rna_Mesh_edges_length",
+                    "rna_Mesh_edges_lookup_int")
+             .struct_type("MeshEdge")
+             .override_ignore()
+             .label("Edges")
+             .description("Edges of the mesh");
   rna_def_mesh_edges(brna, prop);
 
-  prop = RNA_def_property(srna, "loops", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_loops_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_loops_length",
-                                    "rna_Mesh_loops_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshLoop");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Loops", "Loops of the mesh (face corners)");
+  prop = srna.add_collection("loops")
+             .funcs("rna_Mesh_loops_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_iterator_array_get",
+                    "rna_Mesh_loops_length",
+                    "rna_Mesh_loops_lookup_int")
+             .struct_type("MeshLoop")
+             .override_ignore()
+             .label("Loops")
+             .description("Loops of the mesh (face corners)");
   rna_def_mesh_loops(brna, prop);
 
-  prop = RNA_def_property(srna, "polygons", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_polygons_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_polygons_length",
-                                    "rna_Mesh_polygons_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshPolygon");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Polygons", "Polygons of the mesh");
+  prop = srna.add_collection("polygons")
+             .funcs("rna_Mesh_polygons_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_iterator_array_get",
+                    "rna_Mesh_polygons_length",
+                    "rna_Mesh_polygons_lookup_int")
+             .struct_type("MeshPolygon")
+             .override_ignore()
+             .label("Polygons")
+             .description("Polygons of the mesh");
   rna_def_mesh_polygons(brna, prop);
 
   rna_def_normal_layer_value(brna);
@@ -3012,192 +2946,163 @@ static void rna_def_mesh(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "normals_domain", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, normal_domain_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Normal Domain",
-      "The attribute domain that gives enough information to represent the mesh's normals");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_funcs(prop, "rna_Mesh_normals_domain_get", nullptr, nullptr);
+  srna.add_enum("normals_domain")
+      .items(normal_domain_items)
+      .label("Normal Domain")
+      .description(
+          "The attribute domain that gives enough information to represent the mesh's normals")
+      .editable(false)
+      .funcs("rna_Mesh_normals_domain_get");
 
-  prop = RNA_def_property(srna, "vertex_normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshNormalValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop,
-                           "Vertex Normals",
-                           "The normal direction of each vertex, defined as the average of the "
-                           "surrounding face normals");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_vertex_normals_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_vertex_normals_length",
-                                    "rna_Mesh_vertex_normals_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("vertex_normals")
+      .struct_type("MeshNormalValue")
+      .override_ignore()
+      .label("Vertex Normals")
+      .description(
+          "The normal direction of each vertex, defined as the average of the "
+          "surrounding face normals")
+      .funcs("rna_Mesh_vertex_normals_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Mesh_vertex_normals_length",
+             "rna_Mesh_vertex_normals_lookup_int");
 
-  prop = RNA_def_property(srna, "polygon_normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshNormalValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop,
-                           "Polygon Normals",
-                           "The normal direction of each face, defined by the winding order "
-                           "and position of its vertices");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_poly_normals_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_poly_normals_length",
-                                    "rna_Mesh_poly_normals_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("polygon_normals")
+      .struct_type("MeshNormalValue")
+      .override_ignore()
+      .label("Polygon Normals")
+      .description(
+          "The normal direction of each face, defined by the winding order "
+          "and position of its vertices")
+      .funcs("rna_Mesh_poly_normals_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Mesh_poly_normals_length",
+             "rna_Mesh_poly_normals_lookup_int");
 
-  prop = RNA_def_property(srna, "corner_normals", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshNormalValue");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(
-      prop,
-      "Corner Normals",
-      "The \"split\" normal direction of each face corner, influenced by vertex normals, "
-      "sharp faces, sharp edges, and custom normals. May be empty.");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_corner_normals_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_corner_normals_length",
-                                    "rna_Mesh_corner_normals_lookup_int",
-                                    nullptr,
-                                    nullptr);
+  srna.add_collection("corner_normals")
+      .struct_type("MeshNormalValue")
+      .override_ignore()
+      .label("Corner Normals")
+      .description(
+          "The \"split\" normal direction of each face corner, influenced by vertex normals, "
+          "sharp faces, sharp edges, and custom normals. May be empty.")
+      .funcs("rna_Mesh_corner_normals_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Mesh_corner_normals_length",
+             "rna_Mesh_corner_normals_lookup_int");
 
-  prop = RNA_def_property(srna, "loop_triangles", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_loop_triangles_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_loop_triangles_length",
-                                    "rna_Mesh_loop_triangles_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshLoopTriangle");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Loop Triangles", "Tessellation of mesh polygons into triangles");
+  prop = srna.add_collection("loop_triangles")
+             .funcs("rna_Mesh_loop_triangles_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_iterator_array_get",
+                    "rna_Mesh_loop_triangles_length",
+                    "rna_Mesh_loop_triangles_lookup_int")
+             .struct_type("MeshLoopTriangle")
+             .override_ignore()
+             .label("Loop Triangles")
+             .description("Tessellation of mesh polygons into triangles");
   rna_def_mesh_looptris(brna, prop);
 
   rna_def_looptri_poly_value(brna);
 
-  prop = RNA_def_property(srna, "loop_triangle_polygons", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_loop_triangle_polygons_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_Mesh_loop_triangles_length",
-                                    "rna_Mesh_loop_triangle_polygons_lookup_int",
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "ReadOnlyInteger");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Triangle Faces", "The face index for each loop triangle");
+  srna.add_collection("loop_triangle_polygons")
+      .funcs("rna_Mesh_loop_triangle_polygons_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_Mesh_loop_triangles_length",
+             "rna_Mesh_loop_triangle_polygons_lookup_int")
+      .struct_type("ReadOnlyInteger")
+      .override_ignore()
+      .editable(false)
+      .label("Triangle Faces")
+      .description("The face index for each loop triangle");
 
-  prop = RNA_def_property(srna, "texture_mesh", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "texcomesh");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop,
-      "Texture Mesh",
-      "Use another mesh for texture indices (vertex indices must be aligned)");
+  srna.add_pointer("texture_mesh")
+      .sdna("texcomesh")
+      .editable()
+      .id_self_check()
+      .overridable_library()
+      .label("Texture Mesh")
+      .description("Use another mesh for texture indices (vertex indices must be aligned)");
 
   /* UV loop layers */
-  prop = RNA_def_property(srna, "uv_layers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_uv_layers_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_Mesh_uv_layers_iterator_get",
-                                    "rna_Mesh_uv_layers_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "UV Loop Layers", "All UV loop layers");
+  prop = srna.add_collection("uv_layers")
+             .funcs("rna_Mesh_uv_layers_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_Mesh_uv_layers_iterator_get",
+                    "rna_Mesh_uv_layers_length")
+             .struct_type("MeshUVLoopLayer")
+             .override_ignore()
+             .label("UV Loop Layers")
+             .description("All UV loop layers");
   rna_def_uv_layers(brna, prop);
 
-  prop = RNA_def_property(srna, "uv_layer_clone", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Mesh_uv_layer_clone_get", "rna_Mesh_uv_layer_clone_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(
-      prop, "Clone UV Loop Layer", "UV loop layer to be used as cloning source");
+  srna.add_pointer("uv_layer_clone")
+      .struct_type("MeshUVLoopLayer")
+      .funcs("rna_Mesh_uv_layer_clone_get", "rna_Mesh_uv_layer_clone_set")
+      .editable()
+      .override_ignore()
+      .label("Clone UV Loop Layer")
+      .description("UV loop layer to be used as cloning source");
 
-  prop = RNA_def_property(srna, "uv_layer_clone_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Mesh_uv_layer_clone_index_get",
-                             "rna_Mesh_uv_layer_clone_index_set",
-                             "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Clone UV Loop Layer Index", "Clone UV loop layer index");
+  srna.add_int("uv_layer_clone_index", PROP_UNSIGNED)
+      .funcs("rna_Mesh_uv_layer_clone_index_get",
+             "rna_Mesh_uv_layer_clone_index_set",
+             "rna_Mesh_uv_layer_index_range")
+      .animatable(false)
+      .label("Clone UV Loop Layer Index")
+      .description("Clone UV loop layer index");
 
-  prop = RNA_def_property(srna, "uv_layer_stencil", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MeshUVLoopLayer");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Mesh_uv_layer_stencil_get", "rna_Mesh_uv_layer_stencil_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Mask UV Loop Layer", "UV loop layer to mask the painted area");
+  srna.add_pointer("uv_layer_stencil")
+      .struct_type("MeshUVLoopLayer")
+      .funcs("rna_Mesh_uv_layer_stencil_get", "rna_Mesh_uv_layer_stencil_set")
+      .editable()
+      .override_ignore()
+      .label("Mask UV Loop Layer")
+      .description("UV loop layer to mask the painted area");
 
-  prop = RNA_def_property(srna, "uv_layer_stencil_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_Mesh_uv_layer_stencil_index_get",
-                             "rna_Mesh_uv_layer_stencil_index_set",
-                             "rna_Mesh_uv_layer_index_range");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Mask UV Loop Layer Index", "Mask UV loop layer index");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_data_legacy_deg_tag_all");
+  srna.add_int("uv_layer_stencil_index", PROP_UNSIGNED)
+      .funcs("rna_Mesh_uv_layer_stencil_index_get",
+             "rna_Mesh_uv_layer_stencil_index_set",
+             "rna_Mesh_uv_layer_index_range")
+      .animatable(false)
+      .label("Mask UV Loop Layer Index")
+      .description("Mask UV loop layer index")
+      .update("rna_Mesh_update_data_legacy_deg_tag_all");
 
   /* Vertex colors */
 
-  prop = RNA_def_property(srna, "vertex_colors", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_vertex_colors_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_Mesh_vertex_colors_iterator_get",
-                                    "rna_Mesh_vertex_colors_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshLoopColorLayer");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(
-      prop,
-      "Vertex Colors",
-      "Legacy vertex color layers. Deprecated, use color attributes instead.");
+  prop = srna.add_collection("vertex_colors")
+             .funcs("rna_Mesh_vertex_colors_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_Mesh_vertex_colors_iterator_get",
+                    "rna_Mesh_vertex_colors_length")
+             .struct_type("MeshLoopColorLayer")
+             .override_ignore()
+             .label("Vertex Colors")
+             .description("Legacy vertex color layers. Deprecated, use color attributes instead.");
   rna_def_loop_colors(brna, prop);
 
   /* Skin vertices */
-  prop = RNA_def_property(srna, "skin_vertices", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_Mesh_skin_vertices_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_Mesh_skin_vertices_iterator_get",
-                                    "rna_Mesh_skin_vertices_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MeshSkinVertexLayer");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_IGNORE);
-  RNA_def_property_ui_text(prop, "Skin Vertices", "All skin vertices");
+  prop = srna.add_collection("skin_vertices")
+             .funcs("rna_Mesh_skin_vertices_begin",
+                    "rna_iterator_array_next",
+                    "rna_iterator_array_end",
+                    "rna_Mesh_skin_vertices_iterator_get",
+                    "rna_Mesh_skin_vertices_length")
+             .struct_type("MeshSkinVertexLayer")
+             .override_ignore()
+             .label("Skin Vertices")
+             .description("All skin vertices");
   rna_def_skin_vertices(brna, prop);
   /* End skin vertices */
 
@@ -3205,206 +3110,214 @@ static void rna_def_mesh(BlenderRNA *brna)
   rna_def_attributes_common(srna, AttributeOwnerType::Mesh);
 
   /* Remesh */
-  prop = RNA_def_property(srna, "remesh_voxel_size", PROP_FLOAT, PROP_DISTANCE);
-  /* NOTE: allow zero (which skips computation), to avoid zero clamping
-   * to a small value which is likely to run out of memory, see: #130526. */
-  RNA_def_property_float_sdna(prop, nullptr, "remesh_voxel_size");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001f, FLT_MAX, 0.01, 4);
-  RNA_def_property_ui_text(prop,
-                           "Voxel Size",
-                           "Size of the voxel in object space used for volume evaluation. Lower "
-                           "values preserve finer details.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  srna.add_float("remesh_voxel_size", PROP_DISTANCE)
+      /* NOTE: allow zero (which skips computation), to avoid zero clamping
+       * to a small value which is likely to run out of memory, see: #130526. */
+      .sdna("remesh_voxel_size")
+      .range(0, FLT_MAX)
+      .soft_range(0.0001f, FLT_MAX)
+      .step(0.01)
+      .precision(4)
+      .label("Voxel Size")
+      .description(
+          "Size of the voxel in object space used for volume evaluation. Lower "
+          "values preserve finer details.")
+      .update("rna_Mesh_update_draw")
+      .animatable(false)
+      .no_deg_update();
 
-  prop = RNA_def_property(srna, "remesh_voxel_adaptivity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "remesh_voxel_adaptivity");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 4);
-  RNA_def_property_ui_text(
-      prop,
-      "Adaptivity",
-      "Reduces the final face count by simplifying geometry where detail is not needed, "
-      "generating triangles. A value greater than 0 disables Fix Poles.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  srna.add_float("remesh_voxel_adaptivity")
+      .sdna("remesh_voxel_adaptivity")
+      .range(0.0f, 1.0f)
+      .step(0.01)
+      .precision(4)
+      .label("Adaptivity")
+      .description(
+          "Reduces the final face count by simplifying geometry where detail is not needed, "
+          "generating triangles. A value greater than 0 disables Fix Poles.")
+      .update("rna_Mesh_update_draw")
+      .animatable(false)
+      .no_deg_update();
 
-  prop = RNA_def_property(srna, "use_remesh_fix_poles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_FIX_POLES);
-  RNA_def_property_ui_text(prop, "Fix Poles", "Produces fewer poles and a better topology flow");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  srna.add_bool("use_remesh_fix_poles")
+      .sdna("flag", ME_REMESH_FIX_POLES)
+      .label("Fix Poles")
+      .description("Produces fewer poles and a better topology flow")
+      .update("rna_Mesh_update_draw")
+      .animatable(false)
+      .no_deg_update();
 
-  prop = RNA_def_property(srna, "use_remesh_preserve_volume", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_REPROJECT_VOLUME);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop,
-      "Preserve Volume",
-      "Projects the mesh to preserve the volume and details of the original mesh");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  srna.add_bool("use_remesh_preserve_volume")
+      .sdna("flag", ME_REMESH_REPROJECT_VOLUME)
+      .default_value(true)
+      .label("Preserve Volume")
+      .description("Projects the mesh to preserve the volume and details of the original mesh")
+      .update("rna_Mesh_update_draw")
+      .animatable(false)
+      .no_deg_update();
 
-  prop = RNA_def_property(srna, "use_remesh_preserve_attributes", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ME_REMESH_REPROJECT_ATTRIBUTES);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Preserve Attributes", "Transfer all attributes to the new mesh");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  srna.add_bool("use_remesh_preserve_attributes")
+      .sdna("flag", ME_REMESH_REPROJECT_ATTRIBUTES)
+      .default_value(true)
+      .label("Preserve Attributes")
+      .description("Transfer all attributes to the new mesh")
+      .update("rna_Mesh_update_draw")
+      .animatable(false)
+      .no_deg_update();
 
-  prop = RNA_def_property(srna, "remesh_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "remesh_mode");
-  RNA_def_property_enum_items(prop, rna_enum_mesh_remesh_mode_items);
-  RNA_def_property_ui_text(prop, "Remesh Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  srna.add_enum("remesh_mode")
+      .sdna("remesh_mode")
+      .items(rna_enum_mesh_remesh_mode_items)
+      .label("Remesh Mode")
+      .update("rna_Mesh_update_draw")
+      .animatable(false)
+      .no_deg_update();
 
   /* End remesh */
 
   /* Symmetry */
-  prop = RNA_def_property(srna, "use_mirror_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_X);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "X", "Enable symmetry in the X axis");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  srna.add_bool("use_mirror_x")
+      .sdna("symmetry", ME_SYMMETRY_X)
+      .animatable(false)
+      .label("X")
+      .description("Enable symmetry in the X axis")
+      .update("rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_Y);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Y", "Enable symmetry in the Y axis");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  srna.add_bool("use_mirror_y")
+      .sdna("symmetry", ME_SYMMETRY_Y)
+      .animatable(false)
+      .label("Y")
+      .description("Enable symmetry in the Y axis")
+      .update("rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_Z);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Z", "Enable symmetry in the Z axis");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  srna.add_bool("use_mirror_z")
+      .sdna("symmetry", ME_SYMMETRY_Z)
+      .animatable(false)
+      .label("Z")
+      .description("Enable symmetry in the Z axis")
+      .update("rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_mirror_vertex_groups", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_MIRROR_VERTEX_GROUPS);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Mirror Vertex Groups",
-                           "Mirror the left/right vertex groups when painting. The symmetry axis "
-                           "is determined by the symmetry settings.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  srna.add_bool("use_mirror_vertex_groups")
+      .sdna("editflag", ME_EDIT_MIRROR_VERTEX_GROUPS)
+      .animatable(false)
+      .label("Mirror Vertex Groups")
+      .description(
+          "Mirror the left/right vertex groups when painting. The symmetry axis "
+          "is determined by the symmetry settings.")
+      .update("rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "use_radial_symmetry", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "symmetry", ME_SYMMETRY_RADIAL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Radial Symmetry", "Mirror brush strokes radially around a central axis.");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  srna.add_bool("use_radial_symmetry")
+      .sdna("symmetry", ME_SYMMETRY_RADIAL)
+      .animatable(false)
+      .label("Radial Symmetry")
+      .description("Mirror brush strokes radially around a central axis.")
+      .update("rna_Mesh_update_draw");
 
-  prop = RNA_def_property(srna, "radial_symmetry", PROP_INT, PROP_XYZ);
-  RNA_def_property_int_sdna(prop, nullptr, "radial_symmetry");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_default(prop, 1);
-  RNA_def_property_range(prop, 1, 64);
-  RNA_def_property_ui_range(prop, 1, 32, 1, 1);
-  RNA_def_property_ui_text(
-      prop, "Radial Symmetry Count", "Number of mirrored regions around a central axis");
+  srna.add_int_array("radial_symmetry", 3, PROP_XYZ)
+      .sdna("radial_symmetry")
+      .animatable(false)
+      .default_value(1)
+      .range(1, 64)
+      .soft_range(1, 32)
+      .label("Radial Symmetry Count")
+      .description("Number of mirrored regions around a central axis");
   /* End Symmetry */
 
   RNA_define_verify_sdna(false);
-  prop = RNA_def_property(srna, "has_custom_normals", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "", 0);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Has Custom Normals", "True if there is custom normal data for this mesh");
-  RNA_def_property_boolean_funcs(prop, "rna_Mesh_has_custom_normals_get", nullptr);
+  srna.add_bool("has_custom_normals")
+      .sdna("")
+      .editable(false)
+      .label("Has Custom Normals")
+      .description("True if there is custom normal data for this mesh")
+      .funcs("rna_Mesh_has_custom_normals_get");
   RNA_define_verify_sdna(true);
 
-  prop = RNA_def_property(srna, "texco_mesh", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "texcomesh");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Texture Space Mesh", "Derive texture coordinates from another mesh");
+  srna.add_pointer("texco_mesh")
+      .sdna("texcomesh")
+      .editable()
+      .overridable_library()
+      .label("Texture Space Mesh")
+      .description("Derive texture coordinates from another mesh");
 
-  prop = RNA_def_property(srna, "shape_keys", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "key");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
-  RNA_def_property_ui_text(prop, "Shape Keys", "");
+  srna.add_pointer("shape_keys")
+      .sdna("key")
+      .overridable_library()
+      .no_ownership(false)
+      .label("Shape Keys");
 
   /* texture space */
-  prop = RNA_def_property(srna, "use_auto_texspace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "texspace_flag", ME_TEXSPACE_FLAG_AUTO);
-  RNA_def_property_ui_text(
-      prop,
-      "Auto Texture Space",
-      "Adjust active object's texture space automatically when transforming object");
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_geom_and_params");
+  srna.add_bool("use_auto_texspace")
+      .sdna("texspace_flag", ME_TEXSPACE_FLAG_AUTO)
+      .label("Auto Texture Space")
+      .description("Adjust active object's texture space automatically when transforming object")
+      .update("rna_Mesh_update_geom_and_params");
 
 #  if 0
-  prop = RNA_def_property(srna, "texspace_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Texture Space Location", "Texture space location");
-  RNA_def_property_editable_func(prop, "rna_Mesh_texspace_editable");
-  RNA_def_property_float_funcs(
-      prop, "rna_Mesh_texspace_location_get", "rna_Mesh_texspace_location_set", nullptr);
-  RNA_def_property_update(prop, 0, "rna_Mesh_update_draw");
+  srna.add_float_array("texspace_location", 3, PROP_TRANSLATION)
+      .label("Texture Space Location")
+      .description("Texture space location")
+      .editable_func("rna_Mesh_texspace_editable")
+      .funcs("rna_Mesh_texspace_location_get", "rna_Mesh_texspace_location_set")
+      .update("rna_Mesh_update_draw");
 #  endif
 
   /* editflag */
-  prop = RNA_def_property(srna, "use_mirror_topology", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_MIRROR_TOPO);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Topology Mirror",
-                           "Use topology based mirroring "
-                           "(for when both sides of mesh have matching, unique topology)");
+  srna.add_bool("use_mirror_topology")
+      .sdna("editflag", ME_EDIT_MIRROR_TOPO)
+      .animatable(false)
+      .label("Topology Mirror")
+      .description(
+          "Use topology based mirroring "
+          "(for when both sides of mesh have matching, unique topology)");
 
-  prop = RNA_def_property(srna, "use_paint_bone_selection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(
-      prop, nullptr, "editflag", ME_EDIT_PAINT_FACE_SEL | ME_EDIT_PAINT_VERT_SEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Bone Selection", "Bone selection during painting");
-  RNA_def_property_ui_icon(prop, ICON_BONE_DATA, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_bone_selection_mode");
+  srna.add_bool("use_paint_bone_selection")
+      .sdna_negative("editflag", ME_EDIT_PAINT_FACE_SEL | ME_EDIT_PAINT_VERT_SEL)
+      .animatable(false)
+      .label("Bone Selection")
+      .description("Bone selection during painting")
+      .icon(ICON_BONE_DATA)
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_bone_selection_mode");
 
-  prop = RNA_def_property(srna, "use_paint_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_PAINT_FACE_SEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Paint Mask", "Face selection masking for painting");
-  RNA_def_property_ui_icon(prop, ICON_FACESEL, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_facemask");
+  srna.add_bool("use_paint_mask")
+      .sdna("editflag", ME_EDIT_PAINT_FACE_SEL)
+      .animatable(false)
+      .label("Paint Mask")
+      .description("Face selection masking for painting")
+      .icon(ICON_FACESEL)
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_facemask");
 
-  prop = RNA_def_property(srna, "use_paint_mask_vertex", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "editflag", ME_EDIT_PAINT_VERT_SEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Vertex Selection", "Vertex selection masking for painting");
-  RNA_def_property_ui_icon(prop, ICON_VERTEXSEL, 0);
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_vertmask");
+  srna.add_bool("use_paint_mask_vertex")
+      .sdna("editflag", ME_EDIT_PAINT_VERT_SEL)
+      .animatable(false)
+      .label("Vertex Selection")
+      .description("Vertex selection masking for painting")
+      .icon(ICON_VERTEXSEL)
+      .update(NC_SPACE | ND_SPACE_VIEW3D, "rna_Mesh_update_vertmask");
 
   /* readonly editmesh info - use for extrude menu */
-  prop = RNA_def_property(srna, "total_vert_sel", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Mesh_tot_vert_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Selected Vertex Total", "Selected vertex count in editmode");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("total_vert_sel", PROP_UNSIGNED)
+      .funcs("rna_Mesh_tot_vert_get")
+      .label("Selected Vertex Total")
+      .description("Selected vertex count in editmode")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "total_edge_sel", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Mesh_tot_edge_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Selected Edge Total", "Selected edge count in editmode");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("total_edge_sel", PROP_UNSIGNED)
+      .funcs("rna_Mesh_tot_edge_get")
+      .label("Selected Edge Total")
+      .description("Selected edge count in editmode")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "total_face_sel", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Mesh_tot_face_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Selected Face Total", "Selected face count in editmode");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("total_face_sel", PROP_UNSIGNED)
+      .funcs("rna_Mesh_tot_face_get")
+      .label("Selected Face Total")
+      .description("Selected face count in editmode")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "is_editmode", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Mesh_is_editmode_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Is Editmode", "True when used in editmode");
+  srna.add_bool("is_editmode")
+      .funcs("rna_Mesh_is_editmode_get")
+      .editable(false)
+      .label("Is Editmode")
+      .description("True when used in editmode");
 
   /* pointers */
   rna_def_animdata_common(srna);

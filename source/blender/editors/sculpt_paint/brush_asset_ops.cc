@@ -34,6 +34,7 @@
 #include "AS_asset_representation.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_asset.hh"
@@ -141,14 +142,13 @@ void BRUSH_OT_asset_activate(wmOperatorType *ot)
 
   ot->exec = brush_asset_activate_exec;
 
-  asset::operator_asset_reference_props_register(*ot->srna);
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
-                         "use_toggle",
-                         false,
-                         "Toggle",
-                         "Switch between the current and assigned brushes on consecutive uses.");
-  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
+  asset::operator_asset_reference_props_register(ot->srna);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_toggle")
+      .label("Toggle")
+      .description("Switch between the current and assigned brushes on consecutive uses.")
+      .hidden()
+      .skip_save();
 }
 
 static bool brush_asset_save_as_poll(bContext *C)
@@ -374,17 +374,23 @@ void BRUSH_OT_asset_save_as(wmOperatorType *ot)
   ot->invoke = brush_asset_save_as_invoke;
   ot->poll = brush_asset_save_as_poll;
 
-  ot->prop = RNA_def_string(
-      ot->srna, "name", nullptr, MAX_NAME, "Name", "Name for the new brush asset");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_string("name")
+                 .label("Name")
+                 .description("Name for the new brush asset")
+                 .maxlength(MAX_NAME);
 
-  PropertyRNA *prop = RNA_def_property(ot->srna, "asset_library_reference", PROP_ENUM, PROP_NONE);
-  RNA_def_enum_funcs(prop, rna_asset_library_reference_itemf);
-  RNA_def_property_ui_text(prop, "Library", "Asset library used to store the new brush");
+  srna.add_enum("asset_library_reference")
+      .items_func(rna_asset_library_reference_itemf)
+      .label("Library")
+      .description("Asset library used to store the new brush");
 
-  prop = RNA_def_string(
-      ot->srna, "catalog_path", nullptr, MAX_NAME, "Catalog", "Catalog to use for the new asset");
-  RNA_def_property_string_search_func_runtime(
-      prop, visit_library_prop_catalogs_catalog_for_search_fn, PROP_STRING_SEARCH_SUGGESTION);
+  srna.add_string("catalog_path")
+      .label("Catalog")
+      .description("Catalog to use for the new asset")
+      .maxlength(MAX_NAME)
+      .search_func(visit_library_prop_catalogs_catalog_for_search_fn,
+                   PROP_STRING_SEARCH_SUGGESTION);
 }
 
 static wmOperatorStatus brush_asset_edit_metadata_exec(bContext *C, wmOperator *op)
@@ -531,12 +537,15 @@ void BRUSH_OT_asset_edit_metadata(wmOperatorType *ot)
   ot->invoke = brush_asset_edit_metadata_invoke;
   ot->poll = brush_asset_edit_metadata_poll;
 
-  PropertyRNA *prop = RNA_def_string(
-      ot->srna, "catalog_path", nullptr, MAX_NAME, "Catalog", "The asset's catalog path");
-  RNA_def_property_string_search_func_runtime(
-      prop, visit_active_library_catalogs_catalog_for_search_fn, PROP_STRING_SEARCH_SUGGESTION);
-  RNA_def_string(ot->srna, "author", nullptr, 0, "Author", "");
-  RNA_def_string(ot->srna, "description", nullptr, 0, "Description", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("catalog_path")
+      .label("Catalog")
+      .description("The asset's catalog path")
+      .maxlength(MAX_NAME)
+      .search_func(visit_active_library_catalogs_catalog_for_search_fn,
+                   PROP_STRING_SEARCH_SUGGESTION);
+  srna.add_string("author").label("Author");
+  srna.add_string("description").label("Description");
 }
 
 static wmOperatorStatus brush_asset_load_preview_exec(bContext *C, wmOperator *op)

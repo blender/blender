@@ -55,6 +55,7 @@
 #include "BKE_scene.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -187,8 +188,6 @@ static wmOperatorStatus grease_pencil_stroke_smooth_exec(bContext *C, wmOperator
 
 static void GREASE_PENCIL_OT_stroke_smooth(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Smooth Stroke";
   ot->idname = "GREASE_PENCIL_OT_stroke_smooth";
   ot->description = "Smooth selected strokes";
@@ -198,15 +197,20 @@ static void GREASE_PENCIL_OT_stroke_smooth(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna, "iterations", 10, 1, 100, "Iterations", "", 1, 30);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_float(ot->srna, "factor", 1.0f, 0.0f, 1.0f, "Factor", "", 0.0f, 1.0f);
-  RNA_def_boolean(ot->srna, "smooth_ends", false, "Smooth Endpoints", "");
-  RNA_def_boolean(ot->srna, "keep_shape", false, "Keep Shape", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("iterations")
+      .label("Iterations")
+      .default_value(10)
+      .range(1, 100)
+      .soft_range(1, 30)
+      .skip_save();
+  srna.add_float("factor").label("Factor").default_value(1.0f).range(0.0f, 1.0f).step(1);
+  srna.add_bool("smooth_ends").label("Smooth Endpoints");
+  srna.add_bool("keep_shape").label("Keep Shape");
 
-  RNA_def_boolean(ot->srna, "smooth_position", true, "Position", "");
-  RNA_def_boolean(ot->srna, "smooth_radius", true, "Radius", "");
-  RNA_def_boolean(ot->srna, "smooth_opacity", false, "Opacity", "");
+  srna.add_bool("smooth_position").label("Position").default_value(true);
+  srna.add_bool("smooth_radius").label("Radius").default_value(true);
+  srna.add_bool("smooth_opacity").label("Opacity");
 }
 
 /** \} */
@@ -409,8 +413,6 @@ static void grease_pencil_simplify_ui(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_stroke_simplify(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Simplify Stroke";
   ot->idname = "GREASE_PENCIL_OT_stroke_simplify";
   ot->description = "Simplify selected strokes";
@@ -422,21 +424,38 @@ static void GREASE_PENCIL_OT_stroke_simplify(wmOperatorType *ot)
 
   ot->ui = grease_pencil_simplify_ui;
 
-  prop = RNA_def_float(ot->srna, "factor", 0.01f, 0.0f, 100.0f, "Factor", "", 0.0f, 100.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float(ot->srna, "length", 0.05f, 0.0f, 100.0f, "Length", "", 0.01f, 1.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_float(ot->srna, "distance", 0.01f, 0.0f, 100.0f, "Distance", "", 0.0f, 1.0f);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna, "steps", 1, 0, 50, "Steps", "", 0.0f, 10);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
-                      "mode",
-                      prop_simplify_modes,
-                      0,
-                      "Mode",
-                      "Method used for simplifying stroke points");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor")
+      .label("Factor")
+      .default_value(0.01f)
+      .range(0.0f, 100.0f)
+      .step(1)
+      .skip_save();
+  srna.add_float("length")
+      .label("Length")
+      .default_value(0.05f)
+      .range(0.0f, 100.0f)
+      .soft_range(0.01f, 1.0f)
+      .step(1)
+      .skip_save();
+  srna.add_float("distance")
+      .label("Distance")
+      .default_value(0.01f)
+      .range(0.0f, 100.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .skip_save();
+  srna.add_int("steps")
+      .label("Steps")
+      .default_value(1)
+      .range(0, 50)
+      .soft_range(0.0f, 10)
+      .skip_save();
+  srna.add_enum("mode")
+      .label("Mode")
+      .description("Method used for simplifying stroke points")
+      .items(prop_simplify_modes)
+      .skip_save();
 }
 
 /** \} */
@@ -603,9 +622,12 @@ static void GREASE_PENCIL_OT_delete(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", prop_delete_modes, 0, "Mode", "The kind of strokes or fills to delete");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .description("The kind of strokes or fills to delete")
+                 .items(prop_delete_modes)
+                 .skip_save();
 }
 
 /** \} */
@@ -739,8 +761,6 @@ static wmOperatorStatus grease_pencil_dissolve_exec(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_dissolve(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Dissolve";
   ot->idname = "GREASE_PENCIL_OT_dissolve";
   ot->description = "Delete selected points without splitting strokes";
@@ -751,14 +771,13 @@ static void GREASE_PENCIL_OT_dissolve(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = prop = RNA_def_enum(ot->srna,
-                                 "type",
-                                 prop_dissolve_types,
-                                 0,
-                                 "Type",
-                                 "Method used for dissolving stroke points");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Method used for dissolving stroke points")
+                 .items(prop_dissolve_types)
+                 .skip_save()
+                 .translation_context(BLT_I18NCONTEXT_ID_GPENCIL);
 }
 
 /** \} */
@@ -823,8 +842,6 @@ static wmOperatorStatus grease_pencil_delete_frame_exec(bContext *C, wmOperator 
 
 static void GREASE_PENCIL_OT_delete_frame(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Delete Frame";
   ot->idname = "GREASE_PENCIL_OT_delete_frame";
   ot->description = "Delete Grease Pencil Frame(s)";
@@ -835,13 +852,12 @@ static void GREASE_PENCIL_OT_delete_frame(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = prop = RNA_def_enum(ot->srna,
-                                 "type",
-                                 prop_greasepencil_deleteframe_types,
-                                 0,
-                                 "Type",
-                                 "Method used for deleting Grease Pencil frames");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Method used for deleting Grease Pencil frames")
+                 .items(prop_greasepencil_deleteframe_types)
+                 .skip_save();
 }
 /** \} */
 
@@ -914,9 +930,12 @@ static void GREASE_PENCIL_OT_stroke_material_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_string(
-      ot->srna, "material", nullptr, MAX_ID_NAME - 2, "Material", "Name of the material");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_string("material")
+                 .label("Material")
+                 .description("Name of the material")
+                 .maxlength(MAX_ID_NAME - 2)
+                 .skip_save();
 }
 /** \} */
 
@@ -1052,14 +1071,16 @@ static void GREASE_PENCIL_OT_cyclical_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", prop_cyclical_types, int(CyclicalMode::TOGGLE), "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_cyclical_types)
+                 .default_value(int(CyclicalMode::TOGGLE));
 
-  RNA_def_boolean(ot->srna,
-                  "subdivide_cyclic_segment",
-                  true,
-                  "Match Point Density",
-                  "Add point in the new segment to keep the same density");
+  srna.add_bool("subdivide_cyclic_segment")
+      .label("Match Point Density")
+      .description("Add point in the new segment to keep the same density")
+      .default_value(true);
 }
 
 /** \} */
@@ -1162,8 +1183,13 @@ static void GREASE_PENCIL_OT_set_uniform_thickness(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_float(
-      ot->srna, "thickness", 0.1f, 0.0f, 1000.0f, "Thickness", "Thickness", 0.0f, 1000.0f);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("thickness")
+                 .label("Thickness")
+                 .description("Thickness")
+                 .default_value(0.1f)
+                 .range(0.0f, 1000.0f)
+                 .step(1);
 }
 
 /** \} */
@@ -1229,8 +1255,17 @@ static void GREASE_PENCIL_OT_set_uniform_opacity(wmOperatorType *ot)
 
   /* Differentiate default opacities for stroke & fills so shapes with same stroke+fill colors will
    * be more readable. */
-  RNA_def_float(ot->srna, "opacity_stroke", 1.0f, 0.0f, 1.0f, "Stroke Opacity", "", 0.0f, 1.0f);
-  RNA_def_float(ot->srna, "opacity_fill", 0.5f, 0.0f, 1.0f, "Fill Opacity", "", 0.0f, 1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("opacity_stroke")
+      .label("Stroke Opacity")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("opacity_fill")
+      .label("Fill Opacity")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1517,7 +1552,11 @@ static void GREASE_PENCIL_OT_caps_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_caps_types, int(CapsMode::ROUND), "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_caps_types)
+                 .default_value(int(CapsMode::ROUND));
 }
 
 /** \} */
@@ -1588,8 +1627,11 @@ static void GREASE_PENCIL_OT_set_material(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Material to use (dynamic enum) */
-  ot->prop = RNA_def_enum(ot->srna, "slot", rna_enum_dummy_DEFAULT_items, 0, "Material Slot", "");
-  RNA_def_enum_funcs(ot->prop, material_enum_itemf);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("slot")
+                 .label("Material Slot")
+                 .items(rna_enum_dummy_DEFAULT_items)
+                 .items_func(material_enum_itemf);
 }
 /** \} */
 
@@ -1705,15 +1747,12 @@ static void GREASE_PENCIL_OT_clean_loose(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "limit",
-              1,
-              1,
-              INT_MAX,
-              "Limit",
-              "Number of points to consider stroke as loose",
-              1,
-              INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("limit")
+      .label("Limit")
+      .description("Number of points to consider stroke as loose")
+      .default_value(1)
+      .range(1, INT_MAX);
 }
 
 /** \} */
@@ -1825,8 +1864,6 @@ static wmOperatorStatus gpencil_stroke_subdivide_exec(bContext *C, wmOperator *o
 
 static void GREASE_PENCIL_OT_stroke_subdivide(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Subdivide Stroke";
   ot->idname = "GREASE_PENCIL_OT_stroke_subdivide";
   ot->description =
@@ -1839,15 +1876,19 @@ static void GREASE_PENCIL_OT_stroke_subdivide(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 32, "Number of Cuts", "", 1, 5);
-  /* Avoid re-using last var because it can cause _very_ high value and annoy users. */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("number_cuts")
+      .label("Number of Cuts")
+      .default_value(1)
+      .range(1, 32)
+      .soft_range(1, 5)
+      /* Avoid re-using last var because it can cause _very_ high value and annoy users. */
+      .skip_save();
 
-  RNA_def_boolean(ot->srna,
-                  "only_selected",
-                  true,
-                  "Selected Points",
-                  "Smooth only selected points in the stroke");
+  srna.add_bool("only_selected")
+      .label("Selected Points")
+      .description("Smooth only selected points in the stroke")
+      .default_value(true);
 }
 
 /** \} */
@@ -1998,8 +2039,11 @@ static void GREASE_PENCIL_OT_stroke_reorder(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "direction", prop_reorder_direction, int(ReorderDirection::TOP), "Direction", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Direction")
+                 .items(prop_reorder_direction)
+                 .default_value(int(ReorderDirection::TOP));
 }
 
 /** \} */
@@ -2140,8 +2184,6 @@ static wmOperatorStatus grease_pencil_move_to_layer_invoke(bContext *C,
 
 static void GREASE_PENCIL_OT_move_to_layer(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Move to Layer";
   ot->idname = "GREASE_PENCIL_OT_move_to_layer";
   ot->description = "Move selected strokes to another layer";
@@ -2152,19 +2194,23 @@ static void GREASE_PENCIL_OT_move_to_layer(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_string(
-      ot->srna, "target_layer_name", nullptr, INT16_MAX, "Name", "Target Grease Pencil Layer");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_string(ot->srna,
-                        "target_group_name",
-                        nullptr,
-                        INT16_MAX,
-                        "Target Group",
-                        "Group to add the new layer to");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "add_new_layer", false, "New Layer", "Move selection to a new layer");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("target_layer_name")
+      .label("Name")
+      .description("Target Grease Pencil Layer")
+      .maxlength(INT16_MAX)
+      .skip_save();
+  srna.add_string("target_group_name")
+      .label("Target Group")
+      .description("Group to add the new layer to")
+      .maxlength(INT16_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_bool("add_new_layer")
+      .label("New Layer")
+      .description("Move selection to a new layer")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -2550,8 +2596,11 @@ static void GREASE_PENCIL_OT_separate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", prop_separate_modes, int(SeparateMode::SELECTED), "Mode", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .items(prop_separate_modes)
+                 .default_value(int(SeparateMode::SELECTED));
 }
 
 /** \} */
@@ -3012,8 +3061,6 @@ static bool grease_pencil_paste_strokes_poll(bContext *C)
 
 static void GREASE_PENCIL_OT_paste(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   static const EnumPropertyItem rna_paste_items[] = {
       {int(PasteType::Active), "ACTIVE", 0, "Paste to Active", ""},
       {int(PasteType::ByLayer), "LAYER", 0, "Paste by Layer", ""},
@@ -3030,18 +3077,21 @@ static void GREASE_PENCIL_OT_paste(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_paste_items, int(PasteType::Active), "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_paste_items)
+                 .default_value(int(PasteType::Active));
 
-  prop = RNA_def_boolean(
-      ot->srna, "paste_back", false, "Paste on Back", "Add pasted strokes behind all strokes");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("paste_back")
+      .label("Paste on Back")
+      .description("Add pasted strokes behind all strokes")
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "keep_world_transform",
-                         false,
-                         "Keep World Transform",
-                         "Keep the world transform of strokes from the clipboard unchanged");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("keep_world_transform")
+      .label("Keep World Transform")
+      .description("Keep the world transform of strokes from the clipboard unchanged")
+      .skip_save();
 }
 
 /** \} */
@@ -3118,8 +3168,6 @@ static wmOperatorStatus grease_pencil_stroke_merge_by_distance_exec(bContext *C,
 
 static void GREASE_PENCIL_OT_stroke_merge_by_distance(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Merge by Distance";
   ot->idname = "GREASE_PENCIL_OT_stroke_merge_by_distance";
   ot->description = "Merge points by distance";
@@ -3129,16 +3177,19 @@ static void GREASE_PENCIL_OT_stroke_merge_by_distance(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float(ot->srna, "threshold", 0.001f, 0.0f, 100.0f, "Threshold", "", 0.0f, 100.0f);
-  /* Avoid re-using last var. */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("threshold")
+      .label("Threshold")
+      .default_value(0.001f)
+      .range(0.0f, 100.0f)
+      .step(1)
+      /* Avoid re-using last var. */
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_unselected",
-                         false,
-                         "Unselected",
-                         "Use whole stroke, not only selected points");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("use_unselected")
+      .label("Unselected")
+      .description("Use whole stroke, not only selected points")
+      .skip_save();
 }
 
 /** \} */
@@ -3604,18 +3655,18 @@ static void GREASE_PENCIL_OT_reproject(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", reproject_type, int(ReprojectMode::View), "Projection Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Projection Type")
+                 .items(reproject_type)
+                 .default_value(int(ReprojectMode::View));
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "keep_original",
-      false,
-      "Keep Original",
-      "Keep original strokes and create a copy before reprojecting");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  srna.add_bool("keep_original")
+      .label("Keep Original")
+      .description("Keep original strokes and create a copy before reprojecting")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP);
 
-  RNA_def_float(ot->srna, "offset", 0.0f, 0.0f, 10.0f, "Surface Offset", "", 0.0f, 10.0f);
+  srna.add_float("offset").label("Surface Offset").range(0.0f, 10.0f).step(1);
 }
 
 /** \} */
@@ -3802,11 +3853,11 @@ static void GREASE_PENCIL_OT_snap_to_cursor(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_offset",
-                             true,
-                             "With Offset",
-                             "Offset the entire stroke instead of selected points only");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("use_offset")
+                 .label("With Offset")
+                 .description("Offset the entire stroke instead of selected points only")
+                 .default_value(true);
 }
 
 /** \} */
@@ -4169,14 +4220,16 @@ static void GREASE_PENCIL_OT_set_curve_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_curves_type_items, CURVE_TYPE_POLY, "Type", "Curve type");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Curve type")
+                 .items(rna_enum_curves_type_items)
+                 .default_value(CURVE_TYPE_POLY);
 
-  RNA_def_boolean(ot->srna,
-                  "use_handles",
-                  false,
-                  "Handles",
-                  "Take handle information into account in the conversion");
+  srna.add_bool("use_handles")
+      .label("Handles")
+      .description("Take handle information into account in the conversion");
 }
 
 /** \} */
@@ -4278,12 +4331,12 @@ static void GREASE_PENCIL_OT_set_handle_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          ed::curves::rna_enum_set_handle_type_items,
-                          int(ed::curves::SetHandleType::Auto),
-                          "Type",
-                          nullptr);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description(nullptr)
+                 .items(ed::curves::rna_enum_set_handle_type_items)
+                 .default_value(int(ed::curves::SetHandleType::Auto));
 }
 
 /** \} */
@@ -4339,15 +4392,13 @@ static void GREASE_PENCIL_OT_set_curve_resolution(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "resolution",
-              12,
-              0,
-              10000,
-              "Resolution",
-              "The resolution to use for each curve segment",
-              1,
-              64);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("resolution")
+      .label("Resolution")
+      .description("The resolution to use for each curve segment")
+      .default_value(12)
+      .range(0, 10000)
+      .soft_range(1, 64);
 }
 
 /** \} */
@@ -4566,8 +4617,11 @@ static void GREASE_PENCIL_OT_remove_fill_guides(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "mode", rna_mode_items, int(RemoveFillGuidesMode::AllFrames), "Mode", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .items(rna_mode_items)
+                 .default_value(int(RemoveFillGuidesMode::AllFrames));
 }
 
 /** \} */
@@ -4709,12 +4763,26 @@ static void GREASE_PENCIL_OT_outline(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", prop_outline_modes, int(OutlineMode::View), "Projection Mode", "");
-  RNA_def_float_distance(ot->srna, "radius", 0.01f, 0.0f, 10.0f, "Radius", "", 0.0f, 10.0f);
-  RNA_def_float_factor(
-      ot->srna, "offset_factor", -1.0f, -1.0f, 1.0f, "Offset Factor", "", -1.0f, 1.0f);
-  RNA_def_int(ot->srna, "corner_subdivisions", 2, 0, 10, "Corner Subdivisions", "", 0, 5);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Projection Mode")
+                 .items(prop_outline_modes)
+                 .default_value(int(OutlineMode::View));
+  srna.add_float("radius", PROP_DISTANCE)
+      .label("Radius")
+      .default_value(0.01f)
+      .range(0.0f, 10.0f)
+      .step(1);
+  srna.add_float("offset_factor", PROP_FACTOR)
+      .label("Offset Factor")
+      .default_value(-1.0f)
+      .range(-1.0f, 1.0f)
+      .step(1);
+  srna.add_int("corner_subdivisions")
+      .label("Corner Subdivisions")
+      .default_value(2)
+      .range(0, 10)
+      .soft_range(0, 5);
 }
 
 /** \} */
@@ -4916,21 +4984,20 @@ static void GREASE_PENCIL_OT_convert_curve_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_curves_type_items, CURVE_TYPE_POLY, "Type", "");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_curves_type_items)
+                 .default_value(CURVE_TYPE_POLY)
+                 .skip_save();
 
-  PropertyRNA *prop = RNA_def_float(
-      ot->srna,
-      "threshold",
-      0.01f,
-      0.0f,
-      100.0f,
-      "Threshold",
-      "The distance that the resulting points are allowed to be within",
-      0.0f,
-      100.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .description("The distance that the resulting points are allowed to be within")
+      .default_value(0.01f)
+      .range(0.0f, 100.0f)
+      .step(1)
+      .subtype(PROP_DISTANCE);
 }
 
 /** \} */
@@ -5056,18 +5123,18 @@ static void GREASE_PENCIL_OT_set_corner_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "corner_type", prop_corner_types, int(CornerType::Miter), "Corner Type", "");
-  ot->prop = RNA_def_float_distance(ot->srna,
-                                    "miter_angle",
-                                    DEG2RADF(45.0f),
-                                    0.0f,
-                                    M_PI,
-                                    "Miter Cut Angle",
-                                    "All corners sharper than the Miter angle will be cut flat",
-                                    0.0f,
-                                    M_PI);
-  RNA_def_property_subtype(ot->prop, PROP_ANGLE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("corner_type")
+                 .label("Corner Type")
+                 .items(prop_corner_types)
+                 .default_value(int(CornerType::Miter));
+  ot->prop = srna.add_float("miter_angle", PROP_DISTANCE)
+                 .label("Miter Cut Angle")
+                 .description("All corners sharper than the Miter angle will be cut flat")
+                 .default_value(DEG2RADF(45.0f))
+                 .range(0.0f, M_PI)
+                 .step(1)
+                 .subtype(PROP_ANGLE);
 }
 
 /** \} */
@@ -5131,13 +5198,12 @@ static void GREASE_PENCIL_OT_set_stroke_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          prop_stroke_type_types,
-                          int(bke::greasepencil::StrokeType::Stroke),
-                          "Type",
-                          "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_stroke_type_types)
+                 .default_value(int(bke::greasepencil::StrokeType::Stroke))
+                 .translation_context(BLT_I18NCONTEXT_ID_GPENCIL);
 }
 
 /** \} */
@@ -5433,11 +5499,11 @@ static void GREASE_PENCIL_OT_separate_fills(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "individual",
-                  true,
-                  "Individual",
-                  "Create a separate fill for each individual stroke");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("individual")
+      .label("Individual")
+      .description("Create a separate fill for each individual stroke")
+      .default_value(true);
 }
 
 /** \} */

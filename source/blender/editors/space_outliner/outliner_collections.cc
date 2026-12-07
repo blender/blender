@@ -39,6 +39,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -344,14 +345,19 @@ void OUTLINER_OT_collection_new(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop;
 
-  prop = RNA_def_boolean(
-      ot->srna, "nested", true, "Nested", "Add as child of the active collection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("nested")
+      .label("Nested")
+      .description("Add as child of the active collection")
+      .default_value(true)
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "rename", true, "Rename", "Rename collection on creation");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("rename")
+      .label("Rename")
+      .description("Rename collection on creation")
+      .default_value(true)
+      .skip_save();
 }
 
 /** \} */
@@ -1219,9 +1225,11 @@ void OUTLINER_OT_collection_isolate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "extend", false, "Extend", "Extend current visible collections");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend current visible collections")
+      .skip_save();
 }
 
 static bool collection_show_poll(bContext *C)
@@ -1618,9 +1626,11 @@ void OUTLINER_OT_hide(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected objects");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("unselected")
+                 .label("Unselected")
+                 .description("Hide unselected objects")
+                 .skip_save();
 }
 
 static wmOperatorStatus outliner_unhide_all_exec(bContext *C, wmOperator * /*op*/)
@@ -1743,8 +1753,11 @@ void OUTLINER_OT_collection_color_tag_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(
-      ot->srna, "color", rna_enum_collection_color_items, COLLECTION_COLOR_NONE, "Color Tag", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("color")
+      .label("Color Tag")
+      .items(rna_enum_collection_color_items)
+      .default_value(COLLECTION_COLOR_NONE);
 }
 
 /** \} */

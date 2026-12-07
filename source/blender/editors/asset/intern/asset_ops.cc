@@ -48,6 +48,7 @@
 #include "BLT_translation.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -399,11 +400,10 @@ static void ASSET_OT_clear(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "set_fake_user",
-                  false,
-                  "Set Fake User",
-                  "Ensure the data-block is saved, even when it is no longer marked as asset");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("set_fake_user")
+      .label("Set Fake User")
+      .description("Ensure the data-block is saved, even when it is no longer marked as asset");
 }
 
 static void ASSET_OT_clear_single(wmOperatorType *ot)
@@ -423,11 +423,10 @@ static void ASSET_OT_clear_single(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "set_fake_user",
-                  false,
-                  "Set Fake User",
-                  "Ensure the data-block is saved, even when it is no longer marked as asset");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("set_fake_user")
+      .label("Set Fake User")
+      .description("Ensure the data-block is saved, even when it is no longer marked as asset");
 }
 
 /* -------------------------------------------------------------------- */
@@ -615,23 +614,22 @@ static void ASSET_OT_library_refresh(wmOperatorType *ot)
   ot->poll = asset_library_refresh_poll;
   ot->get_description = asset_library_refresh_get_description;
 
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(
-      ot->srna,
-      "use_remote_listing",
-      false,
-      "Remote Listing",
-      "Re-download the asset listing of a remote library. Only supported when the active asset "
-      "library is remote or has a remote component (the Essentials library)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_remote_listing")
+      .label("Remote Listing")
+      .description(
+          "Re-download the asset listing of a remote library. Only supported when the active "
+          "asset "
+          "library is remote or has a remote component (the Essentials library)")
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_shift_for_remote_listing",
-                         false,
-                         "Use Shift for Remote Listing",
-                         "When this operator is invoked and the Shift key is pressed, download "
-                         "the remote asset library listing");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  srna.add_bool("use_shift_for_remote_listing")
+      .label("Use Shift for Remote Listing")
+      .description(
+          "When this operator is invoked and the Shift key is pressed, download "
+          "the remote asset library listing")
+      .hidden()
+      .skip_save();
 }
 
 /* -------------------------------------------------------------------- */
@@ -683,12 +681,10 @@ static void ASSET_OT_catalog_new(wmOperatorType *ot)
   ot->exec = asset_catalog_new_exec;
   ot->poll = asset_catalog_operator_poll;
 
-  RNA_def_string(ot->srna,
-                 "parent_path",
-                 nullptr,
-                 0,
-                 "Parent Path",
-                 "Optional path defining the location to put the new catalog under");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("parent_path")
+      .label("Parent Path")
+      .description("Optional path defining the location to put the new catalog under");
 }
 
 static wmOperatorStatus asset_catalog_delete_exec(bContext *C, wmOperator *op)
@@ -722,7 +718,8 @@ static void ASSET_OT_catalog_delete(wmOperatorType *ot)
   ot->exec = asset_catalog_delete_exec;
   ot->poll = asset_catalog_operator_poll;
 
-  RNA_def_string(ot->srna, "catalog_id", nullptr, 0, "Catalog ID", "ID of the catalog to delete");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("catalog_id").label("Catalog ID").description("ID of the catalog to delete");
 }
 
 static asset_system::AssetCatalogService *get_catalog_service(bContext *C)
@@ -1016,10 +1013,11 @@ static void ASSET_OT_bundle_install(wmOperatorType *ot)
   ot->invoke = asset_bundle_install_invoke;
   ot->poll = asset_bundle_install_poll;
 
-  ot->prop = RNA_def_property(ot->srna, "asset_library_reference", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
-  RNA_def_property_enum_default(ot->prop, ASSET_LIBRARY_LOCAL);
-  RNA_def_enum_funcs(ot->prop, rna_asset_library_reference_itemf);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("asset_library_reference")
+                 .hidden()
+                 .default_value(ASSET_LIBRARY_LOCAL)
+                 .items_func(rna_asset_library_reference_itemf);
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_BLENDER,
@@ -1671,31 +1669,21 @@ static void ASSET_OT_screenshot_preview(wmOperatorType *ot)
   ot->modal = screenshot_preview_modal;
   ot->exec = screenshot_preview_exec;
 
-  RNA_def_int_array(ot->srna,
-                    "p1",
-                    2,
-                    nullptr,
-                    0,
-                    INT_MAX,
-                    "Point 1",
-                    "First point of the screenshot in screenspace",
-                    0,
-                    3840);
-  RNA_def_int_array(ot->srna,
-                    "p2",
-                    2,
-                    nullptr,
-                    0,
-                    INT_MAX,
-                    "Point 2",
-                    "Second point of the screenshot in screenspace",
-                    0,
-                    3840);
-  RNA_def_boolean(ot->srna,
-                  "force_square",
-                  true,
-                  "Force Square",
-                  "If enabled, the screenshot will have the same height as width");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int_array("p1", 2)
+      .label("Point 1")
+      .description("First point of the screenshot in screenspace")
+      .range(0, INT_MAX)
+      .soft_range(0, 3840);
+  srna.add_int_array("p2", 2)
+      .label("Point 2")
+      .description("Second point of the screenshot in screenspace")
+      .range(0, INT_MAX)
+      .soft_range(0, 3840);
+  srna.add_bool("force_square")
+      .label("Force Square")
+      .description("If enabled, the screenshot will have the same height as width")
+      .default_value(true);
 }
 
 /* -------------------------------------------------------------------- */
@@ -1855,7 +1843,7 @@ static void ASSET_OT_asset_download(wmOperatorType *ot)
   ot->exec = asset_download_exec;
   ot->poll = assets_download_any_poll;
 
-  operator_asset_reference_props_register(*ot->srna);
+  operator_asset_reference_props_register(ot->srna);
 }
 
 /* -------------------------------------------------------------------- */
@@ -1945,7 +1933,8 @@ static void ASSET_OT_external_asset_rename(wmOperatorType *ot)
   ot->exec = external_asset_rename_exec;
   ot->poll = external_asset_rename_poll;
 
-  RNA_def_string(ot->srna, "new_name", nullptr, 0, "New Name", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("new_name").label("New Name");
 }
 
 /* -------------------------------------------------------------------- */

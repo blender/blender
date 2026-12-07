@@ -11,6 +11,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -161,17 +162,19 @@ namespace blender {
 /* cachefile.object_paths */
 static void rna_def_alembic_object_path(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "CacheObjectPath", nullptr);
-  RNA_def_struct_sdna(srna, "CacheObjectPath");
-  RNA_def_struct_ui_text(srna, "Object Path", "Path of an object inside of an Alembic archive");
-  RNA_def_struct_ui_icon(srna, ICON_NONE);
+  rna::StructBuilder srna = rna::add_struct(brna, "CacheObjectPath");
+  srna.sdna("CacheObjectPath")
+      .label("Object Path")
+      .description("Path of an object inside of an Alembic archive")
+      .icon(ICON_NONE);
 
   RNA_define_lib_overridable(true);
 
-  PropertyRNA *prop = RNA_def_property(srna, "path", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Path", "Object path");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("path")
+      .label("Path")
+      .description("Object path")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER)
+      .name_property();
 
   RNA_define_lib_overridable(false);
 }
@@ -179,193 +182,190 @@ static void rna_def_alembic_object_path(BlenderRNA *brna)
 /* cachefile.object_paths */
 static void rna_def_cachefile_object_paths(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "CacheObjectPaths", nullptr);
-  RNA_def_struct_sdna(srna, "CacheFile");
-  RNA_def_struct_ui_text(srna, "Object Paths", "Collection of object paths");
+  rna::StructBuilder srna = rna::add_struct(brna, "CacheObjectPaths");
+  srna.sdna("CacheFile").label("Object Paths").description("Collection of object paths");
 }
 
 static void rna_def_cachefile_layer(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "CacheFileLayer", nullptr);
-  RNA_def_struct_sdna(srna, "CacheFileLayer");
-  RNA_def_struct_ui_text(
-      srna,
-      "Cache Layer",
-      "Layer of the cache, used to load or override data from the first the first layer");
+  rna::StructBuilder srna = rna::add_struct(brna, "CacheFileLayer");
+  srna.sdna("CacheFileLayer")
+      .label("Cache Layer")
+      .description(
+          "Layer of the cache, used to load or override data from the first the first layer");
 
-  PropertyRNA *prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_ui_text(prop, "File Path", "Path to the archive");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_update(prop, 0, "rna_CacheFileLayer_update");
+  srna.add_string("filepath", PROP_FILEPATH)
+      .label("File Path")
+      .description("Path to the archive")
+      .path_supports_blend_relative()
+      .update("rna_CacheFileLayer_update");
 
-  prop = RNA_def_property(srna, "hide_layer", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CACHEFILE_LAYER_HIDDEN);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_CacheFileLayer_hidden_flag_set");
-  RNA_def_property_ui_icon(prop, ICON_HIDE_OFF, -1);
-  RNA_def_property_ui_text(prop, "Hide Layer", "Do not load data from this layer");
-  RNA_def_property_update(prop, 0, "rna_CacheFileLayer_update");
+  srna.add_bool("hide_layer")
+      .sdna("flag", CACHEFILE_LAYER_HIDDEN)
+      .funcs(nullptr, "rna_CacheFileLayer_hidden_flag_set")
+      .icon(ICON_HIDE_OFF, -1)
+      .label("Hide Layer")
+      .description("Do not load data from this layer")
+      .update("rna_CacheFileLayer_update");
 }
 
-static void rna_def_cachefile_layers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_cachefile_layers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  RNA_def_property_srna(cprop, "CacheFileLayers");
-  StructRNA *srna = RNA_def_struct(brna, "CacheFileLayers", nullptr);
-  RNA_def_struct_sdna(srna, "CacheFile");
-  RNA_def_struct_ui_text(srna, "Cache Layers", "Collection of cache layers");
+  cprop.srna("CacheFileLayers");
+  rna::StructBuilder srna = rna::add_struct(brna, "CacheFileLayers");
+  srna.sdna("CacheFile").label("Cache Layers").description("Collection of cache layers");
 
-  PropertyRNA *prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "CacheFileLayer");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_CacheFile_active_layer_get", "rna_CacheFile_active_layer_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Layer", "Active layer of the CacheFile");
+  srna.add_pointer("active")
+      .struct_type("CacheFileLayer")
+      .funcs("rna_CacheFile_active_layer_get", "rna_CacheFile_active_layer_set")
+      .editable()
+      .label("Active Layer")
+      .description("Active layer of the CacheFile");
 
   /* Add a layer. */
-  FunctionRNA *func = RNA_def_function(srna, "new", "rna_CacheFile_layer_new");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Add a new layer");
-  PropertyRNA *parm = RNA_def_string(
-      func, "filepath", "File Path", 0, "", "File path to the archive used as a layer");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_CacheFile_layer_new");
+  func.use_reports().use_context().description("Add a new layer");
+  func.add_string("filepath")
+      .label("")
+      .description("File path to the archive used as a layer")
+      .default_value("File Path")
+      .required();
   /* Return type. */
-  parm = RNA_def_pointer(func, "layer", "CacheFileLayer", "", "Newly created layer");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("layer")
+      .struct_type("CacheFileLayer")
+      .label("")
+      .description("Newly created layer")
+      .never_null()
+      .function_return();
 
   /* Remove a layer. */
-  func = RNA_def_function(srna, "remove", "rna_CacheFile_layer_remove");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Remove an existing layer from the cache file");
-  parm = RNA_def_pointer(func, "layer", "CacheFileLayer", "", "Layer to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_CacheFile_layer_remove");
+  func.use_context().description("Remove an existing layer from the cache file");
+  func.add_pointer("layer")
+      .struct_type("CacheFileLayer")
+      .label("")
+      .description("Layer to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_cachefile(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "CacheFile", "ID");
-  RNA_def_struct_sdna(srna, "CacheFile");
-  RNA_def_struct_ui_text(srna, "CacheFile", "");
-  RNA_def_struct_ui_icon(srna, ICON_FILE);
+  rna::StructBuilder srna = rna::add_struct(brna, "CacheFile", "ID");
+  srna.sdna("CacheFile").label("CacheFile").icon(ICON_FILE);
 
   RNA_define_lib_overridable(true);
 
-  PropertyRNA *prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_ui_text(prop, "File Path", "Path to external displacements file");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  PropertyRNA *prop = srna.add_string("filepath", PROP_FILEPATH)
+                          .label("File Path")
+                          .description("Path to external displacements file")
+                          .path_supports_blend_relative()
+                          .update("rna_CacheFile_update");
 
-  prop = RNA_def_property(srna, "is_sequence", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Sequence", "Whether the cache is separated in a series of files");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_bool("is_sequence")
+      .label("Sequence")
+      .description("Whether the cache is separated in a series of files")
+      .update("rna_CacheFile_update");
 
   /* ----------------- For Scene time ------------------- */
 
-  prop = RNA_def_property(srna, "override_frame", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_ui_text(prop,
-                           "Override Frame",
-                           "Whether to use a custom frame for looking up data in the cache file,"
-                           " instead of using the current scene frame");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_bool("override_frame")
+      .label("Override Frame")
+      .description(
+          "Whether to use a custom frame for looking up data in the cache file,"
+          " instead of using the current scene frame")
+      .update("rna_CacheFile_update");
 
-  prop = RNA_def_property(srna, "frame", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "frame");
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop,
-                           "Frame",
-                           "The time to use for looking up the data in the cache file,"
-                           " or to determine which file to use in a file sequence");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_float("frame")
+      .sdna("frame")
+      .range(-MAXFRAME, MAXFRAME)
+      .label("Frame")
+      .description(
+          "The time to use for looking up the data in the cache file,"
+          " or to determine which file to use in a file sequence")
+      .update("rna_CacheFile_update");
 
-  prop = RNA_def_property(srna, "frame_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "frame_offset");
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop,
-                           "Frame Offset",
-                           "Subtracted from the current frame to use for "
-                           "looking up the data in the cache file, or to "
-                           "determine which file to use in a file sequence");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_float("frame_offset")
+      .sdna("frame_offset")
+      .range(-MAXFRAME, MAXFRAME)
+      .label("Frame Offset")
+      .description(
+          "Subtracted from the current frame to use for "
+          "looking up the data in the cache file, or to "
+          "determine which file to use in a file sequence")
+      .update("rna_CacheFile_update");
 
   /* ----------------- Axis Conversion ----------------- */
 
-  prop = RNA_def_property(srna, "forward_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "forward_axis");
-  RNA_def_property_enum_items(prop, rna_enum_object_axis_items);
-  RNA_def_property_ui_text(prop, "Forward", "");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_enum("forward_axis")
+      .sdna("forward_axis")
+      .items(rna_enum_object_axis_items)
+      .label("Forward")
+      .update("rna_CacheFile_update");
 
-  prop = RNA_def_property(srna, "up_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "up_axis");
-  RNA_def_property_enum_items(prop, rna_enum_object_axis_items);
-  RNA_def_property_ui_text(prop, "Up", "");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_enum("up_axis")
+      .sdna("up_axis")
+      .items(rna_enum_object_axis_items)
+      .label("Up")
+      .update("rna_CacheFile_update");
 
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_range(prop, 0.0001f, 1000.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Scale",
-      "Value by which to enlarge or shrink the object with respect to the world's origin"
-      " (only applicable through a Transform Cache constraint)");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
+  srna.add_float("scale")
+      .sdna("scale")
+      .range(0.0001f, 1000.0f)
+      .label("Scale")
+      .description(
+          "Value by which to enlarge or shrink the object with respect to the world's origin"
+          " (only applicable through a Transform Cache constraint)")
+      .update("rna_CacheFile_update");
 
   /* object paths */
-  prop = RNA_def_property(srna, "object_paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "object_paths", nullptr);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_CacheFile_object_paths_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "CacheObjectPath");
-  RNA_def_property_srna(prop, "CacheObjectPaths");
-  RNA_def_property_ui_text(
-      prop, "Object Paths", "Paths of the objects inside the Alembic archive");
+  srna.add_collection("object_paths")
+      .sdna("object_paths")
+      .funcs("rna_CacheFile_object_paths_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("CacheObjectPath")
+      .srna("CacheObjectPaths")
+      .label("Object Paths")
+      .description("Paths of the objects inside the Alembic archive");
 
   /* ----------------- Alembic Velocity Attribute ----------------- */
 
-  prop = RNA_def_property(srna, "velocity_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop,
-                           "Velocity Attribute",
-                           "Name of the Alembic attribute used for generating motion blur data");
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_string("velocity_name")
+      .label("Velocity Attribute")
+      .description("Name of the Alembic attribute used for generating motion blur data")
+      .update("rna_CacheFile_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "velocity_unit", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "velocity_unit");
-  RNA_def_property_enum_items(prop, rna_enum_velocity_unit_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Velocity Unit",
-      "Define how the velocity vectors are interpreted with regard to time, 'frame' means "
-      "the delta time is 1 frame, 'second' means the delta time is 1 / FPS");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
-  RNA_def_property_update(prop, 0, "rna_CacheFile_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_enum("velocity_unit")
+      .sdna("velocity_unit")
+      .items(rna_enum_velocity_unit_items)
+      .label("Velocity Unit")
+      .description(
+          "Define how the velocity vectors are interpreted with regard to time, 'frame' means "
+          "the delta time is 1 frame, 'second' means the delta time is 1 / FPS")
+      .translation_context(BLT_I18NCONTEXT_UNIT)
+      .update("rna_CacheFile_update")
+      .animatable(false);
 
   /* ----------------- Alembic Layers ----------------- */
 
-  prop = RNA_def_property(srna, "layers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "layers", nullptr);
-  RNA_def_property_struct_type(prop, "CacheFileLayer");
-  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Cache Layers", "Layers of the cache");
+  prop = srna.add_collection("layers")
+             .sdna("layers")
+             .struct_type("CacheFileLayer")
+             .overridable_library(false)
+             .label("Cache Layers")
+             .description("Layers of the cache");
   rna_def_cachefile_layers(brna, prop);
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "active_layer");
-  RNA_def_property_int_funcs(prop,
-                             "rna_CacheFile_active_layer_index_get",
-                             "rna_CacheFile_active_layer_index_set",
-                             "rna_CacheFile_active_layer_index_range");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .animatable(false)
+      .sdna("active_layer")
+      .funcs("rna_CacheFile_active_layer_index_get",
+             "rna_CacheFile_active_layer_index_set",
+             "rna_CacheFile_active_layer_index_range");
 
   RNA_define_lib_overridable(false);
 

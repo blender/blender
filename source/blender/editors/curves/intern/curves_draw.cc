@@ -41,6 +41,7 @@
 #include "UI_resources.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -1331,45 +1332,43 @@ void CURVES_OT_draw(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop;
 
-  prop = RNA_def_float_distance(ot->srna,
-                                "error_threshold",
-                                0.0f,
-                                0.0f,
-                                10.0f,
-                                "Error",
-                                "Error distance threshold (in object units)",
-                                0.0001f,
-                                10.0f);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_ui_range(prop, 0.0, 10, 1, 4);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("error_threshold", PROP_DISTANCE)
+      .label("Error")
+      .description("Error distance threshold (in object units)")
+      .range(0.0f, 10.0f)
+      .soft_range(0.0001f, 10.0f)
+      .step(1)
+      .translation_context(BLT_I18NCONTEXT_AMOUNT)
+      .soft_range(0.0, 10)
+      .precision(4);
 
-  RNA_def_enum(ot->srna,
-               "fit_method",
-               rna_enum_curve_fit_method_items,
-               CURVE_PAINT_FIT_METHOD_REFIT,
-               "Fit Method",
-               "");
+  srna.add_enum("fit_method")
+      .label("Fit Method")
+      .items(rna_enum_curve_fit_method_items)
+      .default_value(CURVE_PAINT_FIT_METHOD_REFIT);
 
-  prop = RNA_def_float_distance(
-      ot->srna, "corner_angle", DEG2RADF(70.0f), 0.0f, M_PI, "Corner Angle", "", 0.0f, M_PI);
-  RNA_def_property_subtype(prop, PROP_ANGLE);
+  srna.add_float("corner_angle", PROP_DISTANCE)
+      .label("Corner Angle")
+      .default_value(DEG2RADF(70.0f))
+      .range(0.0f, M_PI)
+      .step(1)
+      .subtype(PROP_ANGLE);
 
-  prop = RNA_def_boolean(ot->srna, "use_cyclic", true, "Cyclic", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("use_cyclic").label("Cyclic").default_value(true).skip_save();
 
-  prop = RNA_def_collection_runtime(ot->srna, "stroke", RNA_OperatorStrokeElement, "Stroke", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_collection("stroke")
+      .struct_type(RNA_OperatorStrokeElement)
+      .label("Stroke")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("wait_for_input").label("Wait for Input").default_value(true).hidden().skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "is_curve_2d", false, "Curve 2D", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("is_curve_2d").label("Curve 2D").hidden().skip_save();
 
-  prop = RNA_def_boolean(ot->srna, "bezier_as_nurbs", false, "As NURBS", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("bezier_as_nurbs").label("As NURBS").hidden().skip_save();
 }
 
 }  // namespace ed::curves

@@ -12,6 +12,7 @@
 
 #include "BLI_math_base_c.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -878,740 +879,771 @@ namespace blender {
 
 static void rna_def_rigidbody_world(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  srna = RNA_def_struct(brna, "RigidBodyWorld", nullptr);
-  RNA_def_struct_sdna(srna, "RigidBodyWorld");
-  RNA_def_struct_ui_text(
-      srna, "Rigid Body World", "Self-contained rigid body simulation environment and settings");
-  RNA_def_struct_path_func(srna, "rna_RigidBodyWorld_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "RigidBodyWorld");
+  srna.sdna("RigidBodyWorld")
+      .label("Rigid Body World")
+      .description("Self-contained rigid body simulation environment and settings")
+      .path_func("rna_RigidBodyWorld_path");
 
   /* groups */
-  prop = RNA_def_property(srna, "collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_pointer_sdna(prop, nullptr, "group");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Collection", "Collection containing objects participating in this simulation");
-  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_objects_collection_update");
+  srna.add_pointer("collection")
+      .struct_type("Collection")
+      .sdna("group")
+      .editable()
+      .id_self_check()
+      .id_refcount()
+      .overridable_library()
+      .label("Collection")
+      .description("Collection containing objects participating in this simulation")
+      .update(NC_SCENE, "rna_RigidBodyWorld_objects_collection_update");
 
-  prop = RNA_def_property(srna, "constraints", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_SELF_CHECK | PROP_ID_REFCOUNT);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(
-      prop, "Constraints", "Collection containing rigid body constraint objects");
-  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_constraints_collection_update");
+  srna.add_pointer("constraints")
+      .struct_type("Collection")
+      .editable()
+      .id_self_check()
+      .id_refcount()
+      .overridable_library()
+      .label("Constraints")
+      .description("Collection containing rigid body constraint objects")
+      .update(NC_SCENE, "rna_RigidBodyWorld_constraints_collection_update");
 
   /* booleans */
-  prop = RNA_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", RBW_FLAG_MUTED);
-  RNA_def_property_ui_text(prop, "Enabled", "Simulation will be evaluated");
-  RNA_def_property_update(prop, NC_SCENE, nullptr);
+  srna.add_bool("enabled")
+      .sdna_negative("flag", RBW_FLAG_MUTED)
+      .label("Enabled")
+      .description("Simulation will be evaluated")
+      .update(NC_SCENE);
 
   /* time scale */
-  prop = RNA_def_property(srna, "time_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "time_scale");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Time Scale", "Change the speed of the simulation");
-  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+  srna.add_float("time_scale")
+      .sdna("time_scale")
+      .range(0.0f, 100.0f)
+      .soft_range(0.0f, 10.0f)
+      .step(1)
+      .default_value(1.0f)
+      .label("Time Scale")
+      .description("Change the speed of the simulation")
+      .update(NC_SCENE, "rna_RigidBodyWorld_reset");
 
   /* timestep */
-  prop = RNA_def_property(srna, "substeps_per_frame", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "substeps_per_frame");
-  RNA_def_property_range(prop, 1, SHRT_MAX);
-  RNA_def_property_ui_range(prop, 1, 1000, 1, -1);
-  RNA_def_property_int_default(prop, 10);
-  RNA_def_property_ui_text(
-      prop,
-      "Substeps Per Frame",
-      "Number of simulation steps taken per frame (higher values are more accurate "
-      "but slower)");
-  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+  srna.add_int("substeps_per_frame")
+      .sdna("substeps_per_frame")
+      .range(1, SHRT_MAX)
+      .soft_range(1, 1000)
+      .default_value(10)
+      .label("Substeps Per Frame")
+      .description(
+          "Number of simulation steps taken per frame (higher values are more accurate "
+          "but slower)")
+      .update(NC_SCENE, "rna_RigidBodyWorld_reset");
 
   /* constraint solver iterations */
-  prop = RNA_def_property(srna, "solver_iterations", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "num_solver_iterations");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_range(prop, 10, 100, 1, -1);
-  RNA_def_property_int_default(prop, 10);
-  RNA_def_property_int_funcs(
-      prop, nullptr, "rna_RigidBodyWorld_num_solver_iterations_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Solver Iterations",
-      "Number of constraint solver iterations made per simulation step (higher values are more "
-      "accurate but slower)");
-  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+  srna.add_int("solver_iterations")
+      .sdna("num_solver_iterations")
+      .range(1, 1000)
+      .soft_range(10, 100)
+      .default_value(10)
+      .funcs(nullptr, "rna_RigidBodyWorld_num_solver_iterations_set")
+      .label("Solver Iterations")
+      .description(
+          "Number of constraint solver iterations made per simulation step (higher values are "
+          "more "
+          "accurate but slower)")
+      .update(NC_SCENE, "rna_RigidBodyWorld_reset");
 
   /* split impulse */
-  prop = RNA_def_property(srna, "use_split_impulse", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBW_FLAG_USE_SPLIT_IMPULSE);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyWorld_split_impulse_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Split Impulse",
-      "Reduce extra velocity that can build up when objects collide (lowers simulation "
-      "stability a little so use only when necessary)");
-  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+  srna.add_bool("use_split_impulse")
+      .sdna("flag", RBW_FLAG_USE_SPLIT_IMPULSE)
+      .funcs(nullptr, "rna_RigidBodyWorld_split_impulse_set")
+      .label("Split Impulse")
+      .description(
+          "Reduce extra velocity that can build up when objects collide (lowers simulation "
+          "stability a little so use only when necessary)")
+      .update(NC_SCENE, "rna_RigidBodyWorld_reset");
 
   /* cache */
-  prop = RNA_def_property(srna, "point_cache", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_funcs(
-      prop, "rna_RigidBodyWorld_PointCache_get", nullptr, nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "PointCache");
-  RNA_def_property_ui_text(prop, "Point Cache", "");
+  srna.add_pointer("point_cache")
+      .never_null()
+      .funcs("rna_RigidBodyWorld_PointCache_get")
+      .struct_type("PointCache")
+      .label("Point Cache");
 
   /* effector weights */
-  prop = RNA_def_property(srna, "effector_weights", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EffectorWeights");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Effector Weights", "");
+  srna.add_pointer("effector_weights")
+      .struct_type("EffectorWeights")
+      .editable(false)
+      .overridable_library()
+      .label("Effector Weights");
 
   /* Sweep test */
-  func = RNA_def_function(srna, "convex_sweep_test", "rna_RigidBodyWorld_convex_sweep_test");
-  RNA_def_function_ui_description(
-      func, "Sweep test convex rigidbody against the current rigidbody world");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "object", "Object", "", "Rigidbody object with a convex collision shape");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("convex_sweep_test",
+                                                "rna_RigidBodyWorld_convex_sweep_test");
+  func.description("Sweep test convex rigidbody against the current rigidbody world")
+      .use_reports();
+  func.add_pointer("object")
+      .struct_type("Object")
+      .label("")
+      .description("Rigidbody object with a convex collision shape")
+      .never_null()
+      .required();
   /* ray start and end */
-  parm = RNA_def_float_vector(func, "start", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func, "end", 3, nullptr, -FLT_MAX, FLT_MAX, "", "", -1e4, 1e4);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
-                              "object_location",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Location",
-                              "The hit location of this sweep test",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "hitpoint",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Hitpoint",
-                              "The hit location of this sweep test",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_float_vector(func,
-                              "normal",
-                              3,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Normal",
-                              "The face normal at the sweep test hit location",
-                              -1e4,
-                              1e4);
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_int(func,
-                     "has_hit",
-                     0,
-                     0,
-                     0,
-                     "",
-                     "If the function has found collision point, value is 1, otherwise 0",
-                     0,
-                     0);
-  RNA_def_function_output(func, parm);
+  func.add_float_array("start", 3, PROP_XYZ)
+      .label("")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
+  func.add_float_array("end", 3, PROP_XYZ)
+      .label("")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .required();
+  func.add_float_array("object_location", 3, PROP_XYZ)
+      .label("Location")
+      .description("The hit location of this sweep test")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_float_array("hitpoint", 3, PROP_XYZ)
+      .label("Hitpoint")
+      .description("The hit location of this sweep test")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_float_array("normal", 3, PROP_XYZ)
+      .label("Normal")
+      .description("The face normal at the sweep test hit location")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
+  func.add_int("has_hit")
+      .label("")
+      .description("If the function has found collision point, value is 1, otherwise 0")
+      .soft_range(0, 0)
+      .function_output();
 }
 
 static void rna_def_rigidbody_object(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "RigidBodyObject", nullptr);
-  RNA_def_struct_sdna(srna, "RigidBodyOb");
-  RNA_def_struct_ui_text(
-      srna, "Rigid Body Object", "Settings for object participating in Rigid Body Simulation");
-  RNA_def_struct_path_func(srna, "rna_RigidBodyOb_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "RigidBodyObject");
+  srna.sdna("RigidBodyOb")
+      .label("Rigid Body Object")
+      .description("Settings for object participating in Rigid Body Simulation")
+      .path_func("rna_RigidBodyOb_path");
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_rigidbody_object_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_RigidBodyOb_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Type", "Role of object in Rigid Body Simulations");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_enum("type")
+      .sdna("type")
+      .items(rna_enum_rigidbody_object_type_items)
+      .funcs(nullptr, "rna_RigidBodyOb_type_set")
+      .label("Type")
+      .description("Role of object in Rigid Body Simulations")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "mesh_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mesh_source");
-  RNA_def_property_enum_items(prop, rigidbody_mesh_source_items);
-  RNA_def_property_ui_text(
-      prop, "Mesh Source", "Source of the mesh used to create collision shape");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_mesh_source_update");
+  srna.add_enum("mesh_source")
+      .sdna("mesh_source")
+      .items(rigidbody_mesh_source_items)
+      .label("Mesh Source")
+      .description("Source of the mesh used to create collision shape")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_mesh_source_update");
 
   /* booleans */
-  prop = RNA_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", RBO_FLAG_DISABLED);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyOb_disabled_set");
-  RNA_def_property_ui_text(prop, "Enabled", "Rigid Body actively participates to the simulation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("enabled")
+      .sdna_negative("flag", RBO_FLAG_DISABLED)
+      .funcs(nullptr, "rna_RigidBodyOb_disabled_set")
+      .label("Enabled")
+      .description("Rigid Body actively participates to the simulation")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "collision_shape", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "shape");
-  RNA_def_property_enum_items(prop, rna_enum_rigidbody_object_shape_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_RigidBodyOb_shape_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Collision Shape", "Collision Shape of object in Rigid Body Simulations");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_shape_update");
+  srna.add_enum("collision_shape")
+      .sdna("shape")
+      .items(rna_enum_rigidbody_object_shape_items)
+      .funcs(nullptr, "rna_RigidBodyOb_shape_set")
+      .label("Collision Shape")
+      .description("Collision Shape of object in Rigid Body Simulations")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_shape_update");
 
-  prop = RNA_def_property(srna, "kinematic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBO_FLAG_KINEMATIC);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyOb_kinematic_state_set");
-  RNA_def_property_ui_text(
-      prop, "Kinematic", "Allow rigid body to be controlled by the animation system");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("kinematic")
+      .sdna("flag", RBO_FLAG_KINEMATIC)
+      .funcs(nullptr, "rna_RigidBodyOb_kinematic_state_set")
+      .label("Kinematic")
+      .description("Allow rigid body to be controlled by the animation system")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_deform", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBO_FLAG_USE_DEFORM);
-  RNA_def_property_ui_text(prop, "Deforming", "Rigid body deforms during simulation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_deform")
+      .sdna("flag", RBO_FLAG_USE_DEFORM)
+      .label("Deforming")
+      .description("Rigid body deforms during simulation")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Physics Parameters */
-  prop = RNA_def_property(srna, "mass", PROP_FLOAT, PROP_MASS);
-  RNA_def_property_float_sdna(prop, nullptr, "mass");
-  RNA_def_property_range(prop, 0.001f, FLT_MAX); /* range must always be positive (and non-zero) */
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_mass_set", nullptr);
-  RNA_def_property_ui_text(prop, "Mass", "How much the object 'weighs' irrespective of gravity");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("mass", PROP_MASS)
+      .sdna("mass")
+      .range(0.001f, FLT_MAX) /* range must always be positive (and non-zero) */
+      .default_value(1.0f)
+      .funcs(nullptr, "rna_RigidBodyOb_mass_set")
+      .label("Mass")
+      .description("How much the object 'weighs' irrespective of gravity")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Dynamics Parameters - Activation */
   /* TODO: define and figure out how to implement these. */
 
   /* Dynamics Parameters - Deactivation */
-  prop = RNA_def_property(srna, "use_deactivation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBO_FLAG_USE_DEACTIVATION);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyOb_activation_state_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Enable Deactivation",
-      "Enable deactivation of resting rigid bodies (increases performance and stability "
-      "but can cause glitches)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_deactivation")
+      .sdna("flag", RBO_FLAG_USE_DEACTIVATION)
+      .default_value(true)
+      .funcs(nullptr, "rna_RigidBodyOb_activation_state_set")
+      .label("Enable Deactivation")
+      .description(
+          "Enable deactivation of resting rigid bodies (increases performance and stability "
+          "but can cause glitches)")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_start_deactivated", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBO_FLAG_START_DEACTIVATED);
-  RNA_def_property_ui_text(
-      prop, "Start Deactivated", "Deactivate rigid body at the start of the simulation");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_start_deactivated")
+      .sdna("flag", RBO_FLAG_START_DEACTIVATED)
+      .label("Start Deactivated")
+      .description("Deactivate rigid body at the start of the simulation")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "deactivate_linear_velocity", PROP_FLOAT, PROP_UNIT_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "lin_sleep_thresh");
-  RNA_def_property_range(
-      prop, FLT_MIN, FLT_MAX); /* range must always be positive (and non-zero) */
-  RNA_def_property_float_default(prop, 0.4f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_linear_sleepThresh_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Linear Velocity Deactivation Threshold",
-                           "Linear Velocity below which simulation stops simulating object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("deactivate_linear_velocity", PropertySubType(PROP_UNIT_VELOCITY))
+      .sdna("lin_sleep_thresh")
+      .range(FLT_MIN, FLT_MAX) /* range must always be positive (and non-zero) */
+      .default_value(0.4f)
+      .funcs(nullptr, "rna_RigidBodyOb_linear_sleepThresh_set")
+      .label("Linear Velocity Deactivation Threshold")
+      .description("Linear Velocity below which simulation stops simulating object")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "deactivate_angular_velocity", PROP_FLOAT, PROP_UNIT_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "ang_sleep_thresh");
-  RNA_def_property_range(
-      prop, FLT_MIN, FLT_MAX); /* range must always be positive (and non-zero) */
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_angular_sleepThresh_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Angular Velocity Deactivation Threshold",
-                           "Angular Velocity below which simulation stops simulating object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("deactivate_angular_velocity", PropertySubType(PROP_UNIT_VELOCITY))
+      .sdna("ang_sleep_thresh")
+      .range(FLT_MIN, FLT_MAX) /* range must always be positive (and non-zero) */
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyOb_angular_sleepThresh_set")
+      .label("Angular Velocity Deactivation Threshold")
+      .description("Angular Velocity below which simulation stops simulating object")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Dynamics Parameters - Damping Parameters */
-  prop = RNA_def_property(srna, "linear_damping", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "lin_damping");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.04f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_linear_damping_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Linear Damping", "Amount of linear velocity that is lost over time");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("linear_damping", PROP_FACTOR)
+      .sdna("lin_damping")
+      .range(0.0f, 1.0f)
+      .default_value(0.04f)
+      .funcs(nullptr, "rna_RigidBodyOb_linear_damping_set")
+      .label("Linear Damping")
+      .description("Amount of linear velocity that is lost over time")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "angular_damping", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "ang_damping");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.1f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_angular_damping_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Angular Damping", "Amount of angular velocity that is lost over time");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("angular_damping", PROP_FACTOR)
+      .sdna("ang_damping")
+      .range(0.0f, 1.0f)
+      .default_value(0.1f)
+      .funcs(nullptr, "rna_RigidBodyOb_angular_damping_set")
+      .label("Angular Damping")
+      .description("Amount of angular velocity that is lost over time")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Collision Parameters - Surface Parameters */
-  prop = RNA_def_property(srna, "friction", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "friction");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_friction_set", nullptr);
-  RNA_def_property_ui_text(prop, "Friction", "Resistance of object to movement");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("friction", PROP_FACTOR)
+      .sdna("friction")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyOb_friction_set")
+      .label("Friction")
+      .description("Resistance of object to movement")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "restitution", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "restitution");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_restitution_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Bounciness",
-                           "Tendency of object to bounce after colliding with another "
-                           "(0 = stays still, 1 = perfectly elastic)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("restitution", PROP_FACTOR)
+      .sdna("restitution")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .default_value(0.0f)
+      .funcs(nullptr, "rna_RigidBodyOb_restitution_set")
+      .label("Bounciness")
+      .description(
+          "Tendency of object to bounce after colliding with another "
+          "(0 = stays still, 1 = perfectly elastic)")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Collision Parameters - Sensitivity */
-  prop = RNA_def_property(srna, "use_margin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBO_FLAG_USE_MARGIN);
-  RNA_def_property_boolean_default(prop, false);
-  RNA_def_property_ui_text(
-      prop,
-      "Collision Margin",
-      "Use custom collision margin (some shapes will have a visible gap around them)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_shape_reset");
+  srna.add_bool("use_margin")
+      .sdna("flag", RBO_FLAG_USE_MARGIN)
+      .default_value(false)
+      .label("Collision Margin")
+      .description("Use custom collision margin (some shapes will have a visible gap around them)")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_shape_reset");
 
-  prop = RNA_def_property(srna, "collision_margin", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "margin");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.01, 3);
-  RNA_def_property_float_default(prop, 0.04f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_collision_margin_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Collision Margin",
-      "Threshold of distance near surface where collisions are still considered "
-      "(best results when non-zero)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_shape_reset");
+  srna.add_float("collision_margin", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("margin")
+      .range(0.0f, 1.0f)
+      .step(0.01)
+      .default_value(0.04f)
+      .funcs(nullptr, "rna_RigidBodyOb_collision_margin_set")
+      .label("Collision Margin")
+      .description(
+          "Threshold of distance near surface where collisions are still considered "
+          "(best results when non-zero)")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_shape_reset");
 
-  prop = RNA_def_property(srna, "collision_collections", PROP_BOOLEAN, PROP_LAYER_MEMBER);
-  RNA_def_property_boolean_bitset_array_sdna(prop, nullptr, "col_groups", 1 << 0, 20);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyOb_collision_collections_set");
-  RNA_def_property_ui_text(
-      prop, "Collision Collections", "Collision collections rigid body belongs to");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+  srna.add_bool_array("collision_collections", 20, PROP_LAYER_MEMBER)
+      .sdna_bitset("col_groups", 1 << 0)
+      .funcs(nullptr, "rna_RigidBodyOb_collision_collections_set")
+      .label("Collision Collections")
+      .description("Collision collections rigid body belongs to")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset")
+      .library_editable();
 }
 
 static void rna_def_rigidbody_constraint(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "RigidBodyConstraint", nullptr);
-  RNA_def_struct_sdna(srna, "RigidBodyCon");
-  RNA_def_struct_ui_text(srna,
-                         "Rigid Body Constraint",
-                         "Constraint influencing Objects inside Rigid Body Simulation");
-  RNA_def_struct_path_func(srna, "rna_RigidBodyCon_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "RigidBodyConstraint");
+  srna.sdna("RigidBodyCon")
+      .label("Rigid Body Constraint")
+      .description("Constraint influencing Objects inside Rigid Body Simulation")
+      .path_func("rna_RigidBodyCon_path");
 
   /* Enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_rigidbody_constraint_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_RigidBodyCon_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Type", "Type of Rigid Body Constraint");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_enum("type")
+      .sdna("type")
+      .items(rna_enum_rigidbody_constraint_type_items)
+      .funcs(nullptr, "rna_RigidBodyCon_type_set")
+      .label("Type")
+      .description("Type of Rigid Body Constraint")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "spring_type");
-  RNA_def_property_enum_items(prop, rna_enum_rigidbody_constraint_spring_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_RigidBodyCon_spring_type_set", nullptr);
-  RNA_def_property_ui_text(prop, "Spring Type", "Which implementation of spring to use");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_enum("spring_type")
+      .sdna("spring_type")
+      .items(rna_enum_rigidbody_constraint_spring_type_items)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_type_set")
+      .label("Spring Type")
+      .description("Which implementation of spring to use")
+      .animatable(false)
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_ENABLED);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyCon_enabled_set");
-  RNA_def_property_ui_text(prop, "Enabled", "Enable this constraint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("enabled")
+      .sdna("flag", RBC_FLAG_ENABLED)
+      .funcs(nullptr, "rna_RigidBodyCon_enabled_set")
+      .label("Enabled")
+      .description("Enable this constraint")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "disable_collisions", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_DISABLE_COLLISIONS);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyCon_disable_collisions_set");
-  RNA_def_property_ui_text(
-      prop, "Disable Collisions", "Disable collisions between constrained rigid bodies");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("disable_collisions")
+      .sdna("flag", RBC_FLAG_DISABLE_COLLISIONS)
+      .funcs(nullptr, "rna_RigidBodyCon_disable_collisions_set")
+      .label("Disable Collisions")
+      .description("Disable collisions between constrained rigid bodies")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "object1", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob1");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Object 1", "First Rigid Body Object to be constrained");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_pointer("object1")
+      .sdna("ob1")
+      .editable()
+      .overridable_library()
+      .label("Object 1")
+      .description("First Rigid Body Object to be constrained")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "object2", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob2");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Object 2", "Second Rigid Body Object to be constrained");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_pointer("object2")
+      .sdna("ob2")
+      .editable()
+      .overridable_library()
+      .label("Object 2")
+      .description("Second Rigid Body Object to be constrained")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Breaking Threshold */
-  prop = RNA_def_property(srna, "use_breaking", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_BREAKING);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyCon_use_breaking_set");
-  RNA_def_property_ui_text(
-      prop, "Breakable", "Constraint can be broken if it receives an impulse above the threshold");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_breaking")
+      .sdna("flag", RBC_FLAG_USE_BREAKING)
+      .funcs(nullptr, "rna_RigidBodyCon_use_breaking_set")
+      .label("Breakable")
+      .description("Constraint can be broken if it receives an impulse above the threshold")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "breaking_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "breaking_threshold");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 1000.0f, 100.0, 2);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_breaking_threshold_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Breaking Threshold",
-                           "Impulse threshold that must be reached for the constraint to break");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_float("breaking_threshold")
+      .sdna("breaking_threshold")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1000.0f)
+      .step(100.0)
+      .precision(2)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_breaking_threshold_set")
+      .label("Breaking Threshold")
+      .description("Impulse threshold that must be reached for the constraint to break")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
   /* Solver Iterations */
-  prop = RNA_def_property(srna, "use_override_solver_iterations", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_OVERRIDE_SOLVER_ITERATIONS);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyCon_override_solver_iterations_set");
-  RNA_def_property_ui_text(prop,
-                           "Override Solver Iterations",
-                           "Override the number of solver iterations for this constraint");
-  RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_override_solver_iterations")
+      .sdna("flag", RBC_FLAG_OVERRIDE_SOLVER_ITERATIONS)
+      .funcs(nullptr, "rna_RigidBodyCon_override_solver_iterations_set")
+      .label("Override Solver Iterations")
+      .description("Override the number of solver iterations for this constraint")
+      .update(NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "solver_iterations", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "num_solver_iterations");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
-  RNA_def_property_int_default(prop, 10);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_RigidBodyCon_num_solver_iterations_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Solver Iterations",
-      "Number of constraint solver iterations made per simulation step (higher values are more "
-      "accurate but slower)");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_int("solver_iterations")
+      .sdna("num_solver_iterations")
+      .range(1, 1000)
+      .soft_range(1, 100)
+      .default_value(10)
+      .funcs(nullptr, "rna_RigidBodyCon_num_solver_iterations_set")
+      .label("Solver Iterations")
+      .description(
+          "Number of constraint solver iterations made per simulation step (higher values are "
+          "more "
+          "accurate but slower)")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
   /* Limits */
-  prop = RNA_def_property(srna, "use_limit_lin_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_LIMIT_LIN_X);
-  RNA_def_property_ui_text(prop, "X Axis", "Limit translation on X axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_limit_lin_x")
+      .sdna("flag", RBC_FLAG_USE_LIMIT_LIN_X)
+      .label("X Axis")
+      .description("Limit translation on X axis")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_limit_lin_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_LIMIT_LIN_Y);
-  RNA_def_property_ui_text(prop, "Y Axis", "Limit translation on Y axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_limit_lin_y")
+      .sdna("flag", RBC_FLAG_USE_LIMIT_LIN_Y)
+      .label("Y Axis")
+      .description("Limit translation on Y axis")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_limit_lin_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_LIMIT_LIN_Z);
-  RNA_def_property_ui_text(prop, "Z Axis", "Limit translation on Z axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_limit_lin_z")
+      .sdna("flag", RBC_FLAG_USE_LIMIT_LIN_Z)
+      .label("Z Axis")
+      .description("Limit translation on Z axis")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_limit_ang_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_LIMIT_ANG_X);
-  RNA_def_property_ui_text(prop, "X Angle", "Limit rotation around X axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_limit_ang_x")
+      .sdna("flag", RBC_FLAG_USE_LIMIT_ANG_X)
+      .label("X Angle")
+      .description("Limit rotation around X axis")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_limit_ang_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_LIMIT_ANG_Y);
-  RNA_def_property_ui_text(prop, "Y Angle", "Limit rotation around Y axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_limit_ang_y")
+      .sdna("flag", RBC_FLAG_USE_LIMIT_ANG_Y)
+      .label("Y Angle")
+      .description("Limit rotation around Y axis")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_limit_ang_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_LIMIT_ANG_Z);
-  RNA_def_property_ui_text(prop, "Z Angle", "Limit rotation around Z axis");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_limit_ang_z")
+      .sdna("flag", RBC_FLAG_USE_LIMIT_ANG_Z)
+      .label("Z Angle")
+      .description("Limit rotation around Z axis")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_spring_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_SPRING_X);
-  RNA_def_property_ui_text(prop, "X Spring", "Enable spring on X axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_spring_x")
+      .sdna("flag", RBC_FLAG_USE_SPRING_X)
+      .label("X Spring")
+      .description("Enable spring on X axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_spring_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_SPRING_Y);
-  RNA_def_property_ui_text(prop, "Y Spring", "Enable spring on Y axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_spring_y")
+      .sdna("flag", RBC_FLAG_USE_SPRING_Y)
+      .label("Y Spring")
+      .description("Enable spring on Y axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_spring_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_SPRING_Z);
-  RNA_def_property_ui_text(prop, "Z Spring", "Enable spring on Z axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_spring_z")
+      .sdna("flag", RBC_FLAG_USE_SPRING_Z)
+      .label("Z Spring")
+      .description("Enable spring on Z axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_spring_ang_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_SPRING_ANG_X);
-  RNA_def_property_ui_text(prop, "X Angle Spring", "Enable spring on X rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_spring_ang_x")
+      .sdna("flag", RBC_FLAG_USE_SPRING_ANG_X)
+      .label("X Angle Spring")
+      .description("Enable spring on X rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_spring_ang_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_SPRING_ANG_Y);
-  RNA_def_property_ui_text(prop, "Y Angle Spring", "Enable spring on Y rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_spring_ang_y")
+      .sdna("flag", RBC_FLAG_USE_SPRING_ANG_Y)
+      .label("Y Angle Spring")
+      .description("Enable spring on Y rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_spring_ang_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_SPRING_ANG_Z);
-  RNA_def_property_ui_text(prop, "Z Angle Spring", "Enable spring on Z rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_spring_ang_z")
+      .sdna("flag", RBC_FLAG_USE_SPRING_ANG_Z)
+      .label("Z Angle Spring")
+      .description("Enable spring on Z rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_motor_lin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_MOTOR_LIN);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyCon_use_motor_lin_set");
-  RNA_def_property_ui_text(prop, "Linear Motor", "Enable linear motor");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_motor_lin")
+      .sdna("flag", RBC_FLAG_USE_MOTOR_LIN)
+      .funcs(nullptr, "rna_RigidBodyCon_use_motor_lin_set")
+      .label("Linear Motor")
+      .description("Enable linear motor")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "use_motor_ang", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBC_FLAG_USE_MOTOR_ANG);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_RigidBodyCon_use_motor_ang_set");
-  RNA_def_property_ui_text(prop, "Angular Motor", "Enable angular motor");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_bool("use_motor_ang")
+      .sdna("flag", RBC_FLAG_USE_MOTOR_ANG)
+      .funcs(nullptr, "rna_RigidBodyCon_use_motor_ang_set")
+      .label("Angular Motor")
+      .description("Enable angular motor")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_lin_x_lower", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_lin_x_lower");
-  RNA_def_property_float_default(prop, -1.0f);
-  RNA_def_property_ui_text(prop, "Lower X Limit", "Lower limit of X axis translation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_lin_x_lower", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("limit_lin_x_lower")
+      .default_value(-1.0f)
+      .label("Lower X Limit")
+      .description("Lower limit of X axis translation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_lin_x_upper", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_lin_x_upper");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Upper X Limit", "Upper limit of X axis translation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_lin_x_upper", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("limit_lin_x_upper")
+      .default_value(1.0f)
+      .label("Upper X Limit")
+      .description("Upper limit of X axis translation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_lin_y_lower", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_lin_y_lower");
-  RNA_def_property_float_default(prop, -1.0f);
-  RNA_def_property_ui_text(prop, "Lower Y Limit", "Lower limit of Y axis translation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_lin_y_lower", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("limit_lin_y_lower")
+      .default_value(-1.0f)
+      .label("Lower Y Limit")
+      .description("Lower limit of Y axis translation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_lin_y_upper", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_lin_y_upper");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Upper Y Limit", "Upper limit of Y axis translation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_lin_y_upper", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("limit_lin_y_upper")
+      .default_value(1.0f)
+      .label("Upper Y Limit")
+      .description("Upper limit of Y axis translation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_lin_z_lower", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_lin_z_lower");
-  RNA_def_property_float_default(prop, -1.0f);
-  RNA_def_property_ui_text(prop, "Lower Z Limit", "Lower limit of Z axis translation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_lin_z_lower", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("limit_lin_z_lower")
+      .default_value(-1.0f)
+      .label("Lower Z Limit")
+      .description("Lower limit of Z axis translation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_lin_z_upper", PROP_FLOAT, PROP_UNIT_LENGTH);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_lin_z_upper");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Upper Z Limit", "Upper limit of Z axis translation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_lin_z_upper", PropertySubType(PROP_UNIT_LENGTH))
+      .sdna("limit_lin_z_upper")
+      .default_value(1.0f)
+      .label("Upper Z Limit")
+      .description("Upper limit of Z axis translation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_ang_x_lower", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_ang_x_lower");
-  RNA_def_property_range(prop, -M_PI * 2, M_PI * 2);
-  RNA_def_property_float_default(prop, -M_PI_4);
-  RNA_def_property_ui_text(prop, "Lower X Angle Limit", "Lower limit of X axis rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_ang_x_lower", PROP_ANGLE)
+      .sdna("limit_ang_x_lower")
+      .range(-M_PI * 2, M_PI * 2)
+      .default_value(-M_PI_4)
+      .label("Lower X Angle Limit")
+      .description("Lower limit of X axis rotation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_ang_x_upper", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_ang_x_upper");
-  RNA_def_property_range(prop, -M_PI * 2, M_PI * 2);
-  RNA_def_property_float_default(prop, M_PI_4);
-  RNA_def_property_ui_text(prop, "Upper X Angle Limit", "Upper limit of X axis rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_ang_x_upper", PROP_ANGLE)
+      .sdna("limit_ang_x_upper")
+      .range(-M_PI * 2, M_PI * 2)
+      .default_value(M_PI_4)
+      .label("Upper X Angle Limit")
+      .description("Upper limit of X axis rotation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_ang_y_lower", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_ang_y_lower");
-  RNA_def_property_range(prop, -M_PI * 2, M_PI * 2);
-  RNA_def_property_float_default(prop, -M_PI_4);
-  RNA_def_property_ui_text(prop, "Lower Y Angle Limit", "Lower limit of Y axis rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_ang_y_lower", PROP_ANGLE)
+      .sdna("limit_ang_y_lower")
+      .range(-M_PI * 2, M_PI * 2)
+      .default_value(-M_PI_4)
+      .label("Lower Y Angle Limit")
+      .description("Lower limit of Y axis rotation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_ang_y_upper", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_ang_y_upper");
-  RNA_def_property_range(prop, -M_PI * 2, M_PI * 2);
-  RNA_def_property_float_default(prop, M_PI_4);
-  RNA_def_property_ui_text(prop, "Upper Y Angle Limit", "Upper limit of Y axis rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_ang_y_upper", PROP_ANGLE)
+      .sdna("limit_ang_y_upper")
+      .range(-M_PI * 2, M_PI * 2)
+      .default_value(M_PI_4)
+      .label("Upper Y Angle Limit")
+      .description("Upper limit of Y axis rotation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_ang_z_lower", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_ang_z_lower");
-  RNA_def_property_range(prop, -M_PI * 2, M_PI * 2);
-  RNA_def_property_float_default(prop, -M_PI_4);
-  RNA_def_property_ui_text(prop, "Lower Z Angle Limit", "Lower limit of Z axis rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_ang_z_lower", PROP_ANGLE)
+      .sdna("limit_ang_z_lower")
+      .range(-M_PI * 2, M_PI * 2)
+      .default_value(-M_PI_4)
+      .label("Lower Z Angle Limit")
+      .description("Lower limit of Z axis rotation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "limit_ang_z_upper", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "limit_ang_z_upper");
-  RNA_def_property_range(prop, -M_PI * 2, M_PI * 2);
-  RNA_def_property_float_default(prop, M_PI_4);
-  RNA_def_property_ui_text(prop, "Upper Z Angle Limit", "Upper limit of Z axis rotation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
+  srna.add_float("limit_ang_z_upper", PROP_ANGLE)
+      .sdna("limit_ang_z_upper")
+      .range(-M_PI * 2, M_PI * 2)
+      .default_value(M_PI_4)
+      .label("Upper Z Angle Limit")
+      .description("Upper limit of Z axis rotation")
+      .update(NC_OBJECT | ND_DRAW, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_stiffness_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_stiffness_x");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_spring_stiffness_x_set", nullptr);
-  RNA_def_property_ui_text(prop, "X Axis Stiffness", "Stiffness on the X axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_stiffness_x")
+      .sdna("spring_stiffness_x")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_stiffness_x_set")
+      .label("X Axis Stiffness")
+      .description("Stiffness on the X axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_stiffness_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_stiffness_y");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_spring_stiffness_y_set", nullptr);
-  RNA_def_property_ui_text(prop, "Y Axis Stiffness", "Stiffness on the Y axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_stiffness_y")
+      .sdna("spring_stiffness_y")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_stiffness_y_set")
+      .label("Y Axis Stiffness")
+      .description("Stiffness on the Y axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_stiffness_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_stiffness_z");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_spring_stiffness_z_set", nullptr);
-  RNA_def_property_ui_text(prop, "Z Axis Stiffness", "Stiffness on the Z axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_stiffness_z")
+      .sdna("spring_stiffness_z")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_stiffness_z_set")
+      .label("Z Axis Stiffness")
+      .description("Stiffness on the Z axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_stiffness_ang_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_stiffness_ang_x");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_spring_stiffness_ang_x_set", nullptr);
-  RNA_def_property_ui_text(prop, "X Angle Stiffness", "Stiffness on the X rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_stiffness_ang_x")
+      .sdna("spring_stiffness_ang_x")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_stiffness_ang_x_set")
+      .label("X Angle Stiffness")
+      .description("Stiffness on the X rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_stiffness_ang_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_stiffness_ang_y");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_spring_stiffness_ang_y_set", nullptr);
-  RNA_def_property_ui_text(prop, "Y Angle Stiffness", "Stiffness on the Y rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_stiffness_ang_y")
+      .sdna("spring_stiffness_ang_y")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_stiffness_ang_y_set")
+      .label("Y Angle Stiffness")
+      .description("Stiffness on the Y rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_stiffness_ang_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_stiffness_ang_z");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_spring_stiffness_ang_z_set", nullptr);
-  RNA_def_property_ui_text(prop, "Z Angle Stiffness", "Stiffness on the Z rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_stiffness_ang_z")
+      .sdna("spring_stiffness_ang_z")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(10.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_stiffness_ang_z_set")
+      .label("Z Angle Stiffness")
+      .description("Stiffness on the Z rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_damping_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_damping_x");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_spring_damping_x_set", nullptr);
-  RNA_def_property_ui_text(prop, "Damping X", "Damping on the X axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_damping_x")
+      .sdna("spring_damping_x")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_damping_x_set")
+      .label("Damping X")
+      .description("Damping on the X axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_damping_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_damping_y");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_spring_damping_y_set", nullptr);
-  RNA_def_property_ui_text(prop, "Damping Y", "Damping on the Y axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_damping_y")
+      .sdna("spring_damping_y")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_damping_y_set")
+      .label("Damping Y")
+      .description("Damping on the Y axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_damping_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_damping_z");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyCon_spring_damping_z_set", nullptr);
-  RNA_def_property_ui_text(prop, "Damping Z", "Damping on the Z axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_damping_z")
+      .sdna("spring_damping_z")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_damping_z_set")
+      .label("Damping Z")
+      .description("Damping on the Z axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_damping_ang_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_damping_ang_x");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_spring_damping_ang_x_set", nullptr);
-  RNA_def_property_ui_text(prop, "Damping X Angle", "Damping on the X rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_damping_ang_x")
+      .sdna("spring_damping_ang_x")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_damping_ang_x_set")
+      .label("Damping X Angle")
+      .description("Damping on the X rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_damping_ang_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_damping_ang_y");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_spring_damping_ang_y_set", nullptr);
-  RNA_def_property_ui_text(prop, "Damping Y Angle", "Damping on the Y rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_damping_ang_y")
+      .sdna("spring_damping_ang_y")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_damping_ang_y_set")
+      .label("Damping Y Angle")
+      .description("Damping on the Y rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "spring_damping_ang_z", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "spring_damping_ang_z");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_spring_damping_ang_z_set", nullptr);
-  RNA_def_property_ui_text(prop, "Damping Z Angle", "Damping on the Z rotational axis");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("spring_damping_ang_z")
+      .sdna("spring_damping_ang_z")
+      .range(0.0f, FLT_MAX)
+      .default_value(0.5f)
+      .funcs(nullptr, "rna_RigidBodyCon_spring_damping_ang_z_set")
+      .label("Damping Z Angle")
+      .description("Damping on the Z rotational axis")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_lin_target_velocity", PROP_FLOAT, PROP_UNIT_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "motor_lin_target_velocity");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_motor_lin_target_velocity_set", nullptr);
-  RNA_def_property_ui_text(prop, "Target Velocity", "Target linear motor velocity");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("motor_lin_target_velocity", PropertySubType(PROP_UNIT_VELOCITY))
+      .sdna("motor_lin_target_velocity")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1)
+      .default_value(1.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_motor_lin_target_velocity_set")
+      .label("Target Velocity")
+      .description("Target linear motor velocity")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_lin_max_impulse", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "motor_lin_max_impulse");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_motor_lin_max_impulse_set", nullptr);
-  RNA_def_property_ui_text(prop, "Max Impulse", "Maximum linear motor impulse");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("motor_lin_max_impulse")
+      .sdna("motor_lin_max_impulse")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(1.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_motor_lin_max_impulse_set")
+      .label("Max Impulse")
+      .description("Maximum linear motor impulse")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_ang_target_velocity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "motor_ang_target_velocity");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -100.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_motor_ang_target_velocity_set", nullptr);
-  RNA_def_property_ui_text(prop, "Target Velocity", "Target angular motor velocity");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("motor_ang_target_velocity")
+      .sdna("motor_ang_target_velocity")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1)
+      .default_value(1.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_motor_ang_target_velocity_set")
+      .label("Target Velocity")
+      .description("Target angular motor velocity")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_ang_max_impulse", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "motor_ang_max_impulse");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_float_funcs(
-      prop, nullptr, "rna_RigidBodyCon_motor_ang_max_impulse_set", nullptr);
-  RNA_def_property_ui_text(prop, "Max Impulse", "Maximum angular motor impulse");
-  RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
+  srna.add_float("motor_ang_max_impulse")
+      .sdna("motor_ang_max_impulse")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1)
+      .default_value(1.0f)
+      .funcs(nullptr, "rna_RigidBodyCon_motor_ang_max_impulse_set")
+      .label("Max Impulse")
+      .description("Maximum angular motor impulse")
+      .update(NC_OBJECT, "rna_RigidBodyOb_reset");
 }
 
 void RNA_def_rigidbody(BlenderRNA *brna)

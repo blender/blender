@@ -62,6 +62,7 @@
 #include "UI_resources.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -428,13 +429,14 @@ void OBJECT_OT_select_by_type(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", rna_enum_object_type_items, 1, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_ID);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description(
+      "Extend selection instead of deselecting everything first");
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(rna_enum_object_type_items)
+                 .default_value(1)
+                 .translation_context(BLT_I18NCONTEXT_ID_ID);
 }
 
 /** \} */
@@ -713,12 +715,10 @@ void OBJECT_OT_select_linked(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_linked_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description(
+      "Extend selection instead of deselecting everything first");
+  ot->prop = srna.add_enum("type").label("Type").items(prop_select_linked_types);
 }
 
 /** \} */
@@ -1107,12 +1107,10 @@ void OBJECT_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Extend selection instead of deselecting everything first");
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description(
+      "Extend selection instead of deselecting everything first");
+  ot->prop = srna.add_enum("type").label("Type").items(prop_select_grouped_types);
 }
 
 /** \} */
@@ -1224,12 +1222,11 @@ void OBJECT_OT_select_same_collection(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
-                 "collection",
-                 nullptr,
-                 MAX_ID_NAME - 2,
-                 "Collection",
-                 "Name of the collection to select");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("collection")
+      .label("Collection")
+      .description("Name of the collection to select")
+      .maxlength(MAX_ID_NAME - 2);
 }
 
 /** \} */
@@ -1295,11 +1292,9 @@ void OBJECT_OT_select_mirror(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Extend selection instead of deselecting everything first");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description(
+      "Extend selection instead of deselecting everything first");
 }
 
 /** \} */

@@ -13,6 +13,7 @@
 #include "DNA_windowmanager_enums.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -108,9 +109,8 @@ void NODE_OT_sockets_sync(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_string(ot->srna, "node_name", nullptr, 0, "Node Name", nullptr);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("node_name").label("Node Name").description(nullptr).skip_save();
 }
 
 Map<int, bool> &node_can_sync_cache_get(SpaceNode &snode)

@@ -81,6 +81,7 @@
 #include "UI_resources.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -462,7 +463,11 @@ void OBJECT_OT_parent_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_clear_parent_types, CLEAR_PARENT_ALL, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_clear_parent_types)
+                 .default_value(CLEAR_PARENT_ALL);
 }
 
 /** \} */
@@ -1124,18 +1129,16 @@ void OBJECT_OT_parent_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_make_parent_types, 0, "Type", "");
-  RNA_def_boolean(
-      ot->srna,
-      "xmirror",
-      false,
-      "X Mirror",
-      "Apply weights symmetrically along X axis, for Envelope/Automatic vertex groups creation");
-  RNA_def_boolean(ot->srna,
-                  "keep_transform",
-                  false,
-                  "Keep Transform",
-                  "Apply transformation before parenting");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_make_parent_types);
+  srna.add_bool("xmirror")
+      .label("X Mirror")
+      .description(
+          "Apply weights symmetrically along X axis, for Envelope/Automatic vertex groups "
+          "creation");
+  srna.add_bool("keep_transform")
+      .label("Keep Transform")
+      .description("Apply transformation before parenting");
 }
 
 /** \} */
@@ -1203,11 +1206,10 @@ void OBJECT_OT_parent_no_inverse_set(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "keep_transform",
-                  false,
-                  "Keep Transform",
-                  "Preserve the world transform throughout parenting");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_transform")
+      .label("Keep Transform")
+      .description("Preserve the world transform throughout parenting");
 }
 
 /** \} */
@@ -1288,7 +1290,8 @@ void OBJECT_OT_track_clear(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_clear_track_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_clear_track_types);
 }
 
 /** \} */
@@ -1411,7 +1414,8 @@ void OBJECT_OT_track_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_make_track_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(prop_make_track_types);
 }
 
 /** \} */
@@ -1770,9 +1774,12 @@ void OBJECT_OT_make_links_scene(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(ot->srna, "scene", rna_enum_dummy_NULL_items, 0, "Scene", "");
-  RNA_def_enum_funcs(prop, RNA_scene_local_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("scene")
+             .label("Scene")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(RNA_scene_local_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -1829,7 +1836,8 @@ void OBJECT_OT_make_links_data(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", make_links_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(make_links_items);
 }
 
 /** \} */
@@ -2431,7 +2439,8 @@ void OBJECT_OT_make_local(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", type_items, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type").label("Type").items(type_items);
 }
 
 /** \} */
@@ -2781,17 +2790,16 @@ void OBJECT_OT_make_override_library(wmOperatorType *ot)
 
   /* properties */
   PropertyRNA *prop;
-  prop = RNA_def_int(ot->srna,
-                     "collection",
-                     MAIN_ID_SESSION_UID_UNSET,
-                     INT_MIN,
-                     INT_MAX,
-                     "Override Collection",
-                     "Session UID of the directly linked collection containing the selected "
-                     "object, to make an override from",
-                     INT_MIN,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_int("collection")
+             .label("Override Collection")
+             .description(
+                 "Session UID of the directly linked collection containing the selected "
+                 "object, to make an override from")
+             .default_value(MAIN_ID_SESSION_UID_UNSET)
+             .range(INT_MIN, INT_MAX)
+             .hidden()
+             .skip_save();
   ot->prop = prop;
 }
 
@@ -3022,22 +3030,23 @@ void OBJECT_OT_make_single_user(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", type_items, MAKE_SINGLE_USER_SELECTED, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(type_items)
+                 .default_value(MAKE_SINGLE_USER_SELECTED);
 
-  RNA_def_boolean(ot->srna, "object", false, "Object", "Make single user objects");
-  RNA_def_boolean(ot->srna, "obdata", false, "Object Data", "Make single user object data");
-  RNA_def_boolean(
-      ot->srna, "material", false, "Materials", "Make materials local to each data-block");
-  RNA_def_boolean(ot->srna,
-                  "animation",
-                  false,
-                  "Object Animation",
-                  "Make object animation data local to each object");
-  RNA_def_boolean(ot->srna,
-                  "obdata_animation",
-                  false,
-                  "Object Data Animation",
-                  "Make object data (mesh, curve etc.) animation data local to each object");
+  srna.add_bool("object").label("Object").description("Make single user objects");
+  srna.add_bool("obdata").label("Object Data").description("Make single user object data");
+  srna.add_bool("material")
+      .label("Materials")
+      .description("Make materials local to each data-block");
+  srna.add_bool("animation")
+      .label("Object Animation")
+      .description("Make object animation data local to each object");
+  srna.add_bool("obdata_animation")
+      .label("Object Data Animation")
+      .description("Make object data (mesh, curve etc.) animation data local to each object");
 }
 
 /** \} */
@@ -3221,21 +3230,16 @@ void OBJECT_OT_drop_geometry_nodes(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  PropertyRNA *prop = RNA_def_int(ot->srna,
-                                  "session_uid",
-                                  0,
-                                  INT32_MIN,
-                                  INT32_MAX,
-                                  "Session UID",
-                                  "Session UID of the geometry node group being dropped",
-                                  INT32_MIN,
-                                  INT32_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  RNA_def_boolean(ot->srna,
-                  "show_datablock_in_modifier",
-                  true,
-                  "Show the data-block selector in the modifier",
-                  "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("session_uid")
+      .label("Session UID")
+      .description("Session UID of the geometry node group being dropped")
+      .range(INT32_MIN, INT32_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_bool("show_datablock_in_modifier")
+      .label("Show the data-block selector in the modifier")
+      .default_value(true);
 }
 
 /** \} */

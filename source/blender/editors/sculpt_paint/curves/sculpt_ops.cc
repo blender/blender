@@ -47,6 +47,7 @@
 #include "DNA_screen_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -516,40 +517,28 @@ static void SCULPT_CURVES_OT_select_random(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "seed",
-              0,
-              INT32_MIN,
-              INT32_MAX,
-              "Seed",
-              "Source of randomness",
-              INT32_MIN,
-              INT32_MAX);
-  RNA_def_boolean(
-      ot->srna, "partial", false, "Partial", "Allow points or curves to be selected partially");
-  RNA_def_float(ot->srna,
-                "probability",
-                0.5f,
-                0.0f,
-                1.0f,
-                "Probability",
-                "Chance of every point or curve being included in the selection",
-                0.0f,
-                1.0f);
-  RNA_def_float(ot->srna,
-                "min",
-                0.0f,
-                0.0f,
-                1.0f,
-                "Min",
-                "Minimum value for the random selection",
-                0.0f,
-                1.0f);
-  RNA_def_boolean(ot->srna,
-                  "constant_per_curve",
-                  true,
-                  "Constant per Curve",
-                  "The generated random number is the same for every control point of a curve");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("seed")
+      .label("Seed")
+      .description("Source of randomness")
+      .range(INT32_MIN, INT32_MAX);
+  srna.add_bool("partial").label("Partial").description(
+      "Allow points or curves to be selected partially");
+  srna.add_float("probability")
+      .label("Probability")
+      .description("Chance of every point or curve being included in the selection")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("min")
+      .label("Min")
+      .description("Minimum value for the random selection")
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_bool("constant_per_curve")
+      .label("Constant per Curve")
+      .description("The generated random number is the same for every control point of a curve")
+      .default_value(true);
 }
 namespace select_grow {
 
@@ -819,17 +808,15 @@ static void SCULPT_CURVES_OT_select_grow(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_float(ot->srna,
-                       "distance",
-                       0.1f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Distance",
-                       "By how much to grow the selection",
-                       -10.0f,
-                       10.0f);
-  RNA_def_property_subtype(prop, PROP_DISTANCE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("distance")
+      .label("Distance")
+      .description("By how much to grow the selection")
+      .default_value(0.1f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-10.0f, 10.0f)
+      .step(1)
+      .subtype(PROP_DISTANCE);
 }
 
 namespace min_distance_edit {

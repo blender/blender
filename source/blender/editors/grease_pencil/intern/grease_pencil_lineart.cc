@@ -26,6 +26,7 @@
 #include "DNA_modifier_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_grease_pencil.hh"
@@ -530,7 +531,8 @@ static void OBJECT_OT_lineart_bake_strokes(wmOperatorType *ot)
   ot->modal = lineart_bake_strokes_common_modal;
   ot->get_description = lineart_bake_strokes_get_description;
 
-  RNA_def_boolean(ot->srna, "bake_all", false, "Bake All", "Bake all Line Art modifiers");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("bake_all").label("Bake All").description("Bake all Line Art modifiers");
 }
 
 static std::string lineart_clear_get_description(bContext * /*C*/,
@@ -554,7 +556,8 @@ static void OBJECT_OT_lineart_clear(wmOperatorType *ot)
   ot->exec = lineart_gpencil_clear_strokes_exec;
   ot->get_description = lineart_clear_get_description;
 
-  RNA_def_boolean(ot->srna, "clear_all", false, "Clear All", "Clear all Line Art modifier bakes");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear_all").label("Clear All").description("Clear all Line Art modifier bakes");
 }
 
 void ED_operatortypes_grease_pencil_lineart()

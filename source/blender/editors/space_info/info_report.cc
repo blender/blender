@@ -25,6 +25,7 @@
 #include "ED_select_utils.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "info_intern.hh"
@@ -192,11 +193,12 @@ void INFO_OT_select_pick(wmOperatorType *ot)
   // ot->flag = OPTYPE_REGISTER;
 
   /* properties */
-  PropertyRNA *prop;
-  RNA_def_int(
-      ot->srna, "report_index", 0, 0, INT_MAX, "Report", "Index of the report", 0, INT_MAX);
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend report selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("report_index")
+      .label("Report")
+      .description("Index of the report")
+      .range(0, INT_MAX);
+  srna.add_bool("extend").label("Extend").description("Extend report selection").skip_save();
 }
 
 static wmOperatorStatus report_select_all_exec(bContext *C, wmOperator *op)

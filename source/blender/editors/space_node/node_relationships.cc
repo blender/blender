@@ -34,6 +34,7 @@
 #include "ED_viewer_path.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -1777,17 +1778,13 @@ void NODE_OT_link(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING;
 
-  RNA_def_boolean(ot->srna, "detach", false, "Detach", "Detach and redirect existing links");
-  RNA_def_float_array(ot->srna,
-                      "drag_start",
-                      2,
-                      nullptr,
-                      -UI_PRECISION_FLOAT_MAX,
-                      UI_PRECISION_FLOAT_MAX,
-                      "Drag Start",
-                      "The position of the mouse cursor at the start of the operation",
-                      -UI_PRECISION_FLOAT_MAX,
-                      UI_PRECISION_FLOAT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("detach").label("Detach").description("Detach and redirect existing links");
+  srna.add_float_array("drag_start", 2)
+      .label("Drag Start")
+      .description("The position of the mouse cursor at the start of the operation")
+      .range(-UI_PRECISION_FLOAT_MAX, UI_PRECISION_FLOAT_MAX)
+      .step(1);
 
   ui::view2d_edge_pan_operator_properties_ex(ot,
                                              NODE_EDGE_PAN_INSIDE_PAD,
@@ -1840,8 +1837,9 @@ void NODE_OT_link_make(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "replace", false, "Replace", "Replace socket connections with the new links");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("replace").label("Replace").description(
+      "Replace socket connections with the new links");
 }
 
 /** \} */
@@ -1934,12 +1932,15 @@ void NODE_OT_links_cut(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* properties */
-  PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("path")
+      .struct_type(RNA_OperatorMousePath)
+      .label("Path")
+      .hidden()
+      .skip_save();
 
   /* internal */
-  RNA_def_int(ot->srna, "cursor", WM_CURSOR_KNIFE, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
+  srna.add_int("cursor").label("Cursor").default_value(WM_CURSOR_KNIFE).range(0, INT_MAX);
 }
 
 /** \} */
@@ -2060,12 +2061,15 @@ void NODE_OT_links_mute(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* properties */
-  PropertyRNA *prop;
-  prop = RNA_def_collection_runtime(ot->srna, "path", RNA_OperatorMousePath, "Path", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_collection("path")
+      .struct_type(RNA_OperatorMousePath)
+      .label("Path")
+      .hidden()
+      .skip_save();
 
   /* internal */
-  RNA_def_int(ot->srna, "cursor", WM_CURSOR_MUTE, 0, INT_MAX, "Cursor", "", 0, INT_MAX);
+  srna.add_int("cursor").label("Cursor").default_value(WM_CURSOR_MUTE).range(0, INT_MAX);
 }
 
 /** \} */

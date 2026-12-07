@@ -49,6 +49,7 @@
 #include "sculpt_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -424,25 +425,20 @@ void SCULPT_OT_sample_detail_size(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_int_array(ot->srna,
-                           "location",
-                           2,
-                           nullptr,
-                           0,
-                           SHRT_MAX,
-                           "Location",
-                           "Screen coordinates of sampling",
-                           0,
-                           SHRT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_enum(ot->srna,
-                      "mode",
-                      prop_sculpt_sample_detail_mode_types,
-                      int(SampleDetailModeType::Dyntopo),
-                      "Detail Mode",
-                      "Target sculpting workflow that is going to use the sampled size");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int_array("location", 2)
+      .label("Location")
+      .description("Screen coordinates of sampling")
+      .range(0, SHRT_MAX)
+      .hidden()
+      .skip_save();
+  srna.add_enum("mode")
+      .label("Detail Mode")
+      .description("Target sculpting workflow that is going to use the sampled size")
+      .items(prop_sculpt_sample_detail_mode_types)
+      .default_value(int(SampleDetailModeType::Dyntopo))
+      .hidden()
+      .skip_save();
 }
 
 /** \} */

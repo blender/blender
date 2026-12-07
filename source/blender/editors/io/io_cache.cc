@@ -22,6 +22,7 @@
 #include "BKE_report.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph.hh"
@@ -312,12 +313,11 @@ void CACHEFILE_OT_layer_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               layer_slot_move,
-               0,
-               "Direction",
-               "Direction to move the active layer towards");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Direction to move the active layer towards")
+      .items(layer_slot_move);
 }
 
 }  // namespace blender

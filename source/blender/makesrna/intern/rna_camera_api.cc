@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -48,37 +49,46 @@ static void rna_camera_view_frame(Camera *camera,
 
 namespace blender {
 
-void RNA_api_camera(StructRNA *srna)
+void RNA_api_camera(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("view_frame", "rna_camera_view_frame");
+  func.description("Return 4 points for the cameras frame (before object transformation)");
 
-  func = RNA_def_function(srna, "view_frame", "rna_camera_view_frame");
-  RNA_def_function_ui_description(
-      func, "Return 4 points for the cameras frame (before object transformation)");
-
-  RNA_def_pointer(func,
-                  "scene",
-                  "Scene",
-                  "",
-                  "Scene to use for aspect calculation, when omitted 1:1 aspect is used");
+  func.add_pointer("scene").struct_type("Scene").label("").description(
+      "Scene to use for aspect calculation, when omitted 1:1 aspect is used");
 
   /* return location and normal */
-  parm = RNA_def_float_vector(
-      func, "result_1", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_function_output(func, parm);
+  func.add_float_array("result_1", 3, PROP_XYZ)
+      .label("Result")
+      .description(nullptr)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
 
-  parm = RNA_def_float_vector(
-      func, "result_2", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_function_output(func, parm);
+  func.add_float_array("result_2", 3, PROP_XYZ)
+      .label("Result")
+      .description(nullptr)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
 
-  parm = RNA_def_float_vector(
-      func, "result_3", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_function_output(func, parm);
+  func.add_float_array("result_3", 3, PROP_XYZ)
+      .label("Result")
+      .description(nullptr)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
 
-  parm = RNA_def_float_vector(
-      func, "result_4", 3, nullptr, -FLT_MAX, FLT_MAX, "Result", nullptr, -1e4, 1e4);
-  RNA_def_function_output(func, parm);
+  func.add_float_array("result_4", 3, PROP_XYZ)
+      .label("Result")
+      .description(nullptr)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1e4, 1e4)
+      .step(1)
+      .function_output();
 }
 
 }  // namespace blender

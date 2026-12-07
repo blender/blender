@@ -24,6 +24,7 @@
 #  include "ED_outliner.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 
 #  include "BLT_translation.hh"
@@ -147,8 +148,6 @@ static bool wm_stl_export_check(bContext * /*C*/, wmOperator *op)
 
 void WM_OT_stl_export(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Export STL";
   ot->description = "Save the scene to an STL file";
   ot->idname = "WM_OT_stl_export";
@@ -169,54 +168,60 @@ void WM_OT_stl_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_boolean(ot->srna,
-                  "ascii_format",
-                  false,
-                  "ASCII Format",
-                  "Export file in ASCII format, export as binary otherwise");
-  RNA_def_boolean(
-      ot->srna, "use_batch", false, "Batch Export", "Export each object to a separate file");
-  RNA_def_boolean(ot->srna,
-                  "export_selected_objects",
-                  false,
-                  "Export Selected Objects",
-                  "Export only selected objects instead of all supported objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("ascii_format")
+      .label("ASCII Format")
+      .description("Export file in ASCII format, export as binary otherwise");
+  srna.add_bool("use_batch")
+      .label("Batch Export")
+      .description("Export each object to a separate file");
+  srna.add_bool("export_selected_objects")
+      .label("Export Selected Objects")
+      .description("Export only selected objects instead of all supported objects");
 
-  prop = RNA_def_string(ot->srna,
-                        "collection",
-                        nullptr,
-                        MAX_ID_NAME - 2,
-                        "Source Collection",
-                        "Export only objects from this collection (and its children)");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("collection")
+      .label("Source Collection")
+      .description("Export only objects from this collection (and its children)")
+      .maxlength(MAX_ID_NAME - 2)
+      .hidden();
 
-  RNA_def_float(ot->srna, "global_scale", 1.0f, 1e-6f, 1e6f, "Scale", "", 0.001f, 1000.0f);
-  RNA_def_boolean(ot->srna,
-                  "use_scene_unit",
-                  false,
-                  "Scene Unit",
-                  "Apply current scene's unit (as defined by unit scale) to exported data");
+  srna.add_float("global_scale")
+      .label("Scale")
+      .default_value(1.0f)
+      .range(1e-6f, 1e6f)
+      .soft_range(0.001f, 1000.0f)
+      .step(1);
+  srna.add_bool("use_scene_unit")
+      .label("Scene Unit")
+      .description("Apply current scene's unit (as defined by unit scale) to exported data");
 
-  prop = RNA_def_enum(ot->srna, "forward_axis", io_transform_axis, IO_AXIS_Y, "Forward Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_forward_axis_update);
+  srna.add_enum("forward_axis")
+      .label("Forward Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Y)
+      .update(io_ui_forward_axis_update);
 
-  prop = RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Z, "Up Axis", "");
-  RNA_def_property_update_runtime(prop, io_ui_up_axis_update);
+  srna.add_enum("up_axis")
+      .label("Up Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Z)
+      .update(io_ui_up_axis_update);
 
-  RNA_def_boolean(
-      ot->srna, "apply_modifiers", true, "Apply Modifiers", "Apply modifiers to exported meshes");
+  srna.add_bool("apply_modifiers")
+      .label("Apply Modifiers")
+      .description("Apply modifiers to exported meshes")
+      .default_value(true);
 
-  RNA_def_enum(ot->srna,
-               "evaluation_mode",
-               io_stl_export_evaluation_mode,
-               DAG_EVAL_VIEWPORT,
-               "Object Properties",
-               "Determines properties like object visibility, modifiers etc., where they differ "
-               "for Render and Viewport");
+  srna.add_enum("evaluation_mode")
+      .label("Object Properties")
+      .description(
+          "Determines properties like object visibility, modifiers etc., where they differ "
+          "for Render and Viewport")
+      .items(io_stl_export_evaluation_mode)
+      .default_value(DAG_EVAL_VIEWPORT);
 
   /* Only show `.stl` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.stl", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("filter_glob").label("Extension Filter").default_value("*.stl").hidden();
 }
 
 static wmOperatorStatus wm_stl_import_exec(bContext *C, wmOperator *op)
@@ -291,8 +296,6 @@ static void wm_stl_import_draw(bContext *C, wmOperator *op)
 
 void WM_OT_stl_import(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Import STL";
   ot->description = "Import an STL file as an object";
   ot->idname = "WM_OT_stl_import";
@@ -313,31 +316,34 @@ void WM_OT_stl_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_float(ot->srna, "global_scale", 1.0f, 1e-6f, 1e6f, "Scale", "", 0.001f, 1000.0f);
-  RNA_def_boolean(ot->srna,
-                  "use_scene_unit",
-                  false,
-                  "Scene Unit",
-                  "Apply current scene's unit (as defined by unit scale) to imported data");
-  RNA_def_boolean(ot->srna,
-                  "use_facet_normal",
-                  false,
-                  "Facet Normals",
-                  "Use (import) facet normals (note that this will still give flat shading)");
-  RNA_def_enum(ot->srna, "forward_axis", io_transform_axis, IO_AXIS_Y, "Forward Axis", "");
-  RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Z, "Up Axis", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("global_scale")
+      .label("Scale")
+      .default_value(1.0f)
+      .range(1e-6f, 1e6f)
+      .soft_range(0.001f, 1000.0f)
+      .step(1);
+  srna.add_bool("use_scene_unit")
+      .label("Scene Unit")
+      .description("Apply current scene's unit (as defined by unit scale) to imported data");
+  srna.add_bool("use_facet_normal")
+      .label("Facet Normals")
+      .description("Use (import) facet normals (note that this will still give flat shading)");
+  srna.add_enum("forward_axis")
+      .label("Forward Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Y);
+  srna.add_enum("up_axis").label("Up Axis").items(io_transform_axis).default_value(IO_AXIS_Z);
 
-  RNA_def_boolean(
-      ot->srna,
-      "use_mesh_validate",
-      true,
-      "Validate Mesh",
-      "Ensure the data is valid "
-      "(when disabled, data may be imported which causes crashes displaying or editing)");
+  srna.add_bool("use_mesh_validate")
+      .label("Validate Mesh")
+      .description(
+          "Ensure the data is valid "
+          "(when disabled, data may be imported which causes crashes displaying or editing)")
+      .default_value(true);
 
   /* Only show `.stl` files by default. */
-  prop = RNA_def_string(ot->srna, "filter_glob", "*.stl", 0, "Extension Filter", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("filter_glob").label("Extension Filter").default_value("*.stl").hidden();
 }
 
 namespace ed::io {

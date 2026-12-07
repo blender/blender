@@ -50,6 +50,7 @@
 #include "ED_viewer_path.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -462,7 +463,6 @@ static wmOperatorStatus node_select_grouped_exec(bContext *C, wmOperator *op)
 
 void NODE_OT_select_grouped(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   static const EnumPropertyItem prop_select_grouped_types[] = {
       {NODE_SELECT_GROUPED_TYPE, "TYPE", 0, "Type", ""},
       {NODE_SELECT_GROUPED_COLOR, "COLOR", 0, "Color", ""},
@@ -485,13 +485,12 @@ void NODE_OT_select_grouped(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  ot->prop = RNA_def_enum(ot->srna, "type", prop_select_grouped_types, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection instead of deselecting everything first")
+      .skip_save();
+  ot->prop = srna.add_enum("type").label("Type").items(prop_select_grouped_types);
 }
 
 /** \} */
@@ -807,8 +806,6 @@ static wmOperatorStatus node_select_invoke(bContext *C, wmOperator *op, const wm
 
 void NODE_OT_select(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select";
   ot->idname = "NODE_OT_select";
@@ -826,25 +823,18 @@ void NODE_OT_select(wmOperatorType *ot)
   /* properties */
   WM_operator_properties_mouse_select(ot);
 
-  prop = RNA_def_int_vector(ot->srna,
-                            "location",
-                            2,
-                            nullptr,
-                            INT_MIN,
-                            INT_MAX,
-                            "Location",
-                            "Mouse location",
-                            INT_MIN,
-                            INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Mouse location")
+      .range(INT_MIN, INT_MAX)
+      .hidden();
 
-  RNA_def_boolean(ot->srna, "socket_select", false, "Socket Select", "");
+  srna.add_bool("socket_select").label("Socket Select");
 
-  RNA_def_boolean(ot->srna,
-                  "clear_viewer",
-                  false,
-                  "Clear Viewer",
-                  "Deactivate geometry nodes viewer when clicking in empty space");
+  srna.add_bool("clear_viewer")
+      .label("Clear Viewer")
+      .description("Deactivate geometry nodes viewer when clicking in empty space");
 }
 
 /** \} */
@@ -934,11 +924,9 @@ void NODE_OT_select_box(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "tweak",
-                  false,
-                  "Tweak",
-                  "Only activate when mouse is not over a node (useful for tweak gesture)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("tweak").label("Tweak").description(
+      "Only activate when mouse is not over a node (useful for tweak gesture)");
 
   WM_operator_properties_gesture_box(ot);
   WM_operator_properties_select_operation_simple(ot);
@@ -1145,11 +1133,9 @@ void NODE_OT_select_lasso(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "tweak",
-                  false,
-                  "Tweak",
-                  "Only activate when mouse is not over a node (useful for tweak gesture)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("tweak").label("Tweak").description(
+      "Only activate when mouse is not over a node (useful for tweak gesture)");
 
   WM_operator_properties_gesture_lasso(ot);
   WM_operator_properties_select_operation_simple(ot);
@@ -1399,7 +1385,8 @@ void NODE_OT_select_same_type_step(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "prev", false, "Previous", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("prev").label("Previous");
 }
 
 /** \} */

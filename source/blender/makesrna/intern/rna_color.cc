@@ -13,6 +13,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "rna_internal.hh"
@@ -929,8 +930,6 @@ namespace blender {
 
 static void rna_def_curvemappoint(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
   static const EnumPropertyItem prop_handle_type_items[] = {
       {0, "AUTO", 0, "Auto Handle", ""},
       {CUMA_HANDLE_AUTO_ANIM, "AUTO_CLAMPED", 0, "Auto-Clamped Handle", ""},
@@ -938,84 +937,80 @@ static void rna_def_curvemappoint(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CurveMapPoint", nullptr);
-  RNA_def_struct_ui_text(srna, "CurveMapPoint", "Point of a curve used for a curve mapping");
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveMapPoint");
+  srna.label("CurveMapPoint").description("Point of a curve used for a curve mapping");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "x");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_text(prop, "Location", "X/Y coordinates of the curve point");
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .sdna("x")
+      .label("Location")
+      .description("X/Y coordinates of the curve point");
 
-  prop = RNA_def_property(srna, "handle_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_handle_type_items);
-  RNA_def_property_ui_text(
-      prop, "Handle Type", "Curve interpolation at this point: Bézier or vector");
+  srna.add_enum("handle_type")
+      .sdna_bitflag("flag")
+      .items(prop_handle_type_items)
+      .label("Handle Type")
+      .description("Curve interpolation at this point: Bézier or vector");
 
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CUMA_SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Selection state of the curve point");
+  srna.add_bool("select")
+      .sdna("flag", CUMA_SELECT)
+      .label("Select")
+      .description("Selection state of the curve point");
 }
 
-static void rna_def_curvemap_points_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_curvemap_points_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  cprop.srna("CurveMapPoints");
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveMapPoints");
+  srna.sdna("CurveMap").label("Curve Map Point").description("Collection of Curve Map Points");
 
-  RNA_def_property_srna(cprop, "CurveMapPoints");
-  srna = RNA_def_struct(brna, "CurveMapPoints", nullptr);
-  RNA_def_struct_sdna(srna, "CurveMap");
-  RNA_def_struct_ui_text(srna, "Curve Map Point", "Collection of Curve Map Points");
+  rna::FunctionBuilder func = srna.add_function("new", "BKE_curvemap_insert");
+  func.description("Add point to CurveMap");
+  func.add_float("position")
+      .label("Position")
+      .description("Position to add point")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_float("value")
+      .label("Value")
+      .description("Value of point")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_pointer("point")
+      .struct_type("CurveMapPoint")
+      .label("")
+      .description("New point")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "BKE_curvemap_insert");
-  RNA_def_function_ui_description(func, "Add point to CurveMap");
-  parm = RNA_def_float(func,
-                       "position",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Position",
-                       "Position to add point",
-                       -FLT_MAX,
-                       FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(
-      func, "value", 0.0f, -FLT_MAX, FLT_MAX, "Value", "Value of point", -FLT_MAX, FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "point", "CurveMapPoint", "", "New point");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_CurveMap_remove_point");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Delete point from CurveMap");
-  parm = RNA_def_pointer(func, "point", "CurveMapPoint", "", "PointElement to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_CurveMap_remove_point");
+  func.use_reports().description("Delete point from CurveMap");
+  func.add_pointer("point")
+      .struct_type("CurveMapPoint")
+      .label("")
+      .description("PointElement to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_curvemap(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "CurveMap", nullptr);
-  RNA_def_struct_ui_text(srna, "CurveMap", "Curve in a curve mapping");
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveMap");
+  srna.label("CurveMap").description("Curve in a curve mapping");
 
-  prop = RNA_def_property(srna, "points", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "curve", "totpoint");
-  RNA_def_property_struct_type(prop, "CurveMapPoint");
-  RNA_def_property_ui_text(prop, "Points", "");
+  prop = srna.add_collection("points")
+             .sdna("curve", "totpoint")
+             .struct_type("CurveMapPoint")
+             .label("Points");
   rna_def_curvemap_points_api(brna, prop);
 }
 
 static void rna_def_curvemapping(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop, *parm;
-  FunctionRNA *func;
-
   static const EnumPropertyItem tone_items[] = {
       {CURVE_TONE_STANDARD,
        "STANDARD",
@@ -1033,189 +1028,186 @@ static void rna_def_curvemapping(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "CurveMapping", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "CurveMapping",
-      "Curve mapping to map color, vector and scalar values to other values using "
-      "a user defined curve");
+  rna::StructBuilder srna = rna::add_struct(brna, "CurveMapping");
+  srna.label("CurveMapping")
+      .description(
+          "Curve mapping to map color, vector and scalar values to other values using "
+          "a user defined curve");
 
-  prop = RNA_def_property(srna, "tone", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "tone");
-  RNA_def_property_enum_items(prop, tone_items);
-  RNA_def_property_ui_text(prop, "Tone", "Tone of the curve");
-  RNA_def_property_update(prop, 0, "rna_CurveMapping_tone_update");
+  srna.add_enum("tone")
+      .sdna("tone")
+      .items(tone_items)
+      .label("Tone")
+      .description("Tone of the curve")
+      .update("rna_CurveMapping_tone_update");
 
-  prop = RNA_def_property(srna, "use_clip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", CUMA_DO_CLIP);
-  RNA_def_property_ui_text(prop, "Clip", "Force the curve view to fit a defined boundary");
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_CurveMapping_clip_set");
+  srna.add_bool("use_clip")
+      .sdna("flag", CUMA_DO_CLIP)
+      .label("Clip")
+      .description("Force the curve view to fit a defined boundary")
+      .funcs(nullptr, "rna_CurveMapping_clip_set");
 
-  prop = RNA_def_property(srna, "clip_min_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipr.xmin");
-  RNA_def_property_range(prop, -100.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Clip Min X", "");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_CurveMapping_clipminx_range");
+  srna.add_float("clip_min_x")
+      .sdna("clipr.xmin")
+      .range(-100.0f, 100.0f)
+      .label("Clip Min X")
+      .funcs(nullptr, nullptr, "rna_CurveMapping_clipminx_range");
 
-  prop = RNA_def_property(srna, "clip_min_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipr.ymin");
-  RNA_def_property_range(prop, -100.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Clip Min Y", "");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_CurveMapping_clipminy_range");
+  srna.add_float("clip_min_y")
+      .sdna("clipr.ymin")
+      .range(-100.0f, 100.0f)
+      .label("Clip Min Y")
+      .funcs(nullptr, nullptr, "rna_CurveMapping_clipminy_range");
 
-  prop = RNA_def_property(srna, "clip_max_x", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipr.xmax");
-  RNA_def_property_range(prop, -100.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Clip Max X", "");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_CurveMapping_clipmaxx_range");
+  srna.add_float("clip_max_x")
+      .sdna("clipr.xmax")
+      .range(-100.0f, 100.0f)
+      .label("Clip Max X")
+      .funcs(nullptr, nullptr, "rna_CurveMapping_clipmaxx_range");
 
-  prop = RNA_def_property(srna, "clip_max_y", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipr.ymax");
-  RNA_def_property_range(prop, -100.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Clip Max Y", "");
-  RNA_def_property_float_funcs(prop, nullptr, nullptr, "rna_CurveMapping_clipmaxy_range");
+  srna.add_float("clip_max_y")
+      .sdna("clipr.ymax")
+      .range(-100.0f, 100.0f)
+      .label("Clip Max Y")
+      .funcs(nullptr, nullptr, "rna_CurveMapping_clipmaxy_range");
 
-  prop = RNA_def_property(srna, "extend", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
-  RNA_def_property_enum_items(prop, prop_extend_items);
-  RNA_def_property_ui_text(prop, "Extend", "Extrapolate the curve or extend it horizontally");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_CURVE_LEGACY);
-  RNA_def_property_update(prop, 0, "rna_CurveMapping_extend_update");
+  srna.add_enum("extend")
+      .sdna_bitflag("flag")
+      .items(prop_extend_items)
+      .label("Extend")
+      .description("Extrapolate the curve or extend it horizontally")
+      .translation_context(BLT_I18NCONTEXT_ID_CURVE_LEGACY)
+      .update("rna_CurveMapping_extend_update");
 
-  prop = RNA_def_property(srna, "curves", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_CurveMapping_curves_begin",
-                                    "rna_iterator_array_next",
-                                    "rna_iterator_array_end",
-                                    "rna_iterator_array_get",
-                                    "rna_CurveMapping_curves_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "CurveMap");
-  RNA_def_property_ui_text(prop, "Curves", "");
+  srna.add_collection("curves")
+      .funcs("rna_CurveMapping_curves_begin",
+             "rna_iterator_array_next",
+             "rna_iterator_array_end",
+             "rna_iterator_array_get",
+             "rna_CurveMapping_curves_length")
+      .struct_type("CurveMap")
+      .label("Curves");
 
-  prop = RNA_def_property(srna, "black_level", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "black");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 1, 3);
-  RNA_def_property_ui_text(
-      prop, "Black Level", "For RGB curves, the color that black is mapped to");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_CurveMapping_black_level_set", nullptr);
+  srna.add_float_array("black_level", 3, PROP_COLOR)
+      .sdna("black")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1000.0f, 1000.0f)
+      .step(1)
+      .label("Black Level")
+      .description("For RGB curves, the color that black is mapped to")
+      .funcs(nullptr, "rna_CurveMapping_black_level_set");
 
-  prop = RNA_def_property(srna, "white_level", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "white");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -1000.0f, 1000.0f, 1, 3);
-  RNA_def_property_ui_text(
-      prop, "White Level", "For RGB curves, the color that white is mapped to");
-  RNA_def_property_float_funcs(prop, nullptr, "rna_CurveMapping_white_level_set", nullptr);
+  srna.add_float_array("white_level", 3, PROP_COLOR)
+      .sdna("white")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1000.0f, 1000.0f)
+      .step(1)
+      .label("White Level")
+      .description("For RGB curves, the color that white is mapped to")
+      .funcs(nullptr, "rna_CurveMapping_white_level_set");
 
-  func = RNA_def_function(srna, "update", "BKE_curvemapping_changed_all");
-  RNA_def_function_ui_description(func, "Update curve mapping after making changes");
+  rna::FunctionBuilder func = srna.add_function("update", "BKE_curvemapping_changed_all");
+  func.description("Update curve mapping after making changes");
 
-  func = RNA_def_function(srna, "reset_view", "BKE_curvemapping_reset_view");
-  RNA_def_function_ui_description(func, "Reset the curve mapping grid to its clipping size");
+  func = srna.add_function("reset_view", "BKE_curvemapping_reset_view");
+  func.description("Reset the curve mapping grid to its clipping size");
 
-  func = RNA_def_function(srna, "initialize", "rna_CurveMap_initialize");
-  RNA_def_function_ui_description(func, "Initialize curve");
+  func = srna.add_function("initialize", "rna_CurveMap_initialize");
+  func.description("Initialize curve");
 
-  func = RNA_def_function(srna, "evaluate", "rna_CurveMapping_evaluateF");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Evaluate curve at given location");
-  parm = RNA_def_pointer(func, "curve", "CurveMap", "curve", "Curve to evaluate");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "position",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Position",
-                       "Position to evaluate curve at",
-                       -FLT_MAX,
-                       FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "value",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Value",
-                       "Value of curve at given location",
-                       -FLT_MAX,
-                       FLT_MAX);
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("evaluate", "rna_CurveMapping_evaluateF");
+  func.use_reports().description("Evaluate curve at given location");
+  func.add_pointer("curve")
+      .struct_type("CurveMap")
+      .label("curve")
+      .description("Curve to evaluate")
+      .never_null()
+      .required();
+  func.add_float("position")
+      .label("Position")
+      .description("Position to evaluate curve at")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_float("value")
+      .label("Value")
+      .description("Value of curve at given location")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_return();
 }
 
 static void rna_def_color_ramp_element(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ColorRampElement");
+  srna.sdna("CBData")
+      .path_func("rna_ColorRampElement_path")
+      .label("Color Ramp Element")
+      .description("Element defining a color at a position in the color ramp");
 
-  srna = RNA_def_struct(brna, "ColorRampElement", nullptr);
-  RNA_def_struct_sdna(srna, "CBData");
-  RNA_def_struct_path_func(srna, "rna_ColorRampElement_path");
-  RNA_def_struct_ui_text(
-      srna, "Color Ramp Element", "Element defining a color at a position in the color ramp");
+  srna.add_float_array("color", 4, PROP_COLOR)
+      .sdna("r")
+      .label("Color")
+      .description("Set color of selected color stop")
+      .update("rna_ColorRamp_update");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "r");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Color", "Set color of selected color stop");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  srna.add_float("alpha", PROP_COLOR)
+      .sdna("a")
+      .label("Alpha")
+      .description("Set alpha of selected color stop")
+      .update("rna_ColorRamp_update");
 
-  prop = RNA_def_property(srna, "alpha", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_float_sdna(prop, nullptr, "a");
-  RNA_def_property_ui_text(prop, "Alpha", "Set alpha of selected color stop");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
-
-  prop = RNA_def_property(srna, "position", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "pos");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_range(prop, 0, 1, 0.5f, 3);
-  RNA_def_property_ui_text(prop, "Position", "Set position of selected color stop");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  srna.add_float("position")
+      .sdna("pos")
+      .range(0, 1)
+      .step(0.5f)
+      .label("Position")
+      .description("Set position of selected color stop")
+      .update("rna_ColorRamp_update");
 }
 
-static void rna_def_color_ramp_element_api(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_color_ramp_element_api(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
-  RNA_def_property_srna(cprop, "ColorRampElements");
-  srna = RNA_def_struct(brna, "ColorRampElements", nullptr);
-  RNA_def_struct_sdna(srna, "ColorBand");
-  RNA_def_struct_path_func(srna, "rna_ColorRampElement_path");
-  RNA_def_struct_ui_text(srna, "Color Ramp Elements", "Collection of Color Ramp Elements");
+  cprop.srna("ColorRampElements");
+  rna::StructBuilder srna = rna::add_struct(brna, "ColorRampElements");
+  srna.sdna("ColorBand")
+      .path_func("rna_ColorRampElement_path")
+      .label("Color Ramp Elements")
+      .description("Collection of Color Ramp Elements");
 
   /* TODO: make these functions generic in `texture.cc`. */
-  func = RNA_def_function(srna, "new", "rna_ColorRampElement_new");
-  RNA_def_function_ui_description(func, "Add element to Color Ramp");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_float(
-      func, "position", 0.0f, 0.0f, 1.0f, "Position", "Position to add element", 0.0f, 1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_ColorRampElement_new");
+  func.description("Add element to Color Ramp").use_reports();
+  func.add_float("position")
+      .label("Position")
+      .description("Position to add element")
+      .range(0.0f, 1.0f)
+      .step(1)
+      .required();
   /* return type */
-  parm = RNA_def_pointer(func, "element", "ColorRampElement", "", "New element");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func.add_pointer("element")
+      .struct_type("ColorRampElement")
+      .label("")
+      .description("New element")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "remove", "rna_ColorRampElement_remove");
-  RNA_def_function_ui_description(func, "Delete element from Color Ramp");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "element", "ColorRampElement", "", "Element to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_ColorRampElement_remove");
+  func.description("Delete element from Color Ramp").use_reports();
+  func.add_pointer("element")
+      .struct_type("ColorRampElement")
+      .label("")
+      .description("Element to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_color_ramp(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func;
 
   static const EnumPropertyItem prop_interpolation_items[] = {
       {COLBAND_INTERP_EASE, "EASE", 0, "Ease", ""},
@@ -1241,77 +1233,71 @@ static void rna_def_color_ramp(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "ColorRamp", nullptr);
-  RNA_def_struct_sdna(srna, "ColorBand");
-  RNA_def_struct_path_func(srna, "rna_ColorRamp_path");
-  RNA_def_struct_ui_text(srna, "Color Ramp", "Color ramp mapping a scalar value to a color");
+  rna::StructBuilder srna = rna::add_struct(brna, "ColorRamp");
+  srna.sdna("ColorBand")
+      .path_func("rna_ColorRamp_path")
+      .label("Color Ramp")
+      .description("Color ramp mapping a scalar value to a color");
 
-  prop = RNA_def_property(srna, "elements", PROP_COLLECTION, PROP_COLOR);
-  RNA_def_property_collection_sdna(prop, nullptr, "data", "tot");
-  RNA_def_property_struct_type(prop, "ColorRampElement");
-  RNA_def_property_ui_text(prop, "Elements", "");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  prop = srna.add_collection("elements", PROP_COLOR)
+             .sdna("data", "tot")
+             .struct_type("ColorRampElement")
+             .label("Elements")
+             .update("rna_ColorRamp_update");
   rna_def_color_ramp_element_api(brna, prop);
 
-  prop = RNA_def_property(srna, "interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ipotype");
-  RNA_def_property_enum_items(prop, prop_interpolation_items);
-  RNA_def_property_ui_text(prop, "Interpolation", "Set interpolation between color stops");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  srna.add_enum("interpolation")
+      .sdna("ipotype")
+      .items(prop_interpolation_items)
+      .label("Interpolation")
+      .description("Set interpolation between color stops")
+      .update("rna_ColorRamp_update");
 
-  prop = RNA_def_property(srna, "hue_interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "ipotype_hue");
-  RNA_def_property_enum_items(prop, prop_hsv_items);
-  RNA_def_property_ui_text(prop, "Color Interpolation", "Set color interpolation");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  srna.add_enum("hue_interpolation")
+      .sdna("ipotype_hue")
+      .items(prop_hsv_items)
+      .label("Color Interpolation")
+      .description("Set color interpolation")
+      .update("rna_ColorRamp_update");
 
-  prop = RNA_def_property(srna, "color_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "color_mode");
-  RNA_def_property_enum_items(prop, prop_mode_items);
-  RNA_def_property_ui_text(prop, "Color Mode", "Set color mode to use for interpolation");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  srna.add_enum("color_mode")
+      .sdna("color_mode")
+      .items(prop_mode_items)
+      .label("Color Mode")
+      .description("Set color mode to use for interpolation")
+      .update("rna_ColorRamp_update");
 
 #  if 0 /* use len(elements) */
-  prop = RNA_def_property(srna, "total", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "tot");
-  /* needs a function to do the right thing when adding elements like colorband_add_cb() */
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_range(prop, 0, 31); /* MAXCOLORBAND = 32 */
-  RNA_def_property_ui_text(prop, "Total", "Total number of elements");
-  RNA_def_property_update(prop, 0, "rna_ColorRamp_update");
+  srna.add_int("total")
+      .sdna("tot")
+      /* needs a function to do the right thing when adding elements like colorband_add_cb() */
+      .editable(false)
+      .range(0, 31) /* MAXCOLORBAND = 32 */
+      .label("Total")
+      .description("Total number of elements")
+      .update("rna_ColorRamp_update");
 #  endif
 
-  func = RNA_def_function(srna, "evaluate", "rna_ColorRamp_eval");
-  RNA_def_function_ui_description(func, "Evaluate Color Ramp");
-  parm = RNA_def_float(func,
-                       "position",
-                       1.0f,
-                       0.0f,
-                       1.0f,
-                       "Position",
-                       "Evaluate Color Ramp at position",
-                       0.0f,
-                       1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("evaluate", "rna_ColorRamp_eval");
+  func.description("Evaluate Color Ramp");
+  func.add_float("position")
+      .label("Position")
+      .description("Evaluate Color Ramp at position")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1)
+      .required();
   /* return */
-  parm = RNA_def_float_color(func,
-                             "color",
-                             4,
-                             nullptr,
-                             -FLT_MAX,
-                             FLT_MAX,
-                             "Color",
-                             "Color at given position",
-                             -FLT_MAX,
-                             FLT_MAX);
-  RNA_def_function_output(func, parm);
+  func.add_float_array("color", 4, PROP_COLOR)
+      .label("Color")
+      .description("Color at given position")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_output();
 }
 
 static void rna_def_histogram(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_mode_items[] = {
       {HISTO_MODE_LUMA, "LUMA", 0, "Luma", "Luma"},
       {HISTO_MODE_RGB, "RGB", 0, "RGB", "Red Green Blue"},
@@ -1322,26 +1308,25 @@ static void rna_def_histogram(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Histogram", nullptr);
-  RNA_def_struct_ui_text(srna, "Histogram", "Statistical view of the levels of color in an image");
+  rna::StructBuilder srna = rna::add_struct(brna, "Histogram");
+  srna.label("Histogram").description("Statistical view of the levels of color in an image");
 
-  prop = RNA_def_property(srna, "mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mode");
-  RNA_def_property_enum_items(prop, prop_mode_items);
-  RNA_def_property_ui_text(prop, "Mode", "Channels to display in the histogram");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
+  srna.add_enum("mode")
+      .sdna("mode")
+      .items(prop_mode_items)
+      .label("Mode")
+      .description("Channels to display in the histogram")
+      .translation_context(BLT_I18NCONTEXT_COLOR);
 
-  prop = RNA_def_property(srna, "show_line", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", HISTO_FLAG_LINE);
-  RNA_def_property_ui_text(prop, "Show Line", "Display lines rather than filled shapes");
-  RNA_def_property_ui_icon(prop, ICON_GRAPH, 0);
+  srna.add_bool("show_line")
+      .sdna("flag", HISTO_FLAG_LINE)
+      .label("Show Line")
+      .description("Display lines rather than filled shapes")
+      .icon(ICON_GRAPH);
 }
 
 static void rna_def_scopes(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem prop_wavefrm_mode_items[] = {
       {SCOPES_WAVEFRM_LUMA, "LUMA", ICON_COLOR, "Luma", ""},
       {SCOPES_WAVEFRM_RGB_PARADE, "PARADE", ICON_COLOR, "Parade", ""},
@@ -1358,56 +1343,57 @@ static void rna_def_scopes(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Scopes", nullptr);
-  RNA_def_struct_ui_text(srna, "Scopes", "Scopes for statistical view of an image");
+  rna::StructBuilder srna = rna::add_struct(brna, "Scopes");
+  srna.label("Scopes").description("Scopes for statistical view of an image");
 
-  prop = RNA_def_property(srna, "use_full_resolution", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, "Scopes", "sample_full", 1);
-  RNA_def_property_ui_text(prop, "Full Sample", "Sample every pixel of the image");
-  RNA_def_property_update(prop, 0, "rna_Scopes_update");
+  srna.add_bool("use_full_resolution")
+      .sdna_struct("Scopes", "sample_full", 1)
+      .label("Full Sample")
+      .description("Sample every pixel of the image")
+      .update("rna_Scopes_update");
 
-  prop = RNA_def_property(srna, "accuracy", PROP_FLOAT, PROP_PERCENTAGE);
-  RNA_def_property_float_sdna(prop, "Scopes", "accuracy");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 10, 1);
-  RNA_def_property_ui_text(
-      prop, "Accuracy", "Proportion of original image source pixel lines to sample");
-  RNA_def_property_update(prop, 0, "rna_Scopes_update");
+  srna.add_float("accuracy", PROP_PERCENTAGE)
+      .sdna_struct("Scopes", "accuracy")
+      .range(0.0, 100.0)
+      .precision(1)
+      .label("Accuracy")
+      .description("Proportion of original image source pixel lines to sample")
+      .update("rna_Scopes_update");
 
-  prop = RNA_def_property(srna, "histogram", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, "Scopes", "hist");
-  RNA_def_property_struct_type(prop, "Histogram");
-  RNA_def_property_ui_text(prop, "Histogram", "Histogram for viewing image statistics");
+  srna.add_pointer("histogram")
+      .never_null()
+      .sdna_struct("Scopes", "hist")
+      .struct_type("Histogram")
+      .label("Histogram")
+      .description("Histogram for viewing image statistics");
 
-  prop = RNA_def_property(srna, "waveform_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, "Scopes", "wavefrm_mode");
-  RNA_def_property_enum_items(prop, prop_wavefrm_mode_items);
-  RNA_def_property_ui_text(prop, "Waveform Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Scopes_update");
+  srna.add_enum("waveform_mode")
+      .sdna_struct("Scopes", "wavefrm_mode")
+      .items(prop_wavefrm_mode_items)
+      .label("Waveform Mode")
+      .update("rna_Scopes_update");
 
-  prop = RNA_def_property(srna, "waveform_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, "Scopes", "wavefrm_alpha");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Waveform Opacity", "Opacity of the points");
+  srna.add_float("waveform_alpha", PROP_FACTOR)
+      .sdna_struct("Scopes", "wavefrm_alpha")
+      .range(0, 1)
+      .label("Waveform Opacity")
+      .description("Opacity of the points");
 
-  prop = RNA_def_property(srna, "vectorscope_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, "Scopes", "vecscope_mode");
-  RNA_def_property_enum_items(prop, prop_vecscope_mode_items);
-  RNA_def_property_ui_text(prop, "Vectorscope Mode", "");
-  RNA_def_property_update(prop, 0, "rna_Scopes_update");
+  srna.add_enum("vectorscope_mode")
+      .sdna_struct("Scopes", "vecscope_mode")
+      .items(prop_vecscope_mode_items)
+      .label("Vectorscope Mode")
+      .update("rna_Scopes_update");
 
-  prop = RNA_def_property(srna, "vectorscope_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, "Scopes", "vecscope_alpha");
-  RNA_def_property_range(prop, 0, 1);
-  RNA_def_property_ui_text(prop, "Vectorscope Opacity", "Opacity of the points");
+  srna.add_float("vectorscope_alpha", PROP_FACTOR)
+      .sdna_struct("Scopes", "vecscope_alpha")
+      .range(0, 1)
+      .label("Vectorscope Opacity")
+      .description("Opacity of the points");
 }
 
 static void rna_def_colormanage(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem display_device_items[] = {
       {0, "NONE", 0, "None", ""},
       {0, nullptr, 0, nullptr, nullptr},
@@ -1447,230 +1433,221 @@ static void rna_def_colormanage(BlenderRNA *brna)
   };
 
   /* ** Display Settings ** */
-  srna = RNA_def_struct(brna, "ColorManagedDisplaySettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_ColorManagedDisplaySettings_path");
-  RNA_def_struct_ui_text(
-      srna, "ColorManagedDisplaySettings", "Color management specific to display device");
+  rna::StructBuilder srna = rna::add_struct(brna, "ColorManagedDisplaySettings");
+  srna.path_func("rna_ColorManagedDisplaySettings_path")
+      .label("ColorManagedDisplaySettings")
+      .description("Color management specific to display device");
 
-  prop = RNA_def_property(srna, "display_device", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, display_device_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedDisplaySettings_display_device_get",
-                              "rna_ColorManagedDisplaySettings_display_device_set",
-                              "rna_ColorManagedDisplaySettings_display_device_itemf");
-  RNA_def_property_ui_text(
-      prop,
-      "Display",
-      "Display name. For viewing, this is the display device that will be emulated by limiting "
-      "the gamut and HDR colors. For image and video output, this is the display space used for "
-      "writing.");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(
-      prop, NC_WINDOW, "rna_ColorManagedDisplaySettings_display_device_update");
+  srna.add_enum("display_device")
+      .items(display_device_items)
+      .funcs("rna_ColorManagedDisplaySettings_display_device_get",
+             "rna_ColorManagedDisplaySettings_display_device_set",
+             "rna_ColorManagedDisplaySettings_display_device_itemf")
+      .label("Display")
+      .description(
+          "Display name. For viewing, this is the display device that will be emulated by "
+          "limiting "
+          "the gamut and HDR colors. For image and video output, this is the display space used "
+          "for "
+          "writing.")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_WINDOW, "rna_ColorManagedDisplaySettings_display_device_update");
 
-  prop = RNA_def_property(srna, "emulation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, emulation_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Display Emulation",
-      "Control how images in the chosen display are mapped to the physical display");
-  RNA_def_property_update(
-      prop, NC_WINDOW, "rna_ColorManagedDisplaySettings_display_device_update");
+  srna.add_enum("emulation")
+      .items(emulation_items)
+      .label("Display Emulation")
+      .description("Control how images in the chosen display are mapped to the physical display")
+      .update(NC_WINDOW, "rna_ColorManagedDisplaySettings_display_device_update");
 
   /* ** View Settings ** */
-  srna = RNA_def_struct(brna, "ColorManagedViewSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_ColorManagedViewSettings_path");
-  RNA_def_struct_ui_text(srna,
-                         "ColorManagedViewSettings",
-                         "Color management settings used for displaying images on the display");
+  srna = rna::add_struct(brna, "ColorManagedViewSettings");
+  srna.path_func("rna_ColorManagedViewSettings_path")
+      .label("ColorManagedViewSettings")
+      .description("Color management settings used for displaying images on the display");
 
-  prop = RNA_def_property(srna, "look", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, look_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedViewSettings_look_get",
-                              "rna_ColorManagedViewSettings_look_set",
-                              "rna_ColorManagedViewSettings_look_itemf");
-  RNA_def_property_ui_text(
-      prop, "Look", "Additional transform applied before view transform for artistic needs");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
+  srna.add_enum("look")
+      .items(look_items)
+      .funcs("rna_ColorManagedViewSettings_look_get",
+             "rna_ColorManagedViewSettings_look_set",
+             "rna_ColorManagedViewSettings_look_itemf")
+      .label("Look")
+      .description("Additional transform applied before view transform for artistic needs")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_WINDOW, "rna_ColorManagement_update");
 
-  prop = RNA_def_property(srna, "view_transform", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, view_transform_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedViewSettings_view_transform_get",
-                              "rna_ColorManagedViewSettings_view_transform_set",
-                              "rna_ColorManagedViewSettings_view_transform_itemf");
-  RNA_def_property_ui_text(prop, "View", "View used when converting image to a display space");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
+  srna.add_enum("view_transform")
+      .items(view_transform_items)
+      .funcs("rna_ColorManagedViewSettings_view_transform_get",
+             "rna_ColorManagedViewSettings_view_transform_set",
+             "rna_ColorManagedViewSettings_view_transform_itemf")
+      .label("View")
+      .description("View used when converting image to a display space")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_WINDOW, "rna_ColorManagement_update");
 
-  prop = RNA_def_property(srna, "exposure", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "exposure");
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_range(prop, -32.0f, 32.0f);
-  RNA_def_property_ui_range(prop, -10.0f, 10.0f, 1, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Exposure",
-      "Exposure (stops) applied before display transform, multiplying by 2^exposure");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_float("exposure", PROP_FACTOR)
+      .sdna("exposure")
+      .default_value(0.0f)
+      .range(-32.0f, 32.0f)
+      .soft_range(-10.0f, 10.0f)
+      .step(1)
+      .label("Exposure")
+      .description("Exposure (stops) applied before display transform, multiplying by 2^exposure")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "gamma", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "gamma");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_range(prop, 0.0f, 5.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Gamma",
-      "Additional gamma encoding after display transform, for output with custom gamma");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_float("gamma", PROP_FACTOR)
+      .sdna("gamma")
+      .default_value(1.0f)
+      .range(0.0f, 5.0f)
+      .label("Gamma")
+      .description(
+          "Additional gamma encoding after display transform, for output with custom gamma")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "curve_mapping", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_mapping");
-  RNA_def_property_ui_text(prop, "Curve", "Color curve mapping applied before display transform");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
+  srna.add_pointer("curve_mapping")
+      .sdna("curve_mapping")
+      .label("Curve")
+      .description("Color curve mapping applied before display transform")
+      .update(NC_WINDOW, "rna_ColorManagement_update");
 
-  prop = RNA_def_property(srna, "use_curve_mapping", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", COLORMANAGE_VIEW_USE_CURVES);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_ColorManagedViewSettings_use_curves_set");
-  RNA_def_property_ui_text(prop, "Use Curves", "Use RGB curved for pre-display transformation");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_bool("use_curve_mapping")
+      .sdna("flag", COLORMANAGE_VIEW_USE_CURVES)
+      .funcs(nullptr, "rna_ColorManagedViewSettings_use_curves_set")
+      .label("Use Curves")
+      .description("Use RGB curved for pre-display transformation")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "use_white_balance", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", COLORMANAGE_VIEW_USE_WHITE_BALANCE);
-  RNA_def_property_ui_text(
-      prop, "Use White Balance", "Perform chromatic adaption from a different white point");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_bool("use_white_balance")
+      .sdna("flag", COLORMANAGE_VIEW_USE_WHITE_BALANCE)
+      .label("Use White Balance")
+      .description("Perform chromatic adaption from a different white point")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "white_balance_temperature", PROP_FLOAT, PROP_COLOR_TEMPERATURE);
-  RNA_def_property_float_sdna(prop, nullptr, "temperature");
-  RNA_def_property_float_default(prop, 6500.0f);
-  RNA_def_property_range(prop, 1800.0f, 100000.0f);
-  RNA_def_property_ui_range(prop, 2000.0f, 11000.0f, 100, 0);
-  RNA_def_property_ui_text(prop, "Temperature", "Color temperature of the scene's white point");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_float("white_balance_temperature", PROP_COLOR_TEMPERATURE)
+      .sdna("temperature")
+      .default_value(6500.0f)
+      .range(1800.0f, 100000.0f)
+      .soft_range(2000.0f, 11000.0f)
+      .step(100)
+      .precision(0)
+      .label("Temperature")
+      .description("Color temperature of the scene's white point")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "white_balance_tint", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "tint");
-  RNA_def_property_float_default(prop, 10.0f);
-  RNA_def_property_range(prop, -500.0f, 500.0f);
-  RNA_def_property_ui_range(prop, -150.0f, 150.0f, 1, 1);
-  RNA_def_property_ui_text(
-      prop, "Tint", "Color tint of the scene's white point (the default of 10 matches daylight)");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_float("white_balance_tint", PROP_FACTOR)
+      .sdna("tint")
+      .default_value(10.0f)
+      .range(-500.0f, 500.0f)
+      .soft_range(-150.0f, 150.0f)
+      .step(1)
+      .precision(1)
+      .label("Tint")
+      .description("Color tint of the scene's white point (the default of 10 matches daylight)")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "white_balance_whitepoint", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(prop,
-                               "rna_ColorManagedViewSettings_whitepoint_get",
-                               "rna_ColorManagedViewSettings_whitepoint_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop,
-                           "White Point",
-                           "The color which gets mapped to white "
-                           "(automatically converted to/from temperature and tint)");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagement_update");
-  RNA_def_property_editable_func(prop, "rna_ViewSettings_only_view_look_editable");
+  srna.add_float_array("white_balance_whitepoint", 3, PROP_COLOR)
+      .funcs("rna_ColorManagedViewSettings_whitepoint_get",
+             "rna_ColorManagedViewSettings_whitepoint_set")
+      .label("White Point")
+      .description(
+          "The color which gets mapped to white "
+          "(automatically converted to/from temperature and tint)")
+      .update(NC_WINDOW, "rna_ColorManagement_update")
+      .editable_func("rna_ViewSettings_only_view_look_editable");
 
-  prop = RNA_def_property(srna, "is_hdr", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Is HDR", "The display and view transform supports high dynamic range colors");
-  RNA_def_property_boolean_funcs(prop, "rna_ColorManagedViewSettings_is_hdr_get", nullptr);
+  srna.add_bool("is_hdr")
+      .editable(false)
+      .label("Is HDR")
+      .description("The display and view transform supports high dynamic range colors")
+      .funcs("rna_ColorManagedViewSettings_is_hdr_get");
 
-  prop = RNA_def_property(srna, "support_emulation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Support Emulation",
-      "The display and view transform supports automatic emulation for another display device, "
-      "using the display color spaces mechanism in OpenColorIO v2 configurations");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_ColorManagedViewSettings_support_emulation_get", nullptr);
+  srna.add_bool("support_emulation")
+      .editable(false)
+      .label("Support Emulation")
+      .description(
+          "The display and view transform supports automatic emulation for another display "
+          "device, "
+          "using the display color spaces mechanism in OpenColorIO v2 configurations")
+      .funcs("rna_ColorManagedViewSettings_support_emulation_get");
 
   /* ** Color-space ** */
-  srna = RNA_def_struct(brna, "ColorManagedInputColorspaceSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_ColorManagedInputColorspaceSettings_path");
-  RNA_def_struct_ui_text(
-      srna, "ColorManagedInputColorspaceSettings", "Input color space settings");
+  srna = rna::add_struct(brna, "ColorManagedInputColorspaceSettings");
+  srna.path_func("rna_ColorManagedInputColorspaceSettings_path")
+      .label("ColorManagedInputColorspaceSettings")
+      .description("Input color space settings");
 
-  prop = RNA_def_property(srna, "name", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_convert_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedColorspaceSettings_colorspace_get",
-                              "rna_ColorManagedColorspaceSettings_colorspace_set",
-                              "rna_ColorManagedColorspaceSettings_colorspace_itemf");
-  RNA_def_property_ui_text(
-      prop,
-      "Input Color Space",
-      "Color space in the image file, to convert to and from when saving and loading the image");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
+  srna.add_enum("name")
+      .enum_no_context()
+      .animatable(false)
+      .items(rna_enum_color_space_convert_default_items)
+      .funcs("rna_ColorManagedColorspaceSettings_colorspace_get",
+             "rna_ColorManagedColorspaceSettings_colorspace_set",
+             "rna_ColorManagedColorspaceSettings_colorspace_itemf")
+      .label("Input Color Space")
+      .description(
+          "Color space in the image file, to convert to and from when saving and loading the "
+          "image")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 
-  prop = RNA_def_property(srna, "interop_id", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_interop_id_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedColorspaceSettings_interop_id_get",
-                              "rna_ColorManagedColorspaceSettings_interop_id_set",
-                              "rna_ColorManagedColorspaceSettings_interop_id_itemf");
-  RNA_def_property_ui_text(prop,
-                           "Interop ID",
-                           "Identifier of the color space that works across OpenColorIO "
-                           "configurations, as defined by the ASWF Color Interop Forum");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
+  srna.add_enum("interop_id")
+      .enum_no_context()
+      .animatable(false)
+      .items(rna_enum_color_space_interop_id_default_items)
+      .funcs("rna_ColorManagedColorspaceSettings_interop_id_get",
+             "rna_ColorManagedColorspaceSettings_interop_id_set",
+             "rna_ColorManagedColorspaceSettings_interop_id_itemf")
+      .label("Interop ID")
+      .description(
+          "Identifier of the color space that works across OpenColorIO "
+          "configurations, as defined by the ASWF Color Interop Forum")
+      .update(NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 
-  prop = RNA_def_property(srna, "is_data", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_ColorManagedColorspaceSettings_is_data_get",
-                                 "rna_ColorManagedColorspaceSettings_is_data_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Is Data",
-      "Treat image as non-color data without color management, like normal or displacement maps");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
+  srna.add_bool("is_data")
+      .animatable(false)
+      .funcs("rna_ColorManagedColorspaceSettings_is_data_get",
+             "rna_ColorManagedColorspaceSettings_is_data_set")
+      .label("Is Data")
+      .description(
+          "Treat image as non-color data without color management, like normal or displacement "
+          "maps")
+      .update(NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 
   //
-  srna = RNA_def_struct(brna, "ColorManagedSequencerColorspaceSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_ColorManagedSequencerColorspaceSettings_path");
-  RNA_def_struct_ui_text(
-      srna, "ColorManagedSequencerColorspaceSettings", "Input color space settings");
+  srna = rna::add_struct(brna, "ColorManagedSequencerColorspaceSettings");
+  srna.path_func("rna_ColorManagedSequencerColorspaceSettings_path")
+      .label("ColorManagedSequencerColorspaceSettings")
+      .description("Input color space settings");
 
-  prop = RNA_def_property(srna, "name", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_convert_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedColorspaceSettings_colorspace_get",
-                              "rna_ColorManagedColorspaceSettings_colorspace_set",
-                              "rna_ColorManagedColorspaceSettings_colorspace_itemf");
-  RNA_def_property_ui_text(prop, "Color Space", "Color space that the sequencer operates in");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR_MANAGEMENT);
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
+  srna.add_enum("name")
+      .enum_no_context()
+      .items(rna_enum_color_space_convert_default_items)
+      .funcs("rna_ColorManagedColorspaceSettings_colorspace_get",
+             "rna_ColorManagedColorspaceSettings_colorspace_set",
+             "rna_ColorManagedColorspaceSettings_colorspace_itemf")
+      .label("Color Space")
+      .description("Color space that the sequencer operates in")
+      .translation_context(BLT_I18NCONTEXT_COLOR_MANAGEMENT)
+      .update(NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 
-  prop = RNA_def_property(srna, "interop_id", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rna_enum_color_space_interop_id_default_items);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_ColorManagedColorspaceSettings_interop_id_get",
-                              "rna_ColorManagedColorspaceSettings_interop_id_set",
-                              "rna_ColorManagedColorspaceSettings_interop_id_itemf");
-  RNA_def_property_ui_text(prop,
-                           "Interop ID",
-                           "Identifier of the color space that works across OpenColorIO "
-                           "configurations, as defined by the ASWF Color Interop Forum");
-  RNA_def_property_update(prop, NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
+  srna.add_enum("interop_id")
+      .enum_no_context()
+      .animatable(false)
+      .items(rna_enum_color_space_interop_id_default_items)
+      .funcs("rna_ColorManagedColorspaceSettings_interop_id_get",
+             "rna_ColorManagedColorspaceSettings_interop_id_set",
+             "rna_ColorManagedColorspaceSettings_interop_id_itemf")
+      .label("Interop ID")
+      .description(
+          "Identifier of the color space that works across OpenColorIO "
+          "configurations, as defined by the ASWF Color Interop Forum")
+      .update(NC_WINDOW, "rna_ColorManagedColorspaceSettings_reload_update");
 }
 
 void RNA_def_color(BlenderRNA *brna)

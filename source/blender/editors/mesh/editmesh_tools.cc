@@ -55,6 +55,7 @@
 #include "BLT_translation.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -149,8 +150,6 @@ static const EnumPropertyItem prop_mesh_cornervert_types[] = {
 
 void MESH_OT_subdivide(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Subdivide";
   ot->description = "Subdivide selected edges";
@@ -164,56 +163,52 @@ void MESH_OT_subdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "number_cuts", 1, 1, 100, "Number of Cuts", "", 1, 10);
-  /* avoid re-using last var because it can cause
-   * _very_ high poly meshes and annoy users (or worse crash) */
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("number_cuts")
+      .label("Number of Cuts")
+      .default_value(1)
+      .range(1, 100)
+      .soft_range(1, 10)
+      /* avoid re-using last var because it can cause
+       * _very_ high poly meshes and annoy users (or worse crash) */
+      .skip_save();
 
-  RNA_def_float(
-      ot->srna, "smoothness", 0.0f, 0.0f, 1e3f, "Smoothness", "Smoothness factor", 0.0f, 1.0f);
+  srna.add_float("smoothness")
+      .label("Smoothness")
+      .description("Smoothness factor")
+      .range(0.0f, 1e3f)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna,
-                  "ngon",
-                  true,
-                  "Create N-Gons",
-                  "When disabled, newly created faces are limited to 3 and 4 sided faces");
-  RNA_def_enum(
-      ot->srna,
-      "quadcorner",
-      prop_mesh_cornervert_types,
-      SUBD_CORNER_STRAIGHT_CUT,
-      "Quad Corner Type",
-      "How to subdivide quad corners (anything other than Straight Cut will prevent n-gons)");
+  srna.add_bool("ngon")
+      .label("Create N-Gons")
+      .description("When disabled, newly created faces are limited to 3 and 4 sided faces")
+      .default_value(true);
+  srna.add_enum("quadcorner")
+      .label("Quad Corner Type")
+      .description(
+          "How to subdivide quad corners (anything other than Straight Cut will prevent n-gons)")
+      .items(prop_mesh_cornervert_types)
+      .default_value(SUBD_CORNER_STRAIGHT_CUT);
 
-  RNA_def_float(ot->srna,
-                "fractal",
-                0.0f,
-                0.0f,
-                1e6f,
-                "Fractal",
-                "Fractal randomness factor",
-                0.0f,
-                1000.0f);
-  RNA_def_float(ot->srna,
-                "fractal_along_normal",
-                0.0f,
-                0.0f,
-                1.0f,
-                "Along Normal",
-                "Apply fractal displacement along normal only",
-                0.0f,
-                1.0f);
-  RNA_def_int(ot->srna,
-              "seed",
-              0,
-              0,
-              INT_MAX,
-              "Random Seed",
-              "Seed for the random number generator",
-              0,
-              255);
+  srna.add_float("fractal")
+      .label("Fractal")
+      .description("Fractal randomness factor")
+      .range(0.0f, 1e6f)
+      .soft_range(0.0f, 1000.0f)
+      .step(1);
+  srna.add_float("fractal_along_normal")
+      .label("Along Normal")
+      .description("Apply fractal displacement along normal only")
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_int("seed")
+      .label("Random Seed")
+      .description("Seed for the random number generator")
+      .range(0, INT_MAX)
+      .soft_range(0, 255);
 }
 
 /** \} */
@@ -246,39 +241,42 @@ static void mesh_operator_edgering_props(wmOperatorType *ot,
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  PropertyRNA *prop;
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("number_cuts")
+      .label("Number of Cuts")
+      .default_value(cuts_default)
+      .range(0, 1000)
+      .soft_range(cuts_min, 64)
+      .skip_save();
 
-  prop = RNA_def_int(
-      ot->srna, "number_cuts", cuts_default, 0, 1000, "Number of Cuts", "", cuts_min, 64);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_enum("interpolation")
+      .label("Interpolation")
+      .description("Interpolation method")
+      .items(prop_subd_edgering_types)
+      .default_value(SUBD_RING_INTERP_PATH);
 
-  RNA_def_enum(ot->srna,
-               "interpolation",
-               prop_subd_edgering_types,
-               SUBD_RING_INTERP_PATH,
-               "Interpolation",
-               "Interpolation method");
-
-  RNA_def_float(
-      ot->srna, "smoothness", 1.0f, 0.0f, 1e3f, "Smoothness", "Smoothness factor", 0.0f, 2.0f);
+  srna.add_float("smoothness")
+      .label("Smoothness")
+      .description("Smoothness factor")
+      .default_value(1.0f)
+      .range(0.0f, 1e3f)
+      .soft_range(0.0f, 2.0f)
+      .step(1);
 
   /* profile-shape */
-  RNA_def_float(ot->srna,
-                "profile_shape_factor",
-                0.0f,
-                -1e3f,
-                1e3f,
-                "Profile Factor",
-                "How much intermediary new edges are shrunk/expanded",
-                -2.0f,
-                2.0f);
+  srna.add_float("profile_shape_factor")
+      .label("Profile Factor")
+      .description("How much intermediary new edges are shrunk/expanded")
+      .range(-1e3f, 1e3f)
+      .soft_range(-2.0f, 2.0f)
+      .step(1);
 
-  prop = RNA_def_property(ot->srna, "profile_shape", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_proportional_falloff_curve_only_items);
-  RNA_def_property_enum_default(prop, PROP_SMOOTH);
-  RNA_def_property_ui_text(prop, "Profile Shape", "Shape of the profile");
-  RNA_def_property_translation_context(prop,
-                                       BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
+  srna.add_enum("profile_shape")
+      .items(rna_enum_proportional_falloff_curve_only_items)
+      .default_value(PROP_SMOOTH)
+      .label("Profile Shape")
+      .description("Shape of the profile")
+      .translation_context(BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 
 static void mesh_operator_edgering_props_get(wmOperator *op, EdgeRingOpSubdProps *op_props)
@@ -412,8 +410,13 @@ void MESH_OT_unsubdivide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_int(
-      ot->srna, "iterations", 2, 1, 1000, "Iterations", "Number of times to un-subdivide", 1, 100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("iterations")
+      .label("Iterations")
+      .description("Number of times to un-subdivide")
+      .default_value(2)
+      .range(1, 1000)
+      .soft_range(1, 100);
 }
 
 /** \} */
@@ -554,13 +557,14 @@ void MESH_OT_delete(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          prop_mesh_delete_types,
-                          MESH_DELETE_VERT,
-                          "Type",
-                          "Method used for deleting mesh data");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Method used for deleting mesh data")
+                 .items(prop_mesh_delete_types)
+                 .default_value(MESH_DELETE_VERT)
+                 .hidden()
+                 .skip_save();
 }
 
 /** \} */
@@ -675,9 +679,13 @@ void MESH_OT_delete_loose(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_verts", true, "Vertices", "Remove loose vertices");
-  RNA_def_boolean(ot->srna, "use_edges", true, "Edges", "Remove loose edges");
-  RNA_def_boolean(ot->srna, "use_faces", false, "Faces", "Remove loose faces");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_verts")
+      .label("Vertices")
+      .description("Remove loose vertices")
+      .default_value(true);
+  srna.add_bool("use_edges").label("Edges").description("Remove loose edges").default_value(true);
+  srna.add_bool("use_faces").label("Faces").description("Remove loose faces");
 }
 
 /** \} */
@@ -1084,8 +1092,6 @@ static wmOperatorStatus edbm_mark_seam_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_mark_seam(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Mark Seam";
   ot->idname = "MESH_OT_mark_seam";
@@ -1098,8 +1104,8 @@ void MESH_OT_mark_seam(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear").label("Clear").hidden().skip_save();
 
   WM_operatortype_props_advanced_begin(ot);
 }
@@ -1156,8 +1162,6 @@ static wmOperatorStatus edbm_mark_sharp_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_mark_sharp(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Mark Sharp";
   ot->idname = "MESH_OT_mark_sharp";
@@ -1170,15 +1174,12 @@ void MESH_OT_mark_sharp(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna,
-      "use_verts",
-      false,
-      "Vertices",
-      "Consider vertices instead of edges to select which edges to (un)tag as sharp");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear").label("Clear").hidden().skip_save();
+  srna.add_bool("use_verts")
+      .label("Vertices")
+      .description("Consider vertices instead of edges to select which edges to (un)tag as sharp")
+      .skip_save();
 }
 
 /** \} */
@@ -1788,8 +1789,6 @@ static wmOperatorStatus edbm_vert_connect_nonplaner_exec(bContext *C, wmOperator
 
 void MESH_OT_vert_connect_nonplanar(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Split Non-Planar Faces";
   ot->idname = "MESH_OT_vert_connect_nonplanar";
@@ -1803,17 +1802,12 @@ void MESH_OT_vert_connect_nonplanar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_float_rotation(ot->srna,
-                                "angle_limit",
-                                0,
-                                nullptr,
-                                0.0f,
-                                DEG2RADF(180.0f),
-                                "Max Angle",
-                                "Angle limit",
-                                0.0f,
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(5.0f));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle_limit", PROP_ANGLE)
+      .label("Max Angle")
+      .description("Angle limit")
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(5.0f));
 }
 
 /** \} */
@@ -1879,8 +1873,14 @@ void MESH_OT_face_make_planar(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_float(ot->srna, "factor", 1.0f, -10.0f, 10.0f, "Factor", "", 0.0f, 1.0f);
-  RNA_def_int(ot->srna, "repeat", 1, 1, 10000, "Iterations", "", 1, 200);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor")
+      .label("Factor")
+      .default_value(1.0f)
+      .range(-10.0f, 10.0f)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
+  srna.add_int("repeat").label("Iterations").default_value(1).range(1, 10000).soft_range(1, 200);
 }
 
 /** \} */
@@ -2047,8 +2047,12 @@ void MESH_OT_edge_split(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", split_type_items, BM_EDGE, "Type", "Method to use for splitting");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Method to use for splitting")
+                 .items(split_type_items)
+                 .default_value(BM_EDGE);
 }
 
 /** \} */
@@ -2134,9 +2138,12 @@ void MESH_OT_duplicate(wmOperatorType *ot)
   ot->poll = ED_operator_editmesh;
 
   /* to give to transform */
-  PropertyRNA *prop = RNA_def_int(
-      ot->srna, "mode", ed::transform::TFM_TRANSLATION, 0, INT_MAX, "Mode", "", 0, INT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("mode")
+      .label("Mode")
+      .default_value(ed::transform::TFM_TRANSLATION)
+      .range(0, INT_MAX)
+      .hidden();
 }
 
 static BMLoopNorEditDataArray *flip_custom_normals_init_data(BMesh *bm)
@@ -2365,11 +2372,10 @@ void MESH_OT_flip_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "only_clnors",
-                  false,
-                  "Custom Normals Only",
-                  "Only flip the custom loop normals of the selected elements");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("only_clnors")
+      .label("Custom Normals Only")
+      .description("Only flip the custom loop normals of the selected elements");
 }
 
 /** \} */
@@ -2501,7 +2507,8 @@ void MESH_OT_edge_rotate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_ccw").label("Counter Clockwise");
 }
 
 /** \} */
@@ -2587,8 +2594,10 @@ void MESH_OT_hide(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(
-      ot->srna, "unselected", false, "Unselected", "Hide unselected rather than selected");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected")
+      .label("Unselected")
+      .description("Hide unselected rather than selected");
 }
 
 /** \} */
@@ -2635,7 +2644,8 @@ void MESH_OT_reveal(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "select", true, "Select", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("select").label("Select").default_value(true);
 }
 
 /** \} */
@@ -2703,7 +2713,8 @@ void MESH_OT_normals_make_consistent(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "inside", false, "Inside", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("inside").label("Inside");
 }
 
 /** \} */
@@ -2836,16 +2847,34 @@ void MESH_OT_vertices_smooth(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_float_factor(
-      ot->srna, "factor", 0.0f, -10.0f, 10.0f, "Smoothing", "Smoothing factor", 0.0f, 1.0f);
-  RNA_def_int(
-      ot->srna, "repeat", 1, 1, 1000, "Repeat", "Number of times to smooth the mesh", 1, 100);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("factor", PROP_FACTOR)
+                 .label("Smoothing")
+                 .description("Smoothing factor")
+                 .range(-10.0f, 10.0f)
+                 .soft_range(0.0f, 1.0f)
+                 .step(1);
+  srna.add_int("repeat")
+      .label("Repeat")
+      .description("Number of times to smooth the mesh")
+      .default_value(1)
+      .range(1, 1000)
+      .soft_range(1, 100);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna, "xaxis", true, "X-Axis", "Smooth along the X axis");
-  RNA_def_boolean(ot->srna, "yaxis", true, "Y-Axis", "Smooth along the Y axis");
-  RNA_def_boolean(ot->srna, "zaxis", true, "Z-Axis", "Smooth along the Z axis");
+  srna.add_bool("xaxis")
+      .label("X-Axis")
+      .description("Smooth along the X axis")
+      .default_value(true);
+  srna.add_bool("yaxis")
+      .label("Y-Axis")
+      .description("Smooth along the Y axis")
+      .default_value(true);
+  srna.add_bool("zaxis")
+      .label("Z-Axis")
+      .description("Smooth along the Z axis")
+      .default_value(true);
 
   /* Set generic modal callbacks. */
   WM_operator_type_modal_from_exec_for_object_edit_coords(ot);
@@ -2960,30 +2989,41 @@ void MESH_OT_vertices_smooth_laplacian(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(
-      ot->srna, "repeat", 1, 1, 1000, "Number of iterations to smooth the mesh", "", 1, 200);
-  RNA_def_float(
-      ot->srna, "lambda_factor", 1.0f, 1e-7f, 1000.0f, "Lambda factor", "", 1e-7f, 1000.0f);
-  RNA_def_float(ot->srna,
-                "lambda_border",
-                5e-5f,
-                1e-7f,
-                1000.0f,
-                "Lambda factor in border",
-                "",
-                1e-7f,
-                1000.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("repeat")
+      .label("Number of iterations to smooth the mesh")
+      .default_value(1)
+      .range(1, 1000)
+      .soft_range(1, 200);
+  srna.add_float("lambda_factor")
+      .label("Lambda factor")
+      .default_value(1.0f)
+      .range(1e-7f, 1000.0f)
+      .step(1);
+  srna.add_float("lambda_border")
+      .label("Lambda factor in border")
+      .default_value(5e-5f)
+      .range(1e-7f, 1000.0f)
+      .step(1);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna, "use_x", true, "Smooth X Axis", "Smooth object along X axis");
-  RNA_def_boolean(ot->srna, "use_y", true, "Smooth Y Axis", "Smooth object along Y axis");
-  RNA_def_boolean(ot->srna, "use_z", true, "Smooth Z Axis", "Smooth object along Z axis");
-  RNA_def_boolean(ot->srna,
-                  "preserve_volume",
-                  true,
-                  "Preserve Volume",
-                  "Apply volume preservation after smooth");
+  srna.add_bool("use_x")
+      .label("Smooth X Axis")
+      .description("Smooth object along X axis")
+      .default_value(true);
+  srna.add_bool("use_y")
+      .label("Smooth Y Axis")
+      .description("Smooth object along Y axis")
+      .default_value(true);
+  srna.add_bool("use_z")
+      .label("Smooth Z Axis")
+      .description("Smooth object along Z axis")
+      .default_value(true);
+  srna.add_bool("preserve_volume")
+      .label("Preserve Volume")
+      .description("Apply volume preservation after smooth")
+      .default_value(true);
 }
 
 /** \} */
@@ -3275,7 +3315,8 @@ void MESH_OT_uvs_rotate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_ccw").label("Counter Clockwise");
 }
 
 void MESH_OT_uvs_reverse(wmOperatorType *ot)
@@ -3293,7 +3334,8 @@ void MESH_OT_uvs_reverse(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  // RNA_def_enum(ot->srna, "axis", axis_items, DIRECTION_CW, "Axis", "Axis to mirror UVs around");
+  // rna::StructBuilder(ot->srna).add_enum("axis").items(axis_items).default_value(DIRECTION_CW)
+  //     .label("Axis").description("Axis to mirror UVs around");
 }
 
 void MESH_OT_colors_rotate(wmOperatorType *ot)
@@ -3311,7 +3353,8 @@ void MESH_OT_colors_rotate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna, "use_ccw", false, "Counter Clockwise", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_ccw").label("Counter Clockwise");
 }
 
 void MESH_OT_colors_reverse(wmOperatorType *ot)
@@ -3330,7 +3373,12 @@ void MESH_OT_colors_reverse(wmOperatorType *ot)
 
   /* props */
 #if 0
-  RNA_def_enum(ot->srna, "axis", axis_items, DIRECTION_CW, "Axis", "Axis to mirror colors around");
+  rna::StructBuilder(ot->srna)
+      .add_enum("axis")
+      .items(axis_items)
+      .default_value(DIRECTION_CW)
+      .label("Axis")
+      .description("Axis to mirror colors around");
 #endif
 }
 
@@ -3603,14 +3651,18 @@ void MESH_OT_merge(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", merge_type_items, MESH_MERGE_CENTER, "Type", "Merge method to use");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_MESH);
-  RNA_def_enum_funcs(ot->prop, merge_type_itemf);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Merge method to use")
+                 .items(merge_type_items)
+                 .default_value(MESH_MERGE_CENTER)
+                 .translation_context(BLT_I18NCONTEXT_ID_MESH)
+                 .items_func(merge_type_itemf);
 
   WM_operatortype_props_advanced_begin(ot);
 
-  RNA_def_boolean(ot->srna, "uvs", false, "UVs", "Move UVs according to merge");
+  srna.add_bool("uvs").label("UVs").description("Move UVs according to merge");
 }
 
 /** \} */
@@ -3728,33 +3780,28 @@ void MESH_OT_remove_doubles(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_distance(ot->srna,
-                         "threshold",
-                         1e-4f,
-                         1e-6f,
-                         50.0f,
-                         "Merge Distance",
-                         "Maximum distance between elements to merge",
-                         1e-5f,
-                         10.0f);
-  RNA_def_boolean(ot->srna,
-                  "use_centroid",
-                  true,
-                  "Centroid Merge",
-                  "Move vertices to the centroid of the duplicate cluster, "
-                  "otherwise the vertex closest to the centroid is used.");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("threshold", PROP_DISTANCE)
+      .label("Merge Distance")
+      .description("Maximum distance between elements to merge")
+      .default_value(1e-4f)
+      .range(1e-6f, 50.0f)
+      .soft_range(1e-5f, 10.0f)
+      .step(1);
+  srna.add_bool("use_centroid")
+      .label("Centroid Merge")
+      .description(
+          "Move vertices to the centroid of the duplicate cluster, "
+          "otherwise the vertex closest to the centroid is used.")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "use_unselected",
-                  false,
-                  "Unselected",
-                  "Merge selected to other unselected vertices");
+  srna.add_bool("use_unselected")
+      .label("Unselected")
+      .description("Merge selected to other unselected vertices");
 
-  RNA_def_boolean(ot->srna,
-                  "use_sharp_edge_from_normals",
-                  false,
-                  "Sharp Edges",
-                  "Calculate sharp edges using custom normal data (when available)");
+  srna.add_bool("use_sharp_edge_from_normals")
+      .label("Sharp Edges")
+      .description("Calculate sharp edges using custom normal data (when available)");
 }
 
 /** \} */
@@ -4053,8 +4100,6 @@ static void edbm_blend_from_shape_ui(bContext *C, wmOperator *op)
 
 void MESH_OT_blend_from_shape(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Blend from Shape";
   ot->description = "Blend in shape from a shape key";
@@ -4071,12 +4116,24 @@ void MESH_OT_blend_from_shape(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
-      ot->srna, "shape", rna_enum_dummy_NULL_items, 0, "Shape", "Shape key to use for blending");
-  RNA_def_enum_funcs(prop, shape_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
-  RNA_def_float(ot->srna, "blend", 1.0f, -1e3f, 1e3f, "Blend", "Blending factor", -2.0f, 2.0f);
-  RNA_def_boolean(ot->srna, "add", true, "Add", "Add rather than blend between shapes");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("shape")
+      .label("Shape")
+      .description("Shape key to use for blending")
+      .items(rna_enum_dummy_NULL_items)
+      .items_func(shape_itemf)
+      .enum_no_translate();
+  srna.add_float("blend")
+      .label("Blend")
+      .description("Blending factor")
+      .default_value(1.0f)
+      .range(-1e3f, 1e3f)
+      .soft_range(-2.0f, 2.0f)
+      .step(1);
+  srna.add_bool("add")
+      .label("Add")
+      .description("Add rather than blend between shapes")
+      .default_value(true);
 }
 
 /** \} */
@@ -4138,7 +4195,6 @@ static wmOperatorStatus edbm_solidify_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_solidify(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   /* identifiers */
   ot->name = "Solidify";
   ot->description = "Create a solid skin by extruding, compensating for sharp angles";
@@ -4151,9 +4207,14 @@ void MESH_OT_solidify(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float_distance(
-      ot->srna, "thickness", 0.01f, -1e4f, 1e4f, "Thickness", "", -10.0f, 10.0f);
-  RNA_def_property_ui_range(prop, -10.0, 10.0, 0.1, 4);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("thickness", PROP_DISTANCE)
+      .label("Thickness")
+      .default_value(0.01f)
+      .range(-1e4f, 1e4f)
+      .soft_range(-10.0f, 10.0f)
+      .step(0.1)
+      .precision(4);
 }
 
 /** \} */
@@ -4633,8 +4694,11 @@ void MESH_OT_separate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", prop_separate_types, MESH_SEPARATE_SELECTED, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(prop_separate_types)
+                 .default_value(MESH_SEPARATE_SELECTED);
 }
 
 /** \} */
@@ -4723,7 +4787,11 @@ void MESH_OT_fill(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna, "use_beauty", true, "Beauty", "Use best triangulation division");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_beauty")
+      .label("Beauty")
+      .description("Use best triangulation division")
+      .default_value(true);
 }
 
 /** \} */
@@ -5190,8 +5258,6 @@ static wmOperatorStatus edbm_fill_grid_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_fill_grid(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Grid Fill";
   ot->description = "Fill grid from two loops";
@@ -5205,23 +5271,23 @@ void MESH_OT_fill_grid(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "span", 1, 1, 1000, "Span", "Number of grid columns", 1, 100);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_int(ot->srna,
-                     "offset",
-                     0,
-                     -1000,
-                     1000,
-                     "Offset",
-                     "Vertex that is the corner of the grid",
-                     -100,
-                     100);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_boolean(ot->srna,
-                  "use_interp_simple",
-                  false,
-                  "Simple Blending",
-                  "Use simple interpolation of grid vertices");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("span")
+      .label("Span")
+      .description("Number of grid columns")
+      .default_value(1)
+      .range(1, 1000)
+      .soft_range(1, 100)
+      .skip_save();
+  srna.add_int("offset")
+      .label("Offset")
+      .description("Vertex that is the corner of the grid")
+      .range(-1000, 1000)
+      .soft_range(-100, 100)
+      .skip_save();
+  srna.add_bool("use_interp_simple")
+      .label("Simple Blending")
+      .description("Use simple interpolation of grid vertices");
 }
 
 /** \} */
@@ -5277,15 +5343,13 @@ void MESH_OT_fill_holes(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_int(ot->srna,
-              "sides",
-              4,
-              0,
-              1000,
-              "Sides",
-              "Number of sides in hole required to fill (zero fills all holes)",
-              0,
-              100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("sides")
+      .label("Sides")
+      .description("Number of sides in hole required to fill (zero fills all holes)")
+      .default_value(4)
+      .range(0, 1000)
+      .soft_range(0, 100);
 }
 
 /** \} */
@@ -5347,8 +5411,6 @@ static wmOperatorStatus edbm_beautify_fill_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_beautify_fill(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Beautify Faces";
   ot->idname = "MESH_OT_beautify_fill";
@@ -5362,17 +5424,12 @@ void MESH_OT_beautify_fill(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  prop = RNA_def_float_rotation(ot->srna,
-                                "angle_limit",
-                                0,
-                                nullptr,
-                                0.0f,
-                                DEG2RADF(180.0f),
-                                "Max Angle",
-                                "Angle limit",
-                                0.0f,
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(180.0f));
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle_limit", PROP_ANGLE)
+      .label("Max Angle")
+      .description("Angle limit")
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(180.0f));
 }
 
 /** \} */
@@ -5454,19 +5511,21 @@ void MESH_OT_poke(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_distance(
-      ot->srna, "offset", 0.0f, -1e3f, 1e3f, "Poke Offset", "Poke Offset", -10.0f, 10.0f);
-  RNA_def_boolean(ot->srna,
-                  "use_relative_offset",
-                  false,
-                  "Offset Relative",
-                  "Scale the offset by surrounding geometry");
-  RNA_def_enum(ot->srna,
-               "center_mode",
-               poke_center_modes,
-               BMOP_POKE_MEDIAN_WEIGHTED,
-               "Poke Center",
-               "Poke face center calculation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("offset", PROP_DISTANCE)
+      .label("Poke Offset")
+      .description("Poke Offset")
+      .range(-1e3f, 1e3f)
+      .soft_range(-10.0f, 10.0f)
+      .step(1);
+  srna.add_bool("use_relative_offset")
+      .label("Offset Relative")
+      .description("Scale the offset by surrounding geometry");
+  srna.add_enum("center_mode")
+      .label("Poke Center")
+      .description("Poke face center calculation")
+      .items(poke_center_modes)
+      .default_value(BMOP_POKE_MEDIAN_WEIGHTED);
 }
 
 /** \} */
@@ -5548,18 +5607,17 @@ void MESH_OT_quads_convert_to_tris(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "quad_method",
-               rna_enum_modifier_triangulate_quad_method_items,
-               MOD_TRIANGULATE_QUAD_BEAUTY,
-               "Quad Method",
-               "Method for splitting the quads into triangles");
-  RNA_def_enum(ot->srna,
-               "ngon_method",
-               rna_enum_modifier_triangulate_ngon_method_items,
-               MOD_TRIANGULATE_NGON_BEAUTY,
-               "N-gon Method",
-               "Method for splitting the n-gons into triangles");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("quad_method")
+      .label("Quad Method")
+      .description("Method for splitting the quads into triangles")
+      .items(rna_enum_modifier_triangulate_quad_method_items)
+      .default_value(MOD_TRIANGULATE_QUAD_BEAUTY);
+  srna.add_enum("ngon_method")
+      .label("N-gon Method")
+      .description("Method for splitting the n-gons into triangles")
+      .items(rna_enum_modifier_triangulate_ngon_method_items)
+      .default_value(MOD_TRIANGULATE_NGON_BEAUTY);
 }
 
 /** \} */
@@ -5693,78 +5751,50 @@ static wmOperatorStatus edbm_tris_convert_to_quads_exec(bContext *C, wmOperator 
 
 static void join_triangle_props(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
+  rna::StructBuilder srna = ot->srna;
 #ifdef USE_JOIN_TRIANGLE_TESTING_API
-  prop = RNA_def_int(ot->srna,
-                     "merge_limit",
-                     0,
-                     -1,
-                     INT_MAX,
-                     "Merge Limit",
-                     "Maximum number of merges",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_int_default(prop, -1);
+  srna.add_int("merge_limit")
+      .label("Merge Limit")
+      .description("Maximum number of merges")
+      .range(-1, INT_MAX)
+      .default_value(-1);
 
-  prop = RNA_def_int(ot->srna,
-                     "neighbor_debug",
-                     0,
-                     0,
-                     INT_MAX,
-                     "Neighbor Debug",
-                     "Neighbor to highlight",
-                     0,
-                     INT_MAX);
-  RNA_def_property_int_default(prop, 0);
+  srna.add_int("neighbor_debug")
+      .label("Neighbor Debug")
+      .description("Neighbor to highlight")
+      .range(0, INT_MAX)
+      .default_value(0);
 #endif
 
-  prop = RNA_def_float_rotation(ot->srna,
-                                "face_threshold",
-                                0,
-                                nullptr,
-                                0.0f,
-                                DEG2RADF(180.0f),
-                                "Max Face Angle",
-                                "Face angle limit",
-                                0.0f,
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(40.0f));
+  srna.add_float("face_threshold", PROP_ANGLE)
+      .label("Max Face Angle")
+      .description("Face angle limit")
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(40.0f));
 
-  prop = RNA_def_float_rotation(ot->srna,
-                                "shape_threshold",
-                                0,
-                                nullptr,
-                                0.0f,
-                                DEG2RADF(180.0f),
-                                "Max Shape Angle",
-                                "Shape angle limit",
-                                0.0f,
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(40.0f));
+  srna.add_float("shape_threshold", PROP_ANGLE)
+      .label("Max Shape Angle")
+      .description("Shape angle limit")
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(40.0f));
 
-  prop = RNA_def_float_factor(ot->srna,
-                              "topology_influence",
-                              0.0f,
-                              0.0f,
-                              2.0f,
-                              "Topology Influence",
-                              "How much to prioritize regular grids of quads as well as "
-                              "quads that touch existing quads",
-                              0.0f,
-                              2.0f);
+  srna.add_float("topology_influence", PROP_FACTOR)
+      .label("Topology Influence")
+      .description(
+          "How much to prioritize regular grids of quads as well as "
+          "quads that touch existing quads")
+      .range(0.0f, 2.0f)
+      .step(1);
 
-  RNA_def_boolean(ot->srna, "uvs", false, "Compare UVs", "");
-  RNA_def_boolean(ot->srna, "vcols", false, "Compare Color Attributes", "");
-  RNA_def_boolean(ot->srna, "seam", false, "Compare Seam", "");
-  RNA_def_boolean(ot->srna, "sharp", false, "Compare Sharp", "");
-  RNA_def_boolean(ot->srna, "materials", false, "Compare Materials", "");
+  srna.add_bool("uvs").label("Compare UVs");
+  srna.add_bool("vcols").label("Compare Color Attributes");
+  srna.add_bool("seam").label("Compare Seam");
+  srna.add_bool("sharp").label("Compare Sharp");
+  srna.add_bool("materials").label("Compare Materials");
 
-  RNA_def_boolean(ot->srna,
-                  "deselect_joined",
-                  false,
-                  "Deselect Joined",
-                  "Only select remaining triangles that were not merged");
+  srna.add_bool("deselect_joined")
+      .label("Deselect Joined")
+      .description("Only select remaining triangles that were not merged");
 }
 
 void MESH_OT_tris_convert_to_quads(wmOperatorType *ot)
@@ -5964,28 +5994,30 @@ void MESH_OT_decimate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* NOTE: keep in sync with 'rna_def_modifier_decimate'. */
-  RNA_def_float(ot->srna, "ratio", 1.0f, 0.0f, 1.0f, "Ratio", "", 0.0f, 1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("ratio").label("Ratio").default_value(1.0f).range(0.0f, 1.0f).step(1);
 
-  RNA_def_boolean(ot->srna,
-                  "use_vertex_group",
-                  false,
-                  "Vertex Group",
-                  "Use active vertex group as an influence");
-  RNA_def_float(ot->srna,
-                "vertex_group_factor",
-                1.0f,
-                0.0f,
-                1000.0f,
-                "Weight",
-                "Vertex group strength",
-                0.0f,
-                10.0f);
-  RNA_def_boolean(
-      ot->srna, "invert_vertex_group", false, "Invert", "Invert vertex group influence");
+  srna.add_bool("use_vertex_group")
+      .label("Vertex Group")
+      .description("Use active vertex group as an influence");
+  srna.add_float("vertex_group_factor")
+      .label("Weight")
+      .description("Vertex group strength")
+      .default_value(1.0f)
+      .range(0.0f, 1000.0f)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
+  srna.add_bool("invert_vertex_group")
+      .label("Invert")
+      .description("Invert vertex group influence");
 
-  RNA_def_boolean(ot->srna, "use_symmetry", false, "Symmetry", "Maintain symmetry on an axis");
+  srna.add_bool("use_symmetry").label("Symmetry").description("Maintain symmetry on an axis");
 
-  RNA_def_enum(ot->srna, "symmetry_axis", rna_enum_axis_xyz_items, 1, "Axis", "Axis of symmetry");
+  srna.add_enum("symmetry_axis")
+      .label("Axis")
+      .description("Axis of symmetry")
+      .items(rna_enum_axis_xyz_items)
+      .default_value(1);
 }
 
 /** \} */
@@ -5994,66 +6026,50 @@ void MESH_OT_decimate(wmOperatorType *ot)
 /** \name Dissolve Vertices Operator
  * \{ */
 
-static void edbm_dissolve_prop__use_verts(wmOperatorType *ot, bool value, int flag)
+static void edbm_dissolve_prop__use_verts(wmOperatorType *ot, bool value, bool skip_save)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_boolean(ot->srna,
-                         "use_verts",
-                         value,
-                         "Dissolve Vertices",
-                         "Dissolve remaining vertices which connect to only two edges");
-
-  if (flag) {
-    RNA_def_property_flag(prop, PropertyFlag(flag));
-  }
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_verts")
+      .label("Dissolve Vertices")
+      .description("Dissolve remaining vertices which connect to only two edges")
+      .default_value(value)
+      .skip_save(skip_save);
 }
 static void edbm_dissolve_prop__use_face_split(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
-                  "use_face_split",
-                  false,
-                  "Face Split",
-                  "Split off face corners to maintain surrounding geometry");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_face_split")
+      .label("Face Split")
+      .description("Split off face corners to maintain surrounding geometry");
 }
 static void edbm_dissolve_prop__use_boundary_tear(wmOperatorType *ot)
 {
-  RNA_def_boolean(ot->srna,
-                  "use_boundary_tear",
-                  false,
-                  "Tear Boundary",
-                  "Split off face corners instead of merging faces");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_boundary_tear")
+      .label("Tear Boundary")
+      .description("Split off face corners instead of merging faces");
 }
-static void edbm_dissolve_prop__use_angle_threshold(wmOperatorType *ot, int flag)
+static void edbm_dissolve_prop__use_angle_threshold(wmOperatorType *ot, bool skip_save)
 {
-  PropertyRNA *prop = RNA_def_float_rotation(
-      ot->srna,
-      "angle_threshold",
-      0,
-      nullptr,
-      0.0f,
-      DEG2RADF(180.0f),
-      "Angle Threshold",
-      "Remaining vertices which separate edge pairs are preserved if their edge angle exceeds "
-      "this threshold.",
-      0.0f,
-      DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(180.0f));
-  if (flag) {
-    RNA_def_property_flag(prop, PropertyFlag(flag));
-  }
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle_threshold", PROP_ANGLE)
+      .label("Angle Threshold")
+      .description(
+          "Remaining vertices which separate edge pairs are preserved if "
+          "their edge angle exceeds "
+          "this threshold.")
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(180.0f))
+      .skip_save(skip_save);
 }
-static void edbm_dissolve_prop__use_preserve_quads(wmOperatorType *ot, bool value, int flag)
+static void edbm_dissolve_prop__use_preserve_quads(wmOperatorType *ot, bool value, bool skip_save)
 {
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "use_preserve_quads",
-      value,
-      "Preserve Quads",
-      "When dissolving the edge between two triangles, don't dissolve vertices");
-  if (flag) {
-    RNA_def_property_flag(prop, PropertyFlag(flag));
-  }
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_preserve_quads")
+      .label("Preserve Quads")
+      .description("When dissolving the edge between two triangles, don't dissolve vertices")
+      .default_value(value)
+      .skip_save(skip_save);
 }
 
 static wmOperatorStatus edbm_dissolve_verts_exec(bContext *C, wmOperator *op)
@@ -6197,10 +6213,10 @@ void MESH_OT_dissolve_edges(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  edbm_dissolve_prop__use_verts(ot, true, 0);
-  edbm_dissolve_prop__use_angle_threshold(ot, 0);
+  edbm_dissolve_prop__use_verts(ot, true, false);
+  edbm_dissolve_prop__use_angle_threshold(ot, false);
   edbm_dissolve_prop__use_face_split(ot);
-  edbm_dissolve_prop__use_preserve_quads(ot, true, 0);
+  edbm_dissolve_prop__use_preserve_quads(ot, true, false);
 }
 
 /** \} */
@@ -6262,7 +6278,7 @@ void MESH_OT_dissolve_faces(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  edbm_dissolve_prop__use_verts(ot, false, 0);
+  edbm_dissolve_prop__use_verts(ot, false, false);
 }
 
 /** \} */
@@ -6339,9 +6355,9 @@ void MESH_OT_dissolve_mode(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  edbm_dissolve_prop__use_verts(ot, false, PROP_SKIP_SAVE);
-  edbm_dissolve_prop__use_angle_threshold(ot, PROP_SKIP_SAVE);
-  edbm_dissolve_prop__use_preserve_quads(ot, true, PROP_SKIP_SAVE);
+  edbm_dissolve_prop__use_verts(ot, false, true);
+  edbm_dissolve_prop__use_angle_threshold(ot, true);
+  edbm_dissolve_prop__use_preserve_quads(ot, true, true);
   edbm_dissolve_prop__use_face_split(ot);
   edbm_dissolve_prop__use_boundary_tear(ot);
 }
@@ -6431,8 +6447,6 @@ static wmOperatorStatus edbm_dissolve_limited_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_dissolve_limited(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Limited Dissolve";
   ot->idname = "MESH_OT_dissolve_limited";
@@ -6446,28 +6460,20 @@ void MESH_OT_dissolve_limited(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_float_rotation(ot->srna,
-                                "angle_limit",
-                                0,
-                                nullptr,
-                                0.0f,
-                                DEG2RADF(180.0f),
-                                "Max Angle",
-                                "Angle limit",
-                                0.0f,
-                                DEG2RADF(180.0f));
-  RNA_def_property_float_default(prop, DEG2RADF(5.0f));
-  RNA_def_boolean(ot->srna,
-                  "use_dissolve_boundaries",
-                  false,
-                  "All Boundaries",
-                  "Dissolve all vertices in between face boundaries");
-  RNA_def_enum_flag(ot->srna,
-                    "delimit",
-                    rna_enum_mesh_delimit_mode_items,
-                    BMO_DELIM_NORMAL,
-                    "Delimit",
-                    "Delimit dissolve operation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("angle_limit", PROP_ANGLE)
+      .label("Max Angle")
+      .description("Angle limit")
+      .range(0.0f, DEG2RADF(180.0f))
+      .default_value(DEG2RADF(5.0f));
+  srna.add_bool("use_dissolve_boundaries")
+      .label("All Boundaries")
+      .description("Dissolve all vertices in between face boundaries");
+  srna.add_enum_flag("delimit")
+      .label("Delimit")
+      .description("Delimit dissolve operation")
+      .items(rna_enum_mesh_delimit_mode_items)
+      .default_value(BMO_DELIM_NORMAL);
 }
 
 /** \} */
@@ -6547,15 +6553,14 @@ void MESH_OT_dissolve_degenerate(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float_distance(ot->srna,
-                         "threshold",
-                         1e-4f,
-                         1e-6f,
-                         50.0f,
-                         "Merge Distance",
-                         "Maximum distance between elements to merge",
-                         1e-5f,
-                         10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("threshold", PROP_DISTANCE)
+      .label("Merge Distance")
+      .description("Maximum distance between elements to merge")
+      .default_value(1e-4f)
+      .range(1e-6f, 50.0f)
+      .soft_range(1e-5f, 10.0f)
+      .step(1);
 }
 
 /** \} */
@@ -6638,11 +6643,11 @@ void MESH_OT_delete_edgeloop(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "use_face_split",
-                  true,
-                  "Face Split",
-                  "Split off face corners to maintain surrounding geometry");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_face_split")
+      .label("Face Split")
+      .description("Split off face corners to maintain surrounding geometry")
+      .default_value(true);
 }
 
 /** \} */
@@ -7354,20 +7359,23 @@ void MESH_OT_sort_elements(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          type_items,
-                          SRT_VIEW_ZAXIS,
-                          "Type",
-                          "Type of reordering operation to apply");
-  RNA_def_enum_flag(ot->srna,
-                    "elements",
-                    elem_items,
-                    BM_VERT,
-                    "Elements",
-                    "Which elements to affect (vertices, edges and/or faces)");
-  RNA_def_boolean(ot->srna, "reverse", false, "Reverse", "Reverse the sorting effect");
-  RNA_def_int(ot->srna, "seed", 0, 0, INT_MAX, "Seed", "Seed for random-based operations", 0, 255);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .description("Type of reordering operation to apply")
+                 .items(type_items)
+                 .default_value(SRT_VIEW_ZAXIS);
+  srna.add_enum_flag("elements")
+      .label("Elements")
+      .description("Which elements to affect (vertices, edges and/or faces)")
+      .items(elem_items)
+      .default_value(BM_VERT);
+  srna.add_bool("reverse").label("Reverse").description("Reverse the sorting effect");
+  srna.add_int("seed")
+      .label("Seed")
+      .description("Seed for random-based operations")
+      .range(0, INT_MAX)
+      .soft_range(0, 255);
 }
 
 /** \} */
@@ -7606,24 +7614,23 @@ void MESH_OT_bridge_edge_loops(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "type",
-                          type_items,
-                          MESH_BRIDGELOOP_SINGLE,
-                          "Connect Loops",
-                          "Method of bridging multiple loops");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Connect Loops")
+                 .description("Method of bridging multiple loops")
+                 .items(type_items)
+                 .default_value(MESH_BRIDGELOOP_SINGLE);
 
-  RNA_def_boolean(ot->srna, "use_merge", false, "Merge", "Merge rather than creating faces");
-  RNA_def_float(ot->srna, "merge_factor", 0.5f, 0.0f, 1.0f, "Merge Factor", "", 0.0f, 1.0f);
-  RNA_def_int(ot->srna,
-              "twist_offset",
-              0,
-              -1000,
-              1000,
-              "Twist",
-              "Twist offset for closed loops",
-              -1000,
-              1000);
+  srna.add_bool("use_merge").label("Merge").description("Merge rather than creating faces");
+  srna.add_float("merge_factor")
+      .label("Merge Factor")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_int("twist_offset")
+      .label("Twist")
+      .description("Twist offset for closed loops")
+      .range(-1000, 1000);
 
   mesh_operator_edgering_props(ot, 0, 0);
 }
@@ -7696,8 +7703,6 @@ static wmOperatorStatus edbm_wireframe_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_wireframe(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Wireframe";
   ot->idname = "MESH_OT_wireframe";
@@ -7711,31 +7716,47 @@ void MESH_OT_wireframe(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "use_boundary", true, "Boundary", "Inset face boundaries");
-  RNA_def_boolean(ot->srna,
-                  "use_even_offset",
-                  true,
-                  "Offset Even",
-                  "Scale the offset to give more even thickness");
-  RNA_def_boolean(ot->srna,
-                  "use_relative_offset",
-                  false,
-                  "Offset Relative",
-                  "Scale the offset by surrounding geometry");
-  RNA_def_boolean(ot->srna, "use_replace", true, "Replace", "Remove original faces");
-  prop = RNA_def_float_distance(
-      ot->srna, "thickness", 0.01f, 0.0f, 1e4f, "Thickness", "", 0.0f, 10.0f);
-  /* use 1 rather than 10 for max else dragging the button moves too far */
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.01, 4);
-  RNA_def_float_distance(ot->srna, "offset", 0.01f, 0.0f, 1e4f, "Offset", "", 0.0f, 10.0f);
-  RNA_def_boolean(ot->srna,
-                  "use_crease",
-                  false,
-                  "Crease",
-                  "Crease hub edges for an improved subdivision surface");
-  prop = RNA_def_float(
-      ot->srna, "crease_weight", 0.01f, 0.0f, 1e3f, "Crease Weight", "", 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 2);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_boundary")
+      .label("Boundary")
+      .description("Inset face boundaries")
+      .default_value(true);
+  srna.add_bool("use_even_offset")
+      .label("Offset Even")
+      .description("Scale the offset to give more even thickness")
+      .default_value(true);
+  srna.add_bool("use_relative_offset")
+      .label("Offset Relative")
+      .description("Scale the offset by surrounding geometry");
+  srna.add_bool("use_replace")
+      .label("Replace")
+      .description("Remove original faces")
+      .default_value(true);
+  srna.add_float("thickness", PROP_DISTANCE)
+      .label("Thickness")
+      .default_value(0.01f)
+      .range(0.0f, 1e4f)
+      .soft_range(0.0f, 10.0f)
+      /* use 1 rather than 10 for max else dragging the button moves too far */
+      .soft_range(0.0, 1.0)
+      .step(0.01)
+      .precision(4);
+  srna.add_float("offset", PROP_DISTANCE)
+      .label("Offset")
+      .default_value(0.01f)
+      .range(0.0f, 1e4f)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
+  srna.add_bool("use_crease")
+      .label("Crease")
+      .description("Crease hub edges for an improved subdivision surface");
+  srna.add_float("crease_weight")
+      .label("Crease Weight")
+      .default_value(0.01f)
+      .range(0.0f, 1e3f)
+      .soft_range(0.0f, 1.0f)
+      .step(0.1)
+      .precision(2);
 }
 
 /** \} */
@@ -7815,8 +7836,10 @@ void MESH_OT_offset_edge_loops(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
 
-  RNA_def_boolean(
-      ot->srna, "use_cap_endpoint", false, "Cap Endpoint", "Extend loop around end-points");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_cap_endpoint")
+      .label("Cap Endpoint")
+      .description("Extend loop around end-points");
 }
 
 /** \} */
@@ -7938,26 +7961,25 @@ void MESH_OT_convex_hull(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* props */
-  RNA_def_boolean(ot->srna,
-                  "delete_unused",
-                  true,
-                  "Delete Unused",
-                  "Delete selected elements that are not used by the hull");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("delete_unused")
+      .label("Delete Unused")
+      .description("Delete selected elements that are not used by the hull")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "use_existing_faces",
-                  true,
-                  "Use Existing Faces",
-                  "Skip hull triangles that are covered by a pre-existing face");
+  srna.add_bool("use_existing_faces")
+      .label("Use Existing Faces")
+      .description("Skip hull triangles that are covered by a pre-existing face")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "make_holes",
-                  false,
-                  "Make Holes",
-                  "Delete selected faces that are used by the hull");
+  srna.add_bool("make_holes")
+      .label("Make Holes")
+      .description("Delete selected faces that are used by the hull");
 
-  RNA_def_boolean(
-      ot->srna, "join_triangles", true, "Join Triangles", "Merge adjacent triangles into quads");
+  srna.add_bool("join_triangles")
+      .label("Join Triangles")
+      .description("Merge adjacent triangles into quads")
+      .default_value(true);
 
   join_triangle_props(ot);
 }
@@ -8038,21 +8060,19 @@ void MESH_OT_symmetrize(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "direction",
-                          rna_enum_symmetrize_direction_items,
-                          BMO_SYMMETRIZE_NEGATIVE_X,
-                          "Direction",
-                          "Which sides to copy from and to");
-  RNA_def_float_distance(ot->srna,
-                         "threshold",
-                         1e-4f,
-                         0.0f,
-                         10.0f,
-                         "Threshold",
-                         "Limit for snap middle vertices to the axis center",
-                         1e-5f,
-                         0.1f);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Direction")
+                 .description("Which sides to copy from and to")
+                 .items(rna_enum_symmetrize_direction_items)
+                 .default_value(BMO_SYMMETRIZE_NEGATIVE_X);
+  srna.add_float("threshold", PROP_DISTANCE)
+      .label("Threshold")
+      .description("Limit for snap middle vertices to the axis center")
+      .default_value(1e-4f)
+      .range(0.0f, 10.0f)
+      .soft_range(1e-5f, 0.1f)
+      .step(1);
 }
 
 /** \} */
@@ -8207,37 +8227,32 @@ void MESH_OT_symmetry_snap(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "direction",
-                          rna_enum_symmetrize_direction_items,
-                          BMO_SYMMETRIZE_NEGATIVE_X,
-                          "Direction",
-                          "Which sides to copy from and to");
-  RNA_def_float_distance(ot->srna,
-                         "threshold",
-                         0.05f,
-                         0.0f,
-                         10.0f,
-                         "Threshold",
-                         "Distance within which matching vertices are searched",
-                         1e-4f,
-                         1.0f);
-  RNA_def_float(ot->srna,
-                "factor",
-                0.5f,
-                0.0f,
-                1.0f,
-                "Factor",
-                "Mix factor of the locations of the vertices",
-                0.0f,
-                1.0f);
-  RNA_def_boolean(
-      ot->srna, "use_center", true, "Center", "Snap middle vertices to the axis center");
-  RNA_def_boolean(ot->srna,
-                  "use_topology",
-                  false,
-                  "Topology Mirror",
-                  "Use topology to find mirrored vertices instead of spatial proximity");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Direction")
+                 .description("Which sides to copy from and to")
+                 .items(rna_enum_symmetrize_direction_items)
+                 .default_value(BMO_SYMMETRIZE_NEGATIVE_X);
+  srna.add_float("threshold", PROP_DISTANCE)
+      .label("Threshold")
+      .description("Distance within which matching vertices are searched")
+      .default_value(0.05f)
+      .range(0.0f, 10.0f)
+      .soft_range(1e-4f, 1.0f)
+      .step(1);
+  srna.add_float("factor")
+      .label("Factor")
+      .description("Mix factor of the locations of the vertices")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_bool("use_center")
+      .label("Center")
+      .description("Snap middle vertices to the axis center")
+      .default_value(true);
+  srna.add_bool("use_topology")
+      .label("Topology Mirror")
+      .description("Use topology to find mirrored vertices instead of spatial proximity");
 }
 
 /** \} */
@@ -8296,8 +8311,6 @@ static wmOperatorStatus edbm_mark_freestyle_edge_exec(bContext *C, wmOperator *o
 
 void MESH_OT_mark_freestyle_edge(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Mark Freestyle Edge";
   ot->description = "(Un)mark selected edges as Freestyle feature edges";
@@ -8310,8 +8323,8 @@ void MESH_OT_mark_freestyle_edge(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear").label("Clear").hidden().skip_save();
 }
 
 /** \} */
@@ -8367,8 +8380,6 @@ static wmOperatorStatus edbm_mark_freestyle_face_exec(bContext *C, wmOperator *o
 
 void MESH_OT_mark_freestyle_face(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Mark Freestyle Face";
   ot->description = "(Un)mark selected faces for exclusion from Freestyle feature edge detection";
@@ -8381,8 +8392,8 @@ void MESH_OT_mark_freestyle_face(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_boolean(ot->srna, "clear", false, "Clear", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("clear").label("Clear").hidden().skip_save();
 }
 
 /** \} */
@@ -8946,41 +8957,35 @@ void MESH_OT_point_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_BLOCKING | OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "mode",
-                          clnors_pointto_mode_items,
-                          EDBM_CLNOR_POINTTO_MODE_COORDINATES,
-                          "Mode",
-                          "How to define coordinates to point custom normals to");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .description("How to define coordinates to point custom normals to")
+                 .items(clnors_pointto_mode_items)
+                 .default_value(EDBM_CLNOR_POINTTO_MODE_COORDINATES)
+                 .hidden();
 
-  RNA_def_boolean(ot->srna, "invert", false, "Invert", "Invert affected normals");
+  srna.add_bool("invert").label("Invert").description("Invert affected normals");
 
-  RNA_def_boolean(ot->srna, "align", false, "Align", "Make all affected normals parallel");
+  srna.add_bool("align").label("Align").description("Make all affected normals parallel");
 
-  RNA_def_float_vector_xyz(ot->srna,
-                           "target_location",
-                           3,
-                           nullptr,
-                           -FLT_MAX,
-                           FLT_MAX,
-                           "Target",
-                           "Target location to which normals will point",
-                           -1000.0f,
-                           1000.0f);
+  srna.add_float_array("target_location", 3, PROP_XYZ_LENGTH)
+      .label("Target")
+      .description("Target location to which normals will point")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1000.0f, 1000.0f)
+      .step(1);
 
-  RNA_def_boolean(
-      ot->srna, "spherize", false, "Spherize", "Interpolate between original and new normals");
+  srna.add_bool("spherize")
+      .label("Spherize")
+      .description("Interpolate between original and new normals");
 
-  RNA_def_float(ot->srna,
-                "spherize_strength",
-                0.1,
-                0.0f,
-                1.0f,
-                "Spherize Strength",
-                "Ratio of spherized normal to original normal",
-                0.0f,
-                1.0f);
+  srna.add_float("spherize_strength")
+      .label("Spherize Strength")
+      .description("Ratio of spherized normal to original normal")
+      .default_value(0.1)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -9437,24 +9442,26 @@ void MESH_OT_average_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "average_type",
-                          average_method_items,
-                          EDBM_CLNOR_AVERAGE_LOOP,
-                          "Type",
-                          "Averaging method");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("average_type")
+                 .label("Type")
+                 .description("Averaging method")
+                 .items(average_method_items)
+                 .default_value(EDBM_CLNOR_AVERAGE_LOOP);
 
-  RNA_def_int(ot->srna, "weight", 50, 1, 100, "Weight", "Weight applied per face", 1, 100);
+  srna.add_int("weight")
+      .label("Weight")
+      .description("Weight applied per face")
+      .default_value(50)
+      .range(1, 100);
 
-  RNA_def_float(ot->srna,
-                "threshold",
-                0.01f,
-                0,
-                10,
-                "Threshold",
-                "Threshold value for different weights to be considered equal",
-                0,
-                5);
+  srna.add_float("threshold")
+      .label("Threshold")
+      .description("Threshold value for different weights to be considered equal")
+      .default_value(0.01f)
+      .range(0, 10)
+      .soft_range(0, 5)
+      .step(1);
 }
 
 /** \} */
@@ -9697,19 +9704,17 @@ void MESH_OT_normals_tools(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "mode",
-                          normal_vector_tool_items,
-                          EDBM_CLNOR_TOOLS_COPY,
-                          "Mode",
-                          "Mode of tools taking input from interface");
-  RNA_def_property_flag(ot->prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("mode")
+                 .label("Mode")
+                 .description("Mode of tools taking input from interface")
+                 .items(normal_vector_tool_items)
+                 .default_value(EDBM_CLNOR_TOOLS_COPY)
+                 .hidden();
 
-  RNA_def_boolean(ot->srna,
-                  "absolute",
-                  false,
-                  "Absolute Coordinates",
-                  "Copy Absolute coordinates of Normal vector");
+  srna.add_bool("absolute")
+      .label("Absolute Coordinates")
+      .description("Copy Absolute coordinates of Normal vector");
 }
 
 /** \} */
@@ -9825,8 +9830,10 @@ void MESH_OT_set_normals_from_faces(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(
-      ot->srna, "keep_sharp", false, "Keep Sharp Edges", "Do not set sharp edges to face");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_sharp")
+      .label("Keep Sharp Edges")
+      .description("Do not set sharp edges to face");
 }
 
 /** \} */
@@ -9935,15 +9942,13 @@ void MESH_OT_smooth_normals(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_float(ot->srna,
-                "factor",
-                0.5f,
-                0.0f,
-                1.0f,
-                "Factor",
-                "Specifies weight of smooth vs original normal",
-                0.0f,
-                1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor")
+      .label("Factor")
+      .description("Specifies weight of smooth vs original normal")
+      .default_value(0.5f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -10030,15 +10035,16 @@ void MESH_OT_mod_weighted_strength(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_boolean(ot->srna, "set", false, "Set Value", "Set value of faces");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("set").label("Set Value").description("Set value of faces");
 
-  ot->prop = RNA_def_enum(
-      ot->srna,
-      "face_strength",
-      prop_mesh_face_strength_types,
-      FACE_STRENGTH_MEDIUM,
-      "Face Strength",
-      "Strength to use for assigning or selecting face influence for weighted normal modifier");
+  ot->prop = srna.add_enum("face_strength")
+                 .label("Face Strength")
+                 .description(
+                     "Strength to use for assigning or selecting face influence for weighted "
+                     "normal modifier")
+                 .items(prop_mesh_face_strength_types)
+                 .default_value(FACE_STRENGTH_MEDIUM);
 }
 
 void MESH_OT_flip_quad_tessellation(wmOperatorType *ot)

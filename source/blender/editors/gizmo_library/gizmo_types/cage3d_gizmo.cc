@@ -28,6 +28,7 @@
 #include "GPU_state.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -662,21 +663,21 @@ static void GIZMO_GT_cage_3d(wmGizmoType *gzt)
       {0, nullptr, 0, nullptr, nullptr},
   };
   static const float unit_v3[3] = {1.0f, 1.0f, 1.0f};
-  RNA_def_float_vector(
-      gzt->srna, "dimensions", 3, unit_v3, 0, FLT_MAX, "Dimensions", "", 0.0f, FLT_MAX);
-  RNA_def_enum_flag(gzt->srna, "transform", rna_enum_transform, 0, "Transform Options", "");
-  RNA_def_enum(gzt->srna,
-               "draw_style",
-               rna_enum_draw_style,
-               ED_GIZMO_CAGE3D_STYLE_CIRCLE,
-               "Draw Style",
-               "");
-  RNA_def_enum_flag(gzt->srna,
-                    "draw_options",
-                    rna_enum_draw_options,
-                    ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE,
-                    "Draw Options",
-                    "");
+  rna::StructBuilder srna = gzt->srna;
+  srna.add_float_array("dimensions", 3, PROP_XYZ)
+      .label("Dimensions")
+      .default_value(unit_v3)
+      .range(0, FLT_MAX)
+      .step(1);
+  srna.add_enum_flag("transform").label("Transform Options").items(rna_enum_transform);
+  srna.add_enum("draw_style")
+      .label("Draw Style")
+      .items(rna_enum_draw_style)
+      .default_value(ED_GIZMO_CAGE3D_STYLE_CIRCLE);
+  srna.add_enum_flag("draw_options")
+      .label("Draw Options")
+      .items(rna_enum_draw_options)
+      .default_value(ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE);
 
   WM_gizmotype_target_property_def(gzt, "matrix", PROP_FLOAT, 16);
 }

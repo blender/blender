@@ -37,6 +37,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
@@ -1016,62 +1017,44 @@ static void GREASE_PENCIL_OT_interpolate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_UNDO | OPTYPE_BLOCKING;
 
-  RNA_def_float_factor(
-      ot->srna,
-      "shift",
-      0.0f,
-      -1.0f,
-      1.0f,
-      "Shift",
-      "Bias factor for which frame has more influence on the interpolated strokes",
-      -0.9f,
-      0.9f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("shift", PROP_FACTOR)
+      .label("Shift")
+      .description("Bias factor for which frame has more influence on the interpolated strokes")
+      .range(-1.0f, 1.0f)
+      .soft_range(-0.9f, 0.9f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "layers",
-               grease_pencil_interpolate_layer_items,
-               0,
-               "Layer",
-               "Layers included in the interpolation");
+  srna.add_enum("layers")
+      .label("Layer")
+      .description("Layers included in the interpolation")
+      .items(grease_pencil_interpolate_layer_items);
 
-  RNA_def_boolean(ot->srna,
-                  "exclude_breakdowns",
-                  false,
-                  "Exclude Breakdowns",
-                  "Exclude existing Breakdowns keyframes as interpolation extremes");
+  srna.add_bool("exclude_breakdowns")
+      .label("Exclude Breakdowns")
+      .description("Exclude existing Breakdowns keyframes as interpolation extremes");
 
-  RNA_def_boolean(ot->srna,
-                  "use_selection",
-                  false,
-                  "Use Selection",
-                  "Use only selected strokes for interpolating");
+  srna.add_bool("use_selection")
+      .label("Use Selection")
+      .description("Use only selected strokes for interpolating");
 
-  RNA_def_enum(ot->srna,
-               "flip",
-               grease_pencil_interpolate_flip_mode_items,
-               int(InterpolateFlipMode::FlipAuto),
-               "Flip Mode",
-               "Invert destination stroke to match start and end with source stroke");
+  srna.add_enum("flip")
+      .label("Flip Mode")
+      .description("Invert destination stroke to match start and end with source stroke")
+      .items(grease_pencil_interpolate_flip_mode_items)
+      .default_value(int(InterpolateFlipMode::FlipAuto));
 
-  RNA_def_int(ot->srna,
-              "smooth_steps",
-              1,
-              1,
-              3,
-              "Iterations",
-              "Number of times to smooth newly created strokes",
-              1,
-              3);
+  srna.add_int("smooth_steps")
+      .label("Iterations")
+      .description("Number of times to smooth newly created strokes")
+      .default_value(1)
+      .range(1, 3);
 
-  RNA_def_float(ot->srna,
-                "smooth_factor",
-                0.0f,
-                0.0f,
-                2.0f,
-                "Smooth",
-                "Amount of smoothing to apply to interpolated strokes, to reduce jitter/noise",
-                0.0f,
-                2.0f);
+  srna.add_float("smooth_factor")
+      .label("Smooth")
+      .description("Amount of smoothing to apply to interpolated strokes, to reduce jitter/noise")
+      .range(0.0f, 2.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1404,8 +1387,6 @@ static void grease_pencil_interpolate_sequence_ui(bContext *C, wmOperator *op)
 
 static void GREASE_PENCIL_OT_interpolate_sequence(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Interpolate Sequence";
   ot->idname = "GREASE_PENCIL_OT_interpolate_sequence";
   ot->translation_context = BLT_I18NCONTEXT_ID_GPENCIL;
@@ -1415,110 +1396,80 @@ static void GREASE_PENCIL_OT_interpolate_sequence(wmOperatorType *ot)
   ot->poll = grease_pencil_interpolate_poll;
   ot->ui = grease_pencil_interpolate_sequence_ui;
 
-  RNA_def_int(ot->srna,
-              "step",
-              1,
-              1,
-              MAXFRAME,
-              "Step",
-              "Number of frames between generated interpolated frames",
-              1,
-              MAXFRAME);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("step")
+      .label("Step")
+      .description("Number of frames between generated interpolated frames")
+      .default_value(1)
+      .range(1, MAXFRAME);
 
-  RNA_def_enum(ot->srna,
-               "layers",
-               grease_pencil_interpolate_layer_items,
-               0,
-               "Layer",
-               "Layers included in the interpolation");
+  srna.add_enum("layers")
+      .label("Layer")
+      .description("Layers included in the interpolation")
+      .items(grease_pencil_interpolate_layer_items);
 
-  RNA_def_boolean(ot->srna,
-                  "exclude_breakdowns",
-                  false,
-                  "Exclude Breakdowns",
-                  "Exclude existing Breakdowns keyframes as interpolation extremes");
+  srna.add_bool("exclude_breakdowns")
+      .label("Exclude Breakdowns")
+      .description("Exclude existing Breakdowns keyframes as interpolation extremes");
 
-  RNA_def_boolean(ot->srna,
-                  "use_selection",
-                  false,
-                  "Use Selection",
-                  "Use only selected strokes for interpolating");
+  srna.add_bool("use_selection")
+      .label("Use Selection")
+      .description("Use only selected strokes for interpolating");
 
-  RNA_def_enum(ot->srna,
-               "flip",
-               grease_pencil_interpolate_flip_mode_items,
-               int(InterpolateFlipMode::FlipAuto),
-               "Flip Mode",
-               "Invert destination stroke to match start and end with source stroke");
+  srna.add_enum("flip")
+      .label("Flip Mode")
+      .description("Invert destination stroke to match start and end with source stroke")
+      .items(grease_pencil_interpolate_flip_mode_items)
+      .default_value(int(InterpolateFlipMode::FlipAuto));
 
-  RNA_def_int(ot->srna,
-              "smooth_steps",
-              1,
-              1,
-              3,
-              "Iterations",
-              "Number of times to smooth newly created strokes",
-              1,
-              3);
+  srna.add_int("smooth_steps")
+      .label("Iterations")
+      .description("Number of times to smooth newly created strokes")
+      .default_value(1)
+      .range(1, 3);
 
-  RNA_def_float(ot->srna,
-                "smooth_factor",
-                0.0f,
-                0.0f,
-                2.0f,
-                "Smooth",
-                "Amount of smoothing to apply to interpolated strokes, to reduce jitter/noise",
-                0.0f,
-                2.0f);
+  srna.add_float("smooth_factor")
+      .label("Smooth")
+      .description("Amount of smoothing to apply to interpolated strokes, to reduce jitter/noise")
+      .range(0.0f, 2.0f)
+      .step(1);
 
-  prop = RNA_def_enum(ot->srna,
-                      "type",
-                      grease_pencil_interpolation_type_items,
-                      0,
-                      "Type",
-                      "Interpolation method to use the next time 'Interpolate Sequence' is run");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  srna.add_enum("type")
+      .label("Type")
+      .description("Interpolation method to use the next time 'Interpolate Sequence' is run")
+      .items(grease_pencil_interpolation_type_items)
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL);
 
-  prop = RNA_def_enum(
-      ot->srna,
-      "easing",
-      rna_enum_beztriple_interpolation_easing_items,
-      BEZT_IPO_LIN,
-      "Easing",
-      "Which ends of the segment between the preceding and following Grease Pencil frames "
-      "easing interpolation is applied to");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  srna.add_enum("easing")
+      .label("Easing")
+      .description(
+          "Which ends of the segment between the preceding and following Grease Pencil frames "
+          "easing interpolation is applied to")
+      .items(rna_enum_beztriple_interpolation_easing_items)
+      .default_value(BEZT_IPO_LIN)
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL);
 
-  prop = RNA_def_float(ot->srna,
-                       "back",
-                       1.702f,
-                       0.0f,
-                       FLT_MAX,
-                       "Back",
-                       "Amount of overshoot for 'back' easing",
-                       0.0f,
-                       FLT_MAX);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_GPENCIL);
+  srna.add_float("back")
+      .label("Back")
+      .description("Amount of overshoot for 'back' easing")
+      .default_value(1.702f)
+      .range(0.0f, FLT_MAX)
+      .step(1)
+      .translation_context(BLT_I18NCONTEXT_ID_GPENCIL);
 
-  RNA_def_float(ot->srna,
-                "amplitude",
-                0.15f,
-                0.0f,
-                FLT_MAX,
-                "Amplitude",
-                "Amount to boost elastic bounces for 'elastic' easing",
-                0.0f,
-                FLT_MAX);
+  srna.add_float("amplitude")
+      .label("Amplitude")
+      .description("Amount to boost elastic bounces for 'elastic' easing")
+      .default_value(0.15f)
+      .range(0.0f, FLT_MAX)
+      .step(1);
 
-  RNA_def_float(ot->srna,
-                "period",
-                0.15f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Period",
-                "Time between bounces for elastic easing",
-                -FLT_MAX,
-                FLT_MAX);
+  srna.add_float("period")
+      .label("Period")
+      .description("Time between bounces for elastic easing")
+      .default_value(0.15f)
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }

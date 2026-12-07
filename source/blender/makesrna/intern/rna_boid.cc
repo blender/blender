@@ -11,6 +11,7 @@
 
 #include "DNA_boid_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -304,189 +305,181 @@ namespace blender {
 
 static void rna_def_boidrule_goal(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRuleGoal", "BoidRule");
+  srna.label("Goal").sdna("BoidRuleGoalAvoid");
 
-  srna = RNA_def_struct(brna, "BoidRuleGoal", "BoidRule");
-  RNA_def_struct_ui_text(srna, "Goal", "");
-  RNA_def_struct_sdna(srna, "BoidRuleGoalAvoid");
+  srna.add_pointer("object")
+      .sdna("ob")
+      .editable()
+      .label("Object")
+      .description("Goal object")
+      .update("rna_Boids_reset_deps");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Object", "Goal object");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset_deps");
-
-  prop = RNA_def_property(srna, "use_predict", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BRULE_GOAL_AVOID_PREDICT);
-  RNA_def_property_ui_text(prop, "Predict", "Predict target movement");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_predict")
+      .sdna("options", BRULE_GOAL_AVOID_PREDICT)
+      .label("Predict")
+      .description("Predict target movement")
+      .update("rna_Boids_reset");
 }
 
 static void rna_def_boidrule_avoid(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRuleAvoid", "BoidRule");
+  srna.label("Avoid").sdna("BoidRuleGoalAvoid");
 
-  srna = RNA_def_struct(brna, "BoidRuleAvoid", "BoidRule");
-  RNA_def_struct_ui_text(srna, "Avoid", "");
-  RNA_def_struct_sdna(srna, "BoidRuleGoalAvoid");
+  srna.add_pointer("object")
+      .sdna("ob")
+      .editable()
+      .label("Object")
+      .description("Object to avoid")
+      .update("rna_Boids_reset_deps");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Object", "Object to avoid");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset_deps");
+  srna.add_bool("use_predict")
+      .sdna("options", BRULE_GOAL_AVOID_PREDICT)
+      .label("Predict")
+      .description("Predict target movement")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "use_predict", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BRULE_GOAL_AVOID_PREDICT);
-  RNA_def_property_ui_text(prop, "Predict", "Predict target movement");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "fear_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(
-      prop, "Fear Factor", "Avoid object if danger from it is above this threshold");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("fear_factor")
+      .range(0.0f, 100.0f)
+      .label("Fear Factor")
+      .description("Avoid object if danger from it is above this threshold")
+      .update("rna_Boids_reset");
 }
 
 static void rna_def_boidrule_avoid_collision(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRuleAvoidCollision", "BoidRule");
+  srna.label("Avoid Collision");
 
-  srna = RNA_def_struct(brna, "BoidRuleAvoidCollision", "BoidRule");
-  RNA_def_struct_ui_text(srna, "Avoid Collision", "");
+  srna.add_bool("use_avoid")
+      .sdna("options", BRULE_ACOLL_WITH_BOIDS)
+      .label("Boids")
+      .description("Avoid collision with other boids")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "use_avoid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BRULE_ACOLL_WITH_BOIDS);
-  RNA_def_property_ui_text(prop, "Boids", "Avoid collision with other boids");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_avoid_collision")
+      .sdna("options", BRULE_ACOLL_WITH_DEFLECTORS)
+      .label("Deflectors")
+      .description("Avoid collision with deflector objects")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "use_avoid_collision", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BRULE_ACOLL_WITH_DEFLECTORS);
-  RNA_def_property_ui_text(prop, "Deflectors", "Avoid collision with deflector objects");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "look_ahead", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Look Ahead", "Time to look ahead in seconds");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("look_ahead")
+      .range(0.0f, 100.0f)
+      .label("Look Ahead")
+      .description("Time to look ahead in seconds")
+      .update("rna_Boids_reset");
 }
 
 static void rna_def_boidrule_follow_leader(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRuleFollowLeader", "BoidRule");
+  srna.label("Follow Leader");
 
-  srna = RNA_def_struct(brna, "BoidRuleFollowLeader", "BoidRule");
-  RNA_def_struct_ui_text(srna, "Follow Leader", "");
+  srna.add_pointer("object")
+      .sdna("ob")
+      .editable()
+      .label("Object")
+      .description("Follow this object instead of a boid")
+      .update("rna_Boids_reset_deps");
 
-  prop = RNA_def_property(srna, "object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "ob");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Object", "Follow this object instead of a boid");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset_deps");
+  srna.add_float("distance")
+      .range(0.0f, 100.0f)
+      .label("Distance")
+      .description("Distance behind leader to follow")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Distance", "Distance behind leader to follow");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_int("queue_count")
+      .sdna("queue_size")
+      .range(0.0f, 100.0f)
+      .label("Queue Size")
+      .description("How many boids in a line")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "queue_count", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "queue_size");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Queue Size", "How many boids in a line");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "use_line", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BRULE_LEADER_IN_LINE);
-  RNA_def_property_ui_text(prop, "Line", "Follow leader in a line");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_line")
+      .sdna("options", BRULE_LEADER_IN_LINE)
+      .label("Line")
+      .description("Follow leader in a line")
+      .update("rna_Boids_reset");
 }
 
 static void rna_def_boidrule_average_speed(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRuleAverageSpeed", "BoidRule");
+  srna.label("Average Speed");
 
-  srna = RNA_def_struct(brna, "BoidRuleAverageSpeed", "BoidRule");
-  RNA_def_struct_ui_text(srna, "Average Speed", "");
+  srna.add_float("wander")
+      .range(0.0f, 1.0f)
+      .label("Wander")
+      .description("How fast velocity's direction is randomized")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "wander", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Wander", "How fast velocity's direction is randomized");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("level")
+      .range(0.0f, 1.0f)
+      .label("Level")
+      .description("How much velocity's z-component is kept constant")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "level", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Level", "How much velocity's z-component is kept constant");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "speed", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Speed", "Percentage of maximum speed");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("speed", PROP_FACTOR)
+      .range(0.0f, 1.0f)
+      .label("Speed")
+      .description("Percentage of maximum speed")
+      .update("rna_Boids_reset");
 }
 
 static void rna_def_boidrule_fight(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRuleFight", "BoidRule");
+  srna.label("Fight");
 
-  srna = RNA_def_struct(brna, "BoidRuleFight", "BoidRule");
-  RNA_def_struct_ui_text(srna, "Fight", "");
+  srna.add_float("distance")
+      .range(0.0f, 100.0f)
+      .label("Fight Distance")
+      .description("Attack boids at max this distance")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Fight Distance", "Attack boids at max this distance");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "flee_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0f, 100.0f);
-  RNA_def_property_ui_text(prop, "Flee Distance", "Flee to this distance");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("flee_distance")
+      .range(0.0f, 100.0f)
+      .label("Flee Distance")
+      .description("Flee to this distance")
+      .update("rna_Boids_reset");
 }
 
 static void rna_def_boidrule(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   /* data */
-  srna = RNA_def_struct(brna, "BoidRule", nullptr);
-  RNA_def_struct_ui_text(srna, "Boid Rule", "");
-  RNA_def_struct_refine_func(srna, "rna_BoidRule_refine");
-  RNA_def_struct_path_func(srna, "rna_BoidRule_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidRule");
+  srna.label("Boid Rule").refine_func("rna_BoidRule_refine").path_func("rna_BoidRule_path");
 
   /* strings */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Boid rule name");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name").label("Name").description("Boid rule name").name_property();
 
   /* enums */
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, rna_enum_boidrule_type_items);
-  RNA_def_property_ui_text(prop, "Type", "");
+  srna.add_enum("type")
+      .editable(false)
+      .sdna("type")
+      .items(rna_enum_boidrule_type_items)
+      .label("Type");
 
   /* flags */
-  prop = RNA_def_property(srna, "use_in_air", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BOIDRULE_IN_AIR);
-  RNA_def_property_ui_text(prop, "In Air", "Use rule when boid is flying");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_in_air")
+      .sdna("flag", BOIDRULE_IN_AIR)
+      .label("In Air")
+      .description("Use rule when boid is flying")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "use_on_land", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BOIDRULE_ON_LAND);
-  RNA_def_property_ui_text(prop, "On Land", "Use rule when boid is on land");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_on_land")
+      .sdna("flag", BOIDRULE_ON_LAND)
+      .label("On Land")
+      .description("Use rule when boid is on land")
+      .update("rna_Boids_reset");
 
 #  if 0
-  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "mode", eModifierMode_Expanded);
-  RNA_def_property_ui_text(prop, "Expanded", "Set modifier expanded in the user interface");
+  srna.add_bool("show_expanded")
+      .no_deg_update()
+      .sdna("mode", eModifierMode_Expanded)
+      .label("Expanded")
+      .description("Set modifier expanded in the user interface");
 #  endif
 
   /* types */
@@ -500,217 +493,210 @@ static void rna_def_boidrule(BlenderRNA *brna)
 
 static void rna_def_boidstate(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidState");
+  srna.label("Boid State").description("Boid state for boid physics");
 
-  srna = RNA_def_struct(brna, "BoidState", nullptr);
-  RNA_def_struct_ui_text(srna, "Boid State", "Boid state for boid physics");
+  srna.add_string("name").label("Name").description("Boid state name").name_property();
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Boid state name");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_enum("ruleset_type")
+      .items(boidruleset_type_items)
+      .label("Rule Evaluation")
+      .description("How the rules in the list are evaluated");
 
-  prop = RNA_def_property(srna, "ruleset_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, boidruleset_type_items);
-  RNA_def_property_ui_text(prop, "Rule Evaluation", "How the rules in the list are evaluated");
+  srna.add_collection("rules").struct_type("BoidRule").label("Boid Rules");
 
-  prop = RNA_def_property(srna, "rules", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoidRule");
-  RNA_def_property_ui_text(prop, "Boid Rules", "");
+  srna.add_pointer("active_boid_rule")
+      .struct_type("BoidRule")
+      .funcs("rna_BoidState_active_boid_rule_get")
+      .label("Active Boid Rule");
 
-  prop = RNA_def_property(srna, "active_boid_rule", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoidRule");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_BoidState_active_boid_rule_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Boid Rule", "");
+  srna.add_int("active_boid_rule_index", PROP_UNSIGNED)
+      .funcs("rna_BoidState_active_boid_rule_index_get",
+             "rna_BoidState_active_boid_rule_index_set",
+             "rna_BoidState_active_boid_rule_index_range")
+      .label("Active Boid Rule Index");
 
-  prop = RNA_def_property(srna, "active_boid_rule_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_BoidState_active_boid_rule_index_get",
-                             "rna_BoidState_active_boid_rule_index_set",
-                             "rna_BoidState_active_boid_rule_index_range");
-  RNA_def_property_ui_text(prop, "Active Boid Rule Index", "");
+  srna.add_float("rule_fuzzy")
+      .sdna("rule_fuzziness")
+      .range(0.0, 1.0)
+      .label("Rule Fuzziness")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "rule_fuzzy", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "rule_fuzziness");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Rule Fuzziness", "");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("volume").range(0.0, 100.0).label("Volume").update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "volume", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Volume", "");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "falloff", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(prop, "Falloff", "");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("falloff").range(0.0, 10.0).label("Falloff").update("rna_Boids_reset");
 }
 static void rna_def_boid_settings(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "BoidSettings");
+  srna.path_func("rna_BoidSettings_path")
+      .label("Boid Settings")
+      .description("Settings for boid physics");
 
-  srna = RNA_def_struct(brna, "BoidSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_BoidSettings_path");
-  RNA_def_struct_ui_text(srna, "Boid Settings", "Settings for boid physics");
+  srna.add_float("land_smooth")
+      .sdna("landing_smoothness")
+      .range(0.0, 10.0)
+      .label("Landing Smoothness")
+      .description("How smoothly the boids land")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_smooth", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "landing_smoothness");
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(prop, "Landing Smoothness", "How smoothly the boids land");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("bank")
+      .sdna("banking")
+      .range(0.0, 2.0)
+      .label("Banking")
+      .description("Amount of rotation around velocity vector on turns")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "bank", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "banking");
-  RNA_def_property_range(prop, 0.0, 2.0);
-  RNA_def_property_ui_text(prop, "Banking", "Amount of rotation around velocity vector on turns");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("pitch")
+      .sdna("pitch")
+      .range(0.0, 2.0)
+      .label("Pitch")
+      .description("Amount of rotation around side vector")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "pitch", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "pitch");
-  RNA_def_property_range(prop, 0.0, 2.0);
-  RNA_def_property_ui_text(prop, "Pitch", "Amount of rotation around side vector");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
-
-  prop = RNA_def_property(srna, "height", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 2.0);
-  RNA_def_property_ui_text(prop, "Height", "Boid height relative to particle size");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("height")
+      .range(0.0, 2.0)
+      .label("Height")
+      .description("Boid height relative to particle size")
+      .update("rna_Boids_reset");
 
   /* states */
-  prop = RNA_def_property(srna, "states", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoidState");
-  RNA_def_property_ui_text(prop, "Boid States", "");
+  srna.add_collection("states").struct_type("BoidState").label("Boid States");
 
-  prop = RNA_def_property(srna, "active_boid_state", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "BoidRule");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_BoidSettings_active_boid_state_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Active Boid Rule", "");
+  srna.add_pointer("active_boid_state")
+      .struct_type("BoidRule")
+      .funcs("rna_BoidSettings_active_boid_state_get")
+      .label("Active Boid Rule");
 
-  prop = RNA_def_property(srna, "active_boid_state_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop,
-                             "rna_BoidSettings_active_boid_state_index_get",
-                             "rna_BoidSettings_active_boid_state_index_set",
-                             "rna_BoidSettings_active_boid_state_index_range");
-  RNA_def_property_ui_text(prop, "Active Boid State Index", "");
+  srna.add_int("active_boid_state_index", PROP_UNSIGNED)
+      .funcs("rna_BoidSettings_active_boid_state_index_get",
+             "rna_BoidSettings_active_boid_state_index_set",
+             "rna_BoidSettings_active_boid_state_index_range")
+      .label("Active Boid State Index");
 
   /* character properties */
-  prop = RNA_def_property(srna, "health", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Health", "Initial boid health when born");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("health")
+      .range(0.0, 100.0)
+      .label("Health")
+      .description("Initial boid health when born")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Strength", "Maximum caused damage on attack per second");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("strength")
+      .range(0.0, 100.0)
+      .label("Strength")
+      .description("Maximum caused damage on attack per second")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "aggression", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Aggression", "Boid will fight this times stronger enemy");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("aggression")
+      .range(0.0, 100.0)
+      .label("Aggression")
+      .description("Boid will fight this times stronger enemy")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "accuracy", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Accuracy", "Accuracy of attack");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("accuracy")
+      .range(0.0, 1.0)
+      .label("Accuracy")
+      .description("Accuracy of attack")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "range", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Range", "Maximum distance from which a boid can attack");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("range")
+      .range(0.0, 100.0)
+      .label("Range")
+      .description("Maximum distance from which a boid can attack")
+      .update("rna_Boids_reset");
 
   /* physical properties */
-  prop = RNA_def_property(srna, "air_speed_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "air_min_speed");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
-      prop, "Min Air Speed", "Minimum speed in air (relative to maximum speed)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("air_speed_min")
+      .sdna("air_min_speed")
+      .range(0.0, 1.0)
+      .label("Min Air Speed")
+      .description("Minimum speed in air (relative to maximum speed)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "air_speed_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "air_max_speed");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Max Air Speed", "Maximum speed in air");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("air_speed_max")
+      .sdna("air_max_speed")
+      .range(0.0, 100.0)
+      .label("Max Air Speed")
+      .description("Maximum speed in air")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "air_acc_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "air_max_acc");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
-      prop, "Max Air Acceleration", "Maximum acceleration in air (relative to maximum speed)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("air_acc_max")
+      .sdna("air_max_acc")
+      .range(0.0, 1.0)
+      .label("Max Air Acceleration")
+      .description("Maximum acceleration in air (relative to maximum speed)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "air_ave_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "air_max_ave");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop,
-                           "Max Air Angular Velocity",
-                           "Maximum angular velocity in air (relative to 180 degrees)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("air_ave_max")
+      .sdna("air_max_ave")
+      .range(0.0, 1.0)
+      .label("Max Air Angular Velocity")
+      .description("Maximum angular velocity in air (relative to 180 degrees)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "air_personal_space", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(
-      prop, "Air Personal Space", "Radius of boids personal space in air (% of particle size)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("air_personal_space")
+      .range(0.0, 10.0)
+      .label("Air Personal Space")
+      .description("Radius of boids personal space in air (% of particle size)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_jump_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Jump Speed", "Maximum speed for jumping");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("land_jump_speed")
+      .range(0.0, 100.0)
+      .label("Jump Speed")
+      .description("Maximum speed for jumping")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_speed_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "land_max_speed");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(prop, "Max Land Speed", "Maximum speed on land");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("land_speed_max")
+      .sdna("land_max_speed")
+      .range(0.0, 100.0)
+      .label("Max Land Speed")
+      .description("Maximum speed on land")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_acc_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "land_max_acc");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
-      prop, "Max Land Acceleration", "Maximum acceleration on land (relative to maximum speed)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("land_acc_max")
+      .sdna("land_max_acc")
+      .range(0.0, 1.0)
+      .label("Max Land Acceleration")
+      .description("Maximum acceleration on land (relative to maximum speed)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_ave_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "land_max_ave");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop,
-                           "Max Land Angular Velocity",
-                           "Maximum angular velocity on land (relative to 180 degrees)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("land_ave_max")
+      .sdna("land_max_ave")
+      .range(0.0, 1.0)
+      .label("Max Land Angular Velocity")
+      .description("Maximum angular velocity on land (relative to 180 degrees)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_personal_space", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(
-      prop, "Land Personal Space", "Radius of boids personal space on land (% of particle size)");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("land_personal_space")
+      .range(0.0, 10.0)
+      .label("Land Personal Space")
+      .description("Radius of boids personal space on land (% of particle size)")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "land_stick_force", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_text(
-      prop, "Land Stick Force", "How strong a force must be to start effecting a boid on land");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_float("land_stick_force")
+      .range(0.0, 1000.0)
+      .label("Land Stick Force")
+      .description("How strong a force must be to start effecting a boid on land")
+      .update("rna_Boids_reset");
 
   /* options */
-  prop = RNA_def_property(srna, "use_flight", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BOID_ALLOW_FLIGHT);
-  RNA_def_property_ui_text(prop, "Allow Flight", "Allow boids to move in air");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_flight")
+      .sdna("options", BOID_ALLOW_FLIGHT)
+      .label("Allow Flight")
+      .description("Allow boids to move in air")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "use_land", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BOID_ALLOW_LAND);
-  RNA_def_property_ui_text(prop, "Allow Land", "Allow boids to move on land");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_land")
+      .sdna("options", BOID_ALLOW_LAND)
+      .label("Allow Land")
+      .description("Allow boids to move on land")
+      .update("rna_Boids_reset");
 
-  prop = RNA_def_property(srna, "use_climb", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "options", BOID_ALLOW_CLIMB);
-  RNA_def_property_ui_text(prop, "Allow Climbing", "Allow boids to climb goal objects");
-  RNA_def_property_update(prop, 0, "rna_Boids_reset");
+  srna.add_bool("use_climb")
+      .sdna("options", BOID_ALLOW_CLIMB)
+      .label("Allow Climbing")
+      .description("Allow boids to climb goal objects")
+      .update("rna_Boids_reset");
 }
 
 void RNA_def_boid(BlenderRNA *brna)

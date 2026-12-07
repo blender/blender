@@ -13,6 +13,7 @@
 
 #include "BLT_translation.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -827,79 +828,79 @@ namespace blender {
 
 static void rna_def_imageuser(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "ImageUser", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "Image User",
-      "Parameters defining how an Image data-block is used by another data-block");
-  RNA_def_struct_path_func(srna, "rna_ImageUser_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "ImageUser");
+  srna.label("Image User")
+      .description("Parameters defining how an Image data-block is used by another data-block")
+      .path_func("rna_ImageUser_path");
 
   RNA_define_lib_overridable(true);
 
-  prop = RNA_def_property(srna, "use_auto_refresh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IMA_ANIM_ALWAYS);
-  RNA_def_property_ui_text(prop, "Auto Refresh", "Always refresh image on frame changes");
-  RNA_def_property_update(prop, 0, "rna_ImageUser_relations_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_bool("use_auto_refresh")
+      .sdna("flag", IMA_ANIM_ALWAYS)
+      .label("Auto Refresh")
+      .description("Always refresh image on frame changes")
+      .update("rna_ImageUser_relations_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "frame_current", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "framenr");
-  RNA_def_property_range(prop, MINAFRAME, MAXFRAME);
-  RNA_def_property_ui_text(
-      prop, "Current Frame", "Current frame number in image sequence or movie");
+  srna.add_int("frame_current", PROP_TIME)
+      .sdna("framenr")
+      .range(MINAFRAME, MAXFRAME)
+      .label("Current Frame")
+      .description("Current frame number in image sequence or movie");
 
   /* animation */
-  prop = RNA_def_property(srna, "use_cyclic", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cycl", 0);
-  RNA_def_property_ui_text(prop, "Cyclic", "Cycle the images in the movie");
-  RNA_def_property_update(prop, 0, "rna_ImageUser_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_bool("use_cyclic")
+      .sdna("cycl")
+      .label("Cyclic")
+      .description("Cycle the images in the movie")
+      .update("rna_ImageUser_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "frame_duration", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "frames");
-  RNA_def_property_range(prop, 0, MAXFRAMEF);
-  RNA_def_property_ui_text(prop, "Frames", "Number of images of a movie to use");
-  RNA_def_property_update(prop, 0, "rna_ImageUser_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("frame_duration")
+      .sdna("frames")
+      .range(0, MAXFRAMEF)
+      .label("Frames")
+      .description("Number of images of a movie to use")
+      .update("rna_ImageUser_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "frame_offset", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(
-      prop, "Offset", "Offset the number of the frame to use in the animation");
-  RNA_def_property_update(prop, 0, "rna_ImageUser_update");
+  srna.add_int("frame_offset")
+      .sdna("offset")
+      .label("Offset")
+      .description("Offset the number of the frame to use in the animation")
+      .update("rna_ImageUser_update");
 
-  prop = RNA_def_property(srna, "frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "sfra");
-  RNA_def_property_range(prop, MINAFRAMEF, MAXFRAMEF);
-  RNA_def_property_ui_text(
-      prop,
-      "Start Frame",
-      "Global starting frame of the movie/sequence, assuming first picture has a #1");
-  RNA_def_property_update(prop, 0, "rna_ImageUser_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("frame_start", PROP_TIME)
+      .sdna("sfra")
+      .range(MINAFRAMEF, MAXFRAMEF)
+      .label("Start Frame")
+      .description("Global starting frame of the movie/sequence, assuming first picture has a #1")
+      .update("rna_ImageUser_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "multilayer_layer", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "layer");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE); /* image_multi_cb */
-  RNA_def_property_ui_text(prop, "Layer", "Layer in multilayer image");
+  srna.add_int("multilayer_layer", PROP_UNSIGNED)
+      .sdna("layer")
+      .editable(false) /* image_multi_cb */
+      .label("Layer")
+      .description("Layer in multilayer image");
 
-  prop = RNA_def_property(srna, "multilayer_pass", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "pass");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE); /* image_multi_cb */
-  RNA_def_property_ui_text(prop, "Pass", "Pass in multilayer image");
+  srna.add_int("multilayer_pass", PROP_UNSIGNED)
+      .sdna("pass")
+      .editable(false) /* image_multi_cb */
+      .label("Pass")
+      .description("Pass in multilayer image");
 
-  prop = RNA_def_property(srna, "multilayer_view", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "view");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE); /* image_multi_cb */
-  RNA_def_property_ui_text(prop, "View", "View in multilayer image");
+  srna.add_int("multilayer_view", PROP_UNSIGNED)
+      .sdna("view")
+      .editable(false) /* image_multi_cb */
+      .label("View")
+      .description("View in multilayer image");
 
-  prop = RNA_def_property(srna, "tile", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "tile");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Tile", "Tile in tiled image");
+  srna.add_int("tile", PROP_UNSIGNED)
+      .sdna("tile")
+      .animatable(false)
+      .label("Tile")
+      .description("Tile in tiled image");
 
   RNA_define_lib_overridable(false);
 }
@@ -907,231 +908,221 @@ static void rna_def_imageuser(BlenderRNA *brna)
 /* image.packed_files */
 static void rna_def_image_packed_files(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "ImagePackedFile");
+  srna.sdna("ImagePackedFile");
 
-  srna = RNA_def_struct(brna, "ImagePackedFile", nullptr);
-  RNA_def_struct_sdna(srna, "ImagePackedFile");
+  srna.add_pointer("packed_file").sdna("packedfile").label("Packed File").editable(false);
 
-  prop = RNA_def_property(srna, "packed_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "packedfile");
-  RNA_def_property_ui_text(prop, "Packed File", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("filepath", PROP_FILEPATH)
+      .sdna("filepath")
+      .path_supports_blend_relative()
+      .name_property();
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_int("view").sdna("view").label("View Index").editable(false);
 
-  prop = RNA_def_property(srna, "view", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "view");
-  RNA_def_property_ui_text(prop, "View Index", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "tile_number", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "tile_number");
-  RNA_def_property_ui_text(prop, "Tile Number", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("tile_number").sdna("tile_number").label("Tile Number").editable(false);
 
   RNA_api_image_packed_file(srna);
 }
 
 static void rna_def_render_slot(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop, *parm;
-  FunctionRNA *func;
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderSlot");
+  srna.label("Render Slot").description("Parameters defining the render slot");
 
-  srna = RNA_def_struct(brna, "RenderSlot", nullptr);
-  RNA_def_struct_ui_text(srna, "Render Slot", "Parameters defining the render slot");
+  srna.add_string("name")
+      .sdna("name")
+      .label("Name")
+      .description("Render slot name")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(prop, "Name", "Render slot name");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
-
-  func = RNA_def_function(srna, "clear", "rna_RenderSlot_clear");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Clear the render slot");
-  parm = RNA_def_pointer(func, "iuser", "ImageUser", "ImageUser", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("clear", "rna_RenderSlot_clear");
+  func.use_self_id().description("Clear the render slot");
+  func.add_pointer("iuser").struct_type("ImageUser").label("ImageUser").required();
 }
 
-static void rna_def_render_slots(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_render_slots(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *prop, *parm;
+  cprop.srna("RenderSlots");
+  rna::StructBuilder srna = rna::add_struct(brna, "RenderSlots");
+  srna.sdna("Image").label("Render Layers").description("Collection of render layers");
 
-  RNA_def_property_srna(cprop, "RenderSlots");
-  srna = RNA_def_struct(brna, "RenderSlots", nullptr);
-  RNA_def_struct_sdna(srna, "Image");
-  RNA_def_struct_ui_text(srna, "Render Layers", "Collection of render layers");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("render_slot")
+      .funcs("rna_render_slots_active_index_get",
+             "rna_render_slots_active_index_set",
+             "rna_render_slots_active_index_range")
+      .label("Active")
+      .description("Active render slot of the image")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "render_slot");
-  RNA_def_property_int_funcs(prop,
-                             "rna_render_slots_active_index_get",
-                             "rna_render_slots_active_index_set",
-                             "rna_render_slots_active_index_range");
-  RNA_def_property_ui_text(prop, "Active", "Active render slot of the image");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_pointer("active")
+      .struct_type("RenderSlot")
+      .funcs("rna_render_slots_active_get", "rna_render_slots_active_set")
+      .editable()
+      .label("Active")
+      .description("Active render slot of the image")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RenderSlot");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_render_slots_active_get", "rna_render_slots_active_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active", "Active render slot of the image");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
-
-  func = RNA_def_function(srna, "new", "BKE_image_add_renderslot");
-  RNA_def_function_ui_description(func, "Add a render slot to the image");
-  parm = RNA_def_string(func, "name", nullptr, 0, "Name", "New name for the render slot");
-  parm = RNA_def_pointer(func, "result", "RenderSlot", "", "Newly created render layer");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("new", "BKE_image_add_renderslot");
+  func.description("Add a render slot to the image");
+  func.add_string("name").label("Name").description("New name for the render slot");
+  func.add_pointer("result")
+      .struct_type("RenderSlot")
+      .label("")
+      .description("Newly created render layer")
+      .never_null()
+      .function_return();
 }
 
 static void rna_def_udim_tile(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "UDIMTile");
+  srna.sdna("ImageTile").label("UDIM Tile").description("Properties of the UDIM tile");
 
-  srna = RNA_def_struct(brna, "UDIMTile", nullptr);
-  RNA_def_struct_sdna(srna, "ImageTile");
-  RNA_def_struct_ui_text(srna, "UDIM Tile", "Properties of the UDIM tile");
+  srna.add_string("label")
+      .sdna("label")
+      .label("Label")
+      .description("Tile label")
+      .funcs("rna_UDIMTile_label_get", "rna_UDIMTile_label_length")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "label");
-  RNA_def_property_ui_text(prop, "Label", "Tile label");
-  RNA_def_property_string_funcs(
-      prop, "rna_UDIMTile_label_get", "rna_UDIMTile_label_length", nullptr);
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_int("number")
+      .sdna("tile_number")
+      .label("Number")
+      .description("Number of the position that this tile covers")
+      .funcs(nullptr, "rna_UDIMTile_tile_number_set")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "number", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "tile_number");
-  RNA_def_property_ui_text(prop, "Number", "Number of the position that this tile covers");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_UDIMTile_tile_number_set", nullptr);
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_int_array("size", 2, PROP_XYZ)
+      .label("Size")
+      .description(
+          "Width and height of the tile buffer in pixels, zero when image data cannot be loaded")
+      .soft_range(0, 0)
+      .subtype(PROP_PIXEL)
+      .funcs("rna_UDIMTile_size_get")
+      .editable(false);
 
-  prop = RNA_def_int_vector(
-      srna,
-      "size",
-      2,
-      nullptr,
-      0,
-      0,
-      "Size",
-      "Width and height of the tile buffer in pixels, zero when image data cannot be loaded",
-      0,
-      0);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
-  RNA_def_property_int_funcs(prop, "rna_UDIMTile_size_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "channels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_UDIMTile_channels_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Channels", "Number of channels in the tile pixels buffer");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("channels", PROP_UNSIGNED)
+      .funcs("rna_UDIMTile_channels_get")
+      .label("Channels")
+      .description("Number of channels in the tile pixels buffer")
+      .editable(false);
 
   /* Generated tile information. */
-  prop = RNA_def_property(srna, "generated_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gen_type");
-  RNA_def_property_enum_items(prop, rna_enum_image_generated_type_items);
-  RNA_def_property_ui_text(prop, "Generated Type", "Generated image type");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_enum("generated_type")
+      .sdna("gen_type")
+      .items(rna_enum_image_generated_type_items)
+      .label("Generated Type")
+      .description("Generated image type")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "generated_width", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "gen_x");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 1, 65536);
-  RNA_def_property_ui_text(prop, "Generated Width", "Generated image width");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("generated_width", PROP_PIXEL)
+      .sdna("gen_x")
+      .proportional()
+      .range(1, 65536)
+      .label("Generated Width")
+      .description("Generated image width")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "generated_height", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "gen_y");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 1, 65536);
-  RNA_def_property_ui_text(prop, "Generated Height", "Generated image height");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("generated_height", PROP_PIXEL)
+      .sdna("gen_y")
+      .proportional()
+      .range(1, 65536)
+      .label("Generated Height")
+      .description("Generated image height")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "use_generated_float", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gen_flag", IMA_GEN_FLOAT);
-  RNA_def_property_ui_text(prop, "Float Buffer", "Generate floating-point buffer");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_bool("use_generated_float")
+      .sdna("gen_flag", IMA_GEN_FLOAT)
+      .label("Float Buffer")
+      .description("Generate floating-point buffer")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "is_generated_tile", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gen_flag", IMA_GEN_TILE);
-  RNA_def_property_ui_text(prop, "Is Generated Tile", "Is this image tile generated");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_generated_tile")
+      .sdna("gen_flag", IMA_GEN_TILE)
+      .label("Is Generated Tile")
+      .description("Is this image tile generated")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "generated_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "gen_color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Color", "Fill color for the generated image");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_float_array("generated_color", 4, PROP_COLOR_GAMMA)
+      .sdna("gen_color")
+      .label("Color")
+      .description("Fill color for the generated image")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_UDIMTile_generated_update")
+      .animatable(false);
 }
 
-static void rna_def_udim_tiles(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_udim_tiles(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("UDIMTiles");
+  rna::StructBuilder srna = rna::add_struct(brna, "UDIMTiles");
+  srna.sdna("Image").label("UDIM Tiles").description("Collection of UDIM tiles");
 
-  RNA_def_property_srna(cprop, "UDIMTiles");
-  srna = RNA_def_struct(brna, "UDIMTiles", nullptr);
-  RNA_def_struct_sdna(srna, "Image");
-  RNA_def_struct_ui_text(srna, "UDIM Tiles", "Collection of UDIM tiles");
+  srna.add_int("active_index", PROP_UNSIGNED)
+      .sdna("active_tile_index")
+      .funcs("rna_Image_active_tile_index_get",
+             "rna_Image_active_tile_index_set",
+             "rna_Image_active_tile_index_range")
+      .label("Active Tile Index")
+      .description("Active index in tiles array");
 
-  prop = RNA_def_property(srna, "active_index", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "active_tile_index");
-  RNA_def_property_int_funcs(prop,
-                             "rna_Image_active_tile_index_get",
-                             "rna_Image_active_tile_index_set",
-                             "rna_Image_active_tile_index_range");
-  RNA_def_property_ui_text(prop, "Active Tile Index", "Active index in tiles array");
+  srna.add_pointer("active")
+      .struct_type("UDIMTile")
+      .funcs("rna_Image_active_tile_get", "rna_Image_active_tile_set")
+      .editable()
+      .never_null()
+      .label("Active Image Tile")
+      .description("Active Image Tile");
 
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "UDIMTile");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Image_active_tile_get", "rna_Image_active_tile_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_NULL);
-  RNA_def_property_ui_text(prop, "Active Image Tile", "Active Image Tile");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_UDIMTile_new");
+  func.description("Add a tile to the image");
+  func.add_int("tile_number")
+      .label("")
+      .description("Number of the newly created tile")
+      .default_value(1)
+      .range(1, INT_MAX)
+      .soft_range(1, 100)
+      .required();
+  func.add_string("label").label("").description("Optional label for the tile");
+  func.add_pointer("result")
+      .struct_type("UDIMTile")
+      .label("")
+      .description("Newly created image tile")
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_UDIMTile_new");
-  RNA_def_function_ui_description(func, "Add a tile to the image");
-  parm = RNA_def_int(
-      func, "tile_number", 1, 1, INT_MAX, "", "Number of the newly created tile", 1, 100);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(func, "label", nullptr, 0, "", "Optional label for the tile");
-  parm = RNA_def_pointer(func, "result", "UDIMTile", "", "Newly created image tile");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("get", "BKE_image_get_tile");
+  func.description("Get a tile based on its tile number");
+  func.add_int("tile_number")
+      .label("")
+      .description("Number of the tile")
+      .range(0, INT_MAX)
+      .soft_range(0, 100)
+      .required();
+  func.add_pointer("result")
+      .struct_type("UDIMTile")
+      .label("")
+      .description("The tile")
+      .function_return();
 
-  func = RNA_def_function(srna, "get", "BKE_image_get_tile");
-  RNA_def_function_ui_description(func, "Get a tile based on its tile number");
-  parm = RNA_def_int(func, "tile_number", 0, 0, INT_MAX, "", "Number of the tile", 0, 100);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "result", "UDIMTile", "", "The tile");
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_UDIMTile_remove");
-  RNA_def_function_ui_description(func, "Remove an image tile");
-  parm = RNA_def_pointer(func, "tile", "UDIMTile", "", "Image tile to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_UDIMTile_remove");
+  func.description("Remove an image tile");
+  func.add_pointer("tile")
+      .struct_type("UDIMTile")
+      .label("")
+      .description("Image tile to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 }
 
 static void rna_def_image(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
   static const EnumPropertyItem prop_type_items[] = {
       {IMA_TYPE_IMAGE, "IMAGE", 0, "Image", ""},
@@ -1169,275 +1160,279 @@ static void rna_def_image(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Image", "ID");
-  RNA_def_struct_ui_text(
-      srna, "Image", "Image data-block referencing an external or packed image");
-  RNA_def_struct_ui_icon(srna, ICON_IMAGE_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "Image", "ID");
+  srna.label("Image")
+      .description("Image data-block referencing an external or packed image")
+      .icon(ICON_IMAGE_DATA);
 
-  prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "File Name", "Image/Movie file name");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_reload_update");
+  srna.add_string("filepath", PROP_FILEPATH)
+      .overridable_library()
+      .sdna("filepath")
+      .path_supports_blend_relative()
+      .label("File Name")
+      .description("Image/Movie file name")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_reload_update");
 
   /* eek. this is horrible but needed so we can save to a new name without blanking the data :( */
-  prop = RNA_def_property(srna, "filepath_raw", PROP_STRING, PROP_FILEPATH);
-  RNA_def_property_string_sdna(prop, nullptr, "filepath");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "File Name", "Image/Movie file name (without data refreshing)");
+  srna.add_string("filepath_raw", PROP_FILEPATH)
+      .sdna("filepath")
+      .path_supports_blend_relative()
+      .label("File Name")
+      .description("Image/Movie file name (without data refreshing)");
 
-  prop = RNA_def_property(srna, "file_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_image_type_all_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_Image_file_format_get", "rna_Image_file_format_set", nullptr);
-  RNA_def_property_ui_text(prop, "File Format", "Format used for re-saving this file");
+  srna.add_enum("file_format")
+      .items(rna_enum_image_type_all_items)
+      .funcs("rna_Image_file_format_get", "rna_Image_file_format_set")
+      .label("File Format")
+      .description("Format used for re-saving this file");
 
-  prop = RNA_def_property(srna, "source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, image_source_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_IMAGE);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Image_source_set", "rna_Image_source_itemf");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_ui_text(prop, "Source", "Where the image comes from");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_enum("source")
+      .items(image_source_items)
+      .translation_context(BLT_I18NCONTEXT_ID_IMAGE)
+      .funcs(nullptr, "rna_Image_source_set", "rna_Image_source_itemf")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .label("Source")
+      .description("Where the image comes from")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, prop_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Type", "How to generate the image");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_enum("type")
+      .items(prop_type_items)
+      .editable(false)
+      .label("Type")
+      .description("How to generate the image")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "packed_file", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "PackedFile");
-  RNA_def_property_pointer_sdna(prop, nullptr, "packedfile");
-  RNA_def_property_pointer_funcs(prop, "rna_Image_packed_file_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Packed File", "First packed file of the image");
+  srna.add_pointer("packed_file")
+      .struct_type("PackedFile")
+      .sdna("packedfile")
+      .funcs("rna_Image_packed_file_get")
+      .label("Packed File")
+      .description("First packed file of the image");
 
-  prop = RNA_def_property(srna, "packed_files", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "packedfiles", nullptr);
-  RNA_def_property_struct_type(prop, "ImagePackedFile");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Packed Files", "Collection of packed images");
+  srna.add_collection("packed_files")
+      .sdna("packedfiles")
+      .struct_type("ImagePackedFile")
+      .editable(false)
+      .label("Packed Files")
+      .description("Collection of packed images");
 
-  prop = RNA_def_property(srna, "use_view_as_render", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IMA_VIEW_AS_RENDER);
-  RNA_def_property_ui_text(
-      prop,
-      "View as Render",
-      "Apply render part of display transformation when displaying this image on the screen");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_bool("use_view_as_render")
+      .overridable_library()
+      .sdna("flag", IMA_VIEW_AS_RENDER)
+      .label("View as Render")
+      .description(
+          "Apply render part of display transformation when displaying this image on the screen")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "use_deinterlace", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IMA_DEINTERLACE);
-  RNA_def_property_ui_text(prop, "Deinterlace", "Deinterlace movie file on load");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_reload_update");
+  srna.add_bool("use_deinterlace")
+      .overridable_library()
+      .sdna("flag", IMA_DEINTERLACE)
+      .label("Deinterlace")
+      .description("Deinterlace movie file on load")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_reload_update");
 
-  prop = RNA_def_property(srna, "use_multiview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IMA_USE_VIEWS);
-  RNA_def_property_ui_text(prop, "Use Multi-View", "Use Multiple Views (when available)");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_views_format_update");
+  srna.add_bool("use_multiview")
+      .overridable_library()
+      .sdna("flag", IMA_USE_VIEWS)
+      .label("Use Multi-View")
+      .description("Use Multiple Views (when available)")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_views_format_update");
 
-  prop = RNA_def_property(srna, "is_stereo_3d", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, "rna_Image_is_stereo_3d_get", nullptr);
-  RNA_def_property_ui_text(prop, "Stereo 3D", "Image has left and right views");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_stereo_3d")
+      .overridable_library()
+      .funcs("rna_Image_is_stereo_3d_get")
+      .label("Stereo 3D")
+      .description("Image has left and right views")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "is_multiview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, "rna_Image_is_multiview_get", nullptr);
-  RNA_def_property_ui_text(prop, "Multiple Views", "Image has more than one view");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_multiview")
+      .overridable_library()
+      .funcs("rna_Image_is_multiview_get")
+      .label("Multiple Views")
+      .description("Image has more than one view")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "is_dirty", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_boolean_funcs(prop, "rna_Image_dirty_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Dirty", "Image has changed and is not saved");
+  srna.add_bool("is_dirty")
+      .overridable_library()
+      .funcs("rna_Image_dirty_get")
+      .editable(false)
+      .label("Dirty")
+      .description("Image has changed and is not saved");
 
   /* generated image (image_generated_change_cb) */
-  prop = RNA_def_property(srna, "generated_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gen_type");
-  RNA_def_property_enum_items(prop, rna_enum_image_generated_type_items);
-  RNA_def_property_ui_text(prop, "Generated Type", "Generated image type");
-  RNA_def_property_enum_funcs(
-      prop, "rna_Image_generated_type_get", "rna_Image_generated_type_set", nullptr);
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_enum("generated_type")
+      .sdna("gen_type")
+      .items(rna_enum_image_generated_type_items)
+      .label("Generated Type")
+      .description("Generated image type")
+      .funcs("rna_Image_generated_type_get", "rna_Image_generated_type_set")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "generated_width", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "gen_x");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 1, 65536);
-  RNA_def_property_ui_text(prop, "Generated Width", "Generated image width");
-  RNA_def_property_int_funcs(
-      prop, "rna_Image_generated_width_get", "rna_Image_generated_width_set", nullptr);
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("generated_width", PROP_PIXEL)
+      .sdna("gen_x")
+      .proportional()
+      .range(1, 65536)
+      .label("Generated Width")
+      .description("Generated image width")
+      .funcs("rna_Image_generated_width_get", "rna_Image_generated_width_set")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "generated_height", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "gen_y");
-  RNA_def_property_flag(prop, PROP_PROPORTIONAL);
-  RNA_def_property_range(prop, 1, 65536);
-  RNA_def_property_ui_text(prop, "Generated Height", "Generated image height");
-  RNA_def_property_int_funcs(
-      prop, "rna_Image_generated_height_get", "rna_Image_generated_height_set", nullptr);
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("generated_height", PROP_PIXEL)
+      .sdna("gen_y")
+      .proportional()
+      .range(1, 65536)
+      .label("Generated Height")
+      .description("Generated image height")
+      .funcs("rna_Image_generated_height_get", "rna_Image_generated_height_set")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "use_generated_float", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "gen_flag", IMA_GEN_FLOAT);
-  RNA_def_property_ui_text(prop, "Float Buffer", "Generate floating-point buffer");
-  RNA_def_property_boolean_funcs(
-      prop, "rna_Image_generated_float_get", "rna_Image_generated_float_set");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_bool("use_generated_float")
+      .sdna("gen_flag", IMA_GEN_FLOAT)
+      .label("Float Buffer")
+      .description("Generate floating-point buffer")
+      .funcs("rna_Image_generated_float_get", "rna_Image_generated_float_set")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "generated_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "gen_color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Color", "Fill color for the generated image");
-  RNA_def_property_float_funcs(
-      prop, "rna_Image_generated_color_get", "rna_Image_generated_color_set", nullptr);
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_float_array("generated_color", 4, PROP_COLOR_GAMMA)
+      .sdna("gen_color")
+      .label("Color")
+      .description("Fill color for the generated image")
+      .funcs("rna_Image_generated_color_get", "rna_Image_generated_color_set")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_generated_update")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "display_aspect", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_sdna(prop, nullptr, "aspx");
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_range(prop, 0.1f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.1f, 5000.0f, 1, 2);
-  RNA_def_property_ui_text(
-      prop, "Display Aspect", "Display Aspect for this image, does not affect rendering");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, nullptr);
+  srna.add_float_array("display_aspect", 2, PROP_XYZ)
+      .overridable_library()
+      .sdna("aspx")
+      .range(0.1f, FLT_MAX)
+      .soft_range(0.1f, 5000.0f)
+      .step(1)
+      .precision(2)
+      .label("Display Aspect")
+      .description("Display Aspect for this image, does not affect rendering")
+      .update(NC_IMAGE | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "render_slots", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "RenderSlot");
-  RNA_def_property_collection_sdna(prop, nullptr, "renderslots", nullptr);
-  RNA_def_property_ui_text(prop, "Render Slots", "Render slots of the image");
+  prop = srna.add_collection("render_slots")
+             .struct_type("RenderSlot")
+             .sdna("renderslots")
+             .label("Render Slots")
+             .description("Render slots of the image");
   rna_def_render_slots(brna, prop);
 
-  prop = RNA_def_property(srna, "tiles", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "UDIMTile");
-  RNA_def_property_collection_sdna(prop, nullptr, "tiles", nullptr);
-  RNA_def_property_ui_text(prop, "Image Tiles", "Tiles of the image");
+  prop = srna.add_collection("tiles")
+             .struct_type("UDIMTile")
+             .sdna("tiles")
+             .label("Image Tiles")
+             .description("Tiles of the image");
   rna_def_udim_tiles(brna, prop);
 
-  prop = RNA_def_property(srna, "has_data", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Image_has_data_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Has Data", "True if the image data is loaded into memory");
+  srna.add_bool("has_data")
+      .funcs("rna_Image_has_data_get")
+      .editable(false)
+      .label("Has Data")
+      .description("True if the image data is loaded into memory");
 
-  prop = RNA_def_property(srna, "depth", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Image_depth_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Depth", "Image bit depth");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("depth", PROP_UNSIGNED)
+      .funcs("rna_Image_depth_get")
+      .label("Depth")
+      .description("Image bit depth")
+      .editable(false);
 
-  prop = RNA_def_int_vector(
-      srna,
-      "size",
-      2,
-      nullptr,
-      0,
-      0,
-      "Size",
-      "Width and height of the image buffer in pixels, zero when image data cannot be loaded",
-      0,
-      0);
-  RNA_def_property_subtype(prop, PROP_PIXEL);
-  RNA_def_property_int_funcs(prop, "rna_Image_size_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int_array("size", 2, PROP_XYZ)
+      .label("Size")
+      .description(
+          "Width and height of the image buffer in pixels, zero when image data cannot be loaded")
+      .soft_range(0, 0)
+      .subtype(PROP_PIXEL)
+      .funcs("rna_Image_size_get")
+      .editable(false);
 
-  prop = RNA_def_float_vector(srna,
-                              "resolution",
-                              2,
-                              nullptr,
-                              0,
-                              0,
-                              "Resolution",
-                              "X/Y pixels per meter, for the image buffer",
-                              0,
-                              0);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_float_funcs(
-      prop, "rna_Image_resolution_get", "rna_Image_resolution_set", nullptr);
+  srna.add_float_array("resolution", 2, PROP_XYZ)
+      .label("Resolution")
+      .description("X/Y pixels per meter, for the image buffer")
+      .soft_range(0, 0)
+      .step(1)
+      .overridable_library()
+      .funcs("rna_Image_resolution_get", "rna_Image_resolution_set");
 
-  prop = RNA_def_property(srna, "frame_duration", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Image_frame_duration_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Duration", "Duration (in frames) of the image (1 when not a video/sequence)");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("frame_duration", PROP_UNSIGNED)
+      .funcs("rna_Image_frame_duration_get")
+      .label("Duration")
+      .description("Duration (in frames) of the image (1 when not a video/sequence)")
+      .editable(false);
 
   /* NOTE: About pixels/channels/is_float:
    * These properties describe how the image is stored internally (inside of ImBuf),
    * not how it was saved to disk or how it'll be saved on disk.
    */
-  prop = RNA_def_property(srna, "pixels", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_multi_array(prop, 1, nullptr);
-  RNA_def_property_ui_text(prop, "Pixels", "Image buffer pixels in floating-point values");
-  RNA_def_property_dynamic_array_funcs(prop, "rna_Image_pixels_get_length");
-  RNA_def_property_float_funcs(prop, "rna_Image_pixels_get", "rna_Image_pixels_set", nullptr);
+  srna.add_float_array("pixels", 0)
+      .label("Pixels")
+      .description("Image buffer pixels in floating-point values")
+      .dynamic("rna_Image_pixels_get_length")
+      .funcs("rna_Image_pixels_get", "rna_Image_pixels_set");
 
-  prop = RNA_def_property(srna, "channels", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_funcs(prop, "rna_Image_channels_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Channels", "Number of channels in pixels buffer");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("channels", PROP_UNSIGNED)
+      .funcs("rna_Image_channels_get")
+      .label("Channels")
+      .description("Number of channels in pixels buffer")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "is_float", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_Image_is_float_get", nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Is Float", "True if this image is stored in floating-point buffer");
+  srna.add_bool("is_float")
+      .funcs("rna_Image_is_float_get")
+      .editable(false)
+      .label("Is Float")
+      .description("True if this image is stored in floating-point buffer");
 
-  prop = RNA_def_property(srna, "colorspace_settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_pointer_sdna(prop, nullptr, "colorspace_settings");
-  RNA_def_property_struct_type(prop, "ColorManagedInputColorspaceSettings");
-  RNA_def_property_ui_text(prop, "Color Space Settings", "Input color space settings");
+  srna.add_pointer("colorspace_settings")
+      .never_null()
+      .sdna("colorspace_settings")
+      .struct_type("ColorManagedInputColorspaceSettings")
+      .label("Color Space Settings")
+      .description("Input color space settings");
 
-  prop = RNA_def_property(srna, "alpha_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_enum_items(prop, alpha_mode_items);
-  RNA_def_property_ui_text(prop,
-                           "Alpha Mode",
-                           "Representation of alpha in the image file, to convert to and from "
-                           "when saving and loading the image");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_alpha_mode_update");
+  srna.add_enum("alpha_mode")
+      .overridable_library()
+      .items(alpha_mode_items)
+      .label("Alpha Mode")
+      .description(
+          "Representation of alpha in the image file, to convert to and from "
+          "when saving and loading the image")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_alpha_mode_update");
 
-  prop = RNA_def_property(srna, "use_half_precision", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", IMA_HIGH_BITDEPTH);
-  RNA_def_property_ui_text(prop,
-                           "Half Float Precision",
-                           "Use 16 bits per channel to lower the memory usage during rendering."
-                           "\nNote: Not supported by Cycles");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_gpu_texture_update");
+  srna.add_bool("use_half_precision")
+      .sdna_negative("flag", IMA_HIGH_BITDEPTH)
+      .label("Half Float Precision")
+      .description(
+          "Use 16 bits per channel to lower the memory usage during rendering."
+          "\nNote: Not supported by Cycles")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_gpu_texture_update");
 
-  prop = RNA_def_property(srna, "seam_margin", PROP_INT, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop,
-      "Seam Margin",
-      "Margin to take into account when fixing UV seams during painting. Higher "
-      "number would improve seam-fixes for mipmaps, but decreases performance.");
-  RNA_def_property_ui_range(prop, 1, 100, 1, 1);
+  srna.add_int("seam_margin")
+      .label("Seam Margin")
+      .description(
+          "Margin to take into account when fixing UV seams during painting. Higher "
+          "number would improve seam-fixes for mipmaps, but decreases performance.")
+      .soft_range(1, 100);
 
   /* multiview */
-  prop = RNA_def_property(srna, "views_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_enum_sdna(prop, nullptr, "views_format");
-  RNA_def_property_enum_items(prop, rna_enum_views_format_items);
-  RNA_def_property_ui_text(prop, "Views Format", "Mode to load image views");
-  RNA_def_property_update(prop, NC_IMAGE | ND_DISPLAY, "rna_Image_views_format_update");
+  srna.add_enum("views_format")
+      .overridable_library()
+      .sdna("views_format")
+      .items(rna_enum_views_format_items)
+      .label("Views Format")
+      .description("Mode to load image views")
+      .update(NC_IMAGE | ND_DISPLAY, "rna_Image_views_format_update");
 
-  prop = RNA_def_property(srna, "stereo_3d_format", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "stereo3d_format");
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "Stereo3dFormat");
-  RNA_def_property_ui_text(prop, "Stereo 3D Format", "Settings for stereo 3d");
+  srna.add_pointer("stereo_3d_format")
+      .sdna("stereo3d_format")
+      .never_null()
+      .struct_type("Stereo3dFormat")
+      .label("Stereo 3D Format")
+      .description("Settings for stereo 3d");
 
   RNA_api_image(srna);
 }

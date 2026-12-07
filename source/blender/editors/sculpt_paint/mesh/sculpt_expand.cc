@@ -40,6 +40,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_screen.hh"
@@ -3163,71 +3164,56 @@ void SCULPT_OT_expand(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "target",
-               prop_sculpt_expand_target_type_items,
-               int(TargetType::Mask),
-               "Data Target",
-               "Data that is going to be modified in the expand operation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("target")
+      .label("Data Target")
+      .description("Data that is going to be modified in the expand operation")
+      .items(prop_sculpt_expand_target_type_items)
+      .default_value(int(TargetType::Mask));
 
-  RNA_def_enum(ot->srna,
-               "falloff_type",
-               prop_sculpt_expand_falloff_type_items,
-               int(FalloffType::Geodesic),
-               "Falloff Type",
-               "Initial falloff of the expand operation");
+  srna.add_enum("falloff_type")
+      .label("Falloff Type")
+      .description("Initial falloff of the expand operation")
+      .items(prop_sculpt_expand_falloff_type_items)
+      .default_value(int(FalloffType::Geodesic));
 
-  ot->prop = RNA_def_boolean(
-      ot->srna, "invert", false, "Invert", "Invert the expand active elements");
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_mask_preserve",
-                             false,
-                             "Preserve Previous",
-                             "Preserve the previous state of the target data");
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_falloff_gradient",
-                             false,
-                             "Falloff Gradient",
-                             "Expand Using a linear falloff");
+  ot->prop = srna.add_bool("invert").label("Invert").description(
+      "Invert the expand active elements");
+  ot->prop = srna.add_bool("use_mask_preserve")
+                 .label("Preserve Previous")
+                 .description("Preserve the previous state of the target data");
+  ot->prop = srna.add_bool("use_falloff_gradient")
+                 .label("Falloff Gradient")
+                 .description("Expand Using a linear falloff");
 
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_modify_active",
-                             false,
-                             "Modify Active",
-                             "Modify the active face set instead of creating a new one");
+  ot->prop = srna.add_bool("use_modify_active")
+                 .label("Modify Active")
+                 .description("Modify the active face set instead of creating a new one");
 
-  ot->prop = RNA_def_boolean(
-      ot->srna,
-      "use_reposition_pivot",
-      true,
-      "Reposition Pivot",
-      "Reposition the sculpt transform pivot to the boundary of the expand active area");
+  ot->prop =
+      srna.add_bool("use_reposition_pivot")
+          .label("Reposition Pivot")
+          .description(
+              "Reposition the sculpt transform pivot to the boundary of the expand active area")
+          .default_value(true);
 
-  ot->prop = RNA_def_int(ot->srna,
-                         "max_geodesic_move_preview",
-                         10000,
-                         0,
-                         INT_MAX,
-                         "Max Vertex Count for Geodesic Move Preview",
-                         "Maximum number of vertices in the mesh for using geodesic falloff when "
-                         "moving the origin of expand. If the total number of vertices is greater "
-                         "than this value, the falloff will be set to spherical when moving",
-                         0,
-                         1000000);
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "use_auto_mask",
-                             false,
-                             "Auto Create",
-                             "Fill in mask if nothing is already masked");
-  ot->prop = RNA_def_int(ot->srna,
-                         "normal_falloff_smooth",
-                         2,
-                         0,
-                         10,
-                         "Normal Smooth",
-                         "Blurring steps for normal falloff",
-                         0,
-                         10);
+  ot->prop = srna.add_int("max_geodesic_move_preview")
+                 .label("Max Vertex Count for Geodesic Move Preview")
+                 .description(
+                     "Maximum number of vertices in the mesh for using geodesic falloff when "
+                     "moving the origin of expand. If the total number of vertices is greater "
+                     "than this value, the falloff will be set to spherical when moving")
+                 .default_value(10000)
+                 .range(0, INT_MAX)
+                 .soft_range(0, 1000000);
+  ot->prop = srna.add_bool("use_auto_mask")
+                 .label("Auto Create")
+                 .description("Fill in mask if nothing is already masked");
+  ot->prop = srna.add_int("normal_falloff_smooth")
+                 .label("Normal Smooth")
+                 .description("Blurring steps for normal falloff")
+                 .default_value(2)
+                 .range(0, 10);
 }
 
 }  // namespace ed::sculpt_paint::expand

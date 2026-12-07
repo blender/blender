@@ -13,6 +13,7 @@
 
 #include "BKE_tracking.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_path.hh"
 
@@ -940,9 +941,6 @@ static const EnumPropertyItem pattern_match_items[] = {
 
 static void rna_def_trackingSettings(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem speed_items[] = {
       {0, "FASTEST", 0, "Fastest", "Track as fast as possible"},
       {TRACKING_SPEED_DOUBLE, "DOUBLE", 0, "Double", "Track with double speed"},
@@ -967,231 +965,219 @@ static void rna_def_trackingSettings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MovieTrackingSettings", nullptr);
-  RNA_def_struct_path_func(srna, "rna_trackingSettings_path");
-  RNA_def_struct_ui_text(srna, "Movie tracking settings", "Match moving settings");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingSettings");
+  srna.path_func("rna_trackingSettings_path")
+      .label("Movie tracking settings")
+      .description("Match moving settings");
 
   /* speed */
-  prop = RNA_def_property(srna, "speed", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, speed_items);
-  RNA_def_property_ui_text(prop,
-                           "Speed",
-                           "Limit speed of tracking to make visual feedback easier "
-                           "(this does not affect the tracking quality)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  srna.add_enum("speed")
+      .animatable(false)
+      .items(speed_items)
+      .label("Speed")
+      .description(
+          "Limit speed of tracking to make visual feedback easier "
+          "(this does not affect the tracking quality)")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP);
 
   /* use keyframe selection */
-  prop = RNA_def_property(srna, "use_keyframe_selection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "reconstruction_flag", TRACKING_USE_KEYFRAME_SELECTION);
-  RNA_def_property_ui_text(prop,
-                           "Keyframe Selection",
-                           "Automatically select keyframes when solving camera/object motion");
+  srna.add_bool("use_keyframe_selection")
+      .animatable(false)
+      .sdna("reconstruction_flag", TRACKING_USE_KEYFRAME_SELECTION)
+      .label("Keyframe Selection")
+      .description("Automatically select keyframes when solving camera/object motion");
 
   /* intrinsics refinement during bundle adjustment */
 
-  prop = RNA_def_property(srna, "refine_intrinsics_focal_length", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "refine_camera_intrinsics", REFINE_FOCAL_LENGTH);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Refine Focal Length", "Refine focal length during camera solving");
+  srna.add_bool("refine_intrinsics_focal_length")
+      .sdna("refine_camera_intrinsics", REFINE_FOCAL_LENGTH)
+      .animatable(false)
+      .label("Refine Focal Length")
+      .description("Refine focal length during camera solving");
 
-  prop = RNA_def_property(srna, "refine_intrinsics_principal_point", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "refine_camera_intrinsics", REFINE_PRINCIPAL_POINT);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Refine Principal Point", "Refine principal point during camera solving");
+  srna.add_bool("refine_intrinsics_principal_point")
+      .sdna("refine_camera_intrinsics", REFINE_PRINCIPAL_POINT)
+      .animatable(false)
+      .label("Refine Principal Point")
+      .description("Refine principal point during camera solving");
 
-  prop = RNA_def_property(srna, "refine_intrinsics_radial_distortion", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "refine_camera_intrinsics", REFINE_RADIAL_DISTORTION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Refine Radial",
-                           "Refine radial coefficients of distortion model during camera solving");
+  srna.add_bool("refine_intrinsics_radial_distortion")
+      .sdna("refine_camera_intrinsics", REFINE_RADIAL_DISTORTION)
+      .animatable(false)
+      .label("Refine Radial")
+      .description("Refine radial coefficients of distortion model during camera solving");
 
-  prop = RNA_def_property(
-      srna, "refine_intrinsics_tangential_distortion", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "refine_camera_intrinsics", REFINE_TANGENTIAL_DISTORTION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Refine Tangential",
-      "Refine tangential coefficients of distortion model during camera solving");
+  srna.add_bool("refine_intrinsics_tangential_distortion")
+      .sdna("refine_camera_intrinsics", REFINE_TANGENTIAL_DISTORTION)
+      .animatable(false)
+      .label("Refine Tangential")
+      .description("Refine tangential coefficients of distortion model during camera solving");
 
   /* tool settings */
 
   /* distance */
-  prop = RNA_def_property(srna, "distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "dist");
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Distance", "Distance between two bundles used for scene scaling");
+  srna.add_float("distance")
+      .animatable(false)
+      .sdna("dist")
+      .default_value(1.0f)
+      .label("Distance")
+      .description("Distance between two bundles used for scene scaling");
 
   /* frames count */
-  prop = RNA_def_property(srna, "clean_frames", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "clean_frames");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(
-      prop,
-      "Tracked Frames",
-      "Effect on tracks which are tracked less than the specified amount of frames");
+  srna.add_int("clean_frames")
+      .animatable(false)
+      .sdna("clean_frames")
+      .range(0, INT_MAX)
+      .label("Tracked Frames")
+      .description("Effect on tracks which are tracked less than the specified amount of frames");
 
   /* re-projection error */
-  prop = RNA_def_property(srna, "clean_error", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "clean_error");
-  RNA_def_property_range(prop, 0, FLT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Reprojection Error", "Effect on tracks which have a larger re-projection error");
+  srna.add_float("clean_error")
+      .animatable(false)
+      .sdna("clean_error")
+      .range(0, FLT_MAX)
+      .label("Reprojection Error")
+      .description("Effect on tracks which have a larger re-projection error");
 
   /* cleanup action */
-  prop = RNA_def_property(srna, "clean_action", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "clean_action");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, cleanup_items);
-  RNA_def_property_ui_text(prop, "Action", "Cleanup action to execute");
+  srna.add_enum("clean_action")
+      .sdna("clean_action")
+      .animatable(false)
+      .items(cleanup_items)
+      .label("Action")
+      .description("Cleanup action to execute");
 
   /* solver settings */
-  prop = RNA_def_property(srna, "use_tripod_solver", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "motion_flag", TRACKING_MOTION_TRIPOD);
-  RNA_def_property_ui_text(
-      prop,
-      "Tripod Motion",
-      "Use special solver to track a stable camera position, such as a tripod");
+  srna.add_bool("use_tripod_solver")
+      .animatable(false)
+      .sdna("motion_flag", TRACKING_MOTION_TRIPOD)
+      .label("Tripod Motion")
+      .description("Use special solver to track a stable camera position, such as a tripod");
 
   /* default_limit_frames */
-  prop = RNA_def_property(srna, "default_frames_limit", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "default_frames_limit");
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Frames Limit", "Every tracking cycle, this number of frames are tracked");
+  srna.add_int("default_frames_limit")
+      .animatable(false)
+      .sdna("default_frames_limit")
+      .range(0, SHRT_MAX)
+      .label("Frames Limit")
+      .description("Every tracking cycle, this number of frames are tracked");
 
   /* default_pattern_match */
-  prop = RNA_def_property(srna, "default_pattern_match", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "default_pattern_match");
-  RNA_def_property_enum_items(prop, pattern_match_items);
-  RNA_def_property_ui_text(
-      prop, "Pattern Match", "Track pattern from given frame when tracking marker to next frame");
+  srna.add_enum("default_pattern_match")
+      .animatable(false)
+      .sdna("default_pattern_match")
+      .items(pattern_match_items)
+      .label("Pattern Match")
+      .description("Track pattern from given frame when tracking marker to next frame");
 
   /* default_margin */
-  prop = RNA_def_property(srna, "default_margin", PROP_INT, PROP_PIXEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "default_margin");
-  RNA_def_property_range(prop, 0, 300);
-  RNA_def_property_ui_text(
-      prop, "Margin", "Default distance from image boundary at which marker stops tracking");
+  srna.add_int("default_margin", PROP_PIXEL)
+      .animatable(false)
+      .sdna("default_margin")
+      .range(0, 300)
+      .label("Margin")
+      .description("Default distance from image boundary at which marker stops tracking");
 
   /* default_tracking_motion_model */
-  prop = RNA_def_property(srna, "default_motion_model", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, tracker_motion_model);
-  RNA_def_property_ui_text(prop, "Motion Model", "Default motion model to use for tracking");
+  srna.add_enum("default_motion_model")
+      .animatable(false)
+      .items(tracker_motion_model)
+      .label("Motion Model")
+      .description("Default motion model to use for tracking");
 
   /* default_use_brute */
-  prop = RNA_def_property(srna, "use_default_brute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "default_algorithm_flag", TRACK_ALGORITHM_FLAG_USE_BRUTE);
-  RNA_def_property_ui_text(
-      prop, "Prepass", "Use a brute-force translation-only initialization when tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_default_brute")
+      .sdna("default_algorithm_flag", TRACK_ALGORITHM_FLAG_USE_BRUTE)
+      .label("Prepass")
+      .description("Use a brute-force translation-only initialization when tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* default_use_brute */
-  prop = RNA_def_property(srna, "use_default_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "default_algorithm_flag", TRACK_ALGORITHM_FLAG_USE_MASK);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Mask",
-      "Use a Grease Pencil data-block as a mask to use only specified areas of pattern "
-      "when tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_default_mask")
+      .sdna("default_algorithm_flag", TRACK_ALGORITHM_FLAG_USE_MASK)
+      .label("Use Mask")
+      .description(
+          "Use a Grease Pencil data-block as a mask to use only specified areas of pattern "
+          "when tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* default_use_normalization */
-  prop = RNA_def_property(srna, "use_default_normalization", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "default_algorithm_flag", TRACK_ALGORITHM_FLAG_USE_NORMALIZATION);
-  RNA_def_property_ui_text(
-      prop, "Normalize", "Normalize light intensities while tracking (slower)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_default_normalization")
+      .sdna("default_algorithm_flag", TRACK_ALGORITHM_FLAG_USE_NORMALIZATION)
+      .label("Normalize")
+      .description("Normalize light intensities while tracking (slower)")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* default minimal correlation */
-  prop = RNA_def_property(srna, "default_correlation_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "default_minimum_correlation");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.05, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Correlation",
-      "Default minimum value of correlation between matched pattern and reference "
-      "that is still treated as successful tracking");
+  srna.add_float("default_correlation_min")
+      .animatable(false)
+      .sdna("default_minimum_correlation")
+      .range(0.0f, 1.0f)
+      .step(0.05)
+      .label("Correlation")
+      .description(
+          "Default minimum value of correlation between matched pattern and reference "
+          "that is still treated as successful tracking");
 
   /* default pattern size */
-  prop = RNA_def_property(srna, "default_pattern_size", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "default_pattern_size");
-  RNA_def_property_range(prop, 5, 1000);
-  RNA_def_property_update(prop, 0, "rna_tracking_defaultSettings_patternUpdate");
-  RNA_def_property_ui_text(prop, "Pattern Size", "Size of pattern area for newly created tracks");
+  srna.add_int("default_pattern_size")
+      .animatable(false)
+      .sdna("default_pattern_size")
+      .range(5, 1000)
+      .update("rna_tracking_defaultSettings_patternUpdate")
+      .label("Pattern Size")
+      .description("Size of pattern area for newly created tracks");
 
   /* default search size */
-  prop = RNA_def_property(srna, "default_search_size", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "default_search_size");
-  RNA_def_property_range(prop, 5, 1000);
-  RNA_def_property_update(prop, 0, "rna_tracking_defaultSettings_searchUpdate");
-  RNA_def_property_ui_text(prop, "Search Size", "Size of search area for newly created tracks");
+  srna.add_int("default_search_size")
+      .animatable(false)
+      .sdna("default_search_size")
+      .range(5, 1000)
+      .update("rna_tracking_defaultSettings_searchUpdate")
+      .label("Search Size")
+      .description("Size of search area for newly created tracks");
 
   /* default use_red_channel */
-  prop = RNA_def_property(srna, "use_default_red_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "default_flag", TRACK_DISABLE_RED);
-  RNA_def_property_ui_text(prop, "Use Red Channel", "Use red channel from footage for tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_default_red_channel")
+      .sdna_negative("default_flag", TRACK_DISABLE_RED)
+      .label("Use Red Channel")
+      .description("Use red channel from footage for tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* default_use_green_channel */
-  prop = RNA_def_property(srna, "use_default_green_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "default_flag", TRACK_DISABLE_GREEN);
-  RNA_def_property_ui_text(
-      prop, "Use Green Channel", "Use green channel from footage for tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_default_green_channel")
+      .sdna_negative("default_flag", TRACK_DISABLE_GREEN)
+      .label("Use Green Channel")
+      .description("Use green channel from footage for tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* default_use_blue_channel */
-  prop = RNA_def_property(srna, "use_default_blue_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "default_flag", TRACK_DISABLE_BLUE);
-  RNA_def_property_ui_text(prop, "Use Blue Channel", "Use blue channel from footage for tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_default_blue_channel")
+      .sdna_negative("default_flag", TRACK_DISABLE_BLUE)
+      .label("Use Blue Channel")
+      .description("Use blue channel from footage for tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
-  prop = RNA_def_property(srna, "default_weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Weight", "Influence of newly created track on a final solution");
+  srna.add_float("default_weight", PROP_FACTOR)
+      .range(0.0f, 1.0f)
+      .label("Weight")
+      .description("Influence of newly created track on a final solution");
 
   /* ** object tracking ** */
 
   /* object distance */
-  prop = RNA_def_property(srna, "object_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "object_distance");
-  RNA_def_property_ui_text(
-      prop, "Distance", "Distance between two bundles used for object scaling");
-  RNA_def_property_range(prop, 0.001, 10000);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_range(prop, 0.001, 10000.0, 1, 3);
+  srna.add_float("object_distance")
+      .animatable(false)
+      .sdna("object_distance")
+      .label("Distance")
+      .description("Distance between two bundles used for object scaling")
+      .range(0.001, 10000)
+      .default_value(1.0f)
+      .step(1);
 }
 
 static void rna_def_trackingCamera(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem distortion_model_items[] = {
       {TRACKING_DISTORTION_MODEL_POLYNOMIAL,
        "POLYNOMIAL",
@@ -1215,763 +1201,778 @@ static void rna_def_trackingCamera(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MovieTrackingCamera", nullptr);
-  RNA_def_struct_path_func(srna, "rna_trackingCamera_path");
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking camera data", "Match-moving camera data for tracking");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingCamera");
+  srna.path_func("rna_trackingCamera_path")
+      .label("Movie tracking camera data")
+      .description("Match-moving camera data for tracking");
 
   /* Distortion model */
-  prop = RNA_def_property(srna, "distortion_model", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, distortion_model_items);
-  RNA_def_property_ui_text(prop, "Distortion Model", "Distortion model used for camera lenses");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_resetIntrinsics");
+  srna.add_enum("distortion_model")
+      .animatable(false)
+      .items(distortion_model_items)
+      .label("Distortion Model")
+      .description("Distortion model used for camera lenses")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_resetIntrinsics");
 
   /* Sensor */
-  prop = RNA_def_property(srna, "sensor_width", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sensor_width");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, 500.0f);
-  RNA_def_property_ui_text(prop, "Sensor", "Width of CCD sensor in millimeters");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float("sensor_width")
+      .sdna("sensor_width")
+      .animatable(false)
+      .range(0.0f, 500.0f)
+      .label("Sensor")
+      .description("Width of CCD sensor in millimeters")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* Focal Length */
-  prop = RNA_def_property(srna, "focal_length", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "focal");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0001f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0001f, 5000.0f, 1, 2);
-  RNA_def_property_float_funcs(
-      prop, "rna_trackingCamera_focal_mm_get", "rna_trackingCamera_focal_mm_set", nullptr);
-  RNA_def_property_ui_text(prop, "Focal Length", "Camera's focal length");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float("focal_length")
+      .sdna("focal")
+      .animatable(false)
+      .range(0.0001f, FLT_MAX)
+      .soft_range(0.0001f, 5000.0f)
+      .step(1)
+      .precision(2)
+      .funcs("rna_trackingCamera_focal_mm_get", "rna_trackingCamera_focal_mm_set")
+      .label("Focal Length")
+      .description("Camera's focal length")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* Focal Length in pixels */
-  prop = RNA_def_property(srna, "focal_length_pixels", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "focal");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.0f, 5000.0f, 1, 2);
-  RNA_def_property_ui_text(prop, "Focal Length", "Camera's focal length");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float("focal_length_pixels")
+      .sdna("focal")
+      .animatable(false)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 5000.0f)
+      .step(1)
+      .precision(2)
+      .label("Focal Length")
+      .description("Camera's focal length")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* Units */
-  prop = RNA_def_property(srna, "units", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "units");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, camera_units_items);
-  RNA_def_property_ui_text(prop, "Units", "Units used for camera focal length");
+  srna.add_enum("units")
+      .sdna("units")
+      .animatable(false)
+      .items(camera_units_items)
+      .label("Units")
+      .description("Units used for camera focal length");
 
   /* Principal Point */
-  prop = RNA_def_property(srna, "principal_point", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_float_sdna(prop, nullptr, "principal_point");
-  RNA_def_property_range(prop, -1, 1);
-  RNA_def_property_ui_range(prop, -1, 1, 0.1, 3);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Principal Point", "Optical center of lens");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float_array("principal_point", 2)
+      .sdna("principal_point")
+      .range(-1, 1)
+      .step(0.1)
+      .animatable(false)
+      .label("Principal Point")
+      .description("Optical center of lens")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* Principal Point, in pixels */
-  prop = RNA_def_property(srna, "principal_point_pixels", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_trackingCamera_principal_point_pixels_get",
-                               "rna_trackingCamera_principal_point_pixels_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop, "Principal Point", "Optical center of lens in pixels");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float_array("principal_point_pixels", 2, PROP_PIXEL)
+      .animatable(false)
+      .funcs("rna_trackingCamera_principal_point_pixels_get",
+             "rna_trackingCamera_principal_point_pixels_set")
+      .label("Principal Point")
+      .description("Optical center of lens in pixels")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* Radial distortion parameters */
-  prop = RNA_def_property(srna, "k1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "k1");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K1", "First coefficient of third order polynomial radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("k1")
+      .sdna("k1")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K1")
+      .description("First coefficient of third order polynomial radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "k2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "k2");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K2", "Second coefficient of third order polynomial radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("k2")
+      .sdna("k2")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K2")
+      .description("Second coefficient of third order polynomial radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "k3", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "k3");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K3", "Third coefficient of third order polynomial radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("k3")
+      .sdna("k3")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K3")
+      .description("Third coefficient of third order polynomial radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
   /* Division distortion parameters */
-  prop = RNA_def_property(srna, "division_k1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(prop, "K1", "First coefficient of second order division distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("division_k1")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K1")
+      .description("First coefficient of second order division distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "division_k2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(prop, "K2", "Second coefficient of second order division distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("division_k2")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K2")
+      .description("Second coefficient of second order division distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
   /* Nuke distortion parameters */
-  prop = RNA_def_property(srna, "nuke_k1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(prop, "K1", "First coefficient of second order Nuke distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("nuke_k1")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K1")
+      .description("First coefficient of second order Nuke distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "nuke_k2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(prop, "K2", "Second coefficient of second order Nuke distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("nuke_k2")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K2")
+      .description("Second coefficient of second order Nuke distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "nuke_p1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(prop, "P1", "First coefficient of tangential Nuke distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("nuke_p1")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("P1")
+      .description("First coefficient of tangential Nuke distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "nuke_p2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(prop, "P2", "Second coefficient of tangential Nuke distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("nuke_p2")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("P2")
+      .description("Second coefficient of tangential Nuke distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
   /* Brown-Conrady distortion parameters */
-  prop = RNA_def_property(srna, "brown_k1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K1", "First coefficient of fourth order Brown-Conrady radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("brown_k1")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K1")
+      .description("First coefficient of fourth order Brown-Conrady radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "brown_k2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K2", "Second coefficient of fourth order Brown-Conrady radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("brown_k2")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K2")
+      .description("Second coefficient of fourth order Brown-Conrady radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "brown_k3", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K3", "Third coefficient of fourth order Brown-Conrady radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("brown_k3")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K3")
+      .description("Third coefficient of fourth order Brown-Conrady radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "brown_k4", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "K4", "Fourth coefficient of fourth order Brown-Conrady radial distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("brown_k4")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("K4")
+      .description("Fourth coefficient of fourth order Brown-Conrady radial distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "brown_p1", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "P1", "First coefficient of second order Brown-Conrady tangential distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("brown_p1")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("P1")
+      .description("First coefficient of second order Brown-Conrady tangential distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
-  prop = RNA_def_property(srna, "brown_p2", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_range(prop, -10, 10, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "P2", "Second coefficient of second order Brown-Conrady tangential distortion");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
+  srna.add_float("brown_p2")
+      .animatable(false)
+      .soft_range(-10, 10)
+      .step(0.1)
+      .label("P2")
+      .description("Second coefficient of second order Brown-Conrady tangential distortion")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_flushUpdate");
 
   /* pixel aspect */
-  prop = RNA_def_property(srna, "pixel_aspect", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_float_sdna(prop, nullptr, "pixel_aspect");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.1f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.1f, 5000.0f, 1, 2);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Pixel Aspect Ratio", "Pixel aspect ratio");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_float("pixel_aspect", PROP_XYZ)
+      .sdna("pixel_aspect")
+      .animatable(false)
+      .range(0.1f, FLT_MAX)
+      .soft_range(0.1f, 5000.0f)
+      .step(1)
+      .precision(2)
+      .default_value(1.0f)
+      .label("Pixel Aspect Ratio")
+      .description("Pixel aspect ratio")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 }
 
 static void rna_def_trackingMarker(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  static int boundbox_dimsize[] = {2, 2};
-
-  srna = RNA_def_struct(brna, "MovieTrackingMarker", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking marker data", "Match-moving marker data for tracking");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingMarker");
+  srna.label("Movie tracking marker data").description("Match-moving marker data for tracking");
 
   /* position */
-  prop = RNA_def_property(srna, "co", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_float_sdna(prop, nullptr, "pos");
-  RNA_def_property_ui_text(prop, "Position", "Marker position at frame in normalized coordinates");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float_array("co", 2, PROP_TRANSLATION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .sdna("pos")
+      .label("Position")
+      .description("Marker position at frame in normalized coordinates")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* frame */
-  prop = RNA_def_property(srna, "frame", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "framenr");
-  RNA_def_property_ui_text(prop, "Frame", "Frame number marker is keyframed on");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_trackingMarker_frame_set", nullptr);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_int("frame")
+      .sdna("framenr")
+      .label("Frame")
+      .description("Frame number marker is keyframed on")
+      .funcs(nullptr, "rna_trackingMarker_frame_set")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* enable */
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", MARKER_DISABLED);
-  RNA_def_property_ui_text(prop, "Mode", "Is marker muted for current frame");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_bool("mute")
+      .sdna("flag", MARKER_DISABLED)
+      .label("Mode")
+      .description("Is marker muted for current frame")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* pattern */
-  prop = RNA_def_property(srna, "pattern_corners", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "pattern_corners");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x2);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop,
-                           "Pattern Corners",
-                           "Array of coordinates which represents pattern's corners in "
-                           "normalized coordinates relative to marker position");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_markerPattern_update");
+  srna.add_float_array("pattern_corners", {4, 2}, PROP_MATRIX)
+      .sdna("pattern_corners")
+      .animatable(false)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Pattern Corners")
+      .description(
+          "Array of coordinates which represents pattern's corners in "
+          "normalized coordinates relative to marker position")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_markerPattern_update");
 
-  prop = RNA_def_property(srna, "pattern_bound_box", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_multi_array(prop, 2, boundbox_dimsize);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_tracking_markerPattern_boundbox_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Pattern Bounding Box", "Pattern area bounding box in normalized coordinates");
+  srna.add_float_array("pattern_bound_box", {2, 2})
+      .editable(false)
+      .funcs("rna_tracking_markerPattern_boundbox_get")
+      .label("Pattern Bounding Box")
+      .description("Pattern area bounding box in normalized coordinates");
 
   /* search */
-  prop = RNA_def_property(srna, "search_min", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_float_sdna(prop, nullptr, "search_min");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Search Min",
-                           "Left-bottom corner of search area in normalized coordinates relative "
-                           "to marker position");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_markerSearch_update");
+  srna.add_float_array("search_min", 2, PROP_TRANSLATION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .sdna("search_min")
+      .animatable(false)
+      .label("Search Min")
+      .description(
+          "Left-bottom corner of search area in normalized coordinates relative "
+          "to marker position")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_markerSearch_update");
 
-  prop = RNA_def_property(srna, "search_max", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_float_sdna(prop, nullptr, "search_max");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Search Max",
-                           "Right-bottom corner of search area in normalized coordinates relative "
-                           "to marker position");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_tracking_markerSearch_update");
+  srna.add_float_array("search_max", 2, PROP_TRANSLATION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .sdna("search_max")
+      .animatable(false)
+      .label("Search Max")
+      .description(
+          "Right-bottom corner of search area in normalized coordinates relative "
+          "to marker position")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_tracking_markerSearch_update");
 
   /* is marker keyframed */
-  prop = RNA_def_property(srna, "is_keyed", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", MARKER_TRACKED);
-  RNA_def_property_ui_text(
-      prop, "Keyframed", "Whether the position of the marker is keyframed or tracked");
+  srna.add_bool("is_keyed")
+      .animatable(false)
+      .sdna_negative("flag", MARKER_TRACKED)
+      .label("Keyframed")
+      .description("Whether the position of the marker is keyframed or tracked");
 }
 
-static void rna_def_trackingMarkers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_trackingMarkers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
 
-  RNA_def_property_srna(cprop, "MovieTrackingMarkers");
-  srna = RNA_def_struct(brna, "MovieTrackingMarkers", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTrackingTrack");
-  RNA_def_struct_ui_text(
-      srna, "Movie Tracking Markers", "Collection of markers for movie tracking track");
+  cprop.srna("MovieTrackingMarkers");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingMarkers");
+  srna.sdna("MovieTrackingTrack")
+      .label("Movie Tracking Markers")
+      .description("Collection of markers for movie tracking track");
 
-  func = RNA_def_function(srna, "find_frame", "rna_trackingMarkers_find_frame");
-  RNA_def_function_ui_description(func, "Get marker for specified frame");
-  parm = RNA_def_int(func,
-                     "frame",
-                     1,
-                     MINFRAME,
-                     MAXFRAME,
-                     "Frame",
-                     "Frame number to find marker for",
-                     MINFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func,
-                  "exact",
-                  true,
-                  "Exact",
-                  "Get marker at exact frame number rather than get estimated marker");
-  parm = RNA_def_pointer(func, "marker", "MovieTrackingMarker", "", "Marker for specified frame");
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("find_frame", "rna_trackingMarkers_find_frame");
+  func.description("Get marker for specified frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to find marker for")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME)
+      .required();
+  func.add_bool("exact")
+      .label("Exact")
+      .description("Get marker at exact frame number rather than get estimated marker")
+      .default_value(true);
+  func.add_pointer("marker")
+      .struct_type("MovieTrackingMarker")
+      .label("")
+      .description("Marker for specified frame")
+      .function_return();
 
-  func = RNA_def_function(srna, "insert_frame", "rna_trackingMarkers_insert_frame");
-  RNA_def_function_ui_description(func, "Insert a new marker at the specified frame");
-  parm = RNA_def_int(func,
-                     "frame",
-                     1,
-                     MINFRAME,
-                     MAXFRAME,
-                     "Frame",
-                     "Frame number to insert marker to",
-                     MINFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_float_vector(
-      func,
-      "co",
-      2,
-      nullptr,
-      -1.0,
-      1.0,
-      "Coordinate",
-      "Place new marker at the given frame using specified in normalized space coordinates",
-      -1.0,
-      1.0);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "marker", "MovieTrackingMarker", "", "Newly created marker");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("insert_frame", "rna_trackingMarkers_insert_frame");
+  func.description("Insert a new marker at the specified frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to insert marker to")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME)
+      .required();
+  func.add_float_array("co", 2, PROP_XYZ)
+      .label("Coordinate")
+      .description(
+          "Place new marker at the given frame using specified in normalized space coordinates")
+      .range(-1.0, 1.0)
+      .step(1);
+  func.add_pointer("marker")
+      .struct_type("MovieTrackingMarker")
+      .label("")
+      .description("Newly created marker")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "delete_frame", "rna_trackingMarkers_delete_frame");
-  RNA_def_function_ui_description(func, "Delete marker at specified frame");
-  parm = RNA_def_int(func,
-                     "frame",
-                     1,
-                     MINFRAME,
-                     MAXFRAME,
-                     "Frame",
-                     "Frame number to delete marker from",
-                     MINFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("delete_frame", "rna_trackingMarkers_delete_frame");
+  func.description("Delete marker at specified frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to delete marker from")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME)
+      .required();
 }
 
 static void rna_def_trackingTrack(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   rna_def_trackingMarker(brna);
 
-  srna = RNA_def_struct(brna, "MovieTrackingTrack", nullptr);
-  RNA_def_struct_path_func(srna, "rna_trackingTrack_path");
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking track data", "Match-moving track data for tracking");
-  RNA_def_struct_ui_icon(srna, ICON_ANIM_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingTrack");
+  srna.path_func("rna_trackingTrack_path")
+      .label("Movie tracking track data")
+      .description("Match-moving track data for tracking")
+      .icon(ICON_ANIM_DATA);
 
   /* name */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Unique name of track");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_trackingTrack_name_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Unique name of track")
+      .funcs(nullptr, nullptr, "rna_trackingTrack_name_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .maxlength(MAX_ID_NAME - 2)
+      .update(NC_MOVIECLIP | NA_EDITED)
+      .name_property();
 
   /* limit frames */
-  prop = RNA_def_property(srna, "frames_limit", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "frames_limit");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0, SHRT_MAX);
-  RNA_def_property_ui_text(
-      prop, "Frames Limit", "Every tracking cycle, this number of frames are tracked");
+  srna.add_int("frames_limit")
+      .animatable(false)
+      .sdna("frames_limit")
+      .animatable(false)
+      .range(0, SHRT_MAX)
+      .label("Frames Limit")
+      .description("Every tracking cycle, this number of frames are tracked");
 
   /* pattern match */
-  prop = RNA_def_property(srna, "pattern_match", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_sdna(prop, nullptr, "pattern_match");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, pattern_match_items);
-  RNA_def_property_ui_text(
-      prop, "Pattern Match", "Track pattern from given frame when tracking marker to next frame");
+  srna.add_enum("pattern_match")
+      .animatable(false)
+      .sdna("pattern_match")
+      .animatable(false)
+      .items(pattern_match_items)
+      .label("Pattern Match")
+      .description("Track pattern from given frame when tracking marker to next frame");
 
   /* margin */
-  prop = RNA_def_property(srna, "margin", PROP_INT, PROP_PIXEL);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "margin");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0, 300);
-  RNA_def_property_ui_text(
-      prop, "Margin", "Distance from image boundary at which marker stops tracking");
+  srna.add_int("margin", PROP_PIXEL)
+      .animatable(false)
+      .sdna("margin")
+      .animatable(false)
+      .range(0, 300)
+      .label("Margin")
+      .description("Distance from image boundary at which marker stops tracking");
 
   /* tracking motion model */
-  prop = RNA_def_property(srna, "motion_model", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, tracker_motion_model);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Motion Model", "Default motion model to use for tracking");
+  srna.add_enum("motion_model")
+      .animatable(false)
+      .items(tracker_motion_model)
+      .animatable(false)
+      .label("Motion Model")
+      .description("Default motion model to use for tracking");
 
   /* minimum correlation */
-  prop = RNA_def_property(srna, "correlation_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "minimum_correlation");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.05, 3);
-  RNA_def_property_ui_text(prop,
-                           "Correlation",
-                           "Minimal value of correlation between matched pattern and reference "
-                           "that is still treated as successful tracking");
+  srna.add_float("correlation_min")
+      .animatable(false)
+      .sdna("minimum_correlation")
+      .range(0.0f, 1.0f)
+      .step(0.05)
+      .label("Correlation")
+      .description(
+          "Minimal value of correlation between matched pattern and reference "
+          "that is still treated as successful tracking");
 
   /* use_brute */
-  prop = RNA_def_property(srna, "use_brute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "algorithm_flag", TRACK_ALGORITHM_FLAG_USE_BRUTE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Prepass", "Use a brute-force translation only pre-track before refinement");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_brute")
+      .sdna("algorithm_flag", TRACK_ALGORITHM_FLAG_USE_BRUTE)
+      .animatable(false)
+      .label("Prepass")
+      .description("Use a brute-force translation only pre-track before refinement")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* use_brute */
-  prop = RNA_def_property(srna, "use_mask", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "algorithm_flag", TRACK_ALGORITHM_FLAG_USE_MASK);
-  RNA_def_property_ui_text(
-      prop,
-      "Use Mask",
-      "Use a Grease Pencil data-block as a mask to use only specified areas of pattern "
-      "when tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_mask")
+      .sdna("algorithm_flag", TRACK_ALGORITHM_FLAG_USE_MASK)
+      .label("Use Mask")
+      .description(
+          "Use a Grease Pencil data-block as a mask to use only specified areas of pattern "
+          "when tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* use_normalization */
-  prop = RNA_def_property(srna, "use_normalization", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "algorithm_flag", TRACK_ALGORITHM_FLAG_USE_NORMALIZATION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Normalize", "Normalize light intensities while tracking (slower)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_normalization")
+      .sdna("algorithm_flag", TRACK_ALGORITHM_FLAG_USE_NORMALIZATION)
+      .animatable(false)
+      .label("Normalize")
+      .description("Normalize light intensities while tracking (slower)")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* markers */
-  prop = RNA_def_property(srna, "markers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingMarker");
-  RNA_def_property_collection_sdna(prop, nullptr, "markers", "markersnr");
-  RNA_def_property_ui_text(prop, "Markers", "Collection of markers in track");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  prop = srna.add_collection("markers")
+             .struct_type("MovieTrackingMarker")
+             .sdna("markers", "markersnr")
+             .label("Markers")
+             .description("Collection of markers in track")
+             .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP);
   rna_def_trackingMarkers(brna, prop);
 
   /* ** channels ** */
 
   /* use_red_channel */
-  prop = RNA_def_property(srna, "use_red_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", TRACK_DISABLE_RED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Use Red Channel", "Use red channel from footage for tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_red_channel")
+      .sdna_negative("flag", TRACK_DISABLE_RED)
+      .animatable(false)
+      .label("Use Red Channel")
+      .description("Use red channel from footage for tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* use_green_channel */
-  prop = RNA_def_property(srna, "use_green_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", TRACK_DISABLE_GREEN);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Use Green Channel", "Use green channel from footage for tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_green_channel")
+      .sdna_negative("flag", TRACK_DISABLE_GREEN)
+      .animatable(false)
+      .label("Use Green Channel")
+      .description("Use green channel from footage for tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* use_blue_channel */
-  prop = RNA_def_property(srna, "use_blue_channel", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", TRACK_DISABLE_BLUE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Use Blue Channel", "Use blue channel from footage for tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_blue_channel")
+      .sdna_negative("flag", TRACK_DISABLE_BLUE)
+      .animatable(false)
+      .label("Use Blue Channel")
+      .description("Use blue channel from footage for tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* preview_grayscale */
-  prop = RNA_def_property(srna, "use_grayscale_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACK_PREVIEW_GRAYSCALE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Grayscale", "Display what the tracking algorithm sees in the preview");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_grayscale_preview")
+      .sdna("flag", TRACK_PREVIEW_GRAYSCALE)
+      .animatable(false)
+      .label("Grayscale")
+      .description("Display what the tracking algorithm sees in the preview")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* preview_alpha */
-  prop = RNA_def_property(srna, "use_alpha_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACK_PREVIEW_ALPHA);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Alpha", "Apply track's mask on displaying preview");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_alpha_preview")
+      .sdna("flag", TRACK_PREVIEW_ALPHA)
+      .animatable(false)
+      .label("Alpha")
+      .description("Apply track's mask on displaying preview")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* has bundle */
-  prop = RNA_def_property(srna, "has_bundle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACK_HAS_BUNDLE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Has Bundle", "True if track has a valid bundle");
+  srna.add_bool("has_bundle")
+      .sdna("flag", TRACK_HAS_BUNDLE)
+      .editable(false)
+      .label("Has Bundle")
+      .description("True if track has a valid bundle");
 
   /* bundle position */
-  prop = RNA_def_property(srna, "bundle", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_sdna(prop, nullptr, "bundle_pos");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Bundle", "Position of bundle reconstructed from this track");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
+  srna.add_float_array("bundle", 3, PROP_TRANSLATION)
+      .sdna("bundle_pos")
+      .editable(false)
+      .label("Bundle")
+      .description("Position of bundle reconstructed from this track")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT);
 
   /* hide */
-  prop = RNA_def_property(srna, "hide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACK_HIDDEN);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Hide", "Track is hidden");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("hide")
+      .sdna("flag", TRACK_HIDDEN)
+      .animatable(false)
+      .label("Hide")
+      .description("Track is hidden")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* select */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_trackingTrack_select_get", "rna_trackingTrack_select_set");
-  RNA_def_property_ui_text(prop, "Select", "Track is selected");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("select")
+      .funcs("rna_trackingTrack_select_get", "rna_trackingTrack_select_set")
+      .label("Select")
+      .description("Track is selected")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* select_anchor */
-  prop = RNA_def_property(srna, "select_anchor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SELECT);
-  RNA_def_property_ui_text(prop, "Select Anchor", "Track's anchor point is selected");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("select_anchor")
+      .sdna("flag", SELECT)
+      .label("Select Anchor")
+      .description("Track's anchor point is selected")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* select_pattern */
-  prop = RNA_def_property(srna, "select_pattern", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "pat_flag", SELECT);
-  RNA_def_property_ui_text(prop, "Select Pattern", "Track's pattern area is selected");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("select_pattern")
+      .sdna("pat_flag", SELECT)
+      .label("Select Pattern")
+      .description("Track's pattern area is selected")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* select_search */
-  prop = RNA_def_property(srna, "select_search", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "search_flag", SELECT);
-  RNA_def_property_ui_text(prop, "Select Search", "Track's search area is selected");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("select_search")
+      .sdna("search_flag", SELECT)
+      .label("Select Search")
+      .description("Track's search area is selected")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* locked */
-  prop = RNA_def_property(srna, "lock", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACK_LOCKED);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Lock", "Track is locked and all changes to it are disabled");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("lock")
+      .sdna("flag", TRACK_LOCKED)
+      .animatable(false)
+      .label("Lock")
+      .description("Track is locked and all changes to it are disabled")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* custom color */
-  prop = RNA_def_property(srna, "use_custom_color", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACK_CUSTOMCOLOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Custom Color", "Use custom color instead of theme-defined");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("use_custom_color")
+      .sdna("flag", TRACK_CUSTOMCOLOR)
+      .animatable(false)
+      .label("Custom Color")
+      .description("Use custom color instead of theme-defined")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* color */
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop,
-      "Color",
-      "Color of the track in the Movie Clip Editor and the 3D viewport after a solve");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_float_array("color", 3, PROP_COLOR_GAMMA)
+      .range(0.0f, 1.0f)
+      .label("Color")
+      .description("Color of the track in the Movie Clip Editor and the 3D viewport after a solve")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* average error */
-  prop = RNA_def_property(srna, "average_error", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "error");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Average Error", "Average error of re-projection");
+  srna.add_float("average_error")
+      .sdna("error")
+      .editable(false)
+      .label("Average Error")
+      .description("Average error of re-projection");
 
   /* Annotations */
-  prop = RNA_def_property(srna, "annotation", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "gpd");
-  RNA_def_property_struct_type(prop, "Annotation");
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll");
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_ui_text(prop, "Annotation", "Annotation data for this track");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_pointer("annotation")
+      .sdna("gpd")
+      .struct_type("Annotation")
+      .funcs(nullptr, nullptr, nullptr, "rna_GPencil_datablocks_annotations_poll")
+      .editable()
+      .id_refcount()
+      .label("Annotation")
+      .description("Annotation data for this track")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* weight */
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "weight");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Weight", "Influence of this track on a final solution");
+  srna.add_float("weight", PROP_FACTOR)
+      .sdna("weight")
+      .range(0.0f, 1.0f)
+      .label("Weight")
+      .description("Influence of this track on a final solution");
 
   /* weight_stab */
-  prop = RNA_def_property(srna, "weight_stab", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "weight_stab");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Stab Weight", "Influence of this track on 2D stabilization");
+  srna.add_float("weight_stab", PROP_FACTOR)
+      .sdna("weight_stab")
+      .range(0.0f, 1.0f)
+      .label("Stab Weight")
+      .description("Influence of this track on 2D stabilization");
 
   /* offset */
-  prop = RNA_def_property(srna, "offset", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_float_sdna(prop, nullptr, "offset");
-  RNA_def_property_ui_text(prop, "Offset", "Offset of track from the parenting point");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float_array("offset", 2, PROP_TRANSLATION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .sdna("offset")
+      .label("Offset")
+      .description("Offset of track from the parenting point")
+      .update(NC_MOVIECLIP | NA_EDITED);
 }
 
 static void rna_def_trackingPlaneMarker(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MovieTrackingPlaneMarker", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Movie Tracking Plane Marker Data", "Match-moving plane marker data for tracking");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingPlaneMarker");
+  srna.label("Movie Tracking Plane Marker Data")
+      .description("Match-moving plane marker data for tracking");
 
   /* frame */
-  prop = RNA_def_property(srna, "frame", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "framenr");
-  RNA_def_property_ui_text(prop, "Frame", "Frame number marker is keyframed on");
-  RNA_def_property_int_funcs(prop, nullptr, "rna_trackingPlaneMarker_frame_set", nullptr);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_int("frame")
+      .sdna("framenr")
+      .label("Frame")
+      .description("Frame number marker is keyframed on")
+      .funcs(nullptr, "rna_trackingPlaneMarker_frame_set")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* Corners */
-  prop = RNA_def_property(srna, "corners", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "corners");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x2);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_ui_text(prop,
-                           "Corners",
-                           "Array of coordinates which represents UI rectangle corners in "
-                           "frame normalized coordinates");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_float_array("corners", {4, 2}, PROP_MATRIX)
+      .sdna("corners")
+      .animatable(false)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .label("Corners")
+      .description(
+          "Array of coordinates which represents UI rectangle corners in "
+          "frame normalized coordinates")
+      .update(NC_MOVIECLIP | NA_EDITED);
 
   /* enable */
-  prop = RNA_def_property(srna, "mute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PLANE_MARKER_DISABLED);
-  RNA_def_property_ui_text(prop, "Mode", "Is marker muted for current frame");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
+  srna.add_bool("mute")
+      .sdna("flag", PLANE_MARKER_DISABLED)
+      .label("Mode")
+      .description("Is marker muted for current frame")
+      .update(NC_MOVIECLIP | NA_EDITED);
 }
 
-static void rna_def_trackingPlaneMarkers(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_trackingPlaneMarkers(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("MovieTrackingPlaneMarkers");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingPlaneMarkers");
+  srna.sdna("MovieTrackingPlaneTrack")
+      .label("Movie Tracking Plane Markers")
+      .description("Collection of markers for movie tracking plane track");
 
-  RNA_def_property_srna(cprop, "MovieTrackingPlaneMarkers");
-  srna = RNA_def_struct(brna, "MovieTrackingPlaneMarkers", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTrackingPlaneTrack");
-  RNA_def_struct_ui_text(srna,
-                         "Movie Tracking Plane Markers",
-                         "Collection of markers for movie tracking plane track");
+  rna::FunctionBuilder func = srna.add_function("find_frame",
+                                                "rna_trackingPlaneMarkers_find_frame");
+  func.description("Get plane marker for specified frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to find marker for")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME)
+      .required();
+  func.add_bool("exact")
+      .label("Exact")
+      .description("Get plane marker at exact frame number rather than get estimated marker")
+      .default_value(true);
+  func.add_pointer("plane_marker")
+      .struct_type("MovieTrackingPlaneMarker")
+      .label("")
+      .description("Plane marker for specified frame")
+      .function_return();
 
-  func = RNA_def_function(srna, "find_frame", "rna_trackingPlaneMarkers_find_frame");
-  RNA_def_function_ui_description(func, "Get plane marker for specified frame");
-  parm = RNA_def_int(func,
-                     "frame",
-                     1,
-                     MINFRAME,
-                     MAXFRAME,
-                     "Frame",
-                     "Frame number to find marker for",
-                     MINFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_boolean(func,
-                  "exact",
-                  true,
-                  "Exact",
-                  "Get plane marker at exact frame number rather than get estimated marker");
-  parm = RNA_def_pointer(
-      func, "plane_marker", "MovieTrackingPlaneMarker", "", "Plane marker for specified frame");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("insert_frame", "rna_trackingPlaneMarkers_insert_frame");
+  func.description("Insert a new plane marker at the specified frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to insert marker to")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME)
+      .required();
+  func.add_pointer("plane_marker")
+      .struct_type("MovieTrackingPlaneMarker")
+      .label("")
+      .description("Newly created plane marker")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "insert_frame", "rna_trackingPlaneMarkers_insert_frame");
-  RNA_def_function_ui_description(func, "Insert a new plane marker at the specified frame");
-  parm = RNA_def_int(func,
-                     "frame",
-                     1,
-                     MINFRAME,
-                     MAXFRAME,
-                     "Frame",
-                     "Frame number to insert marker to",
-                     MINFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "plane_marker", "MovieTrackingPlaneMarker", "", "Newly created plane marker");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "delete_frame", "rna_trackingPlaneMarkers_delete_frame");
-  RNA_def_function_ui_description(func, "Delete plane marker at specified frame");
-  parm = RNA_def_int(func,
-                     "frame",
-                     1,
-                     MINFRAME,
-                     MAXFRAME,
-                     "Frame",
-                     "Frame number to delete plane marker from",
-                     MINFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("delete_frame", "rna_trackingPlaneMarkers_delete_frame");
+  func.description("Delete plane marker at specified frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to delete plane marker from")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME)
+      .required();
 }
 
 static void rna_def_trackingPlaneTrack(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   rna_def_trackingPlaneMarker(brna);
 
-  srna = RNA_def_struct(brna, "MovieTrackingPlaneTrack", nullptr);
-  RNA_def_struct_path_func(srna, "rna_trackingPlaneTrack_path");
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking plane track data", "Match-moving plane track data for tracking");
-  RNA_def_struct_ui_icon(srna, ICON_ANIM_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingPlaneTrack");
+  srna.path_func("rna_trackingPlaneTrack_path")
+      .label("Movie tracking plane track data")
+      .description("Match-moving plane track data for tracking")
+      .icon(ICON_ANIM_DATA);
 
   /* name */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Unique name of track");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_trackingPlaneTrack_name_set");
-  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
-  RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Unique name of track")
+      .funcs(nullptr, nullptr, "rna_trackingPlaneTrack_name_set")
+      .editable_func("rna_ID_owner_editable_if_in_bmain")
+      .maxlength(MAX_ID_NAME - 2)
+      .update(NC_MOVIECLIP | NA_EDITED)
+      .name_property();
 
   /* markers */
-  prop = RNA_def_property(srna, "markers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingPlaneMarker");
-  RNA_def_property_collection_sdna(prop, nullptr, "markers", "markersnr");
-  RNA_def_property_ui_text(prop, "Markers", "Collection of markers in track");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
+  prop = srna.add_collection("markers")
+             .struct_type("MovieTrackingPlaneMarker")
+             .sdna("markers", "markersnr")
+             .label("Markers")
+             .description("Collection of markers in track")
+             .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP);
   rna_def_trackingPlaneMarkers(brna, prop);
 
   /* select */
-  prop = RNA_def_property(srna, "select", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SELECT);
-  RNA_def_property_ui_text(prop, "Select", "Plane track is selected");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("select")
+      .sdna("flag", SELECT)
+      .label("Select")
+      .description("Plane track is selected")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* auto keyframing */
-  prop = RNA_def_property(srna, "use_auto_keying", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PLANE_TRACK_AUTOKEY);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Auto Keyframe", "Automatic keyframe insertion when moving plane corners");
-  RNA_def_property_ui_icon(prop, ICON_REC, 0);
+  srna.add_bool("use_auto_keying")
+      .sdna("flag", PLANE_TRACK_AUTOKEY)
+      .animatable(false)
+      .label("Auto Keyframe")
+      .description("Automatic keyframe insertion when moving plane corners")
+      .icon(ICON_REC);
 
   /* image */
-  prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Image");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Image", "Image displayed in the track during editing in clip editor");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
-  RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
+  srna.add_pointer("image")
+      .struct_type("Image")
+      .editable()
+      .label("Image")
+      .description("Image displayed in the track during editing in clip editor")
+      .update(NC_MOVIECLIP | ND_DISPLAY)
+      .funcs(nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 
   /* image opacity */
-  prop = RNA_def_property(srna, "image_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Image Opacity", "Opacity of the image");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_float("image_opacity", PROP_FACTOR)
+      .animatable(false)
+      .range(0.0, 1.0)
+      .label("Image Opacity")
+      .description("Opacity of the image")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 }
 
 static void rna_def_trackingStabilization(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem filter_items[] = {
       {TRACKING_FILTER_NEAREST,
        "NEAREST",
@@ -1987,574 +1988,499 @@ static void rna_def_trackingStabilization(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MovieTrackingStabilization", nullptr);
-  RNA_def_struct_path_func(srna, "rna_trackingStabilization_path");
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking stabilization data", "2D stabilization based on tracking markers");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingStabilization");
+  srna.path_func("rna_trackingStabilization_path")
+      .label("Movie tracking stabilization data")
+      .description("2D stabilization based on tracking markers");
 
   /* 2d stabilization */
-  prop = RNA_def_property(srna, "use_2d_stabilization", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_2D_STABILIZATION);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Use 2D Stabilization", "Use 2D stabilization for footage");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_bool("use_2d_stabilization")
+      .sdna("flag", TRACKING_2D_STABILIZATION)
+      .animatable(false)
+      .label("Use 2D Stabilization")
+      .description("Use 2D stabilization for footage")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* use_stabilize_rotation */
-  prop = RNA_def_property(srna, "use_stabilize_rotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_STABILIZE_ROTATION);
-  RNA_def_property_ui_text(
-      prop, "Stabilize Rotation", "Stabilize detected rotation around center of frame");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_bool("use_stabilize_rotation")
+      .animatable(false)
+      .sdna("flag", TRACKING_STABILIZE_ROTATION)
+      .label("Stabilize Rotation")
+      .description("Stabilize detected rotation around center of frame")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* use_stabilize_scale */
-  prop = RNA_def_property(srna, "use_stabilize_scale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_STABILIZE_SCALE);
-  RNA_def_property_ui_text(
-      prop, "Stabilize Scale", "Compensate any scale changes relative to center of rotation");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_bool("use_stabilize_scale")
+      .animatable(false)
+      .sdna("flag", TRACKING_STABILIZE_SCALE)
+      .label("Stabilize Scale")
+      .description("Compensate any scale changes relative to center of rotation")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* tracks */
-  prop = RNA_def_property(srna, "tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_tracking_stabTracks_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_ui_text(
-      prop, "Translation Tracks", "Collection of tracks used for 2D stabilization (translation)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_collection("tracks")
+      .funcs("rna_tracking_stabTracks_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MovieTrackingTrack")
+      .label("Translation Tracks")
+      .description("Collection of tracks used for 2D stabilization (translation)")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* active track index */
-  prop = RNA_def_property(srna, "active_track_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "act_track");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_tracking_stabTracks_active_index_get",
-                             "rna_tracking_stabTracks_active_index_set",
-                             "rna_tracking_stabTracks_active_index_range");
-  RNA_def_property_ui_text(prop,
-                           "Active Track Index",
-                           "Index of active track in translation stabilization tracks list");
+  srna.add_int("active_track_index")
+      .sdna("act_track")
+      .animatable(false)
+      .funcs("rna_tracking_stabTracks_active_index_get",
+             "rna_tracking_stabTracks_active_index_set",
+             "rna_tracking_stabTracks_active_index_range")
+      .label("Active Track Index")
+      .description("Index of active track in translation stabilization tracks list");
 
   /* tracks used for rotation stabilization */
-  prop = RNA_def_property(srna, "rotation_tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_tracking_stabRotTracks_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_ui_text(
-      prop, "Rotation Tracks", "Collection of tracks used for 2D stabilization (translation)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_collection("rotation_tracks")
+      .funcs("rna_tracking_stabRotTracks_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MovieTrackingTrack")
+      .label("Rotation Tracks")
+      .description("Collection of tracks used for 2D stabilization (translation)")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* active rotation track index */
-  prop = RNA_def_property(srna, "active_rotation_track_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "act_rot_track");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_tracking_stabRotTracks_active_index_get",
-                             "rna_tracking_stabRotTracks_active_index_set",
-                             "rna_tracking_stabRotTracks_active_index_range");
-  RNA_def_property_ui_text(prop,
-                           "Active Rotation Track Index",
-                           "Index of active track in rotation stabilization tracks list");
+  srna.add_int("active_rotation_track_index")
+      .sdna("act_rot_track")
+      .animatable(false)
+      .funcs("rna_tracking_stabRotTracks_active_index_get",
+             "rna_tracking_stabRotTracks_active_index_set",
+             "rna_tracking_stabRotTracks_active_index_range")
+      .label("Active Rotation Track Index")
+      .description("Index of active track in rotation stabilization tracks list");
 
   /* anchor frame */
-  prop = RNA_def_property(srna, "anchor_frame", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "anchor_frame");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, MINFRAME, MAXFRAME);
-  RNA_def_property_ui_text(prop,
-                           "Anchor Frame",
-                           "Reference point to anchor stabilization "
-                           "(other frames will be adjusted relative to this frame's position)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_int("anchor_frame")
+      .sdna("anchor_frame")
+      .animatable(false)
+      .range(MINFRAME, MAXFRAME)
+      .label("Anchor Frame")
+      .description(
+          "Reference point to anchor stabilization "
+          "(other frames will be adjusted relative to this frame's position)")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* target position */
-  prop = RNA_def_property(srna, "target_position", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_ui_range(
-      prop, -FLT_MAX, FLT_MAX, 1, 3); /* increment in steps of 0.01 and show 3 digit after point */
-  RNA_def_property_float_sdna(prop, nullptr, "target_pos");
-  RNA_def_property_ui_text(prop,
-                           "Expected Position",
-                           "Known relative offset of original shot, will be subtracted "
-                           "(e.g. for panning shot, can be animated)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_float_array("target_position", 2, PROP_TRANSLATION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1) /* increment in steps of 0.01 and show 3 digit after point */
+      .sdna("target_pos")
+      .label("Expected Position")
+      .description(
+          "Known relative offset of original shot, will be subtracted "
+          "(e.g. for panning shot, can be animated)")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* target rotation */
-  prop = RNA_def_property(srna, "target_rotation", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "target_rot");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 10.0f, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Expected Rotation",
-      "Rotation present on original shot, will be compensated (e.g. for deliberate tilting)");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_float("target_rotation", PROP_ANGLE)
+      .sdna("target_rot")
+      .range(-FLT_MAX, FLT_MAX)
+      .label("Expected Rotation")
+      .description(
+          "Rotation present on original shot, will be compensated (e.g. for deliberate tilting)")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* target scale */
-  prop = RNA_def_property(srna, "target_scale", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_range(prop, FLT_EPSILON, FLT_MAX);
-  RNA_def_property_ui_range(
-      prop, 0.01f, 10.0f, 0.001f, 3); /* increment in steps of 0.001. Show 3 digit after point */
-  RNA_def_property_ui_text(prop,
-                           "Expected Scale",
-                           "Explicitly scale resulting frame to compensate zoom of original shot");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_float("target_scale", PROP_FACTOR)
+      .sdna("scale")
+      .range(FLT_EPSILON, FLT_MAX)
+      .soft_range(0.01f, 10.0f)
+      .step(0.001f) /* increment in steps of 0.001. Show 3 digit after point */
+      .label("Expected Scale")
+      .description("Explicitly scale resulting frame to compensate zoom of original shot")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* Auto-scale. */
-  prop = RNA_def_property(srna, "use_autoscale", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_AUTOSCALE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(
-      prop, "Autoscale", "Automatically scale footage to cover unfilled areas when stabilizing");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_bool("use_autoscale")
+      .sdna("flag", TRACKING_AUTOSCALE)
+      .animatable(false)
+      .label("Autoscale")
+      .description("Automatically scale footage to cover unfilled areas when stabilizing")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* max scale */
-  prop = RNA_def_property(srna, "scale_max", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "maxscale");
-  RNA_def_property_range(prop, 0.0f, 10.0f);
-  RNA_def_property_ui_text(prop, "Maximal Scale", "Limit the amount of automatic scaling");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_float("scale_max", PROP_FACTOR)
+      .sdna("maxscale")
+      .range(0.0f, 10.0f)
+      .label("Maximal Scale")
+      .description("Limit the amount of automatic scaling")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* influence_location */
-  prop = RNA_def_property(srna, "influence_location", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "locinf");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Location Influence", "Influence of stabilization algorithm on footage location");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_float("influence_location", PROP_FACTOR)
+      .sdna("locinf")
+      .range(0.0f, 1.0f)
+      .label("Location Influence")
+      .description("Influence of stabilization algorithm on footage location")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* influence_scale */
-  prop = RNA_def_property(srna, "influence_scale", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "scaleinf");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Scale Influence", "Influence of stabilization algorithm on footage scale");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_float("influence_scale", PROP_FACTOR)
+      .sdna("scaleinf")
+      .range(0.0f, 1.0f)
+      .label("Scale Influence")
+      .description("Influence of stabilization algorithm on footage scale")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* influence_rotation */
-  prop = RNA_def_property(srna, "influence_rotation", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "rotinf");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(
-      prop, "Rotation Influence", "Influence of stabilization algorithm on footage rotation");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_float("influence_rotation", PROP_FACTOR)
+      .sdna("rotinf")
+      .range(0.0f, 1.0f)
+      .label("Rotation Influence")
+      .description("Influence of stabilization algorithm on footage rotation")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* filter */
-  prop = RNA_def_property(srna, "filter_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "filter");
-  RNA_def_property_enum_items(prop, filter_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Interpolate",
-      "Interpolation to use for sub-pixel shifts and rotations due to stabilization");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
+  srna.add_enum("filter_type")
+      .sdna("filter")
+      .items(filter_items)
+      .label("Interpolate")
+      .description("Interpolation to use for sub-pixel shifts and rotations due to stabilization")
+      .update(NC_MOVIECLIP | ND_DISPLAY, "rna_tracking_flushUpdate");
 
   /* UI display : show participating tracks */
-  prop = RNA_def_property(srna, "show_tracks_expanded", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_SHOW_STAB_TRACKS);
-  RNA_def_property_ui_text(
-      prop, "Show Tracks", "Show UI list of tracks participating in stabilization");
-  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
+  srna.add_bool("show_tracks_expanded")
+      .animatable(false)
+      .sdna("flag", TRACKING_SHOW_STAB_TRACKS)
+      .label("Show Tracks")
+      .description("Show UI list of tracks participating in stabilization")
+      .icon(ICON_RIGHTARROW, 1);
 }
 
 static void rna_def_reconstructedCamera(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MovieReconstructedCamera", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Movie tracking reconstructed camera data",
-                         "Match-moving reconstructed camera data from tracker");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieReconstructedCamera");
+  srna.label("Movie tracking reconstructed camera data")
+      .description("Match-moving reconstructed camera data from tracker");
 
   /* frame */
-  prop = RNA_def_property(srna, "frame", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "framenr");
-  RNA_def_property_ui_text(prop, "Frame", "Frame number marker is keyframed on");
+  srna.add_int("frame").editable(false).sdna("framenr").label("Frame").description(
+      "Frame number marker is keyframed on");
 
   /* matrix */
-  prop = RNA_def_property(srna, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_float_sdna(prop, nullptr, "mat");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_multi_array(prop, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(prop, "Matrix", "Worldspace transformation matrix");
+  srna.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .sdna("mat")
+      .editable(false)
+      .label("Matrix")
+      .description("Worldspace transformation matrix");
 
   /* average_error */
-  prop = RNA_def_property(srna, "average_error", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "error");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Average Error", "Average error of reconstruction");
+  srna.add_float("average_error")
+      .sdna("error")
+      .editable(false)
+      .label("Average Error")
+      .description("Average error of reconstruction");
 }
 
 static void rna_def_trackingReconstructedCameras(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingReconstructedCameras");
+  srna.sdna("MovieTrackingReconstruction")
+      .label("Reconstructed Cameras")
+      .description("Collection of solved cameras");
 
-  srna = RNA_def_struct(brna, "MovieTrackingReconstructedCameras", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTrackingReconstruction");
-  RNA_def_struct_ui_text(srna, "Reconstructed Cameras", "Collection of solved cameras");
+  rna::FunctionBuilder func = srna.add_function("find_frame", "rna_trackingCameras_find_frame");
+  func.use_self_id().description("Find a reconstructed camera for a give frame number");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to find camera for")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME);
+  func.add_pointer("camera")
+      .struct_type("MovieReconstructedCamera")
+      .label("")
+      .description("Camera for a given frame")
+      .function_return();
 
-  func = RNA_def_function(srna, "find_frame", "rna_trackingCameras_find_frame");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Find a reconstructed camera for a give frame number");
-  RNA_def_int(func,
-              "frame",
-              1,
-              MINFRAME,
-              MAXFRAME,
-              "Frame",
-              "Frame number to find camera for",
-              MINFRAME,
-              MAXFRAME);
-  parm = RNA_def_pointer(
-      func, "camera", "MovieReconstructedCamera", "", "Camera for a given frame");
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "matrix_from_frame", "rna_trackingCameras_matrix_from_frame");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Return interpolated camera matrix for a given frame");
-  RNA_def_int(func,
-              "frame",
-              1,
-              MINFRAME,
-              MAXFRAME,
-              "Frame",
-              "Frame number to find camera for",
-              MINFRAME,
-              MAXFRAME);
-  parm = RNA_def_float_matrix(func,
-                              "matrix",
-                              4,
-                              4,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Matrix",
-                              "Interpolated camera matrix for a given frame",
-                              -FLT_MAX,
-                              FLT_MAX);
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("matrix_from_frame", "rna_trackingCameras_matrix_from_frame");
+  func.use_self_id().description("Return interpolated camera matrix for a given frame");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to find camera for")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME);
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("Matrix")
+      .description("Interpolated camera matrix for a given frame")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_output();
 }
 
 static void rna_def_trackingReconstruction(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   rna_def_reconstructedCamera(brna);
 
-  srna = RNA_def_struct(brna, "MovieTrackingReconstruction", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking reconstruction data", "Match-moving reconstruction data from tracker");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingReconstruction");
+  srna.label("Movie tracking reconstruction data")
+      .description("Match-moving reconstruction data from tracker");
 
   /* is_valid */
-  prop = RNA_def_property(srna, "is_valid", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_RECONSTRUCTED);
-  RNA_def_property_ui_text(prop,
-                           "Reconstructed",
-                           "Whether the tracking data contains valid reconstruction information");
+  srna.add_bool("is_valid")
+      .editable(false)
+      .sdna("flag", TRACKING_RECONSTRUCTED)
+      .label("Reconstructed")
+      .description("Whether the tracking data contains valid reconstruction information");
 
   /* average_error */
-  prop = RNA_def_property(srna, "average_error", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "error");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Average Error", "Average error of reconstruction");
+  srna.add_float("average_error")
+      .sdna("error")
+      .editable(false)
+      .label("Average Error")
+      .description("Average error of reconstruction");
 
   /* cameras */
-  prop = RNA_def_property(srna, "cameras", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieReconstructedCamera");
-  RNA_def_property_collection_sdna(prop, nullptr, "cameras", "camnr");
-  RNA_def_property_ui_text(prop, "Cameras", "Collection of solved cameras");
-  RNA_def_property_srna(prop, "MovieTrackingReconstructedCameras");
+  srna.add_collection("cameras")
+      .struct_type("MovieReconstructedCamera")
+      .sdna("cameras", "camnr")
+      .label("Cameras")
+      .description("Collection of solved cameras")
+      .srna("MovieTrackingReconstructedCameras");
 }
 
 static void rna_def_trackingTracks(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingTracks");
+  srna.sdna("MovieTracking")
+      .label("Movie Tracks")
+      .description("Collection of movie tracking tracks");
 
-  srna = RNA_def_struct(brna, "MovieTrackingTracks", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTracking");
-  RNA_def_struct_ui_text(srna, "Movie Tracks", "Collection of movie tracking tracks");
-
-  func = RNA_def_function(srna, "new", "rna_trackingTracks_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "Create new motion track in this movie clip");
-  RNA_def_string(func, "name", nullptr, 0, "", "Name of new track");
-  RNA_def_int(func,
-              "frame",
-              1,
-              MINFRAME,
-              MAXFRAME,
-              "Frame",
-              "Frame number to add track on",
-              MINFRAME,
-              MAXFRAME);
-  parm = RNA_def_pointer(func, "track", "MovieTrackingTrack", "", "Newly created track");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_trackingTracks_new");
+  func.use_self_id().description("Create new motion track in this movie clip");
+  func.add_string("name").label("").description("Name of new track");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to add track on")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME);
+  func.add_pointer("track")
+      .struct_type("MovieTrackingTrack")
+      .label("")
+      .description("Newly created track")
+      .never_null()
+      .function_return();
 
   /* active track */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_tracking_active_track_get", "rna_tracking_active_track_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop,
-                           "Active Track",
-                           "Active track in this tracking data object. "
-                           "Deprecated, use objects[name].tracks.active");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
+  srna.add_pointer("active")
+      .struct_type("MovieTrackingTrack")
+      .funcs("rna_tracking_active_track_get", "rna_tracking_active_track_set")
+      .editable()
+      .never_unlink()
+      .label("Active Track")
+      .description(
+          "Active track in this tracking data object. "
+          "Deprecated, use objects[name].tracks.active")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_MOVIECLIP | ND_SELECT);
 }
 
 static void rna_def_trackingPlaneTracks(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MovieTrackingPlaneTracks", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTracking");
-  RNA_def_struct_ui_text(srna, "Movie Plane Tracks", "Collection of movie tracking plane tracks");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingPlaneTracks");
+  srna.sdna("MovieTracking")
+      .label("Movie Plane Tracks")
+      .description("Collection of movie tracking plane tracks");
 
   /* TODO(sergey): Add API to create new plane tracks */
 
   /* active plane track */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingPlaneTrack");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_tracking_active_plane_track_get",
-                                 "rna_tracking_active_plane_track_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop,
-                           "Active Plane Track",
-                           "Active plane track in this tracking data object. "
-                           "Deprecated, use objects[name].plane_tracks.active");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
+  srna.add_pointer("active")
+      .struct_type("MovieTrackingPlaneTrack")
+      .funcs("rna_tracking_active_plane_track_get", "rna_tracking_active_plane_track_set")
+      .editable()
+      .never_unlink()
+      .label("Active Plane Track")
+      .description(
+          "Active plane track in this tracking data object. "
+          "Deprecated, use objects[name].plane_tracks.active")
+      .update(NC_MOVIECLIP | ND_SELECT);
 }
 
 static void rna_def_trackingObjectTracks(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingObjectTracks");
+  srna.sdna("MovieTrackingObject")
+      .label("Movie Tracks")
+      .description("Collection of movie tracking tracks");
 
-  srna = RNA_def_struct(brna, "MovieTrackingObjectTracks", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTrackingObject");
-  RNA_def_struct_ui_text(srna, "Movie Tracks", "Collection of movie tracking tracks");
-
-  func = RNA_def_function(srna, "new", "rna_trackingObject_tracks_new");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID);
-  RNA_def_function_ui_description(func, "create new motion track in this movie clip");
-  RNA_def_string(func, "name", nullptr, 0, "", "Name of new track");
-  RNA_def_int(func,
-              "frame",
-              1,
-              MINFRAME,
-              MAXFRAME,
-              "Frame",
-              "Frame number to add tracks on",
-              MINFRAME,
-              MAXFRAME);
-  parm = RNA_def_pointer(func, "track", "MovieTrackingTrack", "", "Newly created track");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("new", "rna_trackingObject_tracks_new");
+  func.use_self_id().description("create new motion track in this movie clip");
+  func.add_string("name").label("").description("Name of new track");
+  func.add_int("frame")
+      .label("Frame")
+      .description("Frame number to add tracks on")
+      .default_value(1)
+      .range(MINFRAME, MAXFRAME);
+  func.add_pointer("track")
+      .struct_type("MovieTrackingTrack")
+      .label("")
+      .description("Newly created track")
+      .never_null()
+      .function_return();
 
   /* active track */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_tracking_object_active_track_get",
-                                 "rna_tracking_object_active_track_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Track", "Active track in this tracking data object");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
+  srna.add_pointer("active")
+      .struct_type("MovieTrackingTrack")
+      .funcs("rna_tracking_object_active_track_get", "rna_tracking_object_active_track_set")
+      .editable()
+      .never_unlink()
+      .label("Active Track")
+      .description("Active track in this tracking data object")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_MOVIECLIP | ND_SELECT);
 }
 
 static void rna_def_trackingObjectPlaneTracks(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MovieTrackingObjectPlaneTracks", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTrackingObject");
-  RNA_def_struct_ui_text(srna, "Plane Tracks", "Collection of tracking plane tracks");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingObjectPlaneTracks");
+  srna.sdna("MovieTrackingObject")
+      .label("Plane Tracks")
+      .description("Collection of tracking plane tracks");
 
   /* active track */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_pointer_funcs(prop,
-                                 "rna_tracking_object_active_plane_track_get",
-                                 "rna_tracking_object_active_plane_track_set",
-                                 nullptr,
-                                 nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Track", "Active track in this tracking data object");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_SELECT, nullptr);
+  srna.add_pointer("active")
+      .struct_type("MovieTrackingTrack")
+      .funcs("rna_tracking_object_active_plane_track_get",
+             "rna_tracking_object_active_plane_track_set")
+      .editable()
+      .never_unlink()
+      .label("Active Track")
+      .description("Active track in this tracking data object")
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .update(NC_MOVIECLIP | ND_SELECT);
 }
 
 static void rna_def_trackingObject(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "MovieTrackingObject", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Movie tracking object data", "Match-moving object tracking and reconstruction data");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingObject");
+  srna.label("Movie tracking object data")
+      .description("Match-moving object tracking and reconstruction data");
 
   /* name */
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Unique name of object");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_trackingObject_name_set");
-  RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, nullptr);
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Unique name of object")
+      .funcs(nullptr, nullptr, "rna_trackingObject_name_set")
+      .maxlength(MAX_ID_NAME - 2)
+      .update(NC_MOVIECLIP | NA_EDITED)
+      .name_property();
 
   /* is_camera */
-  prop = RNA_def_property(srna, "is_camera", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_OBJECT_CAMERA);
-  RNA_def_property_ui_text(prop, "Camera", "Object is used for camera tracking");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_bool("is_camera")
+      .editable(false)
+      .sdna("flag", TRACKING_OBJECT_CAMERA)
+      .label("Camera")
+      .description("Object is used for camera tracking")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* tracks */
-  prop = RNA_def_property(srna, "tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_trackingObject_tracks_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_ui_text(prop, "Tracks", "Collection of tracks in this tracking data object");
-  RNA_def_property_srna(prop, "MovieTrackingObjectTracks");
+  srna.add_collection("tracks")
+      .funcs("rna_trackingObject_tracks_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MovieTrackingTrack")
+      .label("Tracks")
+      .description("Collection of tracks in this tracking data object")
+      .srna("MovieTrackingObjectTracks");
 
   /* plane tracks */
-  prop = RNA_def_property(srna, "plane_tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_trackingObject_plane_tracks_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingPlaneTrack");
-  RNA_def_property_ui_text(
-      prop, "Plane Tracks", "Collection of plane tracks in this tracking data object");
-  RNA_def_property_srna(prop, "MovieTrackingObjectPlaneTracks");
+  srna.add_collection("plane_tracks")
+      .funcs("rna_trackingObject_plane_tracks_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MovieTrackingPlaneTrack")
+      .label("Plane Tracks")
+      .description("Collection of plane tracks in this tracking data object")
+      .srna("MovieTrackingObjectPlaneTracks");
 
   /* reconstruction */
-  prop = RNA_def_property(srna, "reconstruction", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieTrackingReconstruction");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_trackingObject_reconstruction_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("reconstruction")
+      .never_null()
+      .struct_type("MovieTrackingReconstruction")
+      .funcs("rna_trackingObject_reconstruction_get");
 
   /* scale */
-  prop = RNA_def_property(srna, "scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_sdna(prop, nullptr, "scale");
-  RNA_def_property_range(prop, 0.0001f, 10000.0f);
-  RNA_def_property_ui_range(prop, 0.0001f, 10000.0, 1, 4);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_ui_text(prop, "Scale", "Scale of object solution in camera space");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_trackingObject_flushUpdate");
+  srna.add_float("scale")
+      .animatable(false)
+      .sdna("scale")
+      .range(0.0001f, 10000.0f)
+      .step(1)
+      .precision(4)
+      .default_value(1.0f)
+      .label("Scale")
+      .description("Scale of object solution in camera space")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_trackingObject_flushUpdate");
 
   /* keyframe_a */
-  prop = RNA_def_property(srna, "keyframe_a", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "keyframe1");
-  RNA_def_property_ui_text(
-      prop, "Keyframe A", "First keyframe used for reconstruction initialization");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_int("keyframe_a")
+      .animatable(false)
+      .sdna("keyframe1")
+      .label("Keyframe A")
+      .description("First keyframe used for reconstruction initialization")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* keyframe_b */
-  prop = RNA_def_property(srna, "keyframe_b", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_sdna(prop, nullptr, "keyframe2");
-  RNA_def_property_ui_text(
-      prop, "Keyframe B", "Second keyframe used for reconstruction initialization");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_int("keyframe_b")
+      .animatable(false)
+      .sdna("keyframe2")
+      .label("Keyframe B")
+      .description("Second keyframe used for reconstruction initialization")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 }
 
-static void rna_def_trackingObjects(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_trackingObjects(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("MovieTrackingObjects");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingObjects");
+  srna.sdna("MovieTracking")
+      .label("Movie Objects")
+      .description("Collection of movie tracking objects");
 
-  RNA_def_property_srna(cprop, "MovieTrackingObjects");
-  srna = RNA_def_struct(brna, "MovieTrackingObjects", nullptr);
-  RNA_def_struct_sdna(srna, "MovieTracking");
-  RNA_def_struct_ui_text(srna, "Movie Objects", "Collection of movie tracking objects");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_trackingObject_new");
+  func.description("Add tracking object to this movie clip");
+  func.add_string("name").label("").description("Name of new object").required();
+  func.add_pointer("object")
+      .struct_type("MovieTrackingObject")
+      .label("")
+      .description("New motion tracking object")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_trackingObject_new");
-  RNA_def_function_ui_description(func, "Add tracking object to this movie clip");
-  parm = RNA_def_string(func, "name", nullptr, 0, "", "Name of new object");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "object", "MovieTrackingObject", "", "New motion tracking object");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
-
-  func = RNA_def_function(srna, "remove", "rna_trackingObject_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove tracking object from this movie clip");
-  parm = RNA_def_pointer(
-      func, "object", "MovieTrackingObject", "", "Motion tracking object to be removed");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("remove", "rna_trackingObject_remove");
+  func.use_reports().description("Remove tracking object from this movie clip");
+  func.add_pointer("object")
+      .struct_type("MovieTrackingObject")
+      .label("")
+      .description("Motion tracking object to be removed")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
   /* active object */
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "MovieTrackingObject");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_tracking_active_object_get", "rna_tracking_active_object_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_ui_text(prop, "Active Object", "Active object in this tracking data object");
+  srna.add_pointer("active")
+      .struct_type("MovieTrackingObject")
+      .funcs("rna_tracking_active_object_get", "rna_tracking_active_object_set")
+      .editable()
+      .never_unlink()
+      .label("Active Object")
+      .description("Active object in this tracking data object");
 }
 
 static void rna_def_trackingDopesheet(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem sort_items[] = {
       {TRACKING_DOPE_SORT_NAME, "NAME", 0, "Name", "Sort channels by their names"},
       {TRACKING_DOPE_SORT_LONGEST,
@@ -2577,45 +2503,45 @@ static void rna_def_trackingDopesheet(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "MovieTrackingDopesheet", nullptr);
-  RNA_def_struct_path_func(srna, "rna_trackingDopesheet_path");
-  RNA_def_struct_ui_text(srna, "Movie Tracking Dopesheet", "Match-moving dopesheet data");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTrackingDopesheet");
+  srna.path_func("rna_trackingDopesheet_path")
+      .label("Movie Tracking Dopesheet")
+      .description("Match-moving dopesheet data");
 
   /* dopesheet sort */
-  prop = RNA_def_property(srna, "sort_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "sort_method");
-  RNA_def_property_enum_items(prop, sort_items);
-  RNA_def_property_ui_text(
-      prop, "Dopesheet Sort Field", "Method to be used to sort channels in dopesheet view");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
+  srna.add_enum("sort_method")
+      .sdna("sort_method")
+      .items(sort_items)
+      .label("Dopesheet Sort Field")
+      .description("Method to be used to sort channels in dopesheet view")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
 
   /* invert_dopesheet_sort */
-  prop = RNA_def_property(srna, "use_invert_sort", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_DOPE_SORT_INVERSE);
-  RNA_def_property_ui_text(
-      prop, "Invert Dopesheet Sort", "Invert sort order of dopesheet channels");
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
+  srna.add_bool("use_invert_sort")
+      .sdna("flag", TRACKING_DOPE_SORT_INVERSE)
+      .label("Invert Dopesheet Sort")
+      .description("Invert sort order of dopesheet channels")
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
 
   /* show_only_selected */
-  prop = RNA_def_property(srna, "show_only_selected", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_DOPE_SELECTED_ONLY);
-  RNA_def_property_ui_text(
-      prop, "Only Show Selected", "Only include channels relating to selected objects and data");
-  RNA_def_property_ui_icon(prop, ICON_RESTRICT_SELECT_OFF, 0);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
+  srna.add_bool("show_only_selected")
+      .sdna("flag", TRACKING_DOPE_SELECTED_ONLY)
+      .label("Only Show Selected")
+      .description("Only include channels relating to selected objects and data")
+      .icon(ICON_RESTRICT_SELECT_OFF)
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
 
   /* show_hidden */
-  prop = RNA_def_property(srna, "show_hidden", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", TRACKING_DOPE_SHOW_HIDDEN);
-  RNA_def_property_ui_text(
-      prop, "Display Hidden", "Include channels from objects/bone that are not visible");
-  RNA_def_property_ui_icon(prop, ICON_GHOST_ENABLED, 0);
-  RNA_def_property_update(prop, NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
+  srna.add_bool("show_hidden")
+      .sdna("flag", TRACKING_DOPE_SHOW_HIDDEN)
+      .label("Display Hidden")
+      .description("Include channels from objects/bone that are not visible")
+      .icon(ICON_GHOST_ENABLED)
+      .update(NC_MOVIECLIP | NA_EDITED, "rna_trackingDopesheet_tagUpdate");
 }
 
 static void rna_def_tracking(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   rna_def_trackingSettings(brna);
@@ -2632,98 +2558,76 @@ static void rna_def_tracking(BlenderRNA *brna)
   rna_def_trackingObject(brna);
   rna_def_trackingDopesheet(brna);
 
-  srna = RNA_def_struct(brna, "MovieTracking", nullptr);
-  RNA_def_struct_path_func(srna, "rna_tracking_path");
-  RNA_def_struct_ui_text(srna, "Movie tracking data", "Match-moving data for tracking");
+  rna::StructBuilder srna = rna::add_struct(brna, "MovieTracking");
+  srna.path_func("rna_tracking_path")
+      .label("Movie tracking data")
+      .description("Match-moving data for tracking");
 
   /* settings */
-  prop = RNA_def_property(srna, "settings", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieTrackingSettings");
+  srna.add_pointer("settings").never_null().struct_type("MovieTrackingSettings");
 
   /* camera properties */
-  prop = RNA_def_property(srna, "camera", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieTrackingCamera");
+  srna.add_pointer("camera").never_null().struct_type("MovieTrackingCamera");
 
   /* tracks */
-  prop = RNA_def_property(srna, "tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_trackingTracks_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingTrack");
-  RNA_def_property_ui_text(prop,
-                           "Tracks",
-                           "Collection of tracks in this tracking data object. "
-                           "Deprecated, use objects[name].tracks");
-  RNA_def_property_srna(prop, "MovieTrackingTracks");
+  srna.add_collection("tracks")
+      .funcs("rna_trackingTracks_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MovieTrackingTrack")
+      .label("Tracks")
+      .description(
+          "Collection of tracks in this tracking data object. "
+          "Deprecated, use objects[name].tracks")
+      .srna("MovieTrackingTracks");
 
   /* tracks */
-  prop = RNA_def_property(srna, "plane_tracks", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_trackingPlaneTracks_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingPlaneTrack");
-  RNA_def_property_ui_text(prop,
-                           "Plane Tracks",
-                           "Collection of plane tracks in this tracking data object. "
-                           "Deprecated, use objects[name].plane_tracks");
-  RNA_def_property_srna(prop, "MovieTrackingPlaneTracks");
+  srna.add_collection("plane_tracks")
+      .funcs("rna_trackingPlaneTracks_begin",
+             "rna_iterator_listbase_next",
+             "rna_iterator_listbase_end",
+             "rna_iterator_listbase_get")
+      .struct_type("MovieTrackingPlaneTrack")
+      .label("Plane Tracks")
+      .description(
+          "Collection of plane tracks in this tracking data object. "
+          "Deprecated, use objects[name].plane_tracks")
+      .srna("MovieTrackingPlaneTracks");
 
   /* stabilization */
-  prop = RNA_def_property(srna, "stabilization", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieTrackingStabilization");
+  srna.add_pointer("stabilization").never_null().struct_type("MovieTrackingStabilization");
 
   /* reconstruction */
-  prop = RNA_def_property(srna, "reconstruction", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "reconstruction_legacy");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_trackingReconstruction_get", nullptr, nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingReconstruction");
+  srna.add_pointer("reconstruction")
+      .sdna("reconstruction_legacy")
+      .funcs("rna_trackingReconstruction_get")
+      .struct_type("MovieTrackingReconstruction");
 
   /* objects */
-  prop = RNA_def_property(srna, "objects", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_trackingObjects_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_struct_type(prop, "MovieTrackingObject");
-  RNA_def_property_ui_text(prop, "Objects", "Collection of objects in this tracking data object");
+  prop = srna.add_collection("objects")
+             .funcs("rna_trackingObjects_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get")
+             .struct_type("MovieTrackingObject")
+             .label("Objects")
+             .description("Collection of objects in this tracking data object");
   rna_def_trackingObjects(brna, prop);
 
   /* active object index */
-  prop = RNA_def_property(srna, "active_object_index", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "objectnr");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_tracking_active_object_index_get",
-                             "rna_tracking_active_object_index_set",
-                             "rna_tracking_active_object_index_range");
-  RNA_def_property_ui_text(prop, "Active Object Index", "Index of active object");
-  RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, nullptr);
+  srna.add_int("active_object_index")
+      .sdna("objectnr")
+      .animatable(false)
+      .funcs("rna_tracking_active_object_index_get",
+             "rna_tracking_active_object_index_set",
+             "rna_tracking_active_object_index_range")
+      .label("Active Object Index")
+      .description("Index of active object")
+      .update(NC_MOVIECLIP | ND_DISPLAY);
 
   /* dopesheet */
-  prop = RNA_def_property(srna, "dopesheet", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "MovieTrackingDopesheet");
+  srna.add_pointer("dopesheet").never_null().struct_type("MovieTrackingDopesheet");
 }
 
 void RNA_def_tracking(BlenderRNA *brna)

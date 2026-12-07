@@ -35,6 +35,7 @@
 #include "ED_screen.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BLT_translation.hh"
@@ -131,16 +132,13 @@ void CLIP_OT_add_marker(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "location",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Location",
-                       "Location of marker on frame",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("location", 2, PROP_XYZ)
+      .label("Location")
+      .description("Location of marker on frame")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -858,16 +856,12 @@ void CLIP_OT_slide_marker(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_GRAB_CURSOR_XY | OPTYPE_BLOCKING;
 
   /* properties */
-  RNA_def_float_vector(ot->srna,
-                       "offset",
-                       2,
-                       nullptr,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Offset",
-                       "Offset in floating-point units, 1.0 is the width and height of the image",
-                       -FLT_MAX,
-                       FLT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("offset", 2, PROP_XYZ)
+      .label("Offset")
+      .description("Offset in floating-point units, 1.0 is the width and height of the image")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1);
 }
 
 /** \} */
@@ -930,17 +924,15 @@ void CLIP_OT_clear_track_path(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna,
-               "action",
-               clear_path_actions,
-               TRACK_CLEAR_REMAINED,
-               "Action",
-               "Clear action to execute");
-  RNA_def_boolean(ot->srna,
-                  "clear_active",
-                  false,
-                  "Clear Active",
-                  "Clear active track only instead of all selected tracks");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description("Clear action to execute")
+      .items(clear_path_actions)
+      .default_value(TRACK_CLEAR_REMAINED);
+  srna.add_bool("clear_active")
+      .label("Clear Active")
+      .description("Clear active track only instead of all selected tracks");
 }
 
 /** \} */
@@ -1009,7 +1001,11 @@ void CLIP_OT_disable_markers(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "action", actions_items, 0, "Action", "Disable action to execute");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description("Disable action to execute")
+      .items(actions_items);
 }
 
 /** \} */
@@ -1077,7 +1073,8 @@ void CLIP_OT_hide_tracks(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "unselected", false, "Unselected", "Hide unselected tracks");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("unselected").label("Unselected").description("Hide unselected tracks");
 }
 
 /** \} */
@@ -1221,7 +1218,11 @@ void CLIP_OT_frame_jump(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "position", position_items, 0, "Position", "Position to jump to");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("position")
+      .label("Position")
+      .description("Position to jump to")
+      .items(position_items);
 }
 
 /** \} */
@@ -1408,11 +1409,14 @@ void CLIP_OT_average_tracks(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  PropertyRNA *prop;
 
-  prop = RNA_def_boolean(ot->srna, "keep_original", true, "Keep Original", "Keep original tracks");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_MOVIECLIP);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("keep_original")
+      .label("Keep Original")
+      .description("Keep original tracks")
+      .default_value(true)
+      .translation_context(BLT_I18NCONTEXT_ID_MOVIECLIP)
+      .skip_save();
 }
 
 /** \} */
@@ -1477,7 +1481,11 @@ void CLIP_OT_lock_tracks(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "action", actions_items, 0, "Action", "Lock action to execute");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description("Lock action to execute")
+      .items(actions_items);
 }
 
 /** \} */
@@ -1533,7 +1541,8 @@ void CLIP_OT_set_solver_keyframe(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "keyframe", keyframe_items, 0, "Keyframe", "Keyframe to set");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("keyframe").label("Keyframe").description("Keyframe to set").items(keyframe_items);
 }
 
 /** \} */
@@ -1805,26 +1814,23 @@ void CLIP_OT_clean_tracks(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_int(ot->srna,
-              "frames",
-              0,
-              0,
-              INT_MAX,
-              "Tracked Frames",
-              "Affect tracks which are tracked less than the "
-              "specified number of frames",
-              0,
-              INT_MAX);
-  RNA_def_float(ot->srna,
-                "error",
-                0.0f,
-                0.0f,
-                FLT_MAX,
-                "Reprojection Error",
-                "Affect tracks which have a larger reprojection error",
-                0.0f,
-                100.0f);
-  RNA_def_enum(ot->srna, "action", actions_items, 0, "Action", "Cleanup action to execute");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("frames")
+      .label("Tracked Frames")
+      .description(
+          "Affect tracks which are tracked less than the "
+          "specified number of frames")
+      .range(0, INT_MAX);
+  srna.add_float("error")
+      .label("Reprojection Error")
+      .description("Affect tracks which have a larger reprojection error")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 100.0f)
+      .step(1);
+  srna.add_enum("action")
+      .label("Action")
+      .description("Cleanup action to execute")
+      .items(actions_items);
 }
 
 /** \} */

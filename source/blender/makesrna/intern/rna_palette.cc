@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh"
@@ -125,83 +126,71 @@ static std::optional<std::string> rna_PaletteColor_path(const PointerRNA *ptr)
 namespace blender {
 
 /* palette.colors */
-static void rna_def_palettecolors(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_palettecolors(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("PaletteColors");
+  rna::StructBuilder srna = rna::add_struct(brna, "PaletteColors");
+  srna.sdna("Palette").label("Palette Splines").description("Collection of palette colors");
 
-  RNA_def_property_srna(cprop, "PaletteColors");
-  srna = RNA_def_struct(brna, "PaletteColors", nullptr);
-  RNA_def_struct_sdna(srna, "Palette");
-  RNA_def_struct_ui_text(srna, "Palette Splines", "Collection of palette colors");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_Palette_color_new");
+  func.description("Add a new color to the palette");
+  func.add_pointer("color")
+      .struct_type("PaletteColor")
+      .label("")
+      .description("The newly created color")
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_Palette_color_new");
-  RNA_def_function_ui_description(func, "Add a new color to the palette");
-  parm = RNA_def_pointer(func, "color", "PaletteColor", "", "The newly created color");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_Palette_color_remove");
+  func.description("Remove a color from the palette").use_reports();
+  func.add_pointer("color")
+      .struct_type("PaletteColor")
+      .label("")
+      .description("The color to remove")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_Palette_color_remove");
-  RNA_def_function_ui_description(func, "Remove a color from the palette");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "color", "PaletteColor", "", "The color to remove");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
+  func = srna.add_function("clear", "rna_Palette_color_clear");
+  func.description("Remove all colors from the palette");
 
-  func = RNA_def_function(srna, "clear", "rna_Palette_color_clear");
-  RNA_def_function_ui_description(func, "Remove all colors from the palette");
-
-  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "PaletteColor");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Palette_active_color_get", "rna_Palette_active_color_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Active Palette Color", "");
+  srna.add_pointer("active")
+      .struct_type("PaletteColor")
+      .funcs("rna_Palette_active_color_get", "rna_Palette_active_color_set")
+      .editable()
+      .label("Active Palette Color");
 }
 
 static void rna_def_palettecolor(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "PaletteColor");
+  srna.path_func("rna_PaletteColor_path").label("Palette Color");
 
-  srna = RNA_def_struct(brna, "PaletteColor", nullptr);
-  RNA_def_struct_path_func(srna, "rna_PaletteColor_path");
-  RNA_def_struct_ui_text(srna, "Palette Color", "");
+  srna.add_float_array("color", 3, PROP_COLOR)
+      .range(0.0, 1.0)
+      .sdna("color")
+      .library_editable()
+      .label("Color")
+      .update(NC_SCENE | ND_TOOLSETTINGS, "rna_PaletteColor_color_update");
 
-  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "color");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Color", "");
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, "rna_PaletteColor_color_update");
+  srna.add_float("strength")
+      .range(0.0, 1.0)
+      .sdna("value")
+      .label("Value")
+      .update(NC_SCENE | ND_TOOLSETTINGS);
 
-  prop = RNA_def_property(srna, "strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "value");
-  RNA_def_property_ui_text(prop, "Value", "");
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
-
-  prop = RNA_def_property(srna, "weight", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_float_sdna(prop, nullptr, "value");
-  RNA_def_property_ui_text(prop, "Weight", "");
-  RNA_def_property_update(prop, NC_SCENE | ND_TOOLSETTINGS, nullptr);
+  srna.add_float("weight").range(0.0, 1.0).sdna("value").label("Weight").update(NC_SCENE |
+                                                                                ND_TOOLSETTINGS);
 }
 
 static void rna_def_palette(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "Palette", "ID");
-  RNA_def_struct_ui_text(srna, "Palette", "");
-  RNA_def_struct_ui_icon(srna, ICON_COLOR);
+  rna::StructBuilder srna = rna::add_struct(brna, "Palette", "ID");
+  srna.label("Palette").icon(ICON_COLOR);
 
-  prop = RNA_def_property(srna, "colors", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "PaletteColor");
+  prop = srna.add_collection("colors").struct_type("PaletteColor");
   rna_def_palettecolors(brna, prop);
 }
 

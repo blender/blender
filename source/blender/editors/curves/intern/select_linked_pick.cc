@@ -11,6 +11,7 @@
 #include "BKE_layer.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DEG_depsgraph.hh"
@@ -139,11 +140,10 @@ void CURVES_OT_select_linked_pick(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "deselect",
-                  false,
-                  "Deselect",
-                  "Deselect linked control points rather than selecting them");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("deselect")
+      .label("Deselect")
+      .description("Deselect linked control points rather than selecting them");
 }
 
 }  // namespace blender::ed::curves

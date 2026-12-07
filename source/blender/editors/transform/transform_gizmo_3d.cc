@@ -57,6 +57,7 @@
 #include "UI_resources.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ANIM_armature.hh"
@@ -2390,12 +2391,11 @@ void VIEW3D_GGT_xform_gizmo(wmGizmoGroupType *gzgt)
       {0, "NONE", 0, "None", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
-  RNA_def_enum(gzgt->srna,
-               "drag_action",
-               rna_enum_gizmo_items,
-               V3D_GIZMO_SHOW_OBJECT_TRANSLATE,
-               "Drag Action",
-               "");
+  rna::StructBuilder srna = gzgt->srna;
+  srna.add_enum("drag_action")
+      .label("Drag Action")
+      .items(rna_enum_gizmo_items)
+      .default_value(V3D_GIZMO_SHOW_OBJECT_TRANSLATE);
 
   g_GGT_xform_gizmo = gzgt;
 }

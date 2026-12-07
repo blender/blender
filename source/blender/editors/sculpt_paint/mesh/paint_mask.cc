@@ -31,6 +31,7 @@
 #include "BKE_subdiv_ccg.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -747,17 +748,18 @@ void PAINT_OT_mask_flood_fill(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER;
 
   /* RNA. */
-  RNA_def_enum(ot->srna, "mode", mode_items, int(FloodFillMode::Value), "Mode", nullptr);
-  RNA_def_float(
-      ot->srna,
-      "value",
-      0.0f,
-      0.0f,
-      1.0f,
-      "Value",
-      "Mask level to use when mode is 'Value'; zero means no masking and one is fully masked",
-      0.0f,
-      1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .description(nullptr)
+      .items(mode_items)
+      .default_value(int(FloodFillMode::Value));
+  srna.add_float("value")
+      .label("Value")
+      .description(
+          "Mask level to use when mode is 'Value'; zero means no masking and one is fully masked")
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -941,17 +943,19 @@ static void init_operation(bContext &C, gesture::GestureData &gesture_data, wmOp
 
 static void gesture_operator_properties(wmOperatorType *ot)
 {
-  RNA_def_enum(ot->srna, "mode", mode_items, int(FloodFillMode::Value), "Mode", nullptr);
-  RNA_def_float(
-      ot->srna,
-      "value",
-      1.0f,
-      0.0f,
-      1.0f,
-      "Value",
-      "Mask level to use when mode is 'Value'; zero means no masking and one is fully masked",
-      0.0f,
-      1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .description(nullptr)
+      .items(mode_items)
+      .default_value(int(FloodFillMode::Value));
+  srna.add_float("value")
+      .label("Value")
+      .description(
+          "Mask level to use when mode is 'Value'; zero means no masking and one is fully masked")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
 }
 
 static wmOperatorStatus gesture_box_exec(bContext *C, wmOperator *op)

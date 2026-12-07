@@ -21,6 +21,7 @@
 #include "BKE_context.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -375,8 +376,9 @@ static void VIEW2D_OT_pan(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_XY;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("deltax").label("Delta X").range(INT_MIN, INT_MAX);
+  srna.add_int("deltay").label("Delta Y").range(INT_MIN, INT_MAX);
 }
 
 /** \} */
@@ -493,8 +495,9 @@ static void VIEW2D_OT_scroll_right(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("deltax").label("Delta X").range(INT_MIN, INT_MAX);
+  srna.add_int("deltay").label("Delta Y").range(INT_MIN, INT_MAX);
 }
 
 /* this operator only needs this single callback, where it calls the view_pan_*() methods */
@@ -533,8 +536,9 @@ static void VIEW2D_OT_scroll_left(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("deltax").label("Delta X").range(INT_MIN, INT_MAX);
+  srna.add_int("deltay").label("Delta Y").range(INT_MIN, INT_MAX);
 }
 
 /* this operator only needs this single callback, where it calls the view_pan_*() methods */
@@ -587,9 +591,10 @@ static void VIEW2D_OT_scroll_down(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
-  RNA_def_boolean(ot->srna, "page", false, "Page", "Scroll down one page");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("deltax").label("Delta X").range(INT_MIN, INT_MAX);
+  srna.add_int("deltay").label("Delta Y").range(INT_MIN, INT_MAX);
+  srna.add_bool("page").label("Page").description("Scroll down one page");
 }
 
 /* this operator only needs this single callback, where it calls the view_pan_*() methods */
@@ -642,9 +647,10 @@ static void VIEW2D_OT_scroll_up(wmOperatorType *ot)
   ot->poll = view_pan_poll;
 
   /* rna - must keep these in sync with the other operators */
-  RNA_def_int(ot->srna, "deltax", 0, INT_MIN, INT_MAX, "Delta X", "", INT_MIN, INT_MAX);
-  RNA_def_int(ot->srna, "deltay", 0, INT_MIN, INT_MAX, "Delta Y", "", INT_MIN, INT_MAX);
-  RNA_def_boolean(ot->srna, "page", false, "Page", "Scroll up one page");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("deltax").label("Delta X").range(INT_MIN, INT_MAX);
+  srna.add_int("deltay").label("Delta Y").range(INT_MIN, INT_MAX);
+  srna.add_bool("page").label("Page").description("Scroll up one page");
 }
 
 /** \} */
@@ -901,21 +907,17 @@ static void view_zoomstep_props_init(bContext *C, wmOperator *op, const float zo
   }
 }
 
-static void view_zoomstep_props_def(StructRNA *srna, const float zoomfac_default)
+static void view_zoomstep_props_def(rna::StructBuilder srna, const float zoomfac_default)
 {
   const char *props_id[2] = {"zoomfacx", "zoomfacy"};
   const char *props_name[2] = {"Zoom Factor X", "Zoom Factor Y"};
   for (int i = 0; i < 2; i++) {
-    PropertyRNA *prop = RNA_def_float(srna,
-                                      props_id[i],
-                                      zoomfac_default,
-                                      -FLT_MAX,
-                                      FLT_MAX,
-                                      props_name[i],
-                                      "",
-                                      -FLT_MAX,
-                                      FLT_MAX);
-    RNA_def_property_flag(prop, PROP_HIDDEN);
+    srna.add_float(props_id[i])
+        .label(props_name[i])
+        .default_value(zoomfac_default)
+        .range(-FLT_MAX, FLT_MAX)
+        .step(1)
+        .hidden();
   }
 }
 
@@ -1409,7 +1411,6 @@ static wmOperatorStatus view_zoomdrag_modal(bContext *C, wmOperator *op, const w
 
 static void VIEW2D_OT_zoom(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   /* identifiers */
   ot->name = "Zoom 2D View";
   ot->description = "Zoom in/out the view";
@@ -1427,10 +1428,9 @@ static void VIEW2D_OT_zoom(wmOperatorType *ot)
   ot->flag = OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_XY;
 
   /* rna - must keep these in sync with the other operators */
-  prop = RNA_def_float(ot->srna, "deltax", 0, -FLT_MAX, FLT_MAX, "Delta X", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
-  prop = RNA_def_float(ot->srna, "deltay", 0, -FLT_MAX, FLT_MAX, "Delta Y", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("deltax").label("Delta X").range(-FLT_MAX, FLT_MAX).step(1).hidden();
+  srna.add_float("deltay").label("Delta Y").range(-FLT_MAX, FLT_MAX).step(1).hidden();
 
   WM_operator_properties_use_cursor_init(ot);
 }

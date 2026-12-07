@@ -42,6 +42,7 @@
 #include "DEG_depsgraph.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_path.hh"
 
@@ -535,12 +536,12 @@ void ARMATURE_OT_flip_names(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_boolean(ot->srna,
-                  "do_strip_numbers",
-                  false,
-                  "Strip Numbers",
-                  "Try to remove right-most dot-number from flipped names.\n"
-                  "Warning: May result in incoherent naming in some cases");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("do_strip_numbers")
+      .label("Strip Numbers")
+      .description(
+          "Try to remove right-most dot-number from flipped names.\n"
+          "Warning: May result in incoherent naming in some cases");
 }
 
 /** \} */
@@ -637,7 +638,9 @@ void ARMATURE_OT_autoside_names(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* settings */
-  ot->prop = RNA_def_enum(ot->srna, "type", axis_items, 0, "Axis", "Axis to tag names with");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop =
+      srna.add_enum("type").label("Axis").description("Axis to tag names with").items(axis_items);
 }
 
 /** \} */

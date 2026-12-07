@@ -24,6 +24,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1458,32 +1459,34 @@ void pen_tool_common_props(wmOperatorType *ot)
 {
   WM_operator_properties_mouse_select(ot);
 
-  RNA_def_boolean(ot->srna,
-                  "extrude_point",
-                  false,
-                  "Extrude Point",
-                  "Add a point connected to the last selected point");
-  RNA_def_enum(ot->srna,
-               "extrude_handle",
-               prop_handle_types,
-               BEZIER_HANDLE_VECTOR,
-               "Extrude Handle Type",
-               "Type of the extruded handle");
-  RNA_def_boolean(ot->srna, "delete_point", false, "Delete Point", "Delete an existing point");
-  RNA_def_boolean(
-      ot->srna, "insert_point", false, "Insert Point", "Insert Point into a curve segment");
-  RNA_def_boolean(
-      ot->srna, "move_segment", false, "Move Segment", "Move an existing curve segment");
-  RNA_def_boolean(
-      ot->srna, "select_point", false, "Select Point", "Select a point or its handles");
-  RNA_def_boolean(ot->srna, "move_point", false, "Move Point", "Move a point or its handles");
-  RNA_def_boolean(ot->srna,
-                  "cycle_handle_type",
-                  false,
-                  "Cycle Handle Type",
-                  "Cycle between all four handle types");
-  RNA_def_float_distance(
-      ot->srna, "size", 0.01f, 0.0f, FLT_MAX, "Size", "Diameter of new points", 0.0f, 10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extrude_point")
+      .label("Extrude Point")
+      .description("Add a point connected to the last selected point");
+  srna.add_enum("extrude_handle")
+      .label("Extrude Handle Type")
+      .description("Type of the extruded handle")
+      .items(prop_handle_types)
+      .default_value(BEZIER_HANDLE_VECTOR);
+  srna.add_bool("delete_point").label("Delete Point").description("Delete an existing point");
+  srna.add_bool("insert_point")
+      .label("Insert Point")
+      .description("Insert Point into a curve segment");
+  srna.add_bool("move_segment")
+      .label("Move Segment")
+      .description("Move an existing curve segment");
+  srna.add_bool("select_point").label("Select Point").description("Select a point or its handles");
+  srna.add_bool("move_point").label("Move Point").description("Move a point or its handles");
+  srna.add_bool("cycle_handle_type")
+      .label("Cycle Handle Type")
+      .description("Cycle between all four handle types");
+  srna.add_float("size", PROP_DISTANCE)
+      .label("Size")
+      .description("Diameter of new points")
+      .default_value(0.01f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
 }
 
 wmKeyMap *ensure_keymap(wmKeyConfig *keyconf)

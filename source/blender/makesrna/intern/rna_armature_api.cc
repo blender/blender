@@ -10,6 +10,7 @@
 #include <cstring>
 #include <ctime>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -191,145 +192,131 @@ static bool rna_BoneCollection_unassign(BoneCollection *bcoll,
 
 namespace blender {
 
-void RNA_api_armature_edit_bone(StructRNA *srna)
+void RNA_api_armature_edit_bone(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "align_roll", "rna_EditBone_align_roll");
-  RNA_def_function_ui_description(func,
-                                  "Align the bone to a local-space roll so the Z axis "
-                                  "points in the direction of the vector given");
-  parm = RNA_def_float_vector(
-      func, "vector", 3, nullptr, -FLT_MAX, FLT_MAX, "Vector", "", -FLT_MAX, FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("align_roll", "rna_EditBone_align_roll");
+  func.description(
+      "Align the bone to a local-space roll so the Z axis "
+      "points in the direction of the vector given");
+  func.add_float_array("vector", 3, PROP_XYZ)
+      .label("Vector")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
 }
 
-void RNA_api_bone(StructRNA *srna)
+void RNA_api_bone(rna::StructBuilder srna)
 {
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
-  func = RNA_def_function(srna, "evaluate_envelope", "rna_Bone_do_envelope");
-  RNA_def_function_ui_description(func, "Calculate bone envelope at given point");
-  parm = RNA_def_float_vector_xyz(func,
-                                  "point",
-                                  3,
-                                  nullptr,
-                                  -FLT_MAX,
-                                  FLT_MAX,
-                                  "Point",
-                                  "Position in 3d space to evaluate",
-                                  -FLT_MAX,
-                                  FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("evaluate_envelope", "rna_Bone_do_envelope");
+  func.description("Calculate bone envelope at given point");
+  func.add_float_array("point", 3, PROP_XYZ_LENGTH)
+      .label("Point")
+      .description("Position in 3d space to evaluate")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .required();
   /* return value */
-  parm = RNA_def_float(
-      func, "factor", 0, -FLT_MAX, FLT_MAX, "Factor", "Envelope factor", -FLT_MAX, FLT_MAX);
-  RNA_def_function_return(func, parm);
+  func.add_float("factor")
+      .label("Factor")
+      .description("Envelope factor")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .function_return();
 
-  func = RNA_def_function(srna, "convert_local_to_pose", "rna_Bone_convert_local_to_pose");
-  RNA_def_function_ui_description(func,
-                                  "Transform a matrix from Local to Pose space (or back), taking "
-                                  "into account options like Inherit Scale and Local Location. "
-                                  "Unlike Object.convert_space, this uses custom rest and pose "
-                                  "matrices provided by the caller. If the parent matrices are "
-                                  "omitted, the bone is assumed to have no parent.");
-  parm = RNA_def_property(func, "matrix_return", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The transformed matrix");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "matrix_local", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The custom rest matrix of this bone (Bone.matrix_local)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "parent_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
-      parm, "", "The custom pose matrix of the parent bone (PoseBone.matrix)");
-  parm = RNA_def_property(func, "parent_matrix_local", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(
-      parm, "", "The custom rest matrix of the parent bone (Bone.matrix_local)");
-  RNA_def_boolean(func, "invert", false, "", "Convert from Pose to Local space");
+  func = srna.add_function("convert_local_to_pose", "rna_Bone_convert_local_to_pose");
+  func.description(
+      "Transform a matrix from Local to Pose space (or back), taking "
+      "into account options like Inherit Scale and Local Location. "
+      "Unlike Object.convert_space, this uses custom rest and pose "
+      "matrices provided by the caller. If the parent matrices are "
+      "omitted, the bone is assumed to have no parent.");
+  func.add_float_array("matrix_return", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The transformed matrix")
+      .function_output();
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The matrix to transform")
+      .required();
+  func.add_float_array("matrix_local", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The custom rest matrix of this bone (Bone.matrix_local)")
+      .required();
+  func.add_float_array("parent_matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The custom pose matrix of the parent bone (PoseBone.matrix)");
+  func.add_float_array("parent_matrix_local", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("The custom rest matrix of the parent bone (Bone.matrix_local)");
+  func.add_bool("invert").label("").description("Convert from Pose to Local space");
 
   /* Conversions between Matrix and Axis + Roll representations. */
-  func = RNA_def_function(srna, "MatrixFromAxisRoll", "rna_Bone_MatrixFromAxisRoll");
-  RNA_def_function_ui_description(func, "Convert the axis + roll representation to a matrix");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_property(func, "axis", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(parm, "", "The main axis of the bone (tail - head)");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "roll", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "", "The roll of the bone");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "result_matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
-  RNA_def_property_ui_text(parm, "", "The resulting orientation matrix");
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("MatrixFromAxisRoll", "rna_Bone_MatrixFromAxisRoll");
+  func.description("Convert the axis + roll representation to a matrix").no_self();
+  func.add_float_array("axis", 3, PROP_XYZ)
+      .label("")
+      .description("The main axis of the bone (tail - head)")
+      .required();
+  func.add_float("roll").label("").description("The roll of the bone").required();
+  func.add_float_array("result_matrix", {3, 3}, PROP_MATRIX)
+      .label("")
+      .description("The resulting orientation matrix")
+      .function_output();
 
-  func = RNA_def_function(srna, "AxisRollFromMatrix", "rna_Bone_AxisRollFromMatrix");
-  RNA_def_function_ui_description(func,
-                                  "Convert a rotational matrix to the axis + roll representation. "
-                                  "Note that the resulting value of the roll may not be as "
-                                  "expected if the matrix has shear or negative determinant.");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_3x3);
-  RNA_def_property_ui_text(parm, "", "The orientation matrix of the bone");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "axis", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(
-      parm, "", "The optional override for the axis (finds closest approximation for the matrix)");
-  parm = RNA_def_property(func, "result_axis", PROP_FLOAT, PROP_XYZ);
-  RNA_def_property_array(parm, 3);
-  RNA_def_property_ui_text(parm, "", "The main axis of the bone");
-  RNA_def_function_output(func, parm);
-  parm = RNA_def_property(func, "result_roll", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(parm, "", "The roll of the bone");
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("AxisRollFromMatrix", "rna_Bone_AxisRollFromMatrix");
+  func.description(
+          "Convert a rotational matrix to the axis + roll representation. "
+          "Note that the resulting value of the roll may not be as "
+          "expected if the matrix has shear or negative determinant.")
+      .no_self();
+  func.add_float_array("matrix", {3, 3}, PROP_MATRIX)
+      .label("")
+      .description("The orientation matrix of the bone")
+      .required();
+  func.add_float_array("axis", 3, PROP_MATRIX)
+      .label("")
+      .description(
+          "The optional override for the axis (finds closest approximation for the matrix)");
+  func.add_float_array("result_axis", 3, PROP_XYZ)
+      .label("")
+      .description("The main axis of the bone")
+      .function_output();
+  func.add_float("result_roll").label("").description("The roll of the bone").function_output();
 }
 
-void RNA_api_bonecollection(StructRNA *srna)
+void RNA_api_bonecollection(rna::StructBuilder srna)
 {
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
-  func = RNA_def_function(srna, "assign", "rna_BoneCollection_assign");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Assign the given bone to this collection");
-  parm = RNA_def_pointer(
-      func, "bone", "AnyType", "", "Bone, PoseBone, or EditBone to assign to this collection");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  rna::FunctionBuilder func = srna.add_function("assign", "rna_BoneCollection_assign");
+  func.use_context().use_reports().description("Assign the given bone to this collection");
+  func.add_pointer("bone")
+      .struct_type("AnyType")
+      .label("")
+      .description("Bone, PoseBone, or EditBone to assign to this collection")
+      .required()
+      .rna_pointer();
   /* return value */
-  parm = RNA_def_boolean(func,
-                         "assigned",
-                         false,
-                         "Assigned",
-                         "Whether the bone was actually assigned; will be false if the bone was "
-                         "already member of the collection");
-  RNA_def_function_return(func, parm);
+  func.add_bool("assigned")
+      .label("Assigned")
+      .description(
+          "Whether the bone was actually assigned; will be false if the bone was "
+          "already member of the collection")
+      .function_return();
 
-  func = RNA_def_function(srna, "unassign", "rna_BoneCollection_unassign");
-  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove the given bone from this collection");
-  parm = RNA_def_pointer(
-      func, "bone", "AnyType", "", "Bone, PoseBone, or EditBone to remove from this collection");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  func = srna.add_function("unassign", "rna_BoneCollection_unassign");
+  func.use_context().use_reports().description("Remove the given bone from this collection");
+  func.add_pointer("bone")
+      .struct_type("AnyType")
+      .label("")
+      .description("Bone, PoseBone, or EditBone to remove from this collection")
+      .required()
+      .rna_pointer();
   /* return value */
-  parm = RNA_def_boolean(func,
-                         "assigned",
-                         false,
-                         "Unassigned",
-                         "Whether the bone was actually removed; will be false if the bone was "
-                         "not a member of the collection to begin with");
-  RNA_def_function_return(func, parm);
+  func.add_bool("assigned")
+      .label("Unassigned")
+      .description(
+          "Whether the bone was actually removed; will be false if the bone was "
+          "not a member of the collection to begin with")
+      .function_return();
 }
 
 }  // namespace blender

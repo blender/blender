@@ -31,6 +31,7 @@
 #include "sculpt_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "bmesh.hh"
@@ -1103,27 +1104,22 @@ void SCULPT_OT_mask_filter(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  RNA_def_enum(ot->srna,
-               "filter_type",
-               type_items,
-               int(FilterType::Smooth),
-               "Type",
-               "Filter that is going to be applied to the mask");
-  RNA_def_int(ot->srna,
-              "iterations",
-              1,
-              1,
-              100,
-              "Iterations",
-              "Number of times that the filter is going to be applied",
-              1,
-              100);
-  RNA_def_boolean(
-      ot->srna,
-      "auto_iteration_count",
-      true,
-      "Auto Iteration Count",
-      "Use an automatic number of iterations based on the number of vertices of the sculpt");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("filter_type")
+      .label("Type")
+      .description("Filter that is going to be applied to the mask")
+      .items(type_items)
+      .default_value(int(FilterType::Smooth));
+  srna.add_int("iterations")
+      .label("Iterations")
+      .description("Number of times that the filter is going to be applied")
+      .default_value(1)
+      .range(1, 100);
+  srna.add_bool("auto_iteration_count")
+      .label("Auto Iteration Count")
+      .description(
+          "Use an automatic number of iterations based on the number of vertices of the sculpt")
+      .default_value(true);
 }
 
 }  // namespace blender::ed::sculpt_paint::mask

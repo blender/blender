@@ -26,6 +26,7 @@
 #include "BLT_translation.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -1330,7 +1331,6 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
   ot->flag = 0;
 
   /* properties */
-  PropertyRNA *prop;
 
   /* Normally not accessed directly, leave unset and check the active tool. */
   static const EnumPropertyItem primitive_type[] = {
@@ -1343,10 +1343,8 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(ot->srna, "primitive_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Primitive", "");
-  RNA_def_property_enum_items(prop, primitive_type);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("primitive_type").label("Primitive").items(primitive_type).skip_save();
 
   { /* Plane Origin. */
     static const EnumPropertyItem items[] = {
@@ -1356,11 +1354,12 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
     };
     const char *identifiers[2] = {"plane_origin_base", "plane_origin_depth"};
     for (int i = 0; i < 2; i++) {
-      prop = RNA_def_property(ot->srna, identifiers[i], PROP_ENUM, PROP_NONE);
-      RNA_def_property_ui_text(prop, "Origin", "The initial position for placement");
-      RNA_def_property_enum_default(prop, PLACE_ORIGIN_BASE);
-      RNA_def_property_enum_items(prop, items);
-      RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+      srna.add_enum(identifiers[i])
+          .label("Origin")
+          .description("The initial position for placement")
+          .default_value(PLACE_ORIGIN_BASE)
+          .items(items)
+          .skip_save();
     }
   }
 
@@ -1372,17 +1371,17 @@ void VIEW3D_OT_interactive_add(wmOperatorType *ot)
     };
     const char *identifiers[2] = {"plane_aspect_base", "plane_aspect_depth"};
     for (int i = 0; i < 2; i++) {
-      prop = RNA_def_property(ot->srna, identifiers[i], PROP_ENUM, PROP_NONE);
-      RNA_def_property_ui_text(prop, "Aspect", "The initial aspect setting");
-      RNA_def_property_enum_default(prop, PLACE_ASPECT_FREE);
-      RNA_def_property_enum_items(prop, items);
-      RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+      srna.add_enum(identifiers[i])
+          .label("Aspect")
+          .description("The initial aspect setting")
+          .default_value(PLACE_ASPECT_FREE)
+          .items(items)
+          .skip_save();
     }
   }
 
   /* When not accessed via a tool. */
-  prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  srna.add_bool("wait_for_input").label("Wait for Input").default_value(true).hidden().skip_save();
 }
 
 /** \} */

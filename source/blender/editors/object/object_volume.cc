@@ -17,6 +17,7 @@
 #include "DNA_volume_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BKE_context.hh"
@@ -170,12 +171,12 @@ void OBJECT_OT_volume_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  RNA_def_boolean(
-      ot->srna,
-      "use_sequence_detection",
-      true,
-      "Detect Sequences",
-      "Automatically detect animated sequences in selected volume files (based on file names)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_sequence_detection")
+      .label("Detect Sequences")
+      .description(
+          "Automatically detect animated sequences in selected volume files (based on file names)")
+      .default_value(true);
 
   add_generic_props(ot, false);
 }

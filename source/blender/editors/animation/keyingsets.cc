@@ -35,6 +35,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -354,7 +355,11 @@ void ANIM_OT_keyingset_button_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Properties. */
-  RNA_def_boolean(ot->srna, "all", true, "All", "Add all elements of the array to a Keying Set");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all")
+      .label("All")
+      .description("Add all elements of the array to a Keying Set")
+      .default_value(true);
 }
 
 /* Remove from KeyingSet Button Operator ------------------------ */
@@ -537,8 +542,6 @@ static const EnumPropertyItem *keyingset_set_active_enum_itemf(bContext *C,
 
 void ANIM_OT_keying_set_active_set(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* Identifiers. */
   ot->name = "Set Active Keying Set";
   ot->idname = "ANIM_OT_keying_set_active_set";
@@ -553,9 +556,12 @@ void ANIM_OT_keying_set_active_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* Keyingset to use (dynamic enum). */
-  prop = RNA_def_enum(
-      ot->srna, "type", rna_enum_dummy_DEFAULT_items, 0, "Keying Set", "The Keying Set to use");
-  RNA_def_enum_funcs(prop, keyingset_set_active_enum_itemf);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Keying Set")
+      .description("The Keying Set to use")
+      .items(rna_enum_dummy_DEFAULT_items)
+      .items_func(keyingset_set_active_enum_itemf);
 }
 
 /* ******************************************* */

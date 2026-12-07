@@ -19,6 +19,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -98,9 +99,9 @@ static void gizmo_properties_init(wmGizmoType *gzt)
   RNA_struct_blender_type_set(gzt->rna_ext.srna, gzt);
 
   /* only call this so pyrna_deferred_register_class gives a useful error
-   * WM_operatortype_append_ptr will call RNA_def_struct_identifier
+   * WM_operatortype_append_ptr will call StructBuilder::identifier
    * later */
-  RNA_def_struct_identifier_no_struct_map(gzt->srna, gzt->idname);
+  rna::StructBuilder(gzt->srna).identifier(gzt->idname);
 
   if (pyrna_deferred_register_class(gzt->srna, py_class) != 0) {
     PyErr_Print(); /* failed to register operator props */
@@ -153,7 +154,8 @@ void BPY_RNA_gizmo_wrapper(wmGizmoType *gzt, void *userdata)
 #if 0
   /* Use i18n context from rna_ext.srna if possible (py gizmo-groups). */
   if (gt->rna_ext.srna) {
-    RNA_def_struct_translation_context(gt->srna, RNA_struct_translation_context(gt->rna_ext.srna));
+    rna::StructBuilder(gt->srna).translation_context(
+        RNA_struct_translation_context(gt->rna_ext.srna));
   }
 #endif
 
@@ -174,9 +176,9 @@ static void gizmogroup_properties_init(wmGizmoGroupType *gzgt)
   RNA_struct_blender_type_set(gzgt->rna_ext.srna, gzgt);
 
   /* only call this so pyrna_deferred_register_class gives a useful error
-   * WM_operatortype_append_ptr will call RNA_def_struct_identifier
+   * WM_operatortype_append_ptr will call StructBuilder::identifier
    * later */
-  RNA_def_struct_identifier_no_struct_map(gzgt->srna, gzgt->idname);
+  rna::StructBuilder(gzgt->srna).identifier(gzgt->idname);
 
   if (pyrna_deferred_register_class(gzgt->srna, py_class) != 0) {
     PyErr_Print(); /* failed to register operator props */
@@ -195,8 +197,8 @@ void BPY_RNA_gizmogroup_wrapper(wmGizmoGroupType *gzgt, void *userdata)
 #if 0
   /* Use i18n context from rna_ext.srna if possible (py gizmo-groups). */
   if (gzgt->rna_ext.srna) {
-    RNA_def_struct_translation_context(gzgt->srna,
-                                       RNA_struct_translation_context(gzgt->rna_ext.srna));
+    rna::StructBuilder(gzgt->srna).translation_context(
+        RNA_struct_translation_context(gzgt->rna_ext.srna));
   }
 #endif
 

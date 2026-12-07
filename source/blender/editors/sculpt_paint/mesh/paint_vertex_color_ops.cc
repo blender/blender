@@ -27,6 +27,7 @@
 #include "DEG_depsgraph.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -356,8 +357,6 @@ static wmOperatorStatus vertex_color_brightness_contrast_exec(bContext *C, wmOpe
 
 void PAINT_OT_vertex_color_brightness_contrast(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Vertex Paint Brightness/Contrast";
   ot->idname = "PAINT_OT_vertex_color_brightness_contrast";
@@ -372,9 +371,9 @@ void PAINT_OT_vertex_color_brightness_contrast(wmOperatorType *ot)
 
   /* params */
   const float min = -100, max = +100;
-  prop = RNA_def_float(ot->srna, "brightness", 0.0f, min, max, "Brightness", "", min, max);
-  prop = RNA_def_float(ot->srna, "contrast", 0.0f, min, max, "Contrast", "", min, max);
-  RNA_def_property_ui_range(prop, min, max, 1, 1);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("brightness").label("Brightness").range(min, max).step(1);
+  srna.add_float("contrast").label("Contrast").range(min, max).step(1).precision(1);
 }
 
 static wmOperatorStatus vertex_color_hsv_exec(bContext *C, wmOperator *op)
@@ -427,11 +426,16 @@ void PAINT_OT_vertex_color_hsv(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* params */
-  RNA_def_float(ot->srna, "h", 0.5f, 0.0f, 1.0f, "Hue", "", 0.0f, 1.0f);
-  RNA_def_float(ot->srna, "s", 1.0f, 0.0f, 2.0f, "Saturation", "", 0.0f, 2.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("h").label("Hue").default_value(0.5f).range(0.0f, 1.0f).step(1);
+  srna.add_float("s").label("Saturation").default_value(1.0f).range(0.0f, 2.0f).step(1);
 
-  ot->prop = RNA_def_float(ot->srna, "v", 1.0f, 0.0f, 2.0f, "Value", "", 0.0f, 2.0f);
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_COLOR);
+  ot->prop = srna.add_float("v")
+                 .label("Value")
+                 .default_value(1.0f)
+                 .range(0.0f, 2.0f)
+                 .step(1)
+                 .translation_context(BLT_I18NCONTEXT_COLOR);
 }
 
 static wmOperatorStatus vertex_color_invert_exec(bContext *C, wmOperator * /*op*/)
@@ -509,10 +513,19 @@ void PAINT_OT_vertex_color_levels(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* params */
-  RNA_def_float(
-      ot->srna, "offset", 0.0f, -1.0f, 1.0f, "Offset", "Value to add to colors", -1.0f, 1.0f);
-  RNA_def_float(
-      ot->srna, "gain", 1.0f, 0.0f, FLT_MAX, "Gain", "Value to multiply colors by", 0.0f, 10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("offset")
+      .label("Offset")
+      .description("Value to add to colors")
+      .range(-1.0f, 1.0f)
+      .step(1);
+  srna.add_float("gain")
+      .label("Gain")
+      .description("Value to multiply colors by")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
 }
 
 /** \} */

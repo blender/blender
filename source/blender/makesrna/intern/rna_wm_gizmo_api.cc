@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -195,7 +196,7 @@ static bool rna_gizmo_target_is_valid(wmGizmo *gz,
 
 namespace blender {
 
-void RNA_api_gizmo(StructRNA *srna)
+void RNA_api_gizmo(rna::StructBuilder srna)
 {
   /* Utility draw functions, since we don't expose new OpenGL drawing wrappers via Python yet.
    * exactly how these should be exposed isn't totally clear.
@@ -203,63 +204,53 @@ void RNA_api_gizmo(StructRNA *srna)
    * Just note that this could be re-worked once tests are done.
    */
 
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
   /* -------------------------------------------------------------------- */
   /* Primitive Shapes */
 
   /* draw_preset_box */
-  func = RNA_def_function(srna, "draw_preset_box", "rna_gizmo_draw_preset_box");
-  RNA_def_function_ui_description(func, "Draw a box");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_int(func,
-              "select_id",
-              -1,
-              -1,
-              INT_MAX,
-              "ID to use when gizmo is selectable. Use -1 when not selecting.",
-              "",
-              -1,
-              INT_MAX);
+  rna::FunctionBuilder func = srna.add_function("draw_preset_box", "rna_gizmo_draw_preset_box");
+  func.description("Draw a box");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .required()
+      .label("")
+      .description("The matrix to transform");
+  func.add_int("select_id")
+      .label("ID to use when gizmo is selectable. Use -1 when not selecting.")
+      .default_value(-1)
+      .range(-1, INT_MAX);
 
   /* draw_preset_box */
-  func = RNA_def_function(srna, "draw_preset_arrow", "rna_gizmo_draw_preset_arrow");
-  RNA_def_function_ui_description(func, "Draw a box");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_enum(func, "axis", rna_enum_object_axis_items, 2, "", "Arrow Orientation");
-  RNA_def_int(func,
-              "select_id",
-              -1,
-              -1,
-              INT_MAX,
-              "ID to use when gizmo is selectable. Use -1 when not selecting.",
-              "",
-              -1,
-              INT_MAX);
+  func = srna.add_function("draw_preset_arrow", "rna_gizmo_draw_preset_arrow");
+  func.description("Draw a box");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .required()
+      .label("")
+      .description("The matrix to transform");
+  func.add_enum("axis")
+      .label("")
+      .description("Arrow Orientation")
+      .items(rna_enum_object_axis_items)
+      .default_value(2);
+  func.add_int("select_id")
+      .label("ID to use when gizmo is selectable. Use -1 when not selecting.")
+      .default_value(-1)
+      .range(-1, INT_MAX);
 
-  func = RNA_def_function(srna, "draw_preset_circle", "rna_gizmo_draw_preset_circle");
-  RNA_def_function_ui_description(func, "Draw a box");
-  parm = RNA_def_property(func, "matrix", PROP_FLOAT, PROP_MATRIX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_multi_array(parm, 2, rna_matrix_dimsize_4x4);
-  RNA_def_property_ui_text(parm, "", "The matrix to transform");
-  RNA_def_enum(func, "axis", rna_enum_object_axis_items, 2, "", "Arrow Orientation");
-  RNA_def_int(func,
-              "select_id",
-              -1,
-              -1,
-              INT_MAX,
-              "ID to use when gizmo is selectable. Use -1 when not selecting.",
-              "",
-              -1,
-              INT_MAX);
+  func = srna.add_function("draw_preset_circle", "rna_gizmo_draw_preset_circle");
+  func.description("Draw a box");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .required()
+      .label("")
+      .description("The matrix to transform");
+  func.add_enum("axis")
+      .label("")
+      .description("Arrow Orientation")
+      .items(rna_enum_object_axis_items)
+      .default_value(2);
+  func.add_int("select_id")
+      .label("ID to use when gizmo is selectable. Use -1 when not selecting.")
+      .default_value(-1)
+      .range(-1, INT_MAX);
 
   /* -------------------------------------------------------------------- */
   /* Other Shapes */
@@ -269,42 +260,44 @@ void RNA_api_gizmo(StructRNA *srna)
 
   /* Define Properties */
   /* NOTE: 'target_set_handler' is defined in `bpy_rna_gizmo.cc`. */
-  func = RNA_def_function(srna, "target_set_prop", "rna_gizmo_target_set_prop");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "");
-  parm = RNA_def_string(func, "target", nullptr, 0, "", "Target property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("target_set_prop", "rna_gizmo_target_set_prop");
+  func.use_reports().description("");
+  func.add_string("target").label("").description("Target property").required();
   /* similar to UILayout.prop */
-  parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Identifier of property in data");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", -1, -1, INT_MAX, "", "", -1, INT_MAX); /* RNA_NO_INDEX == -1 */
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take property")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("property").label("").description("Identifier of property in data").required();
+  func.add_int("index").label("").default_value(-1).range(-1, INT_MAX); /* RNA_NO_INDEX == -1 */
 
-  func = RNA_def_function(srna, "target_set_operator", "rna_gizmo_target_set_operator");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func,
-                                  "Operator to run when activating the gizmo "
-                                  "(overrides property targets)");
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "Target operator");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_int(func, "index", 0, 0, 255, "Part index", "", 0, 255);
+  func = srna.add_function("target_set_operator", "rna_gizmo_target_set_operator");
+  func.use_reports().description(
+      "Operator to run when activating the gizmo "
+      "(overrides property targets)");
+  func.add_string("operator").label("").description("Target operator").required();
+  func.add_int("index").label("Part index").range(0, 255);
 
   /* similar to UILayout.operator */
-  parm = RNA_def_pointer(
-      func, "properties", "OperatorProperties", "", "Operator properties to fill in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("properties")
+      .struct_type("OperatorProperties")
+      .label("")
+      .description("Operator properties to fill in")
+      .never_null()
+      .required()
+      .rna_pointer()
+      .function_return();
 
   /* Access Properties */
   /* NOTE: 'target_get', 'target_set' is defined in `bpy_rna_gizmo.cc`. */
-  func = RNA_def_function(srna, "target_is_valid", "rna_gizmo_target_is_valid");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "property", nullptr, 0, "", "Property identifier");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_function_ui_description(func, "");
-  parm = RNA_def_boolean(func, "result", false, "", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("target_is_valid", "rna_gizmo_target_is_valid");
+  func.use_reports();
+  func.add_string("property").label("").description("Property identifier").required();
+  func.description("");
+  func.add_bool("result").label("").function_return();
 }
 
 void RNA_api_gizmogroup(StructRNA * /*srna*/)

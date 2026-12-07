@@ -10,6 +10,7 @@
 #include <cstring>
 #include <ctime>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DNA_scene_types.h"
@@ -111,64 +112,47 @@ static const EnumPropertyItem channel_bake_remove_options[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-void RNA_api_fcurves(StructRNA *srna)
+void RNA_api_fcurves(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("convert_to_samples",
+                                                "rna_FCurve_convert_to_samples");
+  func.description("Convert current FCurve from keyframes to sample points, if necessary")
+      .use_reports();
+  func.add_int("start").label("Start Frame").range(MINAFRAME, MAXFRAME).required();
+  func.add_int("end").label("End Frame").range(MINAFRAME, MAXFRAME).required();
 
-  func = RNA_def_function(srna, "convert_to_samples", "rna_FCurve_convert_to_samples");
-  RNA_def_function_ui_description(
-      func, "Convert current FCurve from keyframes to sample points, if necessary");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "start", 0, MINAFRAME, MAXFRAME, "Start Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "end", 0, MINAFRAME, MAXFRAME, "End Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("convert_to_keyframes", "rna_FCurve_convert_to_keyframes");
+  func.description(
+          "Convert current FCurve from sample points to keyframes (linear interpolation), "
+          "if necessary")
+      .use_reports();
+  func.add_int("start").label("Start Frame").range(MINAFRAME, MAXFRAME).required();
+  func.add_int("end").label("End Frame").range(MINAFRAME, MAXFRAME).required();
 
-  func = RNA_def_function(srna, "convert_to_keyframes", "rna_FCurve_convert_to_keyframes");
-  RNA_def_function_ui_description(
-      func,
-      "Convert current FCurve from sample points to keyframes (linear interpolation), "
-      "if necessary");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(
-      func, "start", 0, MINAFRAME, MAXFRAME, "Start Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func, "end", 0, MINAFRAME, MAXFRAME, "End Frame", "", MINAFRAME, MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "bake", "rna_FCurve_bake");
-  RNA_def_function_ui_description(func, "Place keys at even intervals on the existing curve.");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_int(func,
-                     "start",
-                     0,
-                     MINAFRAME,
-                     MAXFRAME,
-                     "Start Frame",
-                     "Frame at which to start baking",
-                     MINAFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_int(func,
-                     "end",
-                     0,
-                     MINAFRAME,
-                     MAXFRAME,
-                     "End Frame",
-                     "Frame at which to end baking (inclusive)",
-                     MINAFRAME,
-                     MAXFRAME);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(
-      func, "step", 1, 0.01, FLT_MAX, "Step", "At which interval to add keys", 1, 16);
-  RNA_def_enum(func,
-               "remove",
-               channel_bake_remove_options,
-               int(animrig::BakeCurveRemove::IN_RANGE),
-               "Remove Options",
-               "Choose which keys should be automatically removed by the bake");
+  func = srna.add_function("bake", "rna_FCurve_bake");
+  func.description("Place keys at even intervals on the existing curve.").use_reports();
+  func.add_int("start")
+      .label("Start Frame")
+      .description("Frame at which to start baking")
+      .range(MINAFRAME, MAXFRAME)
+      .required();
+  func.add_int("end")
+      .label("End Frame")
+      .description("Frame at which to end baking (inclusive)")
+      .range(MINAFRAME, MAXFRAME)
+      .required();
+  func.add_float("step")
+      .label("Step")
+      .description("At which interval to add keys")
+      .default_value(1)
+      .range(0.01, FLT_MAX)
+      .soft_range(1, 16)
+      .step(1);
+  func.add_enum("remove")
+      .label("Remove Options")
+      .description("Choose which keys should be automatically removed by the bake")
+      .items(channel_bake_remove_options)
+      .default_value(int(animrig::BakeCurveRemove::IN_RANGE));
 }
 
 void RNA_api_drivers(StructRNA * /*srna*/)

@@ -16,6 +16,7 @@
 
 #include "WM_api.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -466,247 +467,209 @@ namespace blender {
 
 static void rna_def_dynamic_override_rule_target_filter(BlenderRNA *brna)
 {
-  StructRNA *srna;
-
-  srna = RNA_def_struct(brna, "DynamicOverrideRuleTargetFilter", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Dynamic Override Rule Target Filter", "Define which ID(s) are affected by this rule");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRuleTargetFilter");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRuleTargetFilter__refine");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleTargetFilter__path");
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverrideRuleTargetFilter");
+  srna.label("Dynamic Override Rule Target Filter")
+      .description("Define which ID(s) are affected by this rule")
+      .sdna("DynamicOverrideRuleTargetFilter")
+      .refine_func("rna_DynamicOverrideRuleTargetFilter__refine")
+      .path_func("rna_DynamicOverrideRuleTargetFilter__path");
 }
 
 static void rna_def_dynamic_override_rule_target_filter_single_id(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(
+  rna::StructBuilder srna = rna::add_struct(
       brna, "DynamicOverrideRuleTargetFilterIDSingle", "DynamicOverrideRuleTargetFilter");
-  RNA_def_struct_ui_text(srna,
-                         "Dynamic Override Rule Target Filter Single ID",
-                         "Rules with this type of filter only affect a single ID");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRuleTargetFilter");
+  srna.label("Dynamic Override Rule Target Filter Single ID")
+      .description("Rules with this type of filter only affect a single ID")
+      .sdna("DynamicOverrideRuleTargetFilter");
 
-  prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_id_type_items);
-  RNA_def_property_ui_text(
-      prop, "Data-Block Type", "Type of data-block that can be used as target by this rule");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("id_type")
+      .items(rna_enum_id_type_items)
+      .label("Data-Block Type")
+      .description("Type of data-block that can be used as target by this rule")
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      .editable(false);
   // RNA_def_property_enum_default(prop, ID_OB);
   // RNA_def_property_enum_funcs(
   //     prop, nullptr, "rna_DynamicOverrideRuleTargetFilterIDSingle_id_type__set", nullptr);
   // RNA_def_property_update(prop, 0, "rna_DynamicOverrideRuleTargetFilter_relations__update");
 
-  prop = RNA_def_pointer(
-      srna, "target_id", "ID", "Target Data-Block", "Data-block affected by this rule");
-  RNA_def_property_pointer_funcs(prop,
-                                 nullptr,
-                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__set",
-                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__type",
-                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__poll");
-  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
-  RNA_def_property_update(
-      prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRuleTargetFilter_relations__update");
+  srna.add_pointer("target_id")
+      .struct_type("ID")
+      .label("Target Data-Block")
+      .description("Data-block affected by this rule")
+      .funcs(nullptr,
+             "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__set",
+             "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__type",
+             "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__poll")
+      .id_refcount(false)
+      .editable()
+      .never_unlink()
+      .update(NC_ID | NA_EDITED, "rna_DynamicOverrideRuleTargetFilter_relations__update");
 }
 
 static void rna_def_dynamic_override_rule_property(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverrideRuleProperty");
+  srna.label("Dynamic Override Rule Property")
+      .description("Data for the override of an RNA property of the data matching this rule")
+      .sdna("DynamicOverrideRuleProperty")
+      .path_func("rna_DynamicOverrideRuleProperty__path");
 
-  srna = RNA_def_struct(brna, "DynamicOverrideRuleProperty", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "Dynamic Override Rule Property",
-      "Data for the override of an RNA property of the data matching this rule");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRuleProperty");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleProperty__path");
+  srna.add_string("rna_path")
+      .label("RNA Path")
+      .description("RNA path to the property of the ID affected by this rule")
+      .name_property()
+      .funcs("rna_DynamicOverride_rule_property_rna_path__get",
+             "rna_DynamicOverride_rule_property_rna_path__length",
+             "rna_DynamicOverride_rule_property_rna_path__set")
+      .update(NC_ID | NA_EDITED, "rna_DynamicOverrideRuleProperty_relations__update");
 
-  prop = RNA_def_string(srna,
-                        "rna_path",
-                        nullptr,
-                        0,
-                        "RNA Path",
-                        "RNA path to the property of the ID affected by this rule");
-  RNA_def_struct_name_property(srna, prop);
-  RNA_def_property_string_funcs(prop,
-                                "rna_DynamicOverride_rule_property_rna_path__get",
-                                "rna_DynamicOverride_rule_property_rna_path__length",
-                                "rna_DynamicOverride_rule_property_rna_path__set");
-  RNA_def_property_update(
-      prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRuleProperty_relations__update");
-
-  prop = RNA_def_boolean(
-      srna, "is_muted", false, "Muted", "Whether this override property is muted or not");
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "flag", int64_t(DynamicOverrideRulePropertyFlag::IsMuted));
-  RNA_def_property_update(
-      prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRuleProperty_relations__update");
+  srna.add_bool("is_muted")
+      .label("Muted")
+      .description("Whether this override property is muted or not")
+      .sdna("flag", int64_t(DynamicOverrideRulePropertyFlag::IsMuted))
+      .update(NC_ID | NA_EDITED, "rna_DynamicOverrideRuleProperty_relations__update");
 
   RNA_define_verify_sdna(false);
 
-  prop = RNA_def_string(
-      srna,
-      "property_identifier",
-      nullptr,
-      0,
-      "Property Identifier",
-      "Name of the RNA property dynamically generated to represent this data in the current "
-      "Dynamic Override Rule, and store the matching new override values");
-  RNA_def_property_string_funcs(prop,
-                                "rna_DynamicOverride_rule_property_propidentifier__get",
-                                "rna_DynamicOverride_rule_property_propidentifier__length",
-                                nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_string("property_identifier")
+      .label("Property Identifier")
+      .description(
+          "Name of the RNA property dynamically generated to represent this data in the current "
+          "Dynamic Override Rule, and store the matching new override values")
+      .funcs("rna_DynamicOverride_rule_property_propidentifier__get",
+             "rna_DynamicOverride_rule_property_propidentifier__length")
+      .editable(false);
 
-  prop = RNA_def_boolean(srna,
-                         "is_rnapath_invalid",
-                         false,
-                         "Invlid RNA PAth",
-                         "Whether this override property's RNA path is invalid");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_DynamicOverrideRuleProperty_is_rnapath_invalid__get", nullptr);
+  srna.add_bool("is_rnapath_invalid")
+      .label("Invlid RNA PAth")
+      .description("Whether this override property's RNA path is invalid")
+      .editable(false)
+      .funcs("rna_DynamicOverrideRuleProperty_is_rnapath_invalid__get");
 
   RNA_define_verify_sdna(true);
 
-  FunctionRNA *func;
+  rna::FunctionBuilder func = srna.add_function("reset",
+                                                "rna_DynamicOverride_rule_property_reset");
+  func.description(
+          "Reset the override value to the original value (at the time the override was created)")
+      .use_main()
+      .use_self_id()
+      .self_as_rna()
+      .use_reports();
 
-  func = RNA_def_function(srna, "reset", "rna_DynamicOverride_rule_property_reset");
-  RNA_def_function_ui_description(
-      func,
-      "Reset the override value to the original value (at the time the override was created)");
-  RNA_def_function_flag(func,
-                        FUNC_USE_MAIN | FUNC_USE_SELF_ID | FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
+  func = srna.add_function("apply_to_target", "rna_DynamicOverride_rule_property_apply_to_target");
+  func.description("Apply the override value to the target overridden data")
+      .use_main()
+      .use_self_id()
+      .self_as_rna()
+      .use_reports();
 
-  func = RNA_def_function(
-      srna, "apply_to_target", "rna_DynamicOverride_rule_property_apply_to_target");
-  RNA_def_function_ui_description(func, "Apply the override value to the target overridden data");
-  RNA_def_function_flag(func,
-                        FUNC_USE_MAIN | FUNC_USE_SELF_ID | FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
-
-  func = RNA_def_function(
-      srna, "update_from_target", "rna_DynamicOverride_rule_property_update_from_target");
-  RNA_def_function_ui_description(func,
-                                  "Update the override value from the target overridden data");
-  RNA_def_function_flag(func,
-                        FUNC_USE_MAIN | FUNC_USE_SELF_ID | FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
+  func = srna.add_function("update_from_target",
+                           "rna_DynamicOverride_rule_property_update_from_target");
+  func.description("Update the override value from the target overridden data")
+      .use_main()
+      .use_self_id()
+      .self_as_rna()
+      .use_reports();
 }
 
-static void rna_def_dynamic_override_rule_properties(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_dynamic_override_rule_properties(BlenderRNA *brna,
+                                                     rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "DynamicOverrideRuleProperties");
-  srna = RNA_def_struct(brna, "DynamicOverrideRuleProperties", nullptr);
-  RNA_def_struct_sdna(srna, "DynamicOverrideRule");
-  RNA_def_struct_ui_text(
-      srna, "Dynamic Override Rule Properties", "Collection of dynamic override rule properties");
+  cprop.srna("DynamicOverrideRuleProperties");
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverrideRuleProperties");
+  srna.sdna("DynamicOverrideRule")
+      .label("Dynamic Override Rule Properties")
+      .description("Collection of dynamic override rule properties");
 
   /* Add Property */
-  func = RNA_def_function(srna, "add_for_rnapath", "rna_DynamicOverride_rule_property_add");
-  RNA_def_function_ui_description(func, "Add a RNA path based property to the given rule");
-  RNA_def_function_flag(func,
-                        FUNC_USE_MAIN | FUNC_USE_SELF_ID | FUNC_SELF_AS_RNA | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func,
-                         "property",
-                         "DynamicOverrideRuleProperty",
-                         "New Property",
-                         "Newly created override property in the rule");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
-  parm = RNA_def_string(
-      func,
-      "rna_path",
-      nullptr,
-      0,
-      "RNA Path",
-      "The RNA path from the data matched by this rule to the overridden property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("add_for_rnapath",
+                                                "rna_DynamicOverride_rule_property_add");
+  func.description("Add a RNA path based property to the given rule")
+      .use_main()
+      .use_self_id()
+      .self_as_rna()
+      .use_reports();
+  func.add_pointer("property")
+      .struct_type("DynamicOverrideRuleProperty")
+      .label("New Property")
+      .description("Newly created override property in the rule")
+      .rna_pointer()
+      .function_return();
+  func.add_string("rna_path")
+      .label("RNA Path")
+      .description("The RNA path from the data matched by this rule to the overridden property")
+      .required();
 
-  func = RNA_def_function(srna, "remove", "rna_DynamicOverride_rule_property_remove");
-  RNA_def_function_ui_description(func, "Remove and delete a rule property");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_SELF_ID | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func,
-                         "property",
-                         "DynamicOverrideRuleProperty",
-                         "Property",
-                         "Override property to be deleted from the rule");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("remove", "rna_DynamicOverride_rule_property_remove");
+  func.description("Remove and delete a rule property").use_main().use_self_id().use_reports();
+  func.add_pointer("property")
+      .struct_type("DynamicOverrideRuleProperty")
+      .label("Property")
+      .description("Override property to be deleted from the rule")
+      .required();
 }
 
 static void rna_def_dynamic_override_rule_iddata_value_storage(BlenderRNA *brna)
 {
-  StructRNA *srna;
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverrideRuleIDDataOverrideValues");
+  srna.label("Dynamic Override IDData Rule Property Override Values")
+      .description(
+          "Dynamically-defined struct representing the overridden properties and their value "
+          "storage")
+      .sdna("DynamicOverrideRuleIDData")
+      .refine_func("rna_DynamicOverrideRule_override_values__refine")
+      .system_idprops_func("rna_DynamicOverrideRule_override_values__system_idprops")
+      .path_func("rna_DynamicOverrideRuleIDData_values__path");
 
-  srna = RNA_def_struct(brna, "DynamicOverrideRuleIDDataOverrideValues", nullptr);
-  RNA_def_struct_ui_text(
-      srna,
-      "Dynamic Override IDData Rule Property Override Values",
-      "Dynamically-defined struct representing the overridden properties and their value storage");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRuleIDData");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_override_values__refine");
-  RNA_def_struct_system_idprops_func(srna,
-                                     "rna_DynamicOverrideRule_override_values__system_idprops");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleIDData_values__path");
-
-  srna = RNA_def_struct(brna, "DynamicOverrideRuleIDDataOriginalValues", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Dynamic Override IDData Rule Property Original Values",
-                         "Dynamically-defined struct representing the overridden properties and "
-                         "their original value storage");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRuleIDData");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_original_values__refine");
-  RNA_def_struct_system_idprops_func(srna,
-                                     "rna_DynamicOverrideRule_original_values__system_idprops");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleIDData_values__path");
+  srna = rna::add_struct(brna, "DynamicOverrideRuleIDDataOriginalValues");
+  srna.label("Dynamic Override IDData Rule Property Original Values")
+      .description(
+          "Dynamically-defined struct representing the overridden properties and "
+          "their original value storage")
+      .sdna("DynamicOverrideRuleIDData")
+      .refine_func("rna_DynamicOverrideRule_original_values__refine")
+      .system_idprops_func("rna_DynamicOverrideRule_original_values__system_idprops")
+      .path_func("rna_DynamicOverrideRuleIDData_values__path");
 }
 
 static void rna_def_dynamic_override_rule_iddata(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "DynamicOverrideRuleIDData", "DynamicOverrideRule");
-  RNA_def_struct_ui_text(srna,
-                         "Dynamic Override IDData Rule",
-                         "Dynamic override rule for a given data-block properties");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRuleIDData");
+  rna::StructBuilder srna = rna::add_struct(
+      brna, "DynamicOverrideRuleIDData", "DynamicOverrideRule");
+  srna.label("Dynamic Override IDData Rule")
+      .description("Dynamic override rule for a given data-block properties")
+      .sdna("DynamicOverrideRuleIDData");
 
   RNA_define_verify_sdna(false);
 
-  prop = RNA_def_pointer(
-      srna,
-      "override_values",
-      "DynamicOverrideRuleIDDataOverrideValues",
-      "Override Values",
-      "Dynamically generated container for all override values, matching the override properties");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_DynamicOverrideRule_override_values__get", nullptr, nullptr, nullptr);
+  srna.add_pointer("override_values")
+      .struct_type("DynamicOverrideRuleIDDataOverrideValues")
+      .label("Override Values")
+      .description(
+          "Dynamically generated container for all override values, matching the override "
+          "properties")
+      .funcs("rna_DynamicOverrideRule_override_values__get");
 
-  prop = RNA_def_pointer(
-      srna,
-      "original_values",
-      "DynamicOverrideRuleIDDataOriginalValues",
-      "Original Values",
-      "Dynamically generated container for all original values (values of the target properties "
-      "at the time the overrides were created), matching the override properties");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_DynamicOverrideRule_original_values__get", nullptr, nullptr, nullptr);
+  srna.add_pointer("original_values")
+      .struct_type("DynamicOverrideRuleIDDataOriginalValues")
+      .label("Original Values")
+      .description(
+          "Dynamically generated container for all original values (values of the target "
+          "properties at the time the overrides were created), matching the override properties")
+      .funcs("rna_DynamicOverrideRule_original_values__get");
 
   RNA_define_verify_sdna(true);
 
-  prop = RNA_def_collection(srna,
-                            "properties",
-                            "DynamicOverrideRuleProperty",
-                            "Properties",
-                            "List of RNA-based dynamic override rule properties");
-  RNA_def_property_update(prop, NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
+  prop = srna.add_collection("properties")
+             .struct_type("DynamicOverrideRuleProperty")
+             .label("Properties")
+             .description("List of RNA-based dynamic override rule properties")
+             .update(NC_WM | ND_DYN_OVERRIDE_CHANGED);
   rna_def_dynamic_override_rule_properties(brna, prop);
 
   rna_def_dynamic_override_rule_iddata_value_storage(brna);
@@ -714,90 +677,87 @@ static void rna_def_dynamic_override_rule_iddata(BlenderRNA *brna)
 
 static void rna_def_dynamic_override_rule(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverrideRule");
+  srna.label("Dynamic Override Rule")
+      .description("Base type for all types of dynamic override rules")
+      .sdna("DynamicOverrideRule")
+      .refine_func("rna_DynamicOverrideRule__refine")
+      .path_func("rna_DynamicOverrideRule__path");
 
-  srna = RNA_def_struct(brna, "DynamicOverrideRule", nullptr);
-  RNA_def_struct_ui_text(
-      srna, "Dynamic Override Rule", "Base type for all types of dynamic override rules");
-  RNA_def_struct_sdna(srna, "DynamicOverrideRule");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule__refine");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRule__path");
+  srna.add_string("name")
+      .label("Name")
+      .description("Name (and unique identifier within its DynamicOverride owner) of a rule")
+      .funcs("rna_DynamicOverride_rule_name__get",
+             "rna_DynamicOverride_rule_name__length",
+             "rna_DynamicOverride_rule_name__set")
+      .name_property();
 
-  prop = RNA_def_string(srna,
-                        "name",
-                        nullptr,
-                        0,
-                        "Name",
-                        "Name (and unique identifier within its DynamicOverride owner) of a rule");
-  RNA_def_property_string_funcs(prop,
-                                "rna_DynamicOverride_rule_name__get",
-                                "rna_DynamicOverride_rule_name__length",
-                                "rna_DynamicOverride_rule_name__set");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_bool("is_muted")
+      .label("Muted")
+      .description("Whether this override rule is muted or not")
+      .sdna("flag", int64_t(DynamicOverrideRuleFlag::IsMuted))
+      .update(NC_ID | NA_EDITED, "rna_DynamicOverrideRule_relations__update");
 
-  prop = RNA_def_boolean(
-      srna, "is_muted", false, "Muted", "Whether this override rule is muted or not");
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", int64_t(DynamicOverrideRuleFlag::IsMuted));
-  RNA_def_property_update(prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRule_relations__update");
-
-  RNA_def_pointer(srna,
-                  "target_filter",
-                  "DynamicOverrideRuleTargetFilter",
-                  "Target Filter",
-                  "Set of options to control which IDs are affected by this rule");
+  srna.add_pointer("target_filter")
+      .struct_type("DynamicOverrideRuleTargetFilter")
+      .label("Target Filter")
+      .description("Set of options to control which IDs are affected by this rule");
 }
 
-static void rna_def_dynamic_override_rules(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_dynamic_override_rules(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  RNA_def_property_srna(cprop, "DynamicOverrideRules");
-  srna = RNA_def_struct(brna, "DynamicOverrideRules", nullptr);
-  RNA_def_struct_sdna(srna, "DynamicOverride");
-  RNA_def_struct_ui_text(srna, "Dynamic Override Rules", "Collection of dynamic override rules");
+  cprop.srna("DynamicOverrideRules");
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverrideRules");
+  srna.sdna("DynamicOverride")
+      .label("Dynamic Override Rules")
+      .description("Collection of dynamic override rules");
 
   /* Add Property */
-  func = RNA_def_function(srna, "ensure_for_iddata", "rna_DynamicOverride_rule_iddata_ensure");
-  RNA_def_function_ui_description(func,
-                                  "Add a rule for the given owner ID, if it doesn't exist yet");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA | FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func,
-      "rule",
-      "DynamicOverrideRule",
-      "New Rule",
-      "Newly created dynamic override rule for the given target ID, or the matching existing one");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
-  parm = RNA_def_pointer(
-      func, "target_id", "ID", "Target Data-Block", "Data-block affected by the rule");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("ensure_for_iddata",
+                                                "rna_DynamicOverride_rule_iddata_ensure");
+  func.description("Add a rule for the given owner ID, if it doesn't exist yet")
+      .self_as_rna()
+      .use_main()
+      .use_reports();
+  func.add_pointer("rule")
+      .struct_type("DynamicOverrideRule")
+      .label("New Rule")
+      .description(
+          "Newly created dynamic override rule for the given target ID, or the matching existing "
+          "one")
+      .rna_pointer()
+      .function_return();
+  func.add_pointer("target_id")
+      .struct_type("ID")
+      .label("Target Data-Block")
+      .description("Data-block affected by the rule")
+      .never_null()
+      .required();
 
-  func = RNA_def_function(srna, "remove", "rna_DynamicOverride_rule_remove");
-  RNA_def_function_ui_description(func, "Remove and delete a rule");
-  RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(
-      func, "rule", "DynamicOverrideRule", "Rule", "Dynamic override rule to be deleted");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("remove", "rna_DynamicOverride_rule_remove");
+  func.description("Remove and delete a rule").use_main().use_reports();
+  func.add_pointer("rule")
+      .struct_type("DynamicOverrideRule")
+      .label("Rule")
+      .description("Dynamic override rule to be deleted")
+      .required();
 }
 
 static void rna_def_dynamic_override(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "DynamicOverride", "ID");
-  RNA_def_struct_ui_text(
-      srna, "Dynamic Override", "Set of rules overriding values of data at evaluation time");
-  RNA_def_struct_sdna(srna, "DynamicOverride");
-  RNA_def_struct_ui_icon(srna, ICON_DYNAMIC_OVERRIDE_DATA);
+  rna::StructBuilder srna = rna::add_struct(brna, "DynamicOverride", "ID");
+  srna.label("Dynamic Override")
+      .description("Set of rules overriding values of data at evaluation time")
+      .sdna("DynamicOverride")
+      .icon(ICON_DYNAMIC_OVERRIDE_DATA);
 
-  prop = RNA_def_collection(
-      srna, "rules", "DynamicOverrideRule", "Rules", "List of dynamic override rules");
-  RNA_def_property_update(prop, NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
+  prop = srna.add_collection("rules")
+             .struct_type("DynamicOverrideRule")
+             .label("Rules")
+             .description("List of dynamic override rules")
+             .update(NC_WM | ND_DYN_OVERRIDE_CHANGED);
   rna_def_dynamic_override_rules(brna, prop);
 }
 

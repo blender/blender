@@ -51,6 +51,7 @@
 
 #include "DNA_armature_types.h"
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -811,20 +812,20 @@ static void vgroup_operator_subset_select_props(wmOperatorType *ot, bool use_act
 {
   PropertyRNA *prop;
 
-  prop = RNA_def_enum(ot->srna,
-                      "group_select_mode",
-                      rna_enum_dummy_NULL_items,
-                      use_active ? WT_VGROUP_ACTIVE : WT_VGROUP_ALL,
-                      "Subset",
-                      "Define which subset of groups shall be used");
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("group_select_mode")
+             .label("Subset")
+             .description("Define which subset of groups shall be used")
+             .items(rna_enum_dummy_NULL_items)
+             .default_value(use_active ? WT_VGROUP_ACTIVE : WT_VGROUP_ALL);
 
   if (use_active) {
-    RNA_def_enum_funcs(prop, rna_vertex_group_with_single_itemf);
+    rna::EnumPropertyBuilder(prop).items_func(rna_vertex_group_with_single_itemf);
   }
   else {
-    RNA_def_enum_funcs(prop, rna_vertex_group_select_itemf);
+    rna::EnumPropertyBuilder(prop).items_func(rna_vertex_group_select_itemf);
   }
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::EnumPropertyBuilder(prop).enum_no_translate();
   ot->prop = prop;
 }
 
@@ -2757,11 +2758,12 @@ void OBJECT_OT_vertex_group_remove(wmOperatorType *ot)
   ot->flag = /*OPTYPE_REGISTER|*/ OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_boolean(ot->srna, "all", false, "All", "Remove all vertex groups");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "all_unlocked", false, "All Unlocked", "Remove all unlocked vertex groups");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all").label("All").description("Remove all vertex groups").skip_save();
+  srna.add_bool("all_unlocked")
+      .label("All Unlocked")
+      .description("Remove all unlocked vertex groups")
+      .skip_save();
 }
 
 /** \} */
@@ -2916,7 +2918,6 @@ static wmOperatorStatus vertex_group_remove_from_exec(bContext *C, wmOperator *o
 
 void OBJECT_OT_vertex_group_remove_from(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
   /* identifiers */
   ot->name = "Remove from Vertex Group";
   ot->idname = "OBJECT_OT_vertex_group_remove_from";
@@ -2933,12 +2934,15 @@ void OBJECT_OT_vertex_group_remove_from(wmOperatorType *ot)
   ot->flag = /*OPTYPE_REGISTER|*/ OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_boolean(
-      ot->srna, "use_all_groups", false, "All Groups", "Remove from all groups");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "use_all_verts", false, "All Vertices", "Clear the active group");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_all_groups")
+      .label("All Groups")
+      .description("Remove from all groups")
+      .skip_save();
+  srna.add_bool("use_all_verts")
+      .label("All Vertices")
+      .description("Clear the active group")
+      .skip_save();
 }
 
 /** \} */
@@ -3091,10 +3095,19 @@ void OBJECT_OT_vertex_group_levels(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, true);
-  RNA_def_float(
-      ot->srna, "offset", 0.0f, -1.0, 1.0, "Offset", "Value to add to weights", -1.0f, 1.0f);
-  RNA_def_float(
-      ot->srna, "gain", 1.0f, 0.0f, FLT_MAX, "Gain", "Value to multiply weights by", 0.0f, 10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("offset")
+      .label("Offset")
+      .description("Value to add to weights")
+      .range(-1.0, 1.0)
+      .step(1);
+  srna.add_float("gain")
+      .label("Gain")
+      .description("Value to multiply weights by")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
 }
 
 /** \} */
@@ -3231,11 +3244,11 @@ void OBJECT_OT_vertex_group_normalize_all(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, false);
-  RNA_def_boolean(ot->srna,
-                  "lock_active",
-                  true,
-                  "Lock Active",
-                  "Keep the values of the active group while normalizing others");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("lock_active")
+      .label("Lock Active")
+      .description("Keep the values of the active group while normalizing others")
+      .default_value(true);
 }
 
 /** \} */
@@ -3337,19 +3350,18 @@ void OBJECT_OT_vertex_group_lock(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "action",
-               vgroup_lock_actions,
-               VGROUP_TOGGLE,
-               "Action",
-               "Lock action to execute on vertex groups");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description("Lock action to execute on vertex groups")
+      .items(vgroup_lock_actions)
+      .default_value(VGROUP_TOGGLE);
 
-  RNA_def_enum(ot->srna,
-               "mask",
-               vgroup_lock_mask,
-               VGROUP_MASK_ALL,
-               "Mask",
-               "Apply the action based on vertex group selection");
+  srna.add_enum("mask")
+      .label("Mask")
+      .description("Apply the action based on vertex group selection")
+      .items(vgroup_lock_mask)
+      .default_value(VGROUP_MASK_ALL);
 }
 
 /** \} */
@@ -3395,16 +3407,15 @@ void OBJECT_OT_vertex_group_invert(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, true);
-  RNA_def_boolean(ot->srna,
-                  "auto_assign",
-                  true,
-                  "Add Weights",
-                  "Add vertices from groups that have zero weight before inverting");
-  RNA_def_boolean(ot->srna,
-                  "auto_remove",
-                  true,
-                  "Remove Weights",
-                  "Remove vertices from groups that have zero weight after inverting");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("auto_assign")
+      .label("Add Weights")
+      .description("Add vertices from groups that have zero weight before inverting")
+      .default_value(true);
+  srna.add_bool("auto_remove")
+      .label("Remove Weights")
+      .description("Remove vertices from groups that have zero weight after inverting")
+      .default_value(true);
 }
 
 /** \} */
@@ -3484,18 +3495,15 @@ void OBJECT_OT_vertex_group_smooth(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, true);
-  RNA_def_float(ot->srna, "factor", 0.5f, 0.0f, 1.0, "Factor", "", 0.0f, 1.0f);
-  RNA_def_int(ot->srna, "repeat", 1, 1, 10000, "Iterations", "", 1, 200);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor").label("Factor").default_value(0.5f).range(0.0f, 1.0).step(1);
+  srna.add_int("repeat").label("Iterations").default_value(1).range(1, 10000).soft_range(1, 200);
 
-  RNA_def_float(ot->srna,
-                "expand",
-                0.0f,
-                -1.0f,
-                1.0,
-                "Expand/Contract",
-                "Expand/contract weights",
-                -1.0f,
-                1.0f);
+  srna.add_float("expand")
+      .label("Expand/Contract")
+      .description("Expand/contract weights")
+      .range(-1.0f, 1.0)
+      .step(1);
 }
 
 /** \} */
@@ -3543,20 +3551,16 @@ void OBJECT_OT_vertex_group_clean(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, true);
-  RNA_def_float(ot->srna,
-                "limit",
-                0.0f,
-                0.0f,
-                1.0,
-                "Limit",
-                "Remove vertices which weight is below or equal to this limit",
-                0.0f,
-                0.99f);
-  RNA_def_boolean(ot->srna,
-                  "keep_single",
-                  false,
-                  "Keep Single",
-                  "Keep verts assigned to at least one group when cleaning");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("limit")
+      .label("Limit")
+      .description("Remove vertices which weight is below or equal to this limit")
+      .range(0.0f, 1.0)
+      .soft_range(0.0f, 0.99f)
+      .step(1);
+  srna.add_bool("keep_single")
+      .label("Keep Single")
+      .description("Keep verts assigned to at least one group when cleaning");
 }
 
 /** \} */
@@ -3601,7 +3605,13 @@ void OBJECT_OT_vertex_group_quantize(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, true);
-  RNA_def_int(ot->srna, "steps", 4, 1, 1000, "Steps", "Number of steps between 0 and 1", 1, 100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("steps")
+      .label("Steps")
+      .description("Number of steps between 0 and 1")
+      .default_value(4)
+      .range(1, 1000)
+      .soft_range(1, 100);
 }
 
 /** \} */
@@ -3665,7 +3675,12 @@ void OBJECT_OT_vertex_group_limit_total(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   vgroup_operator_subset_select_props(ot, false);
-  RNA_def_int(ot->srna, "limit", 4, 1, 32, "Limit", "Maximum number of deform weights", 1, 32);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("limit")
+      .label("Limit")
+      .description("Maximum number of deform weights")
+      .default_value(4)
+      .range(1, 32);
 }
 
 /** \} */
@@ -3714,16 +3729,21 @@ void OBJECT_OT_vertex_group_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "mirror_weights", true, "Mirror Weights", "Mirror weights");
-  RNA_def_boolean(
-      ot->srna, "flip_group_names", true, "Flip Group Names", "Flip vertex group names");
-  RNA_def_boolean(ot->srna, "all_groups", false, "All Groups", "Mirror all vertex groups weights");
-  RNA_def_boolean(
-      ot->srna,
-      "use_topology",
-      false,
-      "Topology Mirror",
-      "Use topology based mirroring (for when both sides of mesh have matching, unique topology)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("mirror_weights")
+      .label("Mirror Weights")
+      .description("Mirror weights")
+      .default_value(true);
+  srna.add_bool("flip_group_names")
+      .label("Flip Group Names")
+      .description("Flip vertex group names")
+      .default_value(true);
+  srna.add_bool("all_groups").label("All Groups").description("Mirror all vertex groups weights");
+  srna.add_bool("use_topology")
+      .label("Topology Mirror")
+      .description(
+          "Use topology based mirroring (for when both sides of mesh have matching, unique "
+          "topology)");
 }
 
 /** \} */
@@ -3852,10 +3872,13 @@ void OBJECT_OT_vertex_group_set_active(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  prop = RNA_def_enum(
-      ot->srna, "group", rna_enum_dummy_NULL_items, 0, "Group", "Vertex group to set as active");
-  RNA_def_enum_funcs(prop, vgroup_itemf);
-  RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  prop = srna.add_enum("group")
+             .label("Group")
+             .description("Vertex group to set as active")
+             .items(rna_enum_dummy_NULL_items)
+             .items_func(vgroup_itemf)
+             .enum_no_translate();
   ot->prop = prop;
 }
 
@@ -4063,7 +4086,12 @@ void OBJECT_OT_vertex_group_sort(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "sort_type", vgroup_sort_type, SORT_TYPE_NAME, "Sort Type", "Sort type");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("sort_type")
+      .label("Sort Type")
+      .description("Sort type")
+      .items(vgroup_sort_type)
+      .default_value(SORT_TYPE_NAME);
 }
 
 /** \} */
@@ -4126,12 +4154,11 @@ void OBJECT_OT_vertex_group_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               vgroup_slot_move,
-               0,
-               "Direction",
-               "Direction to move the active vertex group towards");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Direction to move the active vertex group towards")
+      .items(vgroup_slot_move);
 }
 
 /** \} */
@@ -4240,8 +4267,6 @@ static wmOperatorStatus vertex_weight_paste_exec(bContext *C, wmOperator *op)
 
 void OBJECT_OT_vertex_weight_paste(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Paste Weight to Selected";
   ot->idname = "OBJECT_OT_vertex_weight_paste";
   ot->description =
@@ -4254,16 +4279,14 @@ void OBJECT_OT_vertex_weight_paste(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
-                     "weight_group",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Weight Index",
-                     "Index of source weight in active vertex group",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("weight_group")
+      .label("Weight Index")
+      .description("Index of source weight in active vertex group")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -4291,8 +4314,6 @@ static wmOperatorStatus vertex_weight_delete_exec(bContext *C, wmOperator *op)
 
 void OBJECT_OT_vertex_weight_delete(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Delete Weight";
   ot->idname = "OBJECT_OT_vertex_weight_delete";
   ot->description = "Delete this weight from the vertex (disabled if vertex group is locked)";
@@ -4304,16 +4325,14 @@ void OBJECT_OT_vertex_weight_delete(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
-                     "weight_group",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Weight Index",
-                     "Index of source weight in active vertex group",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("weight_group")
+      .label("Weight Index")
+      .description("Index of source weight in active vertex group")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -4338,8 +4357,6 @@ static wmOperatorStatus vertex_weight_set_active_exec(bContext *C, wmOperator *o
 
 void OBJECT_OT_vertex_weight_set_active(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Set Active Group";
   ot->idname = "OBJECT_OT_vertex_weight_set_active";
   ot->description = "Set as active vertex group";
@@ -4351,16 +4368,14 @@ void OBJECT_OT_vertex_weight_set_active(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_int(ot->srna,
-                     "weight_group",
-                     -1,
-                     -1,
-                     INT_MAX,
-                     "Weight Index",
-                     "Index of source weight in active vertex group",
-                     -1,
-                     INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("weight_group")
+      .label("Weight Index")
+      .description("Index of source weight in active vertex group")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .hidden()
+      .skip_save();
 }
 
 /** \} */

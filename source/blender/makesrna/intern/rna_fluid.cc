@@ -11,6 +11,7 @@
 
 #include "BLI_path_utils.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1265,8 +1266,7 @@ namespace blender {
 
 static void rna_def_fluid_domain_settings(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna;
 
   static const EnumPropertyItem domain_types[] = {
       {FLUID_DOMAIN_TYPE_GAS, "GAS", 0, "Gas", "Create domain for gases"},
@@ -1476,1144 +1476,1169 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FluidDomainSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "Domain Settings", "Fluid domain settings");
-  RNA_def_struct_sdna(srna, "FluidDomainSettings");
-  RNA_def_struct_path_func(srna, "rna_FluidDomainSettings_path");
+  srna = rna::add_struct(brna, "FluidDomainSettings");
+  srna.label("Domain Settings")
+      .description("Fluid domain settings")
+      .sdna("FluidDomainSettings")
+      .path_func("rna_FluidDomainSettings_path");
 
-  prop = RNA_def_property(srna, "effector_weights", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "EffectorWeights");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  RNA_def_property_ui_text(prop, "Effector Weights", "");
+  srna.add_pointer("effector_weights")
+      .struct_type("EffectorWeights")
+      .editable(false)
+      .overridable_library()
+      .label("Effector Weights");
 
   /* object collections */
 
-  prop = RNA_def_property(srna, "effector_group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "effector_group");
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Effector Collection", "Limit effectors to this collection");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_reset_dependency");
+  srna.add_pointer("effector_group")
+      .sdna("effector_group")
+      .struct_type("Collection")
+      .editable()
+      .label("Effector Collection")
+      .description("Limit effectors to this collection")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_reset_dependency");
 
-  prop = RNA_def_property(srna, "fluid_group", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "fluid_group");
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Fluid Collection", "Limit fluid objects to this collection");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_reset_dependency");
+  srna.add_pointer("fluid_group")
+      .sdna("fluid_group")
+      .struct_type("Collection")
+      .editable()
+      .label("Fluid Collection")
+      .description("Limit fluid objects to this collection")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_reset_dependency");
 
-  prop = RNA_def_property(srna, "force_collection", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "force_group");
-  RNA_def_property_struct_type(prop, "Collection");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Force Collection", "Limit forces to this collection");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_reset_dependency");
+  srna.add_pointer("force_collection")
+      .sdna("force_group")
+      .struct_type("Collection")
+      .editable()
+      .label("Force Collection")
+      .description("Limit forces to this collection")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_reset_dependency");
 
   /* grid access */
 
 #  ifdef WITH_FLUID
-  prop = RNA_def_property(srna, "density_grid", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FluidModifier_grid_get_length");
-  RNA_def_property_float_funcs(prop, "rna_FluidModifier_density_grid_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Density Grid", "Smoke density grid");
+  srna.add_float_array("density_grid", 32)
+      .editable(false)
+      .dynamic("rna_FluidModifier_grid_get_length")
+      .funcs("rna_FluidModifier_density_grid_get")
+      .label("Density Grid")
+      .description("Smoke density grid");
 
-  prop = RNA_def_property(srna, "velocity_grid", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FluidModifier_velocity_grid_get_length");
-  RNA_def_property_float_funcs(prop, "rna_FluidModifier_velocity_grid_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Velocity Grid", "Smoke velocity grid");
+  srna.add_float_array("velocity_grid", 32)
+      .editable(false)
+      .dynamic("rna_FluidModifier_velocity_grid_get_length")
+      .funcs("rna_FluidModifier_velocity_grid_get")
+      .label("Velocity Grid")
+      .description("Smoke velocity grid");
 
-  prop = RNA_def_property(srna, "flame_grid", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FluidModifier_grid_get_length");
-  RNA_def_property_float_funcs(prop, "rna_FluidModifier_flame_grid_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Flame Grid", "Smoke flame grid");
+  srna.add_float_array("flame_grid", 32)
+      .editable(false)
+      .dynamic("rna_FluidModifier_grid_get_length")
+      .funcs("rna_FluidModifier_flame_grid_get")
+      .label("Flame Grid")
+      .description("Smoke flame grid");
 
-  prop = RNA_def_property(srna, "color_grid", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FluidModifier_color_grid_get_length");
-  RNA_def_property_float_funcs(prop, "rna_FluidModifier_color_grid_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Color Grid", "Smoke color grid");
+  srna.add_float_array("color_grid", 32)
+      .editable(false)
+      .dynamic("rna_FluidModifier_color_grid_get_length")
+      .funcs("rna_FluidModifier_color_grid_get")
+      .label("Color Grid")
+      .description("Smoke color grid");
 
-  prop = RNA_def_property(srna, "heat_grid", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FluidModifier_heat_grid_get_length");
-  RNA_def_property_float_funcs(prop, "rna_FluidModifier_heat_grid_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Heat Grid", "Smoke heat grid");
+  srna.add_float_array("heat_grid", 32)
+      .editable(false)
+      .dynamic("rna_FluidModifier_heat_grid_get_length")
+      .funcs("rna_FluidModifier_heat_grid_get")
+      .label("Heat Grid")
+      .description("Smoke heat grid");
 
-  prop = RNA_def_property(srna, "temperature_grid", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 32);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_dynamic_array_funcs(prop, "rna_FluidModifier_grid_get_length");
-  RNA_def_property_float_funcs(prop, "rna_FluidModifier_temperature_grid_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Temperature Grid", "Smoke temperature grid, range 0 to 1 represents 0 to 1000K");
+  srna.add_float_array("temperature_grid", 32)
+      .editable(false)
+      .dynamic("rna_FluidModifier_grid_get_length")
+      .funcs("rna_FluidModifier_temperature_grid_get")
+      .label("Temperature Grid")
+      .description("Smoke temperature grid, range 0 to 1 represents 0 to 1000K");
 #  endif /* WITH_FLUID */
 
   /* domain object data */
 
-  prop = RNA_def_property(srna,
-                          "start_point",
-                          PROP_FLOAT,
-                          PROP_XYZ); /* can change each frame when using adaptive domain */
-  RNA_def_property_float_sdna(prop, nullptr, "p0");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "p0", "Start point");
+  /* Can change each frame when using adaptive domain. */
+  srna.add_float_array("start_point", 3, PROP_XYZ)
+      .sdna("p0")
+      .editable(false)
+      .label("p0")
+      .description("Start point");
 
-  prop = RNA_def_property(srna,
-                          "cell_size",
-                          PROP_FLOAT,
-                          PROP_XYZ); /* can change each frame when using adaptive domain */
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "cell_size", "Cell Size");
+  /* Can change each frame when using adaptive domain. */
+  srna.add_float_array("cell_size", 3, PROP_XYZ)
+      .editable(false)
+      .label("cell_size")
+      .description("Cell Size");
 
-  prop = RNA_def_property(srna,
-                          "domain_resolution",
-                          PROP_INT,
-                          PROP_XYZ); /* can change each frame when using adaptive domain */
-  RNA_def_property_int_sdna(prop, nullptr, "res");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "res", "Smoke Grid Resolution");
+  /* Can change each frame when using adaptive domain. */
+  srna.add_int_array("domain_resolution", 3, PROP_XYZ)
+      .sdna("res")
+      .editable(false)
+      .label("res")
+      .description("Smoke Grid Resolution");
 
   /* adaptive domain options */
 
-  prop = RNA_def_property(srna, "additional_res", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "adapt_res");
-  RNA_def_property_range(prop, 0, 512);
-  RNA_def_property_ui_text(prop, "Additional", "Maximum number of additional cells");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("additional_res")
+      .sdna("adapt_res")
+      .range(0, 512)
+      .label("Additional")
+      .description("Maximum number of additional cells")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "adapt_margin", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "adapt_margin");
-  RNA_def_property_range(prop, 2, 24);
-  RNA_def_property_ui_text(
-      prop, "Margin", "Margin added around fluid to minimize boundary interference");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("adapt_margin")
+      .sdna("adapt_margin")
+      .range(2, 24)
+      .label("Margin")
+      .description("Margin added around fluid to minimize boundary interference")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "adapt_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.002, 6);
-  RNA_def_property_ui_text(prop,
-                           "Threshold",
-                           "Minimum amount of fluid grid values (smoke density, fuel and heat) a "
-                           "cell can contain, before it is considered empty");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("adapt_threshold")
+      .range(0.0, 1.0)
+      .step(0.002)
+      .precision(6)
+      .label("Threshold")
+      .description(
+          "Minimum amount of fluid grid values (smoke density, fuel and heat) a "
+          "cell can contain, before it is considered empty")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_adaptive_domain", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_ADAPTIVE_DOMAIN);
-  RNA_def_property_ui_text(
-      prop, "Adaptive Domain", "Adapt simulation resolution and size to fluid");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_bool("use_adaptive_domain")
+      .sdna("flags", FLUID_DOMAIN_USE_ADAPTIVE_DOMAIN)
+      .label("Adaptive Domain")
+      .description("Adapt simulation resolution and size to fluid")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
   /* fluid domain options */
 
-  prop = RNA_def_property(srna, "resolution_max", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "maxres");
-  RNA_def_property_range(prop, 6, 10000);
-  RNA_def_property_ui_range(prop, 24, 10000, 2, -1);
-  RNA_def_property_ui_text(
-      prop,
-      "Maximum Resolution",
-      "Resolution used for the fluid domain. Value corresponds to the longest domain side "
-      "(resolution for other domain sides is calculated automatically).");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_int("resolution_max")
+      .sdna("maxres")
+      .range(6, 10000)
+      .soft_range(24, 10000)
+      .step(2)
+      .label("Maximum Resolution")
+      .description(
+          "Resolution used for the fluid domain. Value corresponds to the longest domain side "
+          "(resolution for other domain sides is calculated automatically).")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
-  prop = RNA_def_property(srna, "use_collision_border_front", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "border_collisions", FLUID_DOMAIN_BORDER_FRONT);
-  RNA_def_property_ui_text(prop, "Front", "Enable collisions with front domain border");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_collision_border_front")
+      .sdna("border_collisions", FLUID_DOMAIN_BORDER_FRONT)
+      .label("Front")
+      .description("Enable collisions with front domain border")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_collision_border_back", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "border_collisions", FLUID_DOMAIN_BORDER_BACK);
-  RNA_def_property_ui_text(prop, "Back", "Enable collisions with back domain border");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_collision_border_back")
+      .sdna("border_collisions", FLUID_DOMAIN_BORDER_BACK)
+      .label("Back")
+      .description("Enable collisions with back domain border")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_collision_border_right", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "border_collisions", FLUID_DOMAIN_BORDER_RIGHT);
-  RNA_def_property_ui_text(prop, "Right", "Enable collisions with right domain border");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_collision_border_right")
+      .sdna("border_collisions", FLUID_DOMAIN_BORDER_RIGHT)
+      .label("Right")
+      .description("Enable collisions with right domain border")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_collision_border_left", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "border_collisions", FLUID_DOMAIN_BORDER_LEFT);
-  RNA_def_property_ui_text(prop, "Left", "Enable collisions with left domain border");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_collision_border_left")
+      .sdna("border_collisions", FLUID_DOMAIN_BORDER_LEFT)
+      .label("Left")
+      .description("Enable collisions with left domain border")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_collision_border_top", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "border_collisions", FLUID_DOMAIN_BORDER_TOP);
-  RNA_def_property_ui_text(prop, "Top", "Enable collisions with top domain border");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_collision_border_top")
+      .sdna("border_collisions", FLUID_DOMAIN_BORDER_TOP)
+      .label("Top")
+      .description("Enable collisions with top domain border")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_collision_border_bottom", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "border_collisions", FLUID_DOMAIN_BORDER_BOTTOM);
-  RNA_def_property_ui_text(prop, "Bottom", "Enable collisions with bottom domain border");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_collision_border_bottom")
+      .sdna("border_collisions", FLUID_DOMAIN_BORDER_BOTTOM)
+      .label("Bottom")
+      .description("Enable collisions with bottom domain border")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "gravity", PROP_FLOAT, PROP_ACCELERATION);
-  RNA_def_property_float_sdna(prop, nullptr, "gravity");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1000.1, 1000.1);
-  RNA_def_property_ui_text(prop, "Gravity", "Gravity in X, Y and Z direction");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float_array("gravity", 3, PROP_ACCELERATION)
+      .sdna("gravity")
+      .range(-1000.1, 1000.1)
+      .label("Gravity")
+      .description("Gravity in X, Y and Z direction")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "domain_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, domain_types);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Fluid_domaintype_set", nullptr);
-  RNA_def_property_ui_text(prop, "Domain Type", "Change domain type of the simulation");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_flip_parts_update");
+  srna.add_enum("domain_type")
+      .sdna("type")
+      .items(domain_types)
+      .funcs(nullptr, "rna_Fluid_domaintype_set")
+      .label("Domain Type")
+      .description("Change domain type of the simulation")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_flip_parts_update");
 
-  prop = RNA_def_property(srna, "delete_in_obstacle", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_DELETE_IN_OBSTACLE);
-  RNA_def_property_ui_text(prop, "Clear In Obstacle", "Delete fluid inside obstacles");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("delete_in_obstacle")
+      .sdna("flags", FLUID_DOMAIN_DELETE_IN_OBSTACLE)
+      .label("Clear In Obstacle")
+      .description("Delete fluid inside obstacles")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* smoke domain options */
 
-  prop = RNA_def_property(srna, "alpha", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "alpha");
-  RNA_def_property_range(prop, -5.0, 5.0);
-  RNA_def_property_ui_range(prop, -5.0, 5.0, 0.02, 5);
-  RNA_def_property_ui_text(
-      prop,
-      "Buoyancy Density",
-      "Buoyant force based on smoke density (higher value results in faster rising smoke)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("alpha")
+      .sdna("alpha")
+      .range(-5.0, 5.0)
+      .step(0.02)
+      .precision(5)
+      .label("Buoyancy Density")
+      .description(
+          "Buoyant force based on smoke density (higher value results in faster rising smoke)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "beta", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "beta");
-  RNA_def_property_range(prop, -5.0, 5.0);
-  RNA_def_property_ui_range(prop, -5.0, 5.0, 0.02, 5);
-  RNA_def_property_ui_text(
-      prop,
-      "Buoyancy Heat",
-      "Buoyant force based on smoke heat (higher value results in faster rising smoke)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("beta")
+      .sdna("beta")
+      .range(-5.0, 5.0)
+      .step(0.02)
+      .precision(5)
+      .label("Buoyancy Heat")
+      .description(
+          "Buoyant force based on smoke heat (higher value results in faster rising smoke)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "dissolve_speed", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "diss_speed");
-  RNA_def_property_range(prop, 1.0, 10000.0);
-  RNA_def_property_ui_range(prop, 1.0, 10000.0, 1, -1);
-  RNA_def_property_ui_text(
-      prop,
-      "Dissolve Speed",
-      "Determine how quickly the smoke dissolves (lower value makes smoke disappear faster)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("dissolve_speed")
+      .sdna("diss_speed")
+      .range(1.0, 10000.0)
+      .label("Dissolve Speed")
+      .description(
+          "Determine how quickly the smoke dissolves (lower value makes smoke disappear faster)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "vorticity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vorticity");
-  RNA_def_property_range(prop, 0.0, 4.0);
-  RNA_def_property_ui_text(prop, "Vorticity", "Amount of turbulence and rotation in smoke");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("vorticity")
+      .sdna("vorticity")
+      .range(0.0, 4.0)
+      .label("Vorticity")
+      .description("Amount of turbulence and rotation in smoke")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "highres_sampling", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, smoke_highres_sampling_items);
-  RNA_def_property_ui_text(prop, "Emitter", "Method for sampling the high resolution flow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_enum("highres_sampling")
+      .items(smoke_highres_sampling_items)
+      .label("Emitter")
+      .description("Method for sampling the high resolution flow")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_dissolve_smoke", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_DISSOLVE);
-  RNA_def_property_ui_text(prop, "Dissolve Smoke", "Let smoke disappear over time");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_dissolve_smoke")
+      .sdna("flags", FLUID_DOMAIN_USE_DISSOLVE)
+      .label("Dissolve Smoke")
+      .description("Let smoke disappear over time")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_dissolve_smoke_log", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_DISSOLVE_LOG);
-  RNA_def_property_ui_text(
-      prop,
-      "Logarithmic Dissolve",
-      "Dissolve smoke in a logarithmic fashion. Dissolves quickly at first, but lingers longer.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_dissolve_smoke_log")
+      .sdna("flags", FLUID_DOMAIN_USE_DISSOLVE_LOG)
+      .label("Logarithmic Dissolve")
+      .description(
+          "Dissolve smoke in a logarithmic fashion. Dissolves quickly at first, but lingers "
+          "longer.")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* flame options */
 
-  prop = RNA_def_property(srna, "burning_rate", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.01, 4.0);
-  RNA_def_property_ui_range(prop, 0.01, 2.0, 1.0, 5);
-  RNA_def_property_ui_text(
-      prop, "Speed", "Speed of the burning reaction (higher value results in smaller flames)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("burning_rate")
+      .range(0.01, 4.0)
+      .soft_range(0.01, 2.0)
+      .step(1.0)
+      .precision(5)
+      .label("Speed")
+      .description("Speed of the burning reaction (higher value results in smaller flames)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "flame_smoke", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 8.0);
-  RNA_def_property_ui_range(prop, 0.0, 4.0, 1.0, 5);
-  RNA_def_property_ui_text(prop, "Smoke", "Amount of smoke created by burning fuel");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("flame_smoke")
+      .range(0.0, 8.0)
+      .soft_range(0.0, 4.0)
+      .step(1.0)
+      .precision(5)
+      .label("Smoke")
+      .description("Amount of smoke created by burning fuel")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "flame_vorticity", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 2.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1.0, 5);
-  RNA_def_property_ui_text(prop, "Vorticity", "Additional vorticity for the flames");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("flame_vorticity")
+      .range(0.0, 2.0)
+      .soft_range(0.0, 1.0)
+      .step(1.0)
+      .precision(5)
+      .label("Vorticity")
+      .description("Additional vorticity for the flames")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "flame_ignition", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.5, 5.0);
-  RNA_def_property_ui_range(prop, 0.5, 2.5, 1.0, 5);
-  RNA_def_property_ui_text(
-      prop,
-      "Minimum",
-      "Minimum temperature of the flames (higher value results in faster rising flames)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("flame_ignition")
+      .range(0.5, 5.0)
+      .soft_range(0.5, 2.5)
+      .step(1.0)
+      .precision(5)
+      .label("Minimum")
+      .description(
+          "Minimum temperature of the flames (higher value results in faster rising flames)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "flame_max_temp", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 1.0, 10.0);
-  RNA_def_property_ui_range(prop, 1.0, 5.0, 1.0, 5);
-  RNA_def_property_ui_text(
-      prop,
-      "Maximum",
-      "Maximum temperature of the flames (higher value results in faster rising flames)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("flame_max_temp")
+      .range(1.0, 10.0)
+      .soft_range(1.0, 5.0)
+      .step(1.0)
+      .precision(5)
+      .label("Maximum")
+      .description(
+          "Maximum temperature of the flames (higher value results in faster rising flames)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "flame_smoke_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Smoke Color", "Color of smoke emitted from burning fuel");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float_array("flame_smoke_color", 3, PROP_COLOR_GAMMA)
+      .label("Smoke Color")
+      .description("Color of smoke emitted from burning fuel")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* noise options */
 
-  prop = RNA_def_property(srna, "noise_strength", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noise_strength");
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 1, 2);
-  RNA_def_property_ui_text(prop, "Strength", "Strength of noise");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
+  srna.add_float("noise_strength")
+      .sdna("noise_strength")
+      .range(0.0, 10.0)
+      .step(1)
+      .precision(2)
+      .label("Strength")
+      .description("Strength of noise")
+      .translation_context(BLT_I18NCONTEXT_AMOUNT)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
 
-  prop = RNA_def_property(srna, "noise_pos_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noise_pos_scale");
-  RNA_def_property_range(prop, 0.0001, 10.0);
-  RNA_def_property_ui_text(
-      prop, "Scale", "Scale of noise (higher value results in larger vortices)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
+  srna.add_float("noise_pos_scale")
+      .sdna("noise_pos_scale")
+      .range(0.0001, 10.0)
+      .label("Scale")
+      .description("Scale of noise (higher value results in larger vortices)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
 
-  prop = RNA_def_property(srna, "noise_time_anim", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "noise_time_anim");
-  RNA_def_property_range(prop, 0.0001, 10.0);
-  RNA_def_property_ui_text(prop, "Time", "Animation time of noise");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
+  srna.add_float("noise_time_anim")
+      .sdna("noise_time_anim")
+      .range(0.0001, 10.0)
+      .label("Time")
+      .description("Animation time of noise")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
 
-  prop = RNA_def_property(srna, "noise_scale", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "noise_scale");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_range(prop, 1, 10, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Noise Scale",
-                           "The noise simulation is scaled up by this factor (compared to the "
-                           "base resolution of the domain)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_noise_reset");
+  srna.add_int("noise_scale")
+      .sdna("noise_scale")
+      .range(1, 100)
+      .soft_range(1, 10)
+      .label("Noise Scale")
+      .description(
+          "The noise simulation is scaled up by this factor (compared to the "
+          "base resolution of the domain)")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_noise_reset");
 
-  prop = RNA_def_property(srna, "use_noise", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_NOISE);
-  RNA_def_property_ui_text(prop, "Use Noise", "Enable fluid noise (using amplification)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
+  srna.add_bool("use_noise")
+      .sdna("flags", FLUID_DOMAIN_USE_NOISE)
+      .label("Use Noise")
+      .description("Enable fluid noise (using amplification)")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
 
   /* liquid domain options */
 
-  prop = RNA_def_property(srna, "simulation_method", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "simulation_method");
-  RNA_def_property_enum_items(prop, simulation_methods);
-  RNA_def_property_ui_text(prop, "Simulation Method", "Change the underlying simulation method");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_enum("simulation_method")
+      .sdna("simulation_method")
+      .items(simulation_methods)
+      .label("Simulation Method")
+      .description("Change the underlying simulation method")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
-  prop = RNA_def_property(srna, "flip_ratio", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
-      prop,
-      "FLIP Ratio",
-      "PIC/FLIP Ratio. A value of 1.0 will result in a completely FLIP based simulation. Use a "
-      "lower value for simulations which should produce smaller splashes.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("flip_ratio")
+      .range(0.0, 1.0)
+      .label("FLIP Ratio")
+      .description(
+          "PIC/FLIP Ratio. A value of 1.0 will result in a completely FLIP based simulation. Use "
+          "a "
+          "lower value for simulations which should produce smaller splashes.")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "particle_randomness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(prop, "Randomness", "Randomness factor for particle sampling");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("particle_randomness")
+      .range(0.0, 10.0)
+      .label("Randomness")
+      .description("Randomness factor for particle sampling")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "particle_number", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 1, 5);
-  RNA_def_property_ui_text(
-      prop, "Number", "Particle number factor (higher value results in more particles)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("particle_number")
+      .range(1, 5)
+      .label("Number")
+      .description("Particle number factor (higher value results in more particles)")
+      .translation_context(BLT_I18NCONTEXT_AMOUNT)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "particle_min", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "particle_minimum");
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_text(prop,
-                           "Minimum",
-                           "Minimum number of particles per cell (ensures that each cell has at "
-                           "least this amount of particles)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("particle_min")
+      .sdna("particle_minimum")
+      .range(0, 1000)
+      .label("Minimum")
+      .description(
+          "Minimum number of particles per cell (ensures that each cell has at "
+          "least this amount of particles)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "particle_max", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "particle_maximum");
-  RNA_def_property_range(prop, 0, 1000);
-  RNA_def_property_ui_text(prop,
-                           "Maximum",
-                           "Maximum number of particles per cell (ensures that each cell has at "
-                           "most this amount of particles)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("particle_max")
+      .sdna("particle_maximum")
+      .range(0, 1000)
+      .label("Maximum")
+      .description(
+          "Maximum number of particles per cell (ensures that each cell has at "
+          "most this amount of particles)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "particle_radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(prop,
-                           "Radius",
-                           "Particle radius factor. Increase this value if the simulation appears "
-                           "to leak volume, decrease it if the simulation seems to gain volume.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("particle_radius")
+      .range(0.0, 10.0)
+      .label("Radius")
+      .description(
+          "Particle radius factor. Increase this value if the simulation appears "
+          "to leak volume, decrease it if the simulation seems to gain volume.")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "particle_band_width", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_text(
-      prop,
-      "Width",
-      "Particle (narrow) band width (higher value results in thicker band and more particles)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("particle_band_width")
+      .range(0.0, 1000.0)
+      .label("Width")
+      .description(
+          "Particle (narrow) band width (higher value results in thicker band and more particles)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_flip_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "particle_type", FLUID_DOMAIN_PARTICLE_FLIP);
-  RNA_def_property_ui_text(prop, "FLIP", "Create liquid particle system");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_flip_parts_update");
+  srna.add_bool("use_flip_particles")
+      .sdna("particle_type", FLUID_DOMAIN_PARTICLE_FLIP)
+      .label("FLIP")
+      .description("Create liquid particle system")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_flip_parts_update");
 
-  prop = RNA_def_property(srna, "use_fractions", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_FRACTIONS);
-  RNA_def_property_ui_text(
-      prop,
-      "Fractional Obstacles",
-      "Fractional obstacles improve and smoothen the fluid-obstacle boundary");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_fractions")
+      .sdna("flags", FLUID_DOMAIN_USE_FRACTIONS)
+      .label("Fractional Obstacles")
+      .description("Fractional obstacles improve and smoothen the fluid-obstacle boundary")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "fractions_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.001, 1.0);
-  RNA_def_property_ui_range(prop, 0.01, 1.0, 0.05, -1);
-  RNA_def_property_ui_text(prop,
-                           "Obstacle Threshold",
-                           "Determines how much fluid is allowed in an obstacle cell "
-                           "(higher values will tag a boundary cell as an obstacle easier "
-                           "and reduce the boundary smoothening effect)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("fractions_threshold")
+      .range(0.001, 1.0)
+      .soft_range(0.01, 1.0)
+      .step(0.05)
+      .precision(-1)
+      .label("Obstacle Threshold")
+      .description(
+          "Determines how much fluid is allowed in an obstacle cell "
+          "(higher values will tag a boundary cell as an obstacle easier "
+          "and reduce the boundary smoothening effect)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "fractions_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, -5.0, 5.0);
-  RNA_def_property_ui_range(prop, 0.01, 5.0, 0.1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Obstacle Distance",
-                           "Determines how far apart fluid and obstacle are (higher values will "
-                           "result in fluid being further away from obstacles, smaller values "
-                           "will let fluid move towards the inside of obstacles)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("fractions_distance")
+      .range(-5.0, 5.0)
+      .soft_range(0.01, 5.0)
+      .step(0.1)
+      .precision(-1)
+      .label("Obstacle Distance")
+      .description(
+          "Determines how far apart fluid and obstacle are (higher values will "
+          "result in fluid being further away from obstacles, smaller values "
+          "will let fluid move towards the inside of obstacles)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "sys_particle_maximum", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sys_particle_maximum");
-  RNA_def_property_range(prop, 0, INT_MAX);
-  RNA_def_property_ui_text(
-      prop,
-      "System Maximum",
-      "Maximum number of fluid particles that are allowed in this simulation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("sys_particle_maximum")
+      .sdna("sys_particle_maximum")
+      .range(0, INT_MAX)
+      .label("System Maximum")
+      .description("Maximum number of fluid particles that are allowed in this simulation")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* Viscosity options. */
 
-  prop = RNA_def_property(srna, "use_viscosity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_VISCOSITY);
-  RNA_def_property_ui_text(
-      prop, "Use Viscosity", "Simulate fluids with high viscosity using a special solver");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_viscosity")
+      .sdna("flags", FLUID_DOMAIN_USE_VISCOSITY)
+      .label("Use Viscosity")
+      .description("Simulate fluids with high viscosity using a special solver")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "viscosity_value", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 5.0, 1.0, 3);
-  RNA_def_property_ui_text(prop,
-                           "Strength",
-                           "Viscosity of liquid (higher values result in more viscous fluids, a "
-                           "value of 0 will still apply some viscosity)");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("viscosity_value")
+      .range(0.0, 10.0)
+      .soft_range(0.0, 5.0)
+      .step(1.0)
+      .label("Strength")
+      .description(
+          "Viscosity of liquid (higher values result in more viscous fluids, a "
+          "value of 0 will still apply some viscosity)")
+      .translation_context(BLT_I18NCONTEXT_AMOUNT)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* Diffusion options. */
 
-  prop = RNA_def_property(srna, "use_diffusion", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_DIFFUSION);
-  RNA_def_property_ui_text(
-      prop, "Use Diffusion", "Enable fluid diffusion settings (e.g. viscosity, surface tension)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_diffusion")
+      .sdna("flags", FLUID_DOMAIN_USE_DIFFUSION)
+      .label("Use Diffusion")
+      .description("Enable fluid diffusion settings (e.g. viscosity, surface tension)")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "surface_tension", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(
-      prop,
-      "Tension",
-      "Surface tension of liquid (higher value results in greater hydrophobic behavior)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("surface_tension")
+      .range(0.0, 100.0)
+      .label("Tension")
+      .description(
+          "Surface tension of liquid (higher value results in greater hydrophobic behavior)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "viscosity_base", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "viscosity_base");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(
-      prop,
-      "Viscosity Base",
-      "Viscosity setting: value that is multiplied by 10 to the power of (exponent*-1)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("viscosity_base")
+      .sdna("viscosity_base")
+      .range(0, 10)
+      .label("Viscosity Base")
+      .description(
+          "Viscosity setting: value that is multiplied by 10 to the power of (exponent*-1)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "viscosity_exponent", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "viscosity_exponent");
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(
-      prop,
-      "Viscosity Exponent",
-      "Negative exponent for the viscosity value (to simplify entering small values "
-      "e.g. 5*10^-6)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("viscosity_exponent")
+      .sdna("viscosity_exponent")
+      .range(0, 10)
+      .label("Viscosity Exponent")
+      .description(
+          "Negative exponent for the viscosity value (to simplify entering small values "
+          "e.g. 5*10^-6)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* Mesh options. */
 
-  prop = RNA_def_property(srna, "mesh_concave_upper", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(
-      prop,
-      "Upper Concavity",
-      "Upper mesh concavity bound (high values tend to smoothen and fill out concave regions)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_float("mesh_concave_upper")
+      .range(0.0, 10.0)
+      .label("Upper Concavity")
+      .description(
+          "Upper mesh concavity bound (high values tend to smoothen and fill out concave regions)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
-  prop = RNA_def_property(srna, "mesh_concave_lower", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(
-      prop,
-      "Lower Concavity",
-      "Lower mesh concavity bound (high values tend to smoothen and fill out concave regions)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_float("mesh_concave_lower")
+      .range(0.0, 10.0)
+      .label("Lower Concavity")
+      .description(
+          "Lower mesh concavity bound (high values tend to smoothen and fill out concave regions)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
-  prop = RNA_def_property(srna, "mesh_smoothen_pos", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Smoothen Pos", "Positive mesh smoothening");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_int("mesh_smoothen_pos")
+      .range(0, 100)
+      .label("Smoothen Pos")
+      .description("Positive mesh smoothening")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
-  prop = RNA_def_property(srna, "mesh_smoothen_neg", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 100);
-  RNA_def_property_ui_text(prop, "Smoothen Neg", "Negative mesh smoothening");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_int("mesh_smoothen_neg")
+      .range(0, 100)
+      .label("Smoothen Neg")
+      .description("Negative mesh smoothening")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
-  prop = RNA_def_property(srna, "mesh_scale", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "mesh_scale");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_range(prop, 1, 10, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Mesh scale",
-                           "The mesh simulation is scaled up by this factor (compared to the base "
-                           "resolution of the domain). For best meshing, it is recommended to "
-                           "adjust the mesh particle radius alongside this value.");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_mesh_reset");
+  srna.add_int("mesh_scale")
+      .sdna("mesh_scale")
+      .range(1, 100)
+      .soft_range(1, 10)
+      .label("Mesh scale")
+      .description(
+          "The mesh simulation is scaled up by this factor (compared to the base "
+          "resolution of the domain). For best meshing, it is recommended to "
+          "adjust the mesh particle radius alongside this value.")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_mesh_reset");
 
-  prop = RNA_def_property(srna, "mesh_generator", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "mesh_generator");
-  RNA_def_property_enum_items(prop, fluid_mesh_quality_items);
-  RNA_def_property_ui_text(prop, "Mesh generator", "Which particle level set generator to use");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_update");
+  srna.add_enum("mesh_generator")
+      .sdna("mesh_generator")
+      .items(fluid_mesh_quality_items)
+      .label("Mesh generator")
+      .description("Which particle level set generator to use")
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_update");
 
-  prop = RNA_def_property(srna, "use_mesh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_MESH);
-  RNA_def_property_ui_text(prop, "Use Mesh", "Enable fluid mesh (using amplification)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
+  srna.add_bool("use_mesh")
+      .sdna("flags", FLUID_DOMAIN_USE_MESH)
+      .label("Use Mesh")
+      .description("Enable fluid mesh (using amplification)")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
 
-  prop = RNA_def_property(srna, "use_speed_vectors", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_SPEED_VECTORS);
-  RNA_def_property_ui_text(prop,
-                           "Speed Vectors",
-                           "Caches velocities of mesh vertices. These will be used "
-                           "(automatically) when rendering with motion blur enabled.");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_bool("use_speed_vectors")
+      .sdna("flags", FLUID_DOMAIN_USE_SPEED_VECTORS)
+      .label("Speed Vectors")
+      .description(
+          "Caches velocities of mesh vertices. These will be used "
+          "(automatically) when rendering with motion blur enabled.")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
-  prop = RNA_def_property(srna, "mesh_particle_radius", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(prop,
-                           "Radius",
-                           "Particle radius factor (higher value results in larger (meshed) "
-                           "particles). Needs to be adjusted after changing the mesh scale.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_float("mesh_particle_radius")
+      .range(0.0, 10.0)
+      .label("Radius")
+      .description(
+          "Particle radius factor (higher value results in larger (meshed) "
+          "particles). Needs to be adjusted after changing the mesh scale.")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
   /* Secondary particles options. */
 
-  prop = RNA_def_property(srna, "sndparticle_potential_min_wavecrest", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_tau_min_wc");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 100.0, 3);
-  RNA_def_property_ui_text(prop,
-                           "Minimum Wave Crest Potential",
-                           "Lower clamping threshold for marking fluid cells as wave crests "
-                           "(lower value results in more marked cells)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_potential_min_wavecrest")
+      .sdna("sndparticle_tau_min_wc")
+      .range(0.0, 1000.0)
+      .step(100.0)
+      .label("Minimum Wave Crest Potential")
+      .description(
+          "Lower clamping threshold for marking fluid cells as wave crests "
+          "(lower value results in more marked cells)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_potential_max_wavecrest", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_tau_max_wc");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 100.0, 3);
-  RNA_def_property_ui_text(prop,
-                           "Maximum Wave Crest Potential",
-                           "Upper clamping threshold for marking fluid cells as wave crests "
-                           "(higher value results in less marked cells)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_potential_max_wavecrest")
+      .sdna("sndparticle_tau_max_wc")
+      .range(0.0, 1000.0)
+      .step(100.0)
+      .label("Maximum Wave Crest Potential")
+      .description(
+          "Upper clamping threshold for marking fluid cells as wave crests "
+          "(higher value results in less marked cells)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_potential_min_trappedair", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_tau_min_ta");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 10000.0, 100.0, 3);
-  RNA_def_property_ui_text(prop,
-                           "Minimum Trapped Air Potential",
-                           "Lower clamping threshold for marking fluid cells where air is trapped "
-                           "(lower value results in more marked cells)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_potential_min_trappedair")
+      .sdna("sndparticle_tau_min_ta")
+      .range(0.0, 1000.0)
+      .soft_range(0.0, 10000.0)
+      .step(100.0)
+      .label("Minimum Trapped Air Potential")
+      .description(
+          "Lower clamping threshold for marking fluid cells where air is trapped "
+          "(lower value results in more marked cells)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_potential_max_trappedair", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_tau_max_ta");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 100.0, 3);
-  RNA_def_property_ui_text(prop,
-                           "Maximum Trapped Air Potential",
-                           "Upper clamping threshold for marking fluid cells where air is trapped "
-                           "(higher value results in less marked cells)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_potential_max_trappedair")
+      .sdna("sndparticle_tau_max_ta")
+      .range(0.0, 1000.0)
+      .step(100.0)
+      .label("Maximum Trapped Air Potential")
+      .description(
+          "Upper clamping threshold for marking fluid cells where air is trapped "
+          "(higher value results in less marked cells)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_potential_min_energy", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_tau_min_k");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 100.0, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Minimum Kinetic Energy Potential",
-      "Lower clamping threshold that indicates the fluid speed where cells start to emit "
-      "particles (lower values result in generally more particles)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_potential_min_energy")
+      .sdna("sndparticle_tau_min_k")
+      .range(0.0, 1000.0)
+      .step(100.0)
+      .label("Minimum Kinetic Energy Potential")
+      .description(
+          "Lower clamping threshold that indicates the fluid speed where cells start to emit "
+          "particles (lower values result in generally more particles)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_potential_max_energy", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_tau_max_k");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 1000.0, 100.0, 3);
-  RNA_def_property_ui_text(
-      prop,
-      "Maximum Kinetic Energy Potential",
-      "Upper clamping threshold that indicates the fluid speed where cells no longer emit more "
-      "particles (higher value results in generally less particles)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_potential_max_energy")
+      .sdna("sndparticle_tau_max_k")
+      .range(0.0, 1000.0)
+      .step(100.0)
+      .label("Maximum Kinetic Energy Potential")
+      .description(
+          "Upper clamping threshold that indicates the fluid speed where cells no longer emit "
+          "more "
+          "particles (higher value results in generally less particles)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_sampling_wavecrest", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sndparticle_k_wc");
-  RNA_def_property_range(prop, 0, 10000);
-  RNA_def_property_ui_range(prop, 0, 10000, 1.0, -1);
-  RNA_def_property_ui_text(prop,
-                           "Wave Crest Sampling",
-                           "Maximum number of particles generated per wave crest cell per frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_int("sndparticle_sampling_wavecrest")
+      .sdna("sndparticle_k_wc")
+      .range(0, 10000)
+      .label("Wave Crest Sampling")
+      .description("Maximum number of particles generated per wave crest cell per frame")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_sampling_trappedair", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sndparticle_k_ta");
-  RNA_def_property_range(prop, 0, 10000);
-  RNA_def_property_ui_range(prop, 0, 10000, 1.0, -1);
-  RNA_def_property_ui_text(prop,
-                           "Trapped Air Sampling",
-                           "Maximum number of particles generated per trapped air cell per frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_int("sndparticle_sampling_trappedair")
+      .sdna("sndparticle_k_ta")
+      .range(0, 10000)
+      .label("Trapped Air Sampling")
+      .description("Maximum number of particles generated per trapped air cell per frame")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_bubble_buoyancy", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_k_b");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 10.0, 2);
-  RNA_def_property_ui_text(prop,
-                           "Bubble Buoyancy",
-                           "Amount of buoyancy force that rises bubbles (high value results in "
-                           "bubble movement mainly upwards)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_bubble_buoyancy")
+      .sdna("sndparticle_k_b")
+      .range(0.0, 100.0)
+      .precision(2)
+      .label("Bubble Buoyancy")
+      .description(
+          "Amount of buoyancy force that rises bubbles (high value results in "
+          "bubble movement mainly upwards)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_bubble_drag", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_k_d");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 10.0, 2);
-  RNA_def_property_ui_text(prop,
-                           "Bubble Drag",
-                           "Amount of drag force that moves bubbles along with the fluid (high "
-                           "value results in bubble movement mainly along with the fluid)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_bubble_drag")
+      .sdna("sndparticle_k_d")
+      .range(0.0, 100.0)
+      .precision(2)
+      .label("Bubble Drag")
+      .description(
+          "Amount of drag force that moves bubbles along with the fluid (high "
+          "value results in bubble movement mainly along with the fluid)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_life_min", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_l_min");
-  RNA_def_property_range(prop, 0.0, 10000.0);
-  RNA_def_property_ui_range(prop, 0.0, 10000.0, 100.0, 1);
-  RNA_def_property_ui_text(prop, "Minimum Lifetime", "Lowest possible particle lifetime");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_life_min")
+      .sdna("sndparticle_l_min")
+      .range(0.0, 10000.0)
+      .step(100.0)
+      .precision(1)
+      .label("Minimum Lifetime")
+      .description("Lowest possible particle lifetime")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_life_max", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "sndparticle_l_max");
-  RNA_def_property_range(prop, 0.0, 10000.0);
-  RNA_def_property_ui_range(prop, 0.0, 10000.0, 100.0, 1);
-  RNA_def_property_ui_text(prop, "Maximum Lifetime", "Highest possible particle lifetime");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_float("sndparticle_life_max")
+      .sdna("sndparticle_l_max")
+      .range(0.0, 10000.0)
+      .step(100.0)
+      .precision(1)
+      .label("Maximum Lifetime")
+      .description("Highest possible particle lifetime")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_boundary", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "sndparticle_boundary");
-  RNA_def_property_enum_items(prop, sndparticle_boundary_items);
-  RNA_def_property_ui_text(
-      prop, "Particles in Boundary", "How particles that left the domain are treated");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_enum("sndparticle_boundary")
+      .sdna("sndparticle_boundary")
+      .items(sndparticle_boundary_items)
+      .label("Particles in Boundary")
+      .description("How particles that left the domain are treated")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_combined_export", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "sndparticle_combined_export");
-  RNA_def_property_enum_items(prop, sndparticle_combined_export_items);
-  RNA_def_property_ui_text(
-      prop,
-      "Combined Export",
-      "Determines which particle systems are created from secondary particles");
-  RNA_def_property_update(prop, 0, "rna_Fluid_combined_export_update");
+  srna.add_enum("sndparticle_combined_export")
+      .sdna("sndparticle_combined_export")
+      .items(sndparticle_combined_export_items)
+      .label("Combined Export")
+      .description("Determines which particle systems are created from secondary particles")
+      .update("rna_Fluid_combined_export_update");
 
-  prop = RNA_def_property(srna, "sndparticle_potential_radius", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sndparticle_potential_radius");
-  RNA_def_property_range(prop, 1, 4);
-  RNA_def_property_ui_range(prop, 1, 4, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Potential Radius",
-                           "Radius to compute potential for each cell (higher values are slower "
-                           "but create smoother potential grids)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_int("sndparticle_potential_radius")
+      .sdna("sndparticle_potential_radius")
+      .range(1, 4)
+      .label("Potential Radius")
+      .description(
+          "Radius to compute potential for each cell (higher values are slower "
+          "but create smoother potential grids)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "sndparticle_update_radius", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "sndparticle_update_radius");
-  RNA_def_property_range(prop, 1, 4);
-  RNA_def_property_ui_range(prop, 1, 4, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Update Radius",
-                           "Radius to compute position update for each particle (higher values "
-                           "are slower but particles move less chaotic)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_int("sndparticle_update_radius")
+      .sdna("sndparticle_update_radius")
+      .range(1, 4)
+      .label("Update Radius")
+      .description(
+          "Radius to compute position update for each particle (higher values "
+          "are slower but particles move less chaotic)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "particle_scale", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "particle_scale");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_range(prop, 1, 10, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Particle scale",
-                           "The particle simulation is scaled up by this factor (compared to the "
-                           "base resolution of the domain)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_particles_reset");
+  srna.add_int("particle_scale")
+      .sdna("particle_scale")
+      .range(1, 100)
+      .soft_range(1, 10)
+      .label("Particle scale")
+      .description(
+          "The particle simulation is scaled up by this factor (compared to the "
+          "base resolution of the domain)")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_particles_reset");
 
-  prop = RNA_def_property(srna, "use_spray_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "particle_type", FLUID_DOMAIN_PARTICLE_SPRAY);
-  RNA_def_property_ui_text(prop, "Spray", "Create spray particle system");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_spray_parts_update");
+  srna.add_bool("use_spray_particles")
+      .sdna("particle_type", FLUID_DOMAIN_PARTICLE_SPRAY)
+      .label("Spray")
+      .description("Create spray particle system")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_spray_parts_update");
 
-  prop = RNA_def_property(srna, "use_bubble_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "particle_type", FLUID_DOMAIN_PARTICLE_BUBBLE);
-  RNA_def_property_ui_text(prop, "Bubble", "Create bubble particle system");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_bubble_parts_update");
+  srna.add_bool("use_bubble_particles")
+      .sdna("particle_type", FLUID_DOMAIN_PARTICLE_BUBBLE)
+      .label("Bubble")
+      .description("Create bubble particle system")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_bubble_parts_update");
 
-  prop = RNA_def_property(srna, "use_foam_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "particle_type", FLUID_DOMAIN_PARTICLE_FOAM);
-  RNA_def_property_ui_text(prop, "Foam", "Create foam particle system");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_foam_parts_update");
+  srna.add_bool("use_foam_particles")
+      .sdna("particle_type", FLUID_DOMAIN_PARTICLE_FOAM)
+      .label("Foam")
+      .description("Create foam particle system")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_foam_parts_update");
 
-  prop = RNA_def_property(srna, "use_tracer_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "particle_type", FLUID_DOMAIN_PARTICLE_TRACER);
-  RNA_def_property_ui_text(prop, "Tracer", "Create tracer particle system");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_tracer_parts_update");
+  srna.add_bool("use_tracer_particles")
+      .sdna("particle_type", FLUID_DOMAIN_PARTICLE_TRACER)
+      .label("Tracer")
+      .description("Create tracer particle system")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_tracer_parts_update");
 
   /* fluid guiding options */
 
-  prop = RNA_def_property(srna, "guide_alpha", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "guide_alpha");
-  RNA_def_property_range(prop, 1.0, 100.0);
-  RNA_def_property_ui_text(prop, "Weight", "Guiding weight (higher value results in greater lag)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("guide_alpha")
+      .sdna("guide_alpha")
+      .range(1.0, 100.0)
+      .label("Weight")
+      .description("Guiding weight (higher value results in greater lag)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "guide_beta", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "guide_beta");
-  RNA_def_property_range(prop, 1, 50);
-  RNA_def_property_ui_text(prop, "Size", "Guiding size (higher value results in larger vortices)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("guide_beta")
+      .sdna("guide_beta")
+      .range(1, 50)
+      .label("Size")
+      .description("Guiding size (higher value results in larger vortices)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "guide_vel_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "guide_vel_factor");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_text(
-      prop,
-      "Velocity Factor",
-      "Guiding velocity factor (higher value results in greater guiding velocities)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("guide_vel_factor")
+      .sdna("guide_vel_factor")
+      .range(0.0, 100.0)
+      .label("Velocity Factor")
+      .description("Guiding velocity factor (higher value results in greater guiding velocities)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "guide_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "guide_source");
-  RNA_def_property_enum_items(prop, fluid_guide_source_items);
-  RNA_def_property_ui_text(prop, "Guiding source", "Choose where to get guiding velocities from");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_update");
+  srna.add_enum("guide_source")
+      .sdna("guide_source")
+      .items(fluid_guide_source_items)
+      .label("Guiding source")
+      .description("Choose where to get guiding velocities from")
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_update");
 
-  prop = RNA_def_property(srna, "guide_parent", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "guide_parent");
-  RNA_def_property_struct_type(prop, "Object");
-  RNA_def_property_pointer_funcs(prop, nullptr, "rna_Fluid_guide_parent_set", nullptr, nullptr);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "",
-                           "Use velocities from this object for the guiding effect (object needs "
-                           "to have fluid modifier and be of type domain))");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_guidingcache_reset");
+  srna.add_pointer("guide_parent")
+      .sdna("guide_parent")
+      .struct_type("Object")
+      .funcs(nullptr, "rna_Fluid_guide_parent_set")
+      .editable()
+      .label("")
+      .description(
+          "Use velocities from this object for the guiding effect (object needs "
+          "to have fluid modifier and be of type domain))")
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_guidingcache_reset");
 
-  prop = RNA_def_property(srna, "use_guide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_GUIDE);
-  RNA_def_property_ui_text(prop, "Use Guiding", "Enable fluid guiding");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
+  srna.add_bool("use_guide")
+      .sdna("flags", FLUID_DOMAIN_USE_GUIDE)
+      .label("Use Guiding")
+      .description("Enable fluid guiding")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
 
   /* cache options */
 
-  prop = RNA_def_property(srna, "cache_frame_start", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_start");
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Fluid_cache_startframe_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Start", "Frame on which the simulation starts (first frame baked)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("cache_frame_start", PROP_TIME)
+      .sdna("cache_frame_start")
+      .range(-MAXFRAME, MAXFRAME)
+      .funcs(nullptr, "rna_Fluid_cache_startframe_set")
+      .label("Start")
+      .description("Frame on which the simulation starts (first frame baked)")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "cache_frame_end", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_end");
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_int_funcs(prop, nullptr, "rna_Fluid_cache_endframe_set", nullptr);
-  RNA_def_property_ui_text(prop, "End", "Frame on which the simulation stops (last frame baked)");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("cache_frame_end", PROP_TIME)
+      .sdna("cache_frame_end")
+      .range(-MAXFRAME, MAXFRAME)
+      .funcs(nullptr, "rna_Fluid_cache_endframe_set")
+      .label("End")
+      .description("Frame on which the simulation stops (last frame baked)")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "cache_frame_offset", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_offset");
-  RNA_def_property_range(prop, -MAXFRAME, MAXFRAME);
-  RNA_def_property_ui_text(
-      prop,
-      "Offset",
-      "Frame offset that is used when loading the simulation from the cache. It is not considered "
-      "when baking the simulation, only when loading it.");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  srna.add_int("cache_frame_offset", PROP_TIME)
+      .sdna("cache_frame_offset")
+      .range(-MAXFRAME, MAXFRAME)
+      .label("Offset")
+      .description(
+          "Frame offset that is used when loading the simulation from the cache. It is not "
+          "considered "
+          "when baking the simulation, only when loading it.")
+      .animatable(false);
 
-  prop = RNA_def_property(srna, "cache_frame_pause_data", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_pause_data");
+  srna.add_int("cache_frame_pause_data", PROP_TIME).sdna("cache_frame_pause_data");
 
-  prop = RNA_def_property(srna, "cache_frame_pause_noise", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_pause_noise");
+  srna.add_int("cache_frame_pause_noise", PROP_TIME).sdna("cache_frame_pause_noise");
 
-  prop = RNA_def_property(srna, "cache_frame_pause_mesh", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_pause_mesh");
+  srna.add_int("cache_frame_pause_mesh", PROP_TIME).sdna("cache_frame_pause_mesh");
 
-  prop = RNA_def_property(srna, "cache_frame_pause_particles", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_pause_particles");
+  srna.add_int("cache_frame_pause_particles", PROP_TIME).sdna("cache_frame_pause_particles");
 
-  prop = RNA_def_property(srna, "cache_frame_pause_guide", PROP_INT, PROP_TIME);
-  RNA_def_property_int_sdna(prop, nullptr, "cache_frame_pause_guide");
+  srna.add_int("cache_frame_pause_guide", PROP_TIME).sdna("cache_frame_pause_guide");
 
-  prop = RNA_def_property(srna, "cache_mesh_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "cache_mesh_format");
-  RNA_def_property_enum_items(prop, cache_file_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_Fluid_cachetype_mesh_set", "rna_Fluid_cachetype_mesh_itemf");
-  RNA_def_property_ui_text(
-      prop, "File Format", "Select the file format to be used for caching surface data");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
+  srna.add_enum("cache_mesh_format")
+      .sdna("cache_mesh_format")
+      .items(cache_file_type_items)
+      .funcs(nullptr, "rna_Fluid_cachetype_mesh_set", "rna_Fluid_cachetype_mesh_itemf")
+      .label("File Format")
+      .description("Select the file format to be used for caching surface data")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_meshcache_reset");
 
-  prop = RNA_def_property(srna, "cache_data_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "cache_data_format");
-  RNA_def_property_enum_items(prop, cache_file_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_Fluid_cachetype_data_set", "rna_Fluid_cachetype_volume_itemf");
-  RNA_def_property_ui_text(
-      prop, "File Format", "Select the file format to be used for caching volumetric data");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_enum("cache_data_format")
+      .sdna("cache_data_format")
+      .items(cache_file_type_items)
+      .funcs(nullptr, "rna_Fluid_cachetype_data_set", "rna_Fluid_cachetype_volume_itemf")
+      .label("File Format")
+      .description("Select the file format to be used for caching volumetric data")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "cache_particle_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "cache_particle_format");
-  RNA_def_property_enum_items(prop, cache_file_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_Fluid_cachetype_particle_set", "rna_Fluid_cachetype_particle_itemf");
-  RNA_def_property_ui_text(
-      prop, "File Format", "Select the file format to be used for caching particle data");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
+  srna.add_enum("cache_particle_format")
+      .sdna("cache_particle_format")
+      .items(cache_file_type_items)
+      .funcs(nullptr, "rna_Fluid_cachetype_particle_set", "rna_Fluid_cachetype_particle_itemf")
+      .label("File Format")
+      .description("Select the file format to be used for caching particle data")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_particlescache_reset");
 
-  prop = RNA_def_property(srna, "cache_noise_format", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "cache_noise_format");
-  RNA_def_property_enum_items(prop, cache_file_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_Fluid_cachetype_noise_set", "rna_Fluid_cachetype_volume_itemf");
-  RNA_def_property_ui_text(
-      prop, "File Format", "Select the file format to be used for caching noise data");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
+  srna.add_enum("cache_noise_format")
+      .sdna("cache_noise_format")
+      .items(cache_file_type_items)
+      .funcs(nullptr, "rna_Fluid_cachetype_noise_set", "rna_Fluid_cachetype_volume_itemf")
+      .label("File Format")
+      .description("Select the file format to be used for caching noise data")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_noisecache_reset");
 
-  prop = RNA_def_property(srna, "cache_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "cache_type");
-  RNA_def_property_enum_items(prop, cache_types);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Fluid_cachetype_set", nullptr);
-  RNA_def_property_ui_text(prop, "Type", "Change the cache type of the simulation");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_domain_data_reset");
+  srna.add_enum("cache_type")
+      .sdna("cache_type")
+      .items(cache_types)
+      .funcs(nullptr, "rna_Fluid_cachetype_set")
+      .label("Type")
+      .description("Change the cache type of the simulation")
+      .animatable(false)
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_domain_data_reset");
 
-  prop = RNA_def_property(srna, "cache_resumable", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_RESUMABLE_CACHE);
-  RNA_def_property_ui_text(
-      prop,
-      "Resumable",
-      "Additional data will be saved so that the bake jobs can be resumed after pausing. Because "
-      "more data will be written to disk it is recommended to avoid enabling this option when "
-      "baking at high resolutions.");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("cache_resumable")
+      .sdna("flags", FLUID_DOMAIN_USE_RESUMABLE_CACHE)
+      .label("Resumable")
+      .description(
+          "Additional data will be saved so that the bake jobs can be resumed after pausing. "
+          "Because "
+          "more data will be written to disk it is recommended to avoid enabling this option when "
+          "baking at high resolutions.")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "cache_directory", PROP_STRING, PROP_DIRPATH);
-  RNA_def_property_string_maxlength(prop, FILE_MAX);
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Fluid_cache_directory_set");
-  RNA_def_property_string_sdna(prop, nullptr, "cache_directory");
-  RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "Cache directory", "Directory that contains fluid cache files");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
+  srna.add_string("cache_directory", PROP_DIRPATH)
+      .maxlength(FILE_MAX)
+      .funcs(nullptr, nullptr, "rna_Fluid_cache_directory_set")
+      .sdna("cache_directory")
+      .path_supports_blend_relative()
+      .label("Cache directory")
+      .description("Directory that contains fluid cache files")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
 
-  prop = RNA_def_property(srna, "is_cache_baking_data", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKING_DATA);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("is_cache_baking_data")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKING_DATA)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "has_cache_baked_data", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKED_DATA);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("has_cache_baked_data")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKED_DATA)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "is_cache_baking_noise", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKING_NOISE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("is_cache_baking_noise")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKING_NOISE)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "has_cache_baked_noise", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKED_NOISE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("has_cache_baked_noise")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKED_NOISE)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "is_cache_baking_mesh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKING_MESH);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("is_cache_baking_mesh")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKING_MESH)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "has_cache_baked_mesh", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKED_MESH);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("has_cache_baked_mesh")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKED_MESH)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "is_cache_baking_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKING_PARTICLES);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("is_cache_baking_particles")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKING_PARTICLES)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "has_cache_baked_particles", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKED_PARTICLES);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("has_cache_baked_particles")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKED_PARTICLES)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "is_cache_baking_guide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKING_GUIDE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("is_cache_baking_guide")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKING_GUIDE)
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "has_cache_baked_guide", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKED_GUIDE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_bool("has_cache_baked_guide")
+      .sdna("cache_flag", FLUID_DOMAIN_BAKED_GUIDE)
+      .update(NC_OBJECT | ND_MODIFIER);
 
   /* Read only checks, avoids individually accessing flags above. */
-  prop = RNA_def_property(srna, "is_cache_baking_any", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKING_ALL);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
+  srna.add_bool("is_cache_baking_any").sdna("cache_flag", FLUID_DOMAIN_BAKING_ALL).editable();
 
-  prop = RNA_def_property(srna, "has_cache_baked_any", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "cache_flag", FLUID_DOMAIN_BAKED_ALL);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
+  srna.add_bool("has_cache_baked_any").sdna("cache_flag", FLUID_DOMAIN_BAKED_ALL).editable();
 
-  prop = RNA_def_property(srna, "export_manta_script", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_EXPORT_MANTA_SCRIPT);
-  RNA_def_property_ui_text(
-      prop,
-      "Export Mantaflow Script",
-      "Generate and export Mantaflow script from current domain settings during bake. This is "
-      "only needed if you plan to analyze the cache (e.g. view grids, velocity vectors, "
-      "particles) in Mantaflow directly (outside of Blender) after baking the simulation.");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_bool("export_manta_script")
+      .sdna("flags", FLUID_DOMAIN_EXPORT_MANTA_SCRIPT)
+      .label("Export Mantaflow Script")
+      .description(
+          "Generate and export Mantaflow script from current domain settings during bake. This is "
+          "only needed if you plan to analyze the cache (e.g. view grids, velocity vectors, "
+          "particles) in Mantaflow directly (outside of Blender) after baking the simulation.")
+      .animatable(false)
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
-  prop = RNA_def_property(srna, "openvdb_cache_compress_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "openvdb_compression");
-  RNA_def_property_enum_items(prop, prop_compression_items);
-  RNA_def_property_ui_text(prop, "Compression", "Compression method to be used");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_enum("openvdb_cache_compress_type")
+      .sdna("openvdb_compression")
+      .items(prop_compression_items)
+      .label("Compression")
+      .description("Compression method to be used")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
-  prop = RNA_def_property(srna, "openvdb_data_depth", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "openvdb_data_depth");
-  RNA_def_property_enum_items(prop, fluid_data_depth_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Fluid_data_depth_itemf");
-  RNA_def_property_ui_text(
-      prop,
-      "Data Depth",
-      "Bit depth for fluid particles and grids (lower bit values reduce file size)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_enum("openvdb_data_depth")
+      .sdna("openvdb_data_depth")
+      .items(fluid_data_depth_items)
+      .funcs(nullptr, nullptr, "rna_Fluid_data_depth_itemf")
+      .label("Data Depth")
+      .description("Bit depth for fluid particles and grids (lower bit values reduce file size)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
   /* time options */
 
-  prop = RNA_def_property(srna, "time_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "time_scale");
-  RNA_def_property_range(prop, 0.0001, 10.0);
-  RNA_def_property_ui_text(prop, "Time Scale", "Adjust simulation speed");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("time_scale")
+      .sdna("time_scale")
+      .range(0.0001, 10.0)
+      .label("Time Scale")
+      .description("Adjust simulation speed")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "use_adaptive_timesteps", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_DOMAIN_USE_ADAPTIVE_TIME);
-  RNA_def_property_ui_text(
-      prop,
-      "Adaptive Time Steps",
-      "Automatically decide when to perform multiple simulation steps per frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_bool("use_adaptive_timesteps")
+      .sdna("flags", FLUID_DOMAIN_USE_ADAPTIVE_TIME)
+      .label("Adaptive Time Steps")
+      .description("Automatically decide when to perform multiple simulation steps per frame")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "cfl_condition", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "cfl_condition");
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_text(prop,
-                           "CFL",
-                           "Maximal velocity per cell (greater CFL numbers will minimize the "
-                           "number of simulation steps and the computation time.)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_float("cfl_condition")
+      .sdna("cfl_condition")
+      .range(0.0, 10.0)
+      .label("CFL")
+      .description(
+          "Maximal velocity per cell (greater CFL numbers will minimize the "
+          "number of simulation steps and the computation time.)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "timesteps_min", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "timesteps_minimum");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_range(prop, 0, 100, 1, -1);
-  RNA_def_property_ui_text(
-      prop, "Minimum", "Minimum number of simulation steps to perform for one frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("timesteps_min")
+      .sdna("timesteps_minimum")
+      .range(1, 100)
+      .soft_range(0, 100)
+      .label("Minimum")
+      .description("Minimum number of simulation steps to perform for one frame")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
-  prop = RNA_def_property(srna, "timesteps_max", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "timesteps_maximum");
-  RNA_def_property_range(prop, 1, 100);
-  RNA_def_property_ui_range(prop, 0, 100, 1, -1);
-  RNA_def_property_ui_text(
-      prop, "Maximum", "Maximum number of simulation steps to perform for one frame");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
+  srna.add_int("timesteps_max")
+      .sdna("timesteps_maximum")
+      .range(1, 100)
+      .soft_range(0, 100)
+      .label("Maximum")
+      .description("Maximum number of simulation steps to perform for one frame")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_datacache_reset");
 
   /* display settings */
 
-  prop = RNA_def_property(srna, "use_slice", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "axis_slice_method", AXIS_SLICE_SINGLE);
-  RNA_def_property_ui_text(prop, "Slice", "Perform a single slice of the domain object");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_slice")
+      .sdna("axis_slice_method", AXIS_SLICE_SINGLE)
+      .label("Slice")
+      .description("Perform a single slice of the domain object")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "slice_axis", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "slice_axis");
-  RNA_def_property_enum_items(prop, axis_slice_position_items);
-  RNA_def_property_ui_text(prop, "Axis", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("slice_axis")
+      .sdna("slice_axis")
+      .items(axis_slice_position_items)
+      .label("Axis")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "slice_per_voxel", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "slice_per_voxel");
-  RNA_def_property_range(prop, 0.0, 100.0);
-  RNA_def_property_ui_range(prop, 0.0, 5.0, 0.1, 1);
-  RNA_def_property_ui_text(
-      prop, "Slice Per Voxel", "How many slices per voxel should be generated");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("slice_per_voxel")
+      .sdna("slice_per_voxel")
+      .range(0.0, 100.0)
+      .soft_range(0.0, 5.0)
+      .step(0.1)
+      .precision(1)
+      .label("Slice Per Voxel")
+      .description("How many slices per voxel should be generated")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "slice_depth", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "slice_depth");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Position", "Position of the slice");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("slice_depth", PROP_FACTOR)
+      .sdna("slice_depth")
+      .range(0.0, 1.0)
+      .step(0.1)
+      .label("Position")
+      .description("Position of the slice")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "display_thickness", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "display_thickness");
-  RNA_def_property_range(prop, 0.001, 1000.0);
-  RNA_def_property_ui_range(prop, 0.1, 100.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Thickness", "Thickness of smoke display in the viewport");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_float("display_thickness")
+      .sdna("display_thickness")
+      .range(0.001, 1000.0)
+      .soft_range(0.1, 100.0)
+      .step(0.1)
+      .label("Thickness")
+      .description("Thickness of smoke display in the viewport")
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "display_interpolation", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "interp_method");
-  RNA_def_property_enum_items(prop, interp_method_item);
-  RNA_def_property_ui_text(
-      prop, "Interpolation", "Interpolation method to use for smoke/fire volumes in solid mode");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("display_interpolation")
+      .sdna("interp_method")
+      .items(interp_method_item)
+      .label("Interpolation")
+      .description("Interpolation method to use for smoke/fire volumes in solid mode")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_gridlines", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "show_gridlines", 0);
-  RNA_def_property_ui_text(prop, "Gridlines", "Show gridlines");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_gridlines")
+      .sdna("show_gridlines")
+      .label("Gridlines")
+      .description("Show gridlines")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "show_velocity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_velocity", 0);
-  RNA_def_property_ui_text(prop, "Vector Display", "Visualize vector fields");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("show_velocity")
+      .sdna("draw_velocity")
+      .label("Vector Display")
+      .description("Visualize vector fields")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_display_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "vector_draw_type");
-  RNA_def_property_enum_items(prop, vector_draw_items);
-  RNA_def_property_ui_text(prop, "Display Type", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("vector_display_type")
+      .sdna("vector_draw_type")
+      .items(vector_draw_items)
+      .label("Display Type")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_field", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "vector_field");
-  RNA_def_property_enum_items(prop, vector_field_items);
-  RNA_def_property_ui_text(prop, "Field", "Vector field to be represented by the display vectors");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("vector_field")
+      .sdna("vector_field")
+      .items(vector_field_items)
+      .label("Field")
+      .description("Vector field to be represented by the display vectors")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_scale_with_magnitude", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vector_scale_with_magnitude", 0);
-  RNA_def_property_ui_text(prop, "Magnitude", "Scale vectors with their magnitudes");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("vector_scale_with_magnitude")
+      .sdna("vector_scale_with_magnitude")
+      .label("Magnitude")
+      .description("Scale vectors with their magnitudes")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_show_mac_x", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vector_draw_mac_components", VECTOR_DRAW_MAC_X);
-  RNA_def_property_ui_text(prop, "X", "Show X-component of MAC Grid");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("vector_show_mac_x")
+      .sdna("vector_draw_mac_components", VECTOR_DRAW_MAC_X)
+      .label("X")
+      .description("Show X-component of MAC Grid")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_show_mac_y", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vector_draw_mac_components", VECTOR_DRAW_MAC_Y);
-  RNA_def_property_ui_text(prop, "Y", "Show Y-component of MAC Grid");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("vector_show_mac_y")
+      .sdna("vector_draw_mac_components", VECTOR_DRAW_MAC_Y)
+      .label("Y")
+      .description("Show Y-component of MAC Grid")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_show_mac_z", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "vector_draw_mac_components", VECTOR_DRAW_MAC_Z);
-  RNA_def_property_ui_text(prop, "Z", "Show Z-component of MAC Grid");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("vector_show_mac_z")
+      .sdna("vector_draw_mac_components", VECTOR_DRAW_MAC_Z)
+      .label("Z")
+      .description("Show Z-component of MAC Grid")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "vector_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vector_scale");
-  RNA_def_property_range(prop, 0.0, 1000.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 0.1, 3);
-  RNA_def_property_ui_text(prop, "Scale", "Multiplier for scaling the vectors");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_float("vector_scale")
+      .sdna("vector_scale")
+      .range(0.0, 1000.0)
+      .soft_range(0.0, 100.0)
+      .step(0.1)
+      .label("Scale")
+      .description("Multiplier for scaling the vectors")
+      .update(NC_OBJECT | ND_DRAW);
 
   /* --------- Color mapping. --------- */
 
-  prop = RNA_def_property(srna, "use_color_ramp", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "use_coba", 0);
-  RNA_def_property_boolean_funcs(prop, nullptr, "rna_Fluid_use_color_ramp_set");
-  RNA_def_property_ui_text(prop,
-                           "Grid Display",
-                           "Render a simulation field while mapping its voxels values to the "
-                           "colors of a ramp or using a predefined color code");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_bool("use_color_ramp")
+      .sdna("use_coba")
+      .funcs(nullptr, "rna_Fluid_use_color_ramp_set")
+      .label("Grid Display")
+      .description(
+          "Render a simulation field while mapping its voxels values to the "
+          "colors of a ramp or using a predefined color code")
+      .update(NC_OBJECT | ND_DRAW);
 
   /* Color ramp field items are generated dynamically based on domain type. */
   static const EnumPropertyItem coba_field_items[] = {
@@ -2621,82 +2646,86 @@ static void rna_def_fluid_domain_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_property(srna, "color_ramp_field", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "coba_field");
-  RNA_def_property_enum_items(prop, coba_field_items);
-  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Fluid_cobafield_itemf");
-  RNA_def_property_ui_text(prop, "Field", "Simulation field to color map");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("color_ramp_field")
+      .sdna("coba_field")
+      .items(coba_field_items)
+      .funcs(nullptr, nullptr, "rna_Fluid_cobafield_itemf")
+      .label("Field")
+      .description("Simulation field to color map")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "color_ramp_field_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "grid_scale");
-  RNA_def_property_range(prop, 0.001, 100000.0);
-  RNA_def_property_ui_range(prop, 0.001, 1000.0, 0.1, 3);
-  RNA_def_property_ui_text(
-      prop, "Scale", "Multiplier for scaling the selected field to color map");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_float("color_ramp_field_scale")
+      .sdna("grid_scale")
+      .range(0.001, 100000.0)
+      .soft_range(0.001, 1000.0)
+      .step(0.1)
+      .label("Scale")
+      .description("Multiplier for scaling the selected field to color map")
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "coba");
-  RNA_def_property_struct_type(prop, "ColorRamp");
-  RNA_def_property_ui_text(prop, "Color Ramp", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_pointer("color_ramp")
+      .sdna("coba")
+      .struct_type("ColorRamp")
+      .label("Color Ramp")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "clipping", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "clipping");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.1, 6);
-  RNA_def_property_ui_text(
-      prop,
-      "Clipping",
-      "Value under which voxels are considered empty space to optimize rendering");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_float("clipping")
+      .sdna("clipping")
+      .range(0.0, 1.0)
+      .step(0.1)
+      .precision(6)
+      .label("Clipping")
+      .description("Value under which voxels are considered empty space to optimize rendering")
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "gridlines_color_field", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gridlines_color_field");
-  RNA_def_property_enum_items(prop, gridlines_color_field_items);
-  RNA_def_property_ui_text(
-      prop, "Color Gridlines", "Simulation field to color map onto gridlines");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("gridlines_color_field")
+      .sdna("gridlines_color_field")
+      .items(gridlines_color_field_items)
+      .label("Color Gridlines")
+      .description("Simulation field to color map onto gridlines")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "gridlines_lower_bound", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "gridlines_lower_bound");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Lower Bound", "Lower bound of the highlighting range");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_float("gridlines_lower_bound")
+      .sdna("gridlines_lower_bound")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Lower Bound")
+      .description("Lower bound of the highlighting range")
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "gridlines_upper_bound", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "gridlines_upper_bound");
-  RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 6);
-  RNA_def_property_ui_text(prop, "Upper Bound", "Upper bound of the highlighting range");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_float("gridlines_upper_bound")
+      .sdna("gridlines_upper_bound")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(0.1)
+      .precision(6)
+      .label("Upper Bound")
+      .description("Upper bound of the highlighting range")
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "gridlines_range_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "gridlines_range_color");
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_ui_text(prop, "Color", "Color used to highlight the range");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, nullptr);
+  srna.add_float_array("gridlines_range_color", 4, PROP_COLOR_GAMMA)
+      .sdna("gridlines_range_color")
+      .label("Color")
+      .description("Color used to highlight the range")
+      .update(NC_OBJECT | ND_MODIFIER);
 
-  prop = RNA_def_property(srna, "gridlines_cell_filter", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "gridlines_cell_filter");
-  RNA_def_property_enum_items(prop, gridlines_cell_filter_items);
-  RNA_def_property_ui_text(prop, "Cell Type", "Cell type to be highlighted");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, nullptr);
+  srna.add_enum("gridlines_cell_filter")
+      .sdna("gridlines_cell_filter")
+      .items(gridlines_cell_filter_items)
+      .label("Cell Type")
+      .description("Cell type to be highlighted")
+      .update(NC_OBJECT | ND_DRAW);
 
-  prop = RNA_def_property(srna, "velocity_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "velocity_scale");
-  RNA_def_property_range(prop, 0.0f, FLT_MAX);
-  RNA_def_property_ui_text(prop, "Velocity Scale", "Factor to control the amount of motion blur");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
+  srna.add_float("velocity_scale")
+      .sdna("velocity_scale")
+      .range(0.0f, FLT_MAX)
+      .label("Velocity Scale")
+      .description("Factor to control the amount of motion blur")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_update");
 }
 
 static void rna_def_fluid_flow_settings(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem flow_type_items[] = {
       {FLUID_FLOW_TYPE_SMOKE, "SMOKE", 0, "Smoke", "Add smoke"},
       {FLUID_FLOW_TYPE_SMOKEFIRE, "BOTH", 0, "Fire + Smoke", "Add fire and smoke"},
@@ -2732,211 +2761,240 @@ static void rna_def_fluid_flow_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "FluidFlowSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "Flow Settings", "Fluid flow settings");
-  RNA_def_struct_sdna(srna, "FluidFlowSettings");
-  RNA_def_struct_path_func(srna, "rna_FluidFlowSettings_path");
+  rna::StructBuilder srna = rna::add_struct(brna, "FluidFlowSettings");
+  srna.label("Flow Settings")
+      .description("Fluid flow settings")
+      .sdna("FluidFlowSettings")
+      .path_func("rna_FluidFlowSettings_path");
 
-  prop = RNA_def_property(srna, "density", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "density");
-  RNA_def_property_range(prop, 0.0, 10);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 1.0, 4);
-  RNA_def_property_ui_text(prop, "Density", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("density", PROP_FACTOR)
+      .sdna("density")
+      .range(0.0, 10)
+      .soft_range(0.0, 1.0)
+      .step(1.0)
+      .precision(4)
+      .label("Density")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "smoke_color", PROP_FLOAT, PROP_COLOR_GAMMA);
-  RNA_def_property_float_sdna(prop, nullptr, "color");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_ui_text(prop, "Smoke Color", "Color of smoke");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float_array("smoke_color", 3, PROP_COLOR_GAMMA)
+      .sdna("color")
+      .label("Smoke Color")
+      .description("Color of smoke")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "fuel_amount", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10);
-  RNA_def_property_ui_range(prop, 0.0, 5.0, 1.0, 4);
-  RNA_def_property_ui_text(prop, "Flame Rate", "");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("fuel_amount")
+      .range(0.0, 10)
+      .soft_range(0.0, 5.0)
+      .step(1.0)
+      .precision(4)
+      .label("Flame Rate")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "temperature", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "temperature");
-  RNA_def_property_range(prop, -10, 10);
-  RNA_def_property_ui_range(prop, -10, 10, 1, 1);
-  RNA_def_property_ui_text(
-      prop, "Temperature Difference", "Temperature difference to ambient temperature");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("temperature")
+      .sdna("temperature")
+      .range(-10, 10)
+      .step(1)
+      .precision(1)
+      .label("Temperature Difference")
+      .description("Temperature difference to ambient temperature")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "particle_system", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "psys");
-  RNA_def_property_struct_type(prop, "ParticleSystem");
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Particle Systems", "Particle systems emitted from the object");
-  RNA_def_property_update(prop, 0, "rna_Fluid_reset_dependency");
+  srna.add_pointer("particle_system")
+      .sdna("psys")
+      .struct_type("ParticleSystem")
+      .editable()
+      .label("Particle Systems")
+      .description("Particle systems emitted from the object")
+      .update("rna_Fluid_reset_dependency");
 
-  prop = RNA_def_property(srna, "flow_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, flow_type_items);
-  RNA_def_property_enum_funcs(prop, nullptr, "rna_Fluid_flowtype_set", nullptr);
-  RNA_def_property_ui_text(prop, "Flow Type", "Change type of fluid in the simulation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_enum("flow_type")
+      .sdna("type")
+      .items(flow_type_items)
+      .funcs(nullptr, "rna_Fluid_flowtype_set")
+      .label("Flow Type")
+      .description("Change type of fluid in the simulation")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "flow_behavior", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "behavior");
-  RNA_def_property_enum_items(prop, flow_behavior_items);
-  RNA_def_property_ui_text(prop, "Flow Behavior", "Change flow behavior in the simulation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_enum("flow_behavior")
+      .sdna("behavior")
+      .items(flow_behavior_items)
+      .label("Flow Behavior")
+      .description("Change flow behavior in the simulation")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "flow_source", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "source");
-  RNA_def_property_enum_items(prop, flow_sources);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, "rna_Fluid_flowsource_set", "rna_Fluid_flowsource_itemf");
-  RNA_def_property_ui_text(prop, "Source", "Change how fluid is emitted");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_enum("flow_source")
+      .sdna("source")
+      .items(flow_sources)
+      .funcs(nullptr, "rna_Fluid_flowsource_set", "rna_Fluid_flowsource_itemf")
+      .label("Source")
+      .description("Change how fluid is emitted")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "use_absolute", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_FLOW_ABSOLUTE);
-  RNA_def_property_ui_text(prop,
-                           "Absolute Density",
-                           "Only allow given density value in emitter area and will not add up");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_bool("use_absolute")
+      .sdna("flags", FLUID_FLOW_ABSOLUTE)
+      .label("Absolute Density")
+      .description("Only allow given density value in emitter area and will not add up")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "use_initial_velocity", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_FLOW_INITVELOCITY);
-  RNA_def_property_ui_text(
-      prop, "Initial Velocity", "Fluid has some initial velocity when it is emitted");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_bool("use_initial_velocity")
+      .sdna("flags", FLUID_FLOW_INITVELOCITY)
+      .label("Initial Velocity")
+      .description("Fluid has some initial velocity when it is emitted")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "velocity_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vel_multi");
-  RNA_def_property_range(prop, -100.0, 100.0);
-  RNA_def_property_ui_range(prop, -2.0, 2.0, 0.05, 5);
-  RNA_def_property_ui_text(prop,
-                           "Source",
-                           "Multiplier of source velocity passed to fluid (source velocity is "
-                           "non-zero only if object is moving)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("velocity_factor")
+      .sdna("vel_multi")
+      .range(-100.0, 100.0)
+      .soft_range(-2.0, 2.0)
+      .step(0.05)
+      .precision(5)
+      .label("Source")
+      .description(
+          "Multiplier of source velocity passed to fluid (source velocity is "
+          "non-zero only if object is moving)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "velocity_normal", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vel_normal");
-  RNA_def_property_range(prop, -100.0, 100.0);
-  RNA_def_property_ui_range(prop, -2.0, 2.0, 0.05, 5);
-  RNA_def_property_ui_text(prop, "Normal", "Amount of normal directional velocity");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("velocity_normal")
+      .sdna("vel_normal")
+      .range(-100.0, 100.0)
+      .soft_range(-2.0, 2.0)
+      .step(0.05)
+      .precision(5)
+      .label("Normal")
+      .description("Amount of normal directional velocity")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "velocity_random", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vel_random");
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 2.0, 0.05, 5);
-  RNA_def_property_ui_text(prop, "Random", "Amount of random velocity");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("velocity_random")
+      .sdna("vel_random")
+      .range(0.0, 10.0)
+      .soft_range(0.0, 2.0)
+      .step(0.05)
+      .precision(5)
+      .label("Random")
+      .description("Amount of random velocity")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "velocity_coord", PROP_FLOAT, PROP_VELOCITY);
-  RNA_def_property_float_sdna(prop, nullptr, "vel_coord");
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_range(prop, -1000.1, 1000.1);
-  RNA_def_property_ui_text(
-      prop,
-      "Initial",
-      "Additional initial velocity in X, Y and Z direction (added to source velocity)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float_array("velocity_coord", 3, PROP_VELOCITY)
+      .sdna("vel_coord")
+      .range(-1000.1, 1000.1)
+      .label("Initial")
+      .description(
+          "Additional initial velocity in X, Y and Z direction (added to source velocity)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "volume_density", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_range(prop, 0.0, 1.0, 0.05, 5);
-  RNA_def_property_ui_text(prop,
-                           "Volume Emission",
-                           "Controls fluid emission from within the mesh (higher value results in "
-                           "greater emissions from inside the mesh)");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("volume_density")
+      .range(0.0, 1.0)
+      .step(0.05)
+      .precision(5)
+      .label("Volume Emission")
+      .description(
+          "Controls fluid emission from within the mesh (higher value results in "
+          "greater emissions from inside the mesh)")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "surface_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 0.05, 5);
-  RNA_def_property_ui_text(
-      prop,
-      "Surface Emission",
-      "Height (in domain grid units) of fluid emission above the mesh surface. Higher values "
-      "result in emission further away from the mesh surface. If this value and the emitter size "
-      "are smaller than the domain grid unit, fluid will not be created");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("surface_distance")
+      .range(0.0, 10.0)
+      .step(0.05)
+      .precision(5)
+      .label("Surface Emission")
+      .description(
+          "Height (in domain grid units) of fluid emission above the mesh surface. Higher values "
+          "result in emission further away from the mesh surface. If this value and the emitter "
+          "size "
+          "are smaller than the domain grid unit, fluid will not be created")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "use_plane_init", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_FLOW_USE_PLANE_INIT);
-  RNA_def_property_ui_text(
-      prop,
-      "Is Planar",
-      "Treat this object as a planar and unclosed mesh. Fluid will only be emitted from the mesh "
-      "surface and based on the surface emission value.");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_bool("use_plane_init")
+      .sdna("flags", FLUID_FLOW_USE_PLANE_INIT)
+      .label("Is Planar")
+      .description(
+          "Treat this object as a planar and unclosed mesh. Fluid will only be emitted from the "
+          "mesh "
+          "surface and based on the surface emission value.")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "particle_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.1, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.5, 5.0, 0.05, 5);
-  RNA_def_property_ui_text(prop, "Size", "Particle size in simulation cells");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("particle_size")
+      .range(0.1, FLT_MAX)
+      .soft_range(0.5, 5.0)
+      .step(0.05)
+      .precision(5)
+      .label("Size")
+      .description("Particle size in simulation cells")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "use_particle_size", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_FLOW_USE_PART_SIZE);
-  RNA_def_property_ui_text(
-      prop, "Set Size", "Set particle size in simulation cells or use nearest cell");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_bool("use_particle_size")
+      .sdna("flags", FLUID_FLOW_USE_PART_SIZE)
+      .label("Set Size")
+      .description("Set particle size in simulation cells or use nearest cell")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "use_inflow", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_FLOW_USE_INFLOW);
-  RNA_def_property_ui_text(prop, "Use Flow", "Control when to apply fluid flow");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_bool("use_inflow")
+      .sdna("flags", FLUID_FLOW_USE_INFLOW)
+      .label("Use Flow")
+      .description("Control when to apply fluid flow")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "subframes", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 200);
-  RNA_def_property_ui_range(prop, 0, 10, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Subframes",
-                           "Number of additional samples to take between frames to improve "
-                           "quality of fast moving flows");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_int("subframes")
+      .range(0, 200)
+      .soft_range(0, 10)
+      .label("Subframes")
+      .description(
+          "Number of additional samples to take between frames to improve "
+          "quality of fast moving flows")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "density_vertex_group", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_FluidFlow_density_vgroup_get",
-                                "rna_FluidFlow_density_vgroup_length",
-                                "rna_FluidFlow_density_vgroup_set");
-  RNA_def_property_ui_text(
-      prop, "Vertex Group", "Name of vertex group which determines surface emission rate");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_string("density_vertex_group")
+      .funcs("rna_FluidFlow_density_vgroup_get",
+             "rna_FluidFlow_density_vgroup_length",
+             "rna_FluidFlow_density_vgroup_set")
+      .label("Vertex Group")
+      .description("Name of vertex group which determines surface emission rate")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "use_texture", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_FLOW_TEXTUREEMIT);
-  RNA_def_property_ui_text(prop, "Use Texture", "Use a texture to control emission strength");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_bool("use_texture")
+      .sdna("flags", FLUID_FLOW_TEXTUREEMIT)
+      .label("Use Texture")
+      .description("Use a texture to control emission strength")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "texture_map_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "texture_type");
-  RNA_def_property_enum_items(prop, flow_texture_types);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_TEXTURE);
-  RNA_def_property_ui_text(prop, "Mapping", "Texture mapping type");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_enum("texture_map_type")
+      .sdna("texture_type")
+      .items(flow_texture_types)
+      .translation_context(BLT_I18NCONTEXT_ID_TEXTURE)
+      .label("Mapping")
+      .description("Texture mapping type")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "uv_layer", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "uvlayer_name");
-  RNA_def_property_ui_text(prop, "UV Map", "UV map name");
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_FluidFlow_uvlayer_set");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_string("uv_layer")
+      .sdna("uvlayer_name")
+      .label("UV Map")
+      .description("UV map name")
+      .funcs(nullptr, nullptr, "rna_FluidFlow_uvlayer_set")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "noise_texture", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Texture", "Texture that controls emission strength");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_pointer("noise_texture")
+      .editable()
+      .label("Texture")
+      .description("Texture that controls emission strength")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "texture_size", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.01, 10.0);
-  RNA_def_property_ui_range(prop, 0.1, 5.0, 0.05, 5);
-  RNA_def_property_ui_text(prop, "Size", "Size of texture mapping");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("texture_size")
+      .range(0.01, 10.0)
+      .soft_range(0.1, 5.0)
+      .step(0.05)
+      .precision(5)
+      .label("Size")
+      .description("Size of texture mapping")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 
-  prop = RNA_def_property(srna, "texture_offset", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 200.0);
-  RNA_def_property_ui_range(prop, 0.0, 100.0, 0.05, 5);
-  RNA_def_property_ui_text(prop, "Offset", "Z-offset of texture mapping");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
+  srna.add_float("texture_offset")
+      .range(0.0, 200.0)
+      .soft_range(0.0, 100.0)
+      .step(0.05)
+      .precision(5)
+      .label("Offset")
+      .description("Z-offset of texture mapping")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_flow_reset");
 }
 
 static void rna_def_fluid_effector_settings(BlenderRNA *brna)
@@ -2974,57 +3032,61 @@ static void rna_def_fluid_effector_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "FluidEffectorSettings");
+  srna.label("Effector Settings")
+      .description("Smoke collision settings")
+      .sdna("FluidEffectorSettings")
+      .path_func("rna_FluidEffectorSettings_path");
 
-  srna = RNA_def_struct(brna, "FluidEffectorSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "Effector Settings", "Smoke collision settings");
-  RNA_def_struct_sdna(srna, "FluidEffectorSettings");
-  RNA_def_struct_path_func(srna, "rna_FluidEffectorSettings_path");
+  srna.add_enum("effector_type")
+      .sdna("type")
+      .items(effector_type_items)
+      .label("Effector Type")
+      .description("Change type of effector in the simulation")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
 
-  prop = RNA_def_property(srna, "effector_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type");
-  RNA_def_property_enum_items(prop, effector_type_items);
-  RNA_def_property_ui_text(prop, "Effector Type", "Change type of effector in the simulation");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
+  srna.add_float("surface_distance")
+      .range(0.0, 10.0)
+      .step(0.05)
+      .precision(5)
+      .label("Surface")
+      .description("Additional distance around mesh surface to consider as effector")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
 
-  prop = RNA_def_property(srna, "surface_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 10.0);
-  RNA_def_property_ui_range(prop, 0.0, 10.0, 0.05, 5);
-  RNA_def_property_ui_text(
-      prop, "Surface", "Additional distance around mesh surface to consider as effector");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
+  srna.add_bool("use_plane_init")
+      .sdna("flags", FLUID_EFFECTOR_USE_PLANE_INIT)
+      .label("Is Planar")
+      .description("Treat this object as a planar, unclosed mesh")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
 
-  prop = RNA_def_property(srna, "use_plane_init", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_EFFECTOR_USE_PLANE_INIT);
-  RNA_def_property_ui_text(prop, "Is Planar", "Treat this object as a planar, unclosed mesh");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_domain_data_reset");
+  srna.add_float("velocity_factor")
+      .sdna("vel_multi")
+      .range(-100.0, 100.0)
+      .label("Source")
+      .description("Multiplier of obstacle velocity")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
 
-  prop = RNA_def_property(srna, "velocity_factor", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "vel_multi");
-  RNA_def_property_range(prop, -100.0, 100.0);
-  RNA_def_property_ui_text(prop, "Source", "Multiplier of obstacle velocity");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
+  srna.add_enum("guide_mode")
+      .sdna("guide_mode")
+      .items(fluid_guide_mode_items)
+      .label("Guiding mode")
+      .description("How to create guiding velocities")
+      .update(NC_OBJECT | ND_DRAW, "rna_Fluid_effector_reset");
 
-  prop = RNA_def_property(srna, "guide_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "guide_mode");
-  RNA_def_property_enum_items(prop, fluid_guide_mode_items);
-  RNA_def_property_ui_text(prop, "Guiding mode", "How to create guiding velocities");
-  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Fluid_effector_reset");
+  srna.add_bool("use_effector")
+      .sdna("flags", FLUID_EFFECTOR_USE_EFFEC)
+      .label("Enabled")
+      .description("Control when to apply the effector")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
 
-  prop = RNA_def_property(srna, "use_effector", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flags", FLUID_EFFECTOR_USE_EFFEC);
-  RNA_def_property_ui_text(prop, "Enabled", "Control when to apply the effector");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
-
-  prop = RNA_def_property(srna, "subframes", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 200);
-  RNA_def_property_ui_range(prop, 0, 10, 1, -1);
-  RNA_def_property_ui_text(prop,
-                           "Subframes",
-                           "Number of additional samples to take between frames to improve "
-                           "quality of fast moving effector objects");
-  RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
+  srna.add_int("subframes")
+      .range(0, 200)
+      .soft_range(0, 10)
+      .label("Subframes")
+      .description(
+          "Number of additional samples to take between frames to improve "
+          "quality of fast moving effector objects")
+      .update(NC_OBJECT | ND_MODIFIER, "rna_Fluid_effector_reset");
 }
 
 void RNA_def_fluid(BlenderRNA *brna)

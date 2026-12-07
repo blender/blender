@@ -26,6 +26,7 @@
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BLT_translation.hh"
@@ -603,31 +604,25 @@ void GRAPH_OT_decimate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
   /* Properties */
-  RNA_def_enum(ot->srna,
-               "mode",
-               decimate_mode_items,
-               DECIM_RATIO,
-               "Mode",
-               "Which mode to use for decimation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("mode")
+      .label("Mode")
+      .description("Which mode to use for decimation")
+      .items(decimate_mode_items)
+      .default_value(DECIM_RATIO);
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       1.0f / 3.0f,
-                       0.0f,
-                       1.0f,
-                       "Factor",
-                       "The ratio of keyframes to remove",
-                       0.0f,
-                       1.0f);
-  RNA_def_float(ot->srna,
-                "remove_error_margin",
-                0.0f,
-                0.0f,
-                FLT_MAX,
-                "Max Error Margin",
-                "How much the new decimated curve is allowed to deviate from the original",
-                0.0f,
-                10.0f);
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("The ratio of keyframes to remove")
+      .default_value(1.0f / 3.0f)
+      .range(0.0f, 1.0f)
+      .step(1);
+  srna.add_float("remove_error_margin")
+      .label("Max Error Margin")
+      .description("How much the new decimated curve is allowed to deviate from the original")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 10.0f)
+      .step(1);
 }
 
 /** \} */
@@ -708,15 +703,13 @@ void GRAPH_OT_blend_to_neighbor(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Blend",
-                       "The blend factor with 0 being the current frame",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Blend")
+      .description("The blend factor with 0 being the current frame")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -795,15 +788,13 @@ void GRAPH_OT_breakdown(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Factor",
-                       "Favor either the left or the right key",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Favor either the left or the right key")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -901,15 +892,13 @@ void GRAPH_OT_blend_to_default(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Factor",
-                       "How much to blend to the default value",
-                       0.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("How much to blend to the default value")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 }
 /** \} */
 
@@ -1077,25 +1066,21 @@ void GRAPH_OT_ease(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Curve Bend",
-                       "Defines if the keys should be aligned on an ease-in or ease-out curve",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Curve Bend")
+      .description("Defines if the keys should be aligned on an ease-in or ease-out curve")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 
-  RNA_def_float(ot->srna,
-                "sharpness",
-                2.0f,
-                0.001f,
-                FLT_MAX,
-                "Sharpness",
-                "Higher values make the change more abrupt",
-                0.01f,
-                16.0f);
+  srna.add_float("sharpness")
+      .label("Sharpness")
+      .description("Higher values make the change more abrupt")
+      .default_value(2.0f)
+      .range(0.001f, FLT_MAX)
+      .soft_range(0.01f, 16.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1180,15 +1165,13 @@ void GRAPH_OT_blend_offset(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Offset Factor",
-                       "Control which key to offset towards and how far",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Offset Factor")
+      .description("Control which key to offset towards and how far")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1274,15 +1257,13 @@ void GRAPH_OT_blend_to_ease(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Blend",
-                       "Favor either original data or ease curve",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Blend")
+      .description("Favor either original data or ease curve")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1399,15 +1380,13 @@ void GRAPH_OT_match_slope(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Factor",
-                       "Defines which keys to use as slope and how much to blend towards them",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Defines which keys to use as slope and how much to blend towards them")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1495,15 +1474,13 @@ void GRAPH_OT_time_offset(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "frame_offset",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Frame Offset",
-                       "How far in frames to offset the animation",
-                       -10.0f,
-                       10.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("frame_offset", PROP_FACTOR)
+      .label("Frame Offset")
+      .description("How far in frames to offset the animation")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-10.0f, 10.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1665,22 +1642,19 @@ void GRAPH_OT_shear(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Shear Factor",
-                       "The amount of shear to apply",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Shear Factor")
+      .description("The amount of shear to apply")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               shear_direction_items,
-               SHEAR_FROM_LEFT,
-               "Direction",
-               "Which end of the segment to use as a reference to shear from");
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Which end of the segment to use as a reference to shear from")
+      .items(shear_direction_items)
+      .default_value(SHEAR_FROM_LEFT);
 }
 
 /** \} */
@@ -1760,15 +1734,14 @@ void GRAPH_OT_scale_average(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       1.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Scale Factor",
-                       "The scale factor applied to the curve segments",
-                       0.0f,
-                       2.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Scale Factor")
+      .description("The scale factor applied to the curve segments")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0.0f, 2.0f)
+      .step(1);
 }
 
 /** \} */
@@ -1999,35 +1972,29 @@ void GRAPH_OT_gaussian_smooth(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       1.0f,
-                       0.0f,
-                       FLT_MAX,
-                       "Factor",
-                       "How much to blend to the default value",
-                       0.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("How much to blend to the default value")
+      .default_value(1.0f)
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 
-  RNA_def_float(ot->srna,
-                "sigma",
-                0.33f,
-                0.001f,
-                FLT_MAX,
-                "Sigma",
-                "The shape of the gaussian distribution, lower values make it sharper",
-                0.001f,
-                100.0f);
+  srna.add_float("sigma")
+      .label("Sigma")
+      .description("The shape of the gaussian distribution, lower values make it sharper")
+      .default_value(0.33f)
+      .range(0.001f, FLT_MAX)
+      .soft_range(0.001f, 100.0f)
+      .step(1);
 
-  RNA_def_int(ot->srna,
-              "filter_width",
-              6,
-              1,
-              64,
-              "Filter Width",
-              "How far to each side the operator will average the key values",
-              1,
-              32);
+  srna.add_int("filter_width")
+      .label("Filter Width")
+      .description("How far to each side the operator will average the key values")
+      .default_value(6)
+      .range(1, 64)
+      .soft_range(1, 32);
 }
 /** \} */
 
@@ -2264,55 +2231,42 @@ void GRAPH_OT_butterworth_smooth(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float(ot->srna,
-                "cutoff_frequency",
-                3.0f,
-                0.0f,
-                FLT_MAX,
-                "Frequency Cutoff (Hz)",
-                "Lower values give a smoother curve",
-                0.0f,
-                FLT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("cutoff_frequency")
+      .label("Frequency Cutoff (Hz)")
+      .description("Lower values give a smoother curve")
+      .default_value(3.0f)
+      .range(0.0f, FLT_MAX)
+      .step(1);
 
-  RNA_def_int(ot->srna,
-              "filter_order",
-              4,
-              1,
-              32,
-              "Filter Order",
-              "Higher values produce a harder frequency cutoff",
-              1,
-              16);
+  srna.add_int("filter_order")
+      .label("Filter Order")
+      .description("Higher values produce a harder frequency cutoff")
+      .default_value(4)
+      .range(1, 32)
+      .soft_range(1, 16);
 
-  RNA_def_int(ot->srna,
-              "samples_per_frame",
-              1,
-              1,
-              64,
-              "Samples per Frame",
-              "How many samples to calculate per frame, helps with subframe data",
-              1,
-              16);
+  srna.add_int("samples_per_frame")
+      .label("Samples per Frame")
+      .description("How many samples to calculate per frame, helps with subframe data")
+      .default_value(1)
+      .range(1, 64)
+      .soft_range(1, 16);
 
-  RNA_def_float_factor(ot->srna,
-                       "blend",
-                       1.0f,
-                       0,
-                       FLT_MAX,
-                       "Blend",
-                       "How much to blend to the smoothed curve",
-                       0.0f,
-                       1.0f);
+  srna.add_float("blend", PROP_FACTOR)
+      .label("Blend")
+      .description("How much to blend to the smoothed curve")
+      .default_value(1.0f)
+      .range(0, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1);
 
-  RNA_def_int(ot->srna,
-              "blend_in_out",
-              1,
-              0,
-              INT_MAX,
-              "Blend In/Out",
-              "Linearly blend the smooth data to the border frames of the selection",
-              0,
-              128);
+  srna.add_int("blend_in_out")
+      .label("Blend In/Out")
+      .description("Linearly blend the smooth data to the border frames of the selection")
+      .default_value(1)
+      .range(0, INT_MAX)
+      .soft_range(0, 128);
 }
 /** \} */
 
@@ -2391,15 +2345,14 @@ void GRAPH_OT_push_pull(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       1.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Factor",
-                       "Control how far to push or pull the keys",
-                       0.0f,
-                       2.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("Control how far to push or pull the keys")
+      .default_value(1.0f)
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(0.0f, 2.0f)
+      .step(1);
 }
 /** \} */
 
@@ -2564,22 +2517,19 @@ void GRAPH_OT_scale_from_neighbor(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_GRAB_CURSOR_X;
 
-  RNA_def_float_factor(ot->srna,
-                       "factor",
-                       0.0f,
-                       -FLT_MAX,
-                       FLT_MAX,
-                       "Factor",
-                       "The factor to scale keys with",
-                       -1.0f,
-                       1.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("factor", PROP_FACTOR)
+      .label("Factor")
+      .description("The factor to scale keys with")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-1.0f, 1.0f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "anchor",
-               scale_anchor_items,
-               int(FCurveSegmentAnchor::LEFT),
-               "Reference Key",
-               "Which end of the segment to use as a reference to scale from");
+  srna.add_enum("anchor")
+      .label("Reference Key")
+      .description("Which end of the segment to use as a reference to scale from")
+      .items(scale_anchor_items)
+      .default_value(int(FCurveSegmentAnchor::LEFT));
 }
 
 /** \} */

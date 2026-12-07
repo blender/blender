@@ -26,6 +26,7 @@
 #include "ED_view3d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -202,7 +203,7 @@ void POINTCLOUD_OT_attribute_set(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  geometry::register_rna_properties_for_attribute_types(*ot->srna);
+  geometry::register_rna_properties_for_attribute_types(ot->srna);
 }
 
 }  // namespace blender::ed::pointcloud

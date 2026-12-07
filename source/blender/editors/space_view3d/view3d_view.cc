@@ -47,6 +47,7 @@
 #include "DRW_engine.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "view3d_intern.hh" /* own include */
@@ -1206,11 +1207,11 @@ void VIEW3D_OT_localview(wmOperatorType *ot)
 
   ot->poll = ED_operator_view3d_active;
 
-  RNA_def_boolean(ot->srna,
-                  "frame_selected",
-                  true,
-                  "Frame Selected",
-                  "Move the view to frame the selected objects");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("frame_selected")
+      .label("Frame Selected")
+      .description("Move the view to frame the selected objects")
+      .default_value(true);
 }
 
 static wmOperatorStatus localview_remove_from_exec(bContext *C, wmOperator *op)

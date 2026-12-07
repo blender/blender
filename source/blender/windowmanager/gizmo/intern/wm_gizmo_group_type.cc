@@ -13,6 +13,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -65,10 +66,10 @@ wmGizmoGroupType *WM_gizmogrouptype_find(const StringRef idname, bool quiet)
 static wmGizmoGroupType *wm_gizmogrouptype_append__begin()
 {
   wmGizmoGroupType *gzgt = MEM_new_zeroed<wmGizmoGroupType>("gizmogrouptype");
-  gzgt->srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), "", RNA_GizmoGroupProperties);
+  gzgt->srna = rna::add_struct(&RNA_blender_rna_get(), "", RNA_GizmoGroupProperties);
 #if 0
   /* Set the default i18n context now, so that opfunc can redefine it if needed! */
-  RNA_def_struct_translation_context(ot->srna, BLT_I18NCONTEXT_OPERATOR_DEFAULT);
+  rna::StructBuilder(ot->srna).translation_context(BLT_I18NCONTEXT_OPERATOR_DEFAULT);
   ot->translation_context = BLT_I18NCONTEXT_OPERATOR_DEFAULT;
 #endif
   return gzgt;
@@ -78,7 +79,7 @@ static void wm_gizmogrouptype_append__end(wmGizmoGroupType *gzgt)
   BLI_assert(gzgt->name != nullptr);
   BLI_assert(gzgt->idname != nullptr);
 
-  RNA_def_struct_identifier(&RNA_blender_rna_get(), gzgt->srna, gzgt->idname);
+  rna::StructBuilder(gzgt->srna).identifier(RNA_blender_rna_get(), gzgt->idname);
 
   gzgt->type_update_flag |= WM_GIZMOMAPTYPE_KEYMAP_INIT;
 

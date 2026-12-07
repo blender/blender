@@ -40,6 +40,7 @@
 #include "WM_message.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "ED_screen.hh"
@@ -561,8 +562,8 @@ void VIEW3D_OT_view_roll_set(wmOperatorType *ot)
   ot->poll = ED_operator_rv3d_user_region_poll;
 
   /* properties */
-  ot->prop = RNA_def_float(ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_float("angle").label("Roll").range(-FLT_MAX, FLT_MAX).step(1).skip_save();
 }
 
 /** \} */
@@ -616,13 +617,12 @@ void VIEW3D_OT_view_flip(wmOperatorType *ot)
   ot->exec = view3d_flip_view_exec;
   ot->poll = view3d_camera_user_poll;
 
-  ot->prop = RNA_def_enum(ot->srna,
-                          "direction",
-                          prop_flip_directions,
-                          int(FlipDirection::Horizontal),
-                          "Flip Direction",
-                          "");
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("direction")
+                 .label("Flip Direction")
+                 .items(prop_flip_directions)
+                 .default_value(int(FlipDirection::Horizontal))
+                 .skip_save();
 }
 
 /** \} */
@@ -773,16 +773,21 @@ void VIEW3D_OT_camera_background_image_add(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_REGISTER;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_string(
-      ot->srna, "filepath", nullptr, FILE_MAX, "Filepath", "Path to image file");
-  RNA_def_property_subtype(prop, PROP_FILEPATH);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE | PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "relative_path",
-                         true,
-                         "Relative Path",
-                         "Select the file relative to the blend file");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filepath")
+      .label("Filepath")
+      .description("Path to image file")
+      .maxlength(FILE_MAX)
+      .subtype(PROP_FILEPATH)
+      .hidden()
+      .skip_save()
+      .path_supports_blend_relative();
+  srna.add_bool("relative_path")
+      .label("Relative Path")
+      .description("Select the file relative to the blend file")
+      .default_value(true)
+      .hidden()
+      .skip_save();
 
   WM_operator_properties_id_lookup(ot, true);
 }
@@ -840,8 +845,11 @@ void VIEW3D_OT_camera_background_image_remove(wmOperatorType *ot)
   ot->flag = 0;
 
   /* properties */
-  RNA_def_int(
-      ot->srna, "index", 0, 0, INT_MAX, "Index", "Background image index to remove", 0, INT_MAX);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index")
+      .label("Index")
+      .description("Background image index to remove")
+      .range(0, INT_MAX);
 }
 
 /** \} */
@@ -1275,7 +1283,6 @@ void VIEW3D_OT_cursor3d(wmOperatorType *ot)
   /* flags */
   //  ot->flag = OPTYPE_REGISTER|OPTYPE_UNDO;
 
-  PropertyRNA *prop;
   static const EnumPropertyItem orientation_items[] = {
       {V3D_CURSOR_ORIENT_NONE, "NONE", 0, "None", "Leave orientation unchanged"},
       {V3D_CURSOR_ORIENT_VIEW, "VIEW", 0, "View", "Orient to the viewport"},
@@ -1288,17 +1295,19 @@ void VIEW3D_OT_cursor3d(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  prop = RNA_def_boolean(
-      ot->srna, "use_depth", true, "Surface Project", "Project onto the surface");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_depth")
+      .label("Surface Project")
+      .description("Project onto the surface")
+      .default_value(true)
+      .skip_save();
 
-  prop = RNA_def_enum(ot->srna,
-                      "orientation",
-                      orientation_items,
-                      V3D_CURSOR_ORIENT_VIEW,
-                      "Orientation",
-                      "Preset viewpoint to use");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_enum("orientation")
+      .label("Orientation")
+      .description("Preset viewpoint to use")
+      .items(orientation_items)
+      .default_value(V3D_CURSOR_ORIENT_VIEW)
+      .skip_save();
 }
 
 /** \} */
@@ -1356,8 +1365,6 @@ static wmOperatorStatus toggle_shading_exec(bContext *C, wmOperator *op)
 
 void VIEW3D_OT_toggle_shading(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Toggle Shading Type";
   ot->description = "Toggle shading type in 3D viewport";
@@ -1367,9 +1374,12 @@ void VIEW3D_OT_toggle_shading(wmOperatorType *ot)
   ot->exec = toggle_shading_exec;
   ot->poll = ED_operator_view3d_active;
 
-  prop = RNA_def_enum(
-      ot->srna, "type", prop_shading_type_items, 0, "Type", "Shading type to toggle");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description("Shading type to toggle")
+      .items(prop_shading_type_items)
+      .skip_save();
 }
 
 /** \} */

@@ -26,6 +26,7 @@
 #include "GPU_select.hh"
 #include "GPU_state.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -271,35 +272,25 @@ static void GIZMO_GT_primitive_3d(wmGizmoType *gzt)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  PropertyRNA *prop;
-  prop = RNA_def_enum(gzt->srna,
-                      "draw_style",
-                      rna_enum_draw_style,
-                      ED_GIZMO_PRIMITIVE_STYLE_PLANE,
-                      "Draw Style",
-                      "");
-  RNA_def_property_enum_funcs_runtime(prop,
-                                      gizmo_primitive_rna__draw_style_get_fn,
-                                      gizmo_primitive_rna__draw_style_set_fn,
-                                      nullptr,
-                                      nullptr,
-                                      nullptr);
+  rna::StructBuilder srna = gzt->srna;
+  srna.add_enum("draw_style")
+      .label("Draw Style")
+      .items(rna_enum_draw_style)
+      .default_value(ED_GIZMO_PRIMITIVE_STYLE_PLANE)
+      .funcs(gizmo_primitive_rna__draw_style_get_fn, gizmo_primitive_rna__draw_style_set_fn);
 
-  prop = RNA_def_float_factor(
-      gzt->srna, "arc_inner_factor", 0.0f, 0.0f, FLT_MAX, "Arc Inner Factor", "", 0.0f, 1.0f);
-  RNA_def_property_float_funcs_runtime(prop,
-                                       gizmo_primitive_rna__arc_inner_factor_get_fn,
-                                       gizmo_primitive_rna__arc_inner_factor_set_fn,
-                                       nullptr,
-                                       nullptr,
-                                       nullptr);
+  srna.add_float("arc_inner_factor", PROP_FACTOR)
+      .label("Arc Inner Factor")
+      .range(0.0f, FLT_MAX)
+      .soft_range(0.0f, 1.0f)
+      .step(1)
+      .funcs(gizmo_primitive_rna__arc_inner_factor_get_fn,
+             gizmo_primitive_rna__arc_inner_factor_set_fn);
 
-  prop = RNA_def_boolean(gzt->srna, "draw_inner", true, "Draw Inner", "");
-  RNA_def_property_boolean_funcs_runtime(prop,
-                                         gizmo_primitive_rna__draw_inner_get_fn,
-                                         gizmo_primitive_rna__draw_inner_set_fn,
-                                         nullptr,
-                                         nullptr);
+  srna.add_bool("draw_inner")
+      .label("Draw Inner")
+      .default_value(true)
+      .funcs(gizmo_primitive_rna__draw_inner_get_fn, gizmo_primitive_rna__draw_inner_set_fn);
 }
 
 void ED_gizmotypes_primitive_3d()

@@ -60,6 +60,7 @@
 #include "UI_view2d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -2016,23 +2017,25 @@ void OUTLINER_OT_item_activate(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend selection for activation");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "extend_range", false, "Extend Range", "Select a range from active element");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection for activation")
+      .skip_save();
+  srna.add_bool("extend_range")
+      .label("Extend Range")
+      .description("Select a range from active element")
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "deselect_all",
-                         false,
-                         "Deselect On Nothing",
-                         "Deselect all when nothing under the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("deselect_all")
+      .label("Deselect On Nothing")
+      .description("Deselect all when nothing under the cursor")
+      .skip_save();
 
-  prop = RNA_def_boolean(
-      ot->srna, "recurse", false, "Recurse", "Select objects recursively from active element");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("recurse")
+      .label("Recurse")
+      .description("Select objects recursively from active element")
+      .skip_save();
 }
 
 /** \} */
@@ -2129,11 +2132,12 @@ void OUTLINER_OT_select_box(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop;
 
-  prop = RNA_def_boolean(
-      ot->srna, "tweak", false, "Tweak", "Tweak gesture from empty space for box selection");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("tweak")
+      .label("Tweak")
+      .description("Tweak gesture from empty space for box selection")
+      .skip_save();
 
   WM_operator_properties_gesture_box(ot);
   WM_operator_properties_select_operation_simple(ot);
@@ -2362,13 +2366,13 @@ void OUTLINER_OT_select_walk(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop;
   WM_operator_properties_select_walk_direction(ot);
-  prop = RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend selection on walk");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "toggle_all", false, "Toggle All", "Toggle open/close hierarchy");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend").label("Extend").description("Extend selection on walk").skip_save();
+  srna.add_bool("toggle_all")
+      .label("Toggle All")
+      .description("Toggle open/close hierarchy")
+      .skip_save();
 }
 
 /** \} */

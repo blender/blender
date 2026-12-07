@@ -67,6 +67,7 @@
 #include "UI_view2d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 #include "RNA_path.hh"
@@ -314,7 +315,8 @@ void OUTLINER_OT_item_openclose(wmOperatorType *ot)
 
   ot->poll = ED_operator_region_outliner_active;
 
-  RNA_def_boolean(ot->srna, "all", false, "All", "Close or open all items");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all").label("All").description("Close or open all items");
 }
 
 /** \} */
@@ -468,8 +470,6 @@ static wmOperatorStatus outliner_item_rename_invoke(bContext *C,
 
 void OUTLINER_OT_item_rename(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   ot->name = "Rename";
   ot->idname = "OUTLINER_OT_item_rename";
   ot->description = "Rename the active element";
@@ -482,12 +482,12 @@ void OUTLINER_OT_item_rename(wmOperatorType *ot)
    * but does not actually change anything. */
   ot->flag = OPTYPE_REGISTER;
 
-  prop = RNA_def_boolean(ot->srna,
-                         "use_active",
-                         false,
-                         "Use Active",
-                         "Rename the active item, rather than the one the mouse is over");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_active")
+      .label("Use Active")
+      .description("Rename the active item, rather than the one the mouse is over")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -888,8 +888,6 @@ static void outliner_id_remap_ui(bContext *C, wmOperator *op)
 
 void OUTLINER_OT_id_remap(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Outliner ID Data Remap";
   ot->idname = "OUTLINER_OT_id_remap";
@@ -903,25 +901,27 @@ void OUTLINER_OT_id_remap(wmOperatorType *ot)
   /* Flags. */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  prop = RNA_def_enum(ot->srna, "id_type", rna_enum_id_type_items, ID_OB, "ID Type", "");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
-  /* Changing ID type wont make sense, would return early with "Invalid old/new ID pair" anyways.
-   */
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("id_type")
+      .label("ID Type")
+      .items(rna_enum_id_type_items)
+      .default_value(ID_OB)
+      .translation_context(BLT_I18NCONTEXT_ID_ID)
+      /* Changing ID type wont make sense, would return early with "Invalid old/new ID pair"
+       * anyways.
+       */
+      .hidden();
 
-  prop = RNA_def_int(
-      ot->srna, "old_id", 0, 0, 0, "Old ID", "Old ID's session uid to remap data from", 0, 0);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_int("old_id")
+      .label("Old ID")
+      .description("Old ID's session uid to remap data from")
+      .soft_range(0, 0)
+      .hidden();
 
-  ot->prop = RNA_def_int(ot->srna,
-                         "new_id",
-                         0,
-                         0,
-                         0,
-                         "New ID",
-                         "New ID's session uid to remap all selected IDs' users to",
-                         0,
-                         0);
+  ot->prop = srna.add_int("new_id")
+                 .label("New ID")
+                 .description("New ID's session uid to remap all selected IDs' users to")
+                 .soft_range(0, 0);
 }
 
 void id_remap_fn(bContext *C, TreeStoreElem *tselem)
@@ -1792,8 +1792,6 @@ static wmOperatorStatus outliner_scroll_page_exec(bContext *C, wmOperator *op)
 
 void OUTLINER_OT_scroll_page(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Scroll Page";
   ot->idname = "OUTLINER_OT_scroll_page";
@@ -1804,8 +1802,8 @@ void OUTLINER_OT_scroll_page(wmOperatorType *ot)
   ot->poll = ED_operator_region_outliner_active;
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna, "up", false, "Up", "Scroll up one page");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("up").label("Up").description("Scroll up one page").skip_save();
 }
 
 /** \} */
@@ -1864,8 +1862,6 @@ static wmOperatorStatus outliner_one_level_exec(bContext *C, wmOperator *op)
 
 void OUTLINER_OT_show_one_level(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Show/Hide One Level";
   ot->idname = "OUTLINER_OT_show_one_level";
@@ -1878,8 +1874,12 @@ void OUTLINER_OT_show_one_level(wmOperatorType *ot)
   /* no undo or registry, UI option */
 
   /* properties */
-  prop = RNA_def_boolean(ot->srna, "open", true, "Open", "Expand all entries one level deep");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("open")
+      .label("Open")
+      .description("Expand all entries one level deep")
+      .default_value(true)
+      .skip_save();
 }
 
 /** \} */
@@ -2764,23 +2764,22 @@ void OUTLINER_OT_orphans_purge(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* Actual user-visible settings. */
-  RNA_def_boolean(ot->srna,
-                  "do_local_ids",
-                  true,
-                  "Local Data-blocks",
-                  "Include unused local data-blocks into deletion");
-  RNA_def_boolean(ot->srna,
-                  "do_linked_ids",
-                  true,
-                  "Linked Data-blocks",
-                  "Include unused linked data-blocks into deletion");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("do_local_ids")
+      .label("Local Data-blocks")
+      .description("Include unused local data-blocks into deletion")
+      .default_value(true);
+  srna.add_bool("do_linked_ids")
+      .label("Linked Data-blocks")
+      .description("Include unused linked data-blocks into deletion")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "do_recursive",
-                  true,
-                  "Recursive Delete",
-                  "Recursively check for indirectly unused data-blocks, ensuring that no orphaned "
-                  "data-blocks remain after execution");
+  srna.add_bool("do_recursive")
+      .label("Recursive Delete")
+      .description(
+          "Recursively check for indirectly unused data-blocks, ensuring that no orphaned "
+          "data-blocks remain after execution")
+      .default_value(true);
 }
 
 /** \} */

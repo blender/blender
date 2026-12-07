@@ -40,6 +40,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "UI_view2d.hh"
@@ -658,8 +659,6 @@ static wmOperatorStatus file_select_exec(bContext *C, wmOperator *op)
 
 void FILE_OT_select(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select";
   ot->idname = "FILE_OT_select";
@@ -674,38 +673,38 @@ void FILE_OT_select(wmOperatorType *ot)
 
   /* properties */
   WM_operator_properties_generic_select(ot);
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "fill", false, "Fill", "Select everything beginning with the last selection");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "open", true, "Open", "Open a directory when selecting it");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "deselect_all",
-                         false,
-                         "Deselect On Nothing",
-                         "Deselect all when nothing under the cursor");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "only_activate_if_selected",
-                         false,
-                         "Only Activate if Selected",
-                         "Do not change selection if the item under the cursor is already "
-                         "selected, only activate it");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna,
-                         "pass_through",
-                         false,
-                         "Pass Through",
-                         "Even on successful execution, pass the event on so other operators can "
-                         "execute on it as well");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection instead of deselecting everything first")
+      .skip_save();
+  srna.add_bool("fill")
+      .label("Fill")
+      .description("Select everything beginning with the last selection")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER)
+      .skip_save();
+  srna.add_bool("open")
+      .label("Open")
+      .description("Open a directory when selecting it")
+      .default_value(true)
+      .skip_save();
+  srna.add_bool("deselect_all")
+      .label("Deselect On Nothing")
+      .description("Deselect all when nothing under the cursor")
+      .skip_save();
+  srna.add_bool("only_activate_if_selected")
+      .label("Only Activate if Selected")
+      .description(
+          "Do not change selection if the item under the cursor is already "
+          "selected, only activate it")
+      .skip_save();
+  srna.add_bool("pass_through")
+      .label("Pass Through")
+      .description(
+          "Even on successful execution, pass the event on so other operators can "
+          "execute on it as well")
+      .hidden()
+      .skip_save();
 }
 
 /** \} */
@@ -944,8 +943,6 @@ static wmOperatorStatus file_walk_select_invoke(bContext *C,
 
 void FILE_OT_select_walk(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Walk Select/Deselect File";
   ot->description = "Select/Deselect files by walking through them";
@@ -958,16 +955,16 @@ void FILE_OT_select_walk(wmOperatorType *ot)
 
   /* properties */
   WM_operator_properties_select_walk_direction(ot);
-  prop = RNA_def_boolean(ot->srna,
-                         "extend",
-                         false,
-                         "Extend",
-                         "Extend selection instead of deselecting everything first");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(
-      ot->srna, "fill", false, "Fill", "Select everything beginning with the last selection");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("extend")
+      .label("Extend")
+      .description("Extend selection instead of deselecting everything first")
+      .skip_save();
+  srna.add_bool("fill")
+      .label("Fill")
+      .description("Select everything beginning with the last selection")
+      .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER)
+      .skip_save();
 }
 
 /** \} */
@@ -1145,8 +1142,6 @@ static wmOperatorStatus bookmark_select_exec(bContext *C, wmOperator *op)
 
 void FILE_OT_select_bookmark(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Select Directory";
   ot->description = "Select a bookmarked directory";
@@ -1158,8 +1153,8 @@ void FILE_OT_select_bookmark(wmOperatorType *ot)
   ot->poll = ED_operator_file_browsing_active;
 
   /* properties */
-  prop = RNA_def_string(ot->srna, "dir", nullptr, FILE_MAXDIR, "Directory", "");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("dir").label("Directory").maxlength(FILE_MAXDIR).skip_save();
 }
 
 /** \} */
@@ -1229,8 +1224,6 @@ static wmOperatorStatus bookmark_delete_exec(bContext *C, wmOperator *op)
 
 void FILE_OT_bookmark_delete(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Delete Bookmark";
   ot->description = "Delete selected bookmark";
@@ -1242,8 +1235,8 @@ void FILE_OT_bookmark_delete(wmOperatorType *ot)
   ot->poll = ED_operator_file_browsing_active;
 
   /* properties */
-  prop = RNA_def_int(ot->srna, "index", -1, -1, 20000, "Index", "", -1, 20000);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("index").label("Index").default_value(-1).range(-1, 20000).skip_save();
 }
 
 /** \} */
@@ -1388,12 +1381,11 @@ void FILE_OT_bookmark_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER; /* No undo! */
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               slot_move,
-               0,
-               "Direction",
-               "Direction to move the active bookmark towards");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Direction to move the active bookmark towards")
+      .items(slot_move);
 }
 
 /** \} */
@@ -1957,12 +1949,12 @@ void FILE_OT_external_operation(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER; /* No undo! */
 
   /* properties */
-  RNA_def_enum(ot->srna,
-               "operation",
-               file_external_operation,
-               FILE_EXTERNAL_OPERATION_OPEN,
-               "Operation",
-               "Operation to perform on the selected file or path");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("operation")
+      .label("Operation")
+      .description("Operation to perform on the selected file or path")
+      .items(file_external_operation)
+      .default_value(FILE_EXTERNAL_OPERATION_OPEN);
 }
 
 static void file_os_operations_menu_item(ui::Layout &layout,
@@ -2664,7 +2656,8 @@ void FILE_OT_filepath_drop(wmOperatorType *ot)
   /* File browsing only operator (not asset browsing). */
   ot->poll = ED_operator_file_browsing_active;
 
-  RNA_def_string_file_path(ot->srna, "filepath", "Path", FILE_MAX, "", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filepath", PROP_FILEPATH).label("").maxlength(FILE_MAX).default_value("Path");
 }
 
 /** \} */
@@ -2808,8 +2801,6 @@ static wmOperatorStatus file_directory_new_invoke(bContext *C,
 
 void FILE_OT_directory_new(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Create New Directory";
   ot->description = "Create a new directory";
@@ -2821,11 +2812,13 @@ void FILE_OT_directory_new(wmOperatorType *ot)
   /* File browsing only operator (not asset browsing). */
   ot->poll = ED_operator_file_browsing_active; /* <- important, handler is on window level */
 
-  prop = RNA_def_string_dir_path(
-      ot->srna, "directory", nullptr, FILE_MAX, "Directory", "Name of new directory");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  prop = RNA_def_boolean(ot->srna, "open", false, "Open", "Open new directory");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("directory", PROP_DIRPATH)
+      .label("Directory")
+      .description("Name of new directory")
+      .maxlength(FILE_MAX)
+      .skip_save();
+  srna.add_bool("open").label("Open").description("Open new directory").skip_save();
   WM_operator_properties_confirm_or_exec(ot);
 }
 
@@ -3194,7 +3187,8 @@ void FILE_OT_filenum(wmOperatorType *ot)
   ot->poll = file_filenum_poll;
 
   /* props */
-  RNA_def_int(ot->srna, "increment", 1, -100, 100, "Increment", "", -100, 100);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("increment").label("Increment").default_value(1).range(-100, 100);
 }
 
 /** \} */

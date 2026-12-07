@@ -10,6 +10,7 @@
 #include <cstring>
 #include <ctime>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "DNA_windowmanager_types.h"
@@ -110,26 +111,21 @@ static PointerRNA rna_WorkSpaceTool_gizmo_group_properties(bToolRef *tref,
 
 namespace blender {
 
-void RNA_api_workspace(StructRNA *srna)
+void RNA_api_workspace(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
-
-  func = RNA_def_function(srna, "status_text_set_internal", "ED_workspace_status_text");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func, "Set the status bar text, typically key shortcuts for modal operators");
-  parm = RNA_def_string(
-      func, "text", nullptr, 0, "Text", "New string for the status bar, None clears the text");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
+  rna::FunctionBuilder func = srna.add_function("status_text_set_internal",
+                                                "ED_workspace_status_text");
+  func.use_context().no_self().description(
+      "Set the status bar text, typically key shortcuts for modal operators");
+  func.add_string("text")
+      .label("Text")
+      .description("New string for the status bar, None clears the text")
+      .required()
+      .never_null(false);
 }
 
-void RNA_api_workspace_tool(StructRNA *srna)
+void RNA_api_workspace_tool(rna::StructBuilder srna)
 {
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
   static const EnumPropertyItem options_items[] = {
       {TOOLREF_FLAG_FALLBACK_KEYMAP, "KEYMAP_FALLBACK", 0, "Fallback", ""},
       {TOOLREF_FLAG_USE_BRUSHES,
@@ -140,54 +136,55 @@ void RNA_api_workspace_tool(StructRNA *srna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  func = RNA_def_function(srna, "setup", "rna_WorkSpaceTool_setup");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(func, "Set the tool settings");
+  rna::FunctionBuilder func = srna.add_function("setup", "rna_WorkSpaceTool_setup");
+  func.use_self_id().use_context().description("Set the tool settings");
 
-  parm = RNA_def_string(func, "idname", nullptr, MAX_NAME, "Identifier", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func.add_string("idname").label("Identifier").maxlength(MAX_NAME).required();
 
   /* 'bToolRef_Runtime' */
-  parm = RNA_def_property(func, "cursor", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_window_cursor_items);
-  RNA_def_string(func, "keymap", nullptr, KMAP_MAX_NAME, "Key Map", "");
-  RNA_def_string(func, "gizmo_group", nullptr, MAX_NAME, "Gizmo Group", "");
-  parm = RNA_def_property(func, "brush_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(parm, rna_enum_dummy_NULL_items);
-  RNA_def_property_enum_funcs(parm, nullptr, nullptr, "rna_WorkSpaceTool_brush_type_itemf");
-  RNA_def_property_enum_default(parm, -1);
-  RNA_def_property_ui_text(parm, "Brush Type", "Limit this tool to a specific type of brush");
-  RNA_def_string(func, "data_block", nullptr, MAX_NAME, "Data Block", "");
-  RNA_def_string(func, "operator", nullptr, MAX_NAME, "Operator", "");
-  RNA_def_int(func, "index", 0, INT_MIN, INT_MAX, "Index", "", INT_MIN, INT_MAX);
-  RNA_def_enum_flag(func, "options", options_items, 0, "Tool Options", "");
+  func.add_enum("cursor").items(rna_enum_window_cursor_items);
+  func.add_string("keymap").label("Key Map").maxlength(KMAP_MAX_NAME);
+  func.add_string("gizmo_group").label("Gizmo Group").maxlength(MAX_NAME);
+  func.add_enum("brush_type")
+      .items(rna_enum_dummy_NULL_items)
+      .funcs(nullptr, nullptr, "rna_WorkSpaceTool_brush_type_itemf")
+      .default_value(-1)
+      .label("Brush Type")
+      .description("Limit this tool to a specific type of brush");
+  func.add_string("data_block").label("Data Block").maxlength(MAX_NAME);
+  func.add_string("operator").label("Operator").maxlength(MAX_NAME);
+  func.add_int("index").label("Index").range(INT_MIN, INT_MAX);
+  func.add_enum_flag("options").label("Tool Options").items(options_items);
 
-  RNA_def_string(func, "idname_fallback", nullptr, MAX_NAME, "Fallback Identifier", "");
-  RNA_def_string(func, "keymap_fallback", nullptr, KMAP_MAX_NAME, "Fallback Key Map", "");
+  func.add_string("idname_fallback").label("Fallback Identifier").maxlength(MAX_NAME);
+  func.add_string("keymap_fallback").label("Fallback Key Map").maxlength(KMAP_MAX_NAME);
 
   /* Access tool operator options (optionally create). */
-  func = RNA_def_function(srna, "operator_properties", "rna_WorkSpaceTool_operator_properties");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "operator", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("operator_properties", "rna_WorkSpaceTool_operator_properties");
+  func.use_reports();
+  func.add_string("operator").label("").required();
   /* return */
-  parm = RNA_def_pointer(func, "result", "OperatorProperties", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("result")
+      .struct_type("OperatorProperties")
+      .label("")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
   /* Access gizmo-group options (optionally create). */
-  func = RNA_def_function(
-      srna, "gizmo_group_properties", "rna_WorkSpaceTool_gizmo_group_properties");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_string(func, "group", nullptr, 0, "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("gizmo_group_properties", "rna_WorkSpaceTool_gizmo_group_properties");
+  func.use_reports();
+  func.add_string("group").label("").required();
   /* return */
-  parm = RNA_def_pointer(func, "result", "GizmoGroupProperties", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_RNAPTR);
-  RNA_def_function_return(func, parm);
+  func.add_pointer("result")
+      .struct_type("GizmoGroupProperties")
+      .label("")
+      .never_null()
+      .rna_pointer()
+      .function_return();
 
-  func = RNA_def_function(srna, "refresh_from_context", "rna_WorkSpaceTool_refresh_from_context");
-  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+  func = srna.add_function("refresh_from_context", "rna_WorkSpaceTool_refresh_from_context");
+  func.use_self_id().use_main();
 }
 
 }  // namespace blender

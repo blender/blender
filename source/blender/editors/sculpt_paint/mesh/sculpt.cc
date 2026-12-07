@@ -100,6 +100,7 @@
 #include "sculpt_undo.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "bmesh.hh"
@@ -5775,21 +5776,19 @@ void SCULPT_OT_brush_stroke(wmOperatorType *ot)
 
   paint_stroke_operator_properties(ot);
 
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "override_location",
-      false,
-      "Override Location",
-      "Override the given \"location\" array by recalculating object space positions from the "
-      "provided \"mouse_event\" positions");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("override_location")
+      .label("Override Location")
+      .description(
+          "Override the given \"location\" array by recalculating object space positions from the "
+          "provided \"mouse_event\" positions")
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_boolean(ot->srna,
-                         "ignore_background_click",
-                         false,
-                         "Ignore Background Click",
-                         "Clicks on the background do not start the stroke");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_bool("ignore_background_click")
+      .label("Ignore Background Click")
+      .description("Clicks on the background do not start the stroke")
+      .skip_save();
 }
 
 /* Fake Neighbors. */

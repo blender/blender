@@ -82,6 +82,9 @@ namespace compositor {
 class Context;
 class NodeOperation;
 }  // namespace compositor
+namespace rna {
+class StructBuilder;
+}  // namespace rna
 
 namespace ui {
 struct Layout;
@@ -155,7 +158,7 @@ using NodeBlendWriteFunction = void (*)(const bNodeTree &tree,
 using NodeBlendDataReadFunction = void (*)(bNodeTree &tree, bNode &node, BlendDataReader &reader);
 
 using SocketMakeNodesInputSrnaFunction = void (*)(const bNodeTree &tree,
-                                                  StructRNA &srna,
+                                                  rna::StructBuilder srna,
                                                   const bNodeTreeInterfaceSocket &io_socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated);
 struct UpdatePropsOnInterfaceChangeParams {

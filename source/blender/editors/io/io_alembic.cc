@@ -36,6 +36,7 @@
 #  include "BLT_translation.hh"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 #  include "RNA_enum_types.hh"
 
@@ -288,191 +289,162 @@ void WM_OT_alembic_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.abc", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("").default_value("*.abc").hidden();
 
-  RNA_def_int(ot->srna,
-              "start",
-              INT_MIN,
-              INT_MIN,
-              INT_MAX,
-              "Start Frame",
-              "Start frame of the export, use the default value to "
-              "take the start frame of the current scene",
-              INT_MIN,
-              INT_MAX);
+  srna.add_int("start")
+      .label("Start Frame")
+      .description(
+          "Start frame of the export, use the default value to "
+          "take the start frame of the current scene")
+      .default_value(INT_MIN)
+      .range(INT_MIN, INT_MAX);
 
-  RNA_def_int(ot->srna,
-              "end",
-              INT_MIN,
-              INT_MIN,
-              INT_MAX,
-              "End Frame",
-              "End frame of the export, use the default value to "
-              "take the end frame of the current scene",
-              INT_MIN,
-              INT_MAX);
+  srna.add_int("end")
+      .label("End Frame")
+      .description(
+          "End frame of the export, use the default value to "
+          "take the end frame of the current scene")
+      .default_value(INT_MIN)
+      .range(INT_MIN, INT_MAX);
 
-  RNA_def_int(ot->srna,
-              "xsamples",
-              1,
-              1,
-              128,
-              "Transform Samples",
-              "Number of times per frame transformations are sampled",
-              1,
-              128);
+  srna.add_int("xsamples")
+      .label("Transform Samples")
+      .description("Number of times per frame transformations are sampled")
+      .default_value(1)
+      .range(1, 128);
 
-  RNA_def_int(ot->srna,
-              "gsamples",
-              1,
-              1,
-              128,
-              "Geometry Samples",
-              "Number of times per frame object data are sampled",
-              1,
-              128);
+  srna.add_int("gsamples")
+      .label("Geometry Samples")
+      .description("Number of times per frame object data are sampled")
+      .default_value(1)
+      .range(1, 128);
 
-  RNA_def_float(ot->srna,
-                "sh_open",
-                0.0f,
-                -1.0f,
-                1.0f,
-                "Shutter Open",
-                "Time at which the shutter is open",
-                -1.0f,
-                1.0f);
+  srna.add_float("sh_open")
+      .label("Shutter Open")
+      .description("Time at which the shutter is open")
+      .range(-1.0f, 1.0f)
+      .step(1);
 
-  RNA_def_float(ot->srna,
-                "sh_close",
-                1.0f,
-                -1.0f,
-                1.0f,
-                "Shutter Close",
-                "Time at which the shutter is closed",
-                -1.0f,
-                1.0f);
+  srna.add_float("sh_close")
+      .label("Shutter Close")
+      .description("Time at which the shutter is closed")
+      .default_value(1.0f)
+      .range(-1.0f, 1.0f)
+      .step(1);
 
-  RNA_def_boolean(
-      ot->srna, "selected", false, "Selected Objects Only", "Export only selected objects");
+  srna.add_bool("selected")
+      .label("Selected Objects Only")
+      .description("Export only selected objects");
 
-  RNA_def_boolean(ot->srna,
-                  "flatten",
-                  false,
-                  "Flatten Hierarchy",
-                  "Do not preserve objects' parent/children relationship");
+  srna.add_bool("flatten")
+      .label("Flatten Hierarchy")
+      .description("Do not preserve objects' parent/children relationship");
 
-  prop = RNA_def_string(ot->srna, "collection", nullptr, MAX_ID_NAME - 2, "Collection", nullptr);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("collection")
+      .label("Collection")
+      .description(nullptr)
+      .maxlength(MAX_ID_NAME - 2)
+      .hidden();
 
-  RNA_def_boolean(ot->srna, "uvs", true, "UV Coordinates", "Export UV coordinates");
+  srna.add_bool("uvs")
+      .label("UV Coordinates")
+      .description("Export UV coordinates")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "packuv", true, "Merge UVs", "");
+  srna.add_bool("packuv").label("Merge UVs").default_value(true);
 
-  RNA_def_boolean(ot->srna, "normals", true, "Normals", "Export normals");
+  srna.add_bool("normals").label("Normals").description("Export normals").default_value(true);
 
-  RNA_def_boolean(ot->srna, "vcolors", false, "Color Attributes", "Export color attributes");
+  srna.add_bool("vcolors").label("Color Attributes").description("Export color attributes");
 
-  RNA_def_boolean(ot->srna,
-                  "orcos",
-                  true,
-                  "Generated Coordinates",
-                  "Export undeformed mesh vertex coordinates");
+  srna.add_bool("orcos")
+      .label("Generated Coordinates")
+      .description("Export undeformed mesh vertex coordinates")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna, "face_sets", false, "Face Sets", "Export per face shading group assignments");
+  srna.add_bool("face_sets")
+      .label("Face Sets")
+      .description("Export per face shading group assignments");
 
-  RNA_def_boolean(ot->srna,
-                  "subdiv_schema",
-                  false,
-                  "Use Subdivision Schema",
-                  "Export meshes using Alembic's subdivision schema");
+  srna.add_bool("subdiv_schema")
+      .label("Use Subdivision Schema")
+      .description("Export meshes using Alembic's subdivision schema");
 
-  RNA_def_boolean(ot->srna,
-                  "apply_subdiv",
-                  false,
-                  "Apply Subdivision Surface",
-                  "Export subdivision surfaces as meshes");
+  srna.add_bool("apply_subdiv")
+      .label("Apply Subdivision Surface")
+      .description("Export subdivision surfaces as meshes");
 
-  RNA_def_boolean(ot->srna,
-                  "curves_as_mesh",
-                  false,
-                  "Curves as Mesh",
-                  "Export curves and NURBS surfaces as meshes");
+  srna.add_bool("curves_as_mesh")
+      .label("Curves as Mesh")
+      .description("Export curves and NURBS surfaces as meshes");
 
-  RNA_def_boolean(ot->srna,
-                  "use_instancing",
-                  true,
-                  "Use Instancing",
-                  "Export data of duplicated objects as Alembic instances; speeds up the export "
-                  "and can be disabled for compatibility with other software");
+  srna.add_bool("use_instancing")
+      .label("Use Instancing")
+      .description(
+          "Export data of duplicated objects as Alembic instances; speeds up the export "
+          "and can be disabled for compatibility with other software")
+      .default_value(true);
 
-  RNA_def_float(
-      ot->srna,
-      "global_scale",
-      1.0f,
-      0.0001f,
-      1000.0f,
-      "Scale",
-      "Value by which to enlarge or shrink the objects with respect to the world's origin",
-      0.0001f,
-      1000.0f);
+  srna.add_float("global_scale")
+      .label("Scale")
+      .description(
+          "Value by which to enlarge or shrink the objects with respect to the world's origin")
+      .default_value(1.0f)
+      .range(0.0001f, 1000.0f)
+      .step(1);
 
-  RNA_def_boolean(ot->srna,
-                  "triangulate",
-                  false,
-                  "Triangulate",
-                  "Export polygons (quads and n-gons) as triangles");
+  srna.add_bool("triangulate")
+      .label("Triangulate")
+      .description("Export polygons (quads and n-gons) as triangles");
 
-  RNA_def_enum(ot->srna,
-               "quad_method",
-               rna_enum_modifier_triangulate_quad_method_items,
-               MOD_TRIANGULATE_QUAD_SHORTEDGE,
-               "Quad Method",
-               "Method for splitting the quads into triangles");
+  srna.add_enum("quad_method")
+      .label("Quad Method")
+      .description("Method for splitting the quads into triangles")
+      .items(rna_enum_modifier_triangulate_quad_method_items)
+      .default_value(MOD_TRIANGULATE_QUAD_SHORTEDGE);
 
-  RNA_def_enum(ot->srna,
-               "ngon_method",
-               rna_enum_modifier_triangulate_ngon_method_items,
-               MOD_TRIANGULATE_NGON_BEAUTY,
-               "N-gon Method",
-               "Method for splitting the n-gons into triangles");
+  srna.add_enum("ngon_method")
+      .label("N-gon Method")
+      .description("Method for splitting the n-gons into triangles")
+      .items(rna_enum_modifier_triangulate_ngon_method_items)
+      .default_value(MOD_TRIANGULATE_NGON_BEAUTY);
 
-  RNA_def_boolean(ot->srna,
-                  "export_hair",
-                  true,
-                  "Export Hair",
-                  "Exports hair particle systems as animated curves");
-  RNA_def_boolean(
-      ot->srna, "export_particles", true, "Export Particles", "Exports non-hair particle systems");
+  srna.add_bool("export_hair")
+      .label("Export Hair")
+      .description("Exports hair particle systems as animated curves")
+      .default_value(true);
+  srna.add_bool("export_particles")
+      .label("Export Particles")
+      .description("Exports non-hair particle systems")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "export_custom_properties",
-                  true,
-                  "Export Custom Properties",
-                  "Export custom properties to Alembic .userProperties");
+  srna.add_bool("export_custom_properties")
+      .label("Export Custom Properties")
+      .description("Export custom properties to Alembic .userProperties")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna,
-      "as_background_job",
-      false,
-      "Run as Background Job",
-      "Enable this to run the import in the background, disable to block Blender while importing. "
-      "This option is deprecated; EXECUTE this operator to run in the foreground, and INVOKE it "
-      "to run as a background job");
+  srna.add_bool("as_background_job")
+      .label("Run as Background Job")
+      .description(
+          "Enable this to run the import in the background, disable to block Blender while "
+          "importing. "
+          "This option is deprecated; EXECUTE this operator to run in the foreground, and INVOKE "
+          "it "
+          "to run as a background job");
 
-  RNA_def_enum(ot->srna,
-               "evaluation_mode",
-               rna_enum_abc_export_evaluation_mode_items,
-               DAG_EVAL_RENDER,
-               "Settings",
-               "Determines visibility of objects, modifier settings, and other areas where there "
-               "are different settings for viewport and rendering");
+  srna.add_enum("evaluation_mode")
+      .label("Settings")
+      .description(
+          "Determines visibility of objects, modifier settings, and other areas where there "
+          "are different settings for viewport and rendering")
+      .items(rna_enum_abc_export_evaluation_mode_items)
+      .default_value(DAG_EVAL_RENDER);
 
   /* This dummy prop is used to check whether we need to init the start and
    * end frame values to that of the scene's, otherwise they are reset at
    * every change, draw update. */
-  RNA_def_boolean(ot->srna, "init_scene_frame_range", true, "", "");
+  srna.add_bool("init_scene_frame_range").label("").default_value(true);
 }
 
 /* ************************************************************************** */
@@ -668,56 +640,47 @@ void WM_OT_alembic_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.abc", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("").default_value("*.abc").hidden();
 
-  RNA_def_float(
-      ot->srna,
-      "scale",
-      1.0f,
-      0.0001f,
-      1000.0f,
-      "Scale",
-      "Value by which to enlarge or shrink the objects with respect to the world's origin",
-      0.0001f,
-      1000.0f);
+  srna.add_float("scale")
+      .label("Scale")
+      .description(
+          "Value by which to enlarge or shrink the objects with respect to the world's origin")
+      .default_value(1.0f)
+      .range(0.0001f, 1000.0f)
+      .step(1);
 
-  RNA_def_boolean(
-      ot->srna,
-      "set_frame_range",
-      true,
-      "Set Frame Range",
-      "If checked, update scene's start and end frame to match those of the Alembic archive");
+  srna.add_bool("set_frame_range")
+      .label("Set Frame Range")
+      .description(
+          "If checked, update scene's start and end frame to match those of the Alembic archive")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna,
-      "validate_meshes",
-      false,
-      "Validate Meshes",
-      "Ensure the data is valid "
-      "(when disabled, data may be imported which causes crashes displaying or editing)");
+  srna.add_bool("validate_meshes")
+      .label("Validate Meshes")
+      .description(
+          "Ensure the data is valid "
+          "(when disabled, data may be imported which causes crashes displaying or editing)");
 
-  RNA_def_boolean(ot->srna,
-                  "always_add_cache_reader",
-                  false,
-                  "Always Add Cache Reader",
-                  "Add cache modifiers and constraints to imported objects even if they are not "
-                  "animated so that they can be updated when reloading the Alembic archive");
+  srna.add_bool("always_add_cache_reader")
+      .label("Always Add Cache Reader")
+      .description(
+          "Add cache modifiers and constraints to imported objects even if they are not "
+          "animated so that they can be updated when reloading the Alembic archive");
 
-  RNA_def_boolean(ot->srna,
-                  "is_sequence",
-                  false,
-                  "Is Sequence",
-                  "Set to true if the cache is split into separate files");
+  srna.add_bool("is_sequence")
+      .label("Is Sequence")
+      .description("Set to true if the cache is split into separate files");
 
-  RNA_def_boolean(
-      ot->srna,
-      "as_background_job",
-      false,
-      "Run as Background Job",
-      "Enable this to run the export in the background, disable to block Blender while exporting. "
-      "This option is deprecated; EXECUTE this operator to run in the foreground, and INVOKE it "
-      "to run as a background job");
+  srna.add_bool("as_background_job")
+      .label("Run as Background Job")
+      .description(
+          "Enable this to run the export in the background, disable to block Blender while "
+          "exporting. "
+          "This option is deprecated; EXECUTE this operator to run in the foreground, and INVOKE "
+          "it "
+          "to run as a background job");
 }
 
 namespace ed::io {

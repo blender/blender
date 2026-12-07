@@ -43,6 +43,7 @@
 #include "SEQ_sequencer.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -342,8 +343,12 @@ static void SCENE_OT_new(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(scene_new_items)
+                 .default_value(SCE_COPY_NEW)
+                 .translation_context(BLT_I18NCONTEXT_ID_SCENE);
 }
 
 /** \} */
@@ -502,9 +507,13 @@ static void SCENE_OT_new_sequencer(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  RNA_def_enum_funcs(ot->prop, scene_new_sequencer_enum_itemf);
-  RNA_def_property_flag(ot->prop, PROP_ENUM_NO_TRANSLATE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(scene_new_items)
+                 .default_value(SCE_COPY_NEW)
+                 .items_func(scene_new_sequencer_enum_itemf)
+                 .enum_no_translate();
 }
 
 /** \} */
@@ -574,9 +583,13 @@ static void SCENE_OT_new_sequencer_scene(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  ot->prop = RNA_def_enum(ot->srna, "type", scene_new_items, SCE_COPY_NEW, "Type", "");
-  RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_SCENE);
-  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_enum("type")
+                 .label("Type")
+                 .items(scene_new_items)
+                 .default_value(SCE_COPY_NEW)
+                 .translation_context(BLT_I18NCONTEXT_ID_SCENE)
+                 .skip_save();
 }
 
 /** \} */

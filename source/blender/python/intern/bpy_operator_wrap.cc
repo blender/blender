@@ -17,6 +17,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -32,12 +33,12 @@ static void operator_properties_init(wmOperatorType *ot)
   RNA_struct_blender_type_set(ot->rna_ext.srna, ot);
 
   /* Only call this so pyrna_deferred_register_class gives a useful error
-   * WM_operatortype_append_ptr will call RNA_def_struct_identifier later.
+   * WM_operatortype_append_ptr will call StructBuilder::identifier later.
    *
    * Note the 'no_struct_map' function is used since the actual struct name
    * is already used by the operator.
    */
-  RNA_def_struct_identifier_no_struct_map(ot->srna, ot->idname);
+  rna::StructBuilder(ot->srna).identifier(ot->idname);
 
   if (pyrna_deferred_register_class(ot->srna, py_class) != 0) {
     PyErr_Print(); /* failed to register operator props */
@@ -92,7 +93,8 @@ void BPY_RNA_operator_wrapper(wmOperatorType *ot, void *userdata)
 
   /* Use i18n context from rna_ext.srna if possible (py operators). */
   if (ot->rna_ext.srna) {
-    RNA_def_struct_translation_context(ot->srna, RNA_struct_translation_context(ot->rna_ext.srna));
+    rna::StructBuilder(ot->srna).translation_context(
+        RNA_struct_translation_context(ot->rna_ext.srna));
   }
 
   operator_properties_init(ot);
@@ -113,7 +115,8 @@ void BPY_RNA_operator_macro_wrapper(wmOperatorType *ot, void *userdata)
 
   /* Use i18n context from rna_ext.srna if possible (py operators). */
   if (ot->rna_ext.srna) {
-    RNA_def_struct_translation_context(ot->srna, RNA_struct_translation_context(ot->rna_ext.srna));
+    rna::StructBuilder(ot->srna).translation_context(
+        RNA_struct_translation_context(ot->rna_ext.srna));
   }
 
   operator_properties_init(ot);

@@ -325,17 +325,15 @@ static void node_eval_inverse(inverse_eval::InverseEvalParams &params)
 
 static void node_rna(StructRNA *srna)
 {
-  PropertyRNA *prop;
-
-  prop = RNA_def_node_enum(srna,
-                           "operation",
-                           "Operation",
-                           "",
-                           rna_enum_node_integer_math_items,
-                           NOD_inline_enum_accessors(custom1),
-                           NODE_INTEGER_MATH_ADD);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_NODETREE);
-  RNA_def_property_update_runtime(prop, rna_Node_socket_update);
+  RNA_def_node_enum(srna,
+                    "operation",
+                    "Operation",
+                    "",
+                    rna_enum_node_integer_math_items,
+                    NOD_inline_enum_accessors(custom1),
+                    NODE_INTEGER_MATH_ADD)
+      .translation_context(BLT_I18NCONTEXT_ID_NODETREE)
+      .update(rna_Node_socket_update);
 }
 
 static void node_register()

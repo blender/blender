@@ -25,6 +25,7 @@
 #  include "MEM_guardedalloc.h"
 
 #  include "RNA_access.hh"
+#  include "RNA_builder.hh"
 #  include "RNA_define.hh"
 #  include "RNA_enum_types.hh"
 
@@ -552,298 +553,281 @@ void WM_OT_usd_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.usd", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("").default_value("*.usd").hidden();
 
-  RNA_def_boolean(ot->srna,
-                  "selected_objects_only",
-                  false,
-                  "Selection Only",
-                  "Only export selected objects. Unselected parents of selected objects are "
-                  "exported as empty transform");
+  srna.add_bool("selected_objects_only")
+      .label("Selection Only")
+      .description(
+          "Only export selected objects. Unselected parents of selected objects are "
+          "exported as empty transform");
 
-  prop = RNA_def_string(ot->srna, "collection", nullptr, MAX_ID_NAME - 2, "Collection", nullptr);
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  srna.add_string("collection")
+      .label("Collection")
+      .description(nullptr)
+      .maxlength(MAX_ID_NAME - 2)
+      .hidden();
 
-  RNA_def_boolean(
-      ot->srna,
-      "export_animation",
-      false,
-      "Animation",
-      "Export all frames in the render frame range, rather than only the current frame");
-  RNA_def_int(ot->srna,
-              "incremental_frames",
-              0,
-              0,
-              INT_MAX,
-              "Incremental Save",
-              "Incrementally save after the specified number of frames to reduce peak memory "
-              "usage. Incremental saves can result in longer export times and potential issues "
-              "with some file synchronization services. Zero disables incremental save",
-              0,
-              INT_MAX);
+  srna.add_bool("export_animation")
+      .label("Animation")
+      .description(
+          "Export all frames in the render frame range, rather than only the current frame");
+  srna.add_int("incremental_frames")
+      .label("Incremental Save")
+      .description(
+          "Incrementally save after the specified number of frames to reduce peak memory "
+          "usage. Incremental saves can result in longer export times and potential issues "
+          "with some file synchronization services. Zero disables incremental save")
+      .range(0, INT_MAX);
 
-  RNA_def_boolean(
-      ot->srna, "export_hair", false, "Hair", "Export hair particle systems as USD curves");
-  RNA_def_boolean(
-      ot->srna, "export_uvmaps", true, "UV Maps", "Include all mesh UV maps in the export");
-  RNA_def_boolean(ot->srna,
-                  "rename_uvmaps",
-                  true,
-                  "Rename UV Maps",
-                  "Rename active render UV map to \"st\" to match USD conventions");
-  RNA_def_boolean(ot->srna,
-                  "export_mesh_colors",
-                  true,
-                  "Color Attributes",
-                  "Include mesh color attributes in the export");
-  RNA_def_boolean(ot->srna,
-                  "export_normals",
-                  true,
-                  "Normals",
-                  "Include normals of exported meshes in the export");
-  RNA_def_boolean(ot->srna,
-                  "export_materials",
-                  true,
-                  "Materials",
-                  "Export viewport settings of materials as USD preview materials, and export "
-                  "material assignments as geometry subsets");
+  srna.add_bool("export_hair")
+      .label("Hair")
+      .description("Export hair particle systems as USD curves");
+  srna.add_bool("export_uvmaps")
+      .label("UV Maps")
+      .description("Include all mesh UV maps in the export")
+      .default_value(true);
+  srna.add_bool("rename_uvmaps")
+      .label("Rename UV Maps")
+      .description("Rename active render UV map to \"st\" to match USD conventions")
+      .default_value(true);
+  srna.add_bool("export_mesh_colors")
+      .label("Color Attributes")
+      .description("Include mesh color attributes in the export")
+      .default_value(true);
+  srna.add_bool("export_normals")
+      .label("Normals")
+      .description("Include normals of exported meshes in the export")
+      .default_value(true);
+  srna.add_bool("export_materials")
+      .label("Materials")
+      .description(
+          "Export viewport settings of materials as USD preview materials, and export "
+          "material assignments as geometry subsets")
+      .default_value(true);
 
-  RNA_def_enum(ot->srna,
-               "export_subdivision",
-               rna_enum_usd_export_subdiv_mode_items,
-               int(SubdivExportMode::Match),
-               "Subdivision",
-               "Choose how subdivision modifiers will be mapped to the USD subdivision scheme "
-               "during export");
+  srna.add_enum("export_subdivision")
+      .label("Subdivision")
+      .description(
+          "Choose how subdivision modifiers will be mapped to the USD subdivision scheme "
+          "during export")
+      .items(rna_enum_usd_export_subdiv_mode_items)
+      .default_value(int(SubdivExportMode::Match));
 
-  RNA_def_boolean(ot->srna,
-                  "export_armatures",
-                  true,
-                  "Armatures",
-                  "Export armatures and meshes with armature modifiers as USD skeletons and "
-                  "skinned meshes");
+  srna.add_bool("export_armatures")
+      .label("Armatures")
+      .description(
+          "Export armatures and meshes with armature modifiers as USD skeletons and "
+          "skinned meshes")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "only_deform_bones",
-                  false,
-                  "Only Deform Bones",
-                  "Only export deform bones and their parents");
+  srna.add_bool("only_deform_bones")
+      .label("Only Deform Bones")
+      .description("Only export deform bones and their parents");
 
-  RNA_def_boolean(
-      ot->srna, "export_shapekeys", true, "Shape Keys", "Export shape keys as USD blend shapes");
+  srna.add_bool("export_shapekeys")
+      .label("Shape Keys")
+      .description("Export shape keys as USD blend shapes")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "use_instancing",
-                  false,
-                  "Instancing",
-                  "Export instanced objects as references in USD rather than real objects");
+  srna.add_bool("use_instancing")
+      .label("Instancing")
+      .description("Export instanced objects as references in USD rather than real objects");
 
-  RNA_def_enum(ot->srna,
-               "evaluation_mode",
-               rna_enum_usd_export_evaluation_mode_items,
-               DAG_EVAL_RENDER,
-               "Use Settings for",
-               "Determines visibility of objects, modifier settings, and other areas where there "
-               "are different settings for viewport and rendering");
+  srna.add_enum("evaluation_mode")
+      .label("Use Settings for")
+      .description(
+          "Determines visibility of objects, modifier settings, and other areas where there "
+          "are different settings for viewport and rendering")
+      .items(rna_enum_usd_export_evaluation_mode_items)
+      .default_value(DAG_EVAL_RENDER);
 
-  RNA_def_boolean(ot->srna,
-                  "generate_preview_surface",
-                  true,
-                  "USD Preview Surface Network",
-                  "Generate an approximate USD Preview Surface shader "
-                  "representation of a Principled BSDF node network");
+  srna.add_bool("generate_preview_surface")
+      .label("USD Preview Surface Network")
+      .description(
+          "Generate an approximate USD Preview Surface shader "
+          "representation of a Principled BSDF node network")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "generate_materialx_network",
-                  false,
-                  "MaterialX Network",
-                  "Generate a MaterialX network representation of the materials");
+  srna.add_bool("generate_materialx_network")
+      .label("MaterialX Network")
+      .description("Generate a MaterialX network representation of the materials");
 
-  RNA_def_boolean(
-      ot->srna,
-      "convert_orientation",
-      false,
-      "Convert Orientation",
-      "Convert orientation axis to a different convention to match other applications");
+  srna.add_bool("convert_orientation")
+      .label("Convert Orientation")
+      .description(
+          "Convert orientation axis to a different convention to match other applications");
 
-  prop = RNA_def_enum(ot->srna,
-                      "export_global_forward_selection",
-                      io_transform_axis,
-                      IO_AXIS_NEGATIVE_Z,
-                      "Forward Axis",
-                      "");
-  RNA_def_property_update_runtime(prop, forward_axis_update);
+  srna.add_enum("export_global_forward_selection")
+      .label("Forward Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_NEGATIVE_Z)
+      .update(forward_axis_update);
 
-  prop = RNA_def_enum(
-      ot->srna, "export_global_up_selection", io_transform_axis, IO_AXIS_Y, "Up Axis", "");
-  RNA_def_property_update_runtime(prop, up_axis_update);
+  srna.add_enum("export_global_up_selection")
+      .label("Up Axis")
+      .items(io_transform_axis)
+      .default_value(IO_AXIS_Y)
+      .update(up_axis_update);
 
-  RNA_def_enum(ot->srna,
-               "export_textures_mode",
-               rna_enum_usd_tex_export_mode_items,
-               int(TexExportMode::NewPath),
-               "Export Textures",
-               "Texture export method");
+  srna.add_enum("export_textures_mode")
+      .label("Export Textures")
+      .description("Texture export method")
+      .items(rna_enum_usd_tex_export_mode_items)
+      .default_value(int(TexExportMode::NewPath));
 
-  RNA_def_boolean(ot->srna,
-                  "overwrite_textures",
-                  false,
-                  "Overwrite Textures",
-                  "Overwrite existing files when exporting textures");
+  srna.add_bool("overwrite_textures")
+      .label("Overwrite Textures")
+      .description("Overwrite existing files when exporting textures");
 
-  RNA_def_boolean(ot->srna,
-                  "relative_paths",
-                  true,
-                  "Relative Paths",
-                  "Use relative paths to reference external files (i.e. textures, volumes) in "
-                  "USD, otherwise use absolute paths");
+  srna.add_bool("relative_paths")
+      .label("Relative Paths")
+      .description(
+          "Use relative paths to reference external files (i.e. textures, volumes) in "
+          "USD, otherwise use absolute paths")
+      .default_value(true);
 
-  RNA_def_enum(ot->srna,
-               "xform_op_mode",
-               rna_enum_usd_xform_op_mode_items,
-               int(XformOpMode::TRS),
-               "Xform Ops",
-               "The type of transform operators to write");
+  srna.add_enum("xform_op_mode")
+      .label("Xform Ops")
+      .description("The type of transform operators to write")
+      .items(rna_enum_usd_xform_op_mode_items)
+      .default_value(int(XformOpMode::TRS));
 
-  RNA_def_string(ot->srna,
-                 "root_prim_path",
-                 "/root",
-                 0,
-                 "Root Prim",
-                 "If set, add a transform primitive with the given path to the stage "
-                 "as the parent of all exported data");
+  srna.add_string("root_prim_path")
+      .label("Root Prim")
+      .description(
+          "If set, add a transform primitive with the given path to the stage "
+          "as the parent of all exported data")
+      .default_value("/root");
 
-  RNA_def_boolean(ot->srna,
-                  "export_custom_properties",
-                  true,
-                  "Custom Properties",
-                  "Export custom properties as USD attributes");
+  srna.add_bool("export_custom_properties")
+      .label("Custom Properties")
+      .description("Export custom properties as USD attributes")
+      .default_value(true);
 
-  RNA_def_string(ot->srna,
-                 "custom_properties_namespace",
-                 "userProperties",
-                 MAX_IDPROP_NAME,
-                 "Namespace",
-                 "If set, add the given namespace as a prefix to exported custom property names. "
-                 "This only applies to property names that do not already have a prefix "
-                 "(e.g., it would apply to name 'bar' but not 'foo:bar') and does not apply "
-                 "to blender object and data names which are always exported in the "
-                 "'userProperties:blender' namespace");
+  srna.add_string("custom_properties_namespace")
+      .label("Namespace")
+      .description(
+          "If set, add the given namespace as a prefix to exported custom property names. "
+          "This only applies to property names that do not already have a prefix "
+          "(e.g., it would apply to name 'bar' but not 'foo:bar') and does not apply "
+          "to blender object and data names which are always exported in the "
+          "'userProperties:blender' namespace")
+      .maxlength(MAX_IDPROP_NAME)
+      .default_value("userProperties");
 
-  prop = RNA_def_string(ot->srna,
-                        "accessibility_label",
-                        nullptr,
-                        0,
-                        "Label",
-                        "Set the accessibility label for the exported stage's default prim");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_string("accessibility_label")
+      .label("Label")
+      .description("Set the accessibility label for the exported stage's default prim")
+      .skip_save();
 
-  prop = RNA_def_string(ot->srna,
-                        "accessibility_description",
-                        nullptr,
-                        0,
-                        "Description",
-                        "Set the accessibility description for the exported stage's default prim");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  srna.add_string("accessibility_description")
+      .label("Description")
+      .description("Set the accessibility description for the exported stage's default prim")
+      .skip_save();
 
-  RNA_def_boolean(ot->srna,
-                  "author_blender_name",
-                  true,
-                  "Blender Names",
-                  "Author USD custom attributes containing the original Blender object and "
-                  "object data names");
+  srna.add_bool("author_blender_name")
+      .label("Blender Names")
+      .description(
+          "Author USD custom attributes containing the original Blender object and "
+          "object data names")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna,
-      "convert_world_material",
-      true,
-      "World Dome Light",
-      "Convert the world material to a USD dome light. "
-      "Currently works for simple materials, consisting of an environment texture "
-      "connected to a background shader, with an optional vector multiply of the texture color");
+  srna.add_bool("convert_world_material")
+      .label("World Dome Light")
+      .description(
+          "Convert the world material to a USD dome light. "
+          "Currently works for simple materials, consisting of an environment texture "
+          "connected to a background shader, with an optional vector multiply of the texture "
+          "color")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna,
-      "allow_unicode",
-      true,
-      "Allow Unicode",
-      "Preserve UTF-8 encoded characters when writing USD prim and property names "
-      "(requires software utilizing USD 24.03 or greater when opening the resulting files)");
+  srna.add_bool("allow_unicode")
+      .label("Allow Unicode")
+      .description(
+          "Preserve UTF-8 encoded characters when writing USD prim and property names "
+          "(requires software utilizing USD 24.03 or greater when opening the resulting files)")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "export_meshes", true, "Meshes", "Export all meshes");
+  srna.add_bool("export_meshes")
+      .label("Meshes")
+      .description("Export all meshes")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "export_lights", true, "Lights", "Export all lights");
+  srna.add_bool("export_lights")
+      .label("Lights")
+      .description("Export all lights")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "export_cameras", true, "Cameras", "Export all cameras");
+  srna.add_bool("export_cameras")
+      .label("Cameras")
+      .description("Export all cameras")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "export_curves", true, "Curves", "Export all curves");
+  srna.add_bool("export_curves")
+      .label("Curves")
+      .description("Export all curves")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "export_points", true, "Point Clouds", "Export all point clouds");
+  srna.add_bool("export_points")
+      .label("Point Clouds")
+      .description("Export all point clouds")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "export_volumes", true, "Volumes", "Export all volumes");
+  srna.add_bool("export_volumes")
+      .label("Volumes")
+      .description("Export all volumes")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "triangulate_meshes",
-                  false,
-                  "Triangulate Meshes",
-                  "Triangulate meshes during export");
+  srna.add_bool("triangulate_meshes")
+      .label("Triangulate Meshes")
+      .description("Triangulate meshes during export");
 
-  RNA_def_enum(ot->srna,
-               "quad_method",
-               rna_enum_modifier_triangulate_quad_method_items,
-               MOD_TRIANGULATE_QUAD_SHORTEDGE,
-               "Quad Method",
-               "Method for splitting the quads into triangles");
+  srna.add_enum("quad_method")
+      .label("Quad Method")
+      .description("Method for splitting the quads into triangles")
+      .items(rna_enum_modifier_triangulate_quad_method_items)
+      .default_value(MOD_TRIANGULATE_QUAD_SHORTEDGE);
 
-  RNA_def_enum(ot->srna,
-               "ngon_method",
-               rna_enum_modifier_triangulate_ngon_method_items,
-               MOD_TRIANGULATE_NGON_BEAUTY,
-               "N-gon Method",
-               "Method for splitting the n-gons into triangles");
+  srna.add_enum("ngon_method")
+      .label("N-gon Method")
+      .description("Method for splitting the n-gons into triangles")
+      .items(rna_enum_modifier_triangulate_ngon_method_items)
+      .default_value(MOD_TRIANGULATE_NGON_BEAUTY);
 
-  RNA_def_enum(ot->srna,
-               "usdz_downscale_size",
-               rna_enum_usdz_downscale_size,
-               DAG_EVAL_VIEWPORT,
-               "USDZ Texture Downsampling",
-               "Choose a maximum size for all exported textures");
+  srna.add_enum("usdz_downscale_size")
+      .label("USDZ Texture Downsampling")
+      .description("Choose a maximum size for all exported textures")
+      .items(rna_enum_usdz_downscale_size)
+      .default_value(DAG_EVAL_VIEWPORT);
 
-  RNA_def_int(ot->srna,
-              "usdz_downscale_custom_size",
-              128,
-              64,
-              16384,
-              "USDZ Custom Downscale Size",
-              "Custom size for downscaling exported textures",
-              128,
-              8192);
+  srna.add_int("usdz_downscale_custom_size")
+      .label("USDZ Custom Downscale Size")
+      .description("Custom size for downscaling exported textures")
+      .default_value(128)
+      .range(64, 16384)
+      .soft_range(128, 8192);
 
-  RNA_def_boolean(ot->srna,
-                  "merge_parent_xform",
-                  false,
-                  "Merge parent Xform",
-                  "Merge USD primitives with their Xform parent if possible. USD does not allow "
-                  "nested UsdGeomGprims, intermediary Xform prims will be defined to keep the USD "
-                  "file valid when encountering object hierarchies.");
+  srna.add_bool("merge_parent_xform")
+      .label("Merge parent Xform")
+      .description(
+          "Merge USD primitives with their Xform parent if possible. USD does not allow "
+          "nested UsdGeomGprims, intermediary Xform prims will be defined to keep the USD "
+          "file valid when encountering object hierarchies.");
 
-  RNA_def_enum(ot->srna,
-               "convert_scene_units",
-               rna_enum_usd_convert_scene_units_items,
-               int(SceneUnits::Meters),
-               "Units",
-               "Set the USD Stage meters per unit to the chosen measurement, or a custom value");
+  srna.add_enum("convert_scene_units")
+      .label("Units")
+      .description(
+          "Set the USD Stage meters per unit to the chosen measurement, or a custom value")
+      .items(rna_enum_usd_convert_scene_units_items)
+      .default_value(int(SceneUnits::Meters));
 
-  RNA_def_float(ot->srna,
-                "meters_per_unit",
-                1.0f,
-                0.0001f,
-                1000.0f,
-                "Meters Per Unit",
-                "Custom value for meters per unit in the USD Stage",
-                0.0001f,
-                1000.0f);
+  srna.add_float("meters_per_unit")
+      .label("Meters Per Unit")
+      .description("Custom value for meters per unit in the USD Stage")
+      .default_value(1.0f)
+      .range(0.0001f, 1000.0f)
+      .step(1);
 }
 
 /* ====== USD Import ====== */
@@ -1079,202 +1063,186 @@ void WM_OT_usd_import(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.usd", 0, "", "");
-  RNA_def_property_flag(prop, PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("filter_glob").label("").default_value("*.usd").hidden();
 
-  RNA_def_float(
-      ot->srna,
-      "scale",
-      1.0f,
-      0.0001f,
-      1000.0f,
-      "Scale",
-      "Value by which to enlarge or shrink the objects with respect to the world's origin",
-      0.0001f,
-      1000.0f);
+  srna.add_float("scale")
+      .label("Scale")
+      .description(
+          "Value by which to enlarge or shrink the objects with respect to the world's origin")
+      .default_value(1.0f)
+      .range(0.0001f, 1000.0f)
+      .step(1);
 
-  RNA_def_boolean(ot->srna,
-                  "set_frame_range",
-                  true,
-                  "Set Frame Range",
-                  "Update the scene's start and end frame to match those of the USD archive");
+  srna.add_bool("set_frame_range")
+      .label("Set Frame Range")
+      .description("Update the scene's start and end frame to match those of the USD archive")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna, "import_cameras", true, "Cameras", "");
-  RNA_def_boolean(ot->srna, "import_curves", true, "Curves", "");
-  RNA_def_boolean(ot->srna, "import_lights", true, "Lights", "");
-  RNA_def_boolean(ot->srna, "import_materials", true, "Materials", "");
-  RNA_def_boolean(ot->srna, "import_meshes", true, "Meshes", "");
-  RNA_def_boolean(ot->srna, "import_volumes", true, "Volumes", "");
-  RNA_def_boolean(ot->srna, "import_shapes", true, "USD Shapes", "");
-  RNA_def_boolean(ot->srna, "import_skeletons", true, "Armatures", "");
-  RNA_def_boolean(ot->srna, "import_blendshapes", true, "Shape Keys", "");
-  RNA_def_boolean(ot->srna, "import_points", true, "Point Clouds", "");
+  srna.add_bool("import_cameras").label("Cameras").default_value(true);
+  srna.add_bool("import_curves").label("Curves").default_value(true);
+  srna.add_bool("import_lights").label("Lights").default_value(true);
+  srna.add_bool("import_materials").label("Materials").default_value(true);
+  srna.add_bool("import_meshes").label("Meshes").default_value(true);
+  srna.add_bool("import_volumes").label("Volumes").default_value(true);
+  srna.add_bool("import_shapes").label("USD Shapes").default_value(true);
+  srna.add_bool("import_skeletons").label("Armatures").default_value(true);
+  srna.add_bool("import_blendshapes").label("Shape Keys").default_value(true);
+  srna.add_bool("import_points").label("Point Clouds").default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "import_subdivision",
-                  false,
-                  "Import Subdivision Scheme",
-                  "Create subdivision surface modifiers based on the USD "
-                  "SubdivisionScheme attribute");
+  srna.add_bool("import_subdivision")
+      .label("Import Subdivision Scheme")
+      .description(
+          "Create subdivision surface modifiers based on the USD "
+          "SubdivisionScheme attribute");
 
-  RNA_def_boolean(ot->srna,
-                  "support_scene_instancing",
-                  true,
-                  "Scene Instancing",
-                  "Import USD scene graph instances as collection instances");
+  srna.add_bool("support_scene_instancing")
+      .label("Scene Instancing")
+      .description("Import USD scene graph instances as collection instances")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "import_visible_only",
-                  true,
-                  "Visible Primitives Only",
-                  "Do not import invisible USD primitives. "
-                  "Only applies to primitives with a non-animated visibility attribute. "
-                  "Primitives with animated visibility will always be imported");
+  srna.add_bool("import_visible_only")
+      .label("Visible Primitives Only")
+      .description(
+          "Do not import invisible USD primitives. "
+          "Only applies to primitives with a non-animated visibility attribute. "
+          "Primitives with animated visibility will always be imported")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "create_collection",
-                  false,
-                  "Create Collection",
-                  "Add all imported objects to a new collection");
+  srna.add_bool("create_collection")
+      .label("Create Collection")
+      .description("Add all imported objects to a new collection");
 
-  RNA_def_boolean(ot->srna, "read_mesh_uvs", true, "UV Coordinates", "Read mesh UV coordinates");
+  srna.add_bool("read_mesh_uvs")
+      .label("UV Coordinates")
+      .description("Read mesh UV coordinates")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna, "read_mesh_colors", true, "Color Attributes", "Read mesh color attributes");
+  srna.add_bool("read_mesh_colors")
+      .label("Color Attributes")
+      .description("Read mesh color attributes")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "read_mesh_attributes",
-                  true,
-                  "Mesh Attributes",
-                  "Read USD Primvars as mesh attributes");
+  srna.add_bool("read_mesh_attributes")
+      .label("Mesh Attributes")
+      .description("Read USD Primvars as mesh attributes")
+      .default_value(true);
 
-  RNA_def_string(ot->srna,
-                 "prim_path_mask",
-                 nullptr,
-                 0,
-                 "Path Mask",
-                 "Import only the primitive at the given path and its descendants. "
-                 "Multiple paths may be specified in a list delimited by commas or semicolons");
+  srna.add_string("prim_path_mask")
+      .label("Path Mask")
+      .description(
+          "Import only the primitive at the given path and its descendants. "
+          "Multiple paths may be specified in a list delimited by commas or semicolons");
 
-  RNA_def_boolean(ot->srna, "import_guide", false, "Guide", "Import guide geometry");
+  srna.add_bool("import_guide").label("Guide").description("Import guide geometry");
 
-  RNA_def_boolean(ot->srna, "import_proxy", false, "Proxy", "Import proxy geometry");
+  srna.add_bool("import_proxy").label("Proxy").description("Import proxy geometry");
 
-  RNA_def_boolean(ot->srna, "import_render", true, "Render", "Import final render geometry");
+  srna.add_bool("import_render")
+      .label("Render")
+      .description("Import final render geometry")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "import_all_materials",
-                  false,
-                  "Import All Materials",
-                  "Also import materials that are not used by any geometry. "
-                  "Note that when this option is false, materials referenced "
-                  "by geometry will still be imported");
+  srna.add_bool("import_all_materials")
+      .label("Import All Materials")
+      .description(
+          "Also import materials that are not used by any geometry. "
+          "Note that when this option is false, materials referenced "
+          "by geometry will still be imported");
 
-  RNA_def_boolean(ot->srna,
-                  "import_usd_preview",
-                  true,
-                  "Import USD Preview",
-                  "Convert UsdPreviewSurface shaders to Principled BSDF shader networks");
+  srna.add_bool("import_usd_preview")
+      .label("Import USD Preview")
+      .description("Convert UsdPreviewSurface shaders to Principled BSDF shader networks")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "set_material_blend",
-                  true,
-                  "Set Material Blend",
-                  "If the Import USD Preview option is enabled, "
-                  "the material blend method will automatically be set based on the "
-                  "shader's opacity and opacityThreshold inputs");
+  srna.add_bool("set_material_blend")
+      .label("Set Material Blend")
+      .description(
+          "If the Import USD Preview option is enabled, "
+          "the material blend method will automatically be set based on the "
+          "shader's opacity and opacityThreshold inputs")
+      .default_value(true);
 
-  RNA_def_float(ot->srna,
-                "light_intensity_scale",
-                1.0f,
-                0.0001f,
-                10000.0f,
-                "Light Intensity Scale",
-                "Scale for the intensity of imported lights",
-                0.0001f,
-                1000.0f);
+  srna.add_float("light_intensity_scale")
+      .label("Light Intensity Scale")
+      .description("Scale for the intensity of imported lights")
+      .default_value(1.0f)
+      .range(0.0001f, 10000.0f)
+      .soft_range(0.0001f, 1000.0f)
+      .step(1);
 
-  RNA_def_enum(ot->srna,
-               "mtl_purpose",
-               rna_enum_usd_mtl_purpose_items,
-               int(MtlPurpose::Full),
-               "Material Purpose",
-               "Attempt to import materials with the given purpose. "
-               "If no material with this purpose is bound to the primitive, "
-               "fall back on loading any other bound material");
+  srna.add_enum("mtl_purpose")
+      .label("Material Purpose")
+      .description(
+          "Attempt to import materials with the given purpose. "
+          "If no material with this purpose is bound to the primitive, "
+          "fall back on loading any other bound material")
+      .items(rna_enum_usd_mtl_purpose_items)
+      .default_value(int(MtlPurpose::Full));
 
-  RNA_def_enum(
-      ot->srna,
-      "mtl_name_collision_mode",
-      rna_enum_usd_mtl_name_collision_mode_items,
-      int(MtlNameCollisionMode::MakeUnique),
-      "Material Name Collision",
-      "Behavior when the name of an imported material conflicts with an existing material");
+  srna.add_enum("mtl_name_collision_mode")
+      .label("Material Name Collision")
+      .description(
+          "Behavior when the name of an imported material conflicts with an existing material")
+      .items(rna_enum_usd_mtl_name_collision_mode_items)
+      .default_value(int(MtlNameCollisionMode::MakeUnique));
 
-  RNA_def_enum(ot->srna,
-               "import_textures_mode",
-               rna_enum_usd_tex_import_mode_items,
-               int(TexImportMode::Pack),
-               "Import Textures",
-               "Behavior when importing textures from a USDZ archive");
+  srna.add_enum("import_textures_mode")
+      .label("Import Textures")
+      .description("Behavior when importing textures from a USDZ archive")
+      .items(rna_enum_usd_tex_import_mode_items)
+      .default_value(int(TexImportMode::Pack));
 
-  RNA_def_string(ot->srna,
-                 "import_textures_dir",
-                 "//textures/",
-                 FILE_MAXDIR,
-                 "Textures Directory",
-                 "Path to the directory where imported textures will be copied");
+  srna.add_string("import_textures_dir")
+      .label("Textures Directory")
+      .description("Path to the directory where imported textures will be copied")
+      .maxlength(FILE_MAXDIR)
+      .default_value("//textures/");
 
-  RNA_def_enum(
-      ot->srna,
-      "tex_name_collision_mode",
-      rna_enum_usd_tex_name_collision_mode_items,
-      int(TexNameCollisionMode::UseExisting),
-      "File Name Collision",
-      "Behavior when the name of an imported texture file conflicts with an existing file");
+  srna.add_enum("tex_name_collision_mode")
+      .label("File Name Collision")
+      .description(
+          "Behavior when the name of an imported texture file conflicts with an existing file")
+      .items(rna_enum_usd_tex_name_collision_mode_items)
+      .default_value(int(TexNameCollisionMode::UseExisting));
 
-  RNA_def_enum(ot->srna,
-               "property_import_mode",
-               rna_enum_usd_property_import_mode_items,
-               int(PropertyImportMode::All),
-               "Custom Properties",
-               "Behavior when importing USD attributes as Blender custom properties");
+  srna.add_enum("property_import_mode")
+      .label("Custom Properties")
+      .description("Behavior when importing USD attributes as Blender custom properties")
+      .items(rna_enum_usd_property_import_mode_items)
+      .default_value(int(PropertyImportMode::All));
 
-  RNA_def_boolean(
-      ot->srna,
-      "validate_meshes",
-      false,
-      "Validate Meshes",
-      "Ensure the data is valid "
-      "(when disabled, data may be imported which causes crashes displaying or editing)");
+  srna.add_bool("validate_meshes")
+      .label("Validate Meshes")
+      .description(
+          "Ensure the data is valid "
+          "(when disabled, data may be imported which causes crashes displaying or editing)");
 
-  RNA_def_boolean(ot->srna,
-                  "create_world_material",
-                  true,
-                  "World Dome Light",
-                  "Convert the first discovered USD dome light to a world background shader");
+  srna.add_bool("create_world_material")
+      .label("World Dome Light")
+      .description("Convert the first discovered USD dome light to a world background shader")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "import_defined_only",
-                  true,
-                  "Defined Primitives Only",
-                  "Import only defined USD primitives. When disabled this allows importing USD "
-                  "primitives which are not defined, such as those with an override specifier");
+  srna.add_bool("import_defined_only")
+      .label("Defined Primitives Only")
+      .description(
+          "Import only defined USD primitives. When disabled this allows importing USD "
+          "primitives which are not defined, such as those with an override specifier")
+      .default_value(true);
 
-  RNA_def_boolean(ot->srna,
-                  "merge_parent_xform",
-                  true,
-                  "Merge parent Xform",
-                  "Allow USD primitives to merge with their Xform parent "
-                  "if they are the only child in the hierarchy");
+  srna.add_bool("merge_parent_xform")
+      .label("Merge parent Xform")
+      .description(
+          "Allow USD primitives to merge with their Xform parent "
+          "if they are the only child in the hierarchy")
+      .default_value(true);
 
-  RNA_def_boolean(
-      ot->srna,
-      "apply_unit_conversion_scale",
-      true,
-      "Apply Unit Conversion Scale",
-      "Scale the scene objects by the USD stage's meters per unit value. "
-      "This scaling is applied in addition to the value specified in the Scale option");
+  srna.add_bool("apply_unit_conversion_scale")
+      .label("Apply Unit Conversion Scale")
+      .description(
+          "Scale the scene objects by the USD stage's meters per unit value. "
+          "This scaling is applied in addition to the value specified in the Scale option")
+      .default_value(true);
 }
 
 namespace ed::io {

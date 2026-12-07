@@ -29,6 +29,7 @@
 #include "DEG_depsgraph.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -211,12 +212,11 @@ void ARMATURE_OT_collection_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "direction",
-               bcoll_slot_move,
-               0,
-               "Direction",
-               "Direction to move the active Bone Collection towards");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("direction")
+      .label("Direction")
+      .description("Direction to move the active Bone Collection towards")
+      .items(bcoll_slot_move);
 }
 
 static BoneCollection *get_bonecoll_named_or_active(bContext * /*C*/, wmOperator *op, Object *ob)
@@ -474,13 +474,13 @@ void ARMATURE_OT_collection_assign(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(ot->srna,
-                 "name",
-                 nullptr,
-                 MAX_NAME,
-                 "Bone Collection",
-                 "Name of the bone collection to assign this bone to; empty to assign to the "
-                 "active bone collection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Bone Collection")
+      .description(
+          "Name of the bone collection to assign this bone to; empty to assign to the "
+          "active bone collection")
+      .maxlength(MAX_NAME);
 }
 
 static bool bone_collection_create_and_assign_poll(bContext *C)
@@ -573,12 +573,11 @@ void ARMATURE_OT_collection_create_and_assign(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_string(ot->srna,
-                 "name",
-                 nullptr,
-                 MAX_NAME,
-                 "Bone Collection",
-                 "Name of the bone collection to create");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Bone Collection")
+      .description("Name of the bone collection to create")
+      .maxlength(MAX_NAME);
 }
 
 static wmOperatorStatus bone_collection_unassign_exec(bContext *C, wmOperator *op)
@@ -636,13 +635,13 @@ void ARMATURE_OT_collection_unassign(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
-                 "name",
-                 nullptr,
-                 MAX_NAME,
-                 "Bone Collection",
-                 "Name of the bone collection to unassign this bone from; empty to unassign from "
-                 "the active bone collection");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Bone Collection")
+      .description(
+          "Name of the bone collection to unassign this bone from; empty to unassign from "
+          "the active bone collection")
+      .maxlength(MAX_NAME);
 }
 
 static wmOperatorStatus bone_collection_unassign_named_exec(bContext *C, wmOperator *op)
@@ -710,19 +709,18 @@ void ARMATURE_OT_collection_unassign_named(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_UNDO;
 
-  RNA_def_string(ot->srna,
-                 "name",
-                 nullptr,
-                 MAX_NAME,
-                 "Bone Collection",
-                 "Name of the bone collection to unassign this bone from; empty to unassign from "
-                 "the active bone collection");
-  RNA_def_string(ot->srna,
-                 "bone_name",
-                 nullptr,
-                 MAX_NAME,
-                 "Bone Name",
-                 "Name of the bone to unassign from the collection; empty to use the active bone");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("name")
+      .label("Bone Collection")
+      .description(
+          "Name of the bone collection to unassign this bone from; empty to unassign from "
+          "the active bone collection")
+      .maxlength(MAX_NAME);
+  srna.add_string("bone_name")
+      .label("Bone Name")
+      .description(
+          "Name of the bone to unassign from the collection; empty to use the active bone")
+      .maxlength(MAX_NAME);
 }
 
 static bool editbone_is_member(const EditBone *ebone, const BoneCollection *bcoll)
@@ -1234,29 +1232,28 @@ void ARMATURE_OT_move_to_collection(wmOperatorType *ot)
    * 'Name' property, without any choice for another collection. */
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_int(
-      ot->srna,
-      "collection_index",
-      -1,
-      -1,
-      INT_MAX,
-      "Collection Index",
-      "Index of the collection to move selected bones to. When the operator should create a new "
-      "bone collection, do not include this parameter and pass new_collection_name",
-      -1,
-      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("collection_index")
+      .label("Collection Index")
+      .description(
+          "Index of the collection to move selected bones to. When the operator should create a "
+          "new "
+          "bone collection, do not include this parameter and pass new_collection_name")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna,
-      "new_collection_name",
-      nullptr,
-      MAX_NAME,
-      "Name",
-      "Name of a to-be-added bone collection. Only pass this if you want to create a new bone "
-      "collection and move the selected bones to it. To move to an existing collection, do not "
-      "include this parameter and use collection_index");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = srna.add_string("new_collection_name")
+             .label("Name")
+             .description(
+                 "Name of a to-be-added bone collection. Only pass this if you want to create a "
+                 "new bone "
+                 "collection and move the selected bones to it. To move to an existing "
+                 "collection, do not "
+                 "include this parameter and use collection_index")
+             .maxlength(MAX_NAME)
+             .skip_save();
   ot->prop = prop;
 }
 
@@ -1282,30 +1279,29 @@ void ARMATURE_OT_assign_to_collection(wmOperatorType *ot)
    * 'Name' property, without any choice for another collection. */
   ot->flag = OPTYPE_UNDO;
 
-  prop = RNA_def_int(
-      ot->srna,
-      "collection_index",
-      -1,
-      -1,
-      INT_MAX,
-      "Collection Index",
-      "Index of the collection to assign selected bones to. When the operator should create a new "
-      "bone collection, use new_collection_name to define the collection name, and set this "
-      "parameter to the parent index of the new bone collection",
-      -1,
-      INT_MAX);
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_int("collection_index")
+      .label("Collection Index")
+      .description(
+          "Index of the collection to assign selected bones to. When the operator should create a "
+          "new "
+          "bone collection, use new_collection_name to define the collection name, and set this "
+          "parameter to the parent index of the new bone collection")
+      .default_value(-1)
+      .range(-1, INT_MAX)
+      .hidden()
+      .skip_save();
 
-  prop = RNA_def_string(
-      ot->srna,
-      "new_collection_name",
-      nullptr,
-      MAX_NAME,
-      "Name",
-      "Name of a to-be-added bone collection. Only pass this if you want to create a new bone "
-      "collection and assign the selected bones to it. To assign to an existing collection, do "
-      "not include this parameter and use collection_index");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = srna.add_string("new_collection_name")
+             .label("Name")
+             .description(
+                 "Name of a to-be-added bone collection. Only pass this if you want to create a "
+                 "new bone "
+                 "collection and assign the selected bones to it. To assign to an existing "
+                 "collection, do "
+                 "not include this parameter and use collection_index")
+             .maxlength(MAX_NAME)
+             .skip_save();
   ot->prop = prop;
 }
 

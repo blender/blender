@@ -21,6 +21,7 @@
 #include "DNA_space_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "BKE_context.hh"
@@ -407,11 +408,11 @@ void GRAPH_OT_view_all(wmOperatorType *ot)
   ot->flag = 0;
 
   /* Props */
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "include_handles",
-                             true,
-                             "Include Handles",
-                             "Include handles of keyframes when calculating extents");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("include_handles")
+                 .label("Include Handles")
+                 .description("Include handles of keyframes when calculating extents")
+                 .default_value(true);
 }
 
 void GRAPH_OT_view_selected(wmOperatorType *ot)
@@ -429,11 +430,11 @@ void GRAPH_OT_view_selected(wmOperatorType *ot)
   ot->flag = 0;
 
   /* Props */
-  ot->prop = RNA_def_boolean(ot->srna,
-                             "include_handles",
-                             true,
-                             "Include Handles",
-                             "Include handles of keyframes when calculating extents");
+  rna::StructBuilder srna = ot->srna;
+  ot->prop = srna.add_bool("include_handles")
+                 .label("Include Handles")
+                 .description("Include handles of keyframes when calculating extents")
+                 .default_value(true);
 }
 
 /** \} */
@@ -815,13 +816,12 @@ void GRAPH_OT_local_view(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO;
 
   /* Props */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna,
-      "frame_selected",
-      true,
-      "Frame selected",
-      "Zoom current view to draw selected fcurves in visible range");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("frame_selected")
+      .label("Frame selected")
+      .description("Zoom current view to draw selected fcurves in visible range")
+      .default_value(true)
+      .skip_save();
 }
 
 /** \} */

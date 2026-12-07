@@ -21,6 +21,7 @@
 #include "BKE_node_runtime.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
@@ -43,11 +44,11 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &node_group,
   const StringRefNull srna_identifier = r_generated.scope.allocator().copy_string(
       socket.identifier);
 
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, srna_identifier.c_str(), RNA_PropertyGroup);
-  RNA_def_struct_path_func_runtime(srna, rna_SceneCompositorEffectInputProperty_path);
+  srna.path_func(rna_SceneCompositorEffectInputProperty_path);
   if (stype.make_scene_compositor_effect_input_srna) {
-    stype.make_scene_compositor_effect_input_srna(node_group, *srna, socket, r_generated);
+    stype.make_scene_compositor_effect_input_srna(node_group, srna, socket, r_generated);
   }
 
   return srna;
@@ -56,7 +57,7 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &node_group,
 static StructRNA *create_inputs_srna(const bNodeTree &node_group,
                                      GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "SceneCompositorEffectInterfaceInputs", RNA_PropertyGroup);
 
   node_group.ensure_interface_cache();
@@ -66,9 +67,10 @@ static StructRNA *create_inputs_srna(const bNodeTree &node_group,
       continue;
     }
     const StringRefNull identifier = r_generated.scope.allocator().copy_string(socket->identifier);
-    PropertyRNA *property = RNA_def_pointer_runtime(
-        srna, identifier.c_str(), socket_srna, socket->name().c_str(), "");
-    RNA_def_property_override_flag(property, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    srna.add_pointer(identifier.c_str())
+        .struct_type(socket_srna)
+        .label(socket->name().c_str())
+        .overridable_library();
   }
 
   return srna;
@@ -77,7 +79,7 @@ static StructRNA *create_inputs_srna(const bNodeTree &node_group,
 static StructRNA *create_panels_srna(const bNodeTree &node_group,
                                      GeneratedTreeSrnaData &r_generated)
 {
-  StructRNA *srna = RNA_def_struct_ptr(
+  rna::StructBuilder srna = rna::add_struct(
       r_generated.generated_rna, "SceneCompositorEffectInterfacePanels", RNA_PropertyGroup);
 
   LinearAllocator<> &allocator = r_generated.scope.allocator();
@@ -90,12 +92,10 @@ static StructRNA *create_panels_srna(const bNodeTree &node_group,
     const auto &panel = *reinterpret_cast<const bNodeTreeInterfacePanel *>(item);
     const StringRefNull identifier = allocator.copy_string(
         fmt::format("open_{}", panel.identifier));
-    PropertyRNA *prop = RNA_def_boolean(srna,
-                                        identifier.c_str(),
-                                        !(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED),
-                                        "Is Open",
-                                        "");
-    RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+    srna.add_bool(identifier.c_str())
+        .label("Is Open")
+        .default_value(!(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED))
+        .no_deg_update();
   }
 
   return srna;
@@ -106,20 +106,24 @@ std::shared_ptr<GeneratedTreeSrnaData> create_scene_compositor_effect_inputs_srn
 {
   std::unique_ptr<GeneratedTreeSrnaData> generated = std::make_unique<GeneratedTreeSrnaData>();
 
-  StructRNA *srna = RNA_def_struct_ptr(generated->generated_rna,
-                                       "SceneCompositorEffectInterface",
-                                       RNA_SceneCompositorEffectProperties);
+  rna::StructBuilder srna = rna::add_struct(generated->generated_rna,
+                                            "SceneCompositorEffectInterface",
+                                            RNA_SceneCompositorEffectProperties);
   generated->properties_struct = srna;
 
   StructRNA *inputs_srna = create_inputs_srna(node_group, *generated);
   StructRNA *panels_srna = create_panels_srna(node_group, *generated);
 
-  PropertyRNA *prop;
-  prop = RNA_def_pointer_runtime(
-      srna, "inputs", inputs_srna, "Inputs", "Settings for input sockets");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-  prop = RNA_def_pointer_runtime(srna, "panels", panels_srna, "Panels", "Settings for panels");
-  RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  srna.add_pointer("inputs")
+      .struct_type(inputs_srna)
+      .label("Inputs")
+      .description("Settings for input sockets")
+      .overridable_library();
+  srna.add_pointer("panels")
+      .struct_type(panels_srna)
+      .label("Panels")
+      .description("Settings for panels")
+      .overridable_library();
 
   return generated;
 }

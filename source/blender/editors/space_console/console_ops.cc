@@ -37,6 +37,7 @@
 #include "UI_view2d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "console_intern.hh"
@@ -502,11 +503,16 @@ void CONSOLE_OT_move(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  RNA_def_enum(
-      ot->srna, "type", console_move_type_items, LINE_BEGIN, "Type", "Where to move cursor to");
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "select", false, "Select", "Whether to select while moving");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description("Where to move cursor to")
+      .items(console_move_type_items)
+      .default_value(LINE_BEGIN);
+  srna.add_bool("select")
+      .label("Select")
+      .description("Whether to select while moving")
+      .skip_save();
 }
 
 static wmOperatorStatus console_insert_exec(bContext *C, wmOperator *op)
@@ -583,8 +589,6 @@ static wmOperatorStatus console_insert_invoke(bContext *C, wmOperator *op, const
 
 void CONSOLE_OT_insert(wmOperatorType *ot)
 {
-  PropertyRNA *prop;
-
   /* identifiers */
   ot->name = "Insert";
   ot->description = "Insert text at cursor position";
@@ -596,9 +600,11 @@ void CONSOLE_OT_insert(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  prop = RNA_def_string(
-      ot->srna, "text", nullptr, 0, "Text", "Text to insert at the cursor position");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("text")
+      .label("Text")
+      .description("Text to insert at the cursor position")
+      .skip_save();
 }
 
 /* -------------------------------------------------------------------- */
@@ -866,12 +872,12 @@ void CONSOLE_OT_delete(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  RNA_def_enum(ot->srna,
-               "type",
-               console_delete_type_items,
-               DEL_NEXT_CHAR,
-               "Type",
-               "Which part of the text to delete");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type")
+      .label("Type")
+      .description("Which part of the text to delete")
+      .items(console_delete_type_items)
+      .default_value(DEL_NEXT_CHAR);
 }
 
 static wmOperatorStatus console_clear_line_exec(bContext *C, wmOperator * /*op*/)
@@ -953,8 +959,12 @@ void CONSOLE_OT_clear(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "scrollback", true, "Scrollback", "Clear the scrollback history");
-  RNA_def_boolean(ot->srna, "history", false, "History", "Clear the command history");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("scrollback")
+      .label("Scrollback")
+      .description("Clear the scrollback history")
+      .default_value(true);
+  srna.add_bool("history").label("History").description("Clear the command history");
 }
 
 /* the python exec operator uses this */
@@ -1040,7 +1050,8 @@ void CONSOLE_OT_history_cycle(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "reverse", false, "Reverse", "Reverse cycle history");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("reverse").label("Reverse").description("Reverse cycle history");
 }
 
 /* the python exec operator uses this */
@@ -1102,14 +1113,16 @@ void CONSOLE_OT_history_append(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  RNA_def_string(ot->srna, "text", nullptr, 0, "Text", "Text to insert at the cursor position");
-  RNA_def_int(
-      ot->srna, "current_character", 0, 0, INT_MAX, "Cursor", "The index of the cursor", 0, 10000);
-  RNA_def_boolean(ot->srna,
-                  "remove_duplicates",
-                  false,
-                  "Remove Duplicates",
-                  "Remove duplicate items in the history");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("text").label("Text").description("Text to insert at the cursor position");
+  srna.add_int("current_character")
+      .label("Cursor")
+      .description("The index of the cursor")
+      .range(0, INT_MAX)
+      .soft_range(0, 10000);
+  srna.add_bool("remove_duplicates")
+      .label("Remove Duplicates")
+      .description("Remove duplicate items in the history");
 }
 
 /* the python exec operator uses this */
@@ -1158,13 +1171,13 @@ void CONSOLE_OT_scrollback_append(wmOperatorType *ot)
   ot->poll = ED_operator_console_active;
 
   /* properties */
-  RNA_def_string(ot->srna, "text", nullptr, 0, "Text", "Text to insert at the cursor position");
-  RNA_def_enum(ot->srna,
-               "type",
-               console_line_type_items,
-               CONSOLE_LINE_OUTPUT,
-               "Type",
-               "Console output type");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_string("text").label("Text").description("Text to insert at the cursor position");
+  srna.add_enum("type")
+      .label("Type")
+      .description("Console output type")
+      .items(console_line_type_items)
+      .default_value(CONSOLE_LINE_OUTPUT);
 }
 
 static wmOperatorStatus console_copy_exec(bContext *C, wmOperator *op)
@@ -1204,12 +1217,11 @@ void CONSOLE_OT_copy(wmOperatorType *ot)
   ot->exec = console_copy_exec;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_boolean(ot->srna,
-                                      "delete",
-                                      false,
-                                      "Delete Selection",
-                                      "Whether to delete the selection after copying");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("delete")
+      .label("Delete Selection")
+      .description("Whether to delete the selection after copying")
+      .skip_save();
 }
 
 static wmOperatorStatus console_paste_exec(bContext *C, wmOperator *op)
@@ -1284,13 +1296,11 @@ void CONSOLE_OT_paste(wmOperatorType *ot)
   ot->exec = console_paste_exec;
 
   /* properties */
-  PropertyRNA *prop;
-  prop = RNA_def_boolean(ot->srna,
-                         "selection",
-                         false,
-                         "Selection",
-                         "Paste text selected elsewhere rather than copied (X11/Wayland only)");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("selection")
+      .label("Selection")
+      .description("Paste text selected elsewhere rather than copied (X11/Wayland only)")
+      .skip_save();
 }
 
 struct SetConsoleCursor {

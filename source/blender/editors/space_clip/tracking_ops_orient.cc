@@ -31,6 +31,7 @@
 #include "ED_clip.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "clip_intern.hh"
@@ -235,11 +236,10 @@ void CLIP_OT_set_origin(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "use_median",
-                  false,
-                  "Use Median",
-                  "Set origin to median point of selected bundles");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_median")
+      .label("Use Median")
+      .description("Set origin to median point of selected bundles");
 }
 
 /********************** set floor operator *********************/
@@ -514,7 +514,11 @@ void CLIP_OT_set_plane(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "plane", plane_items, 0, "Plane", "Plane to be used for orientation");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("plane")
+      .label("Plane")
+      .description("Plane to be used for orientation")
+      .items(plane_items);
 }
 
 /********************** set axis operator *********************/
@@ -585,7 +589,11 @@ void CLIP_OT_set_axis(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_enum(ot->srna, "axis", axis_actions, 0, "Axis", "Axis to use to align bundle along");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("axis")
+      .label("Axis")
+      .description("Axis to use to align bundle along")
+      .items(axis_actions);
 }
 
 /********************** set scale operator *********************/
@@ -719,15 +727,13 @@ void CLIP_OT_set_scale(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float(ot->srna,
-                "distance",
-                0.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Distance",
-                "Distance between selected tracks",
-                -100.0f,
-                100.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("distance")
+      .label("Distance")
+      .description("Distance between selected tracks")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1);
 }
 
 /********************** set solution scale operator *********************/
@@ -783,15 +789,13 @@ void CLIP_OT_set_solution_scale(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float(ot->srna,
-                "distance",
-                0.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Distance",
-                "Distance between selected tracks",
-                -100.0f,
-                100.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("distance")
+      .label("Distance")
+      .description("Distance between selected tracks")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1);
 }
 
 /********************** apply solution scale operator *********************/
@@ -845,15 +849,13 @@ void CLIP_OT_apply_solution_scale(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_float(ot->srna,
-                "distance",
-                0.0f,
-                -FLT_MAX,
-                FLT_MAX,
-                "Distance",
-                "Distance between selected tracks",
-                -100.0f,
-                100.0f);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float("distance")
+      .label("Distance")
+      .description("Distance between selected tracks")
+      .range(-FLT_MAX, FLT_MAX)
+      .soft_range(-100.0f, 100.0f)
+      .step(1);
 }
 
 }  // namespace blender

@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -40,17 +41,18 @@ static void rna_Mball_update_gpu_tag(MetaBall *mb)
 
 namespace blender {
 
-void RNA_api_meta(StructRNA *srna)
+void RNA_api_meta(rna::StructBuilder srna)
 {
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  rna::FunctionBuilder func = srna.add_function("transform", "rna_Meta_transform");
+  func.description("Transform metaball elements by a matrix");
+  func.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("")
+      .description("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .required();
 
-  func = RNA_def_function(srna, "transform", "rna_Meta_transform");
-  RNA_def_function_ui_description(func, "Transform metaball elements by a matrix");
-  parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  RNA_def_function(srna, "update_gpu_tag", "rna_Mball_update_gpu_tag");
+  srna.add_function("update_gpu_tag", "rna_Mball_update_gpu_tag");
 }
 
 }  // namespace blender

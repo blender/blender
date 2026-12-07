@@ -45,6 +45,7 @@
 #include "ED_object.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -383,11 +384,11 @@ void OBJECT_OT_shape_key_add(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna,
-                  "from_mix",
-                  true,
-                  "From Mix",
-                  "Create a new shape key from the visual result of existing mix of keys");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("from_mix")
+      .label("From Mix")
+      .description("Create a new shape key from the visual result of existing mix of keys")
+      .default_value(true);
 }
 
 /** \} */
@@ -574,12 +575,11 @@ void OBJECT_OT_shape_key_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(ot->srna, "all", false, "All", "Remove all shape keys");
-  RNA_def_boolean(ot->srna,
-                  "apply_mix",
-                  false,
-                  "Apply Mix",
-                  "Apply current mix of shape keys to the geometry before removing them");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("all").label("All").description("Remove all shape keys");
+  srna.add_bool("apply_mix")
+      .label("Apply Mix")
+      .description("Apply current mix of shape keys to the geometry before removing them");
 }
 
 /** \} */
@@ -715,12 +715,12 @@ void OBJECT_OT_shape_key_mirror(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  RNA_def_boolean(
-      ot->srna,
-      "use_topology",
-      false,
-      "Topology Mirror",
-      "Use topology based mirroring (for when both sides of mesh have matching, unique topology)");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_bool("use_topology")
+      .label("Topology Mirror")
+      .description(
+          "Use topology based mirroring (for when both sides of mesh have matching, unique "
+          "topology)");
 }
 
 /** \} */
@@ -830,7 +830,8 @@ void OBJECT_OT_shape_key_move(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("type").label("Type").items(slot_move);
 }
 
 /** \} */
@@ -911,12 +912,12 @@ void OBJECT_OT_shape_key_lock(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(ot->srna,
-               "action",
-               shape_key_lock_actions,
-               SHAPE_KEY_LOCK,
-               "Action",
-               "Lock action to execute on vertex groups");
+  rna::StructBuilder srna = ot->srna;
+  srna.add_enum("action")
+      .label("Action")
+      .description("Lock action to execute on vertex groups")
+      .items(shape_key_lock_actions)
+      .default_value(SHAPE_KEY_LOCK);
 }
 
 /** \} */

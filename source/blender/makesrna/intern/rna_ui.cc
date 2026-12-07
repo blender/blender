@@ -15,6 +15,7 @@
 #include "BKE_file_handler.hh"
 #include "BKE_screen.hh"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "RNA_enum_types.hh"
@@ -397,13 +398,13 @@ static StructRNA *rna_Panel_register(Main *bmain,
     pt->description = nullptr;
   }
 
-  pt->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), pt->idname, RNA_Panel);
-  RNA_def_struct_translation_context(pt->rna_ext.srna, pt->translation_context);
+  pt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), pt->idname, RNA_Panel);
+  rna::StructBuilder(pt->rna_ext.srna).translation_context(pt->translation_context);
   pt->rna_ext.data = data;
   pt->rna_ext.call = call;
   pt->rna_ext.free = free;
   RNA_struct_blender_type_set(pt->rna_ext.srna, pt);
-  RNA_def_struct_flag(pt->rna_ext.srna, STRUCT_NO_IDPROPERTIES);
+  rna::StructBuilder(pt->rna_ext.srna).no_idproperties();
 
   pt->poll = (have_function[0]) ? panel_poll : nullptr;
   pt->draw = (have_function[1]) ? panel_draw : nullptr;
@@ -773,7 +774,7 @@ static StructRNA *rna_UIList_register(Main *bmain,
   ult = MEM_new_zeroed<uiListType>("python uilist");
   memcpy(ult, &dummy_ult, sizeof(dummy_ult));
 
-  ult->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), ult->idname, RNA_UIList);
+  ult->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), ult->idname, RNA_UIList);
   ult->rna_ext.data = data;
   ult->rna_ext.call = call;
   ult->rna_ext.free = free;
@@ -914,7 +915,7 @@ static StructRNA *rna_Header_register(Main *bmain,
   ht = MEM_new_zeroed<HeaderType>(__func__);
   memcpy(ht, &dummy_ht, sizeof(dummy_ht));
 
-  ht->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), ht->idname, RNA_Header);
+  ht->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), ht->idname, RNA_Header);
   ht->rna_ext.data = data;
   ht->rna_ext.call = call;
   ht->rna_ext.free = free;
@@ -1087,13 +1088,13 @@ static StructRNA *rna_Menu_register(Main *bmain,
     mt->description = nullptr;
   }
 
-  mt->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), mt->idname, RNA_Menu);
-  RNA_def_struct_translation_context(mt->rna_ext.srna, mt->translation_context);
+  mt->rna_ext.srna = rna::add_struct(&RNA_blender_rna_get(), mt->idname, RNA_Menu);
+  rna::StructBuilder(mt->rna_ext.srna).translation_context(mt->translation_context);
   mt->rna_ext.data = data;
   mt->rna_ext.call = call;
   mt->rna_ext.free = free;
   RNA_struct_blender_type_set(mt->rna_ext.srna, mt);
-  RNA_def_struct_flag(mt->rna_ext.srna, STRUCT_NO_IDPROPERTIES);
+  rna::StructBuilder(mt->rna_ext.srna).no_idproperties();
 
   mt->poll = (have_function[0]) ? menu_poll : nullptr;
   mt->draw = (have_function[1]) ? menu_draw : nullptr;
@@ -1291,7 +1292,7 @@ static StructRNA *rna_AssetShelf_register(Main *bmain,
   }
 
   /* Create the new shelf type. */
-  shelf_type->rna_ext.srna = RNA_def_struct_ptr(
+  shelf_type->rna_ext.srna = rna::add_struct(
       &RNA_blender_rna_get(), shelf_type->idname, RNA_AssetShelf);
   shelf_type->rna_ext.data = data;
   shelf_type->rna_ext.call = call;
@@ -1656,7 +1657,7 @@ static StructRNA *rna_FileHandler_register(Main *bmain,
   auto file_handler_type = std::make_unique<bke::FileHandlerType>();
   *file_handler_type = dummy_file_handler_type;
 
-  file_handler_type->rna_ext.srna = RNA_def_struct_ptr(
+  file_handler_type->rna_ext.srna = rna::add_struct(
       &RNA_blender_rna_get(), file_handler_type->idname, RNA_FileHandler);
   file_handler_type->rna_ext.data = data;
   file_handler_type->rna_ext.call = call;
@@ -1695,9 +1696,6 @@ namespace blender {
 
 static void rna_def_ui_layout(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem alignment_items[] = {
       {int(ui::LayoutAlign::Expand), "EXPAND", 0, "Expand", ""},
       {int(ui::LayoutAlign::Left), "LEFT", 0, "Left", ""},
@@ -1731,121 +1729,101 @@ static void rna_def_ui_layout(BlenderRNA *brna)
 
   /* layout */
 
-  srna = RNA_def_struct(brna, "UILayout", nullptr);
-  RNA_def_struct_sdna(srna, "ui::Layout");
-  RNA_def_struct_ui_text(srna, "UI Layout", "User interface layout in a panel or header");
+  rna::StructBuilder srna = rna::add_struct(brna, "UILayout");
+  srna.sdna("ui::Layout")
+      .label("UI Layout")
+      .description("User interface layout in a panel or header");
 
-  prop = RNA_def_property(srna, "active", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_UILayout_active_get", "rna_UILayout_active_set");
-  RNA_def_property_ui_text(prop,
-                           "Active",
-                           "When false, all items within this layout are grayed out. Values can "
-                           "still be changed and interactions are allowed");
+  srna.add_bool("active")
+      .funcs("rna_UILayout_active_get", "rna_UILayout_active_set")
+      .label("Active")
+      .description(
+          "When false, all items within this layout are grayed out. Values can "
+          "still be changed and interactions are allowed");
 
-  prop = RNA_def_property(srna, "active_default", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_UILayout_active_default_get", "rna_UILayout_active_default_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Active Default",
-      "When true, an operator button defined after this will be activated when pressing return"
-      "(use with popup dialogs)");
+  srna.add_bool("active_default")
+      .funcs("rna_UILayout_active_default_get", "rna_UILayout_active_default_set")
+      .label("Active Default")
+      .description(
+          "When true, an operator button defined after this will be activated when pressing return"
+          "(use with popup dialogs)");
 
-  prop = RNA_def_property(srna, "activate_init", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_UILayout_activate_init_get", "rna_UILayout_activate_init_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Activate on Init",
-      "When true, buttons defined in popups will be activated on first display "
-      "(use so you can type into a field without having to click on it first)");
+  srna.add_bool("activate_init")
+      .funcs("rna_UILayout_activate_init_get", "rna_UILayout_activate_init_set")
+      .label("Activate on Init")
+      .description(
+          "When true, buttons defined in popups will be activated on first display "
+          "(use so you can type into a field without having to click on it first)");
 
-  prop = RNA_def_property(srna, "operator_context", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_operator_context_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_UILayout_op_context_get", "rna_UILayout_op_context_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Operator Context",
-                           "Typically set to 'INVOKE_REGION_WIN', except some cases "
-                           "in :class:`bpy.types.Menu` when it's set to 'EXEC_REGION_WIN'.");
+  srna.add_enum("operator_context")
+      .items(rna_enum_operator_context_items)
+      .funcs("rna_UILayout_op_context_get", "rna_UILayout_op_context_set")
+      .label("Operator Context")
+      .description(
+          "Typically set to 'INVOKE_REGION_WIN', except some cases "
+          "in :class:`bpy.types.Menu` when it's set to 'EXEC_REGION_WIN'.");
 
-  prop = RNA_def_property(srna, "enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_UILayout_enabled_get", "rna_UILayout_enabled_set");
-  RNA_def_property_ui_text(prop,
-                           "Enabled",
-                           "When false, all items within this layout are grayed out. Values "
-                           "cannot be changed and interactions are disabled");
+  srna.add_bool("enabled")
+      .funcs("rna_UILayout_enabled_get", "rna_UILayout_enabled_set")
+      .label("Enabled")
+      .description(
+          "When false, all items within this layout are grayed out. Values "
+          "cannot be changed and interactions are disabled");
 
-  prop = RNA_def_property(srna, "alert", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop, "rna_UILayout_alert_get", "rna_UILayout_alert_set");
+  srna.add_bool("alert").funcs("rna_UILayout_alert_get", "rna_UILayout_alert_set");
 
-  prop = RNA_def_property(srna, "alignment", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, alignment_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_UILayout_alignment_get", "rna_UILayout_alignment_set", nullptr);
+  srna.add_enum("alignment")
+      .items(alignment_items)
+      .funcs("rna_UILayout_alignment_get", "rna_UILayout_alignment_set");
 
-  prop = RNA_def_property(srna, "direction", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, direction_items);
-  RNA_def_property_enum_funcs(prop, "rna_UILayout_direction_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("direction")
+      .items(direction_items)
+      .funcs("rna_UILayout_direction_get")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "scale_x", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_funcs(
-      prop, "rna_UILayout_scale_x_get", "rna_UILayout_scale_x_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Scale X", "Scale factor along the X for items in this (sub)layout");
+  srna.add_float("scale_x", PROP_UNSIGNED)
+      .funcs("rna_UILayout_scale_x_get", "rna_UILayout_scale_x_set")
+      .label("Scale X")
+      .description("Scale factor along the X for items in this (sub)layout");
 
-  prop = RNA_def_property(srna, "scale_y", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_funcs(
-      prop, "rna_UILayout_scale_y_get", "rna_UILayout_scale_y_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Scale Y", "Scale factor along the Y for items in this (sub)layout");
+  srna.add_float("scale_y", PROP_UNSIGNED)
+      .funcs("rna_UILayout_scale_y_get", "rna_UILayout_scale_y_set")
+      .label("Scale Y")
+      .description("Scale factor along the Y for items in this (sub)layout");
 
-  prop = RNA_def_property(srna, "ui_units_x", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_funcs(
-      prop, "rna_UILayout_units_x_get", "rna_UILayout_units_x_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Units X", "Fixed size along the X for items in this (sub)layout");
+  srna.add_float("ui_units_x", PROP_UNSIGNED)
+      .funcs("rna_UILayout_units_x_get", "rna_UILayout_units_x_set")
+      .label("Units X")
+      .description("Fixed size along the X for items in this (sub)layout");
 
-  prop = RNA_def_property(srna, "ui_units_y", PROP_FLOAT, PROP_UNSIGNED);
-  RNA_def_property_float_funcs(
-      prop, "rna_UILayout_units_y_get", "rna_UILayout_units_y_set", nullptr);
-  RNA_def_property_ui_text(
-      prop, "Units Y", "Fixed size along the Y for items in this (sub)layout");
+  srna.add_float("ui_units_y", PROP_UNSIGNED)
+      .funcs("rna_UILayout_units_y_get", "rna_UILayout_units_y_set")
+      .label("Units Y")
+      .description("Fixed size along the Y for items in this (sub)layout");
   RNA_api_ui_layout(srna);
 
-  prop = RNA_def_property(srna, "emboss", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, emboss_items);
-  RNA_def_property_enum_funcs(prop, "rna_UILayout_emboss_get", "rna_UILayout_emboss_set", nullptr);
+  srna.add_enum("emboss")
+      .items(emboss_items)
+      .funcs("rna_UILayout_emboss_get", "rna_UILayout_emboss_set");
 
-  prop = RNA_def_property(srna, "use_property_split", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_UILayout_property_split_get", "rna_UILayout_property_split_set");
+  srna.add_bool("use_property_split")
+      .funcs("rna_UILayout_property_split_get", "rna_UILayout_property_split_set");
 
-  prop = RNA_def_float(srna,
-                       "property_split_factor",
-                       ui::Layout::PROPERTY_SPLIT_FACTOR,
-                       ui::Layout::PROPERTY_SPLIT_FACTOR,
-                       ui::Layout::PROPERTY_SPLIT_FACTOR,
-                       "Property Split Factor",
-                       "Factor used by the layout system when property split is enabled",
-                       ui::Layout::PROPERTY_SPLIT_FACTOR,
-                       ui::Layout::PROPERTY_SPLIT_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_UIlayout_property_split_factor_get", nullptr, nullptr);
+  srna.add_float("property_split_factor")
+      .label("Property Split Factor")
+      .description("Factor used by the layout system when property split is enabled")
+      .default_value(ui::Layout::PROPERTY_SPLIT_FACTOR)
+      .soft_range(ui::Layout::PROPERTY_SPLIT_FACTOR, ui::Layout::PROPERTY_SPLIT_FACTOR)
+      .step(1)
+      .editable(false)
+      .funcs("rna_UIlayout_property_split_factor_get");
 
-  prop = RNA_def_property(srna, "use_property_decorate", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_UILayout_property_decorate_get", "rna_UILayout_property_decorate_set");
+  srna.add_bool("use_property_decorate")
+      .funcs("rna_UILayout_property_decorate_get", "rna_UILayout_property_decorate_set");
 }
 
 static void rna_def_panel(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
   static const EnumPropertyItem panel_flag_items[] = {
       {PANEL_TYPE_DEFAULT_CLOSED,
        "DEFAULT_CLOSED",
@@ -1872,234 +1850,229 @@ static void rna_def_panel(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Panel", nullptr);
-  RNA_def_struct_ui_text(srna, "Panel", "Panel containing UI elements");
-  RNA_def_struct_sdna(srna, "Panel");
-  RNA_def_struct_refine_func(srna, "rna_Panel_refine");
-  RNA_def_struct_register_funcs(srna, "rna_Panel_register", "rna_Panel_unregister", nullptr);
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "Panel");
+  srna.label("Panel")
+      .description("Panel containing UI elements")
+      .sdna("Panel")
+      .refine_func("rna_Panel_refine")
+      .register_funcs("rna_Panel_register", "rna_Panel_unregister", nullptr)
+      .translation_context(BLT_I18NCONTEXT_DEFAULT_BPYRNA)
+      .public_namespace_inherit();
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(
-      func, "If this method returns a non-null output, then the panel can be drawn");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("poll");
+  func.description("If this method returns a non-null output, then the panel can be drawn")
+      .no_self()
+      .registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
   /* draw */
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw UI elements into the panel UI layout");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw");
+  func.description("Draw UI elements into the panel UI layout").registerable();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "draw_header", nullptr);
-  RNA_def_function_ui_description(func, "Draw UI elements into the panel's header UI layout");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_header");
+  func.description("Draw UI elements into the panel's header UI layout").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "draw_header_preset", nullptr);
-  RNA_def_function_ui_description(func, "Draw UI elements for presets in the panel's header");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_header_preset");
+  func.description("Draw UI elements for presets in the panel's header").registerable_optional();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  prop = RNA_def_property(srna, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "UILayout");
-  RNA_def_property_ui_text(prop, "Layout", "Defines the structure of the panel in the UI");
+  srna.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Defines the structure of the panel in the UI");
 
-  prop = RNA_def_property(srna, "text", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "drawname");
-  RNA_def_property_ui_text(prop, "Text", "Override for the panel label in the UI");
+  srna.add_string("text")
+      .sdna("drawname")
+      .label("Text")
+      .description("Override for the panel label in the UI");
 
-  prop = RNA_def_property(srna, "custom_data", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Constraint");
-  RNA_def_property_pointer_sdna(prop, nullptr, "runtime.custom_data_ptr");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_Panel_custom_data_get", nullptr, "rna_Panel_custom_data_typef", nullptr);
-  RNA_def_property_ui_text(prop, "Custom Data", "Panel data");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_pointer("custom_data")
+      .struct_type("Constraint")
+      .sdna("runtime.custom_data_ptr")
+      .funcs("rna_Panel_custom_data_get", nullptr, "rna_Panel_custom_data_typef")
+      .label("Custom Data")
+      .description("Panel data")
+      .editable(false);
 
   /* registration */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "ID Name",
-                           "If this is set, the panel gets a custom ID, otherwise it takes the "
-                           "name of the class used to define the panel. For example, if the "
-                           "class name is \"OBJECT_PT_hello\", and bl_idname is not set by the "
-                           "script, then bl_idname = \"OBJECT_PT_hello\".");
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .registerable()
+      .label("ID Name")
+      .description(
+          "If this is set, the panel gets a custom ID, otherwise it takes the "
+          "name of the class used to define the panel. For example, if the "
+          "class name is \"OBJECT_PT_hello\", and bl_idname is not set by the "
+          "script, then bl_idname = \"OBJECT_PT_hello\".");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->label");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "Label",
-                           "The panel label, shows up in the panel header at the right of the "
-                           "triangle used to collapse the panel");
+  srna.add_string("bl_label")
+      .sdna("type->label")
+      .registerable()
+      .label("Label")
+      .description(
+          "The panel label, shows up in the panel header at the right of the "
+          "triangle used to collapse the panel");
 
-  prop = RNA_def_property(srna, "bl_translation_context", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->translation_context");
-  RNA_def_property_string_default(prop, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "",
-                           "Specific translation context, only define when the label needs to be "
-                           "disambiguated from others using the exact same label");
+  srna.add_string("bl_translation_context")
+      .sdna("type->translation_context")
+      .default_value(BLT_I18NCONTEXT_DEFAULT_BPYRNA)
+      .registerable_optional()
+      .label("")
+      .description(
+          "Specific translation context, only define when the label needs to be "
+          "disambiguated from others using the exact same label");
 
   RNA_define_verify_sdna(true);
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Panel_bl_description_set");
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL); /* check for nullptr */
-  RNA_def_property_ui_text(prop, "", "The panel tooltip");
+  srna.add_string("bl_description")
+      .sdna("type->description")
+      .maxlength(RNA_DYN_DESCR_MAX) /* else it uses the pointer size! */
+      .funcs(nullptr, nullptr, "rna_Panel_bl_description_set")
+      // .editable(false)
+      .registerable_optional()
+      .never_null(false) /* check for nullptr */
+      .label("")
+      .description("The panel tooltip");
 
-  prop = RNA_def_property(srna, "bl_category", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->category");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "", "The category (tab) in which the panel will be displayed, when applicable");
+  srna.add_string("bl_category")
+      .sdna("type->category")
+      .registerable_optional()
+      .label("")
+      .description("The category (tab) in which the panel will be displayed, when applicable");
 
-  prop = RNA_def_property(srna, "bl_icon", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->icon");
-  RNA_def_property_enum_items(prop, rna_enum_icon_items);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Icon", "Icon override for the panel category tab");
+  srna.add_enum("bl_icon")
+      .sdna("type->icon")
+      .items(rna_enum_icon_items)
+      .registerable_optional()
+      .label("Icon")
+      .description("Icon override for the panel category tab");
 
-  prop = RNA_def_property(srna, "bl_icon_value", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "type->icon");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Icon Value", "Icon value override for the panel category tab");
+  srna.add_int("bl_icon_value")
+      .sdna("type->icon")
+      .registerable_optional()
+      .label("Icon Value")
+      .description("Icon value override for the panel category tab");
 
-  prop = RNA_def_property(srna, "bl_owner_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->owner_id");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "", "The ID owning the data displayed in the panel, if any");
+  srna.add_string("bl_owner_id")
+      .sdna("type->owner_id")
+      .registerable_optional()
+      .label("")
+      .description("The ID owning the data displayed in the panel, if any");
 
-  prop = RNA_def_property(srna, "bl_space_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->space_type");
-  RNA_def_property_enum_items(prop, rna_enum_space_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Space Type", "The space where the panel is going to be used in");
+  srna.add_enum("bl_space_type")
+      .sdna("type->space_type")
+      .items(rna_enum_space_type_items)
+      .registerable()
+      .label("Space Type")
+      .description("The space where the panel is going to be used in");
 
-  prop = RNA_def_property(srna, "bl_region_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->region_type");
-  RNA_def_property_enum_items(prop, rna_enum_region_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(
-      prop, "Region Type", "The region where the panel is going to be used in");
+  srna.add_enum("bl_region_type")
+      .sdna("type->region_type")
+      .items(rna_enum_region_type_items)
+      .registerable()
+      .label("Region Type")
+      .description("The region where the panel is going to be used in");
 
-  prop = RNA_def_property(srna, "bl_context", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->context");
-  RNA_def_property_flag(
-      prop, PROP_REGISTER_OPTIONAL); /* Only used in Properties Editor and 3D View - Thomas */
-  RNA_def_property_ui_text(prop,
-                           "Context",
-                           "The context in which the panel belongs to. (TODO: explain the "
-                           "possible combinations bl_context/bl_region_type/bl_space_type)");
+  srna.add_string("bl_context")
+      .sdna("type->context")
+      .registerable_optional() /* Only used in Properties Editor and 3D View - Thomas */
+      .label("Context")
+      .description(
+          "The context in which the panel belongs to. (TODO: explain the "
+          "possible combinations bl_context/bl_region_type/bl_space_type)");
 
-  prop = RNA_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->flag");
-  RNA_def_property_enum_items(prop, panel_flag_items);
-  RNA_def_property_ui_text(prop, "Options", "Options for this panel type");
+  srna.add_enum_flag("bl_options")
+      .registerable_optional()
+      .sdna("type->flag")
+      .items(panel_flag_items)
+      .label("Options")
+      .description("Options for this panel type");
 
-  prop = RNA_def_property(srna, "bl_parent_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->parent_id");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Parent ID Name", "If this is set, the panel becomes a sub-panel");
+  srna.add_string("bl_parent_id")
+      .sdna("type->parent_id")
+      .registerable_optional()
+      .label("Parent ID Name")
+      .description("If this is set, the panel becomes a sub-panel");
 
-  prop = RNA_def_property(srna, "bl_ui_units_x", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "type->ui_units_x");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop, "Units X", "When set, defines popup panel width");
+  srna.add_int("bl_ui_units_x", PROP_UNSIGNED)
+      .sdna("type->ui_units_x")
+      .registerable_optional()
+      .label("Units X")
+      .description("When set, defines popup panel width");
 
-  prop = RNA_def_property(srna, "bl_order", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "type->order");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Order",
-      "Panels with lower numbers are default ordered before panels with higher numbers");
+  srna.add_int("bl_order", PROP_UNSIGNED)
+      .sdna("type->order")
+      .registerable_optional()
+      .label("Order")
+      .description(
+          "Panels with lower numbers are default ordered before panels with higher numbers");
 
-  prop = RNA_def_property(srna, "use_pin", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PNL_PIN);
-  RNA_def_property_ui_text(prop, "Pin Panel", "Show the panel on all tabs");
-  /* XXX, should only tag region for redraw */
-  RNA_def_property_update(prop, NC_WINDOW, nullptr);
+  srna.add_bool("use_pin")
+      .sdna("flag", PNL_PIN)
+      .label("Pin Panel")
+      .description("Show the panel on all tabs")
+      /* XXX, should only tag region for redraw */
+      .update(NC_WINDOW);
 
-  prop = RNA_def_property(srna, "is_popover", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", PNL_POPOVER);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Popover", "");
+  srna.add_bool("is_popover").sdna("flag", PNL_POPOVER).editable(false).label("Popover");
 }
 
 static void rna_def_uilist(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
-  srna = RNA_def_struct(brna, "UIList", nullptr);
-  RNA_def_struct_ui_text(srna, "UIList", "UI list containing the elements of a collection");
-  RNA_def_struct_sdna(srna, "uiList");
-  RNA_def_struct_refine_func(srna, "rna_UIList_refine");
-  RNA_def_struct_register_funcs(srna, "rna_UIList_register", "rna_UIList_unregister", nullptr);
-  RNA_def_struct_system_idprops_func(srna, "rna_UIList_idprops");
-  RNA_def_struct_flag(srna, STRUCT_NO_DATABLOCK_IDPROPERTIES | STRUCT_PUBLIC_NAMESPACE_INHERIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "UIList");
+  srna.label("UIList")
+      .description("UI list containing the elements of a collection")
+      .sdna("uiList")
+      .refine_func("rna_UIList_refine")
+      .register_funcs("rna_UIList_register", "rna_UIList_unregister", nullptr)
+      .system_idprops_func("rna_UIList_idprops")
+      .no_datablock_idproperties()
+      .public_namespace_inherit();
 
   /* Registration */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "ID Name",
-                           "If this is set, the uilist gets a custom ID, otherwise it takes the "
-                           "name of the class used to define the uilist (for example, if the "
-                           "class name is \"OBJECT_UL_vgroups\", and bl_idname is not set by the "
-                           "script, then bl_idname = \"OBJECT_UL_vgroups\")");
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .registerable()
+      .label("ID Name")
+      .description(
+          "If this is set, the uilist gets a custom ID, otherwise it takes the "
+          "name of the class used to define the uilist (for example, if the "
+          "class name is \"OBJECT_UL_vgroups\", and bl_idname is not set by the "
+          "script, then bl_idname = \"OBJECT_UL_vgroups\")");
 
   /* Data */
   /* Note that this is the "non-full" list-ID as obtained through #WM_uilisttype_list_id_get(),
    * which differs from the (internal) `uiList.list_id`. */
-  prop = RNA_def_property(srna, "list_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_UIList_list_id_get", "rna_UIList_list_id_length", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "List Name",
-                           "Identifier of the list, if any was passed to the \"list_id\" "
-                           "parameter of \"template_list()\"");
+  srna.add_string("list_id")
+      .editable(false)
+      .funcs("rna_UIList_list_id_get", "rna_UIList_list_id_length")
+      .label("List Name")
+      .description(
+          "Identifier of the list, if any was passed to the \"list_id\" "
+          "parameter of \"template_list()\"");
 
-  prop = RNA_def_property(srna, "layout_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_uilist_layout_type_items);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_enum("layout_type").items(rna_enum_uilist_layout_type_items).editable(false);
 
   /* Filter options */
-  prop = RNA_def_property(srna, "use_filter_show", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_flag", UILST_FLT_SHOW);
-  RNA_def_property_ui_text(prop, "Show Filter", "Show filtering options");
+  srna.add_bool("use_filter_show")
+      .sdna("filter_flag", UILST_FLT_SHOW)
+      .label("Show Filter")
+      .description("Show filtering options");
 
-  prop = RNA_def_property(srna, "filter_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "filter_byname");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_ui_text(
-      prop, "Filter by Name", "Only show items matching this name (use '*' as wildcard)");
+  srna.add_string("filter_name")
+      .sdna("filter_byname")
+      .textedit_update()
+      .label("Filter by Name")
+      .description("Only show items matching this name (use '*' as wildcard)");
 
-  prop = RNA_def_property(srna, "use_filter_invert", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_flag", UILST_FLT_EXCLUDE);
-  RNA_def_property_ui_text(prop, "Invert", "Invert filtering (show hidden items, and vice versa)");
+  srna.add_bool("use_filter_invert")
+      .sdna("filter_flag", UILST_FLT_EXCLUDE)
+      .label("Invert")
+      .description("Invert filtering (show hidden items, and vice versa)");
 
   /* WARNING: This is sort of an abuse, sort-by-alpha is actually a value,
    * should even be an enum in full logic (of two values, sort by index and sort by name).
@@ -2107,187 +2080,211 @@ static void rna_def_uilist(BlenderRNA *brna)
    * avoids having to define custom setters/getters using UILST_FLT_SORT_MASK to mask out
    * actual bitflags on same var, etc.
    */
-  prop = RNA_def_property(srna, "use_filter_sort_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_sort_flag", UILST_FLT_SORT_ALPHA);
-  RNA_def_property_ui_icon(prop, ICON_SORTALPHA, 0);
-  RNA_def_property_ui_text(prop, "Sort by Name", "Sort items by their name");
+  srna.add_bool("use_filter_sort_alpha")
+      .sdna("filter_sort_flag", UILST_FLT_SORT_ALPHA)
+      .icon(ICON_SORTALPHA)
+      .label("Sort by Name")
+      .description("Sort items by their name");
 
-  prop = RNA_def_property(srna, "use_filter_sort_reverse", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_sort_flag", UILST_FLT_SORT_REVERSE);
-  RNA_def_property_ui_text(prop, "Reverse", "Reverse the order of shown items");
+  srna.add_bool("use_filter_sort_reverse")
+      .sdna("filter_sort_flag", UILST_FLT_SORT_REVERSE)
+      .label("Reverse")
+      .description("Reverse the order of shown items");
 
-  prop = RNA_def_property(srna, "use_filter_sort_lock", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "filter_sort_flag", UILST_FLT_SORT_LOCK);
-  RNA_def_property_ui_text(
-      prop, "Lock Order", "Lock the order of shown items (user cannot change it)");
+  srna.add_bool("use_filter_sort_lock")
+      .sdna("filter_sort_flag", UILST_FLT_SORT_LOCK)
+      .label("Lock Order")
+      .description("Lock the order of shown items (user cannot change it)");
 
   /* draw_item */
-  func = RNA_def_function(srna, "draw_item", nullptr);
-  RNA_def_function_ui_description(
-      func,
-      "Draw an item in the list (NOTE: when you define your own draw_item "
-      "function, you may want to check given 'item' is of the right type...)");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Layout to draw the item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "data", "AnyType", "", "Data from which to take Collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(func, "item", "AnyType", "", "Item of the collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_int(
-      func, "icon", 0, 0, INT_MAX, "", "Icon of the item in the collection", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
-                         "active_data",
-                         "AnyType",
-                         "",
-                         "Data from which to take property for the active element, "
-                         "None for lists that store the active item in the region");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func,
-                        "active_property",
-                        nullptr,
-                        0,
-                        "",
-                        "Identifier of property in active_data, for the active element, "
-                        "empty when active_data is None");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_PYFUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_int(
-      func, "index", 0, 0, INT_MAX, "", "Index of the item in the collection", 0, INT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_property(func, "flt_flag", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(parm, "", "The filter-flag result for this item");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("draw_item");
+  func.description(
+          "Draw an item in the list (NOTE: when you define your own draw_item "
+          "function, you may want to check given 'item' is of the right type...)")
+      .registerable_optional();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Layout to draw the item")
+      .never_null()
+      .required();
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take Collection property")
+      .required()
+      .rna_pointer();
+  func.add_pointer("item")
+      .struct_type("AnyType")
+      .label("")
+      .description("Item of the collection property")
+      .required()
+      .rna_pointer();
+  func.add_int("icon")
+      .label("")
+      .description("Icon of the item in the collection")
+      .range(0, INT_MAX)
+      .required();
+  func.add_pointer("active_data")
+      .struct_type("AnyType")
+      .label("")
+      .description(
+          "Data from which to take property for the active element, "
+          "None for lists that store the active item in the region")
+      .required()
+      .rna_pointer();
+  func.add_string("active_property")
+      .label("")
+      .description(
+          "Identifier of property in active_data, for the active element, "
+          "empty when active_data is None")
+      .required()
+      .pyfunc_register_optional();
+  func.add_int("index")
+      .label("")
+      .description("Index of the item in the collection")
+      .range(0, INT_MAX)
+      .required();
+  func.add_int("flt_flag", PROP_UNSIGNED)
+      .label("")
+      .description("The filter-flag result for this item")
+      .required();
 
   /* draw_filter */
-  func = RNA_def_function(srna, "draw_filter", nullptr);
-  RNA_def_function_ui_description(func, "Draw filtering options");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "Layout to draw the item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("draw_filter");
+  func.description("Draw filtering options").registerable_optional();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("Layout to draw the item")
+      .never_null()
+      .required();
 
   /* filter */
-  func = RNA_def_function(srna, "filter_items", nullptr);
-  RNA_def_function_ui_description(
-      func,
-      "Filter and/or re-order items of the collection (output filter results in "
-      "filter_flags, and reorder results in filter_neworder arrays)");
-  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "data", "AnyType", "", "Data from which to take Collection property");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(
-      func, "property", nullptr, 0, "", "Identifier of property in data, for the collection");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  prop = RNA_def_property(func, "filter_flags", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_array(prop, 1); /* XXX Dummy value, default 0 does not work */
-  RNA_def_property_ui_text(prop,
-                           "",
-                           "An array of filter flags, one for each item in the collection (NOTE: "
-                           "The upper 16 bits, including FILTER_ITEM, are reserved, only use the "
-                           "lower 16 bits for custom usages)");
-  RNA_def_function_output(func, prop);
-  prop = RNA_def_property(func, "filter_neworder", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_flag(prop, PROP_DYNAMIC);
-  RNA_def_property_array(prop, 1); /* XXX Dummy value, default 0 does not work */
-  RNA_def_property_ui_text(
-      prop,
-      "",
-      "An array of indices, one for each item in the collection, mapping the org "
-      "index to the new one");
-  RNA_def_function_output(func, prop);
+  func = srna.add_function("filter_items");
+  func.description(
+          "Filter and/or re-order items of the collection (output filter results in "
+          "filter_flags, and reorder results in filter_neworder arrays)")
+      .registerable_optional();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("data")
+      .struct_type("AnyType")
+      .label("")
+      .description("Data from which to take Collection property")
+      .required()
+      .rna_pointer();
+  func.add_string("property")
+      .label("")
+      .description("Identifier of property in data, for the collection")
+      .required();
+  /* XXX Dummy value, default 0 does not work. */
+  func.add_int_array("filter_flags", 1, PROP_UNSIGNED)
+      .dynamic()
+      .label("")
+      .description(
+          "An array of filter flags, one for each item in the collection (NOTE: "
+          "The upper 16 bits, including FILTER_ITEM, are reserved, only use the "
+          "lower 16 bits for custom usages)")
+      .function_output();
+  /* XXX Dummy value, default 0 does not work. */
+  func.add_int_array("filter_neworder", 1, PROP_UNSIGNED)
+      .dynamic()
+      .label("")
+      .description(
+          "An array of indices, one for each item in the collection, mapping the org "
+          "index to the new one")
+      .function_output();
 
   /* "Constants"! */
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "bitflag_filter_item", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(
-      prop,
-      "FILTER_ITEM",
-      "The value of the reserved bitflag 'FILTER_ITEM' (in filter_flags values)");
-  RNA_def_property_int_funcs(prop, "rna_UIList_filter_const_FILTER_ITEM_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("bitflag_filter_item", PROP_UNSIGNED)
+      .label("FILTER_ITEM")
+      .description("The value of the reserved bitflag 'FILTER_ITEM' (in filter_flags values)")
+      .funcs("rna_UIList_filter_const_FILTER_ITEM_get")
+      .editable(false);
 
-  prop = RNA_def_property(srna, "bitflag_item_never_show", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_ui_text(prop, "ITEM_NEVER_SHOW", "Skip the item from displaying in the list");
-  RNA_def_property_int_funcs(prop, "rna_UIList_item_never_show", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_int("bitflag_item_never_show", PROP_UNSIGNED)
+      .label("ITEM_NEVER_SHOW")
+      .description("Skip the item from displaying in the list")
+      .funcs("rna_UIList_item_never_show")
+      .editable(false);
 }
 
 static void rna_def_header(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
-  srna = RNA_def_struct(brna, "Header", nullptr);
-  RNA_def_struct_ui_text(srna, "Header", "Editor header containing UI elements");
-  RNA_def_struct_sdna(srna, "Header");
-  RNA_def_struct_refine_func(srna, "rna_Header_refine");
-  RNA_def_struct_register_funcs(srna, "rna_Header_register", "rna_Header_unregister", nullptr);
-  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "Header");
+  srna.label("Header")
+      .description("Editor header containing UI elements")
+      .sdna("Header")
+      .refine_func("rna_Header_refine")
+      .register_funcs("rna_Header_register", "rna_Header_unregister", nullptr)
+      .public_namespace_inherit();
 
   /* draw */
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw UI elements into the header UI layout");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("draw");
+  func.description("Draw UI elements into the header UI layout").registerable();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "layout");
-  RNA_def_property_struct_type(prop, "UILayout");
-  RNA_def_property_ui_text(prop, "Layout", "Structure of the header in the UI");
+  srna.add_pointer("layout")
+      .sdna("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Structure of the header in the UI");
 
   /* registration */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "ID Name",
-                           "If this is set, the header gets a custom ID, otherwise it takes the "
-                           "name of the class used to define the header; for example, if the "
-                           "class name is \"OBJECT_HT_hello\", and bl_idname is not set by the "
-                           "script, then bl_idname = \"OBJECT_HT_hello\"");
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .registerable()
+      .label("ID Name")
+      .description(
+          "If this is set, the header gets a custom ID, otherwise it takes the "
+          "name of the class used to define the header; for example, if the "
+          "class name is \"OBJECT_HT_hello\", and bl_idname is not set by the "
+          "script, then bl_idname = \"OBJECT_HT_hello\"");
 
-  prop = RNA_def_property(srna, "bl_space_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->space_type");
-  RNA_def_property_enum_items(prop, rna_enum_space_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(
-      prop, "Space Type", "The space where the header is going to be used in");
+  srna.add_enum("bl_space_type")
+      .sdna("type->space_type")
+      .items(rna_enum_space_type_items)
+      .registerable()
+      .label("Space Type")
+      .description("The space where the header is going to be used in");
 
-  prop = RNA_def_property(srna, "bl_region_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->region_type");
-  RNA_def_property_enum_default(prop, RGN_TYPE_HEADER);
-  RNA_def_property_enum_items(prop, rna_enum_region_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(prop,
-                           "Region Type",
-                           "The region where the header is going to be used in "
-                           "(defaults to header region)");
+  srna.add_enum("bl_region_type")
+      .sdna("type->region_type")
+      .default_value(RGN_TYPE_HEADER)
+      .items(rna_enum_region_type_items)
+      .registerable_optional()
+      .label("Region Type")
+      .description(
+          "The region where the header is going to be used in "
+          "(defaults to header region)");
 
   RNA_define_verify_sdna(true);
 }
 
 static void rna_def_menu(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-  PropertyRNA *parm;
-  FunctionRNA *func;
-
   static const EnumPropertyItem menu_flag_items[] = {
       {int(MenuTypeFlag::SearchOnKeyPress),
        "SEARCH_ON_KEY_PRESS",
@@ -2297,84 +2294,88 @@ static void rna_def_menu(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "Menu", nullptr);
-  RNA_def_struct_ui_text(srna, "Menu", "Editor menu containing buttons");
-  RNA_def_struct_sdna(srna, "Menu");
-  RNA_def_struct_refine_func(srna, "rna_Menu_refine");
-  RNA_def_struct_register_funcs(srna, "rna_Menu_register", "rna_Menu_unregister", nullptr);
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "Menu");
+  srna.label("Menu")
+      .description("Editor menu containing buttons")
+      .sdna("Menu")
+      .refine_func("rna_Menu_refine")
+      .register_funcs("rna_Menu_register", "rna_Menu_unregister", nullptr)
+      .translation_context(BLT_I18NCONTEXT_DEFAULT_BPYRNA)
+      .public_namespace_inherit();
 
   /* poll */
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(
-      func, "If this method returns a non-null output, then the menu can be drawn");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  rna::FunctionBuilder func = srna.add_function("poll");
+  func.description("If this method returns a non-null output, then the menu can be drawn")
+      .no_self()
+      .registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
   /* draw */
-  func = RNA_def_function(srna, "draw", nullptr);
-  RNA_def_function_ui_description(func, "Draw UI elements into the menu UI layout");
-  RNA_def_function_flag(func, FUNC_REGISTER);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("draw");
+  func.description("Draw UI elements into the menu UI layout").registerable();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
   RNA_define_verify_sdna(false); /* not in sdna */
 
-  prop = RNA_def_property(srna, "layout", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "layout");
-  RNA_def_property_struct_type(prop, "UILayout");
-  RNA_def_property_ui_text(prop, "Layout", "Defines the structure of the menu in the UI");
+  srna.add_pointer("layout")
+      .sdna("layout")
+      .struct_type("UILayout")
+      .label("Layout")
+      .description("Defines the structure of the menu in the UI");
 
   /* registration */
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "ID Name",
-                           "If this is set, the menu gets a custom ID, otherwise it takes the "
-                           "name of the class used to define the menu (for example, if the "
-                           "class name is \"OBJECT_MT_hello\", and bl_idname is not set by the "
-                           "script, then bl_idname = \"OBJECT_MT_hello\")");
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .registerable()
+      .label("ID Name")
+      .description(
+          "If this is set, the menu gets a custom ID, otherwise it takes the "
+          "name of the class used to define the menu (for example, if the "
+          "class name is \"OBJECT_MT_hello\", and bl_idname is not set by the "
+          "script, then bl_idname = \"OBJECT_MT_hello\")");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->label");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Label", "The menu label");
+  srna.add_string("bl_label")
+      .sdna("type->label")
+      .registerable()
+      .label("Label")
+      .description("The menu label");
 
-  prop = RNA_def_property(srna, "bl_translation_context", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->translation_context");
-  RNA_def_property_string_default(prop, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  srna.add_string("bl_translation_context")
+      .sdna("type->translation_context")
+      .default_value(BLT_I18NCONTEXT_DEFAULT_BPYRNA)
+      .registerable_optional();
 
-  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->description");
-  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX); /* else it uses the pointer size! */
-  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Menu_bl_description_set");
-  // RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL); /* check for nullptr */
+  srna.add_string("bl_description")
+      .sdna("type->description")
+      .maxlength(RNA_DYN_DESCR_MAX) /* else it uses the pointer size! */
+      .funcs(nullptr, nullptr, "rna_Menu_bl_description_set")
+      // .editable(false)
+      .registerable_optional()
+      .never_null(false); /* check for nullptr */
 
-  prop = RNA_def_property(srna, "bl_owner_id", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->owner_id");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  srna.add_string("bl_owner_id").sdna("type->owner_id").registerable_optional();
 
-  prop = RNA_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->flag");
-  RNA_def_property_enum_items(prop, menu_flag_items);
-  RNA_def_property_ui_text(prop, "Options", "Options for this menu type");
+  srna.add_enum_flag("bl_options")
+      .registerable_optional()
+      .sdna("type->flag")
+      .items(menu_flag_items)
+      .label("Options")
+      .description("Options for this menu type");
 
   RNA_define_verify_sdna(true);
 }
 
 static void rna_def_asset_shelf(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem asset_shelf_flag_items[] = {
       {ASSET_SHELF_TYPE_FLAG_NO_ASSET_DRAG,
        "NO_ASSET_DRAG",
@@ -2403,265 +2404,260 @@ static void rna_def_asset_shelf(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "AssetShelf", nullptr);
-  RNA_def_struct_ui_text(srna, "Asset Shelf", "Regions for quick access to assets");
-  RNA_def_struct_refine_func(srna, "rna_AssetShelf_refine");
-  RNA_def_struct_register_funcs(
-      srna, "rna_AssetShelf_register", "rna_AssetShelf_unregister", nullptr);
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "AssetShelf");
+  srna.label("Asset Shelf")
+      .description("Regions for quick access to assets")
+      .refine_func("rna_AssetShelf_refine")
+      .register_funcs("rna_AssetShelf_register", "rna_AssetShelf_unregister", nullptr)
+      .translation_context(BLT_I18NCONTEXT_DEFAULT_BPYRNA)
+      .public_namespace_inherit();
 
   /* registration */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "ID Name",
-                           "If this is set, the asset gets a custom ID, otherwise it takes the "
-                           "name of the class used to define the asset (for example, if the "
-                           "class name is \"OBJECT_AST_hello\", and bl_idname is not set by the "
-                           "script, then bl_idname = \"OBJECT_AST_hello\")");
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .registerable()
+      .label("ID Name")
+      .description(
+          "If this is set, the asset gets a custom ID, otherwise it takes the "
+          "name of the class used to define the asset (for example, if the "
+          "class name is \"OBJECT_AST_hello\", and bl_idname is not set by the "
+          "script, then bl_idname = \"OBJECT_AST_hello\")");
 
-  prop = RNA_def_property(srna, "bl_space_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->space_type");
-  RNA_def_property_enum_items(prop, rna_enum_space_type_items);
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop,
-                           "Space Type",
-                           "The space where the asset shelf will show up in. Ignored for popup "
-                           "asset shelves which can be displayed in any space.");
+  srna.add_enum("bl_space_type")
+      .sdna("type->space_type")
+      .items(rna_enum_space_type_items)
+      .registerable()
+      .label("Space Type")
+      .description(
+          "The space where the asset shelf will show up in. Ignored for popup "
+          "asset shelves which can be displayed in any space.");
 
-  prop = RNA_def_property(srna, "bl_options", PROP_ENUM, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL | PROP_ENUM_FLAG);
-  RNA_def_property_enum_sdna(prop, nullptr, "type->flag");
-  RNA_def_property_enum_items(prop, asset_shelf_flag_items);
-  RNA_def_property_ui_text(prop, "Options", "Options for this asset shelf type");
+  srna.add_enum_flag("bl_options")
+      .registerable_optional()
+      .sdna("type->flag")
+      .items(asset_shelf_flag_items)
+      .label("Options")
+      .description("Options for this asset shelf type");
 
-  prop = RNA_def_property(srna, "bl_activate_operator", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetShelf_activate_operator_get",
-                                "rna_AssetShelf_activate_operator_length",
-                                "rna_AssetShelf_activate_operator_set");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Activate Operator",
-      "Operator to call when activating an item with asset reference properties");
+  srna.add_string("bl_activate_operator")
+      .funcs("rna_AssetShelf_activate_operator_get",
+             "rna_AssetShelf_activate_operator_length",
+             "rna_AssetShelf_activate_operator_set")
+      .registerable_optional()
+      .label("Activate Operator")
+      .description("Operator to call when activating an item with asset reference properties");
 
-  prop = RNA_def_property(srna, "bl_drag_operator", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_AssetShelf_drag_operator_get",
-                                "rna_AssetShelf_drag_operator_length",
-                                "rna_AssetShelf_drag_operator_set");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Drag Operator",
-      "Operator to call when dragging an item with asset reference properties");
+  srna.add_string("bl_drag_operator")
+      .funcs("rna_AssetShelf_drag_operator_get",
+             "rna_AssetShelf_drag_operator_length",
+             "rna_AssetShelf_drag_operator_set")
+      .registerable_optional()
+      .label("Drag Operator")
+      .description("Operator to call when dragging an item with asset reference properties");
 
-  prop = RNA_def_property(srna, "bl_default_preview_size", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "type->default_preview_size");
-  RNA_def_property_range(prop, 32, 256);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Default Preview Size", "Default size of the asset preview thumbnails in pixels");
+  srna.add_int("bl_default_preview_size", PROP_UNSIGNED)
+      .sdna("type->default_preview_size")
+      .range(32, 256)
+      .registerable_optional()
+      .label("Default Preview Size")
+      .description("Default size of the asset preview thumbnails in pixels");
 
   for (uint i = 0; rna_enum_id_type_filter_items[i].identifier; i++) {
     const IDFilterEnumPropertyItem *item = &rna_enum_id_type_filter_items[i];
 
-    PropertyRNA *prop = RNA_def_property(srna, item->identifier, PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_boolean_sdna(prop, nullptr, "type->id_types_prefilter", item->flag);
-    RNA_def_property_ui_text(prop, item->name, item->description);
-    RNA_def_property_ui_icon(prop, item->icon, 0);
-    RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+    srna.add_bool(item->identifier)
+        .sdna("type->id_types_prefilter", item->flag)
+        .label(item->name)
+        .description(item->description)
+        .icon(item->icon)
+        .registerable_optional();
   }
 
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  rna::FunctionBuilder func = srna.add_function("poll");
+  func.description("If this method returns a non-null output, the asset shelf will be visible")
+      .no_self()
+      .registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
-  func = RNA_def_function(srna, "poll", nullptr);
-  RNA_def_function_ui_description(
-      func, "If this method returns a non-null output, the asset shelf will be visible");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("asset_poll");
+  func.description(
+          "Determine if an asset should be visible in the asset shelf. If this method returns a "
+          "non-null output, the asset will be visible.")
+      .no_self()
+      .registerable_optional();
+  func.add_bool("visible").label("").function_return();
+  func.add_pointer("asset")
+      .struct_type("AssetRepresentation")
+      .label("")
+      .description("The asset to test for visibility")
+      .required();
 
-  func = RNA_def_function(srna, "asset_poll", nullptr);
-  RNA_def_function_ui_description(
-      func,
-      "Determine if an asset should be visible in the asset shelf. If this method returns a "
-      "non-null output, the asset will be visible.");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "visible", false, "", ""));
-  parm = RNA_def_pointer(
-      func, "asset", "AssetRepresentation", "", "The asset to test for visibility");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "get_active_asset", nullptr);
-  RNA_def_function_ui_description(
-      func,
-      "Return a reference to the asset that should be highlighted as active in the asset shelf");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
+  func = srna.add_function("get_active_asset");
+  func.description(
+          "Return a reference to the asset that should be highlighted as active in the asset "
+          "shelf")
+      .no_self()
+      .registerable_optional();
   /* return type */
-  parm = RNA_def_pointer(func,
-                         "asset_reference",
-                         "AssetWeakReference",
-                         "",
-                         "The weak reference to the asset to be highlighted as active, or None");
-  RNA_def_function_return(func, parm);
+  func.add_pointer("asset_reference")
+      .struct_type("AssetWeakReference")
+      .label("")
+      .description("The weak reference to the asset to be highlighted as active, or None")
+      .function_return();
 
-  func = RNA_def_function(srna, "draw_context_menu", nullptr);
-  RNA_def_function_ui_description(
-      func, "Draw UI elements into the context menu UI layout displayed on right click");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "asset", "AssetRepresentation", "", "The active asset");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "layout", "UILayout", "", "The layout to draw into");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("draw_context_menu");
+  func.description("Draw UI elements into the context menu UI layout displayed on right click")
+      .no_self()
+      .registerable_optional();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
+  func.add_pointer("asset")
+      .struct_type("AssetRepresentation")
+      .label("")
+      .description("The active asset")
+      .required();
+  func.add_pointer("layout")
+      .struct_type("UILayout")
+      .label("")
+      .description("The layout to draw into")
+      .required();
 
-  prop = rna_def_asset_library_ui_reference_common(
-      srna, "rna_AssetShelf_asset_library_get", "rna_AssetShelf_asset_library_set");
-  RNA_def_property_ui_text(
-      prop, "Asset Library", "Choose the asset library to display assets from");
-  RNA_def_property_update(prop, NC_SPACE | ND_REGIONS_ASSET_SHELF, nullptr);
+  rna_def_asset_library_ui_reference_common(
+      srna, "rna_AssetShelf_asset_library_get", "rna_AssetShelf_asset_library_set")
+      .label("Asset Library")
+      .description("Choose the asset library to display assets from")
+      .update(NC_SPACE | ND_REGIONS_ASSET_SHELF);
 
-  prop = RNA_def_property(srna, "show_names", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "settings.display_flag", ASSETSHELF_SHOW_NAMES);
-  RNA_def_property_ui_text(prop,
-                           "Show Names",
-                           "Show the asset name together with the preview. Otherwise only the "
-                           "preview will be visible.");
-  RNA_def_property_update(prop, NC_SPACE | ND_REGIONS_ASSET_SHELF, nullptr);
+  srna.add_bool("show_names")
+      .sdna("settings.display_flag", ASSETSHELF_SHOW_NAMES)
+      .label("Show Names")
+      .description(
+          "Show the asset name together with the preview. Otherwise only the "
+          "preview will be visible.")
+      .update(NC_SPACE | ND_REGIONS_ASSET_SHELF);
 
-  prop = RNA_def_property(srna, "preview_size", PROP_INT, PROP_UNSIGNED);
-  RNA_def_property_int_sdna(prop, nullptr, "settings.preview_size");
-  RNA_def_property_range(prop, 24, 256);
-  RNA_def_property_int_default_func(prop, "rna_AssetShelf_preview_size_default");
-  RNA_def_property_ui_text(prop, "Preview Size", "Size of the asset preview thumbnails in pixels");
-  RNA_def_property_update(prop, NC_SPACE | ND_REGIONS_ASSET_SHELF, nullptr);
+  srna.add_int("preview_size", PROP_UNSIGNED)
+      .sdna("settings.preview_size")
+      .range(24, 256)
+      .default_func("rna_AssetShelf_preview_size_default")
+      .label("Preview Size")
+      .description("Size of the asset preview thumbnails in pixels")
+      .update(NC_SPACE | ND_REGIONS_ASSET_SHELF);
 
-  prop = RNA_def_property(srna, "search_filter", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "settings.search_string");
-  RNA_def_property_ui_text(prop, "Display Filter", "Filter assets by name");
-  RNA_def_property_flag(prop, PROP_TEXTEDIT_UPDATE);
-  RNA_def_property_update(prop, NC_SPACE | ND_REGIONS_ASSET_SHELF, nullptr);
+  srna.add_string("search_filter")
+      .sdna("settings.search_string")
+      .label("Display Filter")
+      .description("Filter assets by name")
+      .textedit_update()
+      .update(NC_SPACE | ND_REGIONS_ASSET_SHELF);
 }
 
 static void rna_def_file_handler(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
-  srna = RNA_def_struct(brna, "FileHandler", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "File Handler Type",
-                         "Extends functionality to operators that manages files, such as adding "
-                         "drag and drop support");
-  RNA_def_struct_refine_func(srna, "rna_FileHandler_refine");
-  RNA_def_struct_register_funcs(
-      srna, "rna_FileHandler_register", "rna_FileHandler_unregister", nullptr);
-
-  RNA_def_struct_translation_context(srna, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
+  rna::StructBuilder srna = rna::add_struct(brna, "FileHandler");
+  srna.label("File Handler Type")
+      .description(
+          "Extends functionality to operators that manages files, such as adding "
+          "drag and drop support")
+      .refine_func("rna_FileHandler_refine")
+      .register_funcs("rna_FileHandler_register", "rna_FileHandler_unregister", nullptr)
+      .translation_context(BLT_I18NCONTEXT_DEFAULT_BPYRNA)
+      .public_namespace_inherit();
 
   /* registration */
 
-  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->idname");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(
-      prop,
-      "ID Name",
-      "If this is set, the file handler gets a custom ID, otherwise it takes the "
-      "name of the class used to define the file handler (for example, if the "
-      "class name is \"OBJECT_FH_hello\", and bl_idname is not set by the "
-      "script, then bl_idname = \"OBJECT_FH_hello\")");
+  srna.add_string("bl_idname")
+      .sdna("type->idname")
+      .registerable()
+      .label("ID Name")
+      .description(
+          "If this is set, the file handler gets a custom ID, otherwise it takes the "
+          "name of the class used to define the file handler (for example, if the "
+          "class name is \"OBJECT_FH_hello\", and bl_idname is not set by the "
+          "script, then bl_idname = \"OBJECT_FH_hello\")");
 
-  prop = RNA_def_property(srna, "bl_import_operator", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->import_operator");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Operator",
-      "Operator that can handle import for files with the extensions given in bl_file_extensions");
-  prop = RNA_def_property(srna, "bl_export_operator", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->export_operator");
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop,
-      "Operator",
-      "Operator that can handle export for files with the extensions given in bl_file_extensions");
+  srna.add_string("bl_import_operator")
+      .sdna("type->import_operator")
+      .registerable_optional()
+      .label("Operator")
+      .description(
+          "Operator that can handle import for files with the extensions given in "
+          "bl_file_extensions");
+  srna.add_string("bl_export_operator")
+      .sdna("type->export_operator")
+      .registerable_optional()
+      .label("Operator")
+      .description(
+          "Operator that can handle export for files with the extensions given in "
+          "bl_file_extensions");
 
-  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->label");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(prop, "Label", "The file handler label");
+  srna.add_string("bl_label")
+      .sdna("type->label")
+      .registerable()
+      .label("Label")
+      .description("The file handler label");
 
-  prop = RNA_def_property(srna, "bl_file_extensions", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "type->file_extensions_str");
-  RNA_def_property_flag(prop, PROP_REGISTER);
-  RNA_def_property_ui_text(
-      prop,
-      "File Extensions",
-      "Formatted string of file extensions supported by the file handler, each extension should "
-      "start with a \".\" and be separated by \";\"."
-      "\nFor Example: ``\".blend;.ble\"``");
+  srna.add_string("bl_file_extensions")
+      .sdna("type->file_extensions_str")
+      .registerable()
+      .label("File Extensions")
+      .description(
+          "Formatted string of file extensions supported by the file handler, each extension "
+          "should "
+          "start with a \".\" and be separated by \";\"."
+          "\nFor Example: ``\".blend;.ble\"``");
 
-  prop = RNA_def_property(srna, "bl_collection_import_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "type->collection_import_enabled", 0);
-  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
-  RNA_def_property_ui_text(
-      prop, "Collection Import Enabled", "Can the file handler be used for collection import");
+  srna.add_bool("bl_collection_import_enabled")
+      .sdna("type->collection_import_enabled")
+      .registerable_optional()
+      .label("Collection Import Enabled")
+      .description("Can the file handler be used for collection import");
 
-  PropertyRNA *parm;
-  FunctionRNA *func;
+  rna::FunctionBuilder func = srna.add_function("poll_drop");
+  func.description(
+          "If this method returns True, can be used to handle the drop of a drag-and-drop action")
+      .no_self()
+      .registerable_optional();
+  func.add_bool("is_usable").label("").function_return();
+  func.add_pointer("context")
+      .struct_type("Context")
+      .label("")
+      .description("The context")
+      .required();
 
-  func = RNA_def_function(srna, "poll_drop", nullptr);
-  RNA_def_function_ui_description(
-      func,
-      "If this method returns True, can be used to handle the drop of a drag-and-drop action");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_REGISTER_OPTIONAL);
-  RNA_def_function_return(func, RNA_def_boolean(func, "is_usable", false, "", ""));
-  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-
-  func = RNA_def_function(srna, "label_with_extensions", "rna_FileHandler_label_with_extensions");
-  RNA_def_function_ui_description(
-      func, "Return the label of the file handler with the given ID, with its file extensions");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_string(func, "idname", nullptr, sizeof(bke::FileHandlerType::idname), "", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "result", nullptr, FH_MAX_FILE_EXTENSIONS_STR + OP_MAX_TYPENAME + 3, "result", "");
-  RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-  RNA_def_function_output(func, parm);
+  func = srna.add_function("label_with_extensions", "rna_FileHandler_label_with_extensions");
+  func.description(
+          "Return the label of the file handler with the given ID, with its file extensions")
+      .no_self();
+  func.add_string("idname").label("").maxlength(sizeof(bke::FileHandlerType::idname)).required();
+  func.add_string("result")
+      .label("result")
+      .buffer(FH_MAX_FILE_EXTENSIONS_STR + OP_MAX_TYPENAME + 3)
+      .function_output();
 }
 
 static void rna_def_layout_panel_state(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "LayoutPanelState");
 
-  srna = RNA_def_struct(brna, "LayoutPanelState", nullptr);
-
-  prop = RNA_def_property(srna, "is_open", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", LAYOUT_PANEL_STATE_FLAG_OPEN);
-  RNA_def_property_ui_text(prop, "Is Open", "");
+  srna.add_bool("is_open").sdna("flag", LAYOUT_PANEL_STATE_FLAG_OPEN).label("Is Open");
 }
 
 static void rna_def_ui_textbox_state(BlenderRNA *brna)
 {
-  StructRNA *srna = RNA_def_struct(brna, "TextboxState", nullptr);
-  RNA_def_struct_sdna(srna, "TextboxState");
-  PropertyRNA *prop;
-  prop = RNA_def_property(srna, "visible_lines", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  prop = RNA_def_property(srna, "scroll", PROP_INT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  rna::StructBuilder srna = rna::add_struct(brna, "TextboxState");
+  srna.sdna("TextboxState");
+  srna.add_int("visible_lines").editable(false);
+  srna.add_int("scroll").editable(false);
 }
 
 void RNA_def_ui(BlenderRNA *brna)

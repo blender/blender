@@ -11,6 +11,7 @@
 #include "DNA_windowmanager_types.h"
 #include "DNA_xr_types.h"
 
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
@@ -1773,469 +1774,491 @@ static const EnumPropertyItem rna_enum_xr_axis1_flags[] = {
 /** \name XR Action Map
  * \{ */
 
-static void rna_def_xr_component_paths(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_xr_component_paths(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("XrComponentPaths");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrComponentPaths");
+  srna.sdna("XrActionMapBinding")
+      .label("XR Component Paths")
+      .description("Collection of OpenXR component paths");
 
-  RNA_def_property_srna(cprop, "XrComponentPaths");
-  srna = RNA_def_struct(brna, "XrComponentPaths", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapBinding");
-  RNA_def_struct_ui_text(srna, "XR Component Paths", "Collection of OpenXR component paths");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_XrComponentPath_new");
+  func.add_string("path")
+      .label("Path")
+      .description("OpenXR component path")
+      .maxlength(XR_MAX_COMPONENT_PATH_LENGTH)
+      .required();
+  func.add_pointer("component_path")
+      .struct_type("XrComponentPath")
+      .label("Component Path")
+      .description("Added component path")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_XrComponentPath_new");
-  parm = RNA_def_string(
-      func, "path", nullptr, XR_MAX_COMPONENT_PATH_LENGTH, "Path", "OpenXR component path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "component_path", "XrComponentPath", "Component Path", "Added component path");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_XrComponentPath_remove");
+  func.add_pointer("component_path")
+      .struct_type("XrComponentPath")
+      .label("Component Path")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_XrComponentPath_remove");
-  parm = RNA_def_pointer(func, "component_path", "XrComponentPath", "Component Path", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "find", "rna_XrComponentPath_find");
-  parm = RNA_def_string(
-      func, "path", nullptr, XR_MAX_COMPONENT_PATH_LENGTH, "Path", "OpenXR component path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
-                         "component_path",
-                         "XrComponentPath",
-                         "Component Path",
-                         "The component path with the given path");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find", "rna_XrComponentPath_find");
+  func.add_string("path")
+      .label("Path")
+      .description("OpenXR component path")
+      .maxlength(XR_MAX_COMPONENT_PATH_LENGTH)
+      .required();
+  func.add_pointer("component_path")
+      .struct_type("XrComponentPath")
+      .label("Component Path")
+      .description("The component path with the given path")
+      .function_return();
 }
 
-static void rna_def_xr_actionmap_bindings(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_xr_actionmap_bindings(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("XrActionMapBindings");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrActionMapBindings");
+  srna.sdna("XrActionMapItem")
+      .label("XR Action Map Bindings")
+      .description("Collection of XR action map bindings");
 
-  RNA_def_property_srna(cprop, "XrActionMapBindings");
-  srna = RNA_def_struct(brna, "XrActionMapBindings", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapItem");
-  RNA_def_struct_ui_text(srna, "XR Action Map Bindings", "Collection of XR action map bindings");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_XrActionMapBinding_new");
+  func.add_string("name").label("Name of the action map binding").maxlength(MAX_NAME).required();
+  func.add_bool("replace_existing")
+      .label("Replace Existing")
+      .description("Replace any existing binding with the same name")
+      .default_value(true)
+      .required();
+  func.add_pointer("binding")
+      .struct_type("XrActionMapBinding")
+      .label("Binding")
+      .description("Added action map binding")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_XrActionMapBinding_new");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name of the action map binding", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
-                         "replace_existing",
-                         true,
-                         "Replace Existing",
-                         "Replace any existing binding with the same name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "binding", "XrActionMapBinding", "Binding", "Added action map binding");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("new_from_binding", "rna_XrActionMapBinding_new_from_binding");
+  func.add_pointer("binding")
+      .struct_type("XrActionMapBinding")
+      .label("Binding")
+      .description("Binding to use as a reference")
+      .never_null()
+      .required();
+  func.add_pointer("result")
+      .struct_type("XrActionMapBinding")
+      .label("Binding")
+      .description("Added action map binding")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_from_binding", "rna_XrActionMapBinding_new_from_binding");
-  parm = RNA_def_pointer(
-      func, "binding", "XrActionMapBinding", "Binding", "Binding to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "result", "XrActionMapBinding", "Binding", "Added action map binding");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_XrActionMapBinding_remove");
+  func.use_reports();
+  func.add_pointer("binding")
+      .struct_type("XrActionMapBinding")
+      .label("Binding")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_XrActionMapBinding_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "binding", "XrActionMapBinding", "Binding", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "find", "rna_XrActionMapBinding_find");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func,
-                         "binding",
-                         "XrActionMapBinding",
-                         "Binding",
-                         "The action map binding with the given name");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find", "rna_XrActionMapBinding_find");
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_pointer("binding")
+      .struct_type("XrActionMapBinding")
+      .label("Binding")
+      .description("The action map binding with the given name")
+      .function_return();
 }
 
-static void rna_def_xr_user_paths(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_xr_user_paths(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("XrUserPaths");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrUserPaths");
+  srna.sdna("XrActionMapItem")
+      .label("XR User Paths")
+      .description("Collection of OpenXR user paths");
 
-  RNA_def_property_srna(cprop, "XrUserPaths");
-  srna = RNA_def_struct(brna, "XrUserPaths", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapItem");
-  RNA_def_struct_ui_text(srna, "XR User Paths", "Collection of OpenXR user paths");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_XrUserPath_new");
+  func.add_string("path")
+      .label("Path")
+      .description("OpenXR user path")
+      .maxlength(XR_MAX_USER_PATH_LENGTH)
+      .required();
+  func.add_pointer("user_path")
+      .struct_type("XrUserPath")
+      .label("User Path")
+      .description("Added user path")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_XrUserPath_new");
-  parm = RNA_def_string(
-      func, "path", nullptr, XR_MAX_USER_PATH_LENGTH, "Path", "OpenXR user path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "user_path", "XrUserPath", "User Path", "Added user path");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_XrUserPath_remove");
+  func.add_pointer("user_path")
+      .struct_type("XrUserPath")
+      .label("User Path")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_XrUserPath_remove");
-  parm = RNA_def_pointer(func, "user_path", "XrUserPath", "User Path", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "find", "rna_XrUserPath_find");
-  parm = RNA_def_string(
-      func, "path", nullptr, XR_MAX_USER_PATH_LENGTH, "Path", "OpenXR user path");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "user_path", "XrUserPath", "User Path", "The user path with the given path");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find", "rna_XrUserPath_find");
+  func.add_string("path")
+      .label("Path")
+      .description("OpenXR user path")
+      .maxlength(XR_MAX_USER_PATH_LENGTH)
+      .required();
+  func.add_pointer("user_path")
+      .struct_type("XrUserPath")
+      .label("User Path")
+      .description("The user path with the given path")
+      .function_return();
 }
 
-static void rna_def_xr_actionmap_items(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_xr_actionmap_items(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("XrActionMapItems");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrActionMapItems");
+  srna.sdna("XrActionMap")
+      .label("XR Action Map Items")
+      .description("Collection of XR action map items");
 
-  RNA_def_property_srna(cprop, "XrActionMapItems");
-  srna = RNA_def_struct(brna, "XrActionMapItems", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMap");
-  RNA_def_struct_ui_text(srna, "XR Action Map Items", "Collection of XR action map items");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_XrActionMapItem_new");
+  func.add_string("name").label("Name of the action map item").maxlength(MAX_NAME).required();
+  func.add_bool("replace_existing")
+      .label("Replace Existing")
+      .description("Replace any existing item with the same name")
+      .default_value(true)
+      .required();
+  func.add_pointer("item")
+      .struct_type("XrActionMapItem")
+      .label("Item")
+      .description("Added action map item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_XrActionMapItem_new");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name of the action map item", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
-                         "replace_existing",
-                         true,
-                         "Replace Existing",
-                         "Replace any existing item with the same name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "Added action map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("new_from_item", "rna_XrActionMapItem_new_from_item");
+  func.add_pointer("item")
+      .struct_type("XrActionMapItem")
+      .label("Item")
+      .description("Item to use as a reference")
+      .never_null()
+      .required();
+  func.add_pointer("result")
+      .struct_type("XrActionMapItem")
+      .label("Item")
+      .description("Added action map item")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_from_item", "rna_XrActionMapItem_new_from_item");
-  parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "Item to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "result", "XrActionMapItem", "Item", "Added action map item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_XrActionMapItem_remove");
+  func.use_reports();
+  func.add_pointer("item")
+      .struct_type("XrActionMapItem")
+      .label("Item")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_XrActionMapItem_remove");
-  RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "find", "rna_XrActionMapItem_find");
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "item", "XrActionMapItem", "Item", "The action map item with the given name");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find", "rna_XrActionMapItem_find");
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_pointer("item")
+      .struct_type("XrActionMapItem")
+      .label("Item")
+      .description("The action map item with the given name")
+      .function_return();
 }
 
-static void rna_def_xr_actionmaps(BlenderRNA *brna, PropertyRNA *cprop)
+static void rna_def_xr_actionmaps(BlenderRNA *brna, rna::CollectionPropertyBuilder cprop)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm;
+  cprop.srna("XrActionMaps");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrActionMaps");
+  srna.label("XR Action Maps").description("Collection of XR action maps");
 
-  RNA_def_property_srna(cprop, "XrActionMaps");
-  srna = RNA_def_struct(brna, "XrActionMaps", nullptr);
-  RNA_def_struct_ui_text(srna, "XR Action Maps", "Collection of XR action maps");
+  rna::FunctionBuilder func = srna.add_function("new", "rna_XrActionMap_new");
+  func.no_self();
+  func.add_pointer("xr_session_state")
+      .struct_type("XrSessionState")
+      .label("XR Session State")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_bool("replace_existing")
+      .label("Replace Existing")
+      .description("Replace any existing actionmap with the same name")
+      .default_value(true)
+      .required();
+  func.add_pointer("actionmap")
+      .struct_type("XrActionMap")
+      .label("Action Map")
+      .description("Added action map")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new", "rna_XrActionMap_new");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func,
-                         "replace_existing",
-                         true,
-                         "Replace Existing",
-                         "Replace any existing actionmap with the same name");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Added action map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("new_from_actionmap", "rna_XrActionMap_new_from_actionmap");
+  func.no_self();
+  func.add_pointer("xr_session_state")
+      .struct_type("XrSessionState")
+      .label("XR Session State")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_pointer("actionmap")
+      .struct_type("XrActionMap")
+      .label("Action Map")
+      .description("Action map to use as a reference")
+      .never_null()
+      .required();
+  func.add_pointer("result")
+      .struct_type("XrActionMap")
+      .label("Action Map")
+      .description("Added action map")
+      .never_null()
+      .function_return();
 
-  func = RNA_def_function(srna, "new_from_actionmap", "rna_XrActionMap_new_from_actionmap");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(
-      func, "actionmap", "XrActionMap", "Action Map", "Action map to use as a reference");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "result", "XrActionMap", "Action Map", "Added action map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("remove", "rna_XrActionMap_remove");
+  func.use_reports().no_self();
+  func.add_pointer("xr_session_state")
+      .struct_type("XrSessionState")
+      .label("XR Session State")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_pointer("actionmap")
+      .struct_type("XrActionMap")
+      .label("Action Map")
+      .description("Removed action map")
+      .never_null()
+      .required()
+      .rna_pointer_ref();
 
-  func = RNA_def_function(srna, "remove", "rna_XrActionMap_remove");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_REPORTS);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Removed action map");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
-
-  func = RNA_def_function(srna, "find", "rna_XrActionMap_find");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "xr_session_state", "XrSessionState", "XR Session State", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
-  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(
-      func, "actionmap", "XrActionMap", "Action Map", "The action map with the given name");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("find", "rna_XrActionMap_find");
+  func.no_self();
+  func.add_pointer("xr_session_state")
+      .struct_type("XrSessionState")
+      .label("XR Session State")
+      .never_null()
+      .required()
+      .rna_pointer();
+  func.add_string("name").label("Name").maxlength(MAX_NAME).required();
+  func.add_pointer("actionmap")
+      .struct_type("XrActionMap")
+      .label("Action Map")
+      .description("The action map with the given name")
+      .function_return();
 }
 
 static void rna_def_xr_actionmap(BlenderRNA *brna)
 {
-  StructRNA *srna;
   PropertyRNA *prop;
 
   /* XrActionMap */
-  srna = RNA_def_struct(brna, "XrActionMap", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMap");
-  RNA_def_struct_ui_text(srna, "XR Action Map", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrActionMap");
+  srna.sdna("XrActionMap").label("XR Action Map");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the action map");
-  RNA_def_property_update(prop, 0, "rna_XrActionMap_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the action map")
+      .update("rna_XrActionMap_name_update")
+      .name_property();
 
-  prop = RNA_def_property(srna, "actionmap_items", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "items", nullptr);
-  RNA_def_property_struct_type(prop, "XrActionMapItem");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_XrActionMap_items_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    "rna_XrActionMap_items_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Items",
-      "Items in the action map, mapping an XR event to an operator, pose, or haptic output");
+  prop = srna.add_collection("actionmap_items")
+             .sdna("items")
+             .struct_type("XrActionMapItem")
+             .funcs("rna_XrActionMap_items_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get",
+                    "rna_XrActionMap_items_length")
+             .label("Items")
+             .description(
+                 "Items in the action map, mapping an XR event to an operator, pose, or haptic "
+                 "output");
   rna_def_xr_actionmap_items(brna, prop);
 
-  prop = RNA_def_property(srna, "selected_item", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "selitem");
-  RNA_def_property_ui_text(prop, "Selected Item", "");
+  srna.add_int("selected_item").sdna("selitem").label("Selected Item");
 
   /* XrUserPath */
-  srna = RNA_def_struct(brna, "XrUserPath", nullptr);
-  RNA_def_struct_sdna(srna, "XrUserPath");
-  RNA_def_struct_ui_text(srna, "XR User Path", "");
+  srna = rna::add_struct(brna, "XrUserPath");
+  srna.sdna("XrUserPath").label("XR User Path");
 
-  prop = RNA_def_property(srna, "path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, XR_MAX_USER_PATH_LENGTH);
-  RNA_def_property_ui_text(prop, "Path", "OpenXR user path");
+  srna.add_string("path")
+      .maxlength(XR_MAX_USER_PATH_LENGTH)
+      .label("Path")
+      .description("OpenXR user path");
 
   /* XrActionMapItem */
-  srna = RNA_def_struct(brna, "XrActionMapItem", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapItem");
-  RNA_def_struct_ui_text(srna, "XR Action Map Item", "");
+  srna = rna::add_struct(brna, "XrActionMapItem");
+  srna.sdna("XrActionMapItem").label("XR Action Map Item");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the action map item");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the action map item")
+      .update("rna_XrActionMapItem_name_update")
+      .name_property();
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_action_types);
-  RNA_def_property_ui_text(prop, "Type", "Action type");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_update");
+  srna.add_enum("type")
+      .items(rna_enum_xr_action_types)
+      .label("Type")
+      .description("Action type")
+      .update("rna_XrActionMapItem_update");
 
-  prop = RNA_def_property(srna, "user_paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrUserPath");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_XrActionMapItem_user_paths_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    "rna_XrActionMapItem_user_paths_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "User Paths", "OpenXR user paths");
+  prop = srna.add_collection("user_paths")
+             .struct_type("XrUserPath")
+             .funcs("rna_XrActionMapItem_user_paths_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get",
+                    "rna_XrActionMapItem_user_paths_length")
+             .label("User Paths")
+             .description("OpenXR user paths");
   rna_def_xr_user_paths(brna, prop);
 
-  prop = RNA_def_property(srna, "op", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, OP_MAX_TYPENAME);
-  RNA_def_property_ui_text(prop, "Operator", "Identifier of operator to call on action event");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_update");
+  srna.add_string("op")
+      .maxlength(OP_MAX_TYPENAME)
+      .label("Operator")
+      .description("Identifier of operator to call on action event")
+      .update("rna_XrActionMapItem_update");
 
-  prop = RNA_def_property(srna, "op_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Operator Name", "Name of operator (translated) to call on action event");
-  RNA_def_property_string_funcs(
-      prop, "rna_XrActionMapItem_op_name_get", "rna_XrActionMapItem_op_name_length", nullptr);
+  srna.add_string("op_name")
+      .editable(false)
+      .label("Operator Name")
+      .description("Name of operator (translated) to call on action event")
+      .funcs("rna_XrActionMapItem_op_name_get", "rna_XrActionMapItem_op_name_length");
 
-  prop = RNA_def_property(srna, "op_properties", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "OperatorProperties");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_XrActionMapItem_op_properties_get", nullptr, nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "Operator Properties", "Properties to set when the operator is called");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapItem_update");
+  srna.add_pointer("op_properties")
+      .struct_type("OperatorProperties")
+      .funcs("rna_XrActionMapItem_op_properties_get")
+      .label("Operator Properties")
+      .description("Properties to set when the operator is called")
+      .update("rna_XrActionMapItem_update");
 
-  prop = RNA_def_property(srna, "op_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "op_flag");
-  RNA_def_property_enum_items(prop, rna_enum_xr_op_flags);
-  RNA_def_property_ui_text(prop, "Operator Mode", "Operator execution mode");
+  srna.add_enum("op_mode")
+      .sdna("op_flag")
+      .items(rna_enum_xr_op_flags)
+      .label("Operator Mode")
+      .description("Operator execution mode");
 
-  prop = RNA_def_property(srna, "bimanual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_XrActionMapItem_bimanual_get", "rna_XrActionMapItem_bimanual_set");
-  RNA_def_property_ui_text(
-      prop, "Bimanual", "The action depends on the states/poses of both user paths");
+  srna.add_bool("bimanual")
+      .funcs("rna_XrActionMapItem_bimanual_get", "rna_XrActionMapItem_bimanual_set")
+      .label("Bimanual")
+      .description("The action depends on the states/poses of both user paths");
 
-  prop = RNA_def_property(srna, "pose_is_controller_grip", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_XrActionMapItem_pose_is_controller_grip_get",
-                                 "rna_XrActionMapItem_pose_is_controller_grip_set");
-  RNA_def_property_ui_text(
-      prop, "Is Controller Grip", "The action poses will be used for the VR controller grips");
+  srna.add_bool("pose_is_controller_grip")
+      .funcs("rna_XrActionMapItem_pose_is_controller_grip_get",
+             "rna_XrActionMapItem_pose_is_controller_grip_set")
+      .label("Is Controller Grip")
+      .description("The action poses will be used for the VR controller grips");
 
-  prop = RNA_def_property(srna, "pose_is_controller_aim", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_XrActionMapItem_pose_is_controller_aim_get",
-                                 "rna_XrActionMapItem_pose_is_controller_aim_set");
-  RNA_def_property_ui_text(
-      prop, "Is Controller Aim", "The action poses will be used for the VR controller aims");
+  srna.add_bool("pose_is_controller_aim")
+      .funcs("rna_XrActionMapItem_pose_is_controller_aim_get",
+             "rna_XrActionMapItem_pose_is_controller_aim_set")
+      .label("Is Controller Aim")
+      .description("The action poses will be used for the VR controller aims");
 
-  prop = RNA_def_property(srna, "haptic_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Haptic Name", "Name of the haptic action to apply when executing this action");
+  srna.add_string("haptic_name")
+      .label("Haptic Name")
+      .description("Name of the haptic action to apply when executing this action");
 
-  prop = RNA_def_property(srna, "haptic_match_user_paths", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_XrActionMapItem_haptic_match_user_paths_get",
-                                 "rna_XrActionMapItem_haptic_match_user_paths_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Haptic Match User Paths",
-      "Apply haptics to the same user paths for the haptic action and this action");
+  srna.add_bool("haptic_match_user_paths")
+      .funcs("rna_XrActionMapItem_haptic_match_user_paths_get",
+             "rna_XrActionMapItem_haptic_match_user_paths_set")
+      .label("Haptic Match User Paths")
+      .description("Apply haptics to the same user paths for the haptic action and this action");
 
-  prop = RNA_def_property(srna, "haptic_duration", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(prop,
-                           "Haptic Duration",
-                           "Haptic duration in seconds. 0.0 is the minimum supported duration.");
+  srna.add_float("haptic_duration")
+      .range(0.0, FLT_MAX)
+      .label("Haptic Duration")
+      .description("Haptic duration in seconds. 0.0 is the minimum supported duration.");
 
-  prop = RNA_def_property(srna, "haptic_frequency", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, FLT_MAX);
-  RNA_def_property_ui_text(prop,
-                           "Haptic Frequency",
-                           "Frequency of the haptic vibration in hertz. 0.0 specifies the OpenXR "
-                           "runtime's default frequency.");
+  srna.add_float("haptic_frequency")
+      .range(0.0, FLT_MAX)
+      .label("Haptic Frequency")
+      .description(
+          "Frequency of the haptic vibration in hertz. 0.0 specifies the OpenXR "
+          "runtime's default frequency.");
 
-  prop = RNA_def_property(srna, "haptic_amplitude", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(
-      prop, "Haptic Amplitude", "Intensity of the haptic vibration, ranging from 0.0 to 1.0");
+  srna.add_float("haptic_amplitude")
+      .range(0.0, 1.0)
+      .label("Haptic Amplitude")
+      .description("Intensity of the haptic vibration, ranging from 0.0 to 1.0");
 
-  prop = RNA_def_property(srna, "haptic_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_haptic_flags);
-  RNA_def_property_enum_funcs(
-      prop, "rna_XrActionMapItem_haptic_mode_get", "rna_XrActionMapItem_haptic_mode_set", nullptr);
-  RNA_def_property_ui_text(prop, "Haptic mode", "Haptic application mode");
+  srna.add_enum("haptic_mode")
+      .items(rna_enum_xr_haptic_flags)
+      .funcs("rna_XrActionMapItem_haptic_mode_get", "rna_XrActionMapItem_haptic_mode_set")
+      .label("Haptic mode")
+      .description("Haptic application mode");
 
-  prop = RNA_def_property(srna, "bindings", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrActionMapBinding");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_XrActionMapItem_bindings_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    "rna_XrActionMapItem_bindings_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(
-      prop, "Bindings", "Bindings for the action map item, mapping the action to an XR input");
+  prop = srna.add_collection("bindings")
+             .struct_type("XrActionMapBinding")
+             .funcs("rna_XrActionMapItem_bindings_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get",
+                    "rna_XrActionMapItem_bindings_length")
+             .label("Bindings")
+             .description("Bindings for the action map item, mapping the action to an XR input");
   rna_def_xr_actionmap_bindings(brna, prop);
 
-  prop = RNA_def_property(srna, "selected_binding", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "selbinding");
-  RNA_def_property_ui_text(prop, "Selected Binding", "Currently selected binding");
+  srna.add_int("selected_binding")
+      .sdna("selbinding")
+      .label("Selected Binding")
+      .description("Currently selected binding");
 
   /* XrComponentPath */
-  srna = RNA_def_struct(brna, "XrComponentPath", nullptr);
-  RNA_def_struct_sdna(srna, "XrComponentPath");
-  RNA_def_struct_ui_text(srna, "XR Component Path", "");
+  srna = rna::add_struct(brna, "XrComponentPath");
+  srna.sdna("XrComponentPath").label("XR Component Path");
 
-  prop = RNA_def_property(srna, "path", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, XR_MAX_COMPONENT_PATH_LENGTH);
-  RNA_def_property_ui_text(prop, "Path", "OpenXR component path");
+  srna.add_string("path")
+      .maxlength(XR_MAX_COMPONENT_PATH_LENGTH)
+      .label("Path")
+      .description("OpenXR component path");
 
   /* XrActionMapBinding */
-  srna = RNA_def_struct(brna, "XrActionMapBinding", nullptr);
-  RNA_def_struct_sdna(srna, "XrActionMapBinding");
-  RNA_def_struct_ui_text(srna, "XR Action Map Binding", "Binding in an XR action map item");
+  srna = rna::add_struct(brna, "XrActionMapBinding");
+  srna.sdna("XrActionMapBinding")
+      .label("XR Action Map Binding")
+      .description("Binding in an XR action map item");
 
-  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Name", "Name of the action map binding");
-  RNA_def_property_update(prop, 0, "rna_XrActionMapBinding_name_update");
-  RNA_def_struct_name_property(srna, prop);
+  srna.add_string("name")
+      .label("Name")
+      .description("Name of the action map binding")
+      .update("rna_XrActionMapBinding_name_update")
+      .name_property();
 
-  prop = RNA_def_property(srna, "profile", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_maxlength(prop, 256);
-  RNA_def_property_ui_text(prop, "Profile", "OpenXR interaction profile path");
+  srna.add_string("profile").maxlength(256).label("Profile").description(
+      "OpenXR interaction profile path");
 
-  prop = RNA_def_property(srna, "component_paths", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrComponentPath");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_XrActionMapBinding_component_paths_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    "rna_XrActionMapBinding_component_paths_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "Component Paths", "OpenXR component paths");
+  prop = srna.add_collection("component_paths")
+             .struct_type("XrComponentPath")
+             .funcs("rna_XrActionMapBinding_component_paths_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get",
+                    "rna_XrActionMapBinding_component_paths_length")
+             .label("Component Paths")
+             .description("OpenXR component paths");
   rna_def_xr_component_paths(brna, prop);
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "float_threshold");
-  RNA_def_property_range(prop, 0.0, 1.0);
-  RNA_def_property_ui_text(prop, "Threshold", "Input threshold for button/axis actions");
+  srna.add_float("threshold")
+      .sdna("float_threshold")
+      .range(0.0, 1.0)
+      .label("Threshold")
+      .description("Input threshold for button/axis actions");
 
-  prop = RNA_def_property(srna, "axis0_region", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_axis0_flags);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_XrActionMapBinding_axis0_region_get",
-                              "rna_XrActionMapBinding_axis0_region_set",
-                              nullptr);
-  RNA_def_property_ui_text(
-      prop, "Axis 0 Region", "Action execution region for the first input axis");
+  srna.add_enum("axis0_region")
+      .items(rna_enum_xr_axis0_flags)
+      .funcs("rna_XrActionMapBinding_axis0_region_get", "rna_XrActionMapBinding_axis0_region_set")
+      .label("Axis 0 Region")
+      .description("Action execution region for the first input axis");
 
-  prop = RNA_def_property(srna, "axis1_region", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_axis1_flags);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_XrActionMapBinding_axis1_region_get",
-                              "rna_XrActionMapBinding_axis1_region_set",
-                              nullptr);
-  RNA_def_property_ui_text(
-      prop, "Axis 1 Region", "Action execution region for the second input axis");
+  srna.add_enum("axis1_region")
+      .items(rna_enum_xr_axis1_flags)
+      .funcs("rna_XrActionMapBinding_axis1_region_get", "rna_XrActionMapBinding_axis1_region_set")
+      .label("Axis 1 Region")
+      .description("Action execution region for the second input axis");
 
-  prop = RNA_def_property(srna, "pose_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_ui_text(prop, "Pose Location Offset", "");
+  srna.add_float_array("pose_location", 3, PROP_TRANSLATION).label("Pose Location Offset");
 
-  prop = RNA_def_property(srna, "pose_rotation", PROP_FLOAT, PROP_EULER);
-  RNA_def_property_ui_text(prop, "Pose Rotation Offset", "");
+  srna.add_float_array("pose_rotation", 3, PROP_EULER).label("Pose Rotation Offset");
 }
 
 /** \} */
@@ -2246,9 +2269,6 @@ static void rna_def_xr_actionmap(BlenderRNA *brna)
 
 static void rna_def_xr_session_settings(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
-
   static const EnumPropertyItem base_pose_types[] = {
       {XR_BASE_POSE_SCENE_CAMERA,
        "SCENE_CAMERA",
@@ -2298,196 +2318,201 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  srna = RNA_def_struct(brna, "XrSessionSettings", nullptr);
-  RNA_def_struct_ui_text(srna, "XR Session Settings", "");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrSessionSettings");
+  srna.label("XR Session Settings");
 
-  prop = RNA_def_property(srna, "shading", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_ui_text(prop, "Shading Settings", "");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  srna.add_pointer("shading").never_null().label("Shading Settings").editable(false);
 
-  prop = RNA_def_property(srna, "base_pose_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, base_pose_types);
-  RNA_def_property_ui_text(
-      prop,
-      "Base Pose Type",
-      "Define where the location and rotation for the VR view come from, to which "
-      "translation and rotation deltas from the VR headset will be applied to");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("base_pose_type")
+      .animatable(false)
+      .items(base_pose_types)
+      .label("Base Pose Type")
+      .description(
+          "Define where the location and rotation for the VR view come from, to which "
+          "translation and rotation deltas from the VR headset will be applied to")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "base_pose_object", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Base Pose Object",
-                           "Object to take the location and rotation to which translation and "
-                           "rotation deltas from the VR headset will be applied to");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_pointer("base_pose_object")
+      .editable()
+      .label("Base Pose Object")
+      .description(
+          "Object to take the location and rotation to which translation and "
+          "rotation deltas from the VR headset will be applied to")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "base_pose_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_ui_text(prop,
-                           "Base Pose Location",
-                           "Coordinates to apply translation deltas from the VR headset to");
-  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 1, RNA_TRANSLATION_PREC_DEFAULT);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float_array("base_pose_location", 3, PROP_TRANSLATION)
+      .label("Base Pose Location")
+      .description("Coordinates to apply translation deltas from the VR headset to")
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "base_pose_angle", PROP_FLOAT, PROP_AXISANGLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Base Pose Angle",
-      "Rotation angle around the Z-Axis to apply the rotation deltas from the VR headset to");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("base_pose_angle", PROP_AXISANGLE)
+      .label("Base Pose Angle")
+      .description(
+          "Rotation angle around the Z-Axis to apply the rotation deltas from the VR headset to")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "base_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(prop, "Base Scale", "Uniform base pose scale to apply to VR view");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10, 3);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("base_scale")
+      .label("Base Scale")
+      .description("Uniform base pose scale to apply to VR view")
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .default_value(1.0f)
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_floor", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_GRIDFLOOR);
-  RNA_def_property_ui_text(prop, "Display Grid Floor", "Show the ground plane grid");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_floor")
+      .sdna("draw_flags", V3D_OFSDRAW_SHOW_GRIDFLOOR)
+      .label("Display Grid Floor")
+      .description("Show the ground plane grid")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_passthrough", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_PASSTHROUGH);
-  RNA_def_property_ui_text(prop, "Show Passthrough", "Show the passthrough view");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_passthrough")
+      .sdna("draw_flags", V3D_OFSDRAW_XR_SHOW_PASSTHROUGH)
+      .label("Show Passthrough")
+      .description("Show the passthrough view")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_annotation", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_ANNOTATION);
-  RNA_def_property_ui_text(prop, "Show Annotation", "Show annotations for this view");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_annotation")
+      .sdna("draw_flags", V3D_OFSDRAW_SHOW_ANNOTATION)
+      .label("Show Annotation")
+      .description("Show annotations for this view")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_selection", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_SELECTION);
-  RNA_def_property_ui_text(prop, "Show Selection", "Show selection outlines");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_selection")
+      .sdna("draw_flags", V3D_OFSDRAW_SHOW_SELECTION)
+      .label("Show Selection")
+      .description("Show selection outlines")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_controllers", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_CONTROLLERS);
-  RNA_def_property_ui_text(
-      prop, "Show Controllers", "Show VR controllers (requires VR actions for controller poses)");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_controllers")
+      .sdna("draw_flags", V3D_OFSDRAW_XR_SHOW_CONTROLLERS)
+      .label("Show Controllers")
+      .description("Show VR controllers (requires VR actions for controller poses)")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_custom_overlays", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_XR_SHOW_CUSTOM_OVERLAYS);
-  RNA_def_property_ui_text(prop, "Show Custom Overlays", "Show custom VR overlays");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_custom_overlays")
+      .sdna("draw_flags", V3D_OFSDRAW_XR_SHOW_CUSTOM_OVERLAYS)
+      .label("Show Custom Overlays")
+      .description("Show custom VR overlays")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "show_object_extras", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flags", V3D_OFSDRAW_SHOW_OBJECT_EXTRAS);
-  RNA_def_property_ui_text(
-      prop, "Show Object Extras", "Show object extras, including empties, lights, and cameras");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("show_object_extras")
+      .sdna("draw_flags", V3D_OFSDRAW_SHOW_OBJECT_EXTRAS)
+      .label("Show Object Extras")
+      .description("Show object extras, including empties, lights, and cameras")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "controller_draw_style", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, controller_draw_styles);
-  RNA_def_property_ui_text(
-      prop, "Controller Draw Style", "Style to use when drawing VR controllers");
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_COLOR);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("controller_draw_style")
+      .animatable(false)
+      .items(controller_draw_styles)
+      .label("Controller Draw Style")
+      .description("Style to use when drawing VR controllers")
+      .translation_context(BLT_I18NCONTEXT_COLOR)
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "viewfinder_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(prop, "Viewfinder Enabled", "Enable the Location Scouting Viewfinder");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("viewfinder_enabled")
+      .animatable(false)
+      .default_value(true)
+      .label("Viewfinder Enabled")
+      .description("Enable the Location Scouting Viewfinder")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "viewfinder_hand", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_default(prop, XR_VIEWFINDER_HAND_LEFT);
-  RNA_def_property_enum_items(prop, viewfinder_hands);
-  RNA_def_property_ui_text(
-      prop, "Viewfinder Hand", "Hand on which to place the Location Scouting Viewfinder");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("viewfinder_hand")
+      .animatable(false)
+      .default_value(XR_VIEWFINDER_HAND_LEFT)
+      .items(viewfinder_hands)
+      .label("Viewfinder Hand")
+      .description("Hand on which to place the Location Scouting Viewfinder")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "viewfinder_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, -3.0f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 3.0f, 0.01 * 100, 3);
-  RNA_def_property_ui_text(prop, "Viewfinder Scale", "Location Scouting Viewfinder size scale");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("viewfinder_scale")
+      .animatable(false)
+      .range(-3.0f, FLT_MAX)
+      .soft_range(0.001f, 3.0f)
+      .step(0.01 * 100)
+      .label("Viewfinder Scale")
+      .description("Location Scouting Viewfinder size scale")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "viewfinder_crosshair_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_default(prop, true);
-  RNA_def_property_ui_text(
-      prop, "Viewfinder Crosshair Enabled", "Enable the Viewfinder Crosshair");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("viewfinder_crosshair_enabled")
+      .animatable(false)
+      .default_value(true)
+      .label("Viewfinder Crosshair Enabled")
+      .description("Enable the Viewfinder Crosshair")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "viewfinder_passepartout_overscan", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Viewfinder Passepartout Overscan",
-                           "Border size of the Viewfinder Passepartout overlay");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("viewfinder_passepartout_overscan", PROP_FACTOR)
+      .animatable(false)
+      .label("Viewfinder Passepartout Overscan")
+      .description("Border size of the Viewfinder Passepartout overlay")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "viewfinder_passepartout_opacity", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop,
-                           "Viewfinder Passepartout Opacity",
-                           "Opacity of the darkened Viewfinder Passepartout overlay");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("viewfinder_passepartout_opacity", PROP_FACTOR)
+      .animatable(false)
+      .label("Viewfinder Passepartout Opacity")
+      .description("Opacity of the darkened Viewfinder Passepartout overlay")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "clip_start", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 0.1 * 100, 3);
-  RNA_def_property_ui_text(prop, "Clip Start", "VR viewport near clipping distance");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("clip_start", PROP_DISTANCE)
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .step(0.1 * 100)
+      .label("Clip Start")
+      .description("VR viewport near clipping distance")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "clip_end", PROP_FLOAT, PROP_DISTANCE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 10 * 100, 3);
-  RNA_def_property_ui_text(prop, "Clip End", "VR viewport far clipping distance");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("clip_end", PROP_DISTANCE)
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .step(10 * 100)
+      .label("Clip End")
+      .description("VR viewport far clipping distance")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "fly_speed", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, FLT_MAX, 0.5 * 100, 3);
-  RNA_def_property_ui_text(prop, "Fly Speed", "Fly speed in meters per second");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("fly_speed")
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, FLT_MAX)
+      .step(0.5 * 100)
+      .label("Fly Speed")
+      .description("Fly speed in meters per second")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "view_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop,
-      "View Scale",
-      "Scaling factor applied to the VR view for fine adjustments. "
-      "Modifying this value will keep the viewer at the same world relative position");
-  RNA_def_property_range(prop, 1e-6f, FLT_MAX);
-  RNA_def_property_ui_range(prop, 0.001f, 100.0f, 0.1f, 4);
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("view_scale")
+      .label("View Scale")
+      .description(
+          "Scaling factor applied to the VR view for fine adjustments. "
+          "Modifying this value will keep the viewer at the same world relative position")
+      .range(1e-6f, FLT_MAX)
+      .soft_range(0.001f, 100.0f)
+      .step(0.1f)
+      .precision(4)
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "use_positional_tracking", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_XrSessionSettings_use_positional_tracking_get",
-                                 "rna_XrSessionSettings_use_positional_tracking_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Positional Tracking",
-      "Allow VR headsets to affect the location in virtual space, in addition to the rotation");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("use_positional_tracking")
+      .funcs("rna_XrSessionSettings_use_positional_tracking_get",
+             "rna_XrSessionSettings_use_positional_tracking_set")
+      .label("Positional Tracking")
+      .description(
+          "Allow VR headsets to affect the location in virtual space, in addition to the rotation")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "use_absolute_tracking", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_XrSessionSettings_use_absolute_tracking_get",
-                                 "rna_XrSessionSettings_use_absolute_tracking_set");
-  RNA_def_property_ui_text(
-      prop,
-      "Absolute Tracking",
-      "Allow the VR tracking origin to be defined independently of the headset location");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("use_absolute_tracking")
+      .funcs("rna_XrSessionSettings_use_absolute_tracking_get",
+             "rna_XrSessionSettings_use_absolute_tracking_set")
+      .label("Absolute Tracking")
+      .description(
+          "Allow the VR tracking origin to be defined independently of the headset location")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
   rna_def_object_type_visibility_flags_common(srna, NC_WM | ND_XR_DATA_CHANGED, nullptr);
 
   /* Helper for drawing the icon. */
-  prop = RNA_def_property(srna, "icon_from_show_object_viewport", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(
-      prop, "rna_XrSessionSettings_icon_from_show_object_viewport_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Visibility Icon", "");
+  srna.add_int("icon_from_show_object_viewport")
+      .funcs("rna_XrSessionSettings_icon_from_show_object_viewport_get")
+      .editable(false)
+      .label("Visibility Icon");
 }
 
 /** \} */
@@ -2498,379 +2523,312 @@ static void rna_def_xr_session_settings(BlenderRNA *brna)
 
 static void rna_def_xr_session_state(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm, *prop;
+  PropertyRNA *prop;
 
-  srna = RNA_def_struct(brna, "XrSessionState", nullptr);
-  RNA_def_struct_ui_text(srna, "Session State", "Runtime state information about the VR session");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrSessionState");
+  srna.label("Session State").description("Runtime state information about the VR session");
 
   /* XrViewfinderState */
-  prop = RNA_def_pointer(
-      srna, "viewfinder", "XrViewfinderState", "Viewfinder", "Viewfinder State");
-  RNA_def_property_pointer_funcs(
-      prop, "rna_XrSessionState_viewfinder_get", nullptr, nullptr, nullptr);
+  srna.add_pointer("viewfinder")
+      .struct_type("XrViewfinderState")
+      .label("Viewfinder")
+      .description("Viewfinder State")
+      .funcs("rna_XrSessionState_viewfinder_get");
 
-  func = RNA_def_function(srna, "is_running", "rna_XrSessionState_is_running");
-  RNA_def_function_ui_description(func, "Query if the VR session is currently running");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  rna::FunctionBuilder func = srna.add_function("is_running", "rna_XrSessionState_is_running");
+  func.description("Query if the VR session is currently running").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_bool("result").label("Result").function_return();
 
-  prop = RNA_def_property(srna, "runtime_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_XrSessionState_runtime_name_get",
-                                "rna_XrSessionState_runtime_name_length",
-                                nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop, "Runtime Name", "OpenXR runtime name");
+  srna.add_string("runtime_name")
+      .funcs("rna_XrSessionState_runtime_name_get", "rna_XrSessionState_runtime_name_length")
+      .editable(false)
+      .label("Runtime Name")
+      .description("OpenXR runtime name");
 
-  func = RNA_def_function(srna, "reset_to_base_pose", "rna_XrSessionState_reset_to_base_pose");
-  RNA_def_function_ui_description(func, "Force resetting of position and rotation deltas");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("reset_to_base_pose", "rna_XrSessionState_reset_to_base_pose");
+  func.description("Force resetting of position and rotation deltas").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
 
-  func = RNA_def_function(srna, "action_set_create", "rna_XrSessionState_action_set_create");
-  RNA_def_function_ui_description(func, "Create a VR action set");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("action_set_create", "rna_XrSessionState_action_set_create");
+  func.description("Create a VR action set").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("actionmap").struct_type("XrActionMap").label("").never_null().required();
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(srna, "action_create", "rna_XrSessionState_action_create");
-  RNA_def_function_ui_description(func, "Create a VR action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap_item", "XrActionMapItem", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("action_create", "rna_XrSessionState_action_create");
+  func.description("Create a VR action").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("actionmap").struct_type("XrActionMap").label("").never_null().required();
+  func.add_pointer("actionmap_item")
+      .struct_type("XrActionMapItem")
+      .label("")
+      .never_null()
+      .required();
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(
-      srna, "action_binding_create", "rna_XrSessionState_action_binding_create");
-  RNA_def_function_ui_description(func, "Create a VR action binding");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap_item", "XrActionMapItem", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "actionmap_binding", "XrActionMapBinding", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("action_binding_create", "rna_XrSessionState_action_binding_create");
+  func.description("Create a VR action binding").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_pointer("actionmap").struct_type("XrActionMap").label("").never_null().required();
+  func.add_pointer("actionmap_item")
+      .struct_type("XrActionMapItem")
+      .label("")
+      .never_null()
+      .required();
+  func.add_pointer("actionmap_binding")
+      .struct_type("XrActionMapBinding")
+      .label("")
+      .never_null()
+      .required();
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(
-      srna, "active_action_set_set", "rna_XrSessionState_active_action_set_set");
-  RNA_def_function_ui_description(func, "Set the active VR action set");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_set", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("active_action_set_set", "rna_XrSessionState_active_action_set_set");
+  func.description("Set the active VR action set").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_string("action_set")
+      .label("Action Set")
+      .description("Action set name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(
-      srna, "controller_pose_actions_set", "rna_XrSessionState_controller_pose_actions_set");
-  RNA_def_function_ui_description(func, "Set the actions that determine the VR controller poses");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_set", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "grip_action",
-                        nullptr,
-                        MAX_NAME,
-                        "Grip Action",
-                        "Name of the action representing the controller grips");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func,
-                        "aim_action",
-                        nullptr,
-                        MAX_NAME,
-                        "Aim Action",
-                        "Name of the action representing the controller aims");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("controller_pose_actions_set",
+                           "rna_XrSessionState_controller_pose_actions_set");
+  func.description("Set the actions that determine the VR controller poses").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_string("action_set")
+      .label("Action Set")
+      .description("Action set name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("grip_action")
+      .label("Grip Action")
+      .description("Name of the action representing the controller grips")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("aim_action")
+      .label("Aim Action")
+      .description("Name of the action representing the controller aims")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(srna, "action_state_get", "rna_XrSessionState_action_state_get");
-  RNA_def_function_ui_description(func, "Get the current state of a VR action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "action_set_name", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "user_path", nullptr, XR_MAX_USER_PATH_LENGTH, "User Path", "OpenXR user path");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float_array(
-      func,
-      "state",
-      2,
-      nullptr,
-      -FLT_MAX,
-      FLT_MAX,
-      "Action State",
-      "Current state of the VR action. Second float value is only set for 2D vector type actions.",
-      -FLT_MAX,
-      FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func = srna.add_function("action_state_get", "rna_XrSessionState_action_state_get");
+  func.description("Get the current state of a VR action").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_string("action_set_name")
+      .label("Action Set")
+      .description("Action set name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("action_name")
+      .label("Action")
+      .description("Action name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("user_path")
+      .label("User Path")
+      .description("OpenXR user path")
+      .maxlength(XR_MAX_USER_PATH_LENGTH)
+      .never_null()
+      .required();
+  func.add_float_array("state", 2)
+      .label("Action State")
+      .description(
+          "Current state of the VR action. Second float value is only set for 2D vector type "
+          "actions.")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .output();
 
-  func = RNA_def_function(srna, "haptic_action_apply", "rna_XrSessionState_haptic_action_apply");
-  RNA_def_function_ui_description(func, "Apply a VR haptic action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "action_set_name", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func,
-      "user_path",
-      nullptr,
-      XR_MAX_USER_PATH_LENGTH,
-      "User Path",
-      "Optional OpenXR user path. If not set, the action will be applied to all paths.");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "duration",
-                       0.0f,
-                       0.0f,
-                       FLT_MAX,
-                       "Duration",
-                       "Haptic duration in seconds. 0.0 is the minimum supported duration.",
-                       0.0f,
-                       FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "frequency",
-                       0.0f,
-                       0.0f,
-                       FLT_MAX,
-                       "Frequency",
-                       "Frequency of the haptic vibration in hertz. 0.0 specifies the OpenXR "
-                       "runtime's default frequency.",
-                       0.0f,
-                       FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float(func,
-                       "amplitude",
-                       1.0f,
-                       0.0f,
-                       1.0f,
-                       "Amplitude",
-                       "Haptic amplitude, ranging from 0.0 to 1.0",
-                       0.0f,
-                       1.0f);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_boolean(func, "result", false, "Result", "");
-  RNA_def_function_return(func, parm);
+  func = srna.add_function("haptic_action_apply", "rna_XrSessionState_haptic_action_apply");
+  func.description("Apply a VR haptic action").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_string("action_set_name")
+      .label("Action Set")
+      .description("Action set name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("action_name")
+      .label("Action")
+      .description("Action name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("user_path")
+      .label("User Path")
+      .description(
+          "Optional OpenXR user path. If not set, the action will be applied to all paths.")
+      .maxlength(XR_MAX_USER_PATH_LENGTH)
+      .never_null()
+      .required();
+  func.add_float("duration")
+      .label("Duration")
+      .description("Haptic duration in seconds. 0.0 is the minimum supported duration.")
+      .range(0.0f, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_float("frequency")
+      .label("Frequency")
+      .description(
+          "Frequency of the haptic vibration in hertz. 0.0 specifies the OpenXR "
+          "runtime's default frequency.")
+      .range(0.0f, FLT_MAX)
+      .step(1)
+      .required();
+  func.add_float("amplitude")
+      .label("Amplitude")
+      .description("Haptic amplitude, ranging from 0.0 to 1.0")
+      .default_value(1.0f)
+      .range(0.0f, 1.0f)
+      .step(1)
+      .required();
+  func.add_bool("result").label("Result").function_return();
 
-  func = RNA_def_function(srna, "haptic_action_stop", "rna_XrSessionState_haptic_action_stop");
-  RNA_def_function_ui_description(func, "Stop a VR haptic action");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func, "action_set_name", nullptr, MAX_NAME, "Action Set", "Action set name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(func, "action_name", nullptr, MAX_NAME, "Action", "Action name");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_string(
-      func,
-      "user_path",
-      nullptr,
-      XR_MAX_USER_PATH_LENGTH,
-      "User Path",
-      "Optional OpenXR user path. If not set, the action will be stopped for all paths.");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+  func = srna.add_function("haptic_action_stop", "rna_XrSessionState_haptic_action_stop");
+  func.description("Stop a VR haptic action").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_string("action_set_name")
+      .label("Action Set")
+      .description("Action set name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("action_name")
+      .label("Action")
+      .description("Action name")
+      .maxlength(MAX_NAME)
+      .never_null()
+      .required();
+  func.add_string("user_path")
+      .label("User Path")
+      .description(
+          "Optional OpenXR user path. If not set, the action will be stopped for all paths.")
+      .maxlength(XR_MAX_USER_PATH_LENGTH)
+      .never_null()
+      .required();
 
-  func = RNA_def_function(
-      srna, "controller_grip_location_get", "rna_XrSessionState_controller_grip_location_get");
-  RNA_def_function_ui_description(func,
-                                  "Get the last known controller grip location in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_translation(func,
-                                   "location",
-                                   3,
-                                   nullptr,
-                                   -FLT_MAX,
-                                   FLT_MAX,
-                                   "Location",
-                                   "Controller grip location",
-                                   -FLT_MAX,
-                                   FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func = srna.add_function("controller_grip_location_get",
+                           "rna_XrSessionState_controller_grip_location_get");
+  func.description("Get the last known controller grip location in world space").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_int("index").label("Index").description("Controller index").range(0, 255).required();
+  func.add_float_array("location", 3, PROP_TRANSLATION)
+      .label("Location")
+      .description("Controller grip location")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .output();
 
-  func = RNA_def_function(
-      srna, "controller_grip_rotation_get", "rna_XrSessionState_controller_grip_rotation_get");
-  RNA_def_function_ui_description(
-      func, "Get the last known controller grip rotation (quaternion) in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
-                              "rotation",
-                              4,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Rotation",
-                              "Controller grip quaternion rotation",
-                              -FLT_MAX,
-                              FLT_MAX);
-  parm->subtype = PROP_QUATERNION;
-  RNA_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func = srna.add_function("controller_grip_rotation_get",
+                           "rna_XrSessionState_controller_grip_rotation_get");
+  func.description("Get the last known controller grip rotation (quaternion) in world space")
+      .no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_int("index").label("Index").description("Controller index").range(0, 255).required();
+  func.add_float_array("rotation", 4, PROP_XYZ)
+      .label("Rotation")
+      .description("Controller grip quaternion rotation")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .subtype(PROP_QUATERNION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .precision(5)
+      .output();
 
-  func = RNA_def_function(
-      srna, "controller_aim_location_get", "rna_XrSessionState_controller_aim_location_get");
-  RNA_def_function_ui_description(func,
-                                  "Get the last known controller aim location in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_translation(func,
-                                   "location",
-                                   3,
-                                   nullptr,
-                                   -FLT_MAX,
-                                   FLT_MAX,
-                                   "Location",
-                                   "Controller aim location",
-                                   -FLT_MAX,
-                                   FLT_MAX);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func = srna.add_function("controller_aim_location_get",
+                           "rna_XrSessionState_controller_aim_location_get");
+  func.description("Get the last known controller aim location in world space").no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_int("index").label("Index").description("Controller index").range(0, 255).required();
+  func.add_float_array("location", 3, PROP_TRANSLATION)
+      .label("Location")
+      .description("Controller aim location")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .precision(RNA_TRANSLATION_PREC_DEFAULT)
+      .output();
 
-  func = RNA_def_function(
-      srna, "controller_aim_rotation_get", "rna_XrSessionState_controller_aim_rotation_get");
-  RNA_def_function_ui_description(
-      func, "Get the last known controller aim rotation (quaternion) in world space");
-  RNA_def_function_flag(func, FUNC_NO_SELF);
-  parm = RNA_def_pointer(func, "context", "Context", "", "");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
-  parm = RNA_def_int(func, "index", 0, 0, 255, "Index", "Controller index", 0, 255);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_float_vector(func,
-                              "rotation",
-                              4,
-                              nullptr,
-                              -FLT_MAX,
-                              FLT_MAX,
-                              "Rotation",
-                              "Controller aim quaternion rotation",
-                              -FLT_MAX,
-                              FLT_MAX);
-  parm->subtype = PROP_QUATERNION;
-  RNA_def_property_ui_range(parm, -FLT_MAX, FLT_MAX, 1, 5);
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_OUTPUT);
+  func = srna.add_function("controller_aim_rotation_get",
+                           "rna_XrSessionState_controller_aim_rotation_get");
+  func.description("Get the last known controller aim rotation (quaternion) in world space")
+      .no_self();
+  func.add_pointer("context").struct_type("Context").label("").never_null().required();
+  func.add_int("index").label("Index").description("Controller index").range(0, 255).required();
+  func.add_float_array("rotation", 4, PROP_XYZ)
+      .label("Rotation")
+      .description("Controller aim quaternion rotation")
+      .range(-FLT_MAX, FLT_MAX)
+      .step(1)
+      .subtype(PROP_QUATERNION)
+      .soft_range(-FLT_MAX, FLT_MAX)
+      .precision(5)
+      .output();
 
-  prop = RNA_def_property(srna, "viewer_pose_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_viewer_pose_location_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Viewer Pose Location",
-      "Last known location of the viewer pose (center between the eyes) in world space");
+  srna.add_float_array("viewer_pose_location", 3, PROP_TRANSLATION)
+      .funcs("rna_XrSessionState_viewer_pose_location_get")
+      .editable(false)
+      .label("Viewer Pose Location")
+      .description(
+          "Last known location of the viewer pose (center between the eyes) in world space");
 
-  prop = RNA_def_property(srna, "viewer_pose_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_viewer_pose_rotation_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Viewer Pose Rotation",
-      "Last known rotation of the viewer pose (center between the eyes) in world space");
+  srna.add_float_array("viewer_pose_rotation", 4, PROP_QUATERNION)
+      .funcs("rna_XrSessionState_viewer_pose_rotation_get")
+      .editable(false)
+      .label("Viewer Pose Rotation")
+      .description(
+          "Last known rotation of the viewer pose (center between the eyes) in world space");
 
-  prop = RNA_def_property(srna, "navigation_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_nav_location_get", "rna_XrSessionState_nav_location_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Navigation Location",
-      "Location offset to apply to base pose when determining viewer location");
+  srna.add_float_array("navigation_location", 3, PROP_TRANSLATION)
+      .funcs("rna_XrSessionState_nav_location_get", "rna_XrSessionState_nav_location_set")
+      .label("Navigation Location")
+      .description("Location offset to apply to base pose when determining viewer location");
 
-  prop = RNA_def_property(srna, "navigation_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_nav_rotation_get", "rna_XrSessionState_nav_rotation_set", nullptr);
-  RNA_def_property_ui_text(
-      prop,
-      "Navigation Rotation",
-      "Rotation offset to apply to base pose when determining viewer rotation");
+  srna.add_float_array("navigation_rotation", 4, PROP_QUATERNION)
+      .funcs("rna_XrSessionState_nav_rotation_get", "rna_XrSessionState_nav_rotation_set")
+      .label("Navigation Rotation")
+      .description("Rotation offset to apply to base pose when determining viewer rotation");
 
-  prop = RNA_def_property(srna, "navigation_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_nav_scale_get", "rna_XrSessionState_nav_scale_set", nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Navigation Scale",
-                           "Navigation scale multiplier applied when determining viewer scale");
+  srna.add_float("navigation_scale")
+      .funcs("rna_XrSessionState_nav_scale_get", "rna_XrSessionState_nav_scale_set")
+      .label("Navigation Scale")
+      .description("Navigation scale multiplier applied when determining viewer scale");
 
-  prop = RNA_def_property(srna, "viewer_scale", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_funcs(prop, "rna_XrSessionState_viewer_scale_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Viewer Scale",
-                           "Viewer XR scale factor, computed from the navigation scale, "
-                           "view scale session setting, and active scene unit scale");
+  srna.add_float("viewer_scale")
+      .funcs("rna_XrSessionState_viewer_scale_get")
+      .editable(false)
+      .label("Viewer Scale")
+      .description(
+          "Viewer XR scale factor, computed from the navigation scale, "
+          "view scale session setting, and active scene unit scale");
 
-  prop = RNA_def_property(srna, "actionmaps", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_struct_type(prop, "XrActionMap");
-  RNA_def_property_collection_funcs(prop,
-                                    "rna_XrSessionState_actionmaps_begin",
-                                    "rna_iterator_listbase_next",
-                                    "rna_iterator_listbase_end",
-                                    "rna_iterator_listbase_get",
-                                    "rna_XrSessionState_actionmaps_length",
-                                    nullptr,
-                                    nullptr,
-                                    nullptr);
-  RNA_def_property_ui_text(prop, "XR Action Maps", "");
+  prop = srna.add_collection("actionmaps")
+             .struct_type("XrActionMap")
+             .funcs("rna_XrSessionState_actionmaps_begin",
+                    "rna_iterator_listbase_next",
+                    "rna_iterator_listbase_end",
+                    "rna_iterator_listbase_get",
+                    "rna_XrSessionState_actionmaps_length")
+             .label("XR Action Maps");
   rna_def_xr_actionmaps(brna, prop);
 
-  prop = RNA_def_property(srna, "active_actionmap", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_XrSessionState_active_actionmap_get",
-                             "rna_XrSessionState_active_actionmap_set",
-                             nullptr);
-  RNA_def_property_ui_text(prop, "Active Action Map", "");
+  srna.add_int("active_actionmap")
+      .funcs("rna_XrSessionState_active_actionmap_get", "rna_XrSessionState_active_actionmap_set")
+      .label("Active Action Map");
 
-  prop = RNA_def_property(srna, "selected_actionmap", PROP_INT, PROP_NONE);
-  RNA_def_property_int_funcs(prop,
-                             "rna_XrSessionState_selected_actionmap_get",
-                             "rna_XrSessionState_selected_actionmap_set",
-                             nullptr);
-  RNA_def_property_ui_text(prop, "Selected Action Map", "");
+  srna.add_int("selected_actionmap")
+      .funcs("rna_XrSessionState_selected_actionmap_get",
+             "rna_XrSessionState_selected_actionmap_set")
+      .label("Selected Action Map");
 }
 
 /** \} */
@@ -2881,10 +2839,6 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
 
 static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  FunctionRNA *func;
-  PropertyRNA *parm, *prop;
-
   static const EnumPropertyItem viewfinder_modes[] = {
       {XR_VIEWFINDER_MODE_LIVE,
        "LIVE",
@@ -2930,142 +2884,115 @@ static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
       {XR_VIEWFINDER_ACTION_CF_CONFIRM, "CONFIRM", ICON_CHECKMARK, "Confirm", nullptr},
       {0, nullptr, 0, nullptr, nullptr}};
 
-  srna = RNA_def_struct(brna, "XrViewfinderState", nullptr);
-  RNA_def_struct_ui_text(srna,
-                         "Viewfinder State",
-                         "Runtime state information about the VR Location Scouting Viewfinder");
+  rna::StructBuilder srna = rna::add_struct(brna, "XrViewfinderState");
+  srna.label("Viewfinder State")
+      .description("Runtime state information about the VR Location Scouting Viewfinder");
 
-  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_viewfinder_location_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Viewfinder Location", "Last known location of the viewfinder in world space");
+  srna.add_float_array("location", 3, PROP_TRANSLATION)
+      .funcs("rna_XrSessionState_viewfinder_location_get")
+      .editable(false)
+      .label("Viewfinder Location")
+      .description("Last known location of the viewfinder in world space");
 
-  prop = RNA_def_property(srna, "orientation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrSessionState_viewfinder_orientation_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop, "Viewfinder Rotation", "Last known orientation of the viewfinder in world space");
+  srna.add_float_array("orientation", 4, PROP_QUATERNION)
+      .funcs("rna_XrSessionState_viewfinder_orientation_get")
+      .editable(false)
+      .label("Viewfinder Rotation")
+      .description("Last known orientation of the viewfinder in world space");
 
-  func = RNA_def_function(srna, "trigger_flash", "rna_XrSessionState_viewfinder_trigger_flash");
-  RNA_def_function_ui_description(func,
-                                  "Trigger the Viewfinder flash to indicate a shot was captured");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
+  rna::FunctionBuilder func = srna.add_function("trigger_flash",
+                                                "rna_XrSessionState_viewfinder_trigger_flash");
+  func.description("Trigger the Viewfinder flash to indicate a shot was captured").self_as_rna();
 
-  func = RNA_def_function(
-      srna, "trigger_focus_indicator", "rna_XrSessionState_viewfinder_trigger_focus_indicator");
-  RNA_def_function_ui_description(
-      func, "Blink the Viewfinder crosshair to indicate whether a focus action hit a target");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
-  parm = RNA_def_boolean(func,
-                         "hit_success",
-                         false,
-                         "Hit success",
-                         "True to blink the success color, False to blink the miss color");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  func = srna.add_function("trigger_focus_indicator",
+                           "rna_XrSessionState_viewfinder_trigger_focus_indicator");
+  func.description(
+          "Blink the Viewfinder crosshair to indicate whether a focus action hit a target")
+      .self_as_rna();
+  func.add_bool("hit_success")
+      .label("Hit success")
+      .description("True to blink the success color, False to blink the miss color")
+      .required();
 
-  func = RNA_def_function(
-      srna, "reset_view_smoothing", "rna_XrSessionState_viewfinder_reset_view_smoothing");
-  RNA_def_function_ui_description(func, "Reset the Viewfinder continuous view smoothing");
-  RNA_def_function_flag(func, FUNC_SELF_AS_RNA);
+  func = srna.add_function("reset_view_smoothing",
+                           "rna_XrSessionState_viewfinder_reset_view_smoothing");
+  func.description("Reset the Viewfinder continuous view smoothing").self_as_rna();
 
-  prop = RNA_def_property(srna, "capture_dof_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_funcs(prop,
-                                 "rna_XrSessionState_viewfinder_capture_dof_enabled_get",
-                                 "rna_XrSessionState_viewfinder_capture_dof_enabled_set");
-  RNA_def_property_ui_text(prop,
-                           "Viewfinder Capture Depth of Field Enabled",
-                           "Enable viewfinder capture depth of field");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("capture_dof_enabled")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_capture_dof_enabled_get",
+             "rna_XrSessionState_viewfinder_capture_dof_enabled_set")
+      .label("Viewfinder Capture Depth of Field Enabled")
+      .description("Enable viewfinder capture depth of field")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "capture_lens_focal", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_XrSessionState_viewfinder_capture_lens_focal_get",
-                               "rna_XrSessionState_viewfinder_capture_lens_focal_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Viewfinder Capture Focal Length",
-                           "Viewfinder capture focal length value in millimeters");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("capture_lens_focal")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_capture_lens_focal_get",
+             "rna_XrSessionState_viewfinder_capture_lens_focal_set")
+      .label("Viewfinder Capture Focal Length")
+      .description("Viewfinder capture focal length value in millimeters")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "capture_dof_distance", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_XrSessionState_viewfinder_capture_dof_distance_get",
-                               "rna_XrSessionState_viewfinder_capture_dof_distance_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Viewfinder Capture Focus Distance",
-                           "Viewfinder capture distance to the focus point for depth of field");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("capture_dof_distance")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_capture_dof_distance_get",
+             "rna_XrSessionState_viewfinder_capture_dof_distance_set")
+      .label("Viewfinder Capture Focus Distance")
+      .description("Viewfinder capture distance to the focus point for depth of field")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "capture_dof_fstop", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_float_funcs(prop,
-                               "rna_XrSessionState_viewfinder_capture_dof_fstop_get",
-                               "rna_XrSessionState_viewfinder_capture_dof_fstop_set",
-                               nullptr);
-  RNA_def_property_ui_text(prop, "Viewfinder Capture F-Stop", "Viewfinder capture f-stop ratio");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_float("capture_dof_fstop")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_capture_dof_fstop_get",
+             "rna_XrSessionState_viewfinder_capture_dof_fstop_set")
+      .label("Viewfinder Capture F-Stop")
+      .description("Viewfinder capture f-stop ratio")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(
-      srna, "playback_show_active_capture_in_space_enabled", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_boolean_funcs(
-      prop,
-      "rna_XrSessionState_viewfinder_playback_show_active_capture_in_space_enabled_get",
-      "rna_XrSessionState_viewfinder_playback_show_active_capture_in_space_enabled_set");
-  RNA_def_property_ui_text(prop,
-                           "Viewfinder Playback Show Active Capture in Space Enabled",
-                           "Display active capture in space when in Viewfinder Playback mode");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_bool("playback_show_active_capture_in_space_enabled")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_playback_show_active_capture_in_space_enabled_get",
+             "rna_XrSessionState_viewfinder_playback_show_active_capture_in_space_enabled_set")
+      .label("Viewfinder Playback Show Active Capture in Space Enabled")
+      .description("Display active capture in space when in Viewfinder Playback mode")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "active_mode", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_XrSessionState_viewfinder_active_mode_get",
-                              "rna_XrSessionState_viewfinder_active_mode_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_modes);
-  RNA_def_property_ui_text(prop, "Viewfinder Mode", "Active viewfinder mode, live or playback");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("active_mode")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_active_mode_get",
+             "rna_XrSessionState_viewfinder_active_mode_set")
+      .items(viewfinder_modes)
+      .label("Viewfinder Mode")
+      .description("Active viewfinder mode, live or playback")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "active_action_live", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_XrSessionState_viewfinder_active_action_live_get",
-                              "rna_XrSessionState_viewfinder_active_action_live_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_live_actions);
-  RNA_def_property_ui_text(prop, "Viewfinder Live Action", "Active viewfinder live action");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("active_action_live")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_active_action_live_get",
+             "rna_XrSessionState_viewfinder_active_action_live_set")
+      .items(viewfinder_live_actions)
+      .label("Viewfinder Live Action")
+      .description("Active viewfinder live action")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "active_action_playback", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_XrSessionState_viewfinder_active_action_playback_get",
-                              "rna_XrSessionState_viewfinder_active_action_playback_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_playback_actions);
-  RNA_def_property_ui_text(
-      prop, "Viewfinder Playback Action", "Active viewfinder playback action");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("active_action_playback")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_active_action_playback_get",
+             "rna_XrSessionState_viewfinder_active_action_playback_set")
+      .items(viewfinder_playback_actions)
+      .label("Viewfinder Playback Action")
+      .description("Active viewfinder playback action")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 
-  prop = RNA_def_property(srna, "active_action_confirm", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_funcs(prop,
-                              "rna_XrSessionState_viewfinder_active_action_confirm_get",
-                              "rna_XrSessionState_viewfinder_active_action_confirm_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, viewfinder_confirm_actions);
-  RNA_def_property_ui_text(prop, "Viewfinder Confirm Action", "Active viewfinder confirm action");
-  RNA_def_property_update(prop, NC_WM | ND_XR_DATA_CHANGED, nullptr);
+  srna.add_enum("active_action_confirm")
+      .animatable(false)
+      .funcs("rna_XrSessionState_viewfinder_active_action_confirm_get",
+             "rna_XrSessionState_viewfinder_active_action_confirm_set")
+      .items(viewfinder_confirm_actions)
+      .label("Viewfinder Confirm Action")
+      .description("Active viewfinder confirm action")
+      .update(NC_WM | ND_XR_DATA_CHANGED);
 }
 
 /** \} */
@@ -3076,101 +3003,87 @@ static void rna_def_xr_session_state_viewfinder(BlenderRNA *brna)
 
 static void rna_def_xr_eventdata(BlenderRNA *brna)
 {
-  StructRNA *srna;
-  PropertyRNA *prop;
+  rna::StructBuilder srna = rna::add_struct(brna, "XrEventData");
+  srna.label("XrEventData").description("XR Data for Window Manager Event");
 
-  srna = RNA_def_struct(brna, "XrEventData", nullptr);
-  RNA_def_struct_ui_text(srna, "XrEventData", "XR Data for Window Manager Event");
+  srna.add_string("action_set")
+      .editable(false)
+      .funcs("rna_XrEventData_action_set_get", "rna_XrEventData_action_set_length")
+      .label("Action Set")
+      .description("XR action set name");
 
-  prop = RNA_def_property(srna, "action_set", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_XrEventData_action_set_get", "rna_XrEventData_action_set_length", nullptr);
-  RNA_def_property_ui_text(prop, "Action Set", "XR action set name");
+  srna.add_string("action")
+      .editable(false)
+      .funcs("rna_XrEventData_action_get", "rna_XrEventData_action_length")
+      .label("Action")
+      .description("XR action name");
 
-  prop = RNA_def_property(srna, "action", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_XrEventData_action_get", "rna_XrEventData_action_length", nullptr);
-  RNA_def_property_ui_text(prop, "Action", "XR action name");
+  srna.add_string("user_path")
+      .editable(false)
+      .funcs("rna_XrEventData_user_path_get", "rna_XrEventData_user_path_length")
+      .label("User Path")
+      .description("User path of the action. E.g. \"/user/hand/left\"");
 
-  prop = RNA_def_property(srna, "user_path", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(
-      prop, "rna_XrEventData_user_path_get", "rna_XrEventData_user_path_length", nullptr);
-  RNA_def_property_ui_text(prop, "User Path", "User path of the action. E.g. \"/user/hand/left\"");
+  srna.add_string("user_path_other")
+      .editable(false)
+      .funcs("rna_XrEventData_user_path_other_get", "rna_XrEventData_user_path_other_length")
+      .label("User Path Other")
+      .description("Other user path, for bimanual actions. E.g. \"/user/hand/right\"");
 
-  prop = RNA_def_property(srna, "user_path_other", PROP_STRING, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_XrEventData_user_path_other_get",
-                                "rna_XrEventData_user_path_other_length",
-                                nullptr);
-  RNA_def_property_ui_text(
-      prop, "User Path Other", "Other user path, for bimanual actions. E.g. \"/user/hand/right\"");
+  srna.add_enum("type")
+      .editable(false)
+      .items(rna_enum_xr_action_types)
+      .funcs("rna_XrEventData_type_get")
+      .label("Type")
+      .description("XR action type");
 
-  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_enum_items(prop, rna_enum_xr_action_types);
-  RNA_def_property_enum_funcs(prop, "rna_XrEventData_type_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Type", "XR action type");
+  srna.add_float_array("state", 2)
+      .editable(false)
+      .funcs("rna_XrEventData_state_get")
+      .label("State")
+      .description("XR action values corresponding to type");
 
-  prop = RNA_def_property(srna, "state", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_state_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "State", "XR action values corresponding to type");
+  srna.add_float_array("state_other", 2)
+      .editable(false)
+      .funcs("rna_XrEventData_state_other_get")
+      .label("State Other")
+      .description("State of the other user path for bimanual actions");
 
-  prop = RNA_def_property(srna, "state_other", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_array(prop, 2);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_state_other_get", nullptr, nullptr);
-  RNA_def_property_ui_text(
-      prop, "State Other", "State of the other user path for bimanual actions");
+  srna.add_float("float_threshold")
+      .editable(false)
+      .funcs("rna_XrEventData_float_threshold_get")
+      .label("Float Threshold")
+      .description("Input threshold for float/2D vector actions");
 
-  prop = RNA_def_property(srna, "float_threshold", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_float_threshold_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop, "Float Threshold", "Input threshold for float/2D vector actions");
+  srna.add_float_array("controller_location", 3, PROP_TRANSLATION)
+      .editable(false)
+      .funcs("rna_XrEventData_controller_location_get")
+      .label("Controller Location")
+      .description("Location of the action's corresponding controller aim in world space");
 
-  prop = RNA_def_property(srna, "controller_location", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_controller_location_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Controller Location",
-                           "Location of the action's corresponding controller aim in world space");
+  srna.add_float_array("controller_rotation", 4, PROP_QUATERNION)
+      .editable(false)
+      .funcs("rna_XrEventData_controller_rotation_get")
+      .label("Controller Rotation")
+      .description("Rotation of the action's corresponding controller aim in world space");
 
-  prop = RNA_def_property(srna, "controller_rotation", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(prop, "rna_XrEventData_controller_rotation_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Controller Rotation",
-                           "Rotation of the action's corresponding controller aim in world space");
+  srna.add_float_array("controller_location_other", 3, PROP_TRANSLATION)
+      .editable(false)
+      .funcs("rna_XrEventData_controller_location_other_get")
+      .label("Controller Location Other")
+      .description("Controller aim location of the other user path for bimanual actions");
 
-  prop = RNA_def_property(srna, "controller_location_other", PROP_FLOAT, PROP_TRANSLATION);
-  RNA_def_property_array(prop, 3);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrEventData_controller_location_other_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Controller Location Other",
-                           "Controller aim location of the other user path for bimanual actions");
+  srna.add_float_array("controller_rotation_other", 4, PROP_QUATERNION)
+      .editable(false)
+      .funcs("rna_XrEventData_controller_rotation_other_get")
+      .label("Controller Rotation Other")
+      .description("Controller aim rotation of the other user path for bimanual actions");
 
-  prop = RNA_def_property(srna, "controller_rotation_other", PROP_FLOAT, PROP_QUATERNION);
-  RNA_def_property_array(prop, 4);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_float_funcs(
-      prop, "rna_XrEventData_controller_rotation_other_get", nullptr, nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Controller Rotation Other",
-                           "Controller aim rotation of the other user path for bimanual actions");
-
-  prop = RNA_def_property(srna, "bimanual", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_boolean_funcs(prop, "rna_XrEventData_bimanual_get", nullptr);
-  RNA_def_property_ui_text(prop, "Bimanual", "Whether bimanual interaction is occurring");
+  srna.add_bool("bimanual")
+      .editable(false)
+      .funcs("rna_XrEventData_bimanual_get")
+      .label("Bimanual")
+      .description("Whether bimanual interaction is occurring");
 }
 
 /** \} */

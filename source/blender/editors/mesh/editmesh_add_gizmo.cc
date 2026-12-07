@@ -32,6 +32,7 @@
 #include "ED_view3d.hh"
 
 #include "RNA_access.hh"
+#include "RNA_builder.hh"
 #include "RNA_define.hh"
 
 #include "WM_api.hh"
@@ -398,9 +399,13 @@ void MESH_OT_primitive_cube_add_gizmo(wmOperatorType *ot)
   ed::object::add_generic_props(ot, true);
 
   /* hidden props */
-  PropertyRNA *prop = RNA_def_float_matrix(
-      ot->srna, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "Matrix", "", 0.0f, 0.0f);
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
+  rna::StructBuilder srna = ot->srna;
+  srna.add_float_array("matrix", {4, 4}, PROP_MATRIX)
+      .label("Matrix")
+      .soft_range(0.0f, 0.0f)
+      .step(1)
+      .hidden()
+      .skip_save();
 
   WM_gizmogrouptype_append(MESH_GGT_add_bounds);
 }
