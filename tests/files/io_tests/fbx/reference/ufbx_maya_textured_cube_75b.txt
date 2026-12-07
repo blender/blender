@@ -48,7 +48,7 @@
   - roughness 0.553
   - metallic 0.000
   - ior 1.500
-  - alpha 1.000 tex:'checkerboard_diffuse.png' (textures/checkerboard_diffuse.png) a:True Non-Color
+  - alpha 1.000 tex:'checkerboard_transparency.png' (textures/checkerboard_transparency.png) a:False Non-Color
   - emission color (0.500, 0.500, 0.500) tex:'checkerboard_emissive.png' (textures/checkerboard_emissive.png) a:False
   - emission strength 1.000
   - viewport diffuse (1.000, 1.000, 1.000, 1.000)
@@ -56,8 +56,9 @@
   - viewport metallic 0.000, roughness 0.553
   - backface False probe True shadow False
 
-==== Images: 3
+==== Images: 4
 - Image 'checkerboard_diffuse.png' 128x128 32bpp
 - Image 'checkerboard_emissive.png' 128x128 32bpp
 - Image 'checkerboard_specular.png' 128x128 32bpp
+- Image 'checkerboard_transparency.png' 128x128 32bpp
 

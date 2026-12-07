@@ -87,7 +87,7 @@
   - roughness 0.500
   - metallic 0.000
   - ior 1.500
-  - alpha 1.000 tex:'checkerboard_ambient.png' (textures/checkerboard_ambient.png) a:True Non-Color
+  - alpha 1.000 tex:'checkerboard_transparency.png' (textures/checkerboard_transparency.png) a:False Non-Color
   - emission color (0.500, 0.500, 0.500) tex:'checkerboard_emissive.png' (textures/checkerboard_emissive.png) a:False
   - emission strength 1.000
   - normalmap 1.000 tex:'checkerboard_bump.png' (textures/checkerboard_bump.png) a:False data
@@ -108,9 +108,10 @@
   - viewport metallic 0.000, roughness 0.553
   - backface False probe True shadow False
 
-==== Images: 4
+==== Images: 5
 - Image 'checkerboard_ambient.png' 128x128 32bpp
 - Image 'checkerboard_bump.png' 128x128 32bpp
 - Image 'checkerboard_emissive.png' 128x128 32bpp
+- Image 'checkerboard_transparency.png' 128x128 32bpp
 - Image 'tiny_clouds.png' 32x32 24bpp
 

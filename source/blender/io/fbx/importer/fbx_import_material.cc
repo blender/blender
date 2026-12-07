@@ -320,6 +320,7 @@ static void add_image_texture(Main *bmain,
                               const char *socket_name,
                               float node_locy,
                               const StringRef default_uv,
+                              const bool use_base_color_alpha,
                               Set<StringRefNull> &done_bsdf_inputs)
 {
   Image *image = load_texture_image(bmain, file_dir, *ftex);
@@ -403,7 +404,9 @@ static void add_image_texture(Main *bmain,
   else {
     link_sockets(ntree, image_node, "Color", bsdf, socket_name);
 
-    if (STREQ(socket_name, "Base Color") && !done_bsdf_inputs.contains("Alpha")) {
+    if (use_base_color_alpha && STREQ(socket_name, "Base Color") &&
+        !done_bsdf_inputs.contains("Alpha"))
+    {
       /* Link base color alpha (if we have one) to output alpha. */
       void *lock;
       ImBuf *ibuf = BKE_image_acquire_ibuf(image, nullptr, &lock);
@@ -418,6 +421,39 @@ static void add_image_texture(Main *bmain,
   }
 }
 
+static const ufbx_texture *get_enabled_texture(const ufbx_material_map &map)
+{
+  return map.texture_enabled ? map.texture : nullptr;
+}
+
+static bool is_same_texture(const ufbx_texture &a, const ufbx_texture &b)
+{
+  if (&a == &b) {
+    return true;
+  }
+  return a.has_file && b.has_file && a.file_index == b.file_index;
+}
+
+/* Figure if alpha channel of the base color texture should be used as the material alpha.
+ * A dedicated transparency texture takes priority, unless it is the same image as the base
+ * color texture. */
+static bool use_base_color_texture_alpha(const ufbx_material &fmat)
+{
+  const ufbx_texture *base_color = get_enabled_texture(fmat.pbr.base_color);
+  if (base_color == nullptr) {
+    return false;
+  }
+  for (const ufbx_material_map *map :
+       {&fmat.pbr.opacity, &fmat.fbx.transparency_factor, &fmat.fbx.transparency_color})
+  {
+    const ufbx_texture *transp = get_enabled_texture(*map);
+    if (transp != nullptr && !is_same_texture(*transp, *base_color)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 static void add_image_textures(Main *bmain,
                                const std::string &file_dir,
                                bNodeTree *ntree,
@@ -427,6 +463,7 @@ static void add_image_textures(Main *bmain,
 {
   float node_locy = node_locy_top;
   Set<StringRefNull> done_bsdf_inputs;
+  const bool use_base_color_alpha = use_base_color_texture_alpha(fmat);
 
   /* We primarily use images from "PBR" FBX mapping. */
   for (const FbxPbrTextureToSocket &entry : fbx_pbr_to_socket) {
@@ -459,6 +496,7 @@ static void add_image_textures(Main *bmain,
                       entry.socket,
                       node_locy,
                       default_uv,
+                      use_base_color_alpha,
                       done_bsdf_inputs);
     node_locy -= node_locy_step;
   }
@@ -486,6 +524,7 @@ static void add_image_textures(Main *bmain,
                       entry.socket,
                       node_locy,
                       default_uv,
+                      use_base_color_alpha,
                       done_bsdf_inputs);
     node_locy -= node_locy_step;
   }

@@ -49,7 +49,7 @@
   - metallic 0.050 tex:'checkerboard_metallic.png' (textures/checkerboard_metallic.png) a:False Non-Color
   - ior 1.330
   - transmission 0.260 tex:'checkerboard_transparency.png' (textures/checkerboard_transparency.png) a:False Non-Color
-  - alpha 1.000 tex:'checkerboard_diffuse.png' (textures/checkerboard_diffuse.png) a:True Non-Color
+  - alpha 1.000 tex:'checkerboard_transparency.png' (textures/checkerboard_transparency.png) a:False Non-Color
   - normalmap 1.000 tex:'checkerboard_normal.png' (textures/checkerboard_normal.png) a:False data
   - viewport diffuse (0.010, 0.020, 0.030, 1.000)
   - viewport specular (1.000, 1.000, 1.000), intensity 0.420
