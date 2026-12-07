@@ -2930,8 +2930,14 @@ void OpenPBRBsdfNode::simplify_settings(Scene * /* scene */)
     disconnect_unused_input("Subsurface Radius Scale");
   }
   else if (!has_surface_bssrdf()) {
-    disconnect_unused_input("Subsurface Weight");
-    disconnect_unused_input("Subsurface Color");
+    /* The has_surface_bssrdf function checks for the subsurface weight, radius and scale to be all
+     * greater zero. When radius or scale are zero and weight is greater zero the BSSRDF closure,
+     * inernally, becomes a diffuse one. Therefore, we still need the sursurface weight and color.
+     */
+    if (!is_possibly_nonzero("Subsurface Weight")) {
+      disconnect_unused_input("Subsurface Weight");
+      disconnect_unused_input("Subsurface Color");
+    }
     disconnect_unused_input("Subsurface Radius");
     disconnect_unused_input("Subsurface Radius Scale");
     disconnect_unused_input("Subsurface Scatter Anisotropy");

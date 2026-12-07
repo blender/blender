@@ -186,8 +186,7 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
   /* First layer: Fuzz */
   const float fuzz_weight = saturatef(stack_load(stack, data.fuzz_weight));
   if (fuzz_weight > CLOSURE_WEIGHT_CUTOFF) {
-    const Spectrum fuzz_tint = rgb_to_spectrum(
-        max(stack_load(stack, data.fuzz_color), zero_float3()));
+    const Spectrum fuzz_tint = rgb_to_spectrum(saturate(stack_load(stack, data.fuzz_color)));
     const float fuzz_roughness = saturatef(stack_load(stack, data.fuzz_roughness));
     const float3 fuzz_N = safe_normalize(mix(N, float3(coat.N), coat.weight));
     const Spectrum closure_weight = fuzz_weight * weight;

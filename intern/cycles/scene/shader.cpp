@@ -132,15 +132,20 @@ static float3 output_estimate_emission(ShaderOutput *output, bool &is_constant)
   }
   if (node->type == EmissionNode::get_node_type() ||
       node->type == BackgroundNode::get_node_type() ||
-      node->type == PrincipledBsdfNode::get_node_type())
+      node->type == PrincipledBsdfNode::get_node_type() ||
+      node->type == OpenPBRBsdfNode::get_node_type())
   {
     const bool is_principled = (node->type == PrincipledBsdfNode::get_node_type());
+    const bool is_openpbr = (node->type == OpenPBRBsdfNode::get_node_type());
     /* Emission and Background node. */
-    ShaderInput *color_in = node->input(is_principled ? "Emission Color" : "Color");
-    ShaderInput *strength_in = node->input(is_principled ? "Emission Strength" : "Strength");
+    ShaderInput *color_in = node->input(is_principled || is_openpbr ? "Emission Color" : "Color");
+    ShaderInput *strength_in = node->input(is_principled ? "Emission Strength" :
+                                           is_openpbr    ? "Emission Luminance" :
+                                                           "Strength");
 
-    if (is_principled) {
-      /* Too many parameters (coat, sheen, alpha) influence Emission for the Principled BSDF. */
+    if (is_principled || is_openpbr) {
+      /* Too many parameters (coat, sheen, alpha) influence Emission for the Principled and OpenPBR
+       * BSDF. */
       is_constant = false;
     }
 

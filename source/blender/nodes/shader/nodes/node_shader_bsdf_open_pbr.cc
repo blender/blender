@@ -577,14 +577,13 @@ NODE_SHADER_MATERIALX_BEGIN
   NodeItem res = empty();
 
   switch (to_type_) {
-    case NodeItem::Type::BSDF: {
-      break;
-    }
-    case NodeItem::Type::EDF: {
-      auto in = edf_inputs();
-      res = create_node("uniform_edf",
-                        NodeItem::Type::EDF,
-                        {{"color", in["emission_color"] * in["emission_luminance"]}});
+    /* BSDF, EDF, or SurfaceOpacity approximations of the materials are only needed/queried if no
+     * SurfaceShader representation exists. Since there exists a native OpenPBR surface shader we
+     * can directly represent the OpenPBR shader as native MaterialX shader (e.g.,
+     * "open_pbr_surface"). */
+    case NodeItem::Type::BSDF:
+    case NodeItem::Type::EDF:
+    case NodeItem::Type::SurfaceOpacity: {
       break;
     }
     case NodeItem::Type::SurfaceShader: {
@@ -648,11 +647,6 @@ NODE_SHADER_MATERIALX_BEGIN
           });
       break;
     }
-    case NodeItem::Type::SurfaceOpacity: {
-      res = get_input_value("Geometry Opacity", NodeItem::Type::Float);
-      break;
-    }
-
     default:
       BLI_assert_unreachable();
   }
