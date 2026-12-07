@@ -105,7 +105,7 @@ static Vector<Object *> get_bake_targets(bContext &C, Depsgraph &depsgraph)
       bake_targets.append(object);
     }
     else if (object->type == OB_EMPTY) {
-      object_duplilist(&depsgraph, active_object, nullptr, duplilist);
+      object_duplilist(&depsgraph, object, nullptr, duplilist);
       for (DupliObject &duplicate_object : duplilist) {
         if (duplicate_object.ob->type != OB_GREASE_PENCIL) {
           continue;
