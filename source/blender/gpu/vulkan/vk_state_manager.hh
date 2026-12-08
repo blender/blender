@@ -271,13 +271,16 @@ class BindSpaceTopLevelAS {
   void bind(VKTopLevelAS *resource, int binding)
   {
     if (bound_resources.size() <= binding) {
-      bound_resources.resize(binding + 1);
+      bound_resources.resize(binding + 1, nullptr);
     }
     bound_resources[binding] = resource;
   }
 
   VKTopLevelAS *get(int binding) const
   {
+    if (binding >= bound_resources.size()) {
+      return nullptr;
+    }
     return bound_resources[binding];
   }
 
