@@ -8,6 +8,8 @@
 
 #include <algorithm>
 
+#include <fmt/format.h>
+
 #include <Python.h>
 
 #include "python_compat.hh" /* IWYU pragma: keep. */
@@ -53,6 +55,76 @@ static PyObject *BPy_IDGroup_ViewItems_CreatePyObject(BPy_IDProperty *group);
 
 static BPy_IDGroup_View *IDGroup_View_New_WithType(BPy_IDProperty *group, PyTypeObject *type);
 static int BPy_IDGroup_Contains(BPy_IDProperty *self, PyObject *value);
+
+/**
+ * Struct and util to gather some info about IDP_ARRAY items, based on its sub-type, and do common
+ * error handling.
+ */
+struct IDP_ArrayTypeInfo {
+  const PyTypeObject *item_py_type = nullptr;
+  const char *typecode = "";
+  const int item_size = -1;
+
+  std::string invalid_type_info = {};
+  bool is_valid = false;
+};
+
+static const IDP_ArrayTypeInfo &idp_array_subtype_info(eIDPropertyType array_subtype)
+{
+  static IDP_ArrayTypeInfo idp_float = {
+      .item_py_type = &PyFloat_Type,
+      .typecode = "f",
+      .item_size = int(sizeof(float)),
+      .is_valid = true,
+  };
+  static IDP_ArrayTypeInfo idp_double = {
+      .item_py_type = &PyFloat_Type,
+      .typecode = "d",
+      .item_size = int(sizeof(double)),
+      .is_valid = true,
+  };
+  static IDP_ArrayTypeInfo idp_bool = {
+      .item_py_type = &PyBool_Type,
+      .typecode = "b",
+      .item_size = int(sizeof(int8_t)),
+      .is_valid = true,
+  };
+  static IDP_ArrayTypeInfo idp_int = {
+      .item_py_type = &PyLong_Type,
+      .typecode = "i",
+      .item_size = int(sizeof(int32_t)),
+      .is_valid = true,
+  };
+  static IDP_ArrayTypeInfo idp_group = {
+      .invalid_type_info = fmt::format("Unsupported array of 'Group' items (type '{}')",
+                                       int(IDP_GROUP)),
+      .is_valid = false,
+  };
+  static IDP_ArrayTypeInfo idp_unknown = {
+      .invalid_type_info = "invalid/corrupt array type",
+      .is_valid = false,
+  };
+
+  switch (array_subtype) {
+    case IDP_FLOAT:
+      return idp_float;
+    case IDP_DOUBLE:
+      return idp_double;
+    case IDP_BOOLEAN:
+      return idp_bool;
+    case IDP_INT:
+      return idp_int;
+    case IDP_GROUP:
+      return idp_group;
+    default:
+      return idp_unknown;
+  }
+}
+
+static const IDP_ArrayTypeInfo &idp_array_subtype_info(char array_subtype)
+{
+  return idp_array_subtype_info(eIDPropertyType(array_subtype));
+}
 
 /* -------------------------------------------------------------------- */
 /** \name Python from ID-Property (Internal Conversions)
@@ -1257,6 +1329,13 @@ PyObject *BPy_IDGroup_MapDataToPy(IDProperty *prop)
         return nullptr;
       }
 
+      const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(prop->subtype);
+      if (!type_info.is_valid) {
+        PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+        Py_DECREF(seq);
+        return nullptr;
+      }
+
       switch (prop->subtype) {
         case IDP_FLOAT: {
           const float *array = IDP_array_float_get(prop);
@@ -1287,10 +1366,7 @@ PyObject *BPy_IDGroup_MapDataToPy(IDProperty *prop)
           break;
         }
         default:
-          PyErr_Format(
-              PyExc_RuntimeError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
-          Py_DECREF(seq);
-          return nullptr;
+          BLI_assert_unreachable();
       }
 
       return seq;
@@ -2238,27 +2314,6 @@ PyTypeObject BPy_IDGroup_Type = {
 /** \name ID Array Methods
  * \{ */
 
-static PyTypeObject *idp_array_py_type(BPy_IDArray *self, size_t *elem_size)
-{
-  switch (self->prop->subtype) {
-    case IDP_FLOAT:
-      *elem_size = sizeof(float);
-      return &PyFloat_Type;
-    case IDP_DOUBLE:
-      *elem_size = sizeof(double);
-      return &PyFloat_Type;
-    case IDP_BOOLEAN:
-      *elem_size = sizeof(int8_t);
-      return &PyBool_Type;
-    case IDP_INT:
-      *elem_size = sizeof(int);
-      return &PyLong_Type;
-    default:
-      *elem_size = 0;
-      return nullptr;
-  }
-}
-
 static PyObject *BPy_IDArray_repr(BPy_IDArray *self)
 {
   return PyUnicode_FromFormat("<bpy id property array [%d]>", self->prop->len);
@@ -2274,30 +2329,12 @@ PyDoc_STRVAR(
     ":type: Literal['f', 'd', 'i', 'b']\n");
 static PyObject *BPy_IDArray_get_typecode(BPy_IDArray *self, void * /*closure*/)
 {
-  const char *typecode;
-  switch (self->prop->subtype) {
-    case IDP_FLOAT:
-      typecode = "f";
-      break;
-    case IDP_DOUBLE:
-      typecode = "d";
-      break;
-    case IDP_INT:
-      typecode = "i";
-      break;
-    case IDP_BOOLEAN:
-      typecode = "b";
-      break;
-    default: {
-      PyErr_Format(PyExc_RuntimeError,
-                   "%s: invalid/corrupt array type '%d'!",
-                   __func__,
-                   self->prop->subtype);
-
-      return nullptr;
-    }
+  const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(self->prop->subtype);
+  if (!type_info.is_valid) {
+    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+    return nullptr;
   }
-  return PyUnicode_FromString(typecode);
+  return PyUnicode_FromString(type_info.typecode);
 }
 
 static PyGetSetDef BPy_IDArray_getseters[] = {
@@ -2357,6 +2394,12 @@ static Py_ssize_t BPy_IDArray_Len(BPy_IDArray *self)
 
 static PyObject *BPy_IDArray_GetItem(BPy_IDArray *self, Py_ssize_t index)
 {
+  const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(self->prop->subtype);
+  if (!type_info.is_valid) {
+    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+    return nullptr;
+  }
+
   if (index < 0 || index >= self->prop->len) {
     PyErr_SetString(PyExc_IndexError, "index out of range!");
     return nullptr;
@@ -2371,16 +2414,20 @@ static PyObject *BPy_IDArray_GetItem(BPy_IDArray *self, Py_ssize_t index)
       return PyLong_FromLong(long(IDP_array_int_get(self->prop)[index]));
     case IDP_BOOLEAN:
       return PyBool_FromLong(long(IDP_array_bool_get(self->prop)[index]));
+    default:
+      BLI_assert_unreachable();
+      return nullptr;
   }
-
-  PyErr_Format(
-      PyExc_RuntimeError, "%s: invalid/corrupt array type '%d'!", __func__, self->prop->subtype);
-
-  return nullptr;
 }
 
 static int BPy_IDArray_SetItem(BPy_IDArray *self, Py_ssize_t index, PyObject *value)
 {
+  const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(self->prop->subtype);
+  if (!type_info.is_valid) {
+    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+    return -1;
+  }
+
   if (index < 0 || index >= self->prop->len) {
     PyErr_SetString(PyExc_RuntimeError, "index out of range!");
     return -1;
@@ -2421,13 +2468,9 @@ static int BPy_IDArray_SetItem(BPy_IDArray *self, Py_ssize_t index, PyObject *va
       IDP_array_bool_get(self->prop)[index] = i;
       break;
     }
-    default: {
-      PyErr_Format(PyExc_RuntimeError,
-                   "%s: invalid/corrupt array type '%d'!",
-                   __func__,
-                   self->prop->subtype);
+    default:
+      BLI_assert_unreachable();
       return -1;
-    }
   }
   return 0;
 }
@@ -2451,6 +2494,12 @@ static PyObject *BPy_IDArray_slice(BPy_IDArray *self, int begin, int end)
   IDProperty *prop = self->prop;
   PyObject *tuple;
   int count;
+
+  const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(prop->subtype);
+  if (!type_info.is_valid) {
+    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+    return nullptr;
+  }
 
   CLAMP(begin, 0, prop->len);
   if (end < 0) {
@@ -2491,8 +2540,7 @@ static PyObject *BPy_IDArray_slice(BPy_IDArray *self, int begin, int end)
       break;
     }
     default: {
-      PyErr_Format(
-          PyExc_RuntimeError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
+      BLI_assert_unreachable();
       Py_DECREF(tuple);
       return nullptr;
     }
@@ -2504,17 +2552,19 @@ static PyObject *BPy_IDArray_slice(BPy_IDArray *self, int begin, int end)
 static int BPy_IDArray_ass_slice(BPy_IDArray *self, int begin, int end, PyObject *seq)
 {
   IDProperty *prop = self->prop;
-  size_t elem_size;
-  const PyTypeObject *py_type = idp_array_py_type(self, &elem_size);
+  const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(prop->subtype);
+  if (!type_info.is_valid) {
+    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+    return -1;
+  }
+
+  size_t elem_size = size_t(type_info.item_size);
+  const PyTypeObject *py_type = type_info.item_py_type;
   size_t alloc_len;
   size_t size;
   void *vec;
 
-  if (py_type == nullptr) {
-    PyErr_Format(
-        PyExc_RuntimeError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
-    return -1;
-  }
+  BLI_assert(py_type);
 
   CLAMP(begin, 0, prop->len);
   CLAMP(end, 0, prop->len);
@@ -2616,33 +2666,17 @@ static PyMappingMethods BPy_IDArray_AsMapping = {
     /*mp_ass_subscript*/ reinterpret_cast<objobjargproc>(BPy_IDArray_ass_subscript),
 };
 
-static int itemsize_by_idarray_type(int array_type)
-{
-  if (array_type == IDP_INT) {
-    return sizeof(int);
-  }
-  if (array_type == IDP_FLOAT) {
-    return sizeof(float);
-  }
-  if (array_type == IDP_DOUBLE) {
-    return sizeof(double);
-  }
-  if (array_type == IDP_BOOLEAN) {
-    return sizeof(bool);
-  }
-  return -1; /* should never happen */
-}
-
 static int BPy_IDArray_getbuffer(BPy_IDArray *self, Py_buffer *view, int flags)
 {
   IDProperty *prop = self->prop;
-  const int itemsize = itemsize_by_idarray_type(prop->subtype);
-  if (itemsize == -1) {
-    PyErr_Format(
-        PyExc_BufferError, "%s: invalid/corrupt array type '%d'!", __func__, prop->subtype);
+  const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(self->prop->subtype);
+  if (!type_info.is_valid) {
+    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
     view->obj = nullptr;
     return -1;
   }
+
+  const int itemsize = type_info.item_size;
   const int length = itemsize * prop->len;
 
   if (PyBuffer_FillInfo(view,
