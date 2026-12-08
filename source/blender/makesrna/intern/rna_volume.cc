@@ -671,12 +671,14 @@ static void rna_def_volume(BlenderRNA *brna)
 
   /* Display */
   prop = RNA_def_property(srna, "display", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "display");
   RNA_def_property_struct_type(prop, "VolumeDisplay");
   RNA_def_property_ui_text(prop, "Display", "Volume display settings for 3D viewport");
 
   /* Render */
   prop = RNA_def_property(srna, "render", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "render");
   RNA_def_property_struct_type(prop, "VolumeRender");
   RNA_def_property_ui_text(prop, "Render", "Volume render settings for 3D viewport");

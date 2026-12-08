@@ -296,9 +296,11 @@ static void rna_def_movieclip(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_MOVIECLIP | ND_DISPLAY, "rna_MovieClip_reload_update");
 
   prop = RNA_def_property(srna, "tracking", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "MovieTracking");
 
   prop = RNA_def_property(srna, "proxy", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "MovieClipProxy");
 
   /* use proxy */
@@ -391,6 +393,7 @@ static void rna_def_movieclip(BlenderRNA *brna)
 
   /* color management */
   prop = RNA_def_property(srna, "colorspace_settings", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "colorspace_settings");
   RNA_def_property_struct_type(prop, "ColorManagedInputColorspaceSettings");
   RNA_def_property_ui_text(prop, "Color Space Settings", "Input color space settings");

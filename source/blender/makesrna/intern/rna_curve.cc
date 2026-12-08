@@ -1346,6 +1346,7 @@ static void rna_def_font(BlenderRNA * /*brna*/, StructRNA *srna)
   RNA_def_property_update(prop, 0, "rna_Curve_update_data");
 
   prop = RNA_def_property(srna, "edit_format", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "curinfo");
   RNA_def_property_ui_text(prop, "Edit Format", "Editing settings character formatting");
   RNA_def_property_update(prop, 0, "rna_Curve_update_data");

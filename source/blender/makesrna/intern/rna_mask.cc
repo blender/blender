@@ -818,6 +818,7 @@ static void rna_def_maskSplinePoint(BlenderRNA *brna)
 
   /* parent */
   prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "MaskParent");
 
   /* feather points */

@@ -1687,6 +1687,7 @@ static void rna_def_node_tree_interface(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Items", "Items in the node interface");
 
   prop = RNA_def_property(srna, "root_panel", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "NodeTreeInterfacePanel");
   RNA_def_property_pointer_funcs(
       prop, "rna_NodeTreeInterface_root_panel_get", nullptr, nullptr, nullptr);

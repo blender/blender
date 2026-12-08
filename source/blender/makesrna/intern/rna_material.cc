@@ -1379,6 +1379,7 @@ void RNA_def_material(BlenderRNA *brna)
 
   /* line art */
   prop = RNA_def_property(srna, "lineart", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "lineart");
   RNA_def_property_ui_text(prop, "Line Art Settings", "Line Art settings for material");
 

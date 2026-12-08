@@ -4103,6 +4103,7 @@ static void rna_def_brush(BlenderRNA *brna)
 
   /* texture */
   prop = RNA_def_property(srna, "texture_slot", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "BrushTextureSlot");
   RNA_def_property_pointer_sdna(prop, nullptr, "mtex");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
@@ -4115,6 +4116,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_TEXTURE, "rna_Brush_main_tex_update");
 
   prop = RNA_def_property(srna, "mask_texture_slot", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "BrushTextureSlot");
   RNA_def_property_pointer_sdna(prop, nullptr, "mask_mtex");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);

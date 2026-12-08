@@ -1376,6 +1376,7 @@ static void rna_def_scopes(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_Scopes_update");
 
   prop = RNA_def_property(srna, "histogram", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, "Scopes", "hist");
   RNA_def_property_struct_type(prop, "Histogram");
   RNA_def_property_ui_text(prop, "Histogram", "Histogram for viewing image statistics");
