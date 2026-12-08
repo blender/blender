@@ -531,7 +531,7 @@ void ntreeExecGPUNodes(bNodeTreeExec *exec,
     }
 
     do_it = false;
-    /* for groups, only execute outputs for edited group */
+    /* Only execute the current output. */
     if (node->typeinfo->nclass == NODE_CLASS_OUTPUT) {
       if ((output_node != nullptr) && (node == output_node)) {
         do_it = true;
