@@ -16,6 +16,8 @@
 #include "stl_data.hh"
 #include "stl_import_mesh.hh"
 
+#include "IO_validate.hh"
+
 #include "CLG_log.h"
 
 namespace blender {
@@ -64,6 +66,13 @@ Mesh *STLMeshHelper::to_mesh()
   }
   if (duplicate_tris_num_ > 0) {
     CLOG_WARN(&LOG, "Removed %d duplicate triangles during import", duplicate_tris_num_);
+  }
+  /* Degenerate triangles also add vertices, so the vertex count can exceed the corner count. */
+  if (!io::validate::size_fits_in_int(tris_.size() * 3) ||
+      !io::validate::size_fits_in_int(verts_.size()))
+  {
+    CLOG_ERROR(&LOG, "Too many triangles");
+    return nullptr;
   }
 
   Mesh *mesh = BKE_mesh_new_nomain(verts_.size(), 0, tris_.size(), tris_.size() * 3);
