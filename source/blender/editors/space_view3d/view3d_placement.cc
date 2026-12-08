@@ -1082,9 +1082,10 @@ static wmOperatorStatus view3d_interactive_add_modal(bContext *C,
     if (ELEM(event->type, ipd->launch_event, LEFTMOUSE)) {
       if (event->val == KM_RELEASE) {
         ED_view3d_cursor_snap_state_prevpoint_set(ipd->snap_state, ipd->co_src);
-        if (ipd->snap_to_restore & SCE_SNAP_TO_GRID) {
+        const eSnapMode snap_to_clear = SCE_SNAP_TO_GRID | SCE_SNAP_TO_INCREMENT;
+        if (ipd->snap_to_restore & snap_to_clear) {
           /* Don't snap to grid in #STEP_DEPTH. */
-          *ipd->snap_to_ptr = ipd->snap_to_restore & ~SCE_SNAP_TO_GRID;
+          *ipd->snap_to_ptr = ipd->snap_to_restore & ~snap_to_clear;
         }
 
         /* Set secondary plane. */
