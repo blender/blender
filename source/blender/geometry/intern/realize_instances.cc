@@ -1921,21 +1921,10 @@ static std::optional<int> calc_single_value_material_index(const AllMeshesInfo &
   return first;
 }
 
-static void join_mesh_material_indices(const AllMeshesInfo &all_meshes_info,
-                                       const Span<RealizeMeshTask> tasks,
-                                       Mesh &dst_mesh)
+static void write_mesh_material_indices(const AllMeshesInfo &all_meshes_info,
+                                        const Span<RealizeMeshTask> tasks,
+                                        Mesh &dst_mesh)
 {
-  if (all_meshes_info.materials.size() <= 1) {
-    dst_mesh.runtime->max_material_index.ensure([&](std::optional<int> &data) { data = 0; });
-    return;
-  }
-  if (const std::optional<int> max = calc_material_index_max_hint(all_meshes_info.realize_info)) {
-    dst_mesh.runtime->max_material_index.ensure([&](std::optional<int> &data) { data = max; });
-    if (max == 0) {
-      return;
-    }
-  }
-
   bke::MutableAttributeAccessor dst_attributes = dst_mesh.attributes_for_write();
   if (const std::optional<int> single = calc_single_value_material_index(all_meshes_info)) {
     dst_attributes.add<int>(
@@ -1987,6 +1976,28 @@ static void join_mesh_material_indices(const AllMeshesInfo &all_meshes_info,
       }));
 
   dst_attr.finish();
+}
+
+static void join_mesh_material_indices(const AllMeshesInfo &all_meshes_info,
+                                       const Span<RealizeMeshTask> tasks,
+                                       Mesh &dst_mesh)
+{
+  /* Without faces, the largest material index is not defined. */
+  const bool set_max = dst_mesh.faces_num > 0;
+  if (all_meshes_info.materials.size() <= 1) {
+    if (set_max) {
+      dst_mesh.material_index_max_set_eager(0);
+    }
+    return;
+  }
+  const std::optional<int> max = calc_material_index_max_hint(all_meshes_info.realize_info);
+  if (max != 0) {
+    write_mesh_material_indices(all_meshes_info, tasks, dst_mesh);
+  }
+  /* Writing the attribute tags the cached value as changed, so it has to be set afterwards. */
+  if (max && set_max) {
+    dst_mesh.material_index_max_set_eager(*max);
+  }
 }
 
 static void execute_realize_mesh_tasks(const RealizeInstancesOptions &options,
