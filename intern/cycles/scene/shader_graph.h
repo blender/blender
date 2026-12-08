@@ -209,6 +209,11 @@ class ShaderNode : public Node {
   {
     return false;
   }
+  /* If there is an implicit volume created by transmission depth. */
+  virtual bool has_implicit_volume()
+  {
+    return false;
+  }
   /* True if the node only multiplies or adds a constant values. */
   virtual bool is_linear_operation()
   {

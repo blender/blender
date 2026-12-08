@@ -893,11 +893,6 @@ uint64_t ShaderManager::get_graph_kernel_features(ShaderGraph *graph)
     }
   }
 
-  /* Graph might have generated volume nodes when expanding certain nodes, check again here. */
-  if (graph->has_volume_connected()) {
-    kernel_features |= KERNEL_FEATURE_VOLUME;
-  }
-
   return kernel_features;
 }
 

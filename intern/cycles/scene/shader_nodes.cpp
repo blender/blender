@@ -2864,9 +2864,9 @@ bool OpenPBRBsdfNode::has_surface_bssrdf()
   return subsurface_has_positive_weight();
 }
 
-bool OpenPBRBsdfNode::has_volume()
+bool OpenPBRBsdfNode::has_implicit_volume()
 {
-  if (is_thin_wall()) {
+  if (is_thin_wall() || output("BSDF")->links.empty()) {
     return false;
   }
   return is_possibly_nonzero("Transmission Weight") && is_possibly_nonzero("Transmission Depth");
@@ -2993,7 +2993,7 @@ void OpenPBRBsdfNode::simplify_settings(Scene * /* scene */)
  * When the sockets are linked, we create math nodes that give the equivalent conversion. */
 void OpenPBRBsdfNode::expand(ShaderGraph *graph)
 {
-  if (!has_volume() || output("BSDF")->links.empty()) {
+  if (!has_implicit_volume()) {
     return;
   }
 
