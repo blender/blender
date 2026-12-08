@@ -95,6 +95,11 @@ struct PointCloud {
   void tag_radii_changed();
 
   std::optional<Bounds<float3>> bounds_min_max(bool use_radius = true) const;
+  /**
+   * Set the cached bounds of the positions (ignoring radii) to a known-correct value to avoid
+   * their calculation.
+   */
+  void bounds_set_eager(const Bounds<float3> &bounds);
 
   /** Get the largest material index used by the point-cloud or `nullopt` if it is empty. */
   std::optional<int> material_index_max() const;

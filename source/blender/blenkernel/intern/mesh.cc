@@ -2017,6 +2017,12 @@ std::optional<int> Mesh::material_index_max() const
   return this->runtime->max_material_index.data();
 }
 
+void Mesh::material_index_max_set_eager(const std::optional<int> max)
+{
+  BLI_assert(BKE_editmesh_bmesh_get(this) == nullptr);
+  this->runtime->max_material_index.ensure([&](std::optional<int> &r_value) { r_value = max; });
+}
+
 static void material_indices_used_calc(const Mesh &mesh, VectorSet<int> &r_data)
 {
   const std::optional<int> max_material_index_opt = mesh.material_index_max();

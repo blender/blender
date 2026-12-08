@@ -361,6 +361,8 @@ class CurvesGeometry : public blender::CurvesGeometry {
    * out of that range.
    */
   std::optional<int> material_index_max() const;
+  /** Set the cached largest material index to a known-correct value to avoid its calculation. */
+  void material_index_max_set_eager(std::optional<int> max);
 
   /**
    * The total number of points in the evaluated poly curve.

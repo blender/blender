@@ -288,6 +288,11 @@ std::optional<Bounds<float3>> PointCloud::bounds_min_max(const bool use_radius) 
                       this->runtime->bounds_cache.data();
 }
 
+void PointCloud::bounds_set_eager(const Bounds<float3> &bounds)
+{
+  this->runtime->bounds_cache.ensure([&](Bounds<float3> &r_bounds) { r_bounds = bounds; });
+}
+
 std::optional<int> PointCloud::material_index_max() const
 {
   if (this->totpoint == 0) {

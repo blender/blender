@@ -109,16 +109,14 @@ static void node_geo_exec(GeoNodeExecParams params)
       else {
         const bke::MeshFieldContext field_context{*mesh, AttrDomain::Face};
         MutableAttributeAccessor attributes = mesh->attributes_for_write();
-        assign_material_to_id_geometry(&mesh->id,
-                                       field_context,
-                                       selection_field,
-                                       attributes,
-                                       AttrDomain::Face,
-                                       material,
-                                       [&](const int max_index) {
-                                         mesh->runtime->max_material_index.ensure(
-                                             [&](std::optional<int> &data) { data = max_index; });
-                                       });
+        assign_material_to_id_geometry(
+            &mesh->id,
+            field_context,
+            selection_field,
+            attributes,
+            AttrDomain::Face,
+            material,
+            [&](const int max_index) { mesh->material_index_max_set_eager(max_index); });
       }
     }
     if (Volume *volume = geometry_set.get_volume_for_write()) {
@@ -137,16 +135,14 @@ static void node_geo_exec(GeoNodeExecParams params)
       bke::CurvesGeometry &curves = curves_id->geometry.wrap();
       const bke::CurvesFieldContext field_context{curves, AttrDomain::Curve};
       MutableAttributeAccessor attributes = curves.attributes_for_write();
-      assign_material_to_id_geometry(&curves_id->id,
-                                     field_context,
-                                     selection_field,
-                                     attributes,
-                                     AttrDomain::Curve,
-                                     material,
-                                     [&](const int max_index) {
-                                       curves.runtime->max_material_index_cache.ensure(
-                                           [&](std::optional<int> &data) { data = max_index; });
-                                     });
+      assign_material_to_id_geometry(
+          &curves_id->id,
+          field_context,
+          selection_field,
+          attributes,
+          AttrDomain::Curve,
+          material,
+          [&](const int max_index) { curves.material_index_max_set_eager(max_index); });
     }
     if (GreasePencil *grease_pencil = geometry_set.get_grease_pencil_for_write()) {
       using namespace blender::bke::greasepencil;
@@ -163,16 +159,14 @@ static void node_geo_exec(GeoNodeExecParams params)
         const bke::GreasePencilLayerFieldContext field_context{
             *grease_pencil, AttrDomain::Curve, layer_index};
         MutableAttributeAccessor attributes = curves.attributes_for_write();
-        assign_material_to_id_geometry(&grease_pencil->id,
-                                       field_context,
-                                       selection_field,
-                                       attributes,
-                                       AttrDomain::Curve,
-                                       material,
-                                       [&](const int max_index) {
-                                         curves.runtime->max_material_index_cache.ensure(
-                                             [&](std::optional<int> &data) { data = max_index; });
-                                       });
+        assign_material_to_id_geometry(
+            &grease_pencil->id,
+            field_context,
+            selection_field,
+            attributes,
+            AttrDomain::Curve,
+            material,
+            [&](const int max_index) { curves.material_index_max_set_eager(max_index); });
       }
     }
   });

@@ -1472,6 +1472,12 @@ std::optional<int> CurvesGeometry::material_index_max() const
   return this->runtime->max_material_index_cache.data();
 }
 
+void CurvesGeometry::material_index_max_set_eager(const std::optional<int> max)
+{
+  this->runtime->max_material_index_cache.ensure(
+      [&](std::optional<int> &r_max_material_index) { r_max_material_index = max; });
+}
+
 void CurvesGeometry::count_memory(MemoryCounter &memory) const
 {
   memory.add_shared(this->runtime->curve_offsets_sharing_info, this->offsets().size_in_bytes());
