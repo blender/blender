@@ -45,6 +45,7 @@
 
 #include "NOD_node_extra_info.hh"
 
+#include "COM_meta_data.hh"
 #include "COM_node_operation.hh"
 #include "COM_realize_on_domain_operation.hh"
 #include "COM_result.hh"
@@ -312,7 +313,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
      * which is a 32-bit float. See the shader for more information. */
     output_pick.set_precision(ResultPrecision::Full);
     /* Inform viewers that the pick result should not be color managed. */
-    output_pick.meta_data.is_non_color_data = true;
+    output_pick.meta_data_for_write().is_non_color_data = true;
 
     if (this->context().use_gpu()) {
       this->compute_pick_gpu(layers);

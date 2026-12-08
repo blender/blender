@@ -9,6 +9,7 @@
 
 #include "GPU_shader.hh"
 
+#include "COM_meta_data.hh"
 #include "COM_node_operation.hh"
 #include "COM_ocio_color_space_conversion_shader.hh"
 #include "COM_utilities.hh"
@@ -163,7 +164,7 @@ class ConvertColorSpaceOperation : public NodeOperation {
   {
     Result &output_image = this->get_result("Image");
     if (IMB_colormanagement_space_name_is_data(node_storage(this->node()).to_color_space)) {
-      output_image.meta_data.is_non_color_data = true;
+      output_image.meta_data_for_write().is_non_color_data = true;
     }
   }
 

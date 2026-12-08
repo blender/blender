@@ -42,6 +42,7 @@
 #include "COM_context.hh"
 #include "COM_conversion_operation.hh"
 #include "COM_domain.hh"
+#include "COM_meta_data.hh"
 #include "COM_node_group_operation.hh"
 #include "COM_realize_on_domain_operation.hh"
 #include "COM_render_context.hh"
@@ -387,7 +388,7 @@ class Context : public compositor::Context {
       image_buffer->flags &= ~ImBufFlags::HasDisplayWindow;
     }
 
-    if (viewer_result.meta_data.is_non_color_data) {
+    if (viewer_result.meta_data().is_non_color_data) {
       image->flag &= ~IMA_VIEW_AS_RENDER;
       image_buffer->float_buffer.colorspace = IMB_colormanagement_space_get_named(
           IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_DATA));
@@ -600,11 +601,11 @@ class Context : public compositor::Context {
 
     struct StampCallbackData {
       std::string cryptomatte_layer_name;
-      compositor::MetaData *meta_data;
+      compositor::Result *pass;
     };
 
     /* Go over the stamp data and add any Cryptomatte related meta data. */
-    StampCallbackData callback_data = {cryptomatte_layer_name, &pass.meta_data};
+    StampCallbackData callback_data = {cryptomatte_layer_name, &pass};
     BKE_stamp_info_callback(
         &callback_data,
         render_result->stamp_data,
@@ -614,24 +615,24 @@ class Context : public compositor::Context {
           const std::string manifest_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "manifest");
           if (key == manifest_key) {
-            data->meta_data->cryptomatte.manifest = value.data();
+            data->pass->meta_data_for_write().cryptomatte.manifest = value.data();
           }
 
           const std::string hash_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "hash");
           if (key == hash_key) {
-            data->meta_data->cryptomatte.hash = value.data();
+            data->pass->meta_data_for_write().cryptomatte.hash = value.data();
           }
 
           const std::string conversion_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "conversion");
           if (key == conversion_key) {
-            data->meta_data->cryptomatte.conversion = value.data();
+            data->pass->meta_data_for_write().cryptomatte.conversion = value.data();
           }
         },
         false);
 
-    if (pass.meta_data.is_cryptomatte_layer()) {
+    if (pass.meta_data().is_cryptomatte_layer()) {
       pass.domain().realization_options.interpolation = compositor::Interpolation::Nearest;
     }
 

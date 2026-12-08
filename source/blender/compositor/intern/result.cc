@@ -31,6 +31,7 @@
 #include "COM_context.hh"
 #include "COM_derived_resources.hh"
 #include "COM_domain.hh"
+#include "COM_meta_data.hh"
 #include "COM_result.hh"
 #include "COM_utilities.hh"
 
@@ -1003,6 +1004,8 @@ void Result::share_data(const Result &source)
   *this = source;
   reference_count_ = reference_count;
 
+  meta_data_ = source.meta_data_ ? new MetaData(*source.meta_data_) : nullptr;
+
   /* Derived resources can't be shared, so reset them. */
   derived_resources_ = nullptr;
 }
@@ -1107,6 +1110,9 @@ void Result::free()
   delete derived_resources_;
   derived_resources_ = nullptr;
 
+  delete meta_data_;
+  meta_data_ = nullptr;
+
   sharing_info_ = {};
   switch (storage_type_) {
     case ResultStorageType::SingleValue:
@@ -1132,6 +1138,23 @@ DerivedResources &Result::derived_resources()
     derived_resources_ = new DerivedResources();
   }
   return *derived_resources_;
+}
+
+MetaData &Result::meta_data_for_write()
+{
+  if (!meta_data_) {
+    meta_data_ = new MetaData();
+  }
+  return *meta_data_;
+}
+
+const MetaData &Result::meta_data() const
+{
+  if (!meta_data_) {
+    static const MetaData empty_meta_data;
+    return empty_meta_data;
+  }
+  return *meta_data_;
 }
 
 ResultType Result::type() const
