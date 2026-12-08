@@ -170,8 +170,7 @@ ccl_device_forceinline float openpbr_modulate_ior(const float ior, const float w
 
 ccl_device_inline Specular openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfData &data,
                                             ccl_private float *ccl_restrict stack,
-                                            const ccl_private Coat &coat,
-                                            const bool backfacing)
+                                            const ccl_private Coat &coat)
 {
   Specular specular;
   specular.color = rgb_to_spectrum(saturate(stack_load(stack, data.specular_color)));
@@ -193,7 +192,6 @@ ccl_device_inline Specular openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfD
   }
 
   specular.ior = openpbr_modulate_ior(specular.ior, specular.weight);
-  specular.ior = backfacing ? 1.0f / specular.ior : specular.ior;
 
   return specular;
 }

@@ -548,11 +548,10 @@ ccl_device
       const FresnelThinFilm thin_film = openpbr_thinfilm(data, stack);
 
       const bool thin_wall = stack_load(stack, data.geometry_thin_walled);
-      const bool backfacing = (sd->runtime_flag & SR_BACKFACING) && !thin_wall;
 
       const Base base = openpbr_base(data, stack);
       const Transmission transmission = openpbr_transmission(data, stack);
-      const Specular specular = openpbr_specular(data, stack, coat, backfacing);
+      const Specular specular = openpbr_specular(data, stack, coat);
       const Subsurface subsurface = openpbr_subsurface(data, stack);
 
       weight *= openpbr_coat_darkening(
@@ -631,12 +630,15 @@ ccl_device
                 sd, sizeof(MicrofacetBsdf), weight * transmission.weight);
             if (bsdf) {
               bsdf->N = valid_reflection_N;
+              const bool backfacing = sd->runtime_flag & SR_BACKFACING;
+              const float glass_ior = backfacing ? 1.0f / specular.ior : specular.ior;
+
               const float dispersion_scale = saturatef(
                   stack_load(stack, data.transmission_dispersion_scale));
               const float abbe_number = fmaxf(
                   stack_load(stack, data.transmission_dispersion_abbe_number), CLOSURE_EPS);
               const float inv_abbe = dispersion_scale / abbe_number;
-              bsdf->ior = bsdf_glass_ior(sd, specular.ior, inv_abbe);
+              bsdf->ior = bsdf_glass_ior(sd, glass_ior, inv_abbe);
               bsdf->T = geometry_tangent;
               bsdf->alpha_x = specular_alpha.x;
               bsdf->alpha_y = specular_alpha.y;
@@ -649,7 +651,7 @@ ccl_device
               if (fresnel) {
                 fresnel->thin_film = thin_film;
                 if (backfacing) {
-                  adjust_thin_film_ior_at_backface(fresnel->thin_film.ior, specular.ior);
+                  adjust_thin_film_ior_at_backface(fresnel->thin_film.ior, glass_ior);
                 }
                 fresnel->tint = {specular_tint, transmission_color};
                 bsdf_dielectric_tint_setup(
