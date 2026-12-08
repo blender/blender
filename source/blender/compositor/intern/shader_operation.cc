@@ -67,8 +67,10 @@ void ShaderOperation::execute()
   GPU_debug_group_begin("ShaderOperation");
   const Domain domain = compute_domain();
   for (StringRef identifier : output_sockets_to_output_identifiers_map_.values()) {
-    Result &result = get_result(identifier);
-    result.allocate_texture(domain);
+    Result &result = this->get_result(identifier);
+    const bNodeSocket *output_socket = output_identifiers_to_output_sockets_map_.lookup(
+        identifier);
+    result.allocate_texture(node_domains_.lookup(&output_socket->owner_node()));
   }
 
   gpu::Shader *shader = GPU_material_get_shader(material_);
@@ -135,6 +137,8 @@ void ShaderOperation::construct_material(void *thunk, GPUMaterial *material)
     operation->shader_nodes_.lookup(node)->compile(material);
 
     operation->populate_results_for_node(*node);
+
+    operation->compute_node_domain(*node);
   }
 }
 
@@ -666,6 +670,7 @@ void ShaderOperation::populate_operation_result(const bNodeSocket &output_socket
 
   /* Map the output socket to the identifier of the newly populated result. */
   output_sockets_to_output_identifiers_map_.add_new(&output_socket, output_identifier);
+  output_identifiers_to_output_sockets_map_.add_new(output_identifier, &output_socket);
 
   ShaderNode &node = *shader_nodes_.lookup(&output_socket.owner_node());
   GPUNodeLink *output_link = node.get_output(output_socket.identifier).link;

@@ -87,14 +87,17 @@ void MultiFunctionProcedureOperation::execute()
       }
     }
     else {
-      Result &output = get_result(parameter_identifiers_[i]);
+      const std::string output_identifier = parameter_identifiers_[i];
+      Result &output = this->get_result(output_identifier);
       if (is_single_value_) {
         output.allocate_single_value();
         parameter_builder.add_uninitialized_single_output(
             GMutableSpan(output.get_cpp_type(), output.single_value().get(), 1));
       }
       else {
-        output.allocate_texture(domain);
+        const bNodeSocket *output_socket = output_identifiers_to_output_sockets_map_.lookup(
+            output_identifier);
+        output.allocate_texture(node_domains_.lookup(&output_socket->owner_node()));
         parameter_builder.add_uninitialized_single_output(output.cpu_data_for_write());
       }
     }
@@ -125,6 +128,8 @@ void MultiFunctionProcedureOperation::build_procedure()
     /* Assign the output variables to the node's respective outputs, creating outputs for the
      * operation/procedure if needed. */
     this->assign_output_variables(*node, output_variables);
+
+    this->compute_node_domain(*node);
   }
 
   /* Add destructor calls for the variables. */
@@ -502,6 +507,7 @@ void MultiFunctionProcedureOperation::populate_operation_result(const bNodeSocke
 
   /* Map the output socket to the identifier of the newly populated result. */
   output_sockets_to_output_identifiers_map_.add_new(&output_socket, output_identifier);
+  output_identifiers_to_output_sockets_map_.add_new(output_identifier, &output_socket);
 
   /* Implicitly convert the variable type to the expected result type if needed. */
   const mf::DataType expected_type = mf::DataType::ForSingle(Result::cpp_type(result_type));

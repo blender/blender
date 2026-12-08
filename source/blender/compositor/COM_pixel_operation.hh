@@ -99,6 +99,13 @@ class PixelOperation : public Operation {
    * with the identifier of that output. This is needed to help the compiler establish links
    * between operations. */
   Map<const bNodeSocket *, std::string> output_sockets_to_output_identifiers_map_;
+  /* An inverse map of output_sockets_to_output_identifiers_map_. */
+  Map<std::string, const bNodeSocket *> output_identifiers_to_output_sockets_map_;
+  /* A map that associates each node in the pixel operation with its operation domain. Note that
+   * the domain dimensions are the same for all nodes by definition for a pixel operation, however,
+   * their other settings like interpolation could be different. Only populated for non-single
+   * value pixel operations. */
+  Map<const bNode *, Domain> node_domains_;
   /* A vector set that stores all output sockets that are used as previews for nodes inside the
    * pixel operation. */
   VectorSet<const bNodeSocket *> preview_outputs_;
@@ -121,6 +128,10 @@ class PixelOperation : public Operation {
    * previews even if they are internally linked, and those outputs are stored and tracked in the
    * preview_outputs_ vector set, see the populate_results_for_node method for more information. */
   void log_data() override;
+
+  /* Computes the operation domain of the given node given that the domains of its dependencies
+   * were already computed. The node_domains_ is updated with the result after computation. */
+  void compute_node_domain(const bNode &node);
 
   /* Get the identifier of the operation output corresponding to the given output socket. This is
    * called by the compiler to identify the operation output that provides the result for an input
