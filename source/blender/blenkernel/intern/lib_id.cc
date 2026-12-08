@@ -658,9 +658,13 @@ bool BKE_lib_id_make_local(Main *bmain, ID *id, const int flags)
 {
   const bool lib_local = (flags & LIB_ID_MAKELOCAL_FULL_LIBRARY) != 0;
 
-  /* Skip indirectly linked IDs, unless the whole library is made local, or handling them is
-   * explicitly requested. */
-  if (!(lib_local || (flags & LIB_ID_MAKELOCAL_INDIRECT) != 0) && (id->tag & ID_TAG_INDIRECT)) {
+  /* Skip indirectly linked IDs, unless the whole library is made local, handling them is
+   * explicitly requested, or the ID is not actually used by any other linked ID (e.g. an
+   * explicitly linked data-block without users, which is tagged as indirect because it has no
+   * local ID users). */
+  if (!(lib_local || (flags & LIB_ID_MAKELOCAL_INDIRECT) != 0) && (id->tag & ID_TAG_INDIRECT) &&
+      BKE_library_ID_is_indirectly_used(bmain, id))
+  {
     return false;
   }
 
