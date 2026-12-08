@@ -259,7 +259,7 @@ diff --git a/pxr/CMakeLists.txt b/pxr/CMakeLists.txt
 index a02287dda..dc1f85cba 100644
 --- a/pxr/CMakeLists.txt
 +++ b/pxr/CMakeLists.txt
-@@ -63,6 +63,92 @@ foreach(property IN ITEMS
+@@ -63,6 +63,80 @@ foreach(property IN ITEMS
      endif()
  endforeach()
  
@@ -306,18 +306,6 @@ index a02287dda..dc1f85cba 100644
 +    set(PXR_CONFIG_PXR_USE_DEBUG_BUILD OFF)
 +endif()
 +
-+# OpenGL is only searched for when GL support is enabled and we are not
-+# targeting an Apple embedded platform, which is exactly when the exported
-+# targets end up referencing OpenGL::GL. Record that as an explicit ON/OFF so
-+# the installed config file can re-run the find module under the same
-+# conditions. PXR_APPLE_EMBEDDED is only defined on APPLE, so it cannot be
-+# substituted directly into the template.
-+if(PXR_ENABLE_GL_SUPPORT AND NOT PXR_APPLE_EMBEDDED)
-+    set(PXR_CONFIG_FIND_OPENGL ON)
-+else()
-+    set(PXR_CONFIG_FIND_OPENGL OFF)
-+endif()
-+
 +# Vulkan is located through package config files, so the directories recorded
 +# during this build are absolute paths into the build machine. They are only
 +# written into the installed config file when explicitly requested via
@@ -352,7 +340,7 @@ index a02287dda..dc1f85cba 100644
  configure_file(pxrConfig.cmake.in
    "${PROJECT_BINARY_DIR}/pxrConfig.cmake" @ONLY)
  install(FILES
-@@ -70,4 +156,16 @@ install(FILES
+@@ -70,4 +144,16 @@ install(FILES
    DESTINATION "${CMAKE_INSTALL_PREFIX}"
  )
  
@@ -391,7 +379,7 @@ diff --git a/pxr/imaging/hioOpenVDB/CMakeLists.txt b/pxr/imaging/hioOpenVDB/CMak
 index c94b63c5a..c20c90065 100644
 --- a/pxr/imaging/hioOpenVDB/CMakeLists.txt
 +++ b/pxr/imaging/hioOpenVDB/CMakeLists.txt
-@@ -28,10 +28,9 @@ pxr_library(hioOpenVDB
+@@ -34,10 +34,9 @@ pxr_library(hioOpenVDB
          tf
          usd
          ${__VDB_IMATH_LIBS}
@@ -592,7 +580,7 @@ index 1a28e14d6..d00a0090d 100644
          endif()
      endif()
      find_dependency(MaterialX)
-@@ -92,18 +149,36 @@ endif()
+@@ -92,18 +149,29 @@ endif()
  
  # Similar to MaterialX above, we are using Imath's cmake package config, so set
  # the Imath_DIR accordingly to find the associated import targets which were
@@ -621,13 +609,6 @@ index 1a28e14d6..d00a0090d 100644
 +# path. Consumers may pre-set OPENVDB_LOCATION to point at their own OpenVDB.
 +if(@PXR_ENABLE_OPENVDB_SUPPORT@)
 +    find_dependency(OpenVDB)
-+endif()
-+
-+# If OpenGL support was enabled for this USD build, re-run the find module so
-+# the OpenGL::GL imported target exists before pxrTargets.cmake is included.
-+# garch references it in its link interface.
-+if(@PXR_CONFIG_FIND_OPENGL@)
-+    find_dependency(OpenGL)
 +endif()
 +
  # If this build is using a custom work implementation, find the package

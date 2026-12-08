@@ -1,0 +1,26 @@
+Use cmake X11:X11 library target and make sure that the libraries do not get
+propagated to Blender itself
+
+diff --git a/pxr/imaging/garch/CMakeLists.txt b/pxr/imaging/garch/CMakeLists.txt
+index 740d4522e..0f47e4cc8 100644
+--- a/pxr/imaging/garch/CMakeLists.txt
++++ b/pxr/imaging/garch/CMakeLists.txt
+@@ -22,7 +22,7 @@ elseif(X11_FOUND)
+     set(GARCH_GLPLATFORMCONTEXT       glPlatformContextGLX)
+     set(GARCH_GLPLATFORMDEBUGWINDOW   glPlatformDebugWindowGLX)
+     set(GARCH_SOURCE_EXTENSION        cpp)
+-    set(GARCH_PLATFORM_LIBRARIES      ${X11_LIBRARIES} OpenGL::GL)
++    set(GARCH_PLATFORM_LIBRARIES      X11::X11 OpenGL::GL)
+ elseif(WIN32)
+     set(GARCH_GLPLATFORMCONTEXT       glPlatformContextWindows)
+     set(GARCH_GLPLATFORMDEBUGWINDOW   glPlatformDebugWindowWindows)
+@@ -34,7 +34,7 @@ pxr_library(garch
+     LIBRARIES
+         arch
+         tf
+-        ${GARCH_PLATFORM_LIBRARIES}
++        PRIVATE ${GARCH_PLATFORM_LIBRARIES}
+ 
+     PUBLIC_CLASSES
+         glApi
+

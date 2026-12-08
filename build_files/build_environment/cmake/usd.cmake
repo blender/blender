@@ -108,6 +108,7 @@ set(USD_EXTRA_ARGS
   -DVulkanLoader_ROOT=${LIBDIR}/vulkan_loader
   -DVulkanUtilityLibraries_ROOT=${LIBDIR}/vulkan_utility_libraries
   -DVulkanMemoryAllocator_ROOT=${LIBDIR}/vulkan_memory_allocator
+  -DVulkanUtilityLibraries_DIR=${LIBDIR}/vulkan_utility_libraries/lib/cmake/VulkanUtilityLibraries
   -DShaderC_ROOT=${LIBDIR}/shaderc
   -DSpirvReflect_ROOT=${LIBDIR}/spirv_reflect
   -DPXR_FIND_OPENSUBDIV_IN_CONFIG=ON
@@ -162,7 +163,12 @@ ExternalProject_Add(external_usd
       ${PATCH_DIR}/usd_storm_vulkan.diff &&
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/usd/src/external_usd <
-      ${PATCH_DIR}/usd_vulkan_headless_3931.diff 
+      ${PATCH_DIR}/usd_vulkan_headless_3931.diff &&
+    # This patch could be merge with others
+    ${PATCH_CMD} -p 1 -d
+      ${BUILD_DIR}/usd/src/external_usd <
+      ${PATCH_DIR}/usd_garch.diff
+
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/usd
@@ -231,12 +237,15 @@ if(WIN32)
           -P ${CMAKE_CURRENT_LIST_DIR}/win_clean_pdb.cmake
         DEPENDEES install
       )
-    
+
     endif()
 else()
-  harvest(external_usd usd/include usd/include "*.h")
-  harvest(external_usd usd/include usd/include "*.hpp")
-  harvest_rpath_lib(external_usd usd/lib usd/lib "libusd_ms${SHAREDLIBEXT}")
+  harvest(external_usd usd/cmake/pxrTargets.cmake usd/cmake/pxrTargets.cmake)
+  harvest(external_usd usd/cmake/pxrTargets-release.cmake usd/cmake/pxrTargets-release.cmake)
+  harvest(external_usd usd/cmake/modules usd/cmake/modules "*.cmake")
+  harvest(external_usd usd/pxrConfig.cmake usd/pxrConfig.cmake)
+  harvest(external_usd usd/include usd/include "*")
+  harvest_rpath_lib(external_usd usd/lib usd/lib "*${SHAREDLIBEXT}*")
   harvest(external_usd usd/lib/usd usd/lib/usd "*")
   harvest_rpath_python(
     external_usd

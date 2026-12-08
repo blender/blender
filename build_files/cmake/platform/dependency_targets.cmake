@@ -172,7 +172,7 @@ if(WITH_USD)
     target_link_libraries(bf_deps_optional_usd INTERFACE usd_m)
   else()
     # TODO: We should probably do a better job at figuring out what libs we use but for now
-    # these two do the job on windows. 
+    # these two do the job on windows.
     target_link_libraries(bf_deps_optional_usd INTERFACE usdImagingGL usdVolImaging)
   endif()
 endif()
