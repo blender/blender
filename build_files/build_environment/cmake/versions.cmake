@@ -49,9 +49,9 @@ set(ZLIB_HOMEPAGE https://zlib.net)
 set(ZLIB_LICENSE SPDX:Zlib)
 set(ZLIB_COPYRIGHT "Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler")
 
-set(OPENAL_VERSION 1.23.1)
-set(OPENAL_URI https://github.com/kcat/openal-soft/releases/download/${OPENAL_VERSION}/openal-soft-${OPENAL_VERSION}.tar.bz2)
-set(OPENAL_HASH 58a73698288d2787451b61f8f4431513)
+set(OPENAL_VERSION 1.25.2)
+set(OPENAL_URI https://github.com/kcat/openal-soft/archive/refs/tags/${OPENAL_VERSION}.tar.gz)
+set(OPENAL_HASH 4bf6bca4c897e9f9c88315c97db96e8e)
 set(OPENAL_HASH_TYPE MD5)
 set(OPENAL_FILE openal-soft-${OPENAL_VERSION}.tar.bz2)
 set(OPENAL_NAME OpenAL)
@@ -249,9 +249,9 @@ Google, Inc. (http://www.google.com/).
 DigitalFish (http://digitalfish.com/).
 ]=])
 
-set(SDL_VERSION 3.4.2)
+set(SDL_VERSION 3.4.22)
 set(SDL_URI https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-${SDL_VERSION}.tar.gz)
-set(SDL_HASH b488ea1ede947c06855588314effe905)
+set(SDL_HASH 10f84081e8e826f6289d40cf032de9a6)
 set(SDL_HASH_TYPE MD5)
 set(SDL_FILE SDL3-${SDL_VERSION}.tar.gz)
 set(SDL_CPE "cpe:2.3:a:libsdl:sdl:${SDL_VERSION}:*:*:*:*:*:*:*")
@@ -1389,7 +1389,7 @@ set(SHADERC_COPYRIGHT "Copyright 2015 The Shaderc Authors. All rights reserved."
 # it from source as well and there is seemingly no convincing it not to do that
 # and just use the version we already have, so currently this source is shared
 # between shaderc and our copy of glslang, but shaderc is picky on its versions
-# this may need to diverge in the future. 
+# this may need to diverge in the future.
 set(GLSLANG_VERSION vulkan-sdk-1.4.363.0)
 set(GLSLANG_URI https://github.com/KhronosGroup/glslang/archive/refs/tags/${GLSLANG_VERSION}.tar.gz)
 set(GLSLANG_HASH cff49e2030f82248be94adc1b03e6ca2)
