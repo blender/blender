@@ -818,8 +818,8 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
         return {PositionSource::Eval, mesh_eval};
       }
     }
-    if (!ss.deform_cos.is_empty()) {
-      BLI_assert(ss.deform_cos.size() == mesh_orig.verts_num);
+    if (!ss.deform_positions.is_empty()) {
+      BLI_assert(ss.deform_positions.size() == mesh_orig.verts_num);
       return {PositionSource::RuntimeDeform, nullptr};
     }
     if (const Mesh *mesh_eval = BKE_object_get_mesh_deform_eval(&object_eval)) {
@@ -827,8 +827,8 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
     }
   }
 
-  if (!ss.deform_cos.is_empty()) {
-    BLI_assert(ss.deform_cos.size() == mesh_orig.verts_num);
+  if (!ss.deform_positions.is_empty()) {
+    BLI_assert(ss.deform_positions.size() == mesh_orig.verts_num);
     return {PositionSource::RuntimeDeform, nullptr};
   }
 
@@ -902,7 +902,7 @@ static Span<float3> vert_positions_eval(const Object &object_orig, const Object 
     case PositionSource::Eval:
       return result.mesh_eval->vert_positions();
     case PositionSource::RuntimeDeform:
-      return ss.deform_cos;
+      return ss.deform_positions;
     case PositionSource::Orig:
       return mesh_orig.vert_positions();
   }
@@ -922,7 +922,7 @@ static MutableSpan<float3> vert_positions_eval_for_write(Object &object_orig, Ob
     case PositionSource::Eval:
       return const_cast<Mesh *>(result.mesh_eval)->vert_positions_for_write();
     case PositionSource::RuntimeDeform:
-      return BKE_sculptsession_deform_cos_for_write(ss);
+      return BKE_sculptsession_deform_positions_for_write(ss);
     case PositionSource::Orig:
       return mesh_orig.vert_positions_for_write();
   }

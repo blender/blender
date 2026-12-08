@@ -2067,49 +2067,49 @@ bool BKE_paint_calculate_rake_rotation(Paint &paint,
 
 void BKE_sculptsession_free_deformMats(SculptSession *ss)
 {
-  ss->deform_cos_sharing_info.reset();
-  ss->deform_cos = {};
+  ss->deform_positions_sharing_info.reset();
+  ss->deform_positions = {};
   ss->deform_imats = {};
   ss->vert_normals_deform = {};
   ss->face_normals_deform = {};
 }
 
-void BKE_sculptsession_deform_cos_set(SculptSession &ss,
-                                      ImplicitSharingPtr<> sharing_info,
-                                      const Span<float3> positions)
+void BKE_sculptsession_deform_positions_set(SculptSession &ss,
+                                            ImplicitSharingPtr<> sharing_info,
+                                            const Span<float3> positions)
 {
   if (!sharing_info) {
-    BKE_sculptsession_deform_cos_set(ss, Array<float3, 0>(positions));
+    BKE_sculptsession_deform_positions_set(ss, Array<float3, 0>(positions));
     return;
   }
-  ss.deform_cos_sharing_info = std::move(sharing_info);
-  ss.deform_cos = positions;
+  ss.deform_positions_sharing_info = std::move(sharing_info);
+  ss.deform_positions = positions;
 }
 
-void BKE_sculptsession_deform_cos_set(SculptSession &ss, Array<float3, 0> positions)
+void BKE_sculptsession_deform_positions_set(SculptSession &ss, Array<float3, 0> positions)
 {
   if (positions.is_empty()) {
-    ss.deform_cos_sharing_info.reset();
-    ss.deform_cos = {};
+    ss.deform_positions_sharing_info.reset();
+    ss.deform_positions = {};
     return;
   }
   auto *sharing_info = new ImplicitSharedValue<Array<float3, 0>>(std::move(positions));
-  ss.deform_cos = sharing_info->data;
-  ss.deform_cos_sharing_info = ImplicitSharingPtr<>(sharing_info);
+  ss.deform_positions = sharing_info->data;
+  ss.deform_positions_sharing_info = ImplicitSharingPtr<>(sharing_info);
 }
 
-MutableSpan<float3> BKE_sculptsession_deform_cos_for_write(SculptSession &ss)
+MutableSpan<float3> BKE_sculptsession_deform_positions_for_write(SculptSession &ss)
 {
-  if (ss.deform_cos.is_empty()) {
+  if (ss.deform_positions.is_empty()) {
     return {};
   }
-  if (ss.deform_cos_sharing_info->is_mutable()) {
-    ss.deform_cos_sharing_info->tag_ensured_mutable();
+  if (ss.deform_positions_sharing_info->is_mutable()) {
+    ss.deform_positions_sharing_info->tag_ensured_mutable();
   }
   else {
-    BKE_sculptsession_deform_cos_set(ss, Array<float3, 0>(ss.deform_cos));
+    BKE_sculptsession_deform_positions_set(ss, Array<float3, 0>(ss.deform_positions));
   }
-  return MutableSpan(const_cast<float3 *>(ss.deform_cos.data()), ss.deform_cos.size());
+  return MutableSpan(const_cast<float3 *>(ss.deform_positions.data()), ss.deform_positions.size());
 }
 
 /**
@@ -2458,9 +2458,9 @@ static void sculptsession_update(Depsgraph *depsgraph,
         if (positions.sharing_info) {
           positions.sharing_info->add_user();
         }
-        BKE_sculptsession_deform_cos_set(
+        BKE_sculptsession_deform_positions_set(
             ss, ImplicitSharingPtr<>(positions.sharing_info), mesh_eval->vert_positions());
-        BKE_pbvh_vert_coords_apply(pbvh, ss.deform_cos);
+        BKE_pbvh_vert_coords_apply(pbvh, ss.deform_positions);
 
         used_me_eval = true;
       }
@@ -2469,13 +2469,13 @@ static void sculptsession_update(Depsgraph *depsgraph,
     /* We depend on the deform coordinates not being updated in the middle of a stroke. This array
      * eventually gets cleared inside BKE_sculpt_update_object_before_eval.
      * See #126713 for more information. */
-    if (ss.deform_cos.is_empty() && !used_me_eval) {
+    if (ss.deform_positions.is_empty() && !used_me_eval) {
       BKE_sculptsession_free_deformMats(&ss);
 
-      Array<float3, 0> deform_cos;
-      BKE_crazyspace_build_sculpt(depsgraph, scene, ob, ss.deform_imats, deform_cos);
-      BKE_sculptsession_deform_cos_set(ss, std::move(deform_cos));
-      BKE_pbvh_vert_coords_apply(pbvh, ss.deform_cos);
+      Array<float3, 0> deform_positions;
+      BKE_crazyspace_build_sculpt(depsgraph, scene, ob, ss.deform_imats, deform_positions);
+      BKE_sculptsession_deform_positions_set(ss, std::move(deform_positions));
+      BKE_pbvh_vert_coords_apply(pbvh, ss.deform_positions);
 
       for (float3x3 &matrix : ss.deform_imats) {
         matrix = math::invert(matrix);
@@ -2486,13 +2486,13 @@ static void sculptsession_update(Depsgraph *depsgraph,
     BKE_sculptsession_free_deformMats(&ss);
   }
 
-  if (ss.shapekey_active != nullptr && ss.deform_cos.is_empty()) {
-    BKE_sculptsession_deform_cos_set(
+  if (ss.shapekey_active != nullptr && ss.deform_positions.is_empty()) {
+    BKE_sculptsession_deform_positions_set(
         ss,
         Array<float3, 0>(
             Span(static_cast<const float3 *>(ss.shapekey_active->data), mesh_orig->verts_num)));
-    if (!ss.deform_cos.is_empty()) {
-      BKE_pbvh_vert_coords_apply(pbvh, ss.deform_cos);
+    if (!ss.deform_positions.is_empty()) {
+      BKE_pbvh_vert_coords_apply(pbvh, ss.deform_positions);
     }
   }
 
