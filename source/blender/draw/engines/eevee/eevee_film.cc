@@ -1080,9 +1080,11 @@ static eShaderType get_aov_write_pass_shader_type(const ViewLayerAOV *aov)
 
 void Film::write_viewport_compositor_passes()
 {
+  /* Takes the submission lock itself, so must be called outside the critical section below. */
+  this->cryptomatte_sort();
+
   /* Critical section. Potential gpu::Shader concurrent usage. */
   DRW_submission_start();
-  this->cryptomatte_sort();
 
   /* Write standard passes. */
   for (const int i : IndexRange(EEVEE_RENDER_PASS_MAX_BIT + 1)) {
