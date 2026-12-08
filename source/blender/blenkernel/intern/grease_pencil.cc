@@ -1302,13 +1302,21 @@ static bool update_caches_for_changed_curves(Drawing &drawing, const IndexMask &
   if (!runtime.triangle_cache.is_cached() || !runtime.curve_plane_normals_cache.is_cached()) {
     return false;
   }
+  if (runtime.curve_plane_normals_cache.data().size() > drawing.strokes().curves_num()) {
+    return false;
+  }
   /* Positions needs to be tagged first, because the triangle cache updates just after need the
    * positions to be up-to-date. */
   drawing.strokes_for_write().tag_positions_changed();
   runtime.curve_plane_normals_cache.update([&](Vector<float3> &normals) {
     const CurvesGeometry &curves = drawing.strokes();
+    /* Curves may have been added at the end since the normals were computed. */
+    const IndexRange added_curves = curves.curves_range().drop_front(normals.size());
+    normals.resize(curves.curves_num());
     update_curve_plane_normal_cache(
         curves.positions(), curves.points_by_curve(), changed_curves, normals);
+    update_curve_plane_normal_cache(
+        curves.positions(), curves.points_by_curve(), added_curves, normals);
   });
 
   drawing.tag_texture_matrices_changed();

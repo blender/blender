@@ -1090,7 +1090,8 @@ bool ensure_selection_domain(ToolSettings *ts, Object *object);
 
 /**
  * Creates a new curve with one point at the beginning or end.
- * \note Does not initialize the new curve or points.
+ * \note Does not initialize the new curve or points, and doesn't update the drawing's caches.
+ * The caller should tag the drawing's topology as changed once the new curve is filled in.
  */
 void add_single_curve(bke::greasepencil::Drawing &drawing, const bool at_end);
 
