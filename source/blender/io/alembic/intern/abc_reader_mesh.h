@@ -75,9 +75,5 @@ class AbcSubDReader final : public AbcObjectReader {
   void add_subdiv_modifier();
 };
 
-void read_mverts(Mesh &mesh,
-                 const Alembic::AbcGeom::P3fArraySamplePtr positions,
-                 const Alembic::AbcGeom::N3fArraySamplePtr normals);
-
 }  // namespace io::alembic
 }  // namespace blender

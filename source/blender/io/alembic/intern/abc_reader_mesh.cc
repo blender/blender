@@ -253,6 +253,17 @@ static void read_mverts_interp(float3 *vert_positions,
   }
 }
 
+static void read_mverts(Mesh &mesh, const P3fArraySamplePtr positions)
+{
+  MutableSpan<float3> vert_positions = mesh.vert_positions_for_write();
+  for (int i = 0; i < positions->size(); i++) {
+    Imath::V3f pos_in = (*positions)[i];
+
+    copy_zup_from_yup(vert_positions[i], pos_in.getValue());
+  }
+  mesh.tag_positions_changed();
+}
+
 static void read_mverts(CDStreamConfig &config, const AbcMeshData &mesh_data)
 {
   float3 *vert_positions = config.positions;
@@ -269,27 +280,7 @@ static void read_mverts(CDStreamConfig &config, const AbcMeshData &mesh_data)
     return;
   }
 
-  read_mverts(*config.mesh, positions, nullptr);
-}
-
-void read_mverts(Mesh &mesh, const P3fArraySamplePtr positions, const N3fArraySamplePtr normals)
-{
-  MutableSpan<float3> vert_positions = mesh.vert_positions_for_write();
-  for (int i = 0; i < positions->size(); i++) {
-    Imath::V3f pos_in = (*positions)[i];
-
-    copy_zup_from_yup(vert_positions[i], pos_in.getValue());
-  }
-  mesh.tag_positions_changed();
-
-  if (normals) {
-    Vector<float3> vert_normals(mesh.verts_num);
-    for (const int64_t i : IndexRange(normals->size())) {
-      Imath::V3f nor_in = (*normals)[i];
-      copy_zup_from_yup(vert_normals[i], nor_in.getValue());
-    }
-    bke::mesh_vert_normals_assign(mesh, std::move(vert_normals));
-  }
+  read_mverts(*config.mesh, positions);
 }
 
 /* Update references to mesh data. */
