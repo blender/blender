@@ -5113,15 +5113,15 @@ std::shared_ptr<const bSoundFrequencySampler> bSoundFrequencySampler::get_cached
   /* Slower case when the sampler is newly created. */
   bSoundFrequencySamplerMap::MutableAccessor accessor;
   if (generation->samplers.add(accessor, key)) {
+    const SoundInfo info = sound_info_get(sound_handle);
     if (key.channel.has_value()) {
-      const SoundInfo info = sound_info_get(sound_handle);
       const int channel = *key.channel;
       if (channel < 0 || channel >= info.specs.channels) {
         return nullptr;
       }
     }
     accessor->second = std::shared_ptr<bSoundFrequencySampler>(
-        new bSoundFrequencySampler(sound_handle, generation->reader_cache, key));
+        new bSoundFrequencySampler(info, generation->reader_cache, key));
   }
   return accessor->second;
 #else
@@ -5181,14 +5181,13 @@ static const bSoundFrequencySampler::WindowWeights &get_window_function_weights(
 #endif
 
 #ifdef WITH_AUDASPACE
-bSoundFrequencySampler::bSoundFrequencySampler(AUD_Sound sound,
+bSoundFrequencySampler::bSoundFrequencySampler(const SoundInfo &info,
                                                std::shared_ptr<SoundReaderCache> reader_cache,
                                                const Key &key)
     : key_(key),
       reader_cache_(std::move(reader_cache)),
       window_weights_(get_window_function_weights(key.window_function, key.fft_size))
 {
-  const SoundInfo info = bke::sound_info_get(sound);
   samples_per_second_ = info.specs.samplerate;
   /* This could be a parameter but a single fixed value seems fine for now and makes caching much
    * simpler. */
