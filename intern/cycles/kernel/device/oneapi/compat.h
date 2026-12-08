@@ -76,7 +76,7 @@ void oneapi_kernel_##name(KernelParamsOneAPI *ccl_restrict kernel_params, \
       (void)(kernel_params); \
       cgh.parallel_for<ccl_gpu_kernel_##name>( \
           sycl::nd_range<1>(kernel_global_size, kernel_local_size), \
-          [=](sycl::nd_item<1> item) {
+          [=](sycl::nd_item<1> item) [[intel::kernel_args_restrict]] {
 
 #  define ccl_gpu_kernel_signature __ccl_gpu_kernel_signature
 

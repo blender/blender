@@ -15,7 +15,8 @@
       (void)(kernel_params); \
       cgh.parallel_for<ccl_gpu_kernel_##name>( \
           sycl::nd_range<1>(kernel_global_size, kernel_local_size), \
-          [=](sycl::nd_item<1> item, sycl::kernel_handler oneapi_kernel_handler) { \
+          [=](sycl::nd_item<1> item, sycl::kernel_handler oneapi_kernel_handler) \
+	   [[intel::kernel_args_restrict]] { \
             KernelGlobalsGPU oneapi_kg{kernel_params, oneapi_kernel_handler};
 
 /* The functions read the specialization constants through the kernel handler of their kg, the
