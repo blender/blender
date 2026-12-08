@@ -42,7 +42,7 @@ class BindSpaceUniformBuffers {
   void bind(VKUniformBuffer *resource, int binding)
   {
     if (bound_resources.size() <= binding) {
-      bound_resources.resize(binding + 1);
+      bound_resources.resize(binding + 1, nullptr);
     }
     bound_resources[binding] = resource;
   }
