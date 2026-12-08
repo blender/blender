@@ -125,6 +125,7 @@ void SceneResources::init(const SceneState &scene_state, const DRWContext *ctx)
   world_buf.object_outline_color = float4(float3(shading.object_outline_color), 1.0f);
   world_buf.ui_scale = ctx->is_image_render() ? 1.0f : U.pixelsize;
   world_buf.matcap_orientation = (shading.flag & V3D_SHADING_MATCAP_FLIP_X) != 0;
+  world_buf.alpha_hash_scale = scene_state.alpha_hash_scale;
 
   StudioLight *studio_light = nullptr;
   if (U.edit_studio_light && shading.light == V3D_LIGHTING_STUDIO) {

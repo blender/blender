@@ -5,8 +5,8 @@
 /** \file
  * \ingroup draw_engine
  *
- * Surface-stable stochastic transparency implementation. Multiple underlying sampling hashes can
- * be used.
+ * Surface-stable alpha testing for stochastic transparency. Many hash functions are suitable
+ * as underlying prng. The implementation uses PCG for now.
  *
  * References:
  *
@@ -21,12 +21,18 @@
 #include "gpu_shader_compat.hh"
 #include "gpu_shader_sampling.bsl.hh"
 
-namespace eevee::hashed_transparency {
+namespace draw::transparency {
 
 /**
- * Surface-stable alpha testing [wymn2017], using PCG as the underlying hash.
+ * Surface-stable alpha threshold for alpha testing [wymn2017]. Uses PCG as the underlying hash.
+ * Usage: compare to an alpha and discard the fragment if `alpha > threshold` is true.
+ *
+ * \param hash_scale:  Enforcing pixel (1.0f) or subpixel scaling (0.1f). Value dependent on
+ *                     whether there is e.g. motion to ensure stability.
+ * \param hash_offset: A source of randomness for repeated accumulation with identical P.
+ * \param P:           World-space position.
  */
-float alpha_threshold(float hash_scale, float hash_offset, float3 P)
+float hashed_alpha_threshold(float hash_scale, float hash_offset, float3 P)
 {
   /* Find the discretized derivatives of our coordinates. */
   float max_deriv = max(length(gpu_dfdx(P)), length(gpu_dfdy(P)));
@@ -59,4 +65,4 @@ float alpha_threshold(float hash_scale, float hash_offset, float3 P)
   return threshold;
 }
 
-}  // namespace eevee::hashed_transparency
+}  // namespace draw::transparency

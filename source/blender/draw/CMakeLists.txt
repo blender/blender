@@ -362,6 +362,7 @@ set(SHADER_SRC_DRAW
   intern/shaders/draw_pointcloud_lib.glsl
   intern/shaders/draw_pointcloud.bsl.hh
   intern/shaders/draw_resource_finalize.bsl.hh
+  intern/shaders/draw_transparency_lib.bsl.hh
   intern/shaders/draw_view_clipping_lib.glsl
   intern/shaders/draw_view_finalize.bsl.hh
   intern/shaders/draw_view_lib.glsl
@@ -509,7 +510,6 @@ set(SHADER_SRC_EEVEE
   engines/eevee/shaders/eevee_surfel_list.bsl.hh
   engines/eevee/shaders/eevee_surfel_ray.bsl.hh
   engines/eevee/shaders/eevee_thickness_lib.bsl.hh
-  engines/eevee/shaders/eevee_transparency.bsl.hh
   engines/eevee/shaders/eevee_uniform.bsl.hh
   engines/eevee/shaders/eevee_utility_tx.bsl.hh
   engines/eevee/shaders/eevee_velocity.bsl.hh

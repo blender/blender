@@ -240,6 +240,10 @@ void SceneState::init(const DRWContext *context,
     reset_taa = true;
   }
 
+  /* Make alpha hash scale sub-pixel so that it converges to a noise free image.
+   * If there is motion, use pixel scale for stability. */
+  alpha_hash_scale = (is_navigating || is_playback) ? 1.0f : 0.1f;
+
   /* TODO(@pragma37): volumes_do */
 
   draw_cavity = shading.flag & V3D_SHADING_CAVITY &&

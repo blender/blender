@@ -168,8 +168,8 @@ void init_interface(VertOutCommon &interp, uint resource_id_raw)
 float3 gsplat_amend_transmittance([[maybe_unused]] const VertOutGSplat &gsplat_interp,
                                   float3 transmittance)
 {
-  float alpha = draw::gsplat::evaluate_gaussian(gsplat_interp.billboard_co, gsplat_interp.opacity);
-  alpha = saturate(alpha * (256.0f / 255.0f));
+  const float alpha = draw::gsplat::evaluate_gaussian(gsplat_interp.billboard_co,
+                                                      gsplat_interp.opacity);
   return float3(1.0f) - alpha * saturate(float3(1.0f) - transmittance);
 }
 

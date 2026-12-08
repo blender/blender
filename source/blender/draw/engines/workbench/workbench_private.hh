@@ -190,6 +190,8 @@ struct SceneState {
 
   bool updated = false;
 
+  float alpha_hash_scale = 1.0f;
+
   /* Used when material_type == eMaterialType::SINGLE */
   Material material_override = Material(float3(1.0f));
   /* When r == -1.0 the shader uses the vertex color */

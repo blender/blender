@@ -79,6 +79,7 @@ enum RayPipelineType : uint32_t {
 };
 
 struct PipelineInfoData {
+  /* Hash scale is subpixel (0.1), or pixel (1.0) under motion for stability.  */
   float alpha_hash_scale;
   enum RayPipelineType ray_type;
   /* True if the main camera view has inverted handedness.

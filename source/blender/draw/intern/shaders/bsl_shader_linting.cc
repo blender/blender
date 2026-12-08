@@ -22,6 +22,7 @@
 #include "draw_model.bsl.hh"                   /* IWYU pragma: export */
 #include "draw_resource_finalize.bsl.hh"       /* IWYU pragma: export */
 #include "draw_shape.bsl.hh"                   /* IWYU pragma: export */
+#include "draw_transparency_lib.bsl.hh"        /* IWYU pragma: export */
 #include "draw_view.bsl.hh"                    /* IWYU pragma: export */
 #include "draw_view_finalize.bsl.hh"           /* IWYU pragma: export */
 #include "draw_visibility.bsl.hh"              /* IWYU pragma: export */
