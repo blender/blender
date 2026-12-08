@@ -95,7 +95,7 @@ template<int Offset> class BindSpaceImages {
       binding -= Offset;
     }
     if (bound_resources.size() <= binding) {
-      bound_resources.resize(binding + 1);
+      bound_resources.resize(binding + 1, nullptr);
     }
     bound_resources[binding] = resource;
     state_manager->image_formats[binding] = format;
