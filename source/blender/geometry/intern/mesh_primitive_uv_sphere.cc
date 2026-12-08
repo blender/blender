@@ -320,13 +320,10 @@ Mesh *create_uv_sphere_mesh(const float radius,
   MutableSpan<int> corner_edges = mesh->corner_edges_for_write();
   bke::mesh_smooth_set(*mesh, false);
 
+  Vector<float3> vert_normals(mesh->verts_num);
   threading::parallel_invoke(
       1024 < segments * rings,
-      [&]() {
-        Vector<float3> vert_normals(mesh->verts_num);
-        calculate_sphere_vertex_data(positions, vert_normals, radius, segments, rings);
-        bke::mesh_vert_normals_assign(*mesh, std::move(vert_normals));
-      },
+      [&]() { calculate_sphere_vertex_data(positions, vert_normals, radius, segments, rings); },
       [&]() { calculate_sphere_edge_indices(edges, segments, rings); },
       [&]() { calculate_sphere_faces(face_offsets, segments); },
       [&]() { calculate_sphere_corners(corner_verts, corner_edges, segments, rings); },
@@ -336,6 +333,7 @@ Mesh *create_uv_sphere_mesh(const float radius,
         }
       });
 
+  bke::mesh_vert_normals_assign(*mesh, std::move(vert_normals));
   mesh->tag_loose_verts_none();
   mesh->tag_loose_edges_none();
   mesh->tag_overlapping_none();
