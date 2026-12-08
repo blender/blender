@@ -9,6 +9,7 @@
 #include <cstring>
 #include <string>
 
+#include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_types.hh"
@@ -48,6 +49,7 @@
 #include "COM_render_context.hh"
 #include "COM_result.hh"
 #include "COM_scene_compositor_effects_operation.hh"
+#include "COM_utilities_gpu.hh"
 
 #include "NOD_dependencies.hh"
 #include "NOD_eval_log.hh"
@@ -217,20 +219,11 @@ class Context : public compositor::Context {
         image_buffer->assign_float_data(output_buffer);
       }
       else {
-        if (result.sharing_info()) {
-          image_buffer->float_buffer = ImBufFloatBuffer{
-              .data = static_cast<const float *>(result.cpu_data().data()),
-              .sharing_info = result.sharing_info(),
-              .colorspace = nullptr};
-        }
-        else {
-          float *data = MEM_new_array_uninitialized<float>(
-              4 * size_t(render_result->rectx) * size_t(render_result->recty), __func__);
-          image_buffer->assign_float_data(data);
-          std::memcpy(image_buffer->float_data_for_write(),
-                      result.cpu_data().data(),
-                      render_result->rectx * render_result->recty * 4 * sizeof(float));
-        }
+        image_buffer->float_buffer = ImBufFloatBuffer{
+            .data = static_cast<const float *>(result.cpu_data().data()),
+            .sharing_info = result.sharing_info(),
+            .colorspace = nullptr,
+        };
       }
 
       /* Compositor output is scene linear, previous pixels were replaced. */
@@ -362,18 +355,13 @@ class Context : public compositor::Context {
         IMB_alloc_float_pixels(image_buffer, 4, false);
         IMB_rectfill(image_buffer, viewer_result.get_single_value<compositor::Color>());
       }
-      else if (viewer_result.sharing_info()) {
+      else {
         image_buffer->channels = 4;
         image_buffer->float_buffer = ImBufFloatBuffer{
             .data = static_cast<const float *>(viewer_result.cpu_data().data()),
             .sharing_info = viewer_result.sharing_info(),
-            .colorspace = nullptr};
-      }
-      else if (viewer_result.cpu_data().data() != image_buffer->float_data()) {
-        IMB_alloc_float_pixels(image_buffer, 4, false);
-        std::memcpy(image_buffer->float_data_for_write(),
-                    viewer_result.cpu_data().data(),
-                    size.x * size.y * 4 * sizeof(float));
+            .colorspace = nullptr,
+        };
       }
     }
 
@@ -564,7 +552,9 @@ class Context : public compositor::Context {
           GPUTextureCreateFlags::HighBitDepth | GPUTextureCreateFlags::Premultiplied);
       render->result_has_gpu_texture_caches = true;
       pass_data.set_precision(compositor::Result::precision(GPU_texture_format(pass_texture)));
-      pass_data.share_data(pass_texture);
+      const auto *texture_reference = new ImplicitSharedValue<compositor::GPUTextureReference>(
+          pass_texture);
+      pass_data.share_data(pass_texture, ImplicitSharingPtr<>(texture_reference));
       cached_gpu_passes_.append(pass_texture);
     }
     else {

@@ -9,6 +9,7 @@ set(INC
   ../compositor
   ../compositor/cached_resources
   ../compositor/derived_resources
+  ../compositor/utilities
   ../functions
   ../draw/intern
   ../gpu/intern

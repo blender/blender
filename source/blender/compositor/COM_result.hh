@@ -149,9 +149,7 @@ class Result {
    * data allocation, it gains new users through calls to share_data, and its users get removed
    * and its data potentially deleted in the free method. Notice that implicit sharing in Blender
    * allows copying shared data to make it mutable, this is not allowed in the compositor, and it
-   * does not implement a copy-on-write mechanism, so copying needs to be done explicitly. The
-   * result may contain data with a nullptr sharing info, this is a special case where the data is
-   * considered external and needn't be managed/freed by the result. */
+   * does not implement a copy-on-write mechanism, so copying needs to be done explicitly. */
   ImplicitSharingPtr<> sharing_info_ = nullptr;
   /* The number of users that currently needs this result. Operations initializes this by calling
    * the set_reference_count method before evaluation. Once each operation that needs the result no
@@ -321,12 +319,10 @@ class Result {
    * and precision as this result. */
   void share_data(const Result &source);
 
-  /* Share the data of a GPU texture that is managed by the given implicit sharing info. If no
-   * implicit sharing info is provided, the texture is assumed to be external, has a lifetime that
-   * covers the entire evaluation of the compositor, and will thus not be freed. The domain will be
-   * set to have the data and display size as the texture size. The given texture should have a
-   * format that is compatible with the result. */
-  void share_data(gpu::Texture *texture, ImplicitSharingPtr<> sharing_info = nullptr);
+  /* Share the data of a GPU texture that is managed by the given implicit sharing info. The domain
+   * will be set to have the data and display size as the texture size. The given texture should
+   * have a format that is compatible with the result. */
+  void share_data(gpu::Texture *texture, ImplicitSharingPtr<> sharing_info);
 
   /* Share the data of a GPU buffer that is managed by the given implicit sharing info. The domain
    * will be set to have the data and display size as the given size. The given buffer should have

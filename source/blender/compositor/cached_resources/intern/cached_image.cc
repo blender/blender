@@ -7,6 +7,7 @@
 #include <string>
 
 #include "BLI_hash.hh"
+#include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_types.hh"
@@ -34,6 +35,7 @@
 #include "COM_meta_data.hh"
 #include "COM_result.hh"
 #include "COM_utilities.hh"
+#include "COM_utilities_gpu.hh"
 
 namespace blender::compositor {
 
@@ -335,7 +337,9 @@ CachedImage::CachedImage(Context &context,
     const GPUTextureCreateFlags flags = GPUTextureCreateFlags::HighBitDepth |
                                         GPUTextureCreateFlags::Premultiplied;
     texture_ = IMB_create_gpu_texture("Image Texture", linear_image_buffer, flags);
-    this->result.share_data(texture_);
+
+    const auto *texture_reference = new ImplicitSharedValue<GPUTextureReference>(texture_);
+    this->result.share_data(texture_, ImplicitSharingPtr<>(texture_reference));
   }
   else {
     const int2 size = int2(image_buffer->x, image_buffer->y);

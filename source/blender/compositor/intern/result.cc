@@ -1039,6 +1039,7 @@ void Result::share_data(const Result &source)
 
 void Result::share_data(gpu::Texture *texture, ImplicitSharingPtr<> sharing_info)
 {
+  BLI_assert(texture && sharing_info.get());
   BLI_assert(is_compatible_texture(texture, *this));
   BLI_assert(!this->is_allocated());
 
@@ -1050,6 +1051,7 @@ void Result::share_data(gpu::Texture *texture, ImplicitSharingPtr<> sharing_info
 
 void Result::share_data(const void *data, const int2 size, ImplicitSharingPtr<> sharing_info)
 {
+  BLI_assert(data && sharing_info.get());
   BLI_assert(!this->is_allocated());
 
   const int64_t array_size = int64_t(size.x) * int64_t(size.y);

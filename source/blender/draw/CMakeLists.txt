@@ -15,6 +15,7 @@ set(INC
   ../compositor/algorithms
   ../compositor/cached_resources
   ../compositor/derived_resources
+  ../compositor/utilities
 
   ../../../intern/opensubdiv
 )
