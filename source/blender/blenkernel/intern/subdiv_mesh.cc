@@ -268,9 +268,9 @@ static Array<float4> quad_weights_from_coords(const Span<PtexCoord> coords)
 
 /** Mixing for generic attributes. */
 template<typename T> struct AttributeMixer {
-  static T center(const Span<T> src, const Span<int> indices, const Span<float> weights)
+  static T center(const Span<T> src, const Span<int> indices)
   {
-    return attribute_math::mix_indices(src, indices, weights);
+    return attribute_math::mix_indices(src, indices);
   }
   static T mid(const T &a, const T &b)
   {
@@ -294,11 +294,11 @@ template<typename T> struct AttributeMixer {
 
 /** Mixing for custom normals, keeping them normalized. */
 struct NormalMixer {
-  static float3 center(const Span<float3> src, const Span<int> indices, const Span<float> weights)
+  static float3 center(const Span<float3> src, const Span<int> indices)
   {
     float3 result(0);
     for (const int i : indices.index_range()) {
-      result += src[indices[i]] * weights[i];
+      result += src[indices[i]];
     }
     return math::normalize(result);
   }
@@ -334,7 +334,6 @@ static void interpolate_in_faces(const OffsetIndices<int> faces,
 {
   const OffsetIndices<int> ranges_by_face = groups.ranges_by_face();
   Array<int, 16> face_src_indices;
-  Array<float, 16> center_weights;
   Array<T, 16> edge_mids;
   for (const int group : groups.faces.index_range()) {
     const int face_index = groups.faces[group];
@@ -357,9 +356,7 @@ static void interpolate_in_faces(const OffsetIndices<int> faces,
     for (const int i : face.index_range()) {
       face_src_indices[i] = src_index(face[i]);
     }
-    center_weights.reinitialize(corners_num);
-    center_weights.fill(1.0f / float(corners_num));
-    const T center = Mixer::center(src, face_src_indices, center_weights);
+    const T center = Mixer::center(src, face_src_indices);
     edge_mids.reinitialize(corners_num);
     for (const int i : face.index_range()) {
       edge_mids[i] = Mixer::mid(src[face_src_indices[i]],
