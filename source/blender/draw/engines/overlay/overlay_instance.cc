@@ -15,6 +15,8 @@
 #include "BKE_paint.hh"
 #include "BKE_view3d_runtime.hh"
 
+#include "RE_engine.h"
+
 #include "draw_common_c.hh"
 #include "draw_debug.hh"
 #include "overlay_instance.hh"
@@ -459,15 +461,19 @@ void Resources::update_theme_settings(const DRWContext *ctx, const State &state)
   gb.size_viewport_inv = 1.0f / gb.size_viewport;
 
   if (state.v3d) {
+    eRenderEngineUseBackfaceCulling use_backface_culling = get_use_backface_culling(
+        state.v3d, state.rv3d, ctx->scene);
+
+    gb.backface_culling = use_backface_culling == RE_USE_BACKFACE_CULLING_ALL;
     const View3DShading &shading = state.v3d->shading;
-    gb.backface_culling = (shading.type == OB_SOLID) &&
-                          (shading.flag & V3D_SHADING_BACKFACE_CULLING);
 
     if (is_selection() || state.is_depth_only_drawing) {
       /* This is bad as this makes a solid mode setting affect material preview / render mode
        * selection and auto-depth. But users are relying on this to work in scene using backface
        * culling in shading (see #136335 and #136418). */
-      gb.backface_culling = (shading.flag & V3D_SHADING_BACKFACE_CULLING);
+      if (shading.flag & V3D_SHADING_BACKFACE_CULLING) {
+        gb.backface_culling = true;
+      }
     }
   }
   else {

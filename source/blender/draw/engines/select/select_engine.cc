@@ -13,6 +13,7 @@
 #include "BKE_editmesh.hh"
 #include "BKE_mesh_types.hh"
 #include "BKE_object.hh"
+#include "BKE_scene.hh"
 #include "BKE_view3d_runtime.hh"
 
 #include "BLI_math_matrix_c.hh"
@@ -138,9 +139,10 @@ struct Instance : public DrawEngine {
       state |= DRW_STATE_CLIP_PLANES;
     }
 
-    if (draw_ctx->v3d->shading.flag & V3D_SHADING_BACKFACE_CULLING &&
-        draw_ctx->v3d->shading.type == OB_SOLID)
-    {
+    eRenderEngineUseBackfaceCulling use_backface_culling = draw::overlay::get_use_backface_culling(
+        draw_ctx->v3d, draw_ctx->rv3d, draw_ctx->scene);
+
+    if (use_backface_culling == RE_USE_BACKFACE_CULLING_ALL) {
       state |= DRW_STATE_CULL_BACK;
     }
 
