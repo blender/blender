@@ -328,12 +328,10 @@ class Result {
    * format that is compatible with the result. */
   void share_data(gpu::Texture *texture, ImplicitSharingPtr<> sharing_info = nullptr);
 
-  /* Share the data of a GPU buffer that is managed by the given implicit sharing info. If no
-   * implicit sharing info is provided, the buffer is assumed to be external, has a lifetime that
-   * covers the entire evaluation of the compositor, and will thus not be freed. The domain will be
-   * set to have the data and display size as the given size. The given buffer should have a format
-   * that is compatible with the result. */
-  void share_data(const void *data, int2 size, ImplicitSharingPtr<> sharing_info = nullptr);
+  /* Share the data of a GPU buffer that is managed by the given implicit sharing info. The domain
+   * will be set to have the data and display size as the given size. The given buffer should have
+   * a format that is compatible with the result. */
+  void share_data(const void *data, int2 size, ImplicitSharingPtr<> sharing_info);
 
   /* Sets the transformation of the domain of the result to the given transformation. */
   void set_transformation(const float3x3 &transformation);
