@@ -90,6 +90,13 @@ bool unpack_bake_to_disk(const NodesModifierPackedBake &packed_bake,
                          const BakePath &bake_path,
                          ReportList *reports)
 {
+  Vector<std::string> written_files;
+  auto cleanup_written_files = [&]() {
+    for (const std::string &path : written_files) {
+      BLI_delete(path.c_str(), false, false);
+    }
+  };
+
   auto unpack_file = [&](const StringRefNull directory, const NodesModifierBakeFile &bake_file) {
     char file_path[FILE_MAX];
     BLI_path_join(file_path, directory.c_str(), bake_file.name);
@@ -98,29 +105,39 @@ bool unpack_bake_to_disk(const NodesModifierPackedBake &packed_bake,
       return false;
     }
     fstream fs(file_path, std::ios::out | std::ios::binary);
+    if (!fs.is_open()) {
+      BKE_reportf(reports, RPT_ERROR, "Cannot write file: %s", file_path);
+      return false;
+    }
     if (bake_file.packed_file) {
       fs.write(static_cast<const char *>(bake_file.packed_file->data),
                bake_file.packed_file->size);
     }
     fs.close();
     if (fs.fail()) {
+      BLI_delete(file_path, false, false);
       BKE_reportf(reports, RPT_ERROR, "Cannot write file: %s", file_path);
       return false;
     }
+    written_files.append(file_path);
     return true;
   };
 
-  for (const NodesModifierBakeFile &bake_file :
-       Span{packed_bake.meta_files, packed_bake.meta_files_num})
-  {
-    if (!unpack_file(bake_path.meta_dir, bake_file)) {
-      return false;
-    }
-  }
+  /* Write blob files before meta files so a partial unpack cannot leave metadata that would be
+   * mistaken for a valid disk bake on retry. */
   for (const NodesModifierBakeFile &bake_file :
        Span{packed_bake.blob_files, packed_bake.blob_files_num})
   {
     if (!unpack_file(bake_path.blobs_dir, bake_file)) {
+      cleanup_written_files();
+      return false;
+    }
+  }
+  for (const NodesModifierBakeFile &bake_file :
+       Span{packed_bake.meta_files, packed_bake.meta_files_num})
+  {
+    if (!unpack_file(bake_path.meta_dir, bake_file)) {
+      cleanup_written_files();
       return false;
     }
   }
