@@ -1525,7 +1525,7 @@ static wmOperatorStatus lightprobe_cache_bake_invoke(bContext *C,
   data->report = "";
 
   wmJob *wm_job = EEVEE_lightbake_job_create(
-      wm, win, bmain, view_layer, scene, probes, data->report, scene->r.cfra, 0);
+      wm, win, bmain, view_layer, scene, probes, data->report, 0, scene->r.cfra);
   if (wm_job == nullptr) {
     MEM_delete(data);
     BKE_report(op->reports, RPT_WARNING, "Cannot bake light probe while rendering");
