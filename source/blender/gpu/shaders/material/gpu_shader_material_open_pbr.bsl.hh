@@ -328,5 +328,5 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   closure_eval(kg, sd, reflection_data);
 
   /* TODO(fclem): EEVEE implementation leaking. */
-  result = CLOSURE_DEFAULT;
+  result = closure_default();
 }

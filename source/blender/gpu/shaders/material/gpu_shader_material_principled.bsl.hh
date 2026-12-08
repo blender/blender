@@ -179,5 +179,5 @@ void node_bsdf_principled(float4 base_color,
   openpbr_eval_diffuse(kg, sd, weight, base_color.rgb, NV, diffuse_data, oren_nayar_data);
 
   /* TODO(fclem): EEVEE implementation leaking. */
-  result = CLOSURE_DEFAULT;
+  result = closure_default();
 }
