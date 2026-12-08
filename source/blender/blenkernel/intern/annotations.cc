@@ -225,7 +225,7 @@ void BKE_annotations_blend_read_data(BlendDataReader *reader, bGPdata *gpd)
     /* Relink frames. */
     BLO_read_struct_list(reader, bGPDframe, &gpl.frames);
 
-    BLO_read_struct(reader, bGPDframe, &gpl.actframe);
+    BLO_read_struct_multi_users(reader, bGPDframe, &gpl.actframe);
 
     gpl.runtime.icon_id = 0;
 
@@ -281,6 +281,7 @@ IDTypeInfo IDType_ID_GD_LEGACY = {
     .init_data = nullptr,
     .copy_data = greasepencil_copy_data,
     .free_data = greasepencil_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = greasepencil_foreach_id,
     .foreach_cache = nullptr,
@@ -288,6 +289,7 @@ IDTypeInfo IDType_ID_GD_LEGACY = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = greasepencil_blend_write,
     .blend_read_data = greasepencil_blend_read_data,

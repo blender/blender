@@ -603,7 +603,9 @@ void Instance::render_sample()
   motion_blur.step();
 }
 
-void Instance::render_read_result(RenderLayer *render_layer, const char *view_name)
+void Instance::render_read_result(RenderEngine *engine,
+                                  RenderLayer *render_layer,
+                                  const char *view_name)
 {
   eViewLayerEEVEEPassType pass_bits = film.enabled_passes_get();
 
@@ -623,13 +625,13 @@ void Instance::render_read_result(RenderLayer *render_layer, const char *view_na
       float *result = film.read_pass(pass_type, pass_offset);
 
       if (result) {
-        BLI_mutex_lock(&render->update_render_passes_mutex);
+        RE_AcquireResultWrite(engine->re);
         /* WORKAROUND: We use texture read to avoid using a frame-buffer to get the render result.
          * However, on some implementation, we need a buffer with a few extra bytes for the read to
          * happen correctly (see #GLTexture::read()). So we need a custom memory allocation. */
         /* Avoid `memcpy()`, replace the pointer directly. */
         RE_pass_set_buffer_data(rp, result);
-        BLI_mutex_unlock(&render->update_render_passes_mutex);
+        RE_ReleaseResult(engine->re);
       }
     }
   }
@@ -646,13 +648,13 @@ void Instance::render_read_result(RenderLayer *render_layer, const char *view_na
     float *result = film.read_aov(&aov);
 
     if (result) {
-      BLI_mutex_lock(&render->update_render_passes_mutex);
+      RE_AcquireResultWrite(engine->re);
       /* WORKAROUND: We use texture read to avoid using a frame-buffer to get the render result.
        * However, on some implementation, we need a buffer with a few extra bytes for the read to
        * happen correctly (see #GLTexture::read()). So we need a custom memory allocation. */
       /* Avoid #memcpy(), replace the pointer directly. */
       RE_pass_set_buffer_data(rp, result);
-      BLI_mutex_unlock(&render->update_render_passes_mutex);
+      RE_ReleaseResult(engine->re);
     }
   }
 
@@ -730,7 +732,7 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
 
   this->film.cryptomatte_sort();
 
-  this->render_read_result(render_layer, view_name);
+  this->render_read_result(engine, render_layer, view_name);
 
   if (!is_viewport()) {
     double time_elapsed = BLI_time_now_seconds() - start_time;

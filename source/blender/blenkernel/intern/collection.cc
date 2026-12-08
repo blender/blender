@@ -311,7 +311,10 @@ void BKE_collection_blend_write_nolib(BlendWriter *writer, Collection *collectio
     writer->write_struct(&child);
   }
 
-  writer->write_struct(collection->importer);
+  writer->write_struct(collection->importer,
+                       [](BlendStructWriter<CollectionImport> &struct_writer) {
+                         struct_writer.shallow_data.runtime = nullptr;
+                       });
   if (collection->importer && collection->importer->import_properties) {
     IDP_BlendWrite(writer, collection->importer->import_properties);
   }
@@ -340,38 +343,15 @@ static void collection_blend_write(BlendWriter *writer, ID *id, const void *id_a
   BKE_collection_blend_write_nolib(writer, collection);
 }
 
-void BKE_collection_blend_read_data(BlendDataReader *reader, Collection *collection, ID *owner_id)
+static void collection_blend_read_data(BlendDataReader *reader, ID *id)
 {
-  /* Special case for this pointer, do not rely on regular `lib_link` process here. Avoids needs
-   * for do_versioning, and ensures coherence of data in any case.
-   *
-   * NOTE: Old versions are very often 'broken' here, just fix it silently in these cases.
-   */
-  if (BLO_read_fileversion_get(reader) > 300) {
-    BLI_assert((collection->id.flag & ID_FLAG_EMBEDDED_DATA) != 0 || owner_id == nullptr);
-  }
-  BLI_assert(owner_id == nullptr || owner_id->lib == collection->id.lib);
-  if (owner_id != nullptr && (collection->id.flag & ID_FLAG_EMBEDDED_DATA) == 0) {
-    /* This is unfortunate, but currently a lot of existing files (including startup ones) have
-     * missing `ID_FLAG_EMBEDDED_DATA` flag.
-     *
-     * NOTE: Using do_version is not a solution here, since this code will be called before any
-     * do_version takes place. Keeping it here also ensures future (or unknown existing) similar
-     * bugs won't go easily unnoticed. */
-    if (BLO_read_fileversion_get(reader) > 300) {
-      CLOG_WARN(&LOG,
-                "Fixing root node tree '%s' owned by '%s' missing EMBEDDED tag, please consider "
-                "re-saving your (startup) file",
-                collection->id.name,
-                owner_id->name);
-    }
-    collection->id.flag |= ID_FLAG_EMBEDDED_DATA;
-  }
+  Collection *collection = id_cast<Collection *>(id);
 
   collection->runtime = MEM_new<bke::CollectionRuntime>(__func__);
   collection->flag &= ~COLLECTION_FLAG_ALL_RUNTIME;
 
-  collection->owner_id = owner_id;
+  /* Set for the embedded root collection after reading, by the owner scene. */
+  collection->owner_id = nullptr;
 
   BLO_read_struct_list(reader, CollectionObject, &collection->gobject);
   BLO_read_struct_list(reader, CollectionChild, &collection->children);
@@ -397,12 +377,6 @@ void BKE_collection_blend_read_data(BlendDataReader *reader, Collection *collect
 
   BLO_read_struct(reader, PreviewImage, &collection->preview);
   BKE_previewimg_blend_read(reader, collection->preview);
-}
-
-static void collection_blend_read_data(BlendDataReader *reader, ID *id)
-{
-  Collection *collection = id_cast<Collection *>(id);
-  BKE_collection_blend_read_data(reader, collection, nullptr);
 }
 
 static void collection_blend_read_after_liblink(BlendLibReader * /*reader*/, ID *id)
@@ -450,6 +424,7 @@ IDTypeInfo IDType_ID_GR = {
     .init_data = collection_init_data,
     .copy_data = collection_copy_data,
     .free_data = collection_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = collection_foreach_id,
     .foreach_cache = nullptr,
@@ -457,6 +432,7 @@ IDTypeInfo IDType_ID_GR = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = collection_owner_pointer_get,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = collection_blend_write,
     .blend_read_data = collection_blend_read_data,
@@ -1071,6 +1047,7 @@ Collection *BKE_collection_master_add(Scene *scene)
   master_collection->owner_id = &scene->id;
   master_collection->flag |= COLLECTION_IS_MASTER;
   master_collection->color_tag = COLLECTION_COLOR_NONE;
+  BKE_libblock_owner_bmain_set(master_collection->id, scene->id.owner_bmain_for_write(), false);
 
   BLI_assert(scene->id.lib == master_collection->id.lib);
   master_collection->runtime = MEM_new<bke::CollectionRuntime>(__func__);
@@ -1561,6 +1538,7 @@ static void collection_object_remove_no_gobject_hash(Main *bmain,
   BKE_collection_object_cache_free(bmain, collection, id_create_flag);
 
   if (free_us) {
+    BLI_assert(bmain);
     BKE_id_free_us(bmain, ob);
   }
   else {
@@ -1812,10 +1790,11 @@ bool BKE_collection_object_replace(Main *bmain,
     collection->runtime->gobject_hash->add(cob->ob, cob);
   }
   else {
-    collection_object_remove_no_gobject_hash(bmain, collection, cob, 0, false);
+    collection_object_remove_no_gobject_hash(
+        bmain, collection, cob, bmain ? 0 : LIB_ID_CREATE_NO_DEG_TAG, false);
   }
 
-  if (BKE_collection_is_in_scene(collection)) {
+  if (bmain && BKE_collection_is_in_scene(collection)) {
     BKE_main_collection_sync(bmain);
   }
 

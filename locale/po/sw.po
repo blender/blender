@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-09-15 16:12+0000\n"
 "Last-Translator: Isaac Gicheha <shwaky3@gmail.com>\n"
 "Language-Team: Swahili <https://translate.blender.org/projects/blender-ui/ui/sw/>\n"
@@ -3223,18 +3223,6 @@ msgid "Collection of worlds"
 msgstr "Mkusanyiko wa walimwengu"
 
 
-msgid "Project"
-msgstr "Mradi"
-
-
-msgid "Blender"
-msgstr "Blender"
-
-
-msgid "Fallback"
-msgstr "Kurudi nyuma"
-
-
 msgid "Linear BT.709 with illuminant D65 white point"
 msgstr "Linear BT.709 yenye nukta nyeupe ya D65"
 
@@ -3254,6 +3242,10 @@ msgstr "Aina ya Kitambulisho"
 
 msgid "Dirty"
 msgstr "Mchafu"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -5151,24 +5143,8 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Kipengele kinachotumiwa kuchanganya rangi ya kipeo ili kupata rangi ya mwisho"
 
 
-msgid "Mode Type"
-msgstr "Aina ya Modi"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "Inafafanua jinsi rangi ya kipeo inavyoathiri kwa mipigo"
-
-
-msgid "Stroke"
-msgstr "Kiharusi"
-
-
-msgid "Fill"
-msgstr "Jaza"
-
-
-msgid "Both"
-msgstr "Zote mbili"
 
 
 msgid "Image"
@@ -8133,6 +8109,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "Punguza eneo hadi eneo lengwa la karibu zaidi"
 
 
+msgid "Project"
+msgstr "Mradi"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "Nyunyiza eneo hadi sehemu inayolengwa iliyo karibu zaidi kwenye mhimili husika"
 
@@ -9827,6 +9807,10 @@ msgid "RNA Path (from ID-block) to property used"
 msgstr "Njia ya RNA (kutoka kizuizi cha kitambulisho) hadi mali iliyotumika"
 
 
+msgid "Fallback"
+msgstr "Kurudi nyuma"
+
+
 msgid "ID-block that the specific property used can be found from (id_type property must be set first)"
 msgstr "Kizuizi cha kitambulisho ambacho mali maalum inayotumiwa inaweza kupatikana kutoka (mali ya id_type lazima iwekwe kwanza)"
 
@@ -10910,10 +10894,6 @@ msgstr "F-Curve na fremu zake muhimu zimefichwa kwenye grafu za Kihariri cha Gra
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "Ni kweli ikiwa curve haichangii uhuishaji kwa sababu ya ukosefu wa fremu muhimu au virekebishaji muhimu, na inapaswa kufutwa."
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Si kweli wakati F-Curve haikuweza kutathminiwa hapo awali, kwa hivyo inafaa kurukwa wakati wa kutathmini"
 
 
 msgid "Keyframes"
@@ -14018,6 +13998,10 @@ msgid "Sound"
 msgstr "Sauti"
 
 
+msgid "Dynamic"
+msgstr "Nguvu"
+
+
 msgid "Freestyle Line Set"
 msgstr "Seti ya Mstari Huria"
 
@@ -14584,10 +14568,6 @@ msgstr "Tumia Curve"
 
 msgid "Use curve to define primitive stroke thickness"
 msgstr "Tumia curve kufafanua unene wa kiharusi cha awali"
-
-
-msgid "Dynamic"
-msgstr "Nguvu"
 
 
 msgid "Single"
@@ -23486,6 +23466,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Kiwango cha sampuli ya sauti katika Hz"
 
 
+msgid "Track Index"
+msgstr "Kielezo cha Wimbo"
+
+
 msgid "Caching"
 msgstr "Kuweka akiba"
 
@@ -28210,32 +28194,16 @@ msgid "Editor menu containing buttons"
 msgstr "Menyu ya mhariri iliyo na vitufe"
 
 
-msgid "Show/Hide"
-msgstr "Onyesha/Ficha"
-
-
-msgid "Clean Up"
-msgstr "Safisha"
-
-
 msgid "Metaball"
 msgstr "Mpira wa miguu"
 
 
-msgid "Pivot Point"
-msgstr "Egemeo"
+msgid "Instances"
+msgstr "Matukio"
 
 
-msgid "Snap"
-msgstr "Picha"
-
-
-msgid "Math"
-msgstr "Hisabati"
-
-
-msgid "Utilities"
-msgstr "Huduma"
+msgid "Show/Hide"
+msgstr "Onyesha/Ficha"
 
 
 msgid "Read"
@@ -28246,10 +28214,6 @@ msgid "Sample"
 msgstr "Mfano"
 
 
-msgid "Mirror"
-msgstr "Kioo"
-
-
 msgid "Write"
 msgstr "Andika"
 
@@ -28258,24 +28222,68 @@ msgid "Primitives"
 msgstr "Watu wa kwanza"
 
 
+msgid "Import"
+msgstr "Ingiza"
+
+
+msgid "Clean Up"
+msgstr "Safisha"
+
+
+msgid "Stroke"
+msgstr "Kiharusi"
+
+
+msgid "Utilities"
+msgstr "Huduma"
+
+
+msgid "Deprecated"
+msgstr "Imeacha kutumika"
+
+
+msgid "Math"
+msgstr "Hisabati"
+
+
+msgid "Pivot Point"
+msgstr "Egemeo"
+
+
+msgid "Snap"
+msgstr "Picha"
+
+
+msgid "Mirror"
+msgstr "Kioo"
+
+
 msgid "Navigation"
 msgstr "Urambazaji"
-
-
-msgid "Instances"
-msgstr "Matukio"
 
 
 msgid "Select Linked"
 msgstr "Chagua Imeunganishwa"
 
 
-msgid "Import"
-msgstr "Ingiza"
+msgid "Linked"
+msgstr "Imeunganishwa"
 
 
-msgid "Deprecated"
-msgstr "Imeacha kutumika"
+msgid "Layout"
+msgstr "Mpangilio"
+
+
+msgid "Adjust"
+msgstr "Rekebisha"
+
+
+msgid "Keying"
+msgstr "Kuweka"
+
+
+msgid "Tracking"
+msgstr "Kufuatilia"
 
 
 msgid "Light"
@@ -28294,28 +28302,8 @@ msgid "Asset"
 msgstr "Mali"
 
 
-msgid "Linked"
-msgstr "Imeunganishwa"
-
-
-msgid "Layout"
-msgstr "Mpangilio"
-
-
 msgid "Bone Collections"
 msgstr "Mikusanyo ya Mifupa"
-
-
-msgid "Adjust"
-msgstr "Rekebisha"
-
-
-msgid "Keying"
-msgstr "Kuweka"
-
-
-msgid "Tracking"
-msgstr "Kufuatilia"
 
 
 msgid "Merge"
@@ -31698,6 +31686,10 @@ msgstr "Rekebisha rangi za kujaza na kiharusi"
 
 msgid "Modify stroke color only"
 msgstr "Rekebisha rangi ya kiharusi pekee"
+
+
+msgid "Fill"
+msgstr "Jaza"
 
 
 msgid "Modify fill color only"
@@ -39047,6 +39039,10 @@ msgid "Set the tilt angle at each curve control point"
 msgstr "Weka pembe ya kuinamisha katika kila sehemu ya udhibiti wa curve"
 
 
+msgid "Both"
+msgstr "Zote mbili"
+
+
 msgid "Set ID"
 msgstr "Weka Kitambulisho"
 
@@ -42219,15 +42215,6 @@ msgid "Export Keying Set..."
 msgstr "Hamisha Ufunguo wa Seti..."
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Sasisha f-curves/viendeshi vinavyoathiri vizuizi vya Kubadilisha (itumie na faili kutoka 2.70 na mapema)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Sasisha Vizuizi vya Mabadiliko ya Uhuishaji"
-
-
 msgid "Remove all bone collections that have neither bones nor children. This is done recursively, so bone collections that only have unused children are also removed"
 msgstr "Ondoa mikusanyo yote ya mifupa ambayo haina mifupa wala watoto."
 
@@ -43172,11 +43159,6 @@ msgstr "Pakia na utumie faili ya mandhari ya Blender XML"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Sakinisha Mandhari..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Ongeza Maktaba ya Mali"
 
 
 msgid "Add an Integrator Preset"
@@ -45187,18 +45169,6 @@ msgstr "Weka Fremu ya Kuanza"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Weka fremu ya sasa kama hakikisho au fremu ya kuanza kwa tukio"
-
-
-msgid "Convert to Radians"
-msgstr "Geuza kuwa Radiani"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"Badilisha f-curves/viendeshi vinavyoathiri mizunguko kuwa radiani.\n"
-"Onyo: Tumia hii mara moja pekee"
 
 
 msgctxt "Operator"
@@ -52741,6 +52711,11 @@ msgid "Number of points to select from the start"
 msgstr "Idadi ya alama za kuchagua kutoka mwanzo"
 
 
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "Chagua Chaguo Iliyounganishwa"
+
+
 msgid "Selects random points from the current strokes selection"
 msgstr "Huchagua pointi nasibu kutoka kwa uteuzi wa sasa wa mipigo"
 
@@ -57047,10 +57022,6 @@ msgstr "Ondoa nyuso asili"
 
 msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Shinikiza kitendo chini juu ya safu ya NLA kama ukanda mpya"
-
-
-msgid "Track Index"
-msgstr "Kielezo cha Wimbo"
 
 
 msgid "Index of NLA action track to perform pushdown operation on"
@@ -61437,16 +61408,12 @@ msgid "New Collection"
 msgstr "Mkusanyiko Mpya"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Ongeza mkusanyiko mpya ndani ya mkusanyiko uliochaguliwa"
-
-
 msgid "Nested"
 msgstr "Kiota"
 
 
-msgid "Add as child of selected collection"
-msgstr "Ongeza kama mtoto wa mkusanyiko uliochaguliwa"
+msgid "Rename"
+msgstr "Badilisha jina"
 
 
 msgctxt "Operator"
@@ -61630,10 +61597,6 @@ msgstr "Hakikisha kizuizi cha data kinahifadhiwa hata kama hakitumiki (k.m. kwa 
 
 msgid "Clear Fake User"
 msgstr "Futa Mtumiaji Bandia"
-
-
-msgid "Rename"
-msgstr "Badilisha jina"
 
 
 msgctxt "Operator"
@@ -62164,11 +62127,6 @@ msgstr "Pia acha kuchagua nyuso zinazogusa tu kwenye kona"
 
 msgid "Select linked faces"
 msgstr "Chagua nyuso zilizounganishwa"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "Chagua Chaguo Iliyounganishwa"
 
 
 msgid "Select linked faces under the cursor"
@@ -63420,10 +63378,6 @@ msgid "Select Constraint Target"
 msgstr "Chagua Lengo la Vikwazo"
 
 
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "Chagua mifupa inayotumika kama shabaha ya mifupa iliyochaguliwa kwa sasa"
-
-
 msgid "Select all visible bones grouped by similar properties"
 msgstr "Chagua mifupa yote inayoonekana iliyopangwa kulingana na sifa zinazofanana"
 
@@ -63511,6 +63465,11 @@ msgstr "Jina la moduli la programu jalizi ya kuondoa"
 
 msgid "Remove existing template with the same ID"
 msgstr "Ondoa kiolezo kilichopo na kitambulisho sawa"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Ongeza Maktaba ya Mali"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -70106,14 +70065,6 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "Weka \"Mtumiaji Bandia\" kwa vipengee vilivyoongezwa (isipokuwa vitu na mikusanyo)"
 
 
-msgid "Localize All"
-msgstr "Janibisha Zote"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "Janibisha data yote iliyoambatishwa, ikijumuisha zile zilizounganishwa kwa njia isiyo ya moja kwa moja kutoka kwa maktaba zingine"
-
-
 msgid "Type of data to rename"
 msgstr "Aina ya data ya kubadilisha jina"
 
@@ -70278,6 +70229,30 @@ msgstr "Achia Ili Kuingiza Faili"
 
 msgid "Operator that allows file handlers to receive file drops"
 msgstr "Opereta ambayo inaruhusu vidhibiti vya faili kupokea matone ya faili"
+
+
+msgid "Positive X axis"
+msgstr "Mhimili wa X chanya"
+
+
+msgid "Positive Y axis"
+msgstr "Mhimili wa Y chanya"
+
+
+msgid "Positive Z axis"
+msgstr "Mhimili wa Z chanya"
+
+
+msgid "Negative X axis"
+msgstr "Mhimili wa X hasi"
+
+
+msgid "Negative Y axis"
+msgstr "Mhimili Y hasi"
+
+
+msgid "Negative Z axis"
+msgstr "Mhimili wa Z hasi"
 
 
 msgid "Vertex colors in the file are in sRGB color space"
@@ -70524,30 +70499,6 @@ msgstr "Hamisha Vikundi vya Kipeo"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Hamisha jina la kikundi cha kipeo cha uso."
-
-
-msgid "Positive X axis"
-msgstr "Mhimili wa X chanya"
-
-
-msgid "Positive Y axis"
-msgstr "Mhimili wa Y chanya"
-
-
-msgid "Positive Z axis"
-msgstr "Mhimili wa Z chanya"
-
-
-msgid "Negative X axis"
-msgstr "Mhimili wa X hasi"
-
-
-msgid "Negative Y axis"
-msgstr "Mhimili Y hasi"
-
-
-msgid "Negative Z axis"
-msgstr "Mhimili wa Z hasi"
 
 
 msgid "Write filename only"
@@ -72770,6 +72721,10 @@ msgid "Extensions"
 msgstr "Viendelezi"
 
 
+msgid "Font Style"
+msgstr "Mtindo wa Fonti"
+
+
 msgid "Save Preferences"
 msgstr "Hifadhi Mapendeleo"
 
@@ -74377,6 +74332,10 @@ msgstr "Kujirekebisha kiotomatiki"
 
 msgid "Automatically offset the following or previous nodes in a chain when inserting a new node"
 msgstr "Fidia kiotomatiki nodi zifuatazo au za awali kwenye mnyororo wakati wa kuingiza nodi mpya"
+
+
+msgid "Noodle Curving"
+msgstr "Kupinda kwa Tambi"
 
 
 msgid "Align Object To"
@@ -84470,6 +84429,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Zidisha ukubwa wa kila pikseli"
 
 
+msgid "Release"
+msgstr "Kutolewa"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Kirekebishaji cha mikondo ya RGB kwa ukanda wa mfuatano"
 
@@ -85453,10 +85416,6 @@ msgid "Overlay color on every other row"
 msgstr "Wekelea rangi kwenye kila safu mlalo nyingine"
 
 
-msgid "Font Style"
-msgstr "Mtindo wa Fonti"
-
-
 msgid "Theme settings for Font"
 msgstr "Mipangilio ya mandhari ya Fonti"
 
@@ -85467,34 +85426,6 @@ msgstr "Uzito wa Tabia"
 
 msgid "Font size in points"
 msgstr "Ukubwa wa herufi katika nukta"
-
-
-msgid "Shadow Size"
-msgstr "Ukubwa wa Kivuli"
-
-
-msgid "Shadow Alpha"
-msgstr "Kivuli Alfa"
-
-
-msgid "Shadow X Offset"
-msgstr "Kivuli X Kipimo"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Kipimo cha kivuli kwa saizi"
-
-
-msgid "Shadow Y Offset"
-msgstr "Kivuli Y Offset"
-
-
-msgid "Shadow Brightness"
-msgstr "Mwangaza wa Kivuli"
-
-
-msgid "Shadow color in gray value"
-msgstr "Rangi ya kivuli katika thamani ya kijivu"
 
 
 msgid "Theme Background Color"
@@ -85881,14 +85812,6 @@ msgid "Node Selected"
 msgstr "Nodi Imechaguliwa"
 
 
-msgid "Noodle Curving"
-msgstr "Kupinda kwa Tambi"
-
-
-msgid "Curving of the noodle"
-msgstr "Kupinda kwa mie"
-
-
 msgid "Repeat Zone"
 msgstr "Eneo la Rudia"
 
@@ -86037,10 +85960,6 @@ msgid "Theme settings for strip colors"
 msgstr "Mipangilio ya mandhari ya rangi za strip"
 
 
-msgid "Theme settings for style sets"
-msgstr "Mipangilio ya mandhari ya seti za mitindo"
-
-
 msgid "Panel Title Font"
 msgstr "Fonti ya Kichwa cha Paneli"
 
@@ -86167,6 +86086,10 @@ msgstr "Mviringo wa pembe za paneli na paneli ndogo"
 
 msgid "Panel Title"
 msgstr "Kichwa cha Jopo"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Kipimo cha kivuli kwa saizi"
 
 
 msgid "Primary Color"
@@ -89038,10 +88961,6 @@ msgid "Apply haptics on button press"
 msgstr "Weka haptics kwenye kubonyeza kitufe"
 
 
-msgid "Release"
-msgstr "Kutolewa"
-
-
 msgid "Apply haptics on button release"
 msgstr "Weka haptics kwenye kutolewa kwa kitufe"
 
@@ -91510,6 +91429,10 @@ msgstr "Zana ya Jumla: Pembe mbiu ya Maelezo"
 msgctxt "WindowManager"
 msgid "Generic Tool: Annotate Eraser"
 msgstr "Zana ya Jumla: Kifutio cha Ufafanuzi"
+
+
+msgid "Close"
+msgstr "Funga"
 
 
 msgid "Multiple add-ons with the same name found!"
@@ -94951,8 +94874,8 @@ msgstr "Njia ya Ukalimani"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Njia ya Urahisishaji"
+msgid "Easing Type"
+msgstr "Aina ya Kurahisisha"
 
 
 msgctxt "Operator"
@@ -95079,11 +95002,6 @@ msgstr "Panga Kwa"
 
 msgid "Folders"
 msgstr "Folda"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Kusafisha"
 
 
 msgctxt "Operator"
@@ -95259,11 +95177,6 @@ msgstr "Laini (Gaussian)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "Laini (Urithi)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Aina ya Kurahisisha"
 
 
 msgctxt "Operator"
@@ -95594,18 +95507,8 @@ msgstr "Sogea Chini"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Badilisha jina..."
-
-
-msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Ongeza Juu Iliyochaguliwa"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Nakala Iliyounganishwa"
 
 
 msgctxt "Operator"
@@ -95830,6 +95733,11 @@ msgid "Disable in Render"
 msgstr "Zima katika Kutoa"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "Mpya"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "Mfano kwa Onyesho"
@@ -95855,11 +95763,6 @@ msgstr "Yaliyomo ya Kitu"
 msgctxt "Operator"
 msgid "Hide One Level"
 msgstr "Ficha Ngazi Moja"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "Mpya"
 
 
 msgctxt "Operator"
@@ -96013,13 +95916,13 @@ msgstr "Kioo Kiingiliano"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Badilisha Njia/Faili"
+msgid "Swap Data"
+msgstr "Badilisha Data"
 
 
 msgctxt "Operator"
-msgid "Swap Data"
-msgstr "Badilisha Data"
+msgid "Rename..."
+msgstr "Badilisha jina..."
 
 
 msgid "Raw"
@@ -96405,6 +96308,11 @@ msgid "Hinting"
 msgstr "Kudokeza"
 
 
+msgctxt "Text"
+msgid "Weight"
+msgstr "Uzito"
+
+
 msgid "New Data"
 msgstr "Data Mpya"
 
@@ -96584,15 +96492,6 @@ msgstr "Mhimili X"
 
 msgid "View Align"
 msgstr "Tazama Pangilia"
-
-
-msgctxt "Text"
-msgid "Weight"
-msgstr "Uzito"
-
-
-msgid "Shadow Offset X"
-msgstr "Kivuli Kizima X"
 
 
 msgid "Temporary Files"
@@ -96821,11 +96720,6 @@ msgstr "Chagua Kamera Inayotumika"
 msgctxt "Operator"
 msgid "Select Pattern..."
 msgstr "Chagua Mchoro..."
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Lengo la Vikwazo"
 
 
 msgctxt "Operator"
@@ -97818,16 +97712,6 @@ msgstr "Vipeo Vikali"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Futa Sehemu"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Futa Pointi"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Hakimiliki ©"
 
@@ -98133,11 +98017,6 @@ msgstr "Futa Kingo"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Nyuso za Daraja"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Futa Nyuso"
 
@@ -98243,11 +98122,6 @@ msgstr "Urefu wa Kuzingatia Kamera: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "Urefu wa Kuzingatia Kamera: %.1f°"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Umbali wa DOF (Chagua)"
 
 
 msgctxt "Operator"
@@ -100512,10 +100386,6 @@ msgid "There is no layer '%s'"
 msgstr "Hakuna safu '%s'"
 
 
-msgid "'%s' Layer is locked"
-msgstr "'%s' Safu imefungwa"
-
-
 msgid "Cannot add active layer as mask"
 msgstr "Haiwezi kuongeza safu amilifu kama kinyago"
 
@@ -101434,10 +101304,6 @@ msgid "No intersections found"
 msgstr "Hakuna makutano yaliyopatikana"
 
 
-msgid "Close"
-msgstr "Funga"
-
-
 msgid "Selected faces required"
 msgstr "Nyuso zilizochaguliwa zinahitajika"
 
@@ -101648,14 +101514,6 @@ msgstr "Haiwezi kuondoa poli zaidi kuliko matundu yaliyomo"
 
 msgid "Cannot add more than %i UV maps"
 msgstr "Haiwezi kuongeza zaidi ya %i ramani za UV"
-
-
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s iliyoakisiwa, %d imeshindwa"
-
-
-msgid "%d %s mirrored"
-msgstr "%d %s imeakisiwa"
 
 
 msgid "Cannot join while in edit mode"
@@ -102261,6 +102119,10 @@ msgid "Modifier is disabled"
 msgstr "Kirekebishaji kimezimwa"
 
 
+msgid "No frames to bake"
+msgstr "Hakuna fremu za kuoka"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Virekebishaji haviwezi kuongezwa kwa kitu '%s'"
 
@@ -102707,10 +102569,6 @@ msgstr "Volume \"%s\" imeshindwa kupakia: %s"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "Volume \"%s\" ina pointi, gridi za voxel pekee ndizo zinazotumika"
-
-
-msgid "No frames to bake"
-msgstr "Hakuna fremu za kuoka"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -104742,10 +104600,6 @@ msgid "No active item to rename"
 msgstr "Hakuna kipengee kinachotumika cha kubadilisha jina"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "Hakuna vizuizi vya data vilivyochaguliwa vya kunakili"
-
-
 msgid "Operation requires an active keying set"
 msgstr "Uendeshaji unahitaji seti ya vitufe inayotumika"
 
@@ -104912,6 +104766,10 @@ msgstr "(tupu)"
 
 msgid "Strip None"
 msgstr "Ondoa Hakuna"
+
+
+msgid "There is no asset library to remove"
+msgstr "Hakuna maktaba ya kipengee ya kuondoa"
 
 
 msgid "Add a color strip to the sequencer"
@@ -105212,10 +105070,6 @@ msgstr "Kujiondoa hakuwezekani kutoka kwa usakinishaji wa Duka la Microsoft"
 
 msgid "File association unregistered"
 msgstr "Muungano wa faili haujasajiliwa"
-
-
-msgid "There is no asset library to remove"
-msgstr "Hakuna maktaba ya kipengee ya kuondoa"
 
 
 msgid "There is no extension repository to remove"
@@ -105997,10 +105851,6 @@ msgid "Freestyle: Stroke rendering"
 msgstr "Mtindo huru: Utoaji wa kiharusi"
 
 
-msgid "Error writing frame"
-msgstr "Kosa la kuandika fremu"
-
-
 msgid "No valid formats found"
 msgstr "Hakuna umbizo halali lililopatikana"
 
@@ -106303,10 +106153,6 @@ msgstr "Uhamishaji wa USD: haikuweza kunakili kigae cha maandishi kutoka %s hadi
 
 msgid "USD export: could not copy texture from %s to %s"
 msgstr "Uhamishaji wa USD: haikuweza kunakili maandishi kutoka %s hadi %s"
-
-
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Usafirishaji wa USD: Mgawanyiko rahisi hautumiki, unasafirisha matundu yaliyogawanywa"
 
 
 msgid "USD Export: failed to resolve .vdb file for object: %s"
@@ -107051,14 +106897,6 @@ msgid "Unable to move sockets in built-in node"
 msgstr "Haiwezi kusogeza soketi katika nodi iliyojengewa ndani"
 
 
-msgid "Unable to locate item in node"
-msgstr "Haiwezi kupata kipengee kwenye nodi"
-
-
-msgid "Unable to create item with this socket type"
-msgstr "Haiwezi kuunda kipengee na aina hii ya soketi"
-
-
 msgid "Registering node tree class: '%s' is too long, maximum length is %d"
 msgstr "Kusajili daraja la mti wa nodi: '%s' ni ndefu sana, urefu wa juu zaidi ni %d"
 
@@ -107117,6 +106955,14 @@ msgstr "Imeshindwa kupata tundu '%s' kwenye nodi"
 
 msgid "The output node %s is already paired with %s"
 msgstr "Njia ya pato %s tayari imeoanishwa na %s"
+
+
+msgid "Unable to locate item in node"
+msgstr "Haiwezi kupata kipengee kwenye nodi"
+
+
+msgid "Unable to create item with this socket type"
+msgstr "Haiwezi kuunda kipengee na aina hii ya soketi"
 
 
 msgid "Unable to locate item '%s' in node"
@@ -110144,12 +109990,40 @@ msgid "Optional factor for modulating the component which is transmitted into th
 msgstr "Kipengele cha hiari cha kurekebisha kijenzi ambacho hupitishwa kwenye nywele, huakisiwa upande wa nyuma wa nywele na kisha kupitishwa nje ya nywele."
 
 
+msgid "Transmission Weight"
+msgstr "Uzito wa Usambazaji"
+
+
+msgid "Transmission Depth"
+msgstr "Kina cha Usambazaji"
+
+
 msgid "Subsurface Weight"
 msgstr "Uzito wa uso wa chini"
 
 
 msgid "Subsurface Radius"
 msgstr "Upeo wa Sehemu ndogo"
+
+
+msgid "Coat Weight"
+msgstr "Uzito wa Kanzu"
+
+
+msgid "Coat Roughness"
+msgstr "Ukali wa Kanzu"
+
+
+msgid "Coat IOR"
+msgstr "Kanzu IOR"
+
+
+msgid "Emission Color"
+msgstr "Rangi ya Utoaji hewa"
+
+
+msgid "Subsurface"
+msgstr "Uso"
 
 
 msgid "Subsurface Scale"
@@ -110168,22 +110042,6 @@ msgid "Anisotropic Rotation"
 msgstr "Mzunguko wa Anisotropiki"
 
 
-msgid "Transmission Weight"
-msgstr "Uzito wa Usambazaji"
-
-
-msgid "Coat Weight"
-msgstr "Uzito wa Kanzu"
-
-
-msgid "Coat Roughness"
-msgstr "Ukali wa Kanzu"
-
-
-msgid "Coat IOR"
-msgstr "Kanzu IOR"
-
-
 msgid "Coat Normal"
 msgstr "Kanzu ya Kawaida"
 
@@ -110194,10 +110052,6 @@ msgstr "Uzito wa Sheen"
 
 msgid "Sheen Roughness"
 msgstr "Ukali wa Sheen"
-
-
-msgid "Emission Color"
-msgstr "Rangi ya Utoaji hewa"
 
 
 msgctxt "NodeTree"
@@ -110236,10 +110090,6 @@ msgstr "Huongeza tint ya rangi kwenye safu ya koti kwa kuiga unyonyaji kwenye sa
 
 msgid "IOR Level"
 msgstr "Kiwango cha IOR"
-
-
-msgid "Subsurface"
-msgstr "Uso"
 
 
 msgid "View Vector"
@@ -110348,10 +110198,6 @@ msgstr "Kina Kinang'aa"
 
 msgid "Transparent Depth"
 msgstr "Kina Kina Uwazi"
-
-
-msgid "Transmission Depth"
-msgstr "Kina cha Usambazaji"
 
 
 msgid "From Min"

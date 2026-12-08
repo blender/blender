@@ -29,17 +29,7 @@ float3 slab_transmittance_at_angle(const float3 color, const float cos_theta_i, 
 float thin_glass_transmission_roughness(const float roughness, const float ior)
 {
   return saturate(roughness *
-                  sqrt(sqrt(3.4f * (ior - 1.0f) * square(ior - 0.5f) / (square(ior) * ior))));
-}
-
-float openpbr_fuzz(const float NV, const float rough)
-{
-  /* Empirical approximation (manual curve fitting) to the fuzz_weight albedo. Can be refined. */
-  const float den = 35.6694f * rough * rough - 24.4269f * rough * NV - 0.1405f * NV * NV +
-                    6.1211f * rough + 0.28105f * NV - 0.1405f;
-  const float num = 58.5299f * rough * rough - 85.0941f * rough * NV + 9.8955f * NV * NV +
-                    1.9250f * rough + 74.2268f * NV - 0.2246f;
-  return saturate(den / num);
+                  sqrt(3.4f * (ior - 1.0f) * square(ior - 0.5f) / (square(ior) * ior)));
 }
 
 struct Coat {
@@ -48,6 +38,7 @@ struct Coat {
   packed_float3 N;
   float ior;
   float weight;
+  float darkening;
 };
 
 struct Fuzz {
@@ -88,33 +79,29 @@ float3 openpbr_eval_transparency(KernelGlobals &kg,
   return weight * opacity;
 }
 
-float3 openpbr_eval_fuzz(KernelGlobals & /*kg*/,
-                         ShadingData & /*sd*/,
+float3 openpbr_eval_fuzz(KernelGlobals &kg,
+                         ShadingData &sd,
                          const float3 weight,
                          const Coat coat,
                          const Fuzz fuzz,
-                         const float3 N,
-                         const float3 V,
-                         ClosureDiffuse &diffuse_data)
+                         float3 N,
+                         const float3 V)
 {
   if (fuzz.weight == 0.0f) {
-    diffuse_data.color = float3(0.0f);
     return weight;
   }
 
-  float fuzz_NV = dot(N, V);
   if (coat.weight > 0.0f) {
-    const float3 fuzz_N = safe_normalize(mix(N, coat.N, coat.weight));
-    fuzz_NV = dot(fuzz_N, V);
+    N = safe_normalize(mix(N, coat.N, coat.weight));
   }
-  fuzz_NV = saturate(fuzz_NV);
 
-  const float3 fuzz_color = fuzz.weight * fuzz.tint * openpbr_fuzz(fuzz_NV, fuzz.roughness);
-  /* Consider fuzz as diffuse until we have proper fuzz BSDF in EEVEE. */
-  /* TODO: Maybe fuzz should be specular. */
-  diffuse_data.color = weight * fuzz_color;
+  const float albedo = fuzz.weight * sheen_albedo(kg, dot(N, V), fuzz.roughness);
+  const ClosureSheen sheen_data = {
+      .color = weight * fuzz.tint * albedo, .N = N, .roughness = fuzz.roughness};
+  closure_eval(kg, sd, sheen_data);
+
   /* Attenuate lower layers */
-  return weight * max((1.0f - math_reduce_max(fuzz_color)), 0.0f);
+  return weight * saturate(1.0f - albedo);
 }
 
 float3 openpbr_eval_coat(
@@ -229,7 +216,9 @@ float3 openpbr_eval_subsurface(KernelGlobals &kg,
                                const Subsurface subsurface,
                                const bool thin_walled,
                                const float3 N,
-                               ClosureDiffuse &diffuse_data)
+                               const float NV,
+                               ClosureDiffuse &diffuse_data,
+                               ClosureOrenNayar &oren_nayar_data)
 {
   if (subsurface.weight == 0.0f) {
     return weight;
@@ -237,12 +226,20 @@ float3 openpbr_eval_subsurface(KernelGlobals &kg,
 
   if (thin_walled) {
     /* Backward scattering is approximated by diffuse. */
-    diffuse_data.color += subsurface.tint * weight * subsurface.weight *
-                          saturate(0.5f * (1.0f - subsurface.anisotropy));
+    const float3 diffuse_weight = weight * subsurface.weight *
+                                  saturate(0.5f * (1.0f - subsurface.anisotropy));
+    if (oren_nayar_data.roughness == 0.0f) {
+      diffuse_data.color += diffuse_weight * subsurface.tint;
+    }
+    else {
+      oren_nayar_data.color += diffuse_weight *
+                               oren_nayar_lut(kg, subsurface.tint, NV, oren_nayar_data.roughness);
+    }
 
     const float transmit_weight = subsurface.weight *
                                   saturate(0.5f * (1.0f + subsurface.anisotropy));
     /* Forward scattering is approximated by translucent. */
+    /* TODO(weizhen): diffuse roughness. */
     ClosureTranslucent translucent_data;
     translucent_data.color = subsurface.tint * transmit_weight * weight;
     translucent_data.N = N;
@@ -264,11 +261,18 @@ void openpbr_eval_diffuse(KernelGlobals &kg,
                           ShadingData &sd,
                           const float3 weight,
                           const float3 color,
-                          const float3 N,
-                          ClosureDiffuse &diffuse_data)
+                          const float NV,
+                          ClosureDiffuse &diffuse_data,
+                          ClosureOrenNayar &oren_nayar_data)
 {
-  diffuse_data.N = N;
-  diffuse_data.color += weight * color;
+  if (oren_nayar_data.roughness == 0.0f) {
+    diffuse_data.color += weight * color;
+  }
+  else {
+    oren_nayar_data.color += weight * oren_nayar_lut(kg, color, NV, oren_nayar_data.roughness);
+
+    closure_eval(kg, sd, oren_nayar_data);
+  }
 
   closure_eval(kg, sd, diffuse_data);
 }

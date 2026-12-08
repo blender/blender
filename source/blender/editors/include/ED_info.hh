@@ -10,6 +10,8 @@
 
 namespace blender {
 
+struct BLFDrawParams;
+struct BLFStyle;
 struct Main;
 struct Scene;
 struct View3D;
@@ -38,6 +40,8 @@ void ED_info_draw_stats(Main *bmain,
                         Scene *scene,
                         ViewLayer *view_layer,
                         View3D *v3d_local,
+                        const BLFStyle &font_style,
+                        const BLFDrawParams &params,
                         int x,
                         int *y,
                         int height);

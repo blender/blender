@@ -9,6 +9,7 @@
  */
 
 #include <optional>
+#include <variant>
 
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
@@ -55,9 +56,12 @@ struct CurveCache {
 
 /* Definitions needed for shape keys */
 struct CVKeyIndex {
-  void *orig_cv;
-  int key_index, nu_index, pt_index, vertex_index;
-  bool switched;
+  std::variant<BezTriple, BPoint> orig_cv;
+  int key_index = 0;
+  int nu_index = 0;
+  int pt_index = 0;
+  int vertex_index = 0;
+  bool switched = false;
 };
 
 enum eNurbHandleTest_Mode {
@@ -285,14 +289,8 @@ void BKE_nurb_knot_calc_v(Nurb *nu);
 bool BKE_nurb_check_valid_u(const Nurb *nu);
 bool BKE_nurb_check_valid_v(const Nurb *nu);
 bool BKE_nurb_check_valid_uv(const Nurb *nu);
-bool BKE_nurb_valid_message(int pnts,
-                            short order,
-                            short flag,
-                            short type,
-                            bool is_surf,
-                            int dir,
-                            char *message_dst,
-                            size_t maxncpy);
+bool BKE_nurb_valid_message(
+    int pnts, short order, short flag, short type, bool is_surf, int dir, MutableCStr message_dst);
 
 bool BKE_nurb_order_clamp_u(Nurb *nu);
 bool BKE_nurb_order_clamp_v(Nurb *nu);

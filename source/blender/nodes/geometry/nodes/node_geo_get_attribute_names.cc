@@ -54,28 +54,26 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   VectorSet<std::string> names_set;
 
-  for (const GeometryComponent *component : geometry_set.get_components()) {
-    const std::optional<AttributeAccessor> attributes = component->attributes();
-    if (!attributes) {
-      continue;
-    }
-    attributes->foreach_attribute([&](const AttributeIter &iter) {
-      if (filter_data_type) {
-        if (iter.data_type != data_type) {
-          return;
-        }
-      }
-      if (filter_domain) {
-        if (iter.domain != domain) {
-          return;
-        }
-      }
-      if (iter.name.startswith(".")) {
-        return;
-      }
-      names_set.add(iter.name);
-    });
-  }
+  geometry_set.attribute_foreach(geometry_set.gather_component_types(false, false),
+                                 false,
+                                 [&](const StringRef name,
+                                     const bke::AttributeMetaData &meta_data,
+                                     const bke::GeometryComponent & /*component*/) {
+                                   if (filter_data_type) {
+                                     if (meta_data.data_type != data_type) {
+                                       return;
+                                     }
+                                   }
+                                   if (filter_domain) {
+                                     if (meta_data.domain != domain) {
+                                       return;
+                                     }
+                                   }
+                                   if (name.startswith(".")) {
+                                     return;
+                                   }
+                                   names_set.add(name);
+                                 });
 
   Vector<std::string> names = names_set.extract_vector();
   parallel_sort(

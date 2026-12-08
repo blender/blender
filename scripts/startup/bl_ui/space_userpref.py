@@ -11,6 +11,7 @@ from bpy.types import (
 )
 from bpy.app.translations import (
     contexts as i18n_contexts,
+    pgettext_n as n_,
     pgettext_iface as iface_,
     pgettext_rpt as rpt_,
 )
@@ -266,6 +267,30 @@ class USERPREF_PT_interface_text(InterfacePanel, CenterAlignMixIn, Panel):
 
         flow.prop(view, "font_path_ui")
         flow.prop(view, "font_path_ui_mono")
+
+
+class USERPREF_PT_interface_text_style(InterfacePanel, CenterAlignMixIn, Panel):
+    bl_label = "Font Style"
+    bl_parent_id = "USERPREF_PT_interface_text"
+
+    def draw_centered(self, context, layout):
+        style = context.preferences.ui_styles[0]
+
+        col = layout.column(align=True)
+        col.prop(style.panel_title, "points", text="Panel Title Size")
+        col.prop(style.panel_title, "character_weight", text="Weight", text_ctxt=i18n_contexts.id_text)
+
+        layout.separator()
+
+        col = layout.column(align=True)
+        col.prop(style.widget, "points", text="Widget Size")
+        col.prop(style.widget, "character_weight", text="Weight", text_ctxt=i18n_contexts.id_text)
+
+        layout.separator()
+
+        col = layout.column(align=True)
+        col.prop(style.tooltip, "points", text="Tooltip Size")
+        col.prop(style.tooltip, "character_weight", text="Weight", text_ctxt=i18n_contexts.id_text)
 
 
 class USERPREF_PT_interface_translation(InterfacePanel, CenterAlignMixIn, Panel):
@@ -570,6 +595,8 @@ class USERPREF_PT_edit_node_editor(EditingPanel, CenterAlignMixIn, Panel):
     def draw_centered(self, context, layout):
         prefs = context.preferences
         edit = prefs.edit
+
+        layout.prop(edit, "noodle_curving")
 
         col = layout.column(heading="Auto-Offset")
         row = col.row()
@@ -1029,7 +1056,6 @@ class USERPREF_MT_interface_theme_presets(Menu):
     preset_type = 'XML'
     preset_xml_map = (
         ("preferences.themes[0]", "Theme"),
-        ("preferences.ui_styles[0]", "ThemeStyle"),
     )
     # Prevent untrusted XML files "escaping" from these types.
     preset_xml_secure_types = {
@@ -1043,7 +1069,6 @@ class USERPREF_MT_interface_theme_presets(Menu):
         "ThemeConsole",
         "ThemeDopeSheet",
         "ThemeFileBrowser",
-        "ThemeFontStyle",
         "ThemeGradientColors",
         "ThemeGraphEditor",
         "ThemeImageEditor",
@@ -1065,7 +1090,6 @@ class USERPREF_MT_interface_theme_presets(Menu):
         "ThemeSpreadsheet",
         "ThemeStatusBar",
         "ThemeStripColor",
-        "ThemeStyle",
         "ThemeTextEditor",
         "ThemeTopBar",
         "ThemeUserInterface",
@@ -1282,10 +1306,17 @@ class USERPREF_PT_theme_interface_styles(ThemePanel, CenterAlignMixIn, Panel):
 
         col = flow.column()
         col.prop(ui, "widget_emboss")
-
-        col = flow.column()
         col.prop(ui, "widget_text_cursor")
         col.prop(ui, "link")
+
+        col = flow.column()
+        col.prop(ui, "text_shadow_type", text="Text Shadow")
+
+        if ui.text_shadow_type != 'NONE':
+            col.prop(ui, "text_shadow_color", text="Shadow Color")
+            sub = col.column()
+            sub.active = ui.text_shadow_color[3] > 0.0
+            sub.prop(ui, "text_shadow_offset", text="Offset")
 
 
 class USERPREF_PT_theme_interface_transparent_checker(ThemePanel, CenterAlignMixIn, Panel):
@@ -1360,46 +1391,6 @@ class USERPREF_PT_theme_interface_icons(ThemePanel, CenterAlignMixIn, Panel):
         flow.prop(ui, "icon_saturation", text="Toolbar Saturation")
 
 
-class USERPREF_PT_theme_text_style(ThemePanel, CenterAlignMixIn, Panel):
-    bl_label = "Text Style"
-    bl_options = {'DEFAULT_CLOSED'}
-    bl_parent_id = "USERPREF_PT_theme_user_interface"
-
-    @staticmethod
-    def _ui_font_style(layout, font_style):
-        layout.use_property_split = True
-        flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
-
-        col = flow.column()
-        col.prop(font_style, "points")
-        col.prop(font_style, "character_weight", text="Weight", text_ctxt=i18n_contexts.id_text)
-
-        col = flow.column(align=True)
-        col.prop(font_style, "shadow_offset_x", text="Shadow Offset X")
-        col.prop(font_style, "shadow_offset_y", text="Y")
-
-        col = flow.column(align=True)
-        col.prop(font_style, "shadow")
-        col.prop(font_style, "shadow_alpha", text="Alpha")
-        col.prop(font_style, "shadow_value", text="Brightness")
-
-    def draw_centered(self, context, layout):
-        style = context.preferences.ui_styles[0]
-
-        layout.label(text="Panel Title")
-        self._ui_font_style(layout, style.panel_title)
-
-        layout.separator()
-
-        layout.label(text="Widget")
-        self._ui_font_style(layout, style.widget)
-
-        layout.separator()
-
-        layout.label(text="Tooltip")
-        self._ui_font_style(layout, style.tooltip)
-
-
 class USERPREF_PT_theme_color_sets(ThemePanel, Panel):
     bl_label = "Color Sets"
     bl_options = {'DEFAULT_CLOSED'}
@@ -1435,10 +1426,10 @@ class USERPREF_PT_theme_bone_color_sets(ThemePanel, CenterAlignMixIn, Panel):
 
         row.separator()
 
-        normal_col = self.create_column(row, heading="Normal")
-        selected_col = self.create_column(row, heading="Selected")
-        active_col = self.create_column(row, heading="Active")
-        constraints_col = self.create_column(row, heading="Colored Constraints", width=10)
+        normal_col = self.create_column(row, heading=n_("Regular"))
+        selected_col = self.create_column(row, heading=n_("Selected"))
+        active_col = self.create_column(row, heading=n_("Active"))
+        constraints_col = self.create_column(row, heading=n_("Colored Constraints"), width=10)
 
         for i, ui in enumerate(theme.bone_color_sets, 1):
             color_set_col.label(text=iface_("Color Set {:d}").format(i), translate=False)
@@ -2320,7 +2311,7 @@ class USERPREF_MT_extensions_active_repo_remove(Menu):
 
         is_system_repo = (active_repo.use_remote_url is False) and (active_repo.source == 'SYSTEM')
 
-        props = layout.operator("preferences.extension_repo_remove", text="Remove Repository")
+        props = layout.operator("preferences.extension_repo_remove", text="Remove Repository", icon='X')
         props.index = active_repo_index
 
         if not is_system_repo:
@@ -3065,6 +3056,7 @@ class USERPREF_PT_experimental_new_features(ExperimentalPanel, Panel):
                 ({"property": "use_extended_asset_browser"},
                  ("blender/blender/projects/10", "Pipeline, Assets & IO Project Page")),
                 ({"property": "use_shader_node_previews"}, ("blender/blender/issues/110353", "#110353")),
+                ({"property": "use_new_datablock_id_selector"}, ("blender/blender/issues/126999", "#126999")),
             ),
         )
 
@@ -3079,6 +3071,7 @@ class USERPREF_PT_experimental_prototypes(ExperimentalPanel, Panel):
             (
                 ({"property": "use_new_curves_tools"}, ("blender/blender/issues/68981", "#68981")),
                 ({"property": "use_3d_texture_paint"}, ("blender/blender/issues/156410", "#156410")),
+                ({"property": "use_new_animfilter"}, ("blender/blender/issues/154504", "#154504")),
             ),
         )
 
@@ -3121,6 +3114,7 @@ classes = (
     USERPREF_PT_interface_translation,
     USERPREF_PT_interface_accessibility,
     USERPREF_PT_interface_text,
+    USERPREF_PT_interface_text_style,
     USERPREF_PT_interface_menus,
     USERPREF_PT_interface_menus_mouse_over,
     USERPREF_PT_interface_menus_pie,
@@ -3161,7 +3155,6 @@ classes = (
     USERPREF_PT_theme_interface_panel,
     USERPREF_PT_theme_interface_state,
     USERPREF_PT_theme_interface_icons,
-    USERPREF_PT_theme_text_style,
     USERPREF_PT_theme_interface_gizmos,
     USERPREF_PT_theme_interface_styles,
     USERPREF_PT_theme_interface_transparent_checker,

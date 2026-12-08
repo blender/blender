@@ -149,13 +149,13 @@ size_t WM_operator_py_idname(char *dst, const char *src)
     BLI_str_tolower_ascii(dst, sep_offset);
 
     dst[sep_offset] = OP_PY_SEP_CHAR;
-    return BLI_strncpy_rlen(dst + (sep_offset + OP_PY_SEP_LEN),
-                            sep + OP_BL_SEP_LEN,
-                            OP_MAX_TYPENAME - sep_offset - OP_PY_SEP_LEN) +
+    return BLI_strncpy_utf8_rlen(dst + (sep_offset + OP_PY_SEP_LEN),
+                                 sep + OP_BL_SEP_LEN,
+                                 OP_MAX_TYPENAME - sep_offset - OP_PY_SEP_LEN) +
            (sep_offset + OP_PY_SEP_LEN);
   }
   /* Should not happen but support just in case. */
-  return BLI_strncpy_rlen(dst, src, OP_MAX_TYPENAME);
+  return BLI_strncpy_utf8_rlen(dst, src, OP_MAX_TYPENAME);
 }
 
 size_t WM_operator_bl_idname(char *dst, const char *src)
@@ -169,13 +169,13 @@ size_t WM_operator_bl_idname(char *dst, const char *src)
     BLI_str_toupper_ascii(dst, sep_offset);
 
     memcpy(dst + sep_offset, OP_BL_SEP_STRING, OP_BL_SEP_LEN);
-    BLI_strncpy(dst + sep_offset + OP_BL_SEP_LEN,
-                sep + OP_PY_SEP_LEN,
-                from_len - sep_offset - OP_PY_SEP_LEN + 1);
+    memcpy(dst + sep_offset + OP_BL_SEP_LEN,
+           sep + OP_PY_SEP_LEN,
+           from_len - sep_offset - OP_PY_SEP_LEN + 1);
     return from_len + OP_BL_SEP_LEN - OP_PY_SEP_LEN;
   }
   /* Should not happen but support just in case. */
-  return BLI_strncpy_rlen(dst, src, OP_MAX_TYPENAME);
+  return BLI_strncpy_utf8_rlen(dst, src, OP_MAX_TYPENAME);
 }
 
 bool WM_operator_bl_idname_is_valid(const char *idname)
@@ -587,6 +587,9 @@ static const char *wm_context_member_from_ptr(const bContext *C,
 
               TEST_PTR_DATA_TYPE("space_data.overlay", RNA_View3DOverlay, ptr, v3d);
               TEST_PTR_DATA_TYPE("space_data.shading", RNA_View3DShading, ptr, shading);
+              const ARegion *region = ED_view3d_area_main_region(CTX_wm_area(C), v3d);
+              TEST_PTR_DATA_TYPE(
+                  "space_data.region_3d", RNA_RegionView3D, ptr, region->regiondata);
               break;
             }
             case SPACE_GRAPH: {
@@ -639,6 +642,59 @@ static const char *wm_context_member_from_ptr(const bContext *C,
               break;
             }
           }
+        }
+
+        break;
+      }
+      case ID_BR: {
+        const enum eContextObjectMode mode = CTX_data_mode_enum(C);
+        const SpaceLink *space_data = CTX_wm_space_data(C);
+
+        if (space_data != nullptr && space_data->spacetype == SPACE_IMAGE) {
+          member_id = "tool_settings.image_paint.brush";
+          is_id = true;
+          break;
+        }
+
+        switch (mode) {
+          case CTX_MODE_PAINT_GREASE_PENCIL:
+            member_id = "tool_settings.gpencil_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_SCULPT_GREASE_PENCIL:
+            member_id = "tool_settings.gpencil_sculpt_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_WEIGHT_GREASE_PENCIL:
+            member_id = "tool_settings.gpencil_weight_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_VERTEX_GREASE_PENCIL:
+            member_id = "tool_settings.gpencil_vertex_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_SCULPT:
+            member_id = "tool_settings.sculpt.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_PAINT_WEIGHT:
+            member_id = "tool_settings.weight_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_PAINT_VERTEX:
+            member_id = "tool_settings.vertex_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_PAINT_TEXTURE:
+            member_id = "tool_settings.image_paint.brush";
+            is_id = true;
+            break;
+          case CTX_MODE_SCULPT_CURVES:
+            member_id = "tool_settings.curves_sculpt.brush";
+            is_id = true;
+            break;
+          default:
+            break;
         }
 
         break;
@@ -957,7 +1013,7 @@ bool WM_operator_last_properties_store(wmOperator *op)
           op->type->last_properties = bke::idprop::create_group("wmOperatorProperties").release();
         }
         IDProperty *idp_macro = IDP_CopyProperty(opm.properties);
-        STRNCPY(idp_macro->name, opm.type->idname);
+        STRNCPY_UTF8(idp_macro->name, opm.type->idname);
         IDP_ReplaceInGroup(op->type->last_properties, idp_macro);
       }
     }
@@ -1171,7 +1227,6 @@ static ui::Block *wm_enum_search_menu(bContext *C, ARegion *region, void *arg)
                                         static_cast<IDProperty *>(op->ptr->data),
                                         search,
                                         ICON_VIEWZOOM,
-                                        sizeof(search),
                                         0,
                                         0,
                                         width,
@@ -1267,7 +1322,7 @@ bool WM_operator_filesel_ensure_ext_imtype(wmOperator *op, const ImageFormatData
   /* Don't nullptr check prop, this can only run on ops with a 'filepath'. */
   PropertyRNA *prop = RNA_struct_find_property(op->ptr, "filepath");
   RNA_property_string_get(op->ptr, prop, filepath);
-  if (BKE_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), im_format)) {
+  if (BKE_image_path_ext_from_imformat_ensure(filepath, im_format)) {
     RNA_property_string_set(op->ptr, prop, filepath);
     /* NOTE: we could check for and update 'filename' here,
      * but so far nothing needs this. */
@@ -1394,7 +1449,7 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
   return id;
 }
 
-static void wm_block_redo_cb(bContext *C, void *arg_op, int /*arg_event*/)
+static void wm_block_redo_cb(bContext *C, void *arg_op)
 {
   wmOperator *op = static_cast<wmOperator *>(arg_op);
 
@@ -1547,29 +1602,25 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
 
   block_flag_enable(block, ui::BLOCK_KEEP_OPEN | ui::BLOCK_NUMSELECT | ui::BLOCK_POPUP);
 
-  ui::fontstyle_set(&style->widget);
+  const BLFStyle font_style = ui::fontstyle_blf(&style->widget);
   /* Width based on the text lengths. */
-  int text_width = std::max(
-      120 * UI_SCALE_FAC,
-      BLF_width(style->widget.uifont_id, data->title.c_str(), BLF_DRAW_STR_DUMMY_MAX));
+  int text_width = std::max(120 * UI_SCALE_FAC, BLF_width(font_style, data->title));
 
-  /* Break Message into multiple lines. */
-  Vector<std::string> message_lines;
-  StringRef messaged_trimmed = StringRef(data->message).trim();
-  std::istringstream message_stream(messaged_trimmed);
+  /* Widen the dialog to fit message lines, wrapping lines that are longer than the maximum. */
+  const std::string message = StringRef(data->message).trim();
+  const int message_width_max = std::max(data->width, 30 * UI_UNIT_X);
+  std::istringstream message_stream(message);
   std::string line;
   while (std::getline(message_stream, line)) {
-    message_lines.append(line);
-    text_width = std::max(
-        text_width, int(BLF_width(style->widget.uifont_id, line.c_str(), BLF_DRAW_STR_DUMMY_MAX)));
+    const int line_width = BLF_width(font_style, line);
+    text_width = std::max(text_width, std::min(line_width, message_width_max));
   }
 
   int dialog_width = std::max(text_width + int(style->columnspace * 2.5), data->width);
 
   /* Adjust width if the button text is long. */
-  const int longest_button_text = std::max(
-      BLF_width(style->widget.uifont_id, data->confirm_text.c_str(), BLF_DRAW_STR_DUMMY_MAX),
-      BLF_width(style->widget.uifont_id, IFACE_("Cancel"), BLF_DRAW_STR_DUMMY_MAX));
+  const int longest_button_text = std::max(BLF_width(font_style, data->confirm_text),
+                                           BLF_width(font_style, IFACE_("Cancel")));
   dialog_width = std::max(dialog_width, 3 * longest_button_text);
 
   ui::Layout &layout = [&]() -> ui::Layout & {
@@ -1592,19 +1643,14 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
     uiItemL_ex(&layout, data->title, ICON_NONE, true, false);
 
     /* Line under the title if there are properties but no message body. */
-    if (data->include_properties && message_lines.size() == 0) {
+    if (data->include_properties && message.empty()) {
       layout.separator(0.2f, ui::LayoutSeparatorType::Line);
     };
   }
 
-  /* Message lines. */
-  if (message_lines.size() > 0) {
-    ui::Layout &lines = layout.column(false);
-    lines.scale_y_set(0.65f);
-    lines.separator(0.1f);
-    for (auto &st : message_lines) {
-      lines.label(st, ICON_NONE);
-    }
+  if (!message.empty()) {
+    layout.separator(0.1f);
+    layout.label_multiline(message, ICON_NONE);
   }
 
   if (data->include_properties) {
@@ -1632,7 +1678,18 @@ static ui::Block *wm_block_dialog_create(bContext *C, ARegion *region, void *use
     ui::Button *confirm_but;
     ui::Button *cancel_but;
 
-    ui::Layout &split = col.split(0.0f, true);
+    /* Right align buttons in wide dialogs, instead of stretching them. Same width as the
+     * buttons in the unsaved changes dialog. */
+    const int buttons_width_max = std::max(18 * UI_UNIT_X, 3 * longest_button_text);
+    ui::Layout *buttons_layout = &col;
+    if (dialog_width > buttons_width_max) {
+      ui::Layout &buttons_split = col.split(1.0f - float(buttons_width_max) / float(dialog_width),
+                                            false);
+      buttons_split.column(false);
+      buttons_layout = &buttons_split.column(false);
+    }
+
+    ui::Layout &split = buttons_layout->split(0.0f, true);
     split.scale_y_set(small ? 1.0f : 1.2f);
 
     if (windows_layout) {
@@ -1840,7 +1897,7 @@ static wmOperatorStatus wm_operator_props_popup_ex(
   popup_block_ex(C, wm_block_create_redo, nullptr, wm_block_redo_cancel_cb, op, op);
 
   if (do_call) {
-    wm_block_redo_cb(C, op, 0);
+    wm_block_redo_cb(C, op);
   }
 
   return OPERATOR_RUNNING_MODAL;
@@ -1895,7 +1952,7 @@ wmOperatorStatus WM_operator_props_dialog_popup(bContext *C,
   data->confirm_text = confirm_text ? std::move(*confirm_text) : IFACE_("OK");
   data->message = message ? std::move(*message) : std::string();
   data->icon = show_icon ? ui::AlertIcon::Info : ui::AlertIcon::None;
-  data->size = show_icon ? WM_POPUP_SIZE_LARGE : WM_POPUP_SIZE_SMALL;
+  data->size = (show_icon || message) ? WM_POPUP_SIZE_LARGE : WM_POPUP_SIZE_SMALL;
   data->position = (message) ? WM_POPUP_POSITION_CENTER : WM_POPUP_POSITION_MOUSE;
   data->cancel_default = cancel_default;
   data->mouse_move_quit = false;
@@ -2073,15 +2130,8 @@ static ui::Block *wm_block_search_menu(bContext *C, ARegion *region, void *userd
   block_flag_enable(block, ui::BLOCK_LOOP | ui::BLOCK_MOVEMOUSE_QUIT | ui::BLOCK_SEARCH_MENU);
   block_theme_style_set(block, ui::BLOCK_THEME_STYLE_POPUP);
 
-  ui::Button *but = uiDefSearchBut(block,
-                                   g_search_text,
-                                   ICON_VIEWZOOM,
-                                   sizeof(g_search_text),
-                                   0,
-                                   0,
-                                   init_data->size[0],
-                                   UI_UNIT_Y,
-                                   "");
+  ui::Button *but = uiDefSearchBut(
+      block, g_search_text, ICON_VIEWZOOM, 0, 0, init_data->size[0], UI_UNIT_Y, "");
 
   if (init_data->search_type == SEARCH_TYPE_OPERATOR) {
     button_func_operator_search(but);
@@ -2169,7 +2219,7 @@ static wmOperatorStatus wm_search_menu_invoke(bContext *C, wmOperator *op, const
     data.single_menu_idname = RNA_string_get(op->ptr, "menu_idname");
 
     std::string buffer = RNA_string_get(op->ptr, "initial_query");
-    STRNCPY(g_search_text, buffer.c_str());
+    STRNCPY_UTF8(g_search_text, buffer.c_str());
   }
   else {
     g_search_text[0] = '\0';
@@ -2559,17 +2609,17 @@ static void WM_OT_console_toggle(wmOperatorType *ot)
  *
  * \{ */
 
-wmPaintCursor *WM_paint_cursor_activate(short space_type,
-                                        short region_type,
-                                        wmPaintCursorPoll poll,
-                                        wmPaintCursorDraw draw,
-                                        void *customdata)
+wmCursorOverlay *WM_cursor_overlay_activate(short space_type,
+                                            short region_type,
+                                            wmCursorOverlayPoll poll,
+                                            wmCursorOverlayDraw draw,
+                                            void *customdata)
 {
   wmWindowManager *wm = G_MAIN->wm.first();
 
-  wmPaintCursor *pc = MEM_new_zeroed<wmPaintCursor>("paint cursor");
+  wmCursorOverlay *pc = MEM_new_zeroed<wmCursorOverlay>(__func__);
 
-  BLI_addtail(&wm->runtime->paintcursors, pc);
+  BLI_addtail(&wm->runtime->cursor_overlays, pc);
 
   pc->customdata = customdata;
   pc->poll = poll;
@@ -2581,12 +2631,12 @@ wmPaintCursor *WM_paint_cursor_activate(short space_type,
   return pc;
 }
 
-bool WM_paint_cursor_end(wmPaintCursor *handle)
+bool WM_cursor_overlay_end(wmCursorOverlay *handle)
 {
   wmWindowManager *wm = G_MAIN->wm.first();
-  for (wmPaintCursor &pc : wm->runtime->paintcursors) {
+  for (wmCursorOverlay &pc : wm->runtime->cursor_overlays) {
     if (&pc == handle) {
-      BLI_remlink(&wm->runtime->paintcursors, &pc);
+      BLI_remlink(&wm->runtime->cursor_overlays, &pc);
       MEM_delete(&pc);
       return true;
     }
@@ -2594,16 +2644,16 @@ bool WM_paint_cursor_end(wmPaintCursor *handle)
   return false;
 }
 
-void WM_paint_cursor_remove_by_type(wmWindowManager *wm,
-                                    wmPaintCursorDraw draw_fn,
-                                    void (*free)(void *))
+void WM_cursor_overlay_remove_by_type(wmWindowManager *wm,
+                                      wmCursorOverlayDraw draw_fn,
+                                      void (*free)(void *))
 {
-  for (wmPaintCursor &pc : wm->runtime->paintcursors.items_mutable()) {
+  for (wmCursorOverlay &pc : wm->runtime->cursor_overlays.items_mutable()) {
     if (pc.draw == draw_fn) {
       if (free) {
         free(pc.customdata);
       }
-      BLI_remlink(&wm->runtime->paintcursors, &pc);
+      BLI_remlink(&wm->runtime->cursor_overlays, &pc);
       MEM_delete(&pc);
     }
   }
@@ -2647,7 +2697,7 @@ struct RadialControl {
   bool snap = false;
   Dial *dial = nullptr;
   gpu::Texture *texture = nullptr;
-  ListBaseT<wmPaintCursor> orig_paintcursors = {};
+  ListBaseT<wmCursorOverlay> orig_cursor_overlays = {};
   bool use_secondary_tex = false;
   void *cursor = nullptr;
   NumInput num_input = {};
@@ -2664,7 +2714,7 @@ static void radial_control_update_header(wmOperator *op, bContext *C)
   if (hasNumInput(&rc->num_input)) {
     char num_str[NUM_STR_REP_LEN];
     outputNumInput(&rc->num_input, num_str, scene->unit);
-    SNPRINTF(msg, "%s: %s", RNA_property_ui_name(rc->prop), num_str);
+    SNPRINTF_UTF8(msg, "%s: %s", RNA_property_ui_name(rc->prop), num_str);
   }
   else {
     const char *ui_name = RNA_property_ui_name(rc->prop);
@@ -2672,23 +2722,23 @@ static void radial_control_update_header(wmOperator *op, bContext *C)
       case PROP_NONE:
       case PROP_DISTANCE:
       case PROP_DISTANCE_DIAMETER:
-        SNPRINTF(msg, "%s: %0.4f", ui_name, rc->current_value);
+        SNPRINTF_UTF8(msg, "%s: %0.4f", ui_name, rc->current_value);
         break;
       case PROP_PIXEL:
       case PROP_PIXEL_DIAMETER:
-        SNPRINTF(msg, "%s: %d", ui_name, int(rc->current_value)); /* XXX: round to nearest? */
+        SNPRINTF_UTF8(msg, "%s: %d", ui_name, int(rc->current_value)); /* XXX: round to nearest? */
         break;
       case PROP_PERCENTAGE:
-        SNPRINTF(msg, "%s: %3.1f%%", ui_name, rc->current_value);
+        SNPRINTF_UTF8(msg, "%s: %3.1f%%", ui_name, rc->current_value);
         break;
       case PROP_FACTOR:
-        SNPRINTF(msg, "%s: %1.3f", ui_name, rc->current_value);
+        SNPRINTF_UTF8(msg, "%s: %1.3f", ui_name, rc->current_value);
         break;
       case PROP_ANGLE:
-        SNPRINTF(msg, "%s: %3.2f", ui_name, RAD2DEGF(rc->current_value));
+        SNPRINTF_UTF8(msg, "%s: %3.2f", ui_name, RAD2DEGF(rc->current_value));
         break;
       default:
-        STRNCPY(msg, ui_name); /* XXX: No value? */
+        STRNCPY_UTF8(msg, ui_name); /* XXX: No value? */
         break;
     }
   }
@@ -2874,7 +2924,6 @@ static void radial_control_paint_cursor(bContext *C,
   RadialControl *rc = static_cast<RadialControl *>(customdata);
   const uiStyle *style = ui::style_get();
   const uiFontStyle *fstyle = &style->widget;
-  const int fontid = fstyle->uifont_id;
   short fstyle_points = fstyle->points;
   char str[WM_RADIAL_MAX_STR];
   short strdrawlen = 0;
@@ -2904,7 +2953,7 @@ static void radial_control_paint_cursor(bContext *C,
            WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
       r2 = tex_radius = WM_RADIAL_CONTROL_DISPLAY_SIZE;
       rmin = WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
-      SNPRINTF(str, "%3.1f%%", rc->current_value);
+      SNPRINTF_UTF8(str, "%3.1f%%", rc->current_value);
       strdrawlen = BLI_strlen_utf8(str);
       tex_radius = r1;
       alpha = 0.75;
@@ -2915,14 +2964,14 @@ static void radial_control_paint_cursor(bContext *C,
       r2 = tex_radius = WM_RADIAL_CONTROL_DISPLAY_SIZE;
       rmin = WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
       alpha = rc->current_value / 2.0f + 0.5f;
-      SNPRINTF(str, "%1.3f", rc->current_value);
+      SNPRINTF_UTF8(str, "%1.3f", rc->current_value);
       strdrawlen = BLI_strlen_utf8(str);
       break;
     case PROP_ANGLE:
       r1 = r2 = tex_radius = WM_RADIAL_CONTROL_DISPLAY_SIZE;
       alpha = 0.75;
       rmin = WM_RADIAL_CONTROL_DISPLAY_MIN_SIZE;
-      SNPRINTF(str, "%3.2f", RAD2DEGF(rc->current_value));
+      SNPRINTF_UTF8(str, "%3.2f", RAD2DEGF(rc->current_value));
       strdrawlen = BLI_strlen_utf8(str);
       break;
     default:
@@ -3050,14 +3099,16 @@ static void radial_control_paint_cursor(bContext *C,
 
   immUnbindProgram();
 
-  BLF_size(fontid, 1.75f * fstyle_points * UI_SCALE_FAC);
+  BLFStyle font_style = ui::fontstyle_blf(fstyle);
+  font_style.size = 1.75f * fstyle_points * UI_SCALE_FAC;
   ui::theme::get_color_4fv(TH_TEXT_HI, text_color);
-  BLF_color4fv(fontid, text_color);
+  BLFDrawParams params;
+  params.color = float4(text_color);
 
   /* Draw value. */
-  BLF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
-  BLF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
-  BLF_draw(fontid, str, strdrawlen);
+  BLF_width_and_height(font_style, StringRef(str, strdrawlen), &strwidth, &strheight);
+  params.position = float3(-0.5f * strwidth, -0.5f * strheight, 0.0f);
+  BLF_draw(font_style, params, StringRef(str, strdrawlen));
 
   GPU_blend(GPU_BLEND_NONE);
   GPU_line_smooth(false);
@@ -3342,11 +3393,11 @@ static wmOperatorStatus radial_control_invoke(bContext *C, wmOperator *op, const
 
   /* Temporarily disable other paint cursors. */
   wmWindowManager *wm = CTX_wm_manager(C);
-  rc->orig_paintcursors = wm->runtime->paintcursors;
-  wm->runtime->paintcursors.clear_no_delete();
+  rc->orig_cursor_overlays = wm->runtime->cursor_overlays;
+  wm->runtime->cursor_overlays.clear_no_delete();
 
   /* Add radial control paint cursor. */
-  rc->cursor = WM_paint_cursor_activate(
+  rc->cursor = WM_cursor_overlay_activate(
       SPACE_TYPE_ANY, RGN_TYPE_ANY, op->type->poll, radial_control_paint_cursor, rc);
 
   WM_event_add_modal_handler(C, op);
@@ -3383,10 +3434,10 @@ static void radial_control_cancel(bContext *C, wmOperator *op)
   ED_area_status_text(area, nullptr);
   ED_workspace_status_text(C, nullptr);
 
-  WM_paint_cursor_end(static_cast<wmPaintCursor *>(rc->cursor));
+  WM_cursor_overlay_end(static_cast<wmCursorOverlay *>(rc->cursor));
 
   /* Restore original paint cursors. */
-  wm->runtime->paintcursors = rc->orig_paintcursors;
+  wm->runtime->cursor_overlays = rc->orig_cursor_overlays;
 
   /* Not sure if this is a good notifier to use;
    * intended purpose is to update the UI so that the
@@ -4191,7 +4242,7 @@ static wmOperatorStatus previews_clear_exec(bContext *C, wmOperator *op)
   };
 
   const int id_filters = preview_filter_to_idfilter(
-      PreviewFilterID(RNA_enum_get(op->ptr, "id_type")));
+      RNA_enum_get<PreviewFilterID>(op->ptr, "id_type"));
 
   for (int i = 0; lb[i]; i++) {
     ID *id = lb[i]->first();

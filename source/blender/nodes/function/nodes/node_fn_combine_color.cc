@@ -148,8 +148,10 @@ static void node_register()
   ntype.nclass = NODE_CLASS_CONVERTER;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeCombSepColor", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeCombSepColor",
+                         node_free_standard_storage<NodeCombSepColor>,
+                         node_copy_standard_storage<NodeCombSepColor>);
   ntype.build_multi_function = node_build_multi_function;
   ntype.draw_buttons = node_layout;
 

@@ -1432,7 +1432,7 @@ def km_outliner(params):
         ("anim.keyframe_delete", {"type": 'I', "value": 'PRESS', "alt": True}, None),
         ("outliner.drivers_add_selected", {"type": 'D', "value": 'PRESS', "ctrl": True}, None),
         ("outliner.drivers_delete_selected", {"type": 'D', "value": 'PRESS', "ctrl": True, "alt": True}, None),
-        ("outliner.collection_new", {"type": 'C', "value": 'PRESS'}, None),
+        ("outliner.collection_new", {"type": 'C', "value": 'PRESS'}, {"properties": [("rename", False)]}),
         ("outliner.delete", {"type": 'X', "value": 'PRESS'}, None),
         ("outliner.delete", {"type": 'DEL', "value": 'PRESS'}, None),
         op_menu("OBJECT_MT_move_to_collection", {"type": 'M', "value": 'PRESS'}),
@@ -2445,6 +2445,10 @@ def km_node_editor(params):
          {"properties": [("data_path", 'tool_settings.use_snap_node')]}),
         ("wm.context_toggle", {"type": 'Z', "value": 'PRESS', "alt": True, "shift": True},
          {"properties": [("data_path", "space_data.overlay.show_overlays")]}),
+        *([] if params.context_menu_event["type"] != 'RIGHTMOUSE' else (
+            ("node.select", {"type": 'RIGHTMOUSE', "value": 'PRESS'},
+             {"properties": [("select_passthrough", True)]}),
+        )),
         *_template_items_context_menu("NODE_MT_context_menu", params.context_menu_event),
         # Viewer shortcuts.
         *(
@@ -4041,10 +4045,11 @@ def km_grease_pencil_selection(params):
         # Select All
         *_template_items_select_actions(params, "grease_pencil.select_all"),
         # Select fill
-        ("grease_pencil.select_fill", {"type": 'L', "value": 'PRESS', "ctrl": True}, None),
+        ("grease_pencil.select_fill", {"type": 'L', "value": 'PRESS', "alt": True}, None),
         # Select linked
-        ("grease_pencil.select_linked", {"type": 'L', "value": 'PRESS'}, None),
-        ("grease_pencil.select_linked", {"type": 'L', "value": 'PRESS', "shift": True},
+        ("grease_pencil.select_linked", {"type": 'L', "value": 'PRESS', "ctrl": True}, None),
+        ("grease_pencil.select_linked_pick", {"type": 'L', "value": 'PRESS'}, {"properties": [("deselect", False)]}),
+        ("grease_pencil.select_linked_pick", {"type": 'L', "value": 'PRESS', "shift": True},
          {"properties": [("deselect", True)]}),
         # Select more/less
         ("grease_pencil.select_more", {"type": 'NUMPAD_PLUS', "value": 'PRESS', "ctrl": True, "repeat": True}, None),
@@ -5147,6 +5152,8 @@ def km_image_paint(params):
         *_template_items_context_panel("VIEW3D_PT_paint_texture_context_menu", params.context_menu_event),
         *_template_asset_shelf_popup("VIEW3D_AST_brush_texture_paint", params.spacebar_action),
         *_template_asset_shelf_popup("IMAGE_AST_brush_paint", params.spacebar_action),
+        # Pie Menu
+        op_menu_pie("VIEW3D_MT_mesh_paint_automasking_pie", {"type": 'A', "alt": True, "value": 'PRESS'}),
     ])
 
     if params.legacy:
@@ -8184,6 +8191,22 @@ def km_3d_view_tool_edit_curves_pen(params):
                  ("move_point", True),
                  ("extrude_handle", "AUTO"),
              ]}),
+            ("curves.pen", {"type": params.tool_mouse, "value": 'PRESS', "alt": True},
+             {"properties": [
+                 ("extrude_point", True),
+                 ("move_segment", False),
+                 ("select_point", False),
+                 ("move_point", False),
+                 ("extrude_handle", "VECTOR"),
+             ]}),
+            ("curves.pen", {"type": params.tool_mouse, "value": 'PRESS', "shift": True, "alt": True},
+             {"properties": [
+                 ("extrude_point", True),
+                 ("move_segment", False),
+                 ("select_point", False),
+                 ("move_point", False),
+                 ("extrude_handle", "AUTO"),
+             ]}),
             ("curves.pen", {"type": params.tool_mouse, "value": 'PRESS', "ctrl": True},
              {"properties": [("insert_point", True), ("delete_point", True)]}),
             ("curves.pen", {"type": params.tool_mouse, "value": 'DOUBLE_CLICK'},
@@ -8751,6 +8774,22 @@ def km_3d_view_tool_edit_grease_pencil_pen(params):
                  ("move_segment", True),
                  ("select_point", True),
                  ("move_point", True),
+                 ("extrude_handle", "AUTO"),
+             ]}),
+            ("grease_pencil.pen", {"type": params.tool_mouse, "value": 'PRESS', "alt": True},
+             {"properties": [
+                 ("extrude_point", True),
+                 ("move_segment", False),
+                 ("select_point", False),
+                 ("move_point", False),
+                 ("extrude_handle", "VECTOR"),
+             ]}),
+            ("grease_pencil.pen", {"type": params.tool_mouse, "value": 'PRESS', "shift": True, "alt": True},
+             {"properties": [
+                 ("extrude_point", True),
+                 ("move_segment", False),
+                 ("select_point", False),
+                 ("move_point", False),
                  ("extrude_handle", "AUTO"),
              ]}),
             ("grease_pencil.pen", {"type": params.tool_mouse, "value": 'PRESS', "ctrl": True},

@@ -165,6 +165,7 @@ static Array<float3> curve_normal_point_domain(const CurvesGeometry &curves)
   const VArray<int8_t> normal_modes = curves.normal_mode();
 
   const Span<float3> evaluated_normals = curves.evaluated_normals();
+  const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
 
   Array<float3> results(curves.points_num());
 
@@ -192,7 +193,8 @@ static Array<float3> curve_normal_point_domain(const CurvesGeometry &curves)
         case CURVE_TYPE_BEZIER: {
           const Span<float3> normals = evaluated_normals.slice(evaluated_points);
           curve_normals.first() = normals.first();
-          const Span<int> offsets = curves.bezier_evaluated_offsets_for_curve(i_curve);
+          const Span<int> offsets = curves::bezier::evaluated_offsets_for_curve(
+              bezier_offsets, points_by_curve, i_curve);
           for (const int i : IndexRange(points.size()).drop_front(1)) {
             curve_normals[i] = normals[offsets[i]];
           }
@@ -256,12 +258,14 @@ VArray<float3> curve_normals_varray(const CurvesGeometry &curves, const AttrDoma
 static VArray<float> construct_curve_length_gvarray(const CurvesGeometry &curves,
                                                     const AttrDomain domain)
 {
-  curves.ensure_evaluated_lengths();
-
+  const OffsetIndices evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
   VArray<bool> cyclic = curves.cyclic();
   VArray<float> lengths = VArray<float>::from_func(
-      curves.curves_num(), [&curves, cyclic = std::move(cyclic)](int64_t index) {
-        return curves.evaluated_length_total_for_curve(index, cyclic[index]);
+      curves.curves_num(),
+      [evaluated_lengths, evaluated_points_by_curve, cyclic = std::move(cyclic)](int64_t index) {
+        return curves::evaluated_length_total_for_curve(
+            evaluated_lengths, evaluated_points_by_curve, index, cyclic[index]);
       });
 
   if (domain == AttrDomain::Curve) {

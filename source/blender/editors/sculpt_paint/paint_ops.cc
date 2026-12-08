@@ -154,10 +154,10 @@ static void stencil_set_target(StencilControlData *scd)
   if (scd->mask) {
     copy_v2_v2(scd->init_sdim, br->mask_stencil_dimension);
     copy_v2_v2(scd->init_spos, br->mask_stencil_pos);
-    scd->init_rot = br->mask_mtex.rot;
 
+    scd->init_rot = br->mask_mtex.stencil_angle;
     scd->dim_target = br->mask_stencil_dimension;
-    scd->rot_target = &br->mask_mtex.rot;
+    scd->rot_target = &br->mask_mtex.stencil_angle;
     scd->pos_target = br->mask_stencil_pos;
 
     sub_v2_v2v2(mdiff, scd->init_mouse, br->mask_stencil_pos);
@@ -165,10 +165,10 @@ static void stencil_set_target(StencilControlData *scd)
   else {
     copy_v2_v2(scd->init_sdim, br->stencil_dimension);
     copy_v2_v2(scd->init_spos, br->stencil_pos);
-    scd->init_rot = br->mtex.rot;
 
+    scd->init_rot = br->mtex.stencil_angle;
     scd->dim_target = br->stencil_dimension;
-    scd->rot_target = &br->mtex.rot;
+    scd->rot_target = &br->mtex.stencil_angle;
     scd->pos_target = br->stencil_pos;
 
     sub_v2_v2v2(mdiff, scd->init_mouse, br->stencil_pos);
@@ -207,7 +207,7 @@ static wmOperatorStatus stencil_control_invoke(bContext *C, wmOperator *op, cons
 
   stencil_set_target(scd);
 
-  scd->mode = StencilControlMode(RNA_enum_get(op->ptr, "mode"));
+  scd->mode = RNA_enum_get<StencilControlMode>(op->ptr, "mode");
   scd->launch_event = WM_userdef_event_type_from_keymap_type(event->type);
   scd->area_size[0] = region->winx;
   scd->area_size[1] = region->winy;
@@ -484,22 +484,20 @@ static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op
   }
 
   if (do_mask) {
+    br->mask_mtex.stencil_angle = 0;
     br->mask_stencil_pos[0] = 256;
     br->mask_stencil_pos[1] = 256;
 
     br->mask_stencil_dimension[0] = 256;
     br->mask_stencil_dimension[1] = 256;
-
-    br->mask_mtex.rot = 0;
   }
   else {
+    br->mtex.stencil_angle = 0;
     br->stencil_pos[0] = 256;
     br->stencil_pos[1] = 256;
 
     br->stencil_dimension[0] = 256;
     br->stencil_dimension[1] = 256;
-
-    br->mtex.rot = 0;
   }
 
   BKE_brush_tag_unsaved_changes(br);

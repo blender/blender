@@ -110,14 +110,12 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     float matrix[4][4];
     float matrix_m3[3][3];
     float matrix_m3_invert[3][3];
-    int id;
+    BLFStyle style;
   } font;
 
-  font.id = BLF_default();
-  BLF_disable(font.id, BLF_ROTATION | BLF_SHADOW | BLF_ASPECT | BLF_WORD_WRAP);
-  BLF_enable(font.id, BLF_BOLD);
-  BLF_size(font.id, AXIS_TEXT_SIZE);
-  BLF_position(font.id, 0, 0, 0);
+  font.style = BLF_default_style();
+  font.style.flags |= BLF_BOLD;
+  font.style.size = AXIS_TEXT_SIZE;
 
   /* Calculate the inverse of the (matrix_final * matrix_offset).
    * This allows us to use the final location, while reversing the rotation so fonts
@@ -254,27 +252,25 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
         axis_str[0] = '-';
         axis_str[1] = 'X' + axis;
       }
-      BLF_width_and_height(font.id, axis_str, 3, &axis_str_width, &axis_string_height);
+      BLF_width_and_height(font.style, axis_str, &axis_str_width, &axis_string_height);
 
       /* Calculate pixel-aligned location, without this text draws fuzzy. */
       float v_final_px[3];
       mul_v3_m3v3(v_final_px, font.matrix_m3_invert, v_final);
       /* Center the text and pixel align, it's important to round once
        * otherwise the characters are noticeably not-centered.
-       * If this wasn't an issue we could use #BLF_position to place the text. */
+       * If this wasn't an issue we could use #BLFDrawParams::position to place the text. */
       v_final_px[0] = roundf(v_final_px[0] - (axis_str_width * (is_pos ? 0.5f : 0.55f)));
       v_final_px[1] = roundf(v_final_px[1] - (axis_string_height / 2.0f));
       mul_m3_v3(font.matrix_m3, v_final_px);
       GPU_matrix_push();
       GPU_matrix_translate_3fv(v_final_px);
       GPU_matrix_mul(font.matrix);
-      float text_color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+      BLFDrawParams params;
       if (!is_highlight) {
-        zero_v4(text_color);
-        text_color[3] = is_active ? 1.0f : 0.9f;
+        params.color = float4(0.0f, 0.0f, 0.0f, is_active ? 1.0f : 0.9f);
       }
-      BLF_color4fv(font.id, text_color);
-      BLF_draw(font.id, axis_str, 2);
+      BLF_draw(font.style, params, axis_str);
       GPU_matrix_pop();
     }
   }
@@ -284,7 +280,6 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
   }
 
   GPU_blend(GPU_BLEND_NONE);
-  BLF_disable(font.id, BLF_BOLD);
   GPU_matrix_pop();
 }
 

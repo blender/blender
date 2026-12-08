@@ -25,9 +25,9 @@ void MallocArray(size_t len, size_t size)
   }
 }
 
-void CallocArray(size_t len, size_t size)
+void CallocArray(size_t len, size_t size, size_t alignment = alignof(void *))
 {
-  void *mem = MEM_new_array_zeroed(len, size, "CallocArray");
+  void *mem = MEM_new_array_zeroed_aligned(len, size, alignment, "CallocArray");
   if (mem) {
     MEM_delete_void(mem);
   }
@@ -41,6 +41,8 @@ TEST_F(LockFreeAllocatorTest, LockfreeIntegerOverflow)
   CallocArray(SIZE_MAX, 1);
   MallocArray(SIZE_MAX / 2, 2);
   CallocArray(SIZE_MAX / 1234567, 1234567);
+  CallocArray(SIZE_MAX, 1, 64);
+  CallocArray(SIZE_MAX / 1234567, 1234567, 64);
 
   EXPECT_EXIT(MallocArray(SIZE_MAX, 2), ABORT_PREDICATE, "");
   EXPECT_EXIT(CallocArray(7, SIZE_MAX), ABORT_PREDICATE, "");
@@ -54,6 +56,8 @@ TEST_F(GuardedAllocatorTest, GuardedIntegerOverflow)
   CallocArray(SIZE_MAX, 1);
   MallocArray(SIZE_MAX / 2, 2);
   CallocArray(SIZE_MAX / 1234567, 1234567);
+  CallocArray(SIZE_MAX, 1, 64);
+  CallocArray(SIZE_MAX / 1234567, 1234567, 64);
 
   EXPECT_EXIT(MallocArray(SIZE_MAX, 2), ABORT_PREDICATE, "");
   EXPECT_EXIT(CallocArray(7, SIZE_MAX), ABORT_PREDICATE, "");

@@ -118,9 +118,6 @@ std::string ShaderCreateInfo::resource_guard_defines(Span<CompilationConstant> c
 {
   std::string defines;
   defines += "#define CREATE_INFO_" + name_ + "\n";
-  for (const StageInterfaceInfo *interface : this->vertex_out_interfaces_) {
-    defines += "#define IFACE_INFO_" + interface->name + "\n";
-  }
   for (const auto &additional_info : additional_infos_) {
     const ShaderCreateInfo &info = *reinterpret_cast<const ShaderCreateInfo *>(
         gpu_shader_create_info_get(additional_info.name.c_str()));
@@ -128,6 +125,15 @@ std::string ShaderCreateInfo::resource_guard_defines(Span<CompilationConstant> c
     if (additional_info.conditions.evaluate(constants)) {
       defines += info.resource_guard_defines(constants);
     }
+  }
+  return defines;
+}
+
+std::string ShaderCreateInfo::iface_guard_defines() const
+{
+  std::string defines;
+  for (const StageInterfaceInfo *interface : this->vertex_out_interfaces_) {
+    defines += "#define IFACE_INFO_" + interface->name + "\n";
   }
   return defines;
 }
@@ -162,17 +168,11 @@ void ShaderCreateInfo::finalize(const bool recursive)
      * shader resources, we need to avoid inserting duplicates.
      * TODO: Optimize create info preparation to include each individual "additional_info"
      * only a single time. */
-    vertex_inputs_.extend_non_duplicates(info.vertex_inputs_);
-    fragment_outputs_.extend_non_duplicates(info.fragment_outputs_);
     vertex_out_interfaces_.extend_non_duplicates(info.vertex_out_interfaces_);
-    geometry_out_interfaces_.extend_non_duplicates(info.geometry_out_interfaces_);
-    subpass_inputs_.extend_non_duplicates(info.subpass_inputs_);
     specialization_constants_.extend_non_duplicates(info.specialization_constants_);
     compilation_constants_.extend_non_duplicates(info.compilation_constants_);
 
     shared_variables_.extend(info.shared_variables_);
-
-    validate_vertex_attributes(&info);
 
     /* Insert with duplicate check. */
     defines_.extend_non_duplicates(info.defines_);
@@ -190,6 +190,20 @@ void ShaderCreateInfo::finalize(const bool recursive)
     for (const auto &res : info.geometry_resources_) {
       extend_predicate(geometry_resources_, res, additional_info.conditions);
     }
+    for (const auto &res : info.vertex_inputs_) {
+      extend_predicate(vertex_inputs_, res, additional_info.conditions);
+    }
+    for (const auto &res : info.fragment_outputs_) {
+      extend_predicate(fragment_outputs_, res, additional_info.conditions);
+    }
+    for (const auto &res : info.subpass_inputs_) {
+      extend_predicate(subpass_inputs_, res, additional_info.conditions);
+    }
+    for (const auto &res : info.geometry_out_interfaces_) {
+      extend_predicate(geometry_out_interfaces_, res, additional_info.conditions);
+    }
+
+    validate_vertex_attributes(&info);
 
     /* API-specific parameters.
      * We will only copy API-specific parameters if they are otherwise unassigned. */
@@ -198,6 +212,7 @@ void ShaderCreateInfo::finalize(const bool recursive)
       mtl_max_threads_per_threadgroup_ = info.mtl_max_threads_per_threadgroup_;
     }
 #endif
+    with_fast_math_ &= info.with_fast_math_;
 
     if (info.early_fragment_test_) {
       early_fragment_test_ = true;
@@ -270,24 +285,6 @@ void ShaderCreateInfo::finalize(const bool recursive)
     BLI_assert(0);
   }
 }
-
-void ShaderCreateInfo::extend_predicate(Vector<Resource, 0> &resource_vector,
-                                        ShaderCreateInfo::Resource res_copy,
-                                        Span<ConditionFn> additional_conditions) const
-{
-  res_copy.conditions.extend(additional_conditions);
-  /** IMPORTANT: We keep duplicates until we evaluate the conditions. */
-  resource_vector.append(res_copy);
-};
-
-void ShaderCreateInfo::extend_predicate(Vector<ShaderCreateInfo::PushConst, 0> &resource_vector,
-                                        ShaderCreateInfo::PushConst res_copy,
-                                        Span<ConditionFn> additional_conditions) const
-{
-  res_copy.conditions.extend(additional_conditions);
-  /** IMPORTANT: We keep duplicates until we evaluate the conditions. */
-  resource_vector.append(res_copy);
-};
 
 void ShaderCreateInfo::assert_no_overlap(const ShaderCreateInfo &info,
                                          const bool test,
@@ -592,7 +589,8 @@ void ShaderCreateInfo::validate_merge(const ShaderCreateInfo &other_info)
 void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_info)
 {
   uint32_t attr_bits = 0;
-  for (auto &attr : vertex_inputs_) {
+  for (const int attr_index : vertex_inputs_.index_range()) {
+    const VertIn &attr = vertex_inputs_[attr_index];
     if (attr.type == Type::float3x3_t) {
       std::cout << name_ << ": \"" << attr.name << "\" : float3x3 unsupported as vertex attribute."
                 << std::endl;
@@ -612,6 +610,13 @@ void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_
       std::cout << name_ << ": Invalid index for attribute \"" << attr.name << "\"" << std::endl;
       BLI_assert(0);
     }
+
+    /* The same attribute reached through multiple additional infos is kept until conditions are
+     * evaluated when compiling. */
+    if (vertex_inputs_.as_span().take_front(attr_index).contains(attr)) {
+      continue;
+    }
+
     uint32_t attr_new = 0;
     if (attr.type == Type::float4x4_t) {
       for (int i = 0; i < 4; i++) {

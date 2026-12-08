@@ -19,6 +19,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_context.hh"
@@ -87,7 +88,7 @@ void wm_gizmogroup_free(bContext *C, wmGizmoGroup *gzgroup)
 
   for (wmGizmo *gz = gzgroup->gizmos.first(), *gz_next; gz; gz = gz_next) {
     gz_next = gz->next;
-    if (gzmap->gzmap_context.select.len) {
+    if (!gzmap->gzmap_context.select.items.is_empty()) {
       WM_gizmo_select_unlink(gzmap, gz);
     }
     WM_gizmo_free(gz);
@@ -342,7 +343,7 @@ static wmOperatorStatus gizmo_select_invoke(bContext *C, wmOperator *op, const w
   /* Deselect all first. */
   if (extend == false && deselect == false && toggle == false) {
     wm_gizmomap_deselect_all(gzmap);
-    BLI_assert(msel->items == nullptr && msel->len == 0);
+    BLI_assert(msel->items.is_empty());
     UNUSED_VARS_NDEBUG(msel);
   }
 
@@ -478,7 +479,7 @@ static wmOperatorStatus gizmo_tweak_modal(bContext *C, wmOperator *op, const wmE
 {
   GizmoTweakData *mtweak = static_cast<GizmoTweakData *>(op->customdata);
   wmGizmo *gz = mtweak->gz_modal;
-  wmOperatorStatus retval = OPERATOR_PASS_THROUGH;
+  wmOperatorStatus retval = OPERATOR_RUNNING_MODAL;
   bool clear_modal = true;
 
   if (gz == nullptr) {
@@ -516,7 +517,7 @@ static wmOperatorStatus gizmo_tweak_modal(bContext *C, wmOperator *op, const wmE
     }
   }
 
-  if (retval != OPERATOR_PASS_THROUGH) {
+  if (retval != OPERATOR_RUNNING_MODAL) {
     gizmo_tweak_finish(C, op, retval != OPERATOR_FINISHED, clear_modal);
     return retval;
   }
@@ -524,39 +525,28 @@ static wmOperatorStatus gizmo_tweak_modal(bContext *C, wmOperator *op, const wmE
   /* Handle gizmo. */
   wmGizmoFnModal modal_fn = gz->custom_modal ? gz->custom_modal : gz->type->modal;
   if (modal_fn) {
-    /* Ugly hack to ensure Python won't get 'EVT_MODAL_MAP' which isn't supported, see #73727.
+    /* Pass the un-mapped event as Python doesn't support `EVT_MODAL_MAP`, see #73727.
      * note that we could move away from wrapping modal gizmos in a modal operator,
      * since it's causing the need for code like this. */
-    wmEvent *evil_event = const_cast<wmEvent *>(event);
-    short event_modal_val = 0;
-
+    wmEvent event_tmp;
     if (event->type == EVT_MODAL_MAP) {
-      event_modal_val = evil_event->val;
-      evil_event->type = evil_event->prev_type;
-      evil_event->val = evil_event->prev_val;
+      event_tmp = *event;
+      event_tmp.type = event->prev_type;
+      event_tmp.val = event->prev_val;
+      event = &event_tmp;
     }
 
     const wmOperatorStatus modal_retval = modal_fn(C, gz, event, eWM_GizmoFlagTweak(mtweak->flag));
     OPERATOR_RETVAL_CHECK(modal_retval);
 
-    if (event_modal_val != 0) {
-      evil_event->type = EVT_MODAL_MAP;
-      evil_event->val = event_modal_val;
-    }
-
     if ((modal_retval & OPERATOR_RUNNING_MODAL) == 0) {
       gizmo_tweak_finish(C, op, (modal_retval & OPERATOR_CANCELLED) != 0, true);
       return OPERATOR_FINISHED;
     }
-
-    /* Ugly hack to send gizmo events. */
-    evil_event->type = EVT_GIZMO_UPDATE;
   }
 
-  /* Always return PASS_THROUGH so modal handlers
-   * with gizmos attached can update. */
-  BLI_assert(retval == OPERATOR_PASS_THROUGH);
-  return OPERATOR_PASS_THROUGH;
+  BLI_assert(retval == OPERATOR_RUNNING_MODAL);
+  return OPERATOR_RUNNING_MODAL;
 }
 
 static wmOperatorStatus gizmo_tweak_invoke(bContext *C, wmOperator *op, const wmEvent *event)
@@ -667,7 +657,7 @@ wmKeyMap *wm_gizmogroup_tweak_modal_keymap(wmKeyConfig *keyconf)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  STRNCPY(name, "Generic Gizmo Tweak Modal Map");
+  STRNCPY_UTF8(name, "Generic Gizmo Tweak Modal Map");
   keymap = WM_modalkeymap_find(keyconf, name);
 
   /* This function is called for each space-type, only needs to add map once. */

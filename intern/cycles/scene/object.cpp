@@ -124,7 +124,7 @@ Object::Object() : Node(get_node_type())
 
 Object::~Object() = default;
 
-void Object::update_motion()
+void Object::update_motion(const Scene::MotionType need_motion)
 {
   if (!use_motion()) {
     return;
@@ -134,7 +134,9 @@ void Object::update_motion()
 
   for (size_t i = 0; i < motion.size(); i++) {
     if (motion[i] == transform_empty()) {
-      if (hide_on_missing_motion) {
+      /* Motion passes enabled for interactive denoising should not cause
+       * objects in the current frame to become hidden. */
+      if (hide_on_missing_motion && need_motion != Scene::MOTION_PASS_INTERACTIVE) {
         /* Hide objects that have no valid previous or next
          * transform, for example particle that stop existing. It
          * would be better to handle this in the kernel and make
@@ -659,7 +661,7 @@ void ObjectManager::device_update_object_transform(UpdateObjectTransformState *s
       state->need_motion == Scene::MOTION_PASS_INTERACTIVE)
   {
     /* Clear motion array if there is no actual motion. */
-    ob->update_motion();
+    ob->update_motion(state->need_motion);
 
     /* Compute motion transforms. */
     Transform tfm_pre;
@@ -845,7 +847,7 @@ void ObjectManager::device_update_transforms(DeviceScene *dscene, Scene *scene, 
       motion_offsets++;
 
       /* Clear motion array if there is no actual motion. */
-      ob->update_motion();
+      ob->update_motion(state.need_motion);
       motion_offset += ob->motion.size();
     }
 
@@ -1105,9 +1107,10 @@ static bool update_gsplat_std_point_attribute_offset_and_flag(const DeviceScene 
       find_attribute(dscene.attributes_map.data(), attr_map_offset, PRIMITIVE_GSPLAT, std).offset;
 
   /* The function is only working correctly for attributes that are required.
-   * Also check that the most significant bit is not set, as it will be lost during encoding. */
+   * Also check that the offset fits in 31 bits, as one bit is lost during encoding. The offset
+   * can be negative since point cloud attribute offsets are relative to the primitive offset. */
   assert(offset != ATTR_STD_NOT_FOUND);
-  assert((uint(offset) >> 31U) == 0);
+  assert(offset > -(1 << 30) && offset < (1 << 30));
 
   const int offset_and_flag = (offset << 1) | (attribute ? attribute->has_motion() : 0);
 
@@ -1368,6 +1371,11 @@ void ObjectManager::tag_update(Scene *scene, const uint32_t flag)
   /* Integrator's shadow catcher settings depends on object visibility settings. */
   if (flag & (OBJECT_ADDED | OBJECT_REMOVED | OBJECT_MODIFIED)) {
     scene->integrator->tag_update(scene, Integrator::OBJECT_MANAGER);
+  }
+
+  if (flag & OBJECT_REMOVED) {
+    /* Camera inside volume detection depends on the objects in the scene. */
+    scene->camera->need_flags_update = true;
   }
 }
 

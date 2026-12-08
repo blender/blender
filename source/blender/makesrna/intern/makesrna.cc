@@ -350,20 +350,24 @@ static void rna_print_id_get(FILE *f, PropertyDefRNA * /*dp*/)
   fprintf(f, "    ID *id = ptr->owner_id;\n");
 }
 
-static void rna_construct_function_name(
-    char *buffer, int size, const char *structname, const char *propname, const char *type)
+static void rna_construct_function_name(MutableCStr buffer,
+                                        const char *structname,
+                                        const char *propname,
+                                        const char *type)
 {
-  BLI_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
+  SNPRINTF(buffer, "%s_%s_%s", structname, propname, type);
 }
 
-static void rna_construct_wrapper_function_name(
-    char *buffer, int size, const char *structname, const char *propname, const char *type)
+static void rna_construct_wrapper_function_name(MutableCStr buffer,
+                                                const char *structname,
+                                                const char *propname,
+                                                const char *type)
 {
   if (type == nullptr || type[0] == '\0') {
-    BLI_snprintf(buffer, size, "%s_%s", structname, propname);
+    SNPRINTF(buffer, "%s_%s", structname, propname);
   }
   else {
-    BLI_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
+    SNPRINTF(buffer, "%s_%s_%s", structname, propname, type);
   }
 }
 
@@ -389,7 +393,7 @@ static char *rna_alloc_function_name(const char *structname,
                                      const char *type)
 {
   char buffer[2048];
-  rna_construct_function_name(buffer, sizeof(buffer), structname, propname, type);
+  rna_construct_function_name(buffer, structname, propname, type);
   return static_cast<char *>(rna_alloc_from_buffer(buffer, strlen(buffer) + 1));
 }
 
@@ -2272,11 +2276,8 @@ static void rna_def_property_wrapper_funcs(FILE *f, StructDefRNA *dsrna, Propert
 {
   if (dp->prop->getlength) {
     char funcname[2048];
-    rna_construct_wrapper_function_name(funcname,
-                                        sizeof(funcname),
-                                        dsrna->srna->identifier.c_str(),
-                                        dp->prop->identifier.c_str(),
-                                        "get_length");
+    rna_construct_wrapper_function_name(
+        funcname, dsrna->srna->identifier.c_str(), dp->prop->identifier.c_str(), "get_length");
     fprintf(f, "int %s(PointerRNA *ptr, int *arraylen)\n", funcname);
     fprintf(f, "{\n");
     fprintf(f, "\treturn %s(ptr, arraylen);\n", rna_function_string(dp->prop->getlength));
@@ -2298,7 +2299,7 @@ static void rna_def_function_wrapper_funcs(FILE *f, StructDefRNA *dsrna, Functio
   }
 
   rna_construct_wrapper_function_name(
-      funcname, sizeof(funcname), srna->identifier.c_str(), func->identifier.c_str(), "func");
+      funcname, srna->identifier.c_str(), func->identifier.c_str(), "func");
 
   rna_generate_static_parameter_prototypes(f, srna, dfunc, funcname, 0);
 
@@ -2867,6 +2868,8 @@ static const char *rna_property_subtypename(PropertySubType type)
       return "PROP_COLOR_TEMPERATURE";
     case PROP_FREQUENCY:
       return "PROP_FREQUENCY";
+    case PROP_WAVELENGTH_UM:
+      return "PROP_WAVELENGTH_UM";
     default: {
       /* in case we don't have a type preset that includes the subtype */
       if (RNA_SUBTYPE_UNIT(type)) {
@@ -2912,6 +2915,10 @@ static const char *rna_property_subtype_unit(PropertySubType type)
       return "PROP_UNIT_COLOR_TEMPERATURE";
     case PROP_UNIT_FREQUENCY:
       return "PROP_UNIT_FREQUENCY";
+    case PROP_UNIT_WAVELENGTH_UM:
+      return "PROP_UNIT_WAVELENGTH_UM";
+    case PROP_UNIT_AUDIO_LEVEL:
+      return "PROP_UNIT_AUDIO_LEVEL";
     default:
       return "PROP_UNIT_UNKNOWN";
   }
@@ -3745,12 +3752,13 @@ static void rna_generate_property(FILE *f, StructRNA *srna, const char *nest, Pr
     case PROP_FLOAT: {
       FloatPropertyRNA *fprop = reinterpret_cast<FloatPropertyRNA *>(prop);
       fprintf(f,
-              "\t\t%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, ",
+              "\t\t%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, ",
               rna_function_string(fprop->get),
               rna_function_string(fprop->set),
               rna_function_string(fprop->getarray),
               rna_function_string(fprop->setarray),
               rna_function_string(fprop->range),
+              rna_function_string(fprop->precision_fn),
               rna_function_string(fprop->get_ex),
               rna_function_string(fprop->set_ex),
               rna_function_string(fprop->getarray_ex),
@@ -4130,6 +4138,11 @@ static RNAProcessItem PROCESS_ITEMS[] = {
     {"rna_shader_fx.cc", nullptr, RNA_def_shader_fx},
     {"rna_nla.cc", nullptr, RNA_def_nla},
     {"rna_nodetree.cc", nullptr, RNA_def_nodetree},
+    {"rna_nodes_compositor.cc", nullptr, RNA_def_nodes_compositor},
+    {"rna_nodes_function.cc", nullptr, RNA_def_nodes_function},
+    {"rna_nodes_geometry.cc", nullptr, RNA_def_nodes_geometry},
+    {"rna_nodes_shader.cc", nullptr, RNA_def_nodes_shader},
+    {"rna_nodes_texture.cc", nullptr, RNA_def_nodes_texture},
     {"rna_node_socket.cc", nullptr, RNA_def_node_socket_subtypes},
     {"rna_node_tree_interface.cc", nullptr, RNA_def_node_tree_interface},
     {"rna_object.cc", "rna_object_api.cc", RNA_def_object},

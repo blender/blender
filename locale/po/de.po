@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-08-25 20:13+0000\n"
 "Last-Translator: \"Mattis V.\" <mattis@users.noreply.translate.blender.org>\n"
 "Language-Team: German <https://translate.blender.org/projects/blender-ui/ui/de/>\n"
@@ -3057,14 +3057,6 @@ msgid "Collection of worlds"
 msgstr "Sammlung von Welten"
 
 
-msgid "Project"
-msgstr "Projekt"
-
-
-msgid "Blender"
-msgstr "Blender"
-
-
 msgid "Options for this blendfile import operation"
 msgstr "Optionen für diese blendfile Import-Operation"
 
@@ -3232,6 +3224,10 @@ msgstr "Ob das Projekt ungespeicherte Änderungen hat"
 
 msgid "The project's name"
 msgstr "Der Projektname"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -4849,24 +4845,8 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Faktor, der zum Mischen von Eckpunktfarbe verwendet wird, um die endgültige Farbe zu erhalten"
 
 
-msgid "Mode Type"
-msgstr "Modustyp"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "Definiert, wie sich die Eckpunktfarbe auf die Striche auswirkt"
-
-
-msgid "Stroke"
-msgstr "Pinselstrich"
-
-
-msgid "Fill"
-msgstr "Füllen"
-
-
-msgid "Both"
-msgstr "Beides"
 
 
 msgid "Byte Color Attribute Value"
@@ -7609,6 +7589,10 @@ msgstr "Nächster Oberflächenpunkt"
 
 msgid "Shrink the location to the nearest target surface"
 msgstr "Zwischen ausgewählten Markierungen"
+
+
+msgid "Project"
+msgstr "Projekt"
 
 
 msgid "Nearest Vertex"
@@ -11301,6 +11285,10 @@ msgid "Sound"
 msgstr "Sound"
 
 
+msgid "Dynamic"
+msgstr "Dynamisch"
+
+
 msgid "A collection of objects based on which feature edges are selected"
 msgstr "Eine Sammlung von Objekten, auf deren Grundlage welche Feature-Kanten ausgewählt werden"
 
@@ -11643,10 +11631,6 @@ msgstr "Strichdicke skalieren"
 
 msgid "Use Curve"
 msgstr "Kurve verwenden"
-
-
-msgid "Dynamic"
-msgstr "Dynamisch"
 
 
 msgid "Single"
@@ -19292,28 +19276,56 @@ msgid "Material slot name"
 msgstr "Materialsteckplatzname"
 
 
+msgid "Metaball"
+msgstr "Metaball"
+
+
+msgid "Instances"
+msgstr "Instanzen"
+
+
 msgid "Show/Hide"
 msgstr "Zeigen/Verbergen"
+
+
+msgid "Read"
+msgstr "Lesen"
+
+
+msgid "Sample"
+msgstr "Beispiel"
+
+
+msgid "Names"
+msgstr "Namen"
+
+
+msgid "Write"
+msgstr "Schreiben"
+
+
+msgid "Primitives"
+msgstr "Grundkörper"
+
+
+msgid "Import"
+msgstr "Importieren"
 
 
 msgid "Clean Up"
 msgstr "Aufräumen"
 
 
-msgid "Special Characters"
-msgstr "Sonderzeichen"
+msgid "Stroke"
+msgstr "Pinselstrich"
 
 
-msgid "Kerning"
-msgstr "Kerning"
+msgid "Math"
+msgstr "Mathe"
 
 
-msgid "Metaball"
-msgstr "Metaball"
-
-
-msgid "Names"
-msgstr "Namen"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -19336,28 +19348,8 @@ msgid "Vertex Group Locks"
 msgstr "Punktgruppen sperren"
 
 
-msgid "Math"
-msgstr "Mathe"
-
-
-msgid "Read"
-msgstr "Lesen"
-
-
-msgid "Sample"
-msgstr "Beispiel"
-
-
 msgid "Mirror"
 msgstr "Spiegeln"
-
-
-msgid "Write"
-msgstr "Schreiben"
-
-
-msgid "Primitives"
-msgstr "Grundkörper"
 
 
 msgid "Local View"
@@ -19396,10 +19388,6 @@ msgid "Select All by Trait"
 msgstr "Alles nach Merkmal auswählen"
 
 
-msgid "Instances"
-msgstr "Instanzen"
-
-
 msgid "Select Linked"
 msgstr "Verknüpfte auswählen"
 
@@ -19408,16 +19396,24 @@ msgid "Select Loops"
 msgstr "Schleifen auswählen"
 
 
-msgid "Import"
-msgstr "Importieren"
+msgid "Linked"
+msgstr "Verknüpft"
+
+
+msgid "Layout"
+msgstr "Layout"
 
 
 msgid "Assign Material"
 msgstr "Material zuweisen"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Keying"
+msgstr "Schlüsselbilder"
+
+
+msgid "Tracking"
+msgstr "Verfolgen"
 
 
 msgid "Light"
@@ -19476,16 +19472,8 @@ msgid "Clear Transform"
 msgstr "Transformation löschen"
 
 
-msgid "Linked"
-msgstr "Verknüpft"
-
-
 msgid "In-Betweens"
 msgstr "Dazwischen"
-
-
-msgid "Layout"
-msgstr "Layout"
 
 
 msgid "Toggle Bone Options"
@@ -19508,16 +19496,16 @@ msgid "Face Data"
 msgstr "Flächendaten"
 
 
-msgid "Keying"
-msgstr "Schlüsselbilder"
-
-
-msgid "Tracking"
-msgstr "Verfolgen"
-
-
 msgid "Merge"
 msgstr "Zusammenführen"
+
+
+msgid "Special Characters"
+msgstr "Sonderzeichen"
+
+
+msgid "Kerning"
+msgstr "Kerning"
 
 
 msgid "Assets"
@@ -20959,6 +20947,10 @@ msgstr "Verzögerung"
 
 msgid "Grow"
 msgstr "Wachsen"
+
+
+msgid "Fill"
+msgstr "Füllen"
 
 
 msgid "Fills"
@@ -24132,6 +24124,10 @@ msgid "Set Curve Radius"
 msgstr "Setze Kurvenradius"
 
 
+msgid "Both"
+msgstr "Beides"
+
+
 msgid "Set ID"
 msgstr "Setze ID"
 
@@ -25722,11 +25718,6 @@ msgstr "Studiolicht deinstallieren"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Thema installieren..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Hinzufügen der Asset-Bibliothek"
 
 
 msgid "Add an Integrator Preset"
@@ -30155,6 +30146,11 @@ msgid "(De)select All Strokes"
 msgstr "(Ab)wählen aller Striche"
 
 
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "Verknüpfte auswählen"
+
+
 msgid "By Material"
 msgstr "Nach Material"
 
@@ -34355,6 +34351,10 @@ msgid "New Collection"
 msgstr "Neue Sammlung"
 
 
+msgid "Rename"
+msgstr "Umbenennen"
+
+
 msgctxt "Operator"
 msgid "Deselect Objects"
 msgstr "Objekte abwählen"
@@ -34494,10 +34494,6 @@ msgstr "Unechten Benutzer hinzufügen"
 
 msgid "Clear Fake User"
 msgstr "Unechten Benutzer löschen"
-
-
-msgid "Rename"
-msgstr "Umbenennen"
 
 
 msgctxt "Operator"
@@ -34735,11 +34731,6 @@ msgstr "Auswahl für alle Flächen ändern"
 msgctxt "Operator"
 msgid "Face Select Hide"
 msgstr "Flächenauswahl ausblenden"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "Verknüpfte auswählen"
 
 
 msgctxt "Operator"
@@ -35284,6 +35275,11 @@ msgstr "Modulname des zu entfernenden Add-Ons"
 
 msgid "Remove existing template with the same ID"
 msgstr "Entfernen vorhandener Vorlage mit derselben ID"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Hinzufügen der Asset-Bibliothek"
 
 
 msgctxt "Operator"
@@ -38378,10 +38374,6 @@ msgid "Select new objects"
 msgstr "Auswählen neuer Objekte"
 
 
-msgid "Localize All"
-msgstr "Alles lokalisieren"
-
-
 msgctxt "Operator"
 msgid "Call Menu"
 msgstr "Menü aufrufen"
@@ -38470,6 +38462,30 @@ msgid "Allow .blend file to execute scripts automatically, default available fro
 msgstr "Automatische Ausführung von Skripten in .blend-Datei erlauben, Standard verfügbar in Systemeinstellungen"
 
 
+msgid "Positive X axis"
+msgstr "Positive X Achse"
+
+
+msgid "Positive Y axis"
+msgstr "Positive Y Achse"
+
+
+msgid "Positive Z axis"
+msgstr "Positive ZAchse"
+
+
+msgid "Negative X axis"
+msgstr "Negative X Achse"
+
+
+msgid "Negative Y axis"
+msgstr "Negative Y Achse"
+
+
+msgid "Negative Z axis"
+msgstr "Negative Z Achse"
+
+
 msgctxt "Operator"
 msgid "Export to PDF"
 msgstr "Export zu PDF"
@@ -38535,30 +38551,6 @@ msgstr "Materialien exportieren"
 
 msgid "Export UVs"
 msgstr "UVs exportieren"
-
-
-msgid "Positive X axis"
-msgstr "Positive X Achse"
-
-
-msgid "Positive Y axis"
-msgstr "Positive Y Achse"
-
-
-msgid "Positive Z axis"
-msgstr "Positive ZAchse"
-
-
-msgid "Negative X axis"
-msgstr "Negative X Achse"
-
-
-msgid "Negative Y axis"
-msgstr "Negative Y Achse"
-
-
-msgid "Negative Z axis"
-msgstr "Negative Z Achse"
 
 
 msgid "Import OBJ groups as vertex groups"
@@ -40007,6 +39999,10 @@ msgid "Text Rendering"
 msgstr "Text-Rendering"
 
 
+msgid "Font Style"
+msgstr "Schriftart-Stil"
+
+
 msgctxt "WindowManager"
 msgid "Language"
 msgstr "Sprache"
@@ -40098,10 +40094,6 @@ msgstr "Bildlaufleiste"
 
 msgid "Tab"
 msgstr "Tab"
-
-
-msgid "Text Style"
-msgstr "Stil setzen"
 
 
 msgid "User Interface"
@@ -41081,6 +41073,10 @@ msgstr "Material verknüpfen mit"
 
 msgid "Toggle whether the material is linked to object data or the object block"
 msgstr "Umschalten, ob ein Material mit den Objektdaten oder dem Objekt-Block verknüpft wird"
+
+
+msgid "Noodle Curving"
+msgstr "Experimentiergrümmung"
 
 
 msgid "Align Object To"
@@ -46187,6 +46183,10 @@ msgid "Color balance modifier for sequence strip"
 msgstr "Farbbalance-Modifikator für Sequenzstreifen"
 
 
+msgid "Release"
+msgstr "Loslassen"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "RGB-Kurven-Modifikator für Sequenzstreifen"
 
@@ -46455,6 +46455,10 @@ msgid "Active Theme Area"
 msgstr "Aktives Themengebiet"
 
 
+msgid "Text Style"
+msgstr "Stil setzen"
+
+
 msgid "Colored Constraints"
 msgstr "Färbe Beschränkungen ein"
 
@@ -46653,38 +46657,6 @@ msgstr "Dateibrowser Thema"
 
 msgid "Theme settings for the File Browser"
 msgstr "Themeneinstellungen für den Dateibrowser"
-
-
-msgid "Font Style"
-msgstr "Schriftart-Stil"
-
-
-msgid "Shadow Size"
-msgstr "Schattengröße"
-
-
-msgid "Shadow Alpha"
-msgstr "Schattenalpha"
-
-
-msgid "Shadow X Offset"
-msgstr "Schatten X-Versatz"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Schattenversatz in Pixel"
-
-
-msgid "Shadow Y Offset"
-msgstr "Schatten Y-Versatz"
-
-
-msgid "Shadow Brightness"
-msgstr "Schattenhelligkeit"
-
-
-msgid "Shadow color in gray value"
-msgstr "Schattenfarbe in Graustufen"
 
 
 msgid "Theme Background Color"
@@ -46907,14 +46879,6 @@ msgid "Node Selected"
 msgstr "Knotenauswahl"
 
 
-msgid "Noodle Curving"
-msgstr "Experimentiergrümmung"
-
-
-msgid "Curving of the noodle"
-msgstr "Kurven des Kabelsalats"
-
-
 msgid "Script Node"
 msgstr "Skriptknoten"
 
@@ -47027,10 +46991,6 @@ msgid "Theme settings for the Status Bar"
 msgstr "Themeneinstellungen für die Statusleiste"
 
 
-msgid "Theme settings for style sets"
-msgstr "Themeneinstellungen für Stilmengen"
-
-
 msgid "Theme settings for the Text Editor"
 msgstr "Themeneinstellungen für den Texteditor"
 
@@ -47133,6 +47093,10 @@ msgstr "Rundheit der Paneele"
 
 msgid "Panel Title"
 msgstr "Paneltitel"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Schattenversatz in Pixel"
 
 
 msgid "Menu Backdrop Colors"
@@ -48196,10 +48160,6 @@ msgid "Press"
 msgstr "Drücken"
 
 
-msgid "Release"
-msgstr "Loslassen"
-
-
 msgid "Operator Mode"
 msgstr "Operator-Modus"
 
@@ -48841,6 +48801,10 @@ msgstr "Allgemeines Werkzeug: Polygonkommentar"
 msgctxt "WindowManager"
 msgid "Generic Tool: Annotate Eraser"
 msgstr "Allgemeines Werkzeug: Radiergummikommentar"
+
+
+msgid "Close"
+msgstr "Schließen"
 
 
 msgctxt "Operator"
@@ -50999,8 +50963,8 @@ msgstr "Interpolationsmodus"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Lockerungsmodus"
+msgid "Easing Type"
+msgstr "Lockerungstyp"
 
 
 msgid "Grease Pencil Objects"
@@ -51124,11 +51088,6 @@ msgid "Folders"
 msgstr "Ordner"
 
 
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Aufräumen"
-
-
 msgid "Source List"
 msgstr "Quellliste"
 
@@ -51228,11 +51187,6 @@ msgstr "Asset Katalog:"
 
 msgid "Simple Name"
 msgstr "Einfacher Name"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Lockerungstyp"
 
 
 msgctxt "Operator"
@@ -51465,11 +51419,6 @@ msgstr "Vertikal Aufteilung"
 msgctxt "Operator"
 msgid "Sound"
 msgstr "Klang"
-
-
-msgctxt "Operator"
-msgid "Rename..."
-msgstr "Umbenennen..."
 
 
 msgctxt "Operator"
@@ -51727,6 +51676,11 @@ msgstr "Interaktiver Spiegel"
 msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Tauschdaten"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Umbenennen..."
 
 
 msgid "Raw"
@@ -52330,10 +52284,6 @@ msgid "B"
 msgstr "B"
 
 
-msgid "Shadow Offset X"
-msgstr "Schattenversatz X"
-
-
 msgid "Temporary Files"
 msgstr "Temporäre Dateien"
 
@@ -52486,11 +52436,6 @@ msgstr "Aktive Kamera auswählen"
 msgctxt "Operator"
 msgid "Select Pattern..."
 msgstr "Nach Muster auswählen..."
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Beschränkungsziel"
 
 
 msgctxt "Operator"
@@ -53377,16 +53322,6 @@ msgstr "Scharfe Ecke"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Segment löschen"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Punkt löschen"
-
-
-msgctxt "Operator"
 msgid "Previous Character"
 msgstr "Vorheriger Buchstabe"
 
@@ -53530,11 +53465,6 @@ msgstr "Kanten löschen"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Oberflächen überbrücken"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Oberfläche löschen"
 
@@ -53591,11 +53521,6 @@ msgstr "Objektlage"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "Radius skalieren"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Flieh-Distanz (auswählen)"
 
 
 msgctxt "Operator"
@@ -55154,10 +55079,6 @@ msgid "Intersection Type"
 msgstr "Schnittflächentyp"
 
 
-msgid "Close"
-msgstr "Schließen"
-
-
 msgid "Select Ring"
 msgstr "Ringauswahl"
 
@@ -55272,14 +55193,6 @@ msgstr "Ploys können im Bearbeitungsmodus nicht entfertn werden"
 
 msgid "Cannot remove more polys than the mesh contains"
 msgstr "Es können nicht mehr Polys entfernt werden, als in der Masche enthalten sind"
-
-
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s gespiegelt, %d fehlgeschlagen"
-
-
-msgid "%d %s mirrored"
-msgstr "%d %s gespiegelt"
 
 
 msgid "Cannot join while in edit mode"
@@ -55498,6 +55411,10 @@ msgid "Constructive modifier cannot be applied to multi-res data in sculpt mode"
 msgstr "Konstruktive Modifikatoren können nicht auf Mehrfach-Auflösungsdaten im Skulpturmodus angewandt werden"
 
 
+msgid "No frames to bake"
+msgstr "Keine Einzelbilder zum Backen"
+
+
 msgid "Modifier '%s' not in object '%s'"
 msgstr "Modifikator '%s' nicht in Objekt '%s'"
 
@@ -55600,10 +55517,6 @@ msgstr "Eckgruppe ist gesperrt"
 
 msgid "No active editable object"
 msgstr "Kein aktives editierbares Objekt"
-
-
-msgid "No frames to bake"
-msgstr "Keine Einzelbilder zum Backen"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -56483,10 +56396,6 @@ msgid "No active item to rename"
 msgstr "Kein Aktives Element zum umbenennen"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "Kein ausgewählter Datenblock zum kopieren"
-
-
 msgid "Operation requires an active keying set"
 msgstr "Operation benötigt einen aktiven Schlüsselbildsatz"
 
@@ -56783,14 +56692,6 @@ msgid " (Local)"
 msgstr " (Lokal)"
 
 
-msgid "fps: %.2f"
-msgstr "fps: %.2f"
-
-
-msgid "fps: %i"
-msgstr "fps: %i"
-
-
 msgid "Cannot navigate when the view offset is locked"
 msgstr "Navigieren ist nicht möglich wenn der Sichtversatz gesperrt ist"
 
@@ -57078,10 +56979,6 @@ msgstr "Überschreibe %s"
 
 msgid "UV Vertex"
 msgstr "UV Knoten"
-
-
-msgid "Error writing frame"
-msgstr "Einzelbild Schreibfehler"
 
 
 msgid "No valid formats found"
@@ -57874,16 +57771,20 @@ msgid "Random Roughness"
 msgstr "Zufällige Rauheit"
 
 
+msgid "Transmission Depth"
+msgstr "Transmissionstiefe"
+
+
+msgid "Emission Color"
+msgstr "Emissionsfarbe"
+
+
 msgid "Subsurface IOR"
 msgstr "Oberfläche IOR"
 
 
 msgid "Anisotropic Rotation"
 msgstr "Anisotropische Rotation"
-
-
-msgid "Emission Color"
-msgstr "Emissionsfarbe"
 
 
 msgid "View Vector"
@@ -57988,10 +57889,6 @@ msgstr "Glanztiefe"
 
 msgid "Transparent Depth"
 msgstr "Transparenztiefe"
-
-
-msgid "Transmission Depth"
-msgstr "Transmissionstiefe"
 
 
 msgid "From Min"

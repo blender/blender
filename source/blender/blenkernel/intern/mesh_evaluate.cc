@@ -536,9 +536,9 @@ void mesh_hide_vert_flush(Mesh &mesh)
   }
   const VArraySpan<bool> hide_vert_span{hide_vert};
 
-  SpanAttributeWriter<bool> hide_edge = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> hide_edge = attributes.ensure_for_write_only_span<bool>(
       ".hide_edge", AttrDomain::Edge);
-  SpanAttributeWriter<bool> hide_poly = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> hide_poly = attributes.ensure_for_write_only_span<bool>(
       ".hide_poly", AttrDomain::Face);
 
   mesh_edge_hide_from_vert(mesh.edges(), hide_vert_span, hide_edge.span);
@@ -567,9 +567,9 @@ void mesh_hide_face_flush(Mesh &mesh)
   const bool vert_attr_existed = attributes.contains(".hide_vert");
   const bool edge_attr_existed = attributes.contains(".hide_edge");
 
-  SpanAttributeWriter<bool> hide_vert = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> hide_vert = attributes.ensure_for_write_only_span<bool>(
       ".hide_vert", AttrDomain::Point);
-  SpanAttributeWriter<bool> hide_edge = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> hide_edge = attributes.ensure_for_write_only_span<bool>(
       ".hide_edge", AttrDomain::Edge);
 
   /* If the attribute is newly created, ensure the loose edges and vertices are properly
@@ -622,9 +622,9 @@ void mesh_select_face_flush(Mesh &mesh)
     attributes.remove(".select_edge");
     return;
   }
-  SpanAttributeWriter<bool> select_vert = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_only_span<bool>(
       ".select_vert", AttrDomain::Point);
-  SpanAttributeWriter<bool> select_edge = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> select_edge = attributes.ensure_for_write_only_span<bool>(
       ".select_edge", AttrDomain::Edge);
 
   /* Use generic domain interpolation to read the face attribute on the other domains.
@@ -648,9 +648,9 @@ void mesh_select_vert_flush(Mesh &mesh)
     attributes.remove(".select_poly");
     return;
   }
-  SpanAttributeWriter<bool> select_edge = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> select_edge = attributes.ensure_for_write_only_span<bool>(
       ".select_edge", AttrDomain::Edge);
-  SpanAttributeWriter<bool> select_poly = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> select_poly = attributes.ensure_for_write_only_span<bool>(
       ".select_poly", AttrDomain::Face);
   {
     IndexMaskMemory memory;
@@ -678,15 +678,15 @@ void mesh_select_edge_flush(Mesh &mesh)
 {
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
   const VArray<bool> select_edge = *attributes.lookup_or_default<bool>(
-      ".select_edge", AttrDomain::Point, false);
+      ".select_edge", AttrDomain::Edge, false);
   if (select_edge.is_single() && !select_edge.get_internal_single()) {
     attributes.remove(".select_vert");
     attributes.remove(".select_poly");
     return;
   }
-  SpanAttributeWriter<bool> select_vert = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_only_span<bool>(
       ".select_vert", AttrDomain::Point);
-  SpanAttributeWriter<bool> select_poly = attributes.convert_or_add_for_write_only_span<bool>(
+  SpanAttributeWriter<bool> select_poly = attributes.ensure_for_write_only_span<bool>(
       ".select_poly", AttrDomain::Face);
   {
     IndexMaskMemory memory;
@@ -708,6 +708,45 @@ void mesh_select_edge_flush(Mesh &mesh)
   }
   select_vert.finish();
   select_poly.finish();
+}
+
+std::optional<int> mesh_active_face_get(const Mesh &mesh,
+                                        const bool is_sloppy,
+                                        const bool is_selected)
+{
+  const AttributeAccessor attributes = mesh.attributes();
+  const VArray<bool> select_poly = *attributes.lookup_or_default<bool>(
+      ".select_poly", AttrDomain::Face, false);
+  const int act_face = mesh.act_face;
+  if (act_face >= 0 && act_face < mesh.faces_num && (!is_selected || select_poly[act_face])) {
+    return act_face;
+  }
+  if (!is_sloppy) {
+    return std::nullopt;
+  }
+
+  /* Find the latest non-hidden face from the selection history. */
+  const VArray<bool> hide_poly = *attributes.lookup_or_default<bool>(
+      ".hide_poly", AttrDomain::Face, false);
+  const Span<MSelect> selection_history(mesh.mselect, mesh.totselect);
+  for (int i = selection_history.size() - 1; i >= 0; i--) {
+    const MSelect &elem = selection_history[i];
+    if (elem.type != ME_FSEL || elem.index < 0 || elem.index >= mesh.faces_num) {
+      continue;
+    }
+    if (hide_poly[elem.index] || (is_selected && !select_poly[elem.index])) {
+      continue;
+    }
+    return elem.index;
+  }
+
+  /* Last attempt: try to find any selected face. */
+  for (const int face : IndexRange(mesh.faces_num)) {
+    if (select_poly[face]) {
+      return face;
+    }
+  }
+  return std::nullopt;
 }
 
 }  // namespace bke

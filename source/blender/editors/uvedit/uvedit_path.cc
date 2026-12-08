@@ -164,7 +164,7 @@ static int mouse_mesh_uv_shortest_path_vert(Scene *scene,
                                             const float aspect_y,
                                             const BMUVOffsets &offsets)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
   int flush = 0;
 
   UserData_UV user_data = {};
@@ -282,7 +282,7 @@ static int mouse_mesh_uv_shortest_path_edge(Scene *scene,
                                             const float aspect_y,
                                             const BMUVOffsets &offsets)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
   int flush = 0;
 
   UserData_UV user_data = {};
@@ -396,7 +396,7 @@ static int mouse_mesh_uv_shortest_path_face(Scene *scene,
                                             const float aspect_y,
                                             const BMUVOffsets &offsets)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
   int flush = 0;
 
   UserData_UV user_data = {};
@@ -529,7 +529,7 @@ static bool uv_shortest_path_pick_ex(Scene *scene,
   if (ok) {
     if (flush != 0) {
       const bool select = (flush == 1);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
       if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
         ED_uvedit_select_sync_flush(scene->toolsettings, bm, select);
       }
@@ -609,7 +609,7 @@ static wmOperatorStatus uv_shortest_path_pick_invoke(bContext *C,
   if (hit_found) {
     /* This may not be the active object. */
     Object *obedit = hit.ob;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
     /* Respond to the hit. */
@@ -718,7 +718,7 @@ static wmOperatorStatus uv_shortest_path_pick_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
   BMElem *ele_src, *ele_dst;
@@ -819,7 +819,7 @@ static wmOperatorStatus uv_shortest_path_select_exec(bContext *C, wmOperator *op
   Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
 
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
@@ -827,26 +827,21 @@ static wmOperatorStatus uv_shortest_path_select_exec(bContext *C, wmOperator *op
 
     /* Find 2x elements. */
     {
-      BMElem **ele_array = nullptr;
-      int ele_array_len = 0;
+      Vector<BMElem *> ele_array;
       if (uv_selectmode & UV_SELECT_FACE) {
-        ele_array = reinterpret_cast<BMElem **>(
-            ED_uvedit_selected_faces(scene, bm, 3, &ele_array_len));
+        ele_array = ED_uvedit_selected_faces(scene, bm, 3).as_span().cast<BMElem *>();
       }
       else if (uv_selectmode & UV_SELECT_EDGE) {
-        ele_array = reinterpret_cast<BMElem **>(
-            ED_uvedit_selected_edges(scene, bm, 3, &ele_array_len));
+        ele_array = ED_uvedit_selected_edges(scene, bm, 3).as_span().cast<BMElem *>();
       }
       else {
-        ele_array = reinterpret_cast<BMElem **>(
-            ED_uvedit_selected_verts(scene, bm, 3, &ele_array_len));
+        ele_array = ED_uvedit_selected_verts(scene, bm, 3).as_span().cast<BMElem *>();
       }
 
-      if (ele_array_len == 2) {
+      if (ele_array.size() == 2) {
         ele_src = ele_array[0];
         ele_dst = ele_array[1];
       }
-      MEM_delete(ele_array);
     }
 
     if (ele_src && ele_dst) {

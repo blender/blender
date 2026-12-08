@@ -88,8 +88,7 @@ static void uniqueOrientationName(ListBaseT<TransformOrientation> *lb, char *nam
       },
       CTX_DATA_(BLT_I18NCONTEXT_ID_SCENE, "Space"),
       '.',
-      name,
-      sizeof(TransformOrientation::name));
+      MutableCStr(name, sizeof(TransformOrientation::name)));
 }
 
 static TransformOrientation *createViewSpace(bContext *C,
@@ -978,7 +977,7 @@ int getTransformOrientation_ex(const Main &bmain,
     ob = obedit;
 
     if (ob->type == OB_MESH) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
       BMEditSelection ese;
 
       /* Use last selected with active. */

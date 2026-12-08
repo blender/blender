@@ -21,6 +21,7 @@
 #include "BKE_material.hh"
 #include "BKE_paint.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -487,8 +488,8 @@ static void grease_pencil_primitive_update_curves(PrimitiveToolOperation &ptd)
   bke::SpanAttributeWriter<float> rotations;
   MutableSpan<float> new_rotations;
   if (use_random && ptd.settings->uv_random > 0.0f) {
-    rotations = curves.attributes_for_write().lookup_or_add_for_write_span<float>(
-        "rotation", bke::AttrDomain::Point);
+    rotations = curves.attributes_for_write().ensure_for_write_span<float>("rotation",
+                                                                           bke::AttrDomain::Point);
     new_rotations = rotations.span.slice(curve_points);
   }
 
@@ -587,13 +588,13 @@ static void grease_pencil_primitive_init_curves(PrimitiveToolOperation &ptd)
   Set<std::string> curve_attributes_to_skip;
 
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<int> materials = attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter<int> materials = attributes.ensure_for_write_span<int>(
       "material_index", bke::AttrDomain::Curve);
   materials.span[target_curve_index] = ptd.material_index;
   materials.finish();
   curve_attributes_to_skip.add("material_index");
 
-  bke::SpanAttributeWriter<bool> cyclic = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> cyclic = attributes.ensure_for_write_span<bool>(
       "cyclic", bke::AttrDomain::Curve);
   const bool is_cyclic = ELEM(ptd.type, PrimitiveType::Box, PrimitiveType::Circle);
   cyclic.span[target_curve_index] = is_cyclic;
@@ -601,14 +602,14 @@ static void grease_pencil_primitive_init_curves(PrimitiveToolOperation &ptd)
   curve_attributes_to_skip.add("cyclic");
 
   if ((ptd.settings->flag2 & GP_BRUSH_USE_STROKE) == 0) {
-    bke::SpanAttributeWriter<bool> hide_stroke = attributes.lookup_or_add_for_write_span<bool>(
+    bke::SpanAttributeWriter<bool> hide_stroke = attributes.ensure_for_write_span<bool>(
         "hide_stroke", bke::AttrDomain::Curve);
     hide_stroke.span[target_curve_index] = true;
     curve_attributes_to_skip.add("hide_stroke");
     hide_stroke.finish();
   }
   if (ptd.use_fill) {
-    bke::SpanAttributeWriter<int> fill_id = attributes.lookup_or_add_for_write_span<int>(
+    bke::SpanAttributeWriter<int> fill_id = attributes.ensure_for_write_span<int>(
         "fill_id", bke::AttrDomain::Curve);
     /* Set new fill id to zero, because it will have uninitialized memory otherwise.
      * Then get the #VArray of all fill ids to compute a new one. */
@@ -618,43 +619,35 @@ static void grease_pencil_primitive_init_curves(PrimitiveToolOperation &ptd)
     fill_id.finish();
   }
 
-  if (bke::SpanAttributeWriter<float> softness = attributes.lookup_or_add_for_write_span<float>(
-          "softness", bke::AttrDomain::Curve))
-  {
-    softness.span[target_curve_index] = ptd.softness;
-    softness.finish();
-    curve_attributes_to_skip.add("softness");
-  }
+  bke::SpanAttributeWriter<float> softness = attributes.ensure_for_write_span<float>(
+      "softness", bke::AttrDomain::Curve);
+  softness.span[target_curve_index] = ptd.softness;
+  softness.finish();
+  curve_attributes_to_skip.add("softness");
 
   /* Only set the attribute if the type is not the default or if it already exists. */
   if (ptd.settings->caps_type != GP_STROKE_CAP_TYPE_ROUND || attributes.contains("start_cap")) {
-    if (bke::SpanAttributeWriter<int8_t> start_caps =
-            attributes.lookup_or_add_for_write_span<int8_t>("start_cap", bke::AttrDomain::Curve))
-    {
-      start_caps.span[target_curve_index] = ptd.settings->caps_type;
-      start_caps.finish();
-      curve_attributes_to_skip.add("start_cap");
-    }
+    bke::SpanAttributeWriter<int8_t> start_caps = attributes.ensure_for_write_span<int8_t>(
+        "start_cap", bke::AttrDomain::Curve);
+    start_caps.span[target_curve_index] = ptd.settings->caps_type;
+    start_caps.finish();
+    curve_attributes_to_skip.add("start_cap");
   }
 
   if (ptd.settings->caps_type != GP_STROKE_CAP_TYPE_ROUND || attributes.contains("end_cap")) {
-    if (bke::SpanAttributeWriter<int8_t> end_caps =
-            attributes.lookup_or_add_for_write_span<int8_t>("end_cap", bke::AttrDomain::Curve))
-    {
-      end_caps.span[target_curve_index] = ptd.settings->caps_type;
-      end_caps.finish();
-      curve_attributes_to_skip.add("end_cap");
-    }
+    bke::SpanAttributeWriter<int8_t> end_caps = attributes.ensure_for_write_span<int8_t>(
+        "end_cap", bke::AttrDomain::Curve);
+    end_caps.span[target_curve_index] = ptd.settings->caps_type;
+    end_caps.finish();
+    curve_attributes_to_skip.add("end_cap");
   }
 
   if (ptd.use_fill && (ptd.fill_opacity < 1.0f || attributes.contains("fill_opacity"))) {
-    if (bke::SpanAttributeWriter fill_opacities = attributes.lookup_or_add_for_write_span<float>(
-            "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f)))
-    {
-      fill_opacities.span[target_curve_index] = ptd.fill_opacity;
-      fill_opacities.finish();
-      curve_attributes_to_skip.add("fill_opacity");
-    }
+    bke::SpanAttributeWriter fill_opacities = attributes.ensure_for_write_span<float>(
+        "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f));
+    fill_opacities.span[target_curve_index] = ptd.fill_opacity;
+    fill_opacities.finish();
+    curve_attributes_to_skip.add("fill_opacity");
   }
 
   if (ptd.fill_color) {
@@ -662,13 +655,11 @@ static void grease_pencil_primitive_init_curves(PrimitiveToolOperation &ptd)
     curve_attributes_to_skip.add("fill_color");
   }
 
-  if (bke::SpanAttributeWriter<float> u_scale = attributes.lookup_or_add_for_write_span<float>(
-          "u_scale", bke::AttrDomain::Curve))
-  {
-    u_scale.span[target_curve_index] = 1.0f;
-    u_scale.finish();
-    curve_attributes_to_skip.add("u_scale");
-  }
+  bke::SpanAttributeWriter<float> u_scale = attributes.ensure_for_write_span<float>(
+      "u_scale", bke::AttrDomain::Curve);
+  u_scale.span[target_curve_index] = 1.0f;
+  u_scale.finish();
+  curve_attributes_to_skip.add("u_scale");
 
   curves.curve_types_for_write()[target_curve_index] = CURVE_TYPE_POLY;
   curves.update_curve_types();
@@ -782,7 +773,7 @@ static wmOperatorStatus grease_pencil_primitive_invoke(bContext *C,
 
   ptd.start_position_2d = start_coords;
   ptd.subdivision = RNA_int_get(op->ptr, "subdivision");
-  ptd.type = PrimitiveType(RNA_enum_get(op->ptr, "type"));
+  ptd.type = RNA_enum_get<PrimitiveType>(op->ptr, "type");
   const float3 pos = ptd.placement.project(ptd.start_position_2d);
   ptd.segments = 0;
   ptd.control_points = Vector<float3>({pos});
@@ -1488,7 +1479,7 @@ static wmOperatorStatus grease_pencil_primitive_modal(bContext *C,
 
   const float3 pos = ptd.control_points.first();
   if (ED_view3d_navigation_do(C, ptd.vod, event, pos)) {
-    if (ptd.vc.rv3d->rflag & RV3D_NAVIGATING) {
+    if (ptd.vc.rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING) {
       ptd.projection = ED_view3d_ob_project_mat_get(ptd.vc.rv3d, ptd.vc.obact);
 
       grease_pencil_primitive_update_curves(ptd);

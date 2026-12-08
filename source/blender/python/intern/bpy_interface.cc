@@ -132,11 +132,13 @@ static bool bpy_context_set_ex(bContext *C,
                                const bool allow_null_context)
 {
   bool context_set = false;
-  py_call_level++;
 
   if (gilstate) {
     *gilstate = PyGILState_Ensure();
   }
+
+  /* Modify while holding GIL, for thread safety. */
+  py_call_level++;
 
   if (py_call_level == 1) {
     if (!allow_null_context) {
@@ -177,11 +179,8 @@ bool bpy_context_set_allow_null(bContext *C, PyGILState_STATE *gilstate)
 
 void bpy_context_clear(bContext *C, const PyGILState_STATE *gilstate)
 {
+  /* Read and modify while holding GIL, for thread safety. */
   py_call_level--;
-
-  if (gilstate) {
-    PyGILState_Release(*gilstate);
-  }
 
   if (py_call_level < 0) {
     fprintf(stderr, "ERROR: Python context internal state bug. this should not happen!\n");
@@ -202,6 +201,10 @@ void bpy_context_clear(bContext *C, const PyGILState_STATE *gilstate)
     bpy_timer_run_tot += BLI_time_now_seconds() - bpy_timer_run;
     bpy_timer_count++;
 #endif
+  }
+
+  if (gilstate) {
+    PyGILState_Release(*gilstate);
   }
 }
 
@@ -527,9 +530,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
      * can launch new Python instances. */
     {
       char program_path[FILE_MAX];
-      if (BKE_appdir_program_python_search(
-              program_path, sizeof(program_path), PY_MAJOR_VERSION, PY_MINOR_VERSION))
-      {
+      if (BKE_appdir_program_python_search(program_path, PY_MAJOR_VERSION, PY_MINOR_VERSION)) {
         status = PyConfig_SetBytesString(&config, &config.executable, program_path);
         pystatus_exit_on_error(status);
         has_python_executable = true;
@@ -568,8 +569,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
         if (BLI_getenv(ssl_cert_file_env) == nullptr) {
           const char *ssl_cert_file_suffix = PYTHON_SSL_CERT_FILE;
           char ssl_cert_file[FILE_MAX];
-          BLI_path_join(
-              ssl_cert_file, sizeof(ssl_cert_file), py_path_bundle->c_str(), ssl_cert_file_suffix);
+          BLI_path_join(ssl_cert_file, py_path_bundle->c_str(), ssl_cert_file_suffix);
           BLI_setenv(ssl_cert_file_env, ssl_cert_file);
         }
 #  endif /* PYTHON_SSL_CERT_FILE */
@@ -1100,7 +1100,7 @@ static void bpy_module_delay_init(PyObject *bpy_proxy)
   char filepath_abs[1024];
 
   STRNCPY(filepath_abs, filepath_rel);
-  BLI_path_abs_from_cwd(filepath_abs, sizeof(filepath_abs));
+  BLI_path_abs_from_cwd(filepath_abs);
   Py_DECREF(filepath_obj);
 
   argv[0] = filepath_abs;

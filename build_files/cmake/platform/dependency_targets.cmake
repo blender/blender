@@ -120,6 +120,23 @@ target_include_directories(bf_deps_freetype SYSTEM INTERFACE ${FREETYPE_INCLUDE_
 target_link_libraries(bf_deps_freetype INTERFACE ${FREETYPE_LIBRARIES} ${BROTLI_LIBRARIES})
 
 # -----------------------------------------------------------------------------
+# Configure ThorVG
+
+add_library(bf_deps_thorvg INTERFACE)
+add_library(bf::dependencies::thorvg ALIAS bf_deps_thorvg)
+
+target_include_directories(bf_deps_thorvg SYSTEM INTERFACE ${THORVG_INCLUDE_DIRS})
+target_link_libraries(bf_deps_thorvg INTERFACE ${THORVG_LIBRARIES})
+# ThorVG is always linked statically. Without this, `thorvg.h` declares its API as
+# `__declspec(dllimport)` on Windows.
+target_compile_definitions(bf_deps_thorvg INTERFACE TVG_STATIC)
+# ThorVG is built without RTTI, so its `typeinfo` symbols required by UBSan's `vptr` check
+# are missing causing linking to fail. Fix temporarily by turning that off in affected code.
+if(WITH_COMPILER_ASAN AND NOT MSVC)
+  target_compile_options(bf_deps_thorvg INTERFACE -fno-sanitize=vptr)
+endif()
+
+# -----------------------------------------------------------------------------
 # Configure JPEG
 
 add_library(bf_deps_jpeg INTERFACE)
@@ -158,6 +175,17 @@ if(WITH_USD)
     # these two do the job on windows. 
     target_link_libraries(bf_deps_optional_usd INTERFACE usdImagingGL usdVolImaging)
   endif()
+endif()
+
+# -----------------------------------------------------------------------------
+# Configure MaterialX
+
+add_library(bf_deps_optional_materialx INTERFACE)
+add_library(bf::dependencies::optional::materialx ALIAS bf_deps_optional_materialx)
+
+if(WITH_MATERIALX)
+  target_compile_definitions(bf_deps_optional_materialx INTERFACE WITH_MATERIALX)
+  target_link_libraries(bf_deps_optional_materialx INTERFACE MaterialXCore MaterialXFormat)
 endif()
 
 # -----------------------------------------------------------------------------

@@ -62,8 +62,10 @@ static void node_register()
   ntype.ui_description = "Show a linear gizmo in the viewport for a value";
   ntype.enum_name_legacy = "GIZMO_LINEAR";
   ntype.nclass = NODE_CLASS_INTERFACE;
-  bke::node_type_storage(
-      ntype, "NodeGeometryLinearGizmo", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGeometryLinearGizmo",
+                         node_free_standard_storage<NodeGeometryLinearGizmo>,
+                         node_copy_standard_storage<NodeGeometryLinearGizmo>);
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
   ntype.initfunc = node_init;

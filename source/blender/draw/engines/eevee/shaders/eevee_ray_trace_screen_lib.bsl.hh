@@ -14,12 +14,11 @@
  * Many modifications were made for our own usage.
  */
 
-#include "eevee_bxdf.bsl.hh"
+#include "eevee_hizbuffer_shared.hh"
 #include "eevee_lightprobe_shared.hh"
 #include "eevee_ray_types_lib.bsl.hh"
+#include "eevee_raytrace_shared.hh"
 #include "eevee_reverse_z_lib.bsl.hh"
-#include "eevee_thickness_lib.bsl.hh"
-#include "gpu_shader_codegen_lib.glsl"
 #include "gpu_shader_math_fast.bsl.hh"
 #include "gpu_shader_math_matrix_transform.bsl.hh"
 
@@ -198,32 +197,13 @@ ScreenTraceHitData raytrace_planar(ViewMatrices view,
   /* Update the validity as ss_hit_P can point to a not loaded sample. */
   result.valid =
       hit &&
-      textureLod(planar_depth_tx, float3(result.ss_hit_P.xy, planar.layer_id), 0.0f).r != 0.0;
+      textureLod(planar_depth_tx, float3(result.ss_hit_P.xy, planar.layer_id), 0.0f).r != 0.0f;
 
   /* NOTE: v_hit_P is in planar reflected view space. */
   result.v_hit_P = project_point(planar.wininv, view.screen_to_ndc(result.ss_hit_P));
   /* Convert to world space ray time. */
   result.time = length(result.v_hit_P - ray.origin) / length(ray.direction);
   return result;
-}
-
-/* Modify the ray origin before tracing it. We must do this because ray origin is implicitly
- * reconstructed from gbuffer depth which we cannot modify. */
-Ray raytrace_thickness_ray_amend(Ray ray, ClosureUndetermined cl, float3 V, Thickness thickness)
-{
-  switch (cl.type) {
-    case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
-      return bxdf_ggx_ray_amend_transmission(cl, V, ray, thickness);
-    case CLOSURE_BSDF_TRANSLUCENT_ID:
-      return bxdf_translucent_ray_amend(cl, V, ray, thickness);
-    case CLOSURE_NONE_ID:
-    case CLOSURE_BSDF_DIFFUSE_ID:
-    case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
-    case CLOSURE_BSSRDF_BURLEY_ID:
-    case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
-      break;
-  }
-  return ray;
 }
 
 bool clip_ray(float3 &start,
@@ -389,7 +369,7 @@ float3 raytrace_sample_screen(ViewMatrices view,
 {
   /* We do not need a plausible cone value here.
    * Just compute some factor to avoid blurring contact points. */
-  float shading_cone_tangent = saturate(roughness * 0.05);
+  float shading_cone_tangent = saturate(roughness * 0.05f);
   float vs_footprint = shading_cone_tangent * hit.time;
   /* Convert from view space cone to screen space. */
   float4 hs_hit_P = view.winmat * float4(hit.v_hit_P, 1.0f);
@@ -431,7 +411,7 @@ float3 raytrace_sample_screen(ViewMatrices view,
 {
   /* We do not need a plausible cone value here.
    * Just compute some factor to avoid blurring contact points. */
-  float shading_cone_tangent = saturate(roughness * 0.05);
+  float shading_cone_tangent = saturate(roughness * 0.05f);
   float vs_footprint = shading_cone_tangent * hit.time;
   /* Convert from view space cone to screen space. */
   float4 hs_hit_P = view.winmat * float4(hit.v_hit_P, 1.0f);

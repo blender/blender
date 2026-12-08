@@ -318,7 +318,7 @@ static void voxel_size_edit_draw(const bContext *C, ARegion * /*region*/, void *
   /* Draw text */
   const uiStyle *style = ui::style_get();
   const uiFontStyle *fstyle = &style->widget;
-  const int fontid = fstyle->uifont_id;
+  BLFStyle font_style = ui::fontstyle_blf(fstyle);
   float strwidth, strheight;
   short fstyle_points = fstyle->points;
   char str[VOXEL_SIZE_EDIT_MAX_STR_LEN];
@@ -326,8 +326,7 @@ static void voxel_size_edit_draw(const bContext *C, ARegion * /*region*/, void *
   Scene *scene = CTX_data_scene(C);
   const UnitSettings &unit = scene->unit;
 
-  BKE_unit_value_as_string_scaled(
-      str, sizeof(str), cd->voxel_size, -3, B_UNIT_LENGTH, unit, true, true);
+  BKE_unit_value_as_string_scaled(str, cd->voxel_size, -3, B_UNIT_LENGTH, unit, true, true);
   strdrawlen = BLI_strlen_utf8(str);
 
   immUnbindProgram();
@@ -335,11 +334,12 @@ static void voxel_size_edit_draw(const bContext *C, ARegion * /*region*/, void *
   GPU_matrix_push();
   GPU_matrix_mul(cd->text_mat);
   /* (Constant viewport) scale is already accounted for in 'text_mat'. */
-  BLF_size(fontid, 10.0f * fstyle_points);
-  BLF_color3f(fontid, 1.0f, 1.0f, 1.0f);
-  BLF_width_and_height(fontid, str, strdrawlen, &strwidth, &strheight);
-  BLF_position(fontid, -0.5f * strwidth, -0.5f * strheight, 0.0f);
-  BLF_draw(fontid, str, strdrawlen);
+  font_style.size = 10.0f * fstyle_points;
+  BLFDrawParams params;
+  params.color = float4(1.0f, 1.0f, 1.0f, 1.0f);
+  BLF_width_and_height(font_style, StringRef(str, strdrawlen), &strwidth, &strheight);
+  params.position = float3(-0.5f * strwidth, -0.5f * strheight, 0.0f);
+  BLF_draw(font_style, params, StringRef(str, strdrawlen));
   GPU_matrix_pop();
 
   GPU_matrix_pop();

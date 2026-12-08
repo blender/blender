@@ -878,7 +878,6 @@ static void buttons_area_listener(const wmSpaceTypeListenerParams *params)
     case NC_BRUSH:
       buttons_area_redraw(area, BCONTEXT_TEXTURE);
       buttons_area_redraw(area, BCONTEXT_TOOL);
-      sbuts->preview = 1;
       break;
     case NC_TEXTURE:
     case NC_IMAGE:
@@ -1085,9 +1084,9 @@ static void buttons_space_blend_read_after_liblink(BlendLibReader * /*reader*/,
   }
 }
 
-static void buttons_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void buttons_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
-  writer->write_struct_cast<SpaceProperties>(
+  screen_writer.writer->write_struct_cast<SpaceProperties>(
       sl, [](BlendStructWriter<SpaceProperties> &struct_writer) {
         SpaceProperties &shallow_sbuts = struct_writer.shallow_data;
         shallow_sbuts.path = nullptr;
@@ -1109,6 +1108,7 @@ void ED_spacetype_buttons()
 
   st->spaceid = SPACE_PROPERTIES;
   STRNCPY_UTF8(st->name, "Buttons");
+  st->struct_size = sizeof(SpaceProperties);
 
   st->create = buttons_create;
   st->free = buttons_free;

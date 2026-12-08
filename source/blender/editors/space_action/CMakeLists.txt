@@ -21,6 +21,7 @@ set(SRC
   action_draw.cc
   action_edit.cc
   action_ops.cc
+  action_query.cc
   action_select.cc
   space_action.cc
 
@@ -36,7 +37,9 @@ set(LIB
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
   PRIVATE bf::gpu
+  PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
+  PRIVATE bf::intern::profile
   PRIVATE bf::animrig
   PRIVATE bf::windowmanager
 )

@@ -217,12 +217,8 @@ set(LIB
   PRIVATE bf::dependencies::optional::python
   PRIVATE bf::dependencies::optional::usd
   PRIVATE bf::dependencies::optional::tbb
+  PRIVATE bf::dependencies::optional::materialx
 )
-
-if(WITH_MATERIALX)
-  add_definitions(-DWITH_MATERIALX)
-  list(APPEND LIB MaterialXCore)
-endif()
 
 blender_add_lib(bf_io_usd "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 

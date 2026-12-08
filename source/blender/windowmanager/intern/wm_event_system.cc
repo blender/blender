@@ -400,12 +400,16 @@ void WM_event_add_notifier(const bContext *C, uint type, void *reference)
   WM_event_add_notifier_ex(CTX_wm_manager(C), CTX_wm_window(C), type, reference);
 }
 
-void WM_main_add_notifier(uint type, void *reference)
+void WM_main_add_notifier(Main *bmain, uint type, void *reference)
 {
-  Main *bmain = G_MAIN;
   wmWindowManager *wm = bmain->wm.first();
 
   WM_event_add_notifier_ex(wm, nullptr, type, reference);
+}
+
+void WM_main_add_notifier(uint type, void *reference)
+{
+  WM_main_add_notifier(G_MAIN, type, reference);
 }
 
 void WM_main_remove_notifier_reference(const void *reference)
@@ -581,7 +585,7 @@ static void wm_event_timers_execute(bContext *C)
 static bool notifier_refreshes_node_group_operators(const wmNotifier &note)
 {
   if (note.category == NC_ASSET) {
-    if (ELEM(note.data, ND_ASSET_LIST, ND_ASSET_LIST_READING)) {
+    if (ELEM(note.data, ND_ASSET_LIST, ND_ASSET_LIST_READING, ND_ASSET_CATALOGS)) {
       return true;
     }
   }
@@ -2893,8 +2897,12 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
 
   switch (val) {
     case EVT_FILESELECT_FULL_OPEN: {
+      /* Maximized file browser does not work for file browsing from popups, as switching the
+       * screen closes it. */
+      const int display_type = handler->is_fileselect_keep_popup ? USER_TEMP_SPACE_DISPLAY_WINDOW :
+                                                                   U.filebrowser_display_type;
       ScrArea *area = ED_screen_temp_space_open(
-          C, IFACE_("Blender File View"), SPACE_FILE, U.filebrowser_display_type, true);
+          C, IFACE_("Blender File View"), SPACE_FILE, display_type, true);
       if (!area) {
         BKE_report(&wm->runtime->reports, RPT_ERROR, "Failed to open file browser!");
         return WM_HANDLER_BREAK;
@@ -3323,7 +3331,9 @@ static eHandlerActionFlag wm_handlers_do_gizmo_handler(bContext *C,
    * note we still allow for starting the gizmo drag outside, then travel 'inside' the node. */
   if (region->runtime->type->clip_gizmo_events_by_ui) {
     if (ui::region_block_find_mouse_over(region, event->xy, true)) {
-      if (gz != nullptr && event->type != EVT_GIZMO_UPDATE) {
+      /* Don't clear the highlight while a gizmo is dragged,
+       * it would stop the drag, see: #75535. */
+      if (gz != nullptr && wm_gizmomap_modal_get(gzmap) == nullptr) {
         if (restore_highlight_unless_activated == false) {
           WM_tooltip_clear(C, CTX_wm_window(C));
           wm_gizmomap_highlight_set(gzmap, C, nullptr, 0);
@@ -3927,28 +3937,28 @@ static ARegion *region_event_inside(bContext *C, const int xy[2])
   return nullptr;
 }
 
-static void wm_paintcursor_tag(bContext *C, wmWindowManager *wm, ARegion *region)
+static void wm_cursor_overlay_tag(bContext *C, wmWindowManager *wm, ARegion *region)
 {
   if (region) {
-    for (wmPaintCursor &pc : wm->runtime->paintcursors.items_mutable()) {
+    for (wmCursorOverlay &pc : wm->runtime->cursor_overlays.items_mutable()) {
       if (pc.poll == nullptr || pc.poll(C)) {
         wmWindow *win = CTX_wm_window(C);
-        WM_paint_cursor_tag_redraw(win, region);
+        WM_cursor_overlay_tag_redraw(win, region);
       }
     }
   }
 }
 
 /**
- * Called on mouse-move, check updates for `wm->runtime->paintcursors`.
+ * Called on mouse-move, check updates for `wm->runtime->cursor_overlays`.
  *
  * \note Context was set on active area and region.
  */
-static void wm_paintcursor_test(bContext *C, const wmEvent *event)
+static void wm_cursor_overlay_test(bContext *C, const wmEvent *event)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
 
-  if (wm->runtime->paintcursors.first()) {
+  if (wm->runtime->cursor_overlays.first()) {
     const bScreen *screen = CTX_wm_screen(C);
     ARegion *region = screen ? screen->active_region : nullptr;
 
@@ -3956,7 +3966,7 @@ static void wm_paintcursor_test(bContext *C, const wmEvent *event)
       ARegion *prev_region = CTX_wm_region(C);
 
       CTX_wm_region_set(C, region);
-      wm_paintcursor_tag(C, wm, region);
+      wm_cursor_overlay_tag(C, wm, region);
       CTX_wm_region_set(C, prev_region);
     }
 
@@ -3968,7 +3978,7 @@ static void wm_paintcursor_test(bContext *C, const wmEvent *event)
       CTX_wm_area_set(C, area_event_inside(C, event->prev_xy));
       CTX_wm_region_set(C, region_event_inside(C, event->prev_xy));
 
-      wm_paintcursor_tag(C, wm, CTX_wm_region(C));
+      wm_cursor_overlay_tag(C, wm, CTX_wm_region(C));
 
       CTX_wm_area_set(C, prev_area);
       CTX_wm_region_set(C, prev_region);
@@ -4357,7 +4367,7 @@ void wm_event_do_handlers(bContext *C)
         }
       }
 
-      /* We let modal handlers get active area/region, also wm_paintcursor_test needs it. */
+      /* We let modal handlers get active area/region, also wm_cursor_overlay_test needs it. */
       CTX_wm_area_set(C, area_event_inside(C, event->xy));
       CTX_wm_region_set(C, region_event_inside(C, event->xy));
 
@@ -4397,12 +4407,12 @@ void wm_event_do_handlers(bContext *C)
            * Also used in `wm_draw.cc`, fails for modal handlers though. */
           ED_screen_set_active_region(C, &win, event->xy);
           /* For regions having custom cursors. */
-          wm_paintcursor_test(C, event);
+          wm_cursor_overlay_test(C, event);
         }
         else if (ISKEYMODIFIER(event->type)) {
           /* Paint cursors may change appearance based on modifier keys,
            * e.g. blade tool in the sequencer. */
-          wm_paintcursor_test(C, event);
+          wm_cursor_overlay_test(C, event);
         }
 #ifdef WITH_INPUT_NDOF
         else if (event->type == NDOF_MOTION) {
@@ -4698,6 +4708,8 @@ void WM_event_add_fileselect(bContext *C, wmOperator *op)
   handler->head.type = WM_HANDLER_TYPE_OP;
 
   handler->is_fileselect = true;
+  handler->is_fileselect_keep_popup = ui::popup_region_from_operator(CTX_wm_screen(C),
+                                                                     CTX_wm_region_popup(C));
   handler->op = op;
   handler->context.win = root_win;
   handler->context.area = root_area;
@@ -5135,10 +5147,8 @@ bool WM_event_handler_region_marker_poll(const wmWindow *win,
     }
   }
 
-  /* FIXME: Ideally we should not have to use G_MAIN here, though practically this is probably fine
-   * for now. */
   const ListBaseT<TimeMarker> *markers = ED_scene_markers_get_from_area(
-      *G_MAIN, scene, WM_window_get_active_view_layer(win), area);
+      *scene->id.owner_bmain(), scene, WM_window_get_active_view_layer(win), area);
   if (markers->is_empty()) {
     return false;
   }
@@ -5159,10 +5169,9 @@ bool WM_event_handler_region_v2d_mask_no_marker_poll(const wmWindow *win,
     return false;
   }
   /* Casting away `const` is only needed for a non-constant return value. */
-  /* FIXME: Ideally we should not have to use G_MAIN here, though practically this is probably fine
-   * for now. */
+  Scene *scene = WM_window_get_active_scene(win);
   const ListBaseT<TimeMarker> *markers = ED_scene_markers_get_from_area(
-      *G_MAIN, WM_window_get_active_scene(win), WM_window_get_active_view_layer(win), area);
+      *scene->id.owner_bmain(), scene, WM_window_get_active_view_layer(win), area);
   if (markers && !markers->is_empty()) {
     return !WM_event_handler_region_marker_poll(win, area, region, event);
   }
@@ -6292,6 +6301,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
       }
 
       /* Might be not null terminated. */
+      static_assert(sizeof(event.utf8_buf) == sizeof(kd->utf8_buf));
       memcpy(event.utf8_buf, kd->utf8_buf, sizeof(event.utf8_buf));
       if (kd->is_repeat) {
         event.flag |= WM_EVENT_IS_REPEAT;
@@ -6324,7 +6334,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
          * Avoid regressions by adding this conversions, it should eventually be removed. */
         if ((event.utf8_buf[0] >= 0x80) && (event.utf8_buf[1] == '\0')) {
           const uint c = uint(event.utf8_buf[0]);
-          int utf8_buf_len = BLI_str_utf8_from_unicode(c, event.utf8_buf, sizeof(event.utf8_buf));
+          int utf8_buf_len = BLI_str_utf8_from_unicode(c, event.utf8_buf);
           CLOG_ERROR(WM_LOG_EVENTS,
                      "ghost detected non-ASCII single byte character '%u', converting to utf8 "
                      "('%.*s', length=%d)",
@@ -6335,7 +6345,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
         }
 
         const int utf8_buf_len = BLI_str_utf8_size_or_error(event.utf8_buf);
-        if (utf8_buf_len == -1) {
+        if (utf8_buf_len == -1) [[unlikely]] {
           CLOG_ERROR(WM_LOG_EVENTS,
                      "ghost detected an invalid unicode character '%d'",
                      int(uchar(event.utf8_buf[0])));
@@ -7013,7 +7023,7 @@ void WM_window_cursor_keymap_status_refresh(bContext *C, wmWindow *win)
         name = kmi->idname;
       }
 
-      STRNCPY(cd->text[button_index][type_index], name.c_str());
+      STRNCPY_UTF8(cd->text[button_index][type_index], name.c_str());
     }
   }
 

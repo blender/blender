@@ -1020,9 +1020,6 @@ static void acf_fcurve_name(bAnimListElem *ale, char *name)
 
   FCurve *fcurve = static_cast<FCurve *>(ale->data);
 
-  /* Clear the error flag. It'll be set again when an error situation is detected. */
-  fcurve->flag &= ~FCURVE_DISABLED;
-
   if (ale->fcurve_owner_id && GS(ale->fcurve_owner_id->name) == ID_AC &&
       ale->slot_handle != Slot::unassigned)
   {
@@ -1039,20 +1036,6 @@ static void acf_fcurve_name(bAnimListElem *ale, char *name)
       return;
     }
 
-    /* If the animated ID this ALE is for is a user of the slot, try to resolve the path on that.
-     * If this fails, mark the F-Curve as problematic. This code is here so that
-     * getname_anim_fcurve_for_slot() can do its best to find a label of the animated property,
-     * independently of the "error line" shown in the dope sheet, at the cost of one extra call to
-     * RNA_path_resolve_property(). See #129490. */
-    if (slot->users(*ale->bmain).contains(ale->id)) {
-      PointerRNA id_ptr = RNA_id_pointer_create(ale->id);
-      PointerRNA ptr;
-      PropertyRNA *prop;
-      if (!RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
-        fcurve->flag |= FCURVE_DISABLED;
-      }
-    }
-
     BLI_assert(ale->bmain);
     const std::string fcurve_name = getname_anim_fcurve_for_slot(*ale->bmain, *slot, *fcurve);
     const size_t num_chars_copied = fcurve_name.copy(name, std::string::npos);
@@ -1065,24 +1048,11 @@ static void acf_fcurve_name(bAnimListElem *ale, char *name)
 }
 
 /* "name" property for fcurve entries */
-static bool acf_fcurve_name_prop(bAnimListElem *ale, PointerRNA *r_ptr, PropertyRNA **r_prop)
+static bool acf_fcurve_name_prop(bAnimListElem * /* ale */,
+                                 PointerRNA * /* r_ptr */,
+                                 PropertyRNA ** /* r_prop */)
 {
-  FCurve *fcu = static_cast<FCurve *>(ale->data);
-
-  /* Ctrl-Click Usability Convenience Hack:
-   * For disabled F-Curves, allow access to the RNA Path
-   * as our "name" so that user can perform quick fixes
-   */
-  if (fcu->flag & FCURVE_DISABLED) {
-    *r_ptr = RNA_pointer_create_discrete(ale->fcurve_owner_id, RNA_FCurve, ale->data);
-    *r_prop = RNA_struct_find_property(r_ptr, "data_path");
-  }
-  else {
-    /* for "normal" F-Curves - no editable name, but *prop may not be set properly yet... */
-    *r_prop = nullptr;
-  }
-
-  return (*r_prop != nullptr);
+  return false;
 }
 
 /* check if some setting exists for this channel */
@@ -5124,10 +5094,18 @@ static bool achannel_is_broken(const bAnimListElem *ale)
     case ANIMTYPE_FCURVE:
     case ANIMTYPE_NLACURVE: {
       const FCurve *fcu = static_cast<const FCurve *>(ale->data);
+      /* NLA control curve paths are relative to the strip. */
+      PointerRNA owner_ptr = (ale->type == ANIMTYPE_NLACURVE) ?
+                                 RNA_pointer_create_discrete(ale->id, RNA_NlaStrip, ale->owner) :
+                                 RNA_id_pointer_create(ale->id);
+      PointerRNA ptr;
+      PropertyRNA *prop;
+      if (!RNA_path_resolve_property(&owner_ptr, fcu->rna_path_parsed(), &ptr, &prop)) {
+        return true;
+      }
 
-      /* The channel is disabled (has a bad rna path), or it's a driver that failed to evaluate. */
-      return (fcu->flag & FCURVE_DISABLED) ||
-             (fcu->driver != nullptr && (fcu->driver->flag & DRIVER_FLAG_INVALID));
+      /* The channel is a driver that failed to evaluate. */
+      return fcu->driver != nullptr && (fcu->driver->flag & DRIVER_FLAG_INVALID);
     }
     default:
       return false;
@@ -5146,19 +5124,29 @@ float ANIM_UI_get_keyframe_scale_factor()
   return yscale_fac;
 }
 
+float ANIM_UI_get_channel_scale_factor()
+{
+  return 0.8f * ANIM_UI_get_keyframe_scale_factor();
+}
+
+float ANIM_UI_get_key_size()
+{
+  return UI_UNIT_Y * 0.5;
+}
+
 float ANIM_UI_get_channel_height()
 {
-  return 0.8f * ANIM_UI_get_keyframe_scale_factor() * U.widget_unit;
+  return floor(ANIM_UI_get_channel_scale_factor() * UI_UNIT_Y);
 }
 
 float ANIM_UI_get_channel_skip()
 {
-  return 0.1f * U.widget_unit;
+  return floor(0.1f * UI_UNIT_Y);
 }
 
-float ANIM_UI_get_first_channel_top(View2D *v2d)
+float ANIM_UI_get_first_channel_top(const View2D *v2d)
 {
-  return ui::view2d_scale_get_y(v2d) * -UI_TIME_SCRUB_MARGIN_Y - ANIM_UI_get_channel_skip();
+  return floor(ui::view2d_scale_get_y(v2d) * -UI_TIME_SCRUB_MARGIN_Y - ANIM_UI_get_channel_skip());
 }
 
 float ANIM_UI_get_channel_step()
@@ -5179,6 +5167,13 @@ float ANIM_UI_get_channel_name_width()
 float ANIM_UI_get_channel_button_width()
 {
   return 0.8f * U.widget_unit;
+}
+
+int ANIM_UI_get_channel_index(const View2D &v2d, const int view_y)
+{
+  const float channel_step = ANIM_UI_get_channel_step();
+  const float first_channel = ANIM_UI_get_first_channel_top(&v2d);
+  return int(fabsf(view_y - first_channel) / channel_step);
 }
 
 void ANIM_channel_draw(

@@ -35,6 +35,7 @@
 #include "BKE_layer.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GHOST_ISystem.hh"
 #include "GHOST_IWindow.hh"
@@ -52,6 +53,7 @@
 #include "GPU_framebuffer.hh"
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
+#include "GPU_shader.hh"
 #include "GPU_state.hh"
 #include "GPU_texture.hh"
 #include "GPU_viewport.hh"
@@ -109,18 +111,17 @@ static bool wm_window_grab_warp_region_is_set(const wmWindow *win)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Draw Paint Cursor
+/** \name Draw Cursor Overlay
  * \{ */
 
-static void wm_paintcursor_draw(bContext *C, ScrArea *area, ARegion *region)
+static void wm_cursor_overlay_draw(bContext *C, ScrArea *area, ARegion *region)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   wmWindow *win = CTX_wm_window(C);
   bScreen *screen = WM_window_get_active_screen(win);
 
-  /* Don't draw paint cursors with locked interface. Painting is not possible
-   * then, and cursor drawing can use scene data that another thread may be
-   * modifying. */
+  /* Don't draw custom cursor overlays with locked interface. Editing data is prohibited during it,
+   * and cursor drawing can use data that another thread may be in the process of modifying. */
   if (wm->runtime->is_interface_locked) {
     return;
   }
@@ -129,7 +130,7 @@ static void wm_paintcursor_draw(bContext *C, ScrArea *area, ARegion *region)
     return;
   }
 
-  for (wmPaintCursor &pc : wm->runtime->paintcursors.items_mutable()) {
+  for (wmCursorOverlay &pc : wm->runtime->cursor_overlays.items_mutable()) {
     if ((pc.space_type != SPACE_TYPE_ANY) && (area->spacetype != pc.space_type)) {
       continue;
     }
@@ -419,6 +420,28 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
   wmWindowViewport(win);
 }
 
+#ifdef WITH_INPUT_IME
+/**
+ * Draw the IME composition preview over the region,
+ * using the cursor from the last refresh, see #ED_region_do_draw.
+ */
+static void wm_region_draw_ime(const wmWindow *win, const ScrArea *area, const ARegion *region)
+{
+  if (!region->runtime->ime_cursor) {
+    return;
+  }
+  const wmIMEData *ime_data = WM_window_IME_data_get(win, region);
+  if (ime_data == nullptr) {
+    return;
+  }
+  wmViewport(&region->winrct);
+  wmOrtho2_region_pixelspace(region);
+  ui::theme::theme_set(area->spacetype, region->regiontype);
+  wm_window_IME_region_preview_draw(region, *ime_data, *region->runtime->ime_cursor);
+  wmWindowViewport(win);
+}
+#endif
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -450,8 +473,9 @@ static bool wm_draw_region_stereo_set(Main *bmain,
         View3D *v3d = area->spacedata.first_as<View3D>();
         if (v3d->camera && v3d->camera->type == OB_CAMERA) {
           RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-          RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) :
-                                                     nullptr;
+          RenderEngine *engine = rv3d->runtime->view_render ?
+                                     RE_view_engine_get(rv3d->runtime->view_render) :
+                                     nullptr;
           if (engine && !(engine->type->flag & RE_USE_STEREO_VIEWPORT)) {
             return false;
           }
@@ -537,7 +561,9 @@ static void wm_region_test_render_do_draw(const Scene *scene,
   /* Tag region for redraw from render engine preview running inside of it. */
   if (area->spacetype == SPACE_VIEW3D && region->regiontype == RGN_TYPE_WINDOW) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-    RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) : nullptr;
+    RenderEngine *engine = rv3d->runtime->view_render ?
+                               RE_view_engine_get(rv3d->runtime->view_render) :
+                               nullptr;
     GPUViewport *viewport = WM_draw_region_get_viewport(region);
 
     if (engine && (engine->flag & RE_ENGINE_DO_DRAW)) {
@@ -817,7 +843,7 @@ static void wm_draw_region_unbind(ARegion *region)
   }
 }
 
-static void wm_draw_region_blit(ARegion *region, int view)
+static void wm_draw_region_blit(ARegion *region, int view, const bool mask_alpha)
 {
   if (!region->runtime->draw_buffer) {
     return;
@@ -840,8 +866,12 @@ static void wm_draw_region_blit(ARegion *region, int view)
    *
    * Everything else drawn into the window blends with #GPU_BLEND_ALPHA which leaves an opaque
    * destination opaque, so masking here is enough to keep the window opaque for the whole frame,
-   * see #WM_window_csd_draw_corner_mask. */
-  GPU_color_mask(true, true, true, false);
+   * see #WM_window_csd_draw_corner_mask.
+   *
+   * Off-screens are not cleared, so there the region alpha must be written. */
+  if (mask_alpha) {
+    GPU_color_mask(true, true, true, false);
+  }
 
   if (region->runtime->draw_buffer->viewport) {
     GPU_viewport_draw_to_screen(region->runtime->draw_buffer->viewport, view, &region->winrct);
@@ -851,7 +881,9 @@ static void wm_draw_region_blit(ARegion *region, int view)
         region->runtime->draw_buffer->offscreen, region->winrct.xmin, region->winrct.ymin);
   }
 
-  GPU_color_mask(true, true, true, true);
+  if (mask_alpha) {
+    GPU_color_mask(true, true, true, true);
+  }
 }
 
 gpu::Texture *wm_draw_region_texture(ARegion *region, int view)
@@ -1142,7 +1174,7 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
   }
 }
 
-static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
+static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const bool mask_alpha)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   bScreen *screen = WM_window_get_active_screen(win);
@@ -1178,7 +1210,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 
       if (region.overlap == false) {
         /* Blit from off-screen buffer. */
-        wm_draw_region_blit(&region, view);
+        wm_draw_region_blit(&region, view, mask_alpha);
       }
     }
   }
@@ -1189,7 +1221,10 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (!region.runtime->visible) {
         continue;
       }
-      const bool do_paint_cursor = (wm->runtime->paintcursors.first() &&
+#ifdef WITH_INPUT_IME
+      wm_region_draw_ime(win, area, &region);
+#endif
+      const bool do_paint_cursor = (wm->runtime->cursor_overlays.first() &&
                                     &region == screen->active_region);
       const bool do_draw_overlay = (region.runtime->type && region.runtime->type->draw_overlay);
       if (!(do_paint_cursor || do_draw_overlay)) {
@@ -1202,7 +1237,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
         wm_region_draw_overlay(C, area, &region);
       }
       if (do_paint_cursor) {
-        wm_paintcursor_draw(C, area, &region);
+        wm_cursor_overlay_draw(C, area, &region);
       }
       CTX_wm_region_set(C, nullptr);
       CTX_wm_area_set(C, nullptr);
@@ -1296,20 +1331,20 @@ static void wm_draw_window(bContext *C, wmWindow *win)
   /* Now we draw into the window frame-buffer, in full window coordinates. */
   if (!stereo) {
     /* Regular mono drawing. */
-    wm_draw_window_onscreen(C, win, -1);
+    wm_draw_window_onscreen(C, win, -1, true);
   }
   else if (win->stereo3d_format->display_mode == S3D_DISPLAY_PAGEFLIP) {
     /* For page-flip we simply draw to both back buffers. */
     GPU_backbuffer_bind(GPU_BACKBUFFER_RIGHT);
-    wm_draw_window_onscreen(C, win, 1);
+    wm_draw_window_onscreen(C, win, 1, true);
 
     GPU_backbuffer_bind(GPU_BACKBUFFER_LEFT);
-    wm_draw_window_onscreen(C, win, 0);
+    wm_draw_window_onscreen(C, win, 0, true);
   }
   else if (ELEM(win->stereo3d_format->display_mode, S3D_DISPLAY_ANAGLYPH, S3D_DISPLAY_INTERLACE)) {
     /* For anaglyph and interlace, we draw individual regions with
      * stereo frame-buffers using different shaders. */
-    wm_draw_window_onscreen(C, win, -1);
+    wm_draw_window_onscreen(C, win, -1, true);
   }
   else {
     /* Determine desired offscreen format depending on HDR availability. */
@@ -1335,19 +1370,22 @@ static void wm_draw_window(bContext *C, wmWindow *win)
       for (int view = 0; view < 2; view++) {
         /* Draw view into offscreen buffer. */
         GPU_offscreen_bind(offscreen, false);
-        wm_draw_window_onscreen(C, win, view);
+        wm_draw_window_onscreen(C, win, view, false);
         GPU_offscreen_unbind(offscreen, false);
 
         /* Draw offscreen buffer to screen. */
         GPU_texture_bind(texture, 0);
 
         wmWindowViewport(win);
+        /* Keep the window alpha opaque, see #wm_draw_region_blit. */
+        GPU_color_mask(true, true, true, false);
         if (win->stereo3d_format->display_mode == S3D_DISPLAY_SIDEBYSIDE) {
           wm_stereo3d_draw_sidebyside(win, view);
         }
         else {
           wm_stereo3d_draw_topbottom(win, view);
         }
+        GPU_color_mask(true, true, true, true);
 
         GPU_texture_unbind(texture);
       }
@@ -1356,7 +1394,7 @@ static void wm_draw_window(bContext *C, wmWindow *win)
     }
     else {
       /* Still draw something in case of allocation failure. */
-      wm_draw_window_onscreen(C, win, 0);
+      wm_draw_window_onscreen(C, win, 0, true);
     }
   }
 
@@ -1511,7 +1549,7 @@ uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_
   const uint rect_len = win_size[0] * win_size[1];
   uint8_t *rect = MEM_new_array_uninitialized<uint8_t>(4 * rect_len, __func__);
   GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
+  wm_draw_window_onscreen(C, win, -1, false);
   GPU_offscreen_unbind(offscreen, false);
   GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
   GPU_offscreen_free(offscreen);
@@ -1549,7 +1587,7 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
 
   float rect_pixel[4];
   GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
+  wm_draw_window_onscreen(C, win, -1, false);
   GPU_offscreen_unbind(offscreen, false);
   GPU_offscreen_read_color_region(offscreen, GPU_DATA_FLOAT, pos[0], pos[1], 1, 1, rect_pixel);
   GPU_offscreen_free(offscreen);
@@ -1557,9 +1595,24 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
   return true;
 }
 
+/**
+ * Return true when the front-buffer can be read reliably.
+ */
+static bool wm_window_pixels_read_use_frontbuffer()
+{
+  if ((WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) == 0) {
+    return false;
+  }
+  /* Not part of #WM_capabilities_flag as it depends on the GPU driver, not GHOST. */
+  if (GPU_frontbuffer_read_workaround()) {
+    return false;
+  }
+  return true;
+}
+
 uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
 {
-  if (WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) {
+  if (wm_window_pixels_read_use_frontbuffer()) {
     return WM_window_pixels_read_from_frontbuffer(CTX_wm_manager(C), win, r_size);
   }
   return WM_window_pixels_read_from_offscreen(C, win, r_size);
@@ -1567,7 +1620,7 @@ uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
 
 bool WM_window_pixels_read_sample(bContext *C, wmWindow *win, const int pos[2], float r_col[3])
 {
-  if (WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) {
+  if (wm_window_pixels_read_use_frontbuffer()) {
     WM_window_pixels_read_sample_from_frontbuffer(CTX_wm_manager(C), win, pos, r_col);
     return true;
   }
@@ -1597,9 +1650,9 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   bool do_draw = false;
 
   for (ARegion &region : screen->regionbase) {
-    if (region.runtime->do_draw_paintcursor) {
-      screen->do_draw_paintcursor = true;
-      region.runtime->do_draw_paintcursor = false;
+    if (region.runtime->do_draw_cursor_overlay) {
+      screen->do_draw_cursor_overlay = true;
+      region.runtime->do_draw_cursor_overlay = false;
     }
     if (region.runtime->visible && region.runtime->do_draw) {
       do_draw = true;
@@ -1633,7 +1686,7 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   if (screen->do_draw_gesture) {
     return true;
   }
-  if (screen->do_draw_paintcursor) {
+  if (screen->do_draw_cursor_overlay) {
     return true;
   }
   if (screen->do_draw_drag) {
@@ -1676,15 +1729,15 @@ static void wm_draw_update_clear_window(bContext *C, wmWindow *win)
   }
 
   screen->do_draw_gesture = false;
-  screen->do_draw_paintcursor = false;
+  screen->do_draw_cursor_overlay = false;
   screen->do_draw_drag = false;
 }
 
-void WM_paint_cursor_tag_redraw(wmWindow *win, ARegion * /*region*/)
+void WM_cursor_overlay_tag_redraw(wmWindow *win, ARegion * /*region*/)
 {
   if (win) {
     bScreen *screen = WM_window_get_active_screen(win);
-    screen->do_draw_paintcursor = true;
+    screen->do_draw_cursor_overlay = true;
   }
 }
 
@@ -1702,6 +1755,16 @@ void wm_draw_update(bContext *C)
 
   GPU_render_begin();
   GPU_render_step();
+
+  /* Reset on-demand pipeline compilation tracking at the redraw boundary. Runs after the frame
+   * change handlers (notifiers), so a poll of `bpy.app.is_job_running("SHADER_COMPILATION")`
+   * reflects the pipelines compiled during the previous redraw. During animation playback, idle
+   * iterations without redraw happen between frames, so only reset when a window is redrawn. */
+  bool pipeline_tracking_reset = false;
+  if (!ED_screen_animation_playing(wm)) {
+    GPU_shader_compiler_reset_frame_pipeline_tracking();
+    pipeline_tracking_reset = true;
+  }
 
 #ifdef WITH_METAL_BACKEND
   /* Reset drawable to ensure GPU context activation happens at least once per frame if only a
@@ -1725,6 +1788,11 @@ void wm_draw_update(bContext *C)
     CTX_wm_window_set(C, &win);
 
     if (wm_draw_update_test_window(bmain, C, &win)) {
+      if (!pipeline_tracking_reset) {
+        GPU_shader_compiler_reset_frame_pipeline_tracking();
+        pipeline_tracking_reset = true;
+      }
+
       PRF_frame_mark_start("Window Drawing"_ustr);
       /* Sets context window+screen. */
       wm_window_make_drawable(wm, &win);

@@ -125,6 +125,7 @@
 #include "BKE_lib_query.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
+#include "BKE_main_idmap.hh"
 #include "BKE_main_namemap.hh"
 #include "BKE_node.hh"
 #include "BKE_packedFile.hh"
@@ -222,11 +223,12 @@ bool RawWriteWrap::write(const void *buf, size_t buf_len)
 
 class ZstdWriteWrap : public WriteWrap {
   struct ZstdFrame {
-    const void *uncompressed_data = nullptr;
+    Array<std::byte, 0> uncompressed_data;
     uint32_t uncompressed_size = 0;
 
+    /** Allocated with the worst-case compressed size, only the first #compressed_size are used. */
+    Array<std::byte, 0> compressed_data;
     uint32_t compressed_size = 0;
-    const void *compressed_data = nullptr;
 
     /**
      * Marker that the related compression task is done.
@@ -308,17 +310,14 @@ void ZstdWriteWrap::compress_task_run(TaskPool *pool, void *taskdata)
   auto *frame = static_cast<ZstdFrame *>(taskdata);
   auto *ww = static_cast<ZstdWriteWrap *>(BLI_task_pool_user_data(pool));
 
-  size_t out_buf_len = ZSTD_compressBound(frame->uncompressed_size);
-  void *out_buf = MEM_new_uninitialized(out_buf_len, "Zstd out buffer");
-  const size_t out_size = ZSTD_compress(out_buf,
-                                        out_buf_len,
-                                        frame->uncompressed_data,
-                                        frame->uncompressed_size,
+  frame->compressed_data.reinitialize(ZSTD_compressBound(frame->uncompressed_data.size()));
+  const size_t out_size = ZSTD_compress(frame->compressed_data.data(),
+                                        frame->compressed_data.size(),
+                                        frame->uncompressed_data.data(),
+                                        frame->uncompressed_data.size(),
                                         ZSTD_COMPRESSION_LEVEL);
-  MEM_delete_void(frame->uncompressed_data);
-  frame->uncompressed_data = nullptr;
+  frame->uncompressed_data = {};
 
-  frame->compressed_data = out_buf;
   /* Do not store 'error code' size, as its value will be out of uint32_t range. The size value
    * is not used in case an error has occurred anyway (compressed frames are not written, and
    * neither is the final seek table). */
@@ -342,14 +341,15 @@ void ZstdWriteWrap::write_compressed_frames()
     }
     if (!write_error) [[likely]] {
       BLI_assert(frame->compressed_size > 0);
-      const bool has_error = !base_wrap.write(frame->compressed_data, frame->compressed_size);
+      const bool has_error = !base_wrap.write(frame->compressed_data.data(),
+                                              frame->compressed_size);
       if (has_error) [[unlikely]] {
         write_error = true;
       }
     }
     next_frame++;
-    BLI_assert(frame->uncompressed_data == nullptr);
-    MEM_SAFE_DELETE_VOID(frame->compressed_data);
+    BLI_assert(frame->uncompressed_data.is_empty());
+    frame->compressed_data = {};
   }
 }
 
@@ -422,11 +422,8 @@ bool ZstdWriteWrap::write(const void *buf, const size_t buf_len)
     return false;
   }
 
-  void *uncompressed_data = MEM_new_uninitialized(buf_len, __func__);
-  memcpy(uncompressed_data, buf, buf_len);
-
   auto task = std::make_unique<ZstdFrame>();
-  task->uncompressed_data = uncompressed_data;
+  task->uncompressed_data = Span(static_cast<const std::byte *>(buf), int64_t(buf_len));
   task->uncompressed_size = uint32_t(buf_len);
   ZstdFrame *frame_p = task.get();
 
@@ -443,10 +440,11 @@ bool ZstdWriteWrap::write(const void *buf, const size_t buf_len)
 /** \name Write Data Type & Functions
  * \{ */
 
-static WriteData *writedata_new(WriteWrap *ww)
+static WriteData *writedata_new(WriteWrap *ww, Main *bmain)
 {
   WriteData *wd = MEM_new<WriteData>(__func__);
 
+  wd->bmain = bmain;
   wd->timestamp_init = BLI_time_now_seconds();
 
   wd->sdna = DNA_sdna_current_get();
@@ -500,6 +498,9 @@ static void writedata_free(WriteData *wd)
 {
   if (wd->buffer.buf) {
     MEM_delete(wd->buffer.buf);
+  }
+  if (wd->idmap) {
+    BKE_main_idmap_destroy(wd->idmap);
   }
   MEM_delete(wd);
 }
@@ -583,9 +584,9 @@ static void mywrite(WriteData *wd, const void *adr, size_t len)
  * \param current: The current memory file (can be nullptr).
  * \warning Talks to other functions with global parameters
  */
-static WriteData *mywrite_begin(WriteWrap *ww, MemFile *compare, MemFile *current)
+static WriteData *mywrite_begin(WriteWrap *ww, MemFile *compare, MemFile *current, Main *bmain)
 {
-  WriteData *wd = writedata_new(ww);
+  WriteData *wd = writedata_new(ww, bmain);
 
   if (current != nullptr) {
     BLO_memfile_write_init(wd, &wd->mem, current, compare);
@@ -1366,7 +1367,7 @@ static void write_id(WriteData *wd, ID *id)
   const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(id);
   mywrite_id_begin(wd, id);
   if (id_type->blend_write != nullptr) {
-    BlendWriter writer = {wd};
+    BlendWriter writer(wd);
     BLO_Write_IDBuffer id_buffer{*id, wd->use_memfile, false};
     id_type->blend_write(&writer, id_buffer.get(), id);
   }
@@ -1380,7 +1381,7 @@ static void write_id_placeholder(WriteData *wd, ID *id)
   /* Only copy required data for the placeholder ID. */
   BLO_Write_IDBuffer id_buffer{*id, wd->use_memfile, true};
 
-  writestruct_at_address(wd, ID_LINK_PLACEHOLDER, ID, 1, id, &id_buffer, nullptr);
+  writestruct_at_address(wd, ID_LINK_PLACEHOLDER, ID, 1, id, id_buffer.get(), nullptr);
 
   mywrite_id_end(wd, id);
 }
@@ -1416,6 +1417,9 @@ static bool write_library_if_needed(WriteData *wd,
         ids_used_from_library.append(id);
         continue;
       }
+      /* NOTE: If we ever want to support writing (and then linking) directly linked data for
+       * copy-paste, we need to also consider linked IDs flagged with `ID_FLAG_CLIPBOARD_MARK` as
+       * used here. */
       if ((id->tag & ID_TAG_INDIRECT) && (id->flag & ID_FLAG_INDIRECT_WEAK_LINK)) {
         ids_used_from_library.append(id);
         continue;
@@ -1632,6 +1636,11 @@ BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is
   const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(&id);
   ID *temp_id = static_cast<ID *>(buffer_.buffer());
 
+  /* Note: Missing linked IDs have no liboverride data by definition, but will still have the
+   * `ID_FLAG_LIB_OVERRIDE_REAL` set to preserve this information in the written placeholder. */
+  BLI_assert(ID_IS_OVERRIDE_LIBRARY_REAL(&id) || (id.tag & ID_TAG_MISSING) != 0 ||
+             (id.override_library == nullptr && (id.flag & ID_FLAG_LIB_OVERRIDE_REAL) == 0));
+
   if (is_undo) {
     /* Record the changes that happened up to this undo push in
      * recalc_up_to_undo_push, and clear `recalc_after_undo_push` again
@@ -1643,17 +1652,10 @@ BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is
   /* Copy ID data itself into buffer, to be able to freely modify it. */
 
   if (is_placeholder) {
-    /* For placeholders (references to linked data), zero-initialize, and only explicitly copy the
-     * very small subset of required data. */
-    *temp_id = ID{};
-    temp_id->lib = id.lib;
-    STRNCPY(temp_id->name, id.name);
-    temp_id->flag = id.flag;
-    temp_id->session_uid = id.session_uid;
-    if (is_undo) {
-      temp_id->recalc_up_to_undo_push = id.recalc_up_to_undo_push;
-      temp_id->tag = id.tag & ID_TAG_KEEP_ON_UNDO;
-    }
+    /* For placeholders (references to linked data), only preserve the very small subset of
+     * required data. */
+    *temp_id = id;
+    BKE_libblock_link_placeholder_clear_data(*temp_id, is_undo);
     return;
   }
 
@@ -1819,10 +1821,10 @@ static bool write_file_handle(Main *mainvar,
 {
   WriteData *wd;
 
-  wd = mywrite_begin(ww, compare, current);
+  wd = mywrite_begin(ww, compare, current, mainvar);
   wd->debug_dst = debug_dst;
   wd->filepath = filepath;
-  BlendWriter writer = {wd};
+  BlendWriter writer(wd);
 
   BKE_main_view_layers_synced_ensure(mainvar);
 
@@ -2065,13 +2067,13 @@ static bool BLO_write_file_impl(Main *mainvar,
 
     /* Normalize the paths in case there is some subtle difference (so they can be compared). */
     if (relbase_valid) {
-      BLI_path_split_dir_part(mainvar->filepath, dir_src, sizeof(dir_src));
+      BLI_path_split_dir_part(mainvar->filepath, dir_src);
       BLI_path_normalize(dir_src);
     }
     else {
       dir_src[0] = '\0';
     }
-    BLI_path_split_dir_part(filepath, dir_dst, sizeof(dir_dst));
+    BLI_path_split_dir_part(filepath, dir_dst);
     BLI_path_normalize(dir_dst);
 
     /* Only for relative, not relative-all, as this means making existing paths relative. */
@@ -2215,6 +2217,8 @@ bool BLO_write_file_mem(Main *mainvar, MemFile *compare, MemFile *current, const
 
   return (err == 0);
 }
+
+BlendWriter::BlendWriter(WriteData *wd) : wd(wd) {}
 
 bool BlendWriter::is_undo() const
 {
@@ -2394,6 +2398,20 @@ void BlendWriter::generated_pointer_tag(const void *data)
   BLI_assert(this->wd->stable_address_ids.pointer_map.lookup_default(data, address_id) ==
              address_id);
   this->wd->stable_address_ids.pointer_map.add(data, address_id);
+}
+
+IDNameLib_Map *BlendWriter::idmap()
+{
+  if (!this->wd->bmain) {
+    return nullptr;
+  }
+  if (!this->wd->idmap) {
+    this->wd->idmap = BKE_main_idmap_create(this->wd->bmain,
+                                            /*create_valid_ids_set=*/false,
+                                            /*old_bmain=*/nullptr,
+                                            MAIN_IDMAP_TYPE_UID);
+  }
+  return this->wd->idmap;
 }
 
 StringRefNull BlendWriter::filepath() const

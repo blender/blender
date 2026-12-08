@@ -10,6 +10,8 @@
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"
+#include "BLI_string_ref.hh"
+#include "BLI_vector.hh"
 
 #include "ufbx.h"
 
@@ -18,6 +20,7 @@ namespace blender {
 struct ID;
 struct Object;
 struct Key;
+struct KeyBlock;
 struct Material;
 struct bPoseChannel;
 
@@ -25,12 +28,31 @@ namespace io::fbx {
 
 const char *get_fbx_name(const ufbx_string &name, const char *def = "Untitled");
 
+ufbx_matrix camera_light_transform_to_matrix(const ufbx_transform &transform,
+                                             const ufbx_node &node);
+
+void expand_shape_key_range(KeyBlock &block, float min_weight, float max_weight);
+
+struct FbxShapeKey {
+  Key *key;
+  KeyBlock *block;
+};
+
+struct FbxSkinnedMesh {
+  const ufbx_node *node;
+  Object *object;
+  Object *armature;
+  const ufbx_skin_cluster *bind_cluster;
+};
+
 struct FbxElementMapping {
   Set<Object *> imported_objects;
   Map<const ufbx_element *, Object *> el_to_object;
-  Map<const ufbx_element *, Key *> el_to_shape_key;
+  Map<const ufbx_element *, FbxShapeKey> el_to_shape_key;
   Map<const ufbx_material *, Material *> mat_to_material;
   Map<const ufbx_node *, Object *> bone_to_armature;
+  Vector<FbxSkinnedMesh> skinned_meshes;
+  Set<const Object *> meshes_reparented_to_armature;
 
   /* For the armatures we create, for different use cases we need transform
    * from world space to the root bone, either in posed transform or in
@@ -50,12 +72,42 @@ struct FbxElementMapping {
    * precedence if it exists). */
   Map<const ufbx_node *, ufbx_matrix> bone_to_bind_matrix;
   Map<const ufbx_node *, ufbx_real> bone_to_length;
+  /* Bone orientation correction (only rotations).
+   * `blender_matrix = fbx_matrix * correction_matrix` */
+  Map<const ufbx_node *, ufbx_matrix> bone_to_correction;
   Set<const ufbx_node *> bone_is_skinned;
   ufbx_matrix global_conv_matrix;
+
+  /* ufbx applies file axis rotation to top level nodes. This is adjusted in two cases:
+   * - manual orientation: whole scene is rotated by the difference between the desired rotation
+   *   and the one ufbx already applied,
+   * - bake space transform: rotation is moved from top level objects into object data. */
+  bool rotate_scene = false;
+  ufbx_matrix scene_matrix = ufbx_identity_matrix;
+  ufbx_quat scene_rotation = ufbx_identity_quat;
+
+  bool bake_axes = false;
+  ufbx_matrix bake_axes_matrix = ufbx_identity_matrix;
+  ufbx_quat bake_axes_rotation = ufbx_identity_quat;
 
   ufbx_matrix get_node_bind_matrix(const ufbx_node *node) const
   {
     return this->bone_to_bind_matrix.lookup_default(node, node->geometry_to_world);
+  }
+
+  const ufbx_matrix *find_bone_correction(const ufbx_node *node) const
+  {
+    return this->bone_to_correction.lookup_ptr(node);
+  }
+
+  /* For objects parented to a bone: matrix that goes from the bone tail (bone parent space) back
+   * to the FBX bone node space, i.e. undoes bone length offset and orientation correction. */
+  ufbx_matrix calc_bone_child_offset_matrix(const ufbx_node *bone_node) const
+  {
+    const ufbx_matrix *correction = this->find_bone_correction(bone_node);
+    ufbx_matrix offset_mtx = correction ? ufbx_matrix_invert(correction) : ufbx_identity_matrix;
+    offset_mtx.cols[3].y = -this->bone_to_length.lookup_default(bone_node, 0.0);
+    return offset_mtx;
   }
 
   ufbx_matrix calc_local_bind_matrix(const ufbx_node *bone_node,
@@ -75,32 +127,29 @@ struct FbxElementMapping {
   }
 };
 
+/* Baking axis conversion rotates the data of an object. Cameras and lights are left as is,
+ * since their local axes have meaning. */
+bool bake_axes_rotates_object_data(const Object &obj);
+/* Whether the parent space of the object is rotated by the baking. Not the case for objects
+ * parented to bones, cameras or lights. */
+bool bake_axes_rotates_parent_space(const Object &obj);
+/* Adjust local transform of an object, computed for the axis conversion done by ufbx, to what
+ * it should be with manual orientation and/or axis conversion baked into object data. */
+void adjust_object_transform(const FbxElementMapping &mapping,
+                             const Object &obj,
+                             ufbx_transform &xform);
+
 void matrix_to_m44(const ufbx_matrix &src, float dst[4][4]);
 void ufbx_matrix_to_obj(const ufbx_matrix &mtx, Object *obj);
 void node_matrix_to_obj(const ufbx_node *node, Object *obj, const FbxElementMapping &mapping);
+std::string get_custom_property_name(StringRef fbx_name);
 void read_custom_properties(const ufbx_props &props, ID &id, bool enums_as_strings);
 void read_custom_properties(const ufbx_props &props, bPoseChannel &pchan, bool enums_as_strings);
 
 ufbx_matrix calc_bone_pose_matrix(const ufbx_transform &local_xform,
                                   const ufbx_node &node,
-                                  const ufbx_matrix &local_bind_inv_matrix);
-
-//@TODO remove debug file print once things are working properly
-// #define FBX_DEBUG_PRINT
-
-#ifdef FBX_DEBUG_PRINT
-extern FILE *g_debug_file;
-
-inline double adjf(double f)
-{
-  if (fabs(f) < 0.0005) {
-    return 0.0;
-  }
-  return f;
-}
-
-void print_matrix(const ufbx_matrix &m);
-#endif
+                                  const ufbx_matrix &local_bind_inv_matrix,
+                                  const ufbx_matrix *correction);
 
 }  // namespace io::fbx
 }  // namespace blender

@@ -170,7 +170,7 @@ struct VisibleLightIterator {
       case LIGHT_ITER_PHASE_END:
         return false;
     }
-    assert(0);
+    assert(false);
     return false;
   }
 

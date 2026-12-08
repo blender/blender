@@ -48,11 +48,8 @@ class Meshes : Overlay {
  private:
   PassSimple edit_mesh_normals_ps_ = {"Normals"};
   PassSimple::Sub *face_normals_ = nullptr;
-  PassSimple::Sub *face_normals_subdiv_ = nullptr;
   PassSimple::Sub *loop_normals_ = nullptr;
-  PassSimple::Sub *loop_normals_subdiv_ = nullptr;
   PassSimple::Sub *vert_normals_ = nullptr;
-  PassSimple::Sub *vert_normals_subdiv_ = nullptr;
 
   PassSimple edit_mesh_analysis_ps_ = {"Mesh Analysis"};
   PassSimple edit_mesh_weight_ps_ = {"Edit Weight"};
@@ -182,15 +179,12 @@ class Meshes : Overlay {
       face_normals_ = loop_normals_ = vert_normals_ = nullptr;
 
       if (show_face_nor) {
-        face_normals_subdiv_ = shader_pass(res.shaders->mesh_face_normal_subdiv.get(), "SubdFNor");
         face_normals_ = shader_pass(res.shaders->mesh_face_normal.get(), "FaceNor");
       }
       if (show_loop_nor) {
-        loop_normals_subdiv_ = shader_pass(res.shaders->mesh_loop_normal_subdiv.get(), "SubdLNor");
         loop_normals_ = shader_pass(res.shaders->mesh_loop_normal.get(), "LoopNor");
       }
       if (show_vert_nor) {
-        vert_normals_subdiv_ = shader_pass(res.shaders->mesh_vert_normal_subdiv.get(), "SubdVNor");
         vert_normals_ = shader_pass(res.shaders->mesh_vert_normal.get(), "VertexNor");
       }
     }
@@ -203,17 +197,13 @@ class Meshes : Overlay {
       pass.init();
       pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_LESS_EQUAL | DRW_STATE_WRITE_DEPTH,
                      state.clipping_plane_count);
-      pass.shader_set(shadeless ? res.shaders->paint_weight.get() :
-                                  res.shaders->paint_weight_fake_shading.get());
+      pass.shader_set(res.shaders->paint_weight.get());
       pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
       pass.bind_ubo(DRW_CLIPPING_UBO_SLOT, &res.clip_planes_buf);
-      pass.bind_texture("colorramp", &res.weight_ramp_tx);
+      pass.bind_texture("color_ramp", &res.weight_ramp_tx);
       pass.push_constant("draw_contours", false);
+      pass.push_constant("shadeless", shadeless);
       pass.push_constant("opacity", state.overlay.weight_paint_mode_opacity);
-      if (!shadeless) {
-        /* Arbitrary light to give a hint of the geometry behind the weights. */
-        pass.push_constant("light_dir", math::normalize(float3(0.0f, 0.5f, 0.86602f)));
-      }
     }
     {
       auto &pass = edit_mesh_analysis_ps_;
@@ -314,9 +304,6 @@ class Meshes : Overlay {
 
     Object *ob = ob_ref.object;
     Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
-    /* WORKAROUND: GPU subdiv uses a different normal format. Remove this once GPU subdiv is
-     * refactored. */
-    const bool use_gpu_subdiv = BKE_subsurf_modifier_has_gpu_subdiv(&mesh);
     const bool draw_as_solid = (ob->dt > OB_WIRE) && !state.xray_enabled;
     const bool has_edit_cage = mesh_has_edit_cage(ob);
 
@@ -341,18 +328,15 @@ class Meshes : Overlay {
 
     if (face_normals_) {
       Batch *geom = DRW_mesh_batch_cache_get_edit_facedots(mesh);
-      (use_gpu_subdiv && !has_edit_cage ? face_normals_subdiv_ : face_normals_)
-          ->draw_expand(geom, GPU_PRIM_LINES, 1, 1, res_handle);
+      face_normals_->draw_expand(geom, GPU_PRIM_LINES, 1, 1, res_handle);
     }
     if (loop_normals_) {
       Batch *geom = DRW_mesh_batch_cache_get_edit_loop_normals(mesh);
-      (use_gpu_subdiv && !has_edit_cage ? loop_normals_subdiv_ : loop_normals_)
-          ->draw_expand(geom, GPU_PRIM_LINES, 1, 1, res_handle);
+      loop_normals_->draw_expand(geom, GPU_PRIM_LINES, 1, 1, res_handle);
     }
     if (vert_normals_) {
       Batch *geom = DRW_mesh_batch_cache_get_edit_vert_normals(mesh);
-      ((use_gpu_subdiv && !has_edit_cage) ? vert_normals_subdiv_ : vert_normals_)
-          ->draw_expand(geom, GPU_PRIM_LINES, 1, 1, res_handle);
+      vert_normals_->draw_expand(geom, GPU_PRIM_LINES, 1, 1, res_handle);
     }
 
     {
@@ -474,8 +458,12 @@ class Meshes : Overlay {
 
   static bool mesh_has_skin_roots(const Object *ob)
   {
-    Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    /* The skin data is edited on the original mesh, the evaluated mesh may not have it. */
+    const Mesh *mesh_orig = BKE_object_get_pre_modified_mesh(ob);
+    if (!mesh_orig) {
+      return false;
+    }
+    if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh_orig)) {
       if (CustomData_get_offset_named(&bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius") == -1) {
         return false;
       }
@@ -484,7 +472,9 @@ class Meshes : Overlay {
       }
       return true;
     }
-    return false;
+    const bke::AttributeAccessor attributes = mesh_orig->attributes();
+    return attributes.contains("skin_modifier_radius") &&
+           attributes.contains("skin_modifier_root");
   }
 };
 
@@ -683,11 +673,16 @@ class MeshUVs : Overlay {
       pass.init();
       pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_WRITE_DEPTH | DRW_STATE_DEPTH_LESS_EQUAL |
                      DRW_STATE_BLEND_ALPHA);
-      pass.shader_set(res.shaders->uv_wireframe.get());
+      gpu::Shader *sh = res.shaders->uv_wireframe.get();
+      pass.specialize_constant(sh, "use_edge_select", false);
+      pass.shader_set(sh);
       pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
       pass.bind_ubo(DRW_CLIPPING_UBO_SLOT, &res.clip_planes_buf);
       pass.push_constant("alpha", space_image->uv_edge_opacity);
       pass.push_constant("do_smooth_wire", do_smooth_wire);
+      pass.push_constant("line_style", int(OVERLAY_UV_LINE_STYLE_SHADOW));
+      pass.push_constant("dash_length", 1.0f); /* Not use by this style. */
+      pass.push_constant("use_edge_select", false);
     }
 
     if (show_uv_edit_) {
@@ -772,6 +767,7 @@ class MeshUVs : Overlay {
       pass.push_constant("aspect", state.image_uv_aspect);
       pass.push_constant("stretch_opacity", space_image->stretch_opacity);
       pass.push_constant("total_area_ratio", &total_area_ratio_);
+      pass.bind_texture("weight_tx", &res.default_ramp_tx);
     }
 
     per_mesh_area_3d_.clear();
@@ -841,9 +837,15 @@ class MeshUVs : Overlay {
         active_uv_map);
     const bool has_active_object_uvmap = bke::mesh::is_uv_map(meta_data);
 
-    const bool has_active_edit_uvmap = is_edit_object && CustomData_has_layer_named(&bm->ldata,
-                                                                                    CD_PROP_FLOAT2,
-                                                                                    active_uv_map);
+    const bool has_active_edit_uvmap = [&]() {
+      if (!is_edit_object) {
+        return false;
+      }
+      if (bm) {
+        return CustomData_has_layer_named(&bm->ldata, CD_PROP_FLOAT2, active_uv_map);
+      }
+      return bke::mesh::is_uv_map(mesh_orig.attributes().lookup_meta_data(active_uv_map));
+    }();
 
     ResourceHandleRange res_handle = manager.unique_handle(ob_ref);
 
@@ -954,13 +956,15 @@ class MeshUVs : Overlay {
       pass.init();
       pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_ALWAYS);
       pass.shader_set(res.shaders->uv_image_borders.get());
+      pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
 
       auto draw_tile = [&](const ImageTile *tile, const bool is_active) {
         const int tile_x = ((tile->tile_number - 1001) % 10);
         const int tile_y = ((tile->tile_number - 1001) / 10);
         const float3 tile_location(tile_x, tile_y, 0.0f);
+        pass.push_constant("tile_scale", float3(1.0f));
         pass.push_constant("tile_pos", tile_location);
-        pass.push_constant("ucolor", is_active ? selected_color : theme_color);
+        pass.push_constant("color", is_active ? selected_color : theme_color);
         pass.draw(res.shapes.quad_wire.get());
 
         /* Note: don't draw label twice for active tile. */
@@ -1014,9 +1018,7 @@ class MeshUVs : Overlay {
 
         pass.shader_set(res.shaders->uv_brush_stencil.get());
         pass.bind_texture("img_tx", stencil_texture);
-        pass.push_constant("img_premultiplied", true);
-        pass.push_constant("img_alpha_blend", true);
-        pass.push_constant("ucolor", float4(1.0f, 1.0f, 1.0f, image_paint_settings.clone_alpha));
+        pass.push_constant("color", float4(1.0f, 1.0f, 1.0f, image_paint_settings.clone_alpha));
         pass.push_constant("brush_offset", float2(image_paint_settings.clone_offset));
         pass.push_constant("brush_scale", float2(stencil_texture.size().xy()) / size_image);
         pass.draw(res.shapes.quad_solid.get());

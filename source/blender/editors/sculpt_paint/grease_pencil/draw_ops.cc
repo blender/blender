@@ -107,8 +107,8 @@ static std::unique_ptr<GreasePencilStrokeOperation> get_stroke_operation(bContex
   const Paint *paint = BKE_paint_get_active_from_context(&C);
   const Brush &brush = *BKE_paint_brush_for_read(paint);
   const PaintMode mode = BKE_paintmode_get_active_from_context(&C);
-  const auto stroke_mode = BrushStrokeMode(RNA_enum_get(op->ptr, "mode"));
-  const auto brush_switch_mode = BrushSwitchMode(RNA_enum_get(op->ptr, "brush_toggle"));
+  const auto stroke_mode = RNA_enum_get<BrushStrokeMode>(op->ptr, "mode");
+  const auto brush_switch_mode = RNA_enum_get<BrushSwitchMode>(op->ptr, "brush_toggle");
 
   if (mode == PaintMode::GPencil) {
     if (brush.gpencil_brush_type == GPAINT_BRUSH_TYPE_DRAW &&
@@ -257,7 +257,7 @@ static bool use_duplicate_previous_key(bContext *C, wmOperator *op)
   const Paint *paint = BKE_paint_get_active_from_context(C);
   const Brush *brush = BKE_paint_brush_for_read(paint);
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
-  const auto brush_switch_mode = BrushSwitchMode(RNA_enum_get(op->ptr, "brush_toggle"));
+  const auto brush_switch_mode = RNA_enum_get<BrushSwitchMode>(op->ptr, "brush_toggle");
 
   if (brush && mode == PaintMode::GPencil) {
     /* For the eraser and tint tool, we don't want auto-key to create an empty keyframe, so we
@@ -299,7 +299,7 @@ static wmOperatorStatus grease_pencil_brush_stroke_invoke(bContext *C,
                                                           const wmEvent *event)
 {
   if (event->tablet.active == EVT_TABLET_ERASER) {
-    RNA_enum_set(op->ptr, "brush_toggle", int(BrushSwitchMode::Erase));
+    RNA_enum_set(op->ptr, "brush_toggle", BrushSwitchMode::Erase);
   }
 
   if (!ed::greasepencil::grease_pencil_draw_operator_begin(
@@ -1546,9 +1546,9 @@ static void set_fill_attributes(bke::CurvesGeometry &fill_curves,
 
   bke::MutableAttributeAccessor attributes = fill_curves.attributes_for_write();
   const Span<float3> positions = fill_curves.positions();
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point, bke::AttributeInitValue(0.01f));
-  bke::SpanAttributeWriter<float> opacities = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> opacities = attributes.ensure_for_write_span<float>(
       "opacity", bke::AttrDomain::Point, bke::AttributeInitValue(1.0f));
 
   for (const int point_i : fill_curves.points_range()) {
@@ -1587,16 +1587,15 @@ static void set_fill_attributes(bke::CurvesGeometry &fill_curves,
 
     skip_curve_attributes.add("fill_color");
     bke::SpanAttributeWriter<ColorGeometry4f> fill_colors =
-        attributes.lookup_or_add_for_write_span<ColorGeometry4f>("fill_color",
-                                                                 bke::AttrDomain::Curve);
+        attributes.ensure_for_write_span<ColorGeometry4f>("fill_color", bke::AttrDomain::Curve);
     fill_colors.span.fill(vertex_color);
     fill_colors.finish();
 
     if (brush.gpencil_settings->flag2 & GP_BRUSH_USE_STROKE) {
       skip_point_attributes.add("vertex_color");
       bke::SpanAttributeWriter<ColorGeometry4f> vertex_colors =
-          attributes.lookup_or_add_for_write_span<ColorGeometry4f>("vertex_color",
-                                                                   bke::AttrDomain::Point);
+          attributes.ensure_for_write_span<ColorGeometry4f>("vertex_color",
+                                                            bke::AttrDomain::Point);
       vertex_colors.span.fill(vertex_color);
       vertex_colors.finish();
     }
@@ -1755,7 +1754,7 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
         !dst_curves.attributes().contains("fill_opacity"))
     {
       bke::SpanAttributeWriter<float> fill_opacities =
-          dst_curves.attributes_for_write().lookup_or_add_for_write_span<float>(
+          dst_curves.attributes_for_write().ensure_for_write_span<float>(
               "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f));
       fill_opacities.finish();
     }
@@ -1902,7 +1901,9 @@ static wmOperatorStatus grease_pencil_fill_invoke(bContext *C,
     BKE_report(op->reports, RPT_ERROR, "Fill tool needs active material");
     return OPERATOR_CANCELLED;
   }
-  if (BKE_object_material_get(&ob, ob.actcol) == nullptr) {
+  if (!(brush.gpencil_settings->flag & GP_BRUSH_MATERIAL_PINNED) &&
+      BKE_object_material_get(&ob, ob.actcol) == nullptr)
+  {
     BKE_report(op->reports, RPT_ERROR, "Fill tool needs active material");
     return OPERATOR_CANCELLED;
   }

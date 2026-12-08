@@ -8,9 +8,14 @@
 
 #pragma once
 
+#include "gpu_shader_create_info.hh"
+
 #include "vk_common.hh"
 
 namespace blender::gpu {
+
+/** GLSL type name of the given shader type. */
+const char *to_string(const shader::Type type);
 
 const char *to_string(VkResult result);
 

@@ -131,10 +131,7 @@ static void sh_node_mix_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA 
   layout.prop(ptr, "clamp_factor", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
-static void sh_node_mix_label(const bNodeTree * /*ntree*/,
-                              const bNode *node,
-                              char *label,
-                              int label_maxncpy)
+static void sh_node_mix_label(const bNodeTree * /*ntree*/, const bNode *node, MutableCStr label)
 {
   const NodeShaderMix &storage = node_storage(*node);
   if (storage.data_type == SOCK_RGBA) {
@@ -143,10 +140,10 @@ static void sh_node_mix_label(const bNodeTree * /*ntree*/,
     if (!enum_label) {
       name = CTX_N_(BLT_I18NCONTEXT_COLOR, "Unknown");
     }
-    BLI_strncpy_utf8(label, CTX_IFACE_(BLT_I18NCONTEXT_COLOR, name), label_maxncpy);
+    STRNCPY_UTF8(label, CTX_IFACE_(BLT_I18NCONTEXT_COLOR, name));
     return;
   }
-  BLI_strncpy_utf8(label, IFACE_("Mix"), label_maxncpy);
+  STRNCPY_UTF8(label, IFACE_("Mix"));
 }
 
 static int sh_node_mix_ui_class(const bNode *node)
@@ -686,8 +683,10 @@ void register_node_type_sh_mix()
   ntype.gpu_fn = file_ns::gpu_shader_mix;
   ntype.updatefunc = file_ns::sh_node_mix_update;
   ntype.initfunc = file_ns::node_mix_init;
-  bke::node_type_storage(
-      ntype, "NodeShaderMix", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeShaderMix",
+                         node_free_standard_storage<NodeShaderMix>,
+                         node_copy_standard_storage<NodeShaderMix>);
   ntype.build_multi_function = file_ns::sh_node_mix_build_multi_function;
   ntype.draw_buttons = file_ns::sh_node_mix_layout;
   ntype.labelfunc = file_ns::sh_node_mix_label;

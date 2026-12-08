@@ -21,6 +21,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
+#include "BLI_task_c.hh"
 #include "BLI_vector.hh"
 
 #include "DNA_brush_types.h"
@@ -191,7 +192,7 @@ void update_sculpt_normal(const Depsgraph &depsgraph,
   if (brush.falloff_shape == PAINT_FALLOFF_SHAPE_SPHERE) {
     /* TODO: This is inefficient for symmetry */
     ss.cache->sculpt_normal_symm =
-        calc_area_normal(depsgraph, brush, ob, node_mask).value_or(float3(0));
+        sample_plane_normal(depsgraph, brush, ob, node_mask).value_or(float3(0));
     return;
   }
 
@@ -229,8 +230,8 @@ void smooth_brush_toggle_off(Paint *paint, StrokeCache *cache)
 
 StrokeToggleSettings create_toggle_settings(const wmOperator &op, Main &bmain, Paint &paint)
 {
-  const BrushStrokeMode stroke_mode = BrushStrokeMode(RNA_enum_get(op.ptr, "mode"));
-  const BrushSwitchMode brush_switch_mode = BrushSwitchMode(RNA_enum_get(op.ptr, "brush_toggle"));
+  const BrushStrokeMode stroke_mode = RNA_enum_get<BrushStrokeMode>(op.ptr, "mode");
+  const BrushSwitchMode brush_switch_mode = RNA_enum_get<BrushSwitchMode>(op.ptr, "brush_toggle");
   const bool pen_flip = RNA_boolean_get(op.ptr, "pen_flip");
 
   StrokeToggleSettings toggle_settings;
@@ -423,9 +424,9 @@ static ColorPaint4f vpaint_get_current_col(VPaint &vp, bool secondary)
 /* Weight-paint has `wpaint_blend`. */
 template<typename Color, typename Traits>
 static Color vpaint_blend(const VPaint &vp,
-                          Color color_curr,
-                          Color color_orig,
-                          Color color_paint,
+                          const Color color_curr,
+                          const Color color_orig,
+                          const Color color_paint,
                           const typename Traits::ValueType alpha,
                           const typename Traits::BlendType brush_alpha_value)
 {
@@ -434,35 +435,32 @@ static Color vpaint_blend(const VPaint &vp,
   const Brush &brush = *BKE_paint_brush_for_read(&vp.paint);
   const IMB_BlendMode blend = IMB_BlendMode(brush.blend);
 
-  const Color color_blend = BLI_mix_colors<Color, Traits>(blend, color_curr, color_paint, alpha);
+  Color color_blend = BLI_mix_colors<Color, Traits>(blend, color_curr, color_paint, alpha);
 
   /* If no accumulate, clip color adding with `color_orig` & `color_test`. */
   if (!vwpaint::brush_use_accumulate(vp)) {
-    uint a;
-    Color color_test;
-    Value *cp, *ct, *co;
+    const Color color_test = BLI_mix_colors<Color, Traits>(
+        blend, color_orig, color_paint, brush_alpha_value);
 
-    color_test = BLI_mix_colors<Color, Traits>(blend, color_orig, color_paint, brush_alpha_value);
+    Value *cp = (Value *)&color_blend;
+    const Value *ct = (const Value *)&color_test;
+    const Value *co = (const Value *)&color_orig;
 
-    cp = (Value *)&color_blend;
-    ct = (Value *)&color_test;
-    co = (Value *)&color_orig;
-
-    for (a = 0; a < 4; a++) {
-      if (ct[a] < co[a]) {
-        if (cp[a] < ct[a]) {
-          cp[a] = ct[a];
+    for (int i = 0; i < 4; i++) {
+      if (ct[i] < co[i]) {
+        if (cp[i] < ct[i]) {
+          cp[i] = ct[i];
         }
-        else if (cp[a] > co[a]) {
-          cp[a] = co[a];
+        else if (cp[i] > co[i]) {
+          cp[i] = co[i];
         }
       }
       else {
-        if (cp[a] < co[a]) {
-          cp[a] = co[a];
+        if (cp[i] < co[i]) {
+          cp[i] = co[i];
         }
-        else if (cp[a] > ct[a]) {
-          cp[a] = ct[a];
+        else if (cp[i] > ct[i]) {
+          cp[i] = ct[i];
         }
       }
     }
@@ -470,9 +468,8 @@ static Color vpaint_blend(const VPaint &vp,
 
   if ((brush.flag & BRUSH_LOCK_ALPHA) && !ELEM(blend, IMB_BLEND_ERASE_ALPHA, IMB_BLEND_ADD_ALPHA))
   {
-    Value *cp, *cc;
-    cp = (Value *)&color_blend;
-    cc = (Value *)&color_curr;
+    Value *cp = (Value *)&color_blend;
+    const Value *cc = (const Value *)&color_curr;
     cp[3] = cc[3];
   }
 
@@ -535,16 +532,14 @@ static Color vpaint_blend_stroke(const VPaint &vp,
   return result;
 }
 
-static void paint_and_tex_color_alpha_intern(const VPaint &vp,
-                                             const ViewContext *vc,
-                                             const float3 &co,
-                                             float4 &r_rgba)
+static void paint_and_tex_color_alpha_intern(
+    const VPaint &vp, const ViewContext *vc, const float3 &co, const int thread_id, float4 &r_rgba)
 {
   const Brush *brush = BKE_paint_brush_for_read(&vp.paint);
-  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Vertex);
+  const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Vertex);
   BLI_assert(mtex->tex != nullptr);
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
-    BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co, r_rgba, 0, nullptr);
+    BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co, thread_id, nullptr, r_rgba);
   }
   else {
     float co_ss[2]; /* screenspace */
@@ -553,7 +548,7 @@ static void paint_and_tex_color_alpha_intern(const VPaint &vp,
         V3D_PROJ_RET_OK)
     {
       const float co_ss_3d[3] = {co_ss[0], co_ss[1], 0.0f}; /* we need a 3rd empty value */
-      BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co_ss_3d, r_rgba, 0, nullptr);
+      BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co_ss_3d, thread_id, nullptr, r_rgba);
     }
     else {
       zero_v4(r_rgba);
@@ -738,7 +733,7 @@ static std::unique_ptr<VPaintData> vpaint_init_vpaint(wmOperator *op,
   vpd->vc = vc;
 
   vpd->paintcol = vpaint_get_current_col(
-      vp, (BrushStrokeMode(RNA_enum_get(op->ptr, "mode")) == BrushStrokeMode::Invert));
+      vp, (RNA_enum_get<BrushStrokeMode>(op->ptr, "mode") == BrushStrokeMode::Invert));
 
   vpd->is_texbrush = !(brush.vertex_brush_type == VPAINT_BRUSH_TYPE_BLUR) && brush.mtex.tex;
 
@@ -1464,13 +1459,11 @@ static void calculate_average_color(VPaintData &vpd,
 }
 
 template<typename Color>
-static float paint_and_tex_color_alpha(const VPaint &vp,
-                                       VPaintData &vpd,
-                                       const float v_co[3],
-                                       Color *r_color)
+static float paint_and_tex_color_alpha(
+    const VPaint &vp, VPaintData &vpd, const float v_co[3], const int thread_id, Color *r_color)
 {
   float4 rgba;
-  paint_and_tex_color_alpha_intern(vp, &vpd.vc, v_co, rgba);
+  paint_and_tex_color_alpha_intern(vp, &vpd.vc, v_co, thread_id, rgba);
 
   ColorPaint4f rgba_br = toFloat(vpd.paintcol);
   mul_v3_v3(rgba_br, rgba);
@@ -1545,6 +1538,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
 
   node_mask.foreach_index(
       [&](const int i) {
+        const int thread_id = BLI_task_parallel_thread_id(nullptr);
         const Span<int> verts = nodes[i].verts();
         Array<float, bke::pbvh::MESH_LEAF_LIMIT> factors(verts.size());
         fill_factor_from_hide(hide_vert, verts, factors);
@@ -1614,7 +1608,8 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
               const float3 symm_point = ed::sculpt_paint::symmetry_flip(
                   position, cache.mirror_symmetry_pass);
 
-              tex_alpha = paint_and_tex_color_alpha<Color>(vp, vpd, symm_point, &color_final);
+              tex_alpha = paint_and_tex_color_alpha<Color>(
+                  vp, vpd, symm_point, thread_id, &color_final);
             }
 
             /* Use the automasking factor again when calculating the final brush strength to avoid

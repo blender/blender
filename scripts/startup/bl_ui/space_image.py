@@ -22,7 +22,7 @@ from bl_ui.properties_paint_common import (
     ColorPalettePanel,
     StrokePanel,
     SmoothStrokePanel,
-    FalloffPanel,
+    ShapePanel,
     DisplayPanel,
     BrushAssetShelf,
 )
@@ -216,7 +216,7 @@ class IMAGE_MT_image(Menu):
 
             if not show_render:
                 layout.operator("image.replace", text="Replace...")
-                layout.operator("image.reload", text="Reload")
+                layout.operator("image.reload", text="Reload", icon='FILE_REFRESH')
 
             layout.operator("image.external_edit", text="Edit Externally")
 
@@ -250,7 +250,7 @@ class IMAGE_MT_image(Menu):
             layout.separator()
 
             layout.menu("IMAGE_MT_image_invert")
-            layout.operator("image.resize", text="Resize")
+            layout.operator("image.resize", text="Resize...")
             layout.menu("IMAGE_MT_image_transform")
 
             if ima.packed_file:
@@ -453,7 +453,7 @@ class IMAGE_MT_uvs(Menu):
 
         layout.separator()
 
-        layout.operator("uv.rip_move")
+        layout.operator("uv.rip_move", text="Rip UVs and Move")
 
         layout.separator()
 
@@ -740,7 +740,7 @@ class IMAGE_HT_tool_header(Header):
                 layout.popover("IMAGE_PT_tools_brush_texture")
                 layout.popover("IMAGE_PT_tools_mask_texture")
                 layout.popover("IMAGE_PT_paint_stroke")
-                layout.popover("IMAGE_PT_paint_curve")
+                layout.popover("IMAGE_PT_tools_brush_shape")
                 layout.popover("IMAGE_PT_tools_brush_display")
 
     def draw_mode_settings(self, context):
@@ -1391,8 +1391,8 @@ class IMAGE_PT_paint_stroke_smooth_stroke(Panel, BrushButtonsPanel, SmoothStroke
     bl_options = {'DEFAULT_CLOSED'}
 
 
-class IMAGE_PT_paint_curve(BrushButtonsPanel, Panel, FalloffPanel):
-    bl_label = "Falloff"
+class IMAGE_PT_tools_brush_shape(BrushButtonsPanel, Panel, ShapePanel):
+    bl_label = "Shape"
     bl_context = ".paint_common_2d"
     bl_parent_id = "IMAGE_PT_paint_settings"
     bl_category = "Tool"
@@ -1892,7 +1892,7 @@ classes = (
     IMAGE_PT_tools_mask_texture,
     IMAGE_PT_paint_stroke,
     IMAGE_PT_paint_stroke_smooth_stroke,
-    IMAGE_PT_paint_curve,
+    IMAGE_PT_tools_brush_shape,
     IMAGE_PT_tools_brush_display,
     IMAGE_PT_tools_imagepaint_symmetry,
     IMAGE_PT_uv_sculpt_options,

@@ -254,19 +254,19 @@ uint4 _a(A this_) {
   return floatBitsToUint(this_._0);
 }
 void _a_set_(_ref(A ,this_), uint4 v) {
-  this_._0 = uintBitsToFloat(v.a);
+  this_._0 = uintBitsToFloat(v);
 }
 int4 _b(A this_) {
   return floatBitsToInt(this_._0);
 }
 void _b_set_(_ref(A ,this_), int4 v) {
-  this_._0 = intBitsToFloat(v.b);
+  this_._0 = intBitsToFloat(v);
 }
 float4 _c(A this_) {
   return this_._0;
 }
 void _c_set_(_ref(A ,this_), float4 v) {
-  this_._0 = v.c;
+  this_._0 = v;
 }
 #line 8
 )";
@@ -301,13 +301,13 @@ uint4 _a(A_a0 this_) {
   return floatBitsToUint(this_._0);
 }
 void _a_set_(_ref(A_a0 ,this_), uint4 v) {
-  this_._0 = uintBitsToFloat(v.a);
+  this_._0 = uintBitsToFloat(v);
 }
 int4 _b(A_a0 this_) {
   return floatBitsToInt(this_._0);
 }
 void _b_set_(_ref(A_a0 ,this_), int4 v) {
-  this_._0 = intBitsToFloat(v.b);
+  this_._0 = intBitsToFloat(v);
 }
 #line 2
 struct A {
@@ -560,7 +560,7 @@ uint4 _c(A_a0 this_) {
   return floatBitsToUint(this_._0);
 }
 void _c_set_(_ref(A_a0 ,this_), uint4 v) {
-  this_._0 = uintBitsToFloat(v.c);
+  this_._0 = uintBitsToFloat(v);
 }
 #line 13
   struct A_a1 {
@@ -582,7 +582,7 @@ uint4 _e(A_a1 this_) {
   return floatBitsToUint(this_._0);
 }
 void _e_set_(_ref(A_a1 ,this_), uint4 v) {
-  this_._0 = uintBitsToFloat(v.e);
+  this_._0 = uintBitsToFloat(v);
 }
 #line 5
 struct A {
@@ -679,6 +679,51 @@ struct [[host_shared]] T {
     auto [output, _, error] = process_test_string(input);
     EXPECT_EQ(error,
               "All union members must have their type wrapped using the union_t<T> template.");
+  }
+  {
+    string input = R"(
+struct U {
+  union { float4 a; int4 b; };
+  float4 c;
+};
+void f(){
+  U u = {.c = float4(1)};
+}
+)";
+    string expect = R"(
+
+  struct U_a0 { float4 _0;  };
+#line 3
+U_a0 U_a0_ctor_() {U_a0 r;r._0=float4(0);return r;}
+
+float4 _a(U_a0 this_) {
+  return this_._0;
+}
+void _a_set_(_ref(U_a0 ,this_), float4 v) {
+  this_._0 = v;
+}
+int4 _b(U_a0 this_) {
+  return floatBitsToInt(this_._0);
+}
+void _b_set_(_ref(U_a0 ,this_), int4 v) {
+  this_._0 = intBitsToFloat(v);
+}
+#line 2
+struct U {
+  U_a0 a0_;
+  float4 c;
+};
+#line 3
+  U U_ctor_() {U r;r.a0_=U_a0_ctor_();r.c=float4(0);return r;}
+
+
+void f(){
+  U u = _ctor(U)U_a0_ctor_(),float4(1) _rotc();
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
   }
 }
 
@@ -1184,6 +1229,75 @@ void fn() {
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(error, "Field designator 'a' needs to be specified in declaration order");
   }
+  {
+    string input = R"(
+struct A {
+  float3 a = float3(1);
+  float b = 2;
+  uint c = b;
+};
+
+void f()
+{
+  A a = {.c = 3};
+  A b = {float3(2), 1, 2};
+  A c = {};
+  A d;
+}
+)";
+    string expect = R"(
+struct A {
+  float3 a            ;
+  float b    ;
+  uint c    ;
+};
+#line 2
+A A_ctor_() {A r;r.a=float3(1);r.b=2;r.c=r.b;return r;}
+#line 8
+void f()
+{
+  A a = _ctor(A)float3(1),2,3 _rotc();
+  A b = _ctor(A)float3(2), 1, 2 _rotc();
+  A c = A_ctor_();
+  A d=A_ctor_();
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {
+  float3 a = float3(1);
+  float b = 2;
+  uint c = b;
+};
+
+void f()
+{
+  A a = {.b = 3};
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Initializer list cannot call methods or access members");
+  }
+  {
+    string input = R"(
+struct A {
+  float3 a = float3(1);
+  float b = 2;
+  uint c = b;
+};
+
+void f()
+{
+  A a = {float3(3)};
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Initializer list cannot call methods or access members");
+  }
 }
 
 TEST(shader_tool, BitField)
@@ -1283,8 +1397,8 @@ void f(A t)
 {
   t.a += 1;
   t.a *= 1;
-  t.a /= 1;
-  t.a -= 1;
+  t.a /= 1 + 2;
+  t.a -= 1 * 2;
   t.a <<= 1;
   t.a >>= 1;
 }
@@ -1298,12 +1412,12 @@ A A_ctor_() {A r;r.a=0;return r;}
 #line 6
 void f(A t)
 {
-  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) + 1, 0, 2) ;
-  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) * 1, 0, 2) ;
-  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) / 1, 0, 2) ;
-  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) - 1, 0, 2) ;
-  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2)  <<  1, 0, 2) ;
-  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2)  >>  1, 0, 2) ;
+  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) + (1), 0, 2) ;
+  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) * (1), 0, 2) ;
+  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) / (1 + 2), 0, 2) ;
+  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2) - (1 * 2), 0, 2) ;
+  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2)  <<  (1), 0, 2) ;
+  bitfieldInsertAssign(t.a, bitfieldExtract(t.a, 0, 2)  >>  (1), 0, 2) ;
 }
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
@@ -1319,7 +1433,29 @@ struct A {
 void f(A t)
 {
   t.a++;
-}
+})";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Increment and decrement operators are not supported on bitfield");
+  }
+  {
+    string input = R"(
+struct A {
+  int a : 2;
+  void f() { a += 1; }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_NE(
+        output.find("bitfieldInsertAssign(this_.a, bitfieldExtract(this_.a, 0, 2) + (1), 0, 2)"),
+        string::npos);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {
+  int a : 2;
+  void f() { a++; }
+};
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(error, "Increment and decrement operators are not supported on bitfield");
@@ -1674,8 +1810,8 @@ void f(C c) {
 
 void foo(D d)
 {
-  A a = d._A;
-  B b = d._B;
+  A a = d._C._B._A;
+  B b = d._C._B;
   C c = d._C;
   f(a);
   f(b._A);
@@ -1722,11 +1858,15 @@ struct A {
 
 struct B : A {};
 
-void f(B b) {
+A f(B b, bool t) {
   b.a;
   B::U bu;
   b.m();
   B::s();
+  A a;
+  a = b;
+  a = t ? b : b;
+  return b;
 }
 )";
     string expect = R"(#line 4
@@ -1744,8 +1884,8 @@ struct A {
 A A_ctor_() {A r;r.a=0;return r;}
 
 #ifndef GPU_METAL
-       void A_s();
 void _m(_ref(A ,this_));
+       void A_s();
 #endif
 #line 5
   void _m(_ref(A ,this_)) {
@@ -1762,11 +1902,15 @@ struct B {A _A;
 #line 9
 B B_ctor_() {B r;r._A=A_ctor_();return r;}
 
-void f(B b) {
+A f(B b, bool t) {
   b._A.a;
   A_U bu;
-  _m(b);
+  _m(b._A);
   A_s();
+  A a;
+  a = b._A;
+  a = (t ? b : b)._A;
+  return b._A;
 }
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
@@ -1816,8 +1960,8 @@ struct A {
 A A_ctor_() {A r;r.a=0;return r;}
 
 #ifndef GPU_METAL
-       void A_s();
 void _m(_ref(A ,this_));
+       void A_s();
 #endif
 #line 5
   void _m(_ref(A ,this_)) {
@@ -1869,6 +2013,59 @@ void f(A a, B b) {
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
+  }
+  {
+    /* Nested class template hiding an inherited nested class. */
+    string input = R"(
+struct A {
+  int a;
+  struct U {
+    int b;
+  };
+};
+
+struct B : A {
+  template<typename T> struct U {
+    T c;
+  };
+};
+template struct B::U<float>;
+
+void f()
+{
+  A::U au;
+  B::U<float> bu;
+  au.b;
+  bu.c;
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+
+  {
+    /* Nested class template redefining a class of the same scope. */
+    string input = R"(
+struct A {
+  int a;
+  struct U {};
+  template<typename T> struct U {};
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Redefinition of 'U'");
+  }
+
+  {
+    string input = R"(
+struct A {
+  int a;
+  template<typename T> struct U {};
+  template<typename T> struct U {};
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Redefinition of 'U'");
   }
 
   {

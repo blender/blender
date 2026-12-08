@@ -1506,7 +1506,7 @@ static void node_socket_outline_color_get(const bool selected,
   if (selected) {
     ui::theme::get_color_type_4fv(TH_ACTIVE, SPACE_NODE, r_outline_color);
   }
-  else if (socket_type == SOCK_CUSTOM) {
+  else if (ELEM(socket_type, SOCK_CUSTOM, SOCK_DYNAMIC)) {
     /* Until there is a better place for per socket color,
      * the outline color for virtual sockets is set here. */
     copy_v4_v4(r_outline_color, virtual_node_socket_outline_color);
@@ -3642,13 +3642,20 @@ static void node_comment_edit_button_cb(bContext *C, void *node_argv, void * /*a
   WM_operator_properties_free(&props_ptr);
 }
 
+static bool comment_node_is_edit(const SpaceNode &snode, const bNode &node)
+{
+  return snode.runtime->comment_identifier_to_edit == node.identifier;
+}
+
 static void comment_node_prepare_for_draw(const bContext &C,
                                           bNodeTree &ntree,
                                           bNode &node,
                                           ui::Block &block)
 {
+  Main &bmain = *CTX_data_main(&C);
+  SpaceNode &snode = *CTX_wm_space_node(&C);
   NodeComment &storage = *static_cast<NodeComment *>(node.storage);
-  const bool is_edit = bool(storage.flag & NodeCommentFlag::Edit);
+  const bool is_edit = comment_node_is_edit(snode, node);
   const StringRef text = storage.text;
 
   const float2 loc = node_to_view(node.location);
@@ -3667,7 +3674,7 @@ static void comment_node_prepare_for_draw(const bContext &C,
     /* Same approach to detecting when a text property is not active anymore is used elsewhere
      * (e.g. #outliner_buttons) */
     if (!ui::button_active_only(&C, CTX_wm_region(&C), &block, but)) {
-      storage.flag &= ~NodeCommentFlag::Edit;
+      snode.runtime->comment_identifier_to_edit.reset();
       WM_event_add_notifier(&C, NC_NODE | ND_DISPLAY, nullptr);
     }
     bottom_y = loc.y - but_h;
@@ -3702,7 +3709,7 @@ static void comment_node_prepare_for_draw(const bContext &C,
   node.runtime->draw_bounds.ymin = loc.y - height;
   node.runtime->draw_bounds.ymax = loc.y;
 
-  if (!is_edit && node.is_selected()) {
+  if (!is_edit && node.is_selected() && BKE_id_is_editable(&bmain, &ntree.id)) {
     block_emboss_set(&block, ui::EmbossType::None);
     const int but_x = node.runtime->draw_bounds.xmax - icon_pad - NODE_HEADER_ICON_SIZE;
     const int but_y = node.runtime->draw_bounds.ymax - icon_pad - NODE_HEADER_ICON_SIZE;
@@ -3808,17 +3815,16 @@ static void node_frame_get_label_color(const float bgcolor[4], uchar r_color[3])
 
 static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
 {
-  /* XXX font id is crap design */
-  const int fontid = ui::style_get()->widget.uifont_id;
+  BLFStyle style = ui::fontstyle_blf(&ui::style_get()->widget);
+  BLFDrawParams params;
   const NodeFrame *data = static_cast<const NodeFrame *>(node.storage);
 
-  /* Setting BLF_aspect() and then counter-scaling by aspect in BLF_size() has no effect on the
+  /* Setting the aspect and then counter-scaling by aspect in the size has no effect on the
    * rendered text size, because the two adjustments cancel each other out. But, using aspect
    * renders the text at higher resolution, which sharpens the rasterization of the text. */
   const float aspect = snode.runtime->aspect;
-  BLF_enable(fontid, BLF_ASPECT);
-  BLF_aspect(fontid, aspect, aspect, 1.0f);
-  BLF_size(fontid, data->label_size * UI_SCALE_FAC / aspect);
+  params.aspect = float3(aspect, aspect, 1.0f);
+  style.size = data->label_size * UI_SCALE_FAC / aspect;
 
   const FrameNodeLayout frame_layout = frame_node_layout(node);
 
@@ -3829,9 +3835,9 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
   /* The Text color changes according to background color. */
   uchar text_color[3];
   node_frame_get_label_color(bgcolor, text_color);
-  BLF_color3ubv(fontid, text_color);
+  rgb_uchar_to_float(params.color, text_color);
 
-  const float label_width = BLF_width(fontid, node.label, strlen(node.label));
+  const float label_width = BLF_width(style, node.label) * aspect;
 
   const rctf &rct = node.runtime->draw_bounds;
   const float label_x = BLI_rctf_cent_x(&rct) - (0.5f * label_width);
@@ -3839,14 +3845,14 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
 
   /* Label. */
   if (frame_layout.has_label) {
-    BLF_position(fontid, label_x, label_y, 0);
-    BLF_draw(fontid, node.label, strlen(node.label));
+    params.position = float3(label_x, label_y, 0);
+    BLF_draw(style, params, node.label);
   }
 
   /* Draw text body. */
   if (node.id) {
     const Text *text = id_cast<const Text *>(node.id);
-    const float line_spacing = BLF_height_max(fontid) * aspect;
+    const float line_spacing = BLF_metrics(style).line_height * aspect;
     const float line_width = (BLI_rctf_size_x(&rct) - 2 * frame_layout.margin) / aspect;
 
     const float x = rct.xmin + frame_layout.margin;
@@ -3855,16 +3861,17 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
 
     const int y_min = rct.ymin + frame_layout.margin;
 
-    BLF_enable(fontid, BLF_CLIPPING | BLF_WORD_WRAP);
-    BLF_clipping(fontid, rct.xmin, rct.ymin + frame_layout.margin, rct.xmax, rct.ymax);
+    params.clip_rect = rcti{
+        int(rct.xmin), int(rct.xmax), int(rct.ymin + frame_layout.margin), int(rct.ymax)};
 
-    BLF_wordwrap(fontid, line_width);
+    style.flags |= BLF_WORD_WRAP;
+    style.wrap_width = int(line_width);
 
     for (const TextLine &line : text->lines) {
       if (line.line[0]) {
-        BLF_position(fontid, x, y, 0);
+        params.position = float3(x, y, 0);
         ResultBLF info;
-        BLF_draw(fontid, line.line, line.len, &info);
+        BLF_draw(style, params, StringRef(line.line, line.len), &info);
         y -= line_spacing * info.lines;
       }
       else {
@@ -3874,11 +3881,7 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
         break;
       }
     }
-
-    BLF_disable(fontid, BLF_CLIPPING | BLF_WORD_WRAP);
   }
-
-  BLF_disable(fontid, BLF_ASPECT);
 }
 
 static void frame_node_draw_background(const ARegion &region,
@@ -4219,8 +4222,7 @@ static void node_draw_comment(const bContext &C,
 
   node_draw_shadow(snode, node, BASIS_RAD, 1.0f);
 
-  const NodeComment &storage = *static_cast<const NodeComment *>(node.storage);
-  const bool is_edit = bool(storage.flag & NodeCommentFlag::Edit);
+  const bool is_edit = comment_node_is_edit(snode, node);
 
   if (!is_edit) {
     ColorTheme4f color;
@@ -4863,7 +4865,7 @@ static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
       find_menu_switch_sources_for_index_switch_nodes(*snode, ntree, compute_context_cache);
 
   if (ELEM(ntree.type, NTREE_GEOMETRY, NTREE_COMPOSIT)) {
-    tree_draw_ctx.tree_logs = nodes::eval_log::NodesEvalLog::get_contextual_tree_logs(*snode);
+    tree_draw_ctx.tree_logs = nodes::eval_log::NodesEvalLog::get_contextual_tree_logs(C);
     tree_draw_ctx.tree_logs.foreach_tree_log([&](nodes::eval_log::NodeTreeLog &log) {
       log.ensure_node_warnings(*tree_draw_ctx.bmain);
       log.ensure_execution_times();

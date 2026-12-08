@@ -363,9 +363,12 @@ BLI_INLINE bool lineart_occlusion_is_adjacent_intersection(LineartEdge *e, Linea
 
 static void lineart_bounding_area_triangle_reallocate(LineartBoundingArea *ba)
 {
+  LineartTriangle **new_array = MEM_new_array_zeroed<LineartTriangle *>(ba->max_triangle_count * 2,
+                                                                        __func__);
+  std::copy_n(ba->linked_triangles, ba->max_triangle_count, new_array);
   ba->max_triangle_count *= 2;
-  ba->linked_triangles = static_cast<LineartTriangle **>(MEM_realloc_zeroed(
-      ba->linked_triangles, sizeof(LineartTriangle *) * ba->max_triangle_count));
+  MEM_delete(ba->linked_triangles);
+  ba->linked_triangles = new_array;
 }
 
 static void lineart_bounding_area_line_add(LineartBoundingArea *ba, LineartEdge *e)
@@ -5433,13 +5436,13 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
   MutableAttributeAccessor attributes = new_curves.attributes_for_write();
   MutableSpan<float3> point_positions = new_curves.positions_for_write();
 
-  SpanAttributeWriter<float> point_radii = attributes.lookup_or_add_for_write_only_span<float>(
+  SpanAttributeWriter<float> point_radii = attributes.ensure_for_write_only_span<float>(
       "radius", AttrDomain::Point);
 
-  SpanAttributeWriter<float> point_opacities = attributes.lookup_or_add_for_write_span<float>(
+  SpanAttributeWriter<float> point_opacities = attributes.ensure_for_write_span<float>(
       "opacity", AttrDomain::Point);
 
-  SpanAttributeWriter<int> stroke_materials = attributes.lookup_or_add_for_write_span<int>(
+  SpanAttributeWriter<int> stroke_materials = attributes.ensure_for_write_span<int>(
       "material_index", AttrDomain::Curve);
 
   MutableSpan<int> offsets = new_curves.offsets_for_write();
@@ -5560,7 +5563,7 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
 
   offsets[writer.index_range().last() + 1] = up_to_point;
 
-  SpanAttributeWriter<bool> stroke_cyclic = attributes.lookup_or_add_for_write_span<bool>(
+  SpanAttributeWriter<bool> stroke_cyclic = attributes.ensure_for_write_span<bool>(
       "cyclic", AttrDomain::Curve);
   stroke_cyclic.span.fill(false);
   stroke_cyclic.finish();
@@ -5570,8 +5573,8 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
   stroke_materials.finish();
 
   if (fill_strokes) {
-    SpanAttributeWriter<int> fill_ids = attributes.lookup_or_add_for_write_span<int>(
-        "fill_id", AttrDomain::Curve);
+    SpanAttributeWriter<int> fill_ids = attributes.ensure_for_write_span<int>("fill_id",
+                                                                              AttrDomain::Curve);
     bke::greasepencil::gather_next_available_fill_ids({}, fill_ids.span);
     fill_ids.finish();
   }

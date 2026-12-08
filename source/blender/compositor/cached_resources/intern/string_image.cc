@@ -63,21 +63,19 @@ uint64_t StringImageKey::hash() const
  * responsibility of the caller. */
 static int load_font(const VFont *font)
 {
-  if (!font || BKE_vfont_is_builtin(font)) {
-    return BLF_load_default(true);
-  }
+  BLI_assert(font && !BKE_vfont_is_builtin(font));
 
   if (font->packedfile != nullptr) {
     char name[MAX_ID_FULL_NAME];
     BKE_id_full_name_get(name, &font->id, 0);
-    return BLF_load_mem_unique(
+    return BLF_load_mem(
         name, static_cast<const uchar *>(font->packedfile->data), font->packedfile->size);
   }
 
   char file_path[FILE_MAX];
   STRNCPY(file_path, font->filepath);
   BLI_path_abs(file_path, ID_BLEND_PATH_FROM_GLOBAL(&font->id));
-  return BLF_load_unique(file_path);
+  return BLF_load(file_path);
 }
 
 /* Computes the horizontal position in pixels from which the line with the given width should be
@@ -172,21 +170,24 @@ StringImage::StringImage(Context &context,
     return;
   }
 
-  const int font_identifier = load_font(font);
+  const bool is_builtin = BKE_vfont_is_builtin(font);
+  const int font_identifier = is_builtin ? BLF_load_default() : load_font(font);
   if (font_identifier == -1) {
     return;
   }
-  BLI_SCOPED_DEFER([&]() { BLF_unload_id(font_identifier); });
+  BLI_SCOPED_DEFER([&]() { BLF_unload(font_identifier); });
 
-  BLF_size(font_identifier, size);
+  BLFStyle style;
+  style.fontid = font_identifier;
+  style.size = size;
   /* Only fallback to default fonts for unknown characters if this is the built-in font, otherwise,
    * the image might change across setups and versions if fonts we fallback to change. */
-  if (!BLF_is_builtin(font_identifier)) {
-    BLF_enable(font_identifier, BLF_NO_FALLBACK);
+  if (!is_builtin) {
+    style.flags |= BLF_NO_FALLBACK;
   }
 
   Vector<StringRef> lines = BLF_string_wrap(
-      font_identifier, string, wrap_width.value_or(-1), BLFWrapMode::Typographical);
+      style, string, wrap_width.value_or(-1), BLFWrapMode::Typographical);
 
   /* Compute the width of all lines as well as their starting offset. The starting offset will be
    * zero in most fonts, but some special fonts might start before or after the zero point. */
@@ -195,13 +196,14 @@ StringImage::StringImage(Context &context,
   int start_offset = std::numeric_limits<int>::max();
   for (const int64_t i : lines.index_range()) {
     rcti line_bounding_box;
-    BLF_boundbox(font_identifier, lines[i].data(), lines[i].size(), &line_bounding_box);
+    BLF_boundbox(style, lines[i], &line_bounding_box);
     line_widths[i] = BLI_rcti_size_x(&line_bounding_box);
     total_width = math::max(total_width, line_widths[i]);
     start_offset = math::min(start_offset, line_bounding_box.xmin);
   }
 
-  const int line_height = BLF_height_max(font_identifier);
+  const BLFMetrics metrics = BLF_metrics(style);
+  const int line_height = metrics.line_height;
   const int total_height = line_height * lines.size();
 
   /* Fill the background with alpha since the draws function does not initialize the background. */
@@ -210,27 +212,22 @@ StringImage::StringImage(Context &context,
   parallel_for(result_cpu.domain().data_size,
                [&](const int2 texel) { result_cpu.store_pixel(texel, 0.0f); });
 
-  BLF_buffer_col(font_identifier, Color(1.0f, 1.0f, 1.0f, 1.0f));
-  BLF_buffer(font_identifier,
-             static_cast<float *>(result_cpu.cpu_data_for_write().data()),
-             nullptr,
-             total_width,
-             total_height,
-             1,
-             nullptr);
+  BLFBuffer buffer;
+  buffer.float_data = static_cast<float *>(result_cpu.cpu_data_for_write().data());
+  buffer.size = int2(result_cpu.domain().data_size.x, result_cpu.domain().data_size.y);
+  buffer.channels = 1;
 
   /* Draw each of lines in the appropriate position. */
-  const int descender = BLF_descender(font_identifier);
+  const int descender = metrics.descender;
   for (const int64_t i : lines.index_range()) {
     const float vertical_position = compute_draw_vertical_position(
         lines.size(), i, line_height, descender);
     const float horizontal_position = compute_draw_horizontal_position(
         start_offset, line_widths[i], total_width, horizontal_alignment);
-    BLF_position(font_identifier, horizontal_position, vertical_position, 0.0f);
-    BLF_draw_buffer(font_identifier, lines[i].data(), lines[i].size());
+    BLFDrawParams params;
+    params.position = float3(horizontal_position, vertical_position, 0.0f);
+    BLF_draw_buffer(style, params, buffer, lines[i]);
   }
-
-  BLF_buffer(font_identifier, nullptr, nullptr, 0, 0, 1, nullptr);
 
   /* Move the image to account for the requested alignment. */
   const float horizontal_offset = compute_horizontal_offset(

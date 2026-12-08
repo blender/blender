@@ -20,11 +20,13 @@ static void node_declare(NodeDeclarationBuilder &b)
 static float curves_total_length(const bke::CurvesGeometry &curves)
 {
   const VArray<bool> cyclic = curves.cyclic();
-  curves.ensure_evaluated_lengths();
+  const OffsetIndices evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
   float total_length = 0.0f;
   for (const int i : curves.curves_range()) {
-    total_length += curves.evaluated_length_total_for_curve(i, cyclic[i]);
+    total_length += bke::curves::evaluated_length_total_for_curve(
+        evaluated_lengths, evaluated_points_by_curve, i, cyclic[i]);
   }
   return total_length;
 }

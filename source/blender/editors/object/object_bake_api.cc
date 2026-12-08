@@ -336,7 +336,7 @@ static bool write_internal_bake_pixels(Image *image,
 /* force OpenGL reload */
 static void bake_targets_refresh(BakeTargets *targets)
 {
-  for (int i = 0; i < targets->images_num; i++) {
+  for (int i = 0; i < targets->images.size(); i++) {
     Image *ima = targets->images[i].image;
 
     if (ima) {
@@ -735,7 +735,7 @@ static bool bake_targets_init_image_textures(const BakeAPIRender *bkr,
   /* Error handling and tag (in case multiple materials share the same image). */
   BKE_main_id_tag_idcode(bkr->main, ID_IM, ID_TAG_DOIT, false);
 
-  targets->images = nullptr;
+  targets->images.clear();
 
   for (int i = 0; i < materials_num; i++) {
     Image *image;
@@ -754,11 +754,10 @@ static bool bake_targets_init_image_textures(const BakeAPIRender *bkr,
     if (image && !(image->id.tag & ID_TAG_DOIT)) {
       for (ImageTile &tile : image->tiles) {
         /* Add bake image. */
-        targets->images = static_cast<BakeImage *>(
-            MEM_realloc_zeroed(targets->images, sizeof(BakeImage) * (targets->images_num + 1)));
-        targets->images[targets->images_num].image = image;
-        targets->images[targets->images_num].tile_number = tile.tile_number;
-        targets->images_num++;
+        BakeImage bk_image{};
+        bk_image.image = image;
+        bk_image.tile_number = tile.tile_number;
+        targets->images.append(bk_image);
       }
 
       image->id.tag |= ID_TAG_DOIT;
@@ -778,7 +777,7 @@ static bool bake_targets_init_internal(const BakeAPIRender *bkr,
   }
 
   /* Saving to image datablocks. */
-  for (int i = 0; i < targets->images_num; i++) {
+  for (int i = 0; i < targets->images.size(); i++) {
     BakeImage *bk_image = &targets->images[i];
 
     ImageUser iuser;
@@ -818,7 +817,7 @@ static bool bake_targets_output_internal(const BakeAPIRender *bkr,
   const bool is_tangent_normal = (bkr->pass_type == SCE_PASS_NORMAL) &&
                                  (bkr->normal_space == R_BAKE_SPACE_TANGENT);
 
-  for (int i = 0; i < targets->images_num; i++) {
+  for (int i = 0; i < targets->images.size(); i++) {
     BakeImage *bk_image = &targets->images[i];
     const bool ok = write_internal_bake_pixels(bk_image->image,
                                                bk_image->tile_number,
@@ -865,7 +864,7 @@ static bool bake_targets_init_external(const BakeAPIRender *bkr,
   }
 
   /* Saving to disk. */
-  for (int i = 0; i < targets->images_num; i++) {
+  for (int i = 0; i < targets->images.size(); i++) {
     BakeImage *bk_image = &targets->images[i];
 
     bk_image->width = bkr->width;
@@ -901,7 +900,7 @@ static bool bake_targets_output_external(const BakeAPIRender *bkr,
   const bool is_tangent_normal = (bkr->pass_type == SCE_PASS_NORMAL) &&
                                  (bkr->normal_space == R_BAKE_SPACE_TANGENT);
 
-  for (int i = 0; i < targets->images_num; i++) {
+  for (int i = 0; i < targets->images.size(); i++) {
     BakeImage *bk_image = &targets->images[i];
 
     BakeData *bake = &bkr->scene->r.bake;
@@ -922,29 +921,29 @@ static bool bake_targets_output_external(const BakeAPIRender *bkr,
     UNUSED_VARS_NDEBUG(errors);
 
     if (bkr->is_automatic_name) {
-      BLI_path_suffix(filepath, FILE_MAX, ob->id.name + 2, "_");
-      BLI_path_suffix(filepath, FILE_MAX, bkr->identifier, "_");
+      BLI_path_suffix(filepath, ob->id.name + 2, "_");
+      BLI_path_suffix(filepath, bkr->identifier, "_");
     }
 
     if (bkr->is_split_materials) {
       if (ob_eval->mat[i]) {
-        BLI_path_suffix(filepath, FILE_MAX, ob_eval->mat[i]->id.name + 2, "_");
+        BLI_path_suffix(filepath, ob_eval->mat[i]->id.name + 2, "_");
       }
       else if (mesh_eval->mat[i]) {
-        BLI_path_suffix(filepath, FILE_MAX, mesh_eval->mat[i]->id.name + 2, "_");
+        BLI_path_suffix(filepath, mesh_eval->mat[i]->id.name + 2, "_");
       }
       else {
         /* if everything else fails, use the material index */
         char tmp[5];
         SNPRINTF_UTF8(tmp, "%d", i % 1000);
-        BLI_path_suffix(filepath, FILE_MAX, tmp, "_");
+        BLI_path_suffix(filepath, tmp, "_");
       }
     }
 
     if (bk_image->tile_number) {
       char tmp[12];
       SNPRINTF_UTF8(tmp, "%d", bk_image->tile_number);
-      BLI_path_suffix(filepath, FILE_MAX, tmp, "_");
+      BLI_path_suffix(filepath, tmp, "_");
     }
 
     /* save it externally */
@@ -1000,8 +999,7 @@ static bool bake_targets_init_vertex_colors(Main *bmain,
   /* Ensure mesh and editmesh topology are in sync. */
   editmode_load(bmain, ob);
 
-  targets->images = MEM_new_zeroed<BakeImage>(__func__);
-  targets->images_num = 1;
+  targets->images.append(BakeImage{});
 
   targets->material_to_image = MEM_new_array_zeroed<Image *>(ob->totcol, __func__);
   targets->materials_num = ob->totcol;
@@ -1377,7 +1375,7 @@ static bool bake_targets_output(const BakeAPIRender *bkr,
 
 static void bake_targets_free(BakeTargets *targets)
 {
-  MEM_SAFE_DELETE(targets->images);
+  targets->images.clear_and_shrink();
   MEM_SAFE_DELETE(targets->material_to_image);
   MEM_SAFE_DELETE(targets->result);
 }
@@ -1421,7 +1419,7 @@ static bool bake(const BakeAPIRender *bkr,
   BakePixel *pixel_array_low = nullptr;
   BakePixel *pixel_array_high = nullptr;
 
-  BakeTargets targets = {nullptr};
+  BakeTargets targets;
 
   const bool preserve_origindex = (bkr->target == R_BAKE_TARGET_VERTEX_COLORS);
   const bool check_valid_uv_map = (bkr->target == R_BAKE_TARGET_IMAGE_TEXTURES);
@@ -1861,13 +1859,13 @@ static void bake_init_api_data(wmOperator *op, bContext *C, BakeAPIRender *bkr)
   bkr->area = screen ? BKE_screen_find_big_area(screen, SPACE_IMAGE, 10) : nullptr;
   bkr->stop = nullptr;
 
-  bkr->pass_type = eScenePassType(RNA_enum_get(op->ptr, "type"));
+  bkr->pass_type = RNA_enum_get<eScenePassType>(op->ptr, "type");
   bkr->pass_filter = RNA_enum_get(op->ptr, "pass_filter");
   bkr->margin = RNA_int_get(op->ptr, "margin");
-  bkr->margin_type = eBakeMarginType(RNA_enum_get(op->ptr, "margin_type"));
+  bkr->margin_type = RNA_enum_get<eBakeMarginType>(op->ptr, "margin_type");
 
-  bkr->save_mode = eBakeSaveMode(RNA_enum_get(op->ptr, "save_mode"));
-  bkr->target = eBakeTarget(RNA_enum_get(op->ptr, "target"));
+  bkr->save_mode = RNA_enum_get<eBakeSaveMode>(op->ptr, "save_mode");
+  bkr->target = RNA_enum_get<eBakeTarget>(op->ptr, "target");
 
   bkr->is_clear = RNA_boolean_get(op->ptr, "use_clear");
   bkr->is_split_materials = (bkr->target == R_BAKE_TARGET_IMAGE_TEXTURES &&
@@ -1880,9 +1878,9 @@ static void bake_init_api_data(wmOperator *op, bContext *C, BakeAPIRender *bkr)
   bkr->max_ray_distance = RNA_float_get(op->ptr, "max_ray_distance");
 
   bkr->normal_space = RNA_enum_get(op->ptr, "normal_space");
-  bkr->normal_swizzle[0] = eBakeNormalSwizzle(RNA_enum_get(op->ptr, "normal_r"));
-  bkr->normal_swizzle[1] = eBakeNormalSwizzle(RNA_enum_get(op->ptr, "normal_g"));
-  bkr->normal_swizzle[2] = eBakeNormalSwizzle(RNA_enum_get(op->ptr, "normal_b"));
+  bkr->normal_swizzle[0] = RNA_enum_get<eBakeNormalSwizzle>(op->ptr, "normal_r");
+  bkr->normal_swizzle[1] = RNA_enum_get<eBakeNormalSwizzle>(op->ptr, "normal_g");
+  bkr->normal_swizzle[2] = RNA_enum_get<eBakeNormalSwizzle>(op->ptr, "normal_b");
 
   bkr->width = RNA_int_get(op->ptr, "width");
   bkr->height = RNA_int_get(op->ptr, "height");

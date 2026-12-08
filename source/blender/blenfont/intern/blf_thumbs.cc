@@ -21,6 +21,7 @@
 #include FT_TRUETYPE_TABLES_H /* For TT_OS2 */
 
 #include "BLI_math_bits.hh"
+#include "BLI_memory_utils.hh"
 #include "BLI_utildefines.hh"
 
 #include "blf_internal_types.hh"
@@ -307,12 +308,13 @@ bool BLF_thumb_preview(
   if (FT_Init_FreeType(&ft_lib) != FT_Err_Ok) {
     return false;
   }
+  BLI_SCOPED_DEFER([&]() { FT_Done_FreeType(ft_lib); });
 
   FT_Face face;
   if (FT_New_Face(ft_lib, filepath, 0, &face) != FT_Err_Ok) {
-    FT_Done_FreeType(ft_lib);
     return false;
   }
+  BLI_SCOPED_DEFER([&]() { FT_Done_Face(face); });
 
   if (!(face->face_flags & FT_FACE_FLAG_SCALABLE)) {
     return false;
@@ -329,8 +331,6 @@ bool BLF_thumb_preview(
     err = FT_Select_Charmap(face, face->charmaps[0]->encoding);
   }
   if (err != FT_Err_Ok) {
-    FT_Done_Face(face);
-    FT_Done_FreeType(ft_lib);
     return false;
   }
 
@@ -339,8 +339,6 @@ bool BLF_thumb_preview(
 
   /* A large initial font size for measuring. Nothing will be rendered this size. */
   if (FT_Set_Char_Size(face, w * 64, 0, 72, 72) != FT_Err_Ok) {
-    FT_Done_Face(face);
-    FT_Done_FreeType(ft_lib);
     return false;
   }
 
@@ -370,8 +368,6 @@ bool BLF_thumb_preview(
 
   if (font_size < 1 || FT_Set_Char_Size(face, int(font_size * 64.0f), 0, 72, 72) != FT_Err_Ok) {
     /* Sizing can fail, but very rarely. */
-    FT_Done_Face(face);
-    FT_Done_FreeType(ft_lib);
     return false;
   }
 
@@ -414,9 +410,6 @@ bool BLF_thumb_preview(
 
     advance_x += face->glyph->advance.x;
   }
-
-  FT_Done_Face(face);
-  FT_Done_FreeType(ft_lib);
 
   /* Return success if we printed at least one glyph. */
   return glyph_count > 0;

@@ -14,16 +14,16 @@ namespace blender::draw {
 
 static void extract_paint_overlay_flags(const MeshRenderData &mr, MutableSpan<int> flags)
 {
-  const bool use_face_select = (mr.mesh->editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
+  const bool use_face_select = (mr.orig_editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
   Span<bool> selection;
-  if (mr.mesh->editflag & ME_EDIT_PAINT_FACE_SEL) {
+  if (mr.orig_editflag & ME_EDIT_PAINT_FACE_SEL) {
     selection = mr.select_poly;
   }
-  else if (mr.mesh->editflag & ME_EDIT_PAINT_VERT_SEL) {
+  else if (mr.orig_editflag & ME_EDIT_PAINT_VERT_SEL) {
     selection = mr.select_vert;
   }
   const Span<bool> hide_poly = mr.hide_poly;
-  const Span<int> orig_indices = mr.edit_bmesh && mr.orig_index_vert ?
+  const Span<int> orig_indices = mr.edit_mesh && mr.orig_index_vert ?
                                      Span(mr.orig_index_vert, mr.verts_num) :
                                      Span<int>();
   if (selection.is_empty() && hide_poly.is_empty() && orig_indices.is_empty()) {
@@ -56,7 +56,7 @@ static void extract_paint_overlay_flags(const MeshRenderData &mr, MutableSpan<in
   });
 }
 
-static void extract_edit_flags_bm(const MeshRenderData &mr, MutableSpan<int> flags)
+static void extract_edit_flags_bmesh(const MeshRenderData &mr, MutableSpan<int> flags)
 {
   const BMesh &bm = *mr.bm;
   threading::parallel_for(IndexRange(bm.totface), 2048, [&](const IndexRange range) {
@@ -89,7 +89,7 @@ gpu::VertBufPtr extract_paint_overlay_flags(const MeshRenderData &mr)
     extract_paint_overlay_flags(mr, corners_data);
   }
   else {
-    extract_edit_flags_bm(mr, corners_data);
+    extract_edit_flags_bmesh(mr, corners_data);
   }
 
   loose_data.fill(0);

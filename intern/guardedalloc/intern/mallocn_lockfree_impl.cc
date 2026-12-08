@@ -8,6 +8,7 @@
  * Memory allocation which keeps track on allocated memory counters
  */
 
+#include <cassert>
 #include <stdarg.h>
 #include <stdio.h> /* printf */
 #include <stdlib.h>
@@ -28,7 +29,6 @@
 /* to ensure strict conversions */
 #include "../../source/blender/blenlib/BLI_strict_flags.hh"
 
-#include "atomic_ops.h"
 #include "mallocn_intern.hh"
 #include "mallocn_intern_function_pointers.hh"
 
@@ -189,7 +189,7 @@ void *MEM_lockfree_dupallocN(const void *vmemh)
 
     if (MEMHEAD_HAS_NONTRIVIAL_DESTRUCTOR(memh)) {
       report_error_on_address(vmemh,
-                              "Attempt to use C-style MEM_dupalloc_void on a pointer created with "
+                              "Attempt to use MEM_dupalloc on a pointer created with "
                               "CPP-style MEM_new or new\n");
     }
 
@@ -206,105 +206,19 @@ void *MEM_lockfree_dupallocN(const void *vmemh)
   return newp;
 }
 
-void *MEM_lockfree_reallocN_id(void *vmemh, size_t len, const char *str)
-{
-  PRF_scope(blender::ProfileCategory::Core);
-  void *newp = nullptr;
-
-  if (vmemh) {
-    const MemHead *memh = MEMHEAD_FROM_PTR(vmemh);
-    const size_t old_len = MEM_lockfree_allocN_len(vmemh);
-
-    if (MEMHEAD_HAS_NONTRIVIAL_DESTRUCTOR(memh)) {
-      report_error_on_address(
-          vmemh,
-          "Attempt to use C-style MEM_realloc_uninitialized on a pointer created with "
-          "CPP-style MEM_new or new\n");
-    }
-
-    if (!MEMHEAD_IS_ALIGNED(memh)) [[likely]] {
-      newp = MEM_lockfree_mallocN(len, "realloc");
-    }
-    else {
-      const MemHeadAligned *memh_aligned = MEMHEAD_ALIGNED_FROM_PTR(vmemh);
-      newp = MEM_lockfree_mallocN_aligned(
-          len, size_t(memh_aligned->alignment), "realloc", DestructorType::Trivial);
-    }
-
-    if (newp) {
-      if (len < old_len) {
-        /* shrink */
-        memcpy(newp, vmemh, len);
-      }
-      else {
-        /* grow (or remain same size) */
-        memcpy(newp, vmemh, old_len);
-      }
-    }
-
-    MEM_lockfree_freeN(vmemh, DestructorType::Trivial);
-  }
-  else {
-    newp = MEM_lockfree_mallocN(len, str);
-  }
-
-  return newp;
-}
-
-void *MEM_lockfree_recallocN_id(void *vmemh, size_t len, const char *str)
-{
-  PRF_scope(blender::ProfileCategory::Core);
-  void *newp = nullptr;
-
-  if (vmemh) {
-    const MemHead *memh = MEMHEAD_FROM_PTR(vmemh);
-    const size_t old_len = MEM_lockfree_allocN_len(vmemh);
-
-    if (MEMHEAD_HAS_NONTRIVIAL_DESTRUCTOR(memh)) {
-      report_error_on_address(
-          vmemh,
-          "Attempt to use C-style MEM_realloc_zeroed on a pointer created with "
-          "CPP-style MEM_new or new\n");
-    }
-
-    if (!MEMHEAD_IS_ALIGNED(memh)) [[likely]] {
-      newp = MEM_lockfree_mallocN(len, "recalloc");
-    }
-    else {
-      const MemHeadAligned *memh_aligned = MEMHEAD_ALIGNED_FROM_PTR(vmemh);
-      newp = MEM_lockfree_mallocN_aligned(
-          len, size_t(memh_aligned->alignment), "recalloc", DestructorType::Trivial);
-    }
-
-    if (newp) {
-      if (len < old_len) {
-        /* shrink */
-        memcpy(newp, vmemh, len);
-      }
-      else {
-        memcpy(newp, vmemh, old_len);
-
-        if (len > old_len) {
-          /* grow */
-          /* zero new bytes */
-          memset(((char *)newp) + old_len, 0, len - old_len);
-        }
-      }
-    }
-
-    MEM_lockfree_freeN(vmemh, DestructorType::Trivial);
-  }
-  else {
-    newp = MEM_lockfree_callocN(len, str);
-  }
-
-  return newp;
-}
-
 void *MEM_lockfree_callocN(size_t len, const char *str)
 {
   PRF_scope(blender::ProfileCategory::Core);
   MemHead *memh;
+
+  if (!MEM_size_fits_with_overhead(len, sizeof(MemHead))) [[unlikely]] {
+    print_error("Calloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                memory_usage_current());
+    return nullptr;
+  }
 
   len = SIZET_ALIGN_4(len);
 
@@ -347,6 +261,15 @@ void *MEM_lockfree_mallocN(size_t len, const char *str)
 {
   PRF_scope(blender::ProfileCategory::Core);
   MemHead *memh;
+
+  if (!MEM_size_fits_with_overhead(len, sizeof(MemHead))) [[unlikely]] {
+    print_error("Malloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                memory_usage_current());
+    return nullptr;
+  }
 
 #ifdef WITH_MEM_VALGRIND
   const size_t len_unaligned = len;
@@ -428,6 +351,15 @@ void *MEM_lockfree_mallocN_aligned(size_t len,
    * order to save some bits in MemHead structure.
    */
   size_t extra_padding = MEMHEAD_ALIGN_PADDING(alignment);
+
+  if (!MEM_size_fits_with_overhead(len, extra_padding + sizeof(MemHeadAligned))) [[unlikely]] {
+    print_error("aligned_malloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                memory_usage_current());
+    return nullptr;
+  }
 
 #ifdef WITH_MEM_VALGRIND
   const size_t len_unaligned = len;

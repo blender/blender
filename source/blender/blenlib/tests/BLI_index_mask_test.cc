@@ -520,6 +520,74 @@ TEST(index_mask, ToBits)
   }
 }
 
+TEST(index_mask, ToBitsUnaligned)
+{
+  IndexMaskMemory memory;
+  const IndexMask mask = IndexMask::from_initializers(
+      {3, 60, 61, 63, 64, 65, 127, 128, IndexRange(200, 150), 400, 470}, memory);
+  BitVector<> bits(600, true);
+  const IndexRange slice(7, 500);
+  const int64_t offset = 5;
+  mask.to_bits(MutableBitSpan(bits).slice(slice), offset);
+  for (const int64_t i : bits.index_range()) {
+    if (slice.contains(i)) {
+      EXPECT_EQ(bits[i].test(), mask.contains(i - slice.start() - offset));
+    }
+    else {
+      EXPECT_TRUE(bits[i].test());
+    }
+  }
+}
+
+TEST(index_mask, ToBitsParallel)
+{
+  IndexMaskMemory memory;
+  /* Larger than `grain_size` (16384) in `set_bits_aligned` so multiple parallel chunks run. */
+  const int64_t size = 40'000;
+  BitVector<> expected(size, false);
+  for (const int64_t i : IndexRange(size)) {
+    if ((i % 7 == 0) || (i >= 15'000 && i < 20'000)) {
+      expected[i].set();
+    }
+  }
+  const IndexMask mask = IndexMask::from_bits(expected, memory);
+
+  /* Zero offset. */
+  {
+    BitVector<> bits(size, true);
+    mask.to_bits(bits);
+    EXPECT_TRUE(bits::spans_equal(bits, expected));
+  }
+  /* Positive offset larger than grain size so an entire chunk falls before the mask. */
+  {
+    const int64_t offset = 17'003;
+    BitVector<> bits(size + offset, true);
+    mask.to_bits(bits, offset);
+    EXPECT_FALSE(bits::any_bit_set(BitSpan(bits).take_front(offset)));
+    EXPECT_TRUE(bits::spans_equal(BitSpan(bits).drop_front(offset), expected));
+  }
+  /* Negative offset on shifted mask. */
+  {
+    const int64_t min_idx = 5'000;
+    const IndexMask shifted = mask.slice_content(IndexRange::from_begin_end(min_idx, size));
+    BitVector<> bits(size - min_idx, true);
+    shifted.to_bits(bits, -min_idx);
+    EXPECT_TRUE(bits::spans_equal(bits, BitSpan(expected).drop_front(min_idx)));
+  }
+  /* Unaligned destination slice with positive offset. */
+  {
+    const int64_t offset = 13;
+    const IndexRange slice(7, size + offset);
+    BitVector<> bits(slice.one_after_last() + 19, true);
+    mask.to_bits(MutableBitSpan(bits).slice(slice), offset);
+    EXPECT_FALSE(bits::any_bit_unset(BitSpan(bits).take_front(slice.start())));
+    EXPECT_FALSE(bits::any_bit_set(BitSpan(bits).slice(IndexRange(slice.start(), offset))));
+    EXPECT_TRUE(bits::spans_equal(BitSpan(bits).slice(IndexRange(slice.start() + offset, size)),
+                                  expected));
+    EXPECT_FALSE(bits::any_bit_unset(BitSpan(bits).drop_front(slice.one_after_last())));
+  }
+}
+
 TEST(index_mask, FromRange)
 {
   const auto test_range = [](const IndexRange range) {
@@ -1275,6 +1343,52 @@ TEST(index_mask, FromRanges)
               IndexMask::from_initializers({IndexRange::from_begin_end(100, 400),
                                             IndexRange::from_begin_end(100'000, 200'000)},
                                            memory));
+  }
+}
+
+TEST(index_mask, FromGroupedIndices)
+{
+  IndexMaskMemory memory;
+  Array<int> offsets = {0, 2, 5, 12};
+  Vector<int> data;
+  /* 1. group. */
+  data.extend({5, 100});
+  /* 2. group. */
+  data.extend({16383, 16384, 16385});
+  /* 3. group. */
+  data.extend({20000, 20001, 50000, 50001, 50002, 100000, 101000});
+  const GroupedSpan<int> indices(OffsetIndices<int>(offsets), data);
+
+  {
+    const IndexMask mask = IndexMask::from_grouped_indices(indices, IndexRange(0), memory);
+    EXPECT_TRUE(mask.is_empty());
+  }
+  {
+    /* Entire grouped span should be the same as `IndexMask::from_indices`. */
+    const IndexMask mask = IndexMask::from_grouped_indices(indices, indices.index_range(), memory);
+    EXPECT_EQ(mask.first(), 5);
+    EXPECT_EQ(mask.last(), 101000);
+    EXPECT_EQ(mask.min_array_size(), 101001);
+    EXPECT_EQ(mask.bounds(), IndexRange::from_begin_end_inclusive(5, 101000));
+  }
+  {
+    const IndexMask mask = IndexMask::from_grouped_indices(
+        indices, IndexRange::from_single(0), memory);
+    EXPECT_EQ(mask.first(), 5);
+    EXPECT_EQ(mask.last(), 100);
+    EXPECT_EQ(mask.size(), 2);
+  }
+  {
+    const IndexMask mask = IndexMask::from_grouped_indices(
+        indices, IndexRange::from_single(1), memory);
+    EXPECT_EQ(*mask.to_range(), IndexRange::from_begin_end_inclusive(16383, 16385));
+  }
+  {
+    const IndexMask mask = IndexMask::from_grouped_indices(
+        indices, IndexRange::from_single(2), memory);
+    EXPECT_EQ(mask.first(), 20000);
+    EXPECT_EQ(mask.last(), 101000);
+    EXPECT_EQ(mask.bounds(), IndexRange::from_begin_end_inclusive(20000, 101000));
   }
 }
 

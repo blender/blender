@@ -86,10 +86,8 @@ void ED_region_tag_refresh_ui(ARegion *region);
  * Attempt to activate an button referencing an RNA property in the \a region, it may redraw the
  * region so it can try one more time.
  */
-void ED_region_activate_rna_prop(bContext *C,
-                                 ARegion *region,
-                                 const void *data,
-                                 StringRefNull prop_name);
+void ED_region_activate_rna_prop(
+    bContext *C, ScrArea *area, ARegion *region, const void *data, StringRefNull prop_name);
 /**
  * Tag editor overlays to be redrawn. If in doubt about which parts need to be redrawn (partial
  * clipping rectangle set), redraw everything.
@@ -165,7 +163,7 @@ void ED_region_cursor_set(wmWindow *win, ScrArea *area, ARegion *region);
 /**
  * Exported to all editors, uses fading default.
  */
-void ED_region_toggle_hidden(bContext *C, ARegion *region);
+void ED_region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region);
 /**
  * For use after changing visibility of regions.
  */

@@ -152,13 +152,15 @@ void ED_image_draw_info(Scene *scene,
 
   GPU_blend(GPU_BLEND_NONE);
 
-  BLF_size(blf_mono_font, 11.0f * UI_SCALE_FAC);
+  BLFStyle font_style = BLF_default_mono_style();
+  font_style.size = 11.0f * UI_SCALE_FAC;
 
-  BLF_color3ub(blf_mono_font, 255, 255, 255);
+  BLFDrawParams params;
+  params.color = float4(1.0f);
   SNPRINTF_UTF8(str, "X:%-4d  Y:%-4d |", x, y);
-  BLF_position(blf_mono_font, dx, dy, 0);
-  BLF_draw(blf_mono_font, str, sizeof(str));
-  dx += BLF_width(blf_mono_font, str, sizeof(str));
+  params.position = float3(dx, dy, 0);
+  BLF_draw(font_style, params, str);
+  dx += BLF_width(font_style, str);
 
   if (channels == 1 && (cp != nullptr || fp != nullptr)) {
     if (fp != nullptr) {
@@ -167,14 +169,14 @@ void ED_image_draw_info(Scene *scene,
     else if (cp != nullptr) {
       SNPRINTF_UTF8(str, " Val:%-.3f |", cp[0] / 255.0f);
     }
-    BLF_color3ub(blf_mono_font, 255, 255, 255);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.color = float4(1.0f);
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
   }
 
   if (channels >= 3) {
-    BLF_color3ubv(blf_mono_font, red);
+    rgb_uchar_to_float(params.color, red);
     if (fp) {
       SNPRINTF_UTF8(str, "  R:%-.5f", fp[0]);
     }
@@ -184,11 +186,11 @@ void ED_image_draw_info(Scene *scene,
     else {
       STRNCPY_UTF8(str, "  R:-");
     }
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
-    BLF_color3ubv(blf_mono_font, green);
+    rgb_uchar_to_float(params.color, green);
     if (fp) {
       SNPRINTF_UTF8(str, "  G:%-.5f", fp[1]);
     }
@@ -198,11 +200,11 @@ void ED_image_draw_info(Scene *scene,
     else {
       STRNCPY_UTF8(str, "  G:-");
     }
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
-    BLF_color3ubv(blf_mono_font, blue);
+    rgb_uchar_to_float(params.color, blue);
     if (fp) {
       SNPRINTF_UTF8(str, "  B:%-.5f", fp[2]);
     }
@@ -212,12 +214,12 @@ void ED_image_draw_info(Scene *scene,
     else {
       STRNCPY_UTF8(str, "  B:-");
     }
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
     if (channels == 4) {
-      BLF_color3ub(blf_mono_font, 255, 255, 255);
+      params.color = float4(1.0f);
       if (fp) {
         SNPRINTF_UTF8(str, "  A:%-.4f", fp[3]);
       }
@@ -227,9 +229,9 @@ void ED_image_draw_info(Scene *scene,
       else {
         STRNCPY_UTF8(str, "- ");
       }
-      BLF_position(blf_mono_font, dx, dy, 0);
-      BLF_draw(blf_mono_font, str, sizeof(str));
-      dx += BLF_width(blf_mono_font, str, sizeof(str));
+      params.position = float3(dx, dy, 0);
+      BLF_draw(font_style, params, str);
+      dx += BLF_width(font_style, str);
     }
 
     if (color_manage) {
@@ -251,9 +253,9 @@ void ED_image_draw_info(Scene *scene,
                                                     DISPLAY_SPACE_COLOR_INSPECTION);
 
       SNPRINTF_UTF8(str, "  |  Display  R:%-.4f  G:%-.4f  B:%-.4f", rgba[0], rgba[1], rgba[2]);
-      BLF_position(blf_mono_font, dx, dy, 0);
-      BLF_draw(blf_mono_font, str, sizeof(str));
-      dx += BLF_width(blf_mono_font, str, sizeof(str));
+      params.position = float3(dx, dy, 0);
+      BLF_draw(font_style, params, str);
+      dx += BLF_width(font_style, str);
     }
   }
 
@@ -354,7 +356,7 @@ void ED_image_draw_info(Scene *scene,
 
   dx += 1.75f * UI_UNIT_X;
 
-  BLF_color3ub(blf_mono_font, 255, 255, 255);
+  params.color = float4(1.0f);
   if (channels == 1) {
     if (fp) {
       rgb_to_hsv(fp[0], fp[0], fp[0], &hue, &sat, &val);
@@ -373,36 +375,36 @@ void ED_image_draw_info(Scene *scene,
     }
 
     SNPRINTF_UTF8(str, "V:%-.4f", val);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
     SNPRINTF_UTF8(str, "   L:%-.4f", lum);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
   }
   else if (channels >= 3) {
     rgb_to_hsv(finalcol[0], finalcol[1], finalcol[2], &hue, &sat, &val);
     rgb_to_yuv(finalcol[0], finalcol[1], finalcol[2], &lum, &u, &v, BLI_YUV_ITU_BT709);
 
     SNPRINTF_UTF8(str, "H:%-.4f", hue);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
     SNPRINTF_UTF8(str, "  S:%-.4f", sat);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
     SNPRINTF_UTF8(str, "  V:%-.4f", val);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
-    dx += BLF_width(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
+    dx += BLF_width(font_style, str);
 
     SNPRINTF_UTF8(str, "   L:%-.4f", lum);
-    BLF_position(blf_mono_font, dx, dy, 0);
-    BLF_draw(blf_mono_font, str, sizeof(str));
+    params.position = float3(dx, dy, 0);
+    BLF_draw(font_style, params, str);
   }
 }
 void draw_image_sample_line(SpaceImage *sima)

@@ -199,7 +199,7 @@ static void render_layer_allocate_pass(RenderResult *rr, RenderPass *rp)
   rp->ibuf = IMB_allocImBuf(rr->rectx, rr->recty, ImBufFlags::Zero);
   rp->ibuf->color_mode = IMB_color_mode_from_channels(rp->channels);
   rp->ibuf->channels = rp->channels;
-  copy_v2_v2_db(rp->ibuf->ppm, rr->ppm);
+  rp->ibuf->meta = rr->meta;
   rp->ibuf->assign_float_data(buffer_data);
   assign_render_pass_ibuf_colorspace(*rp);
 
@@ -271,7 +271,7 @@ RenderResult *render_result_new(Render *re,
   rr->rectx = rectx;
   rr->recty = recty;
 
-  BKE_scene_ppm_get(&re->r, rr->ppm);
+  BKE_scene_image_metadata_get(&re->r, &rr->meta);
 
   /* tilerect is relative coordinates within render disprect. do not subtract crop yet */
   rr->tilerect.xmin = partrct->xmin - re->disprect.xmin;
@@ -460,7 +460,8 @@ void RE_render_result_full_channel_name(char *fullname,
     strings[strings_len++] = token;
   }
 
-  BLI_string_join_array_by_sep_char(fullname, EXR_PASS_MAXNAME, '.', strings, strings_len);
+  BLI_string_join_array_by_sep_char(
+      MutableCStr(fullname, EXR_PASS_MAXNAME), '.', strings, strings_len);
 }
 
 static int passtype_from_name(const char *name)
@@ -594,7 +595,7 @@ RenderResult *render_result_new_from_exr(
 
   rr->rectx = rectx;
   rr->recty = recty;
-  IMB_exr_get_ppm(exrhandle, rr->ppm);
+  IMB_exr_get_image_metadata(exrhandle, &rr->meta);
 
   Vector<ExrPassInfo> entries = IMB_exr_get_passes(exrhandle);
 
@@ -921,9 +922,7 @@ bool render_result_exr_file_read_path(RenderResult *rr,
 
 #define FILE_CACHE_MAX (FILE_MAXDIR + FILE_MAXFILE + MAX_ID_NAME + 100)
 
-static void render_result_exr_file_cache_path(Scene *sce,
-                                              const char *root,
-                                              char r_path[FILE_CACHE_MAX])
+static void render_result_exr_file_cache_path(Scene *sce, const char *root, MutableCStr r_path)
 {
   char filename_full[FILE_MAXFILE + MAX_ID_NAME + 100];
   char filename[FILE_MAXFILE];
@@ -934,7 +933,7 @@ static void render_result_exr_file_cache_path(Scene *sce,
   /* If root is relative, use either current .blend file dir, or temp one if not saved. */
   const char *blendfile_path = BKE_main_blendfile_path_from_global();
   if (blendfile_path[0] != '\0') {
-    BLI_path_split_dir_file(blendfile_path, dirname, sizeof(dirname), filename, sizeof(filename));
+    BLI_path_split_dir_file(blendfile_path, dirname, filename);
     BLI_path_extension_strip(filename); /* Strip `.blend`. */
     BLI_hash_md5_buffer(blendfile_path, strlen(blendfile_path), path_digest);
   }
@@ -962,7 +961,7 @@ static void render_result_exr_file_cache_path(Scene *sce,
    */
   SNPRINTF(filename_full, "cached_RR_%s_%s_%s.exr", filename, sce->id.name + 2, path_hexdigest);
 
-  BLI_path_join(r_path, FILE_CACHE_MAX, root, filename_full);
+  BLI_path_join(r_path, root, filename_full);
 }
 
 void render_result_exr_file_cache_write(Render *re)
@@ -1036,7 +1035,7 @@ ImBuf *RE_render_result_rect_to_ibuf(RenderResult *rr,
   /* float factor for random dither, imbuf takes care of it */
   ibuf->dither = dither;
 
-  copy_v2_v2_db(ibuf->ppm, rr->ppm);
+  ibuf->meta = rr->meta;
 
   /* prepare to gamma correct to sRGB color space
    * note that sequence editor can generate 8bpc render buffers
@@ -1260,7 +1259,7 @@ RenderResult *RE_DuplicateRenderResult(RenderResult *rr)
 
   new_rr->stamp_data = BKE_stamp_data_copy(new_rr->stamp_data);
 
-  copy_v2_v2_db(new_rr->ppm, rr->ppm);
+  new_rr->meta = rr->meta;
 
   return new_rr;
 }

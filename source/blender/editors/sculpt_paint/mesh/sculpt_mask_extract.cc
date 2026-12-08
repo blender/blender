@@ -126,7 +126,9 @@ static wmOperatorStatus geometry_extract_apply(bContext *C,
     BM_ITER_MESH (ed, &iter, bm, BM_EDGES_OF_MESH) {
       BM_elem_flag_set(ed, BM_ELEM_TAG, BM_edge_is_boundary(ed));
     }
-    EDBM_extrude_edges_indiv(bm, op, BM_ELEM_TAG, false);
+    /* Never used because boundary edges always have a face to copy the material from. */
+    const short mat_nr_dummy = 0;
+    EDBM_extrude_edges_indiv(bm, op, BM_ELEM_TAG, false, mat_nr_dummy);
 
     for (int repeat = 0; repeat < params->num_smooth_iterations; repeat++) {
       BM_mesh_elem_hflag_disable_all(bm, BM_VERT | BM_EDGE | BM_FACE, BM_ELEM_TAG, false);

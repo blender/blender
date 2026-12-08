@@ -183,6 +183,8 @@ class NODE_MT_gn_grease_pencil_read_base(node_add_menu.NodeMenu):
         self.node_operator(layout, "GeometryNodeGreasePencilOpacity")
         self.node_operator(layout, "GeometryNodeGreasePencilStrokeSoftness")
         self.node_operator(layout, "GeometryNodeGreasePencilStrokeVisibility")
+        layout.separator()
+        self.node_operator(layout, "GeometryNodeGreasePencilMaterialInfo")
         self.node_operator(layout, "GeometryNodeInputNamedLayerSelection")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
@@ -292,6 +294,7 @@ class NODE_MT_gn_geometry_operations_base(node_add_menu.NodeMenu):
         self.node_operator(layout, "GeometryNodeBoundBox")
         self.node_operator(layout, "GeometryNodeConvexHull")
         self.node_operator(layout, "GeometryNodeDeleteGeometry")
+        self.node_operator(layout, "GeometryNodeDelaunayTriangulation")
         self.node_operator(layout, "GeometryNodeDuplicateElements")
         self.node_operator(layout, "GeometryNodeMergeByDistance")
         self.node_operator(layout, "GeometryNodeMergePoints")
@@ -381,6 +384,7 @@ class NODE_MT_gn_input_scene_base(node_add_menu.NodeMenu):
             self.node_operator(layout, "GeometryNodeTool3DCursor")
         self.node_operator(layout, "GeometryNodeInputActiveCamera")
         self.node_operator(layout, "GeometryNodeBoneInfo")
+        self.node_operator(layout, "GeometryNodeGetBoneNames")
         self.node_operator_with_outputs(
             context,
             layout,
@@ -712,6 +716,8 @@ class NODE_MT_gn_utilities_sound_base(node_add_menu.NodeMenu):
     def draw(self, context):
         layout = self.layout
         self.node_operator(layout, "GeometryNodeSampleSoundFrequencies")
+
+        self.draw_assets_for_catalog(layout, self.menu_path)
 
 
 class NODE_MT_gn_texture_base(node_add_menu.NodeMenu):

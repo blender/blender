@@ -961,7 +961,9 @@ static bool driver_target_path_fix(ID &owner_id,
       }
     }
 
-    if (owner_id.id_type() == ID_OB && target->pchan_name[0] && prefix.find("bones")) {
+    if (owner_id.id_type() == ID_OB && target->pchan_name[0] &&
+        prefix.find("bones") != StringRefBase::not_found)
+    {
       /* If the target is a bone we can assume that the infix will be surrounded with square
        * brackets and escaped. */
       BLI_assert(old_infix.size() >= 4);
@@ -1331,8 +1333,8 @@ void BKE_animdata_blend_read_data(BlendDataReader *reader, ID *id)
    */
   /* TODO: it's not really nice that anyone should be able to save the file in this
    *       state, but it's going to be too hard to enforce this single case. */
-  BLO_read_struct(reader, NlaTrack, &adt->act_track);
-  BLO_read_struct(reader, NlaStrip, &adt->actstrip);
+  BLO_read_struct_multi_users(reader, NlaTrack, &adt->act_track);
+  BLO_read_struct_multi_users(reader, NlaStrip, &adt->actstrip);
 
   if (ID_IS_LINKED(id)) {
     /* Linked NLAs should never be in tweak mode, as you cannot exit that on linked data. */

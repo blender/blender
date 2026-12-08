@@ -31,7 +31,7 @@ static GPUVertFormat attribute_vbo_format(const MeshRenderData &mr,
                                           const bke::AttrType type)
 {
   char attr_name[32], attr_safe_name[GPU_MAX_SAFE_ATTR_NAME];
-  GPU_vertformat_safe_attr_name(name, attr_safe_name, GPU_MAX_SAFE_ATTR_NAME);
+  GPU_vertformat_safe_attr_name(name, attr_safe_name);
   /* Attributes use auto-name. */
   SNPRINTF(attr_name, "a%s", attr_safe_name);
 
@@ -263,6 +263,10 @@ gpu::VertBufPtr extract_attr_viewer(const MeshRenderData &mr, MeshBufferCache &c
 {
   static const GPUVertFormat format = GPU_vertformat_from_attribute(
       "attribute_value", gpu::VertAttrType::SFLOAT_32_32_32_32);
+  if (mr.corners_num == 0) {
+    /* Domain interpolation can fail with empty domains. */
+    return vbo_create(format, 0);
+  }
   const StringRefNull attr_name = ".viewer";
   const bke::AttributeAccessor attributes = mr.mesh->attributes();
   bke::GAttributeReader attr = attributes.lookup(

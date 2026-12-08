@@ -10,6 +10,7 @@
 #include "gpu_shader_math_base.bsl.hh"
 #include "gpu_shader_math_spherical_harmonics.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace eevee::lightprobe::volume {
 

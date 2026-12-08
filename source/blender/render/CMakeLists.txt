@@ -60,12 +60,11 @@ set(LIB
   PRIVATE bf::dna
   PRIVATE bf::draw
   PRIVATE bf::gpu
-  PRIVATE bf::imbuf
+  PUBLIC bf::imbuf
   PRIVATE bf::imbuf::movie
   PRIVATE bf::intern::guardedalloc
   bf_compositor
   bf_imbuf_openexr
-  PRIVATE bf::intern::atomic
   PRIVATE bf::intern::clog
   PRIVATE bf::nodes
   PRIVATE bf::sequencer

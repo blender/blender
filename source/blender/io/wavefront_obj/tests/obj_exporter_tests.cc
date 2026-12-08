@@ -124,11 +124,8 @@ TEST(obj_exporter_utils, append_large_positive_frame_to_filename)
 static std::string read_temp_file_in_string(const std::string &file_path)
 {
   std::string res;
-  size_t buffer_len;
-  char *buffer = BLI_file_read_text_as_mem(file_path.c_str(), 0, &buffer_len);
-  if (buffer != nullptr) {
-    res.assign(buffer, buffer_len);
-    MEM_delete(buffer);
+  if (const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(file_path.c_str())) {
+    res.assign(buffer->data(), buffer->size());
   }
   return res;
 }
@@ -298,8 +295,7 @@ class OBJExportRegressionTest : public OBJExportTest {
     STRNCPY(params.filepath, out_file_path.c_str());
     params.blen_filepath = bfile->main->filepath;
     std::string golden_file_path = tests::flags_test_asset_dir() + SEP_STR + golden_obj;
-    BLI_path_split_dir_part(
-        golden_file_path.c_str(), params.file_base_for_tests, sizeof(params.file_base_for_tests));
+    BLI_path_split_dir_part(golden_file_path.c_str(), params.file_base_for_tests);
     export_frame(depsgraph, params, out_file_path.c_str());
     std::string output_str = read_temp_file_in_string(out_file_path);
 

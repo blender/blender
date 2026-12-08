@@ -214,19 +214,16 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
   color_blend_f3_f3(alert_color, main_color, 1.0f - alert_color[3]);
 
   /* Draw text. */
-  BLF_size(data->fstyle.uifont_id, data->fstyle.points * UI_SCALE_FAC);
 
   /* Wrap most text typographically with hard width limit. */
-  BLF_wordwrap(data->fstyle.uifont_id,
-               data->wrap_width,
-               BLFWrapMode::Typographical | BLFWrapMode::HardLimit);
+  const BLFWrapMode wrap_mode = BLFWrapMode::Typographical | BLFWrapMode::HardLimit;
 
   /* Wrap paths with path-specific wrapping with hard width limit. */
-  BLF_wordwrap(blf_mono_font, data->wrap_width, BLFWrapMode::Path | BLFWrapMode::HardLimit);
+  const BLFWrapMode wrap_mode_mono = BLFWrapMode::Path | BLFWrapMode::HardLimit;
 
   bbox.xmin += 0.5f * pad_x; /* add padding to the text */
   bbox.ymax -= 0.5f * pad_y;
-  bbox.ymax -= BLF_descender(data->fstyle.uifont_id);
+  bbox.ymax -= BLF_metrics(fontstyle_blf(&data->fstyle)).descender;
 
   for (int i = 0; i < data->fields.size(); i++) {
     const TooltipField *field = &data->fields[i];
@@ -236,10 +233,11 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
       FontStyleDrawParams fs_params{};
       fs_params.align = UI_STYLE_TEXT_LEFT;
       fs_params.word_wrap = true;
+      fs_params.wrap_width = data->wrap_width;
+      fs_params.wrap_mode = wrap_mode;
 
       /* Draw header and active data (is done here to be able to change color). */
       rgb_float_to_uchar(drawcol, tip_colors[TIP_LC_MAIN]);
-      fontstyle_set(&data->fstyle);
       fontstyle_draw(
           &data->fstyle, &bbox, field->text.c_str(), field->text.size(), drawcol, &fs_params);
 
@@ -267,15 +265,13 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
       FontStyleDrawParams fs_params{};
       fs_params.align = UI_STYLE_TEXT_LEFT;
       fs_params.word_wrap = true;
-      uiFontStyle fstyle_mono = data->fstyle;
-      fstyle_mono.uifont_id = blf_mono_font;
+      fs_params.wrap_width = data->wrap_width;
+      fs_params.wrap_mode = wrap_mode_mono;
+      fs_params.use_mono = true;
 
-      fontstyle_set(&fstyle_mono);
-      /* XXX: needed because we don't have mono in 'U.uifonts'. */
-      BLF_size(fstyle_mono.uifont_id, fstyle_mono.points * UI_SCALE_FAC);
       rgb_float_to_uchar(drawcol, tip_colors[int(field->format.color_id)]);
       fontstyle_draw(
-          &fstyle_mono, &bbox, field->text.c_str(), field->text.size(), drawcol, &fs_params);
+          &data->fstyle, &bbox, field->text.c_str(), field->text.size(), drawcol, &fs_params);
     }
     else if (field->format.style == TIP_STYLE_IMAGE && field->image.has_value()) {
 
@@ -346,19 +342,17 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
       FontStyleDrawParams fs_params{};
       fs_params.align = UI_STYLE_TEXT_LEFT;
       fs_params.word_wrap = true;
+      fs_params.wrap_width = data->wrap_width;
+      fs_params.wrap_mode = wrap_mode;
 
       /* Draw remaining data. */
       rgb_float_to_uchar(drawcol, tip_colors[int(field->format.color_id)]);
-      fontstyle_set(&data->fstyle);
       fontstyle_draw(
           &data->fstyle, &bbox, field->text.c_str(), field->text.size(), drawcol, &fs_params);
     }
 
     bbox.ymax -= data->lineh * field->geom.lines;
   }
-
-  BLF_disable(data->fstyle.uifont_id, BLF_WORD_WRAP);
-  BLF_disable(blf_mono_font, BLF_WORD_WRAP);
 }
 
 static void tooltip_region_free_cb(ARegion *region)
@@ -896,8 +890,9 @@ void tooltip_color_field_add(TooltipData &data,
       scene_linear_color, alpha_title, max_title_len, true);
 
   const uiFontStyle *fs = &style_get()->tooltip;
-  BLF_size(blf_mono_font, fs->points * UI_SCALE_FAC);
-  float w = BLF_width(blf_mono_font, hsv_st.c_str(), hsv_st.size());
+  BLFStyle mono_style = BLF_default_mono_style();
+  mono_style.size = fs->points * UI_SCALE_FAC;
+  float w = BLF_width(mono_style, hsv_st);
 
   /* TODO: This clips wide gamut. Should make a float buffer and draw for display. */
   TooltipImage image_data;
@@ -1177,7 +1172,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     /* Better not show the value of a password. */
     if ((rnaprop && (RNA_property_subtype(rnaprop) == PROP_PASSWORD)) == 0) {
       /* Full string. */
-      button_string_get(but, buf, sizeof(buf));
+      button_string_get(but, buf);
       if (buf[0]) {
         tooltip_text_field_add(*data,
                                fmt::format(fmt::runtime(TIP_("Value: {}")), buf),
@@ -1203,7 +1198,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
       BLI_assert(variables.has_value());
 
       const blender::Vector<blender::bke::path_templates::Error> errors = BKE_path_apply_template(
-          filepath, sizeof(filepath), *variables);
+          filepath, *variables);
 
       if (errors.is_empty()) {
         tooltip_text_field_add(
@@ -1230,7 +1225,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     }
 
     if (but->flag & BUT_DRIVEN) {
-      if (button_anim_expression_get(but, buf, sizeof(buf))) {
+      if (button_anim_expression_get(but, buf)) {
         tooltip_text_field_add(*data,
                                fmt::format(fmt::runtime(TIP_("Expression: {}")), buf),
                                {},
@@ -1487,22 +1482,22 @@ static ARegion *tooltip_create_with_data(bContext *C,
   /* Set font, get bounding-box. */
   const uiStyle *style = style_get();
   data->fstyle = style->tooltip; /* copy struct */
-  BLF_size(data->fstyle.uifont_id, data->fstyle.points * UI_SCALE_FAC);
-  int h = BLF_height_max(data->fstyle.uifont_id);
+  BLFStyle text_style = fontstyle_blf(&data->fstyle);
+  int h = BLF_metrics(text_style).line_height;
   const float pad_x = h * TIP_PADDING_X;
   const float pad_y = h * TIP_PADDING_Y;
-
-  fontstyle_set(&data->fstyle);
 
   data->wrap_width = min_ii(TIP_MAXWIDTH * UI_SCALE_FAC, win_size[0] - pad_x);
 
   font_flag |= BLF_WORD_WRAP;
-  BLF_enable(data->fstyle.uifont_id, font_flag);
-  BLF_enable(blf_mono_font, font_flag);
-  BLF_wordwrap(data->fstyle.uifont_id,
-               data->wrap_width,
-               BLFWrapMode::Typographical | BLFWrapMode::HardLimit);
-  BLF_wordwrap(blf_mono_font, data->wrap_width, BLFWrapMode::Path | BLFWrapMode::HardLimit);
+  text_style.flags |= font_flag;
+  text_style.wrap_width = data->wrap_width;
+  text_style.wrap_mode = BLFWrapMode::Typographical | BLFWrapMode::HardLimit;
+
+  BLFStyle mono_style = text_style;
+  mono_style.fontid = BLF_default_mono_style().fontid;
+  mono_style.weight = 0;
+  mono_style.wrap_mode = BLFWrapMode::Path | BLFWrapMode::HardLimit;
 
   int i, fonth, fontw;
   for (i = 0, fontw = 0, fonth = 0; i < data->fields.size(); i++) {
@@ -1510,26 +1505,17 @@ static ARegion *tooltip_create_with_data(bContext *C,
     ResultBLF info = {0};
     int w = 0;
     int x_pos = 0;
-    int font_id;
-
-    if (field->format.style == TIP_STYLE_MONO) {
-      BLF_size(blf_mono_font, data->fstyle.points * UI_SCALE_FAC);
-      font_id = blf_mono_font;
-    }
-    else {
-      font_id = data->fstyle.uifont_id;
-    }
+    const BLFStyle &font_style = (field->format.style == TIP_STYLE_MONO) ? mono_style : text_style;
 
     if (!field->text.empty()) {
-      w = BLF_width(font_id, field->text.c_str(), field->text.size(), &info);
+      w = BLF_width(font_style, field->text, &info);
     }
 
     /* check for suffix (enum label) */
     if (!field->text_suffix.empty()) {
       x_pos = info.width;
       w = max_ii(w,
-                 x_pos + BLF_width(font_id, ": ", BLF_DRAW_STR_DUMMY_MAX) +
-                     BLF_width(font_id, field->text_suffix.c_str(), BLF_DRAW_STR_DUMMY_MAX));
+                 x_pos + BLF_width(font_style, ": ") + BLF_width(font_style, field->text_suffix));
     }
 
     fonth += h * info.lines;
@@ -1548,9 +1534,6 @@ static ARegion *tooltip_create_with_data(bContext *C,
     field->geom.lines = info.lines;
     field->geom.x_pos = x_pos;
   }
-
-  BLF_disable(data->fstyle.uifont_id, font_flag);
-  BLF_disable(blf_mono_font, font_flag);
 
   data->toth = fonth;
   data->lineh = h;
@@ -1838,7 +1821,7 @@ static void tooltip_from_image(Image &ima, TooltipData &data)
 {
   if (ima.filepath[0]) {
     char root[FILE_MAX];
-    BLI_path_split_dir_part(ima.filepath, root, FILE_MAX);
+    BLI_path_split_dir_part(ima.filepath, root);
     tooltip_text_field_add(data, root, {}, TIP_STYLE_NORMAL, TIP_LC_VALUE, true);
   }
 
@@ -1913,7 +1896,7 @@ static void tooltip_from_clip(MovieClip &clip, TooltipData &data)
 {
   if (clip.filepath[0]) {
     char root[FILE_MAX];
-    BLI_path_split_dir_part(clip.filepath, root, FILE_MAX);
+    BLI_path_split_dir_part(clip.filepath, root);
     tooltip_text_field_add(data, root, {}, TIP_STYLE_NORMAL, TIP_LC_NORMAL);
   }
 

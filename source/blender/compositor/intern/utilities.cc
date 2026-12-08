@@ -95,7 +95,6 @@ ResultType socket_data_type_to_result_type(const eNodeSocketDatatype data_type,
     case SOCK_CLOSURE:
       return ResultType::Closure;
     default:
-      BLI_assert_unreachable();
       return ResultType::Float;
   }
 }
@@ -123,11 +122,11 @@ ResultType get_node_socket_result_type(const bNodeSocket *socket)
 ResultType get_node_interface_socket_result_type(const bNodeTreeInterfaceSocket &socket)
 {
   /* Gracefully handle undefined interface sockets, falling back to a float. */
-  if (socket.socket_typeinfo() == &bke::NodeSocketTypeUndefined) {
+  if (&socket.socket_typeinfo() == &bke::NodeSocketTypeUndefined) {
     return ResultType::Float;
   }
 
-  const eNodeSocketDatatype socket_type = socket.socket_typeinfo()->type;
+  const eNodeSocketDatatype socket_type = socket.socket_typeinfo().type;
   if (socket_type == SOCK_VECTOR) {
     return socket_data_type_to_result_type(
         socket_type, static_cast<bNodeSocketValueVector *>(socket.socket_data)->dimensions);
@@ -138,17 +137,6 @@ ResultType get_node_interface_socket_result_type(const bNodeTreeInterfaceSocket 
   }
 
   return socket_data_type_to_result_type(socket_type);
-}
-
-bool is_output_linked_to_input_conditioned(const bNodeSocket &output,
-                                           FunctionRef<bool(const bNodeSocket &)> condition)
-{
-  for (const bNodeSocket *input : output.logically_linked_sockets()) {
-    if (condition(*input)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 bool is_pixel_node(const bNode &node)

@@ -16,6 +16,7 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BKE_compositor.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_threads.hh"
@@ -55,6 +56,8 @@
 
 #include "UI_interface.hh"
 #include "UI_view2d.hh"
+
+#include "DEG_depsgraph.hh"
 
 #include "BLO_read_write.hh"
 
@@ -288,7 +291,10 @@ static void image_refresh(const bContext *C, ScrArea *area)
   Image *ima;
 
   ima = ED_space_image(sima);
-  BKE_image_user_frame_calc(ima, &sima->iuser, scene->r.cfra);
+  /* Match #BKE_image_editors_update_frame, which keeps the stored frame without Auto Refresh. */
+  if (sima->iuser.flag & (IMA_ANIM_ALWAYS | IMA_NEED_FRAME_RECALC)) {
+    BKE_image_user_frame_calc(ima, &sima->iuser, scene->r.cfra);
+  }
 }
 
 static void image_listener(const wmSpaceTypeListenerParams *params)
@@ -509,7 +515,7 @@ static void IMAGE_GGT_gizmo2d_resize(wmGizmoGroupType *gzgt)
 
 static void IMAGE_GGT_gizmo2d_rotate(wmGizmoGroupType *gzgt)
 {
-  gzgt->name = "UV Transform Gizmo Resize";
+  gzgt->name = "UV Transform Gizmo Rotate";
   gzgt->idname = "IMAGE_GGT_gizmo2d_rotate";
 
   gzgt->flag |= (WM_GIZMOGROUPTYPE_DRAW_MODAL_EXCLUDE | WM_GIZMOGROUPTYPE_TOOL_FALLBACK_KEYMAP |
@@ -919,6 +925,11 @@ static void image_main_region_listener(const wmRegionListenerParams *params)
 
   /* context changes */
   switch (wmn->category) {
+    case NC_SCENE:
+      if (wmn->data == ND_TOOLSETTINGS) {
+        ED_region_tag_redraw(region);
+      }
+      break;
     case NC_GEOM:
       if (ELEM(wmn->data, ND_DATA, ND_SELECT)) {
         WM_gizmomap_tag_refresh(region->runtime->gizmo_map);
@@ -969,6 +980,17 @@ static void image_main_region_listener(const wmRegionListenerParams *params)
       }
       if (wmn->action == NA_EDITED) {
         ED_region_tag_redraw(region);
+      }
+      /* If a new workspace was chosen, execute the compositor if its viewer result is visible. */
+      if (wmn->data == ND_LAYOUTSET &&
+          bke::compositor::is_compositor_viewer_visible(*params->area))
+      {
+        Scene *scene = WM_window_get_active_scene(params->window);
+        ViewLayer *view_layer = WM_window_get_active_view_layer(params->window);
+        Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, view_layer);
+        if (depsgraph) {
+          DEG_id_tag_update_for_side_effect_request(depsgraph, &scene->id, ID_RECALC_COMPOSITOR);
+        }
       }
       break;
   }
@@ -1352,9 +1374,9 @@ static void image_space_blend_read_data(BlendDataReader * /*reader*/, SpaceLink 
 #endif
 }
 
-static void image_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void image_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
-  writer->write_struct_cast<SpaceImage>(sl);
+  screen_writer.writer->write_struct_cast<SpaceImage>(sl);
 }
 
 /**************************** spacetype *****************************/
@@ -1367,6 +1389,7 @@ void ED_spacetype_image()
 
   st->spaceid = SPACE_IMAGE;
   STRNCPY_UTF8(st->name, "Image");
+  st->struct_size = sizeof(SpaceImage);
 
   st->create = image_create;
   st->free = image_free;

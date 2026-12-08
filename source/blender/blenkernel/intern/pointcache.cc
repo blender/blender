@@ -1350,12 +1350,12 @@ int BKE_ptcache_path(PTCacheID *pid, char dirname[MAX_PTCACHE_PATH])
       BLI_path_abs(dirname, blendfile_path_lib);
     }
 
-    return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
+    return BLI_path_slash_ensure(MutableCStr(dirname, MAX_PTCACHE_PATH)); /* new strlen() */
   }
   if ((blendfile_path[0] != '\0') || lib) {
     char file[MAX_PTCACHE_PATH]; /* we don't want the dir, only the file */
 
-    BLI_path_split_file_part(blendfile_path_lib, file, sizeof(file));
+    BLI_path_split_file_part(blendfile_path_lib, file);
     /* Remove the `.blend` extension. */
     BLI_path_extension_strip(file);
 
@@ -1363,14 +1363,14 @@ int BKE_ptcache_path(PTCacheID *pid, char dirname[MAX_PTCACHE_PATH])
     BLI_snprintf(dirname, MAX_PTCACHE_PATH, "//" PTCACHE_PATH "%s", file);
 
     BLI_path_abs(dirname, blendfile_path_lib);
-    return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
+    return BLI_path_slash_ensure(MutableCStr(dirname, MAX_PTCACHE_PATH)); /* new strlen() */
   }
 
   /* use the temp path. this is weak but better than not using point cache at all */
   /* temporary directory is assumed to exist and ALWAYS has a trailing slash */
   BLI_snprintf(dirname, MAX_PTCACHE_PATH, "%s" PTCACHE_PATH, BKE_tempdir_session());
 
-  return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
+  return BLI_path_slash_ensure(MutableCStr(dirname, MAX_PTCACHE_PATH)); /* new strlen() */
 }
 
 static size_t ptcache_filepath_ext_append(PTCacheID *pid,
@@ -1779,6 +1779,37 @@ int BKE_ptcache_mem_pointers_seek(int point_index, PTCacheMem *pm, void *cur[BPH
 
   return 1;
 }
+
+/** The types match the reading code in #direct_link_pointcache_mem. */
+template<typename Fn> static void to_static_ptcache_data_type(const int data_type, const Fn &fn)
+{
+  if (data_type == BPHYS_DATA_BOIDS) {
+    fn.template operator()<BoidData>();
+  }
+  else if (data_type == BPHYS_DATA_INDEX) {
+    fn.template operator()<uint32_t>();
+  }
+  else {
+    /* All other types of caches use (vectors of) floats. */
+    fn.template operator()<float>();
+  }
+}
+
+void BKE_ptcache_mem_data_duplicate(PTCacheMem *pm)
+{
+  for (int i = 0; i < BPHYS_TOT_DATA; i++) {
+    if (!pm->data[i]) {
+      continue;
+    }
+    to_static_ptcache_data_type(i, [&]<typename T>() {
+      const int64_t size = int64_t(pm->totpoint) * ptcache_data_size[i] / int64_t(sizeof(T));
+      T *data = MEM_new_array<T>(size_t(size), "PTCache Data");
+      std::copy_n(static_cast<const T *>(pm->data[i]), size, data);
+      pm->data[i] = data;
+    });
+  }
+}
+
 static bool ptcache_data_alloc(PTCacheMem *pm, const bool zero_init)
 {
   const uint data_types = pm->data_types;
@@ -1799,13 +1830,9 @@ static bool ptcache_data_alloc(PTCacheMem *pm, const bool zero_init)
 }
 static void ptcache_data_free(PTCacheMem *pm)
 {
-  void **data = pm->data;
-  int i;
-
-  for (i = 0; i < BPHYS_TOT_DATA; i++) {
-    if (data[i]) {
-      MEM_delete_void(data[i]);
-    }
+  for (int i = 0; i < BPHYS_TOT_DATA; i++) {
+    to_static_ptcache_data_type(i,
+                                [&]<typename T>() { MEM_delete(static_cast<T *>(pm->data[i])); });
   }
 }
 
@@ -1815,8 +1842,15 @@ static void ptcache_extra_free(PTCacheMem *pm)
 
   if (extra) {
     for (; extra; extra = extra->next) {
-      if (extra->data) {
-        MEM_delete_void(extra->data);
+      /* Types match the reading code in #direct_link_pointcache_mem. */
+      if (extra->type == BPHYS_EXTRA_FLUID_SPRINGS) {
+        MEM_delete(static_cast<ParticleSpring *>(extra->data));
+      }
+      else if (extra->type == BPHYS_EXTRA_CLOTH_ACCELERATION) {
+        MEM_delete(static_cast<vec3f *>(extra->data));
+      }
+      else {
+        BLI_assert(extra->data == nullptr);
       }
     }
 
@@ -2633,7 +2667,7 @@ void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
             if (STREQLEN(filepath, de->d_name, len)) { /* Do we have the right prefix. */
               if (mode == PTCACHE_CLEAR_ALL) {
                 pid->cache->last_exact = std::min(pid->cache->startframe, 0);
-                BLI_path_join(path_full, sizeof(path_full), path, de->d_name);
+                BLI_path_join(path_full, path, de->d_name);
                 BLI_delete(path_full, false, false);
               }
               else {
@@ -2644,7 +2678,7 @@ void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
                   if ((mode == PTCACHE_CLEAR_BEFORE && frame < cfra) ||
                       (mode == PTCACHE_CLEAR_AFTER && frame > cfra))
                   {
-                    BLI_path_join(path_full, sizeof(path_full), path, de->d_name);
+                    BLI_path_join(path_full, path, de->d_name);
                     BLI_delete(path_full, false, false);
                     if (pid->cache->cached_frames && frame >= sta && frame <= end) {
                       pid->cache->cached_frames[frame - sta] = 0;
@@ -3061,14 +3095,7 @@ static PointCache *ptcache_copy(PointCache *cache, const bool copy_data)
   else {
     for (PTCacheMem &pm : cache->mem_cache) {
       PTCacheMem *pmn = MEM_dupalloc(&pm);
-      int i;
-
-      for (i = 0; i < BPHYS_TOT_DATA; i++) {
-        if (pmn->data[i]) {
-          pmn->data[i] = MEM_dupalloc_void(pm.data[i]);
-        }
-      }
-
+      BKE_ptcache_mem_data_duplicate(pmn);
       BLI_addtail(&ncache->mem_cache, pmn);
     }
 
@@ -3119,23 +3146,18 @@ void BKE_ptcache_quick_cache_all(Main *bmain, Scene *scene, ViewLayer *view_laye
   BKE_ptcache_bake(&baker);
 }
 
-static void ptcache_dt_to_str(char *str, size_t str_maxncpy, double dtime)
+static void ptcache_dt_to_str(MutableCStr str, double dtime)
 {
   if (dtime > 60.0) {
     if (dtime > 3600.0) {
-      BLI_snprintf(str,
-                   str_maxncpy,
-                   "%ih %im %is",
-                   int(dtime / 3600),
-                   int(dtime / 60) % 60,
-                   int(dtime) % 60);
+      SNPRINTF(str, "%ih %im %is", int(dtime / 3600), int(dtime / 60) % 60, int(dtime) % 60);
     }
     else {
-      BLI_snprintf(str, str_maxncpy, "%im %is", int(dtime / 60) % 60, int(dtime) % 60);
+      SNPRINTF(str, "%im %is", int(dtime / 60) % 60, int(dtime) % 60);
     }
   }
   else {
-    BLI_snprintf(str, str_maxncpy, "%is", int(dtime) % 60);
+    SNPRINTF(str, "%is", int(dtime) % 60);
   }
 }
 
@@ -3295,9 +3317,9 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
       if (use_timer || fetd > 60.0) {
         use_timer = true;
 
-        ptcache_dt_to_str(cur, sizeof(cur), ctime - ptime);
-        ptcache_dt_to_str(run, sizeof(run), ctime - stime);
-        ptcache_dt_to_str(etd, sizeof(etd), fetd);
+        ptcache_dt_to_str(cur, ctime - ptime);
+        ptcache_dt_to_str(run, ctime - stime);
+        ptcache_dt_to_str(etd, fetd);
 
         printf("Baked for %s, current frame: %i/%i (%.3fs), ETC: %s\r",
                run,
@@ -3320,7 +3342,7 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
 
   if (use_timer) {
     /* start with newline because of \r above */
-    ptcache_dt_to_str(run, sizeof(run), BLI_time_now_seconds() - stime);
+    ptcache_dt_to_str(run, BLI_time_now_seconds() - stime);
     printf("\nBake %s %s (%i frames simulated).\n",
            (cancel ? "canceled after" : "finished in"),
            run,
@@ -3552,7 +3574,7 @@ void BKE_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const c
         const int frame = ptcache_frame_from_filename(de->d_name, ext);
 
         if (frame != -1) {
-          BLI_path_join(old_path_full, sizeof(old_path_full), path, de->d_name);
+          BLI_path_join(old_path_full, path, de->d_name);
           ptcache_filepath(pid, new_path_full, frame, true, true);
           BLI_rename_overwrite(old_path_full, new_path_full);
         }
@@ -3913,7 +3935,7 @@ void BKE_ptcache_blend_read_data(BlendDataReader *reader,
       }
     }
 
-    BLO_read_struct_nonnull(reader, PointCache, ocache);
+    BLO_read_struct_nonnull_multi_users(reader, PointCache, ocache);
   }
   else {
     /* old "single" caches need to be linked too */

@@ -44,6 +44,23 @@
 
 namespace blender {
 
+/** Enums for asset library GUI panels. Shared between preferences and project setup UI. */
+const EnumPropertyItem custom_library_type_items[] = {
+    {int(bUserAssetLibraryAddType::Remote),
+     "REMOTE",
+     ICON_INTERNET,
+     "Add Remote Asset Library",
+     "Add an asset library referencing a remote repository "
+     "with support for listing and updating asset libraries"},
+    {int(bUserAssetLibraryAddType::Local),
+     "LOCAL",
+     ICON_DISK_DRIVE,
+     "Add Local Asset Library",
+     "Add an asset library managed via the file system without referencing an external "
+     "repository"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 /* -------------------------------------------------------------------- */
 /** \name Default Callbacks for User Preferences Space
  * \{ */
@@ -190,18 +207,20 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
   bUserAssetLibrary *new_library;
 
   char final_name[FILE_MAX];
-  STRNCPY(final_name, name);
+  STRNCPY_UTF8(final_name, name);
 
   switch (library_type) {
     case bUserAssetLibraryAddType::Local: {
       char final_dirpath[FILE_MAX];
       STRNCPY(final_dirpath, dirpath);
       BLI_path_slash_rstrip(final_dirpath);
-      if (!final_name[0]) {
-        BLI_path_split_file_part(final_dirpath, final_name, sizeof(final_name));
+      /* Default to directory name, except when directory is a project root template
+       * without any subdirectory. */
+      if (!final_name[0] && !STREQ(final_dirpath, "{project_root}")) {
+        BLI_path_split_file_part(final_dirpath, final_name);
       }
       if (!final_name[0]) {
-        STRNCPY(final_name, DATA_("Local Asset Library"));
+        STRNCPY_UTF8(final_name, DATA_("Local Asset Library"));
       }
 
       if (is_project_defined) {
@@ -218,12 +237,12 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
         BKE_preferences_remote_to_name(dirpath, final_name);
       }
       if (!final_name[0]) {
-        STRNCPY(final_name, DATA_("Remote Asset Library"));
+        STRNCPY_UTF8(final_name, DATA_("Remote Asset Library"));
       }
 
       if (is_project_defined) {
-        /* Not implemented yet for project asset libraries. */
-        BLI_assert_unreachable();
+        new_library = BKE_preferences_project_remote_asset_library_add(
+            &U, final_name, dirpath, auth_token.value_or(nullptr));
       }
       else {
         new_library = BKE_preferences_remote_asset_library_add(
@@ -299,7 +318,7 @@ static bool property_search_for_context(const bContext *C, ARegion *region, shor
   char lower[64] = {0};
   const char *name = nullptr;
   RNA_enum_id_from_value(rna_enum_preference_section_items, section, &name);
-  STRNCPY(lower, name);
+  STRNCPY_UTF8(lower, name);
   BLI_str_tolower_ascii(lower, sizeof(lower));
   const char *contexts[2] = {lower, nullptr};
   return ED_region_property_search(
@@ -511,12 +530,12 @@ static void userpref_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *sl
   spref->runtime = MEM_new<SpaceUserPref_Runtime>(__func__);
 }
 
-static void userpref_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void userpref_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
-  writer->write_struct_cast<SpaceUserPref>(sl,
-                                           [](BlendStructWriter<SpaceUserPref> &struct_writer) {
-                                             struct_writer.shallow_data.runtime = nullptr;
-                                           });
+  screen_writer.writer->write_struct_cast<SpaceUserPref>(
+      sl, [](BlendStructWriter<SpaceUserPref> &struct_writer) {
+        struct_writer.shallow_data.runtime = nullptr;
+      });
 }
 
 void ED_spacetype_userpref()
@@ -526,6 +545,7 @@ void ED_spacetype_userpref()
 
   st->spaceid = SPACE_USERPREF;
   STRNCPY_UTF8(st->name, "Userpref");
+  st->struct_size = sizeof(SpaceUserPref);
 
   st->create = userpref_create;
   st->free = userpref_free;

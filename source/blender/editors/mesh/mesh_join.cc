@@ -136,7 +136,7 @@ static void join_normals(const Span<const Object *> objects_to_join,
       break;
     }
     case bke::mesh::NormalJoinInfo::Output::CornerFan: {
-      bke::SpanAttributeWriter dst_attr = dst_attributes.lookup_or_add_for_write_only_span<short2>(
+      bke::SpanAttributeWriter dst_attr = dst_attributes.ensure_for_write_only_span<short2>(
           "custom_normal", bke::AttrDomain::Corner);
       for (const int i : objects_to_join.index_range()) {
         const Object &src_object = *objects_to_join[i];
@@ -158,7 +158,7 @@ static void join_normals(const Span<const Object *> objects_to_join,
       break;
     }
     case bke::mesh::NormalJoinInfo::Output::Free: {
-      bke::SpanAttributeWriter dst_attr = dst_attributes.lookup_or_add_for_write_only_span<float3>(
+      bke::SpanAttributeWriter dst_attr = dst_attributes.ensure_for_write_only_span<float3>(
           "custom_normal", *normal_info.result_domain);
       for (const int i : objects_to_join.index_range()) {
         const Object &src_object = *objects_to_join[i];
@@ -200,7 +200,11 @@ static void join_shape_keys(Main *bmain,
   VectorSet<std::string> key_names;
   if (Key *key = active_mesh.key) {
     for (KeyBlock &kb : key->block) {
-      kb.data = MEM_realloc_uninitialized(kb.data, sizeof(float3) * dst_verts_num);
+      float3 *new_data = MEM_new_array_uninitialized<float3>(dst_verts_num, __func__);
+      std::copy_n(
+          static_cast<const float3 *>(kb.data), std::min(kb.totelem, dst_verts_num), new_data);
+      MEM_delete(static_cast<float3 *>(kb.data));
+      kb.data = new_data;
       kb.totelem = dst_verts_num;
       key_names.add_new(kb.name);
       key_blocks.append(&kb);
@@ -370,6 +374,11 @@ static void join_generic_attributes(const Span<const Object *> objects_to_join,
 
     bke::GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_span(
         name, domain, data_type);
+
+    if (!dst) {
+      continue;
+    }
+
     for (const int i : objects_to_join.index_range()) {
       const Mesh &src_mesh = *id_cast<const Mesh *>(objects_to_join[i]->data);
       const bke::AttributeAccessor src_attributes = src_mesh.attributes();
@@ -424,7 +433,7 @@ static VectorSet<Material *> join_materials(const Span<const Object *> objects_t
     return materials;
   }
 
-  bke::SpanAttributeWriter dst_attr = dst_attributes.lookup_or_add_for_write_only_span<int>(
+  bke::SpanAttributeWriter dst_attr = dst_attributes.ensure_for_write_only_span<int>(
       "material_index", bke::AttrDomain::Face);
   if (!dst_attr) {
     return {};
@@ -490,11 +499,8 @@ static void join_face_sets(const Span<const Object *> objects_to_join,
   }
 
   bke::MutableAttributeAccessor dst_attributes = dst_mesh.attributes_for_write();
-  bke::SpanAttributeWriter dst_face_sets = dst_attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter dst_face_sets = dst_attributes.ensure_for_write_span<int>(
       ".sculpt_face_set", bke::AttrDomain::Face);
-  if (!dst_face_sets) {
-    return;
-  }
 
   int max_face_set = 0;
   for (const int i : objects_to_join.index_range()) {

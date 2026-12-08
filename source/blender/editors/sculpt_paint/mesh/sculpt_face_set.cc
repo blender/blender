@@ -174,7 +174,7 @@ bke::SpanAttributeWriter<int> ensure_face_sets_mesh(Mesh &mesh)
     attributes.add<int>(".sculpt_face_set", bke::AttrDomain::Face, bke::AttributeInitValue(1));
     mesh.face_sets_color_default = 1;
   }
-  return attributes.lookup_or_add_for_write_span<int>(".sculpt_face_set", bke::AttrDomain::Face);
+  return attributes.ensure_for_write_span<int>(".sculpt_face_set", bke::AttrDomain::Face);
 }
 
 int ensure_face_sets_bmesh(Object &object)
@@ -418,7 +418,7 @@ static wmOperatorStatus create_op_exec(bContext *C, wmOperator *op)
   Object &object = *CTX_data_active_object(C);
   Depsgraph &depsgraph = *CTX_data_depsgraph_pointer(C);
 
-  const CreateMode mode = CreateMode(RNA_enum_get(op->ptr, "mode"));
+  const CreateMode mode = RNA_enum_get<CreateMode>(op->ptr, "mode");
 
   const View3D *v3d = CTX_wm_view3d(C);
   const Base *base = CTX_data_active_base(C);
@@ -717,7 +717,7 @@ static wmOperatorStatus init_op_exec(bContext *C, wmOperator *op)
   Object &ob = *CTX_data_active_object(C);
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
 
-  const InitMode mode = InitMode(RNA_enum_get(op->ptr, "mode"));
+  const InitMode mode = RNA_enum_get<InitMode>(op->ptr, "mode");
 
   const View3D *v3d = CTX_wm_view3d(C);
   const Base *base = CTX_data_active_base(C);
@@ -920,7 +920,7 @@ static void face_hide_update(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   Mesh &mesh = *id_cast<Mesh *>(object.data);
   bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  bke::SpanAttributeWriter<bool> hide_poly = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_poly = attributes.ensure_for_write_span<bool>(
       ".hide_poly", bke::AttrDomain::Face);
 
   struct TLS {
@@ -1018,7 +1018,7 @@ static wmOperatorStatus change_visibility_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const VisibilityMode mode = VisibilityMode(RNA_enum_get(op->ptr, "mode"));
+  const VisibilityMode mode = RNA_enum_get<VisibilityMode>(op->ptr, "mode");
   const int active_face_set = RNA_int_get(op->ptr, "active_face_set");
 
   undo::push_begin(scene, object, op);
@@ -1532,7 +1532,7 @@ static bool edit_op_init(bContext *C, wmOperator *op)
 {
   Object *ob = CTX_data_active_object(C);
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  const EditMode mode = EditMode(RNA_enum_get(op->ptr, "mode"));
+  const EditMode mode = RNA_enum_get<EditMode>(op->ptr, "mode");
   const bool modify_hidden = RNA_boolean_get(op->ptr, "modify_hidden");
 
   if (!edit_is_operation_valid(*ob, mode, modify_hidden)) {
@@ -1555,7 +1555,7 @@ static wmOperatorStatus edit_op_exec(bContext *C, wmOperator *op)
   Object &ob = *CTX_data_active_object(C);
 
   const int active_face_set = RNA_int_get(op->ptr, "active_face_set");
-  const EditMode mode = EditMode(RNA_enum_get(op->ptr, "mode"));
+  const EditMode mode = RNA_enum_get<EditMode>(op->ptr, "mode");
   const bool modify_hidden = RNA_boolean_get(op->ptr, "modify_hidden");
 
   if (ELEM(mode, EditMode::Grow, EditMode::Shrink)) {
@@ -1682,10 +1682,12 @@ void fill_factor_from_hide_and_mask(const BMesh &bm,
   for (BMFace *f : faces) {
     if (BM_elem_flag_test(f, BM_ELEM_HIDDEN)) {
       r_factors[i] = 0.0f;
+      i++;
       continue;
     }
     if (mask_offset == -1) {
       r_factors[i] = 1.0f;
+      i++;
       continue;
     }
 

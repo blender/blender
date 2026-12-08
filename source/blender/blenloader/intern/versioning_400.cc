@@ -48,6 +48,7 @@
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_node_tree_interface.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_texture.h"
@@ -244,7 +245,7 @@ static void version_principled_bsdf_update_animdata(Main *bmain, bNodeTree *ntre
     }
 
     char node_name_escaped[MAX_NAME * 2];
-    BLI_str_escape(node_name_escaped, node.name, sizeof(node_name_escaped));
+    BLI_str_escape(node_name_escaped, node.name);
     std::string prefix = "nodes[\"" + std::string(node_name_escaped) + "\"].inputs";
 
     /* Remove animdata for inputs 18 (Transmission Roughness) and 3 (Subsurface Color). */
@@ -907,9 +908,13 @@ static void version_copy_socket(bNodeTreeInterfaceSocket &dst,
   if (src.properties) {
     dst.properties = IDP_CopyProperty_ex(src.properties, 0);
   }
+  dst.socket_data = nullptr;
   if (src.socket_data != nullptr) {
-    dst.socket_data = MEM_dupalloc_void(src.socket_data);
-    /* No user count increment needed, gets reset after versioning. */
+    bke::node_interface::socket_types::socket_data_to_static_type(
+        src.socket_type, [&]<typename T>() {
+          /* No user count increment needed, gets reset after versioning. */
+          dst.socket_data = MEM_new<T>(__func__, *static_cast<const T *>(src.socket_data));
+        });
   }
 }
 
@@ -1511,7 +1516,8 @@ void blo_do_versions_400(FileData *fd, Library * /*lib*/, Main *bmain)
     FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
       for (bNodeSocket &legacy_socket : ntree->inputs_legacy.items_mutable()) {
         MEM_SAFE_DELETE(legacy_socket.default_attribute_name);
-        MEM_SAFE_DELETE_VOID(legacy_socket.default_value);
+        bke::socket_value_free(
+            eNodeSocketDatatype(legacy_socket.type), legacy_socket.default_value, false);
         if (legacy_socket.prop) {
           IDP_FreeProperty(legacy_socket.prop);
         }
@@ -1520,7 +1526,8 @@ void blo_do_versions_400(FileData *fd, Library * /*lib*/, Main *bmain)
       }
       for (bNodeSocket &legacy_socket : ntree->outputs_legacy.items_mutable()) {
         MEM_SAFE_DELETE(legacy_socket.default_attribute_name);
-        MEM_SAFE_DELETE_VOID(legacy_socket.default_value);
+        bke::socket_value_free(
+            eNodeSocketDatatype(legacy_socket.type), legacy_socket.default_value, false);
         if (legacy_socket.prop) {
           IDP_FreeProperty(legacy_socket.prop);
         }

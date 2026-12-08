@@ -95,6 +95,7 @@ const EnumPropertyItem default_ActionSlot_target_id_type_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
+#  include "BKE_animsys.hh"
 #  include "BKE_fcurve.hh"
 #  include "BKE_main.hh"
 #  include "BKE_report.hh"
@@ -294,7 +295,7 @@ static std::optional<std::string> rna_ActionSlot_path(const PointerRNA *ptr)
   animrig::Slot &slot = rna_data_slot(ptr);
 
   char identifier_esc[sizeof(slot.identifier) * 2];
-  BLI_str_escape(identifier_esc, slot.identifier, sizeof(identifier_esc));
+  BLI_str_escape(identifier_esc, slot.identifier);
   return fmt::format("slots[\"{}\"]", identifier_esc);
 }
 
@@ -396,7 +397,7 @@ static std::optional<std::string> rna_ActionLayer_path(const PointerRNA *ptr)
   animrig::Layer &layer = rna_data_layer(ptr);
 
   char name_esc[sizeof(layer.name) * 2];
-  BLI_str_escape(name_esc, layer.name, sizeof(name_esc));
+  BLI_str_escape(name_esc, layer.name);
   return fmt::format("layers[\"{}\"]", name_esc);
 }
 
@@ -909,7 +910,7 @@ static std::optional<std::string> rna_ActionGroup_path(const PointerRNA *ptr)
   BLI_assert_msg(channelbag_path, "ActionChannelbag instances should have an RNA path");
 
   char name_esc[sizeof(group->name) * 2];
-  BLI_str_escape(name_esc, group->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, group->name);
 
   return fmt::format("{}.groups[\"{}\"]", *channelbag_path, name_esc);
 }
@@ -1042,7 +1043,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
     return;
   }
 
-  MEM_delete(marker);
+  BKE_free_time_marker(*marker, true);
   marker_ptr->invalidate();
 }
 
@@ -1219,41 +1220,6 @@ bool rna_Action_id_poll(PointerRNA * /* ptr */, PointerRNA value)
   return true;
 }
 
-/**
- * Iterate the FCurves of the given bAnimContext and validate the RNA path. Sets the flag
- * #FCURVE_DISABLED if the path can't be resolved.
- */
-static void reevaluate_fcurve_errors(bAnimContext *ac)
-{
-  /* Need to take off the flag before filtering, else the filter code would skip the FCurves, which
-   * have not yet been validated. */
-  const bool filtering_enabled = ac->filters.flag & ADS_FILTER_ONLY_ERRORS;
-  if (filtering_enabled) {
-    ac->filters.flag &= ~ADS_FILTER_ONLY_ERRORS;
-  }
-  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-  const eAnimFilter_Flags filter = ANIMFILTER_DATA_VISIBLE | ANIMFILTER_FCURVESONLY;
-  ANIM_animdata_filter(ac, &anim_data, filter, ac->data, eAnimCont_Types(ac->datatype));
-
-  for (bAnimListElem &ale : anim_data) {
-    FCurve *fcu = static_cast<FCurve *>(ale.key_data);
-    PointerRNA ptr;
-    PropertyRNA *prop;
-    PointerRNA id_ptr = RNA_id_pointer_create(ale.id);
-    if (RNA_path_resolve_property(&id_ptr, fcu->rna_path_parsed(), &ptr, &prop)) {
-      fcu->flag &= ~FCURVE_DISABLED;
-    }
-    else {
-      fcu->flag |= FCURVE_DISABLED;
-    }
-  }
-
-  ANIM_animdata_freelist(&anim_data);
-  if (filtering_enabled) {
-    ac->filters.flag |= ADS_FILTER_ONLY_ERRORS;
-  }
-}
-
 /* All FCurves need to be validated when the "show_only_errors" button is enabled. */
 static void rna_Action_show_errors_update(bContext *C, PointerRNA * /*ptr*/)
 {
@@ -1267,8 +1233,6 @@ static void rna_Action_show_errors_update(bContext *C, PointerRNA * /*ptr*/)
   if (!(ac.ads->filterflag & ADS_FILTER_ONLY_ERRORS)) {
     return;
   }
-
-  reevaluate_fcurve_errors(&ac);
 }
 
 static std::optional<std::string> rna_DopeSheet_path(const PointerRNA *ptr)
@@ -1450,6 +1414,14 @@ static void rna_def_dopesheet(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", ADS_FLAG_INVERT_FILTER);
   RNA_def_property_ui_text(prop, "Invert", "Invert filter search");
   RNA_def_property_ui_icon(prop, ICON_ZOOM_IN, 0);
+  RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
+
+  prop = RNA_def_property(srna, "use_minimal_grouping", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", ADS_FLAG_MINIMAL_GROUPING);
+  RNA_def_property_ui_text(
+      prop, "Minimal Grouping", "Don't show channel groups with a single child");
+  /* TODO: icon, see #166936 */
+  RNA_def_property_ui_icon(prop, ICON_CON_CHILDOF, 0);
   RNA_def_property_update(prop, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
 
   /* Debug Filtering Settings */
@@ -1774,7 +1746,7 @@ static void rna_def_action_slots(BlenderRNA *brna, PropertyRNA *cprop)
                                   "Remove the slot from the Action, including all animation that "
                                   "is associated with that slot");
   parm = RNA_def_pointer(func, "action_slot", "ActionSlot", "Action Slot", "The slot to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 }
 
 static void rna_def_action_layers(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1812,7 +1784,7 @@ static void rna_def_action_layers(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_function_ui_description(func, "Remove the layer from the animation");
   parm = RNA_def_pointer(
       func, "anim_layer", "ActionLayer", "Animation Layer", "The layer to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 }
 
 static void rna_def_action_slot(BlenderRNA *brna)
@@ -1963,7 +1935,7 @@ static void rna_def_ActionLayer_strips(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_function_ui_description(func, "Remove the strip from the animation layer");
   parm = RNA_def_pointer(
       func, "anim_strip", "ActionStrip", "Animation Strip", "The strip to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 }
 
 static void rna_def_action_layer(BlenderRNA *brna)
@@ -2056,7 +2028,7 @@ static void rna_def_keyframestrip_channelbags(BlenderRNA *brna, PropertyRNA *cpr
   RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
   RNA_def_function_ui_description(func, "Remove the channelbag from the strip");
   parm = RNA_def_pointer(func, "channelbag", "ActionChannelbag", "", "The channelbag to remove");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
 }
 
 /**

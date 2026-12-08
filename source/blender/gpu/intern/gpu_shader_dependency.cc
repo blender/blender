@@ -264,35 +264,87 @@ struct GPUSource {
           shader::PrintfFormat::Block::ArgumentType::NONE;
       int64_t start = 0, end = 0, cursor = -1;
       while ((end = format.find_first_of('%', cursor + 1)) != -1) {
+        if (format[end + 1] == '%') {
+          /* Escaped `%%` stays in the current block. */
+          cursor = end + 1;
+          continue;
+        }
+
         if (end - start > 0) {
           /* Add the previous block without the newly found % character. */
           fmt.format_blocks.append({type, format.substr(start, end - start)});
         }
-        /* Format type of the next block. */
-        /* TODO(fclem): This doesn't support advance formats like `%3.2f`. */
-        switch (format[end + 1]) {
-          case 's':
-            type = shader::PrintfFormat::Block::ArgumentType::STRING;
-            break;
-          case 'x':
-          case 'u':
-            type = shader::PrintfFormat::Block::ArgumentType::UINT;
-            break;
-          case 'd':
-            type = shader::PrintfFormat::Block::ArgumentType::INT;
-            break;
-          case 'f':
-            type = shader::PrintfFormat::Block::ArgumentType::FLOAT;
-            break;
-          default:
-            BLI_assert_msg(0, "Printing format unsupported");
-            break;
+        /* Matches: %[flags][width][.precision][length]specifier */
+        static const std::regex fmt_regex(
+            "%([-+0 #]*)(\\d+|\\*)?(?:\\.(\\d+|\\*))?(hh|h|l|ll|L|j|z|t)?([diuoxXfFeEgGaAcsp])");
+        /* Find format type of the next block. */
+        std::smatch match;
+        if (std::regex_search(format.cbegin() + end,
+                              format.cend(),
+                              match,
+                              fmt_regex,
+                              std::regex_constants::match_continuous))
+        {
+          /* Group 5 captures the conversion specifier character. */
+          char specifier = match[5].str()[0];
+
+          /* Arguments are always 32 bits. Rewrite formats that make the CPU printf read a larger
+           * argument, e.g. `%ld` or `%p`. `h` and `hh` are valid for promoted integers. */
+          if (specifier == 'p') {
+            format[end + match.position(5)] = 'x';
+          }
+          /* Remove length modifier, always expect 32bit, even for short and char. */
+          if (match[4].matched) {
+            format.erase(end + match.position(4), match.length(4));
+          }
+
+          switch (specifier) {
+            case 's':
+              type = shader::PrintfFormat::Block::ArgumentType::STRING;
+              break;
+            case 'x':
+            case 'X':
+            case 'u':
+            case 'o':
+            case 'p':
+              type = shader::PrintfFormat::Block::ArgumentType::UINT;
+              break;
+            case 'd':
+            case 'i':
+            case 'c':
+              type = shader::PrintfFormat::Block::ArgumentType::INT;
+              break;
+            case 'f':
+            case 'F':
+            case 'e':
+            case 'E':
+            case 'g':
+            case 'G':
+            case 'a':
+            case 'A':
+              type = shader::PrintfFormat::Block::ArgumentType::FLOAT;
+              break;
+            default:
+              BLI_assert_msg(0, "Printing format unsupported");
+              break;
+          }
+        }
+        else {
+          BLI_assert_msg(0, "Invalid print format specifier");
+          break;
         }
         /* Start of the next block. */
         start = end;
         cursor = end;
       }
       fmt.format_blocks.append({type, format.substr(start, format.size() - start)});
+
+      /* Blocks without argument are printed as is, so unescape `%%`. */
+      for (shader::PrintfFormat::Block &block : fmt.format_blocks) {
+        if (block.type == shader::PrintfFormat::Block::ArgumentType::NONE) {
+          block.fmt = std::regex_replace(block.fmt, std::regex("%%"), "%");
+        }
+      }
 
       format_map->add(format_hash, fmt);
     }
@@ -303,7 +355,7 @@ struct GPUSource {
                     GPUFunctionDictionary *g_functions)
   {
     GPUFunction *func = MEM_new<GPUFunction>(__func__);
-    name.copy_utf8_truncated(func->name, sizeof(func->name));
+    name.copy_utf8_truncated(func->name);
     func->source = reinterpret_cast<void *>(this);
     func->totparam = 0;
     for (auto arg : arguments) {
@@ -609,7 +661,11 @@ void gpu_shader_dependency_init()
      * See gpu_shader_dependency_force_gpu_print_injection(). */
     for (auto *value : g_sources->values()) {
       if (flag_is_set(value->builtins, shader::BuiltinBits::USE_PRINTF)) {
-        if (value->filename.startswith("gpu_shader_material_")) {
+        if (value->filename.startswith("gpu_shader_material_") ||
+            value->filename.startswith("eevee_surf_") ||
+            value->filename.startswith("eevee_geom_") ||
+            value->filename.startswith("eevee_gbuffer_"))
+        {
           force_printf_injection = true;
           break;
         }

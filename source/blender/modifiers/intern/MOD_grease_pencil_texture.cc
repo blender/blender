@@ -83,23 +83,22 @@ static void write_stroke_transforms(bke::greasepencil::Drawing &drawing,
   const VArray<bool> cyclic = curves.cyclic();
 
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<float> u_translations = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> u_translations = attributes.ensure_for_write_span<float>(
       "u_translation", bke::AttrDomain::Curve);
-  bke::SpanAttributeWriter<float> rotations = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> rotations = attributes.ensure_for_write_span<float>(
       "rotation", bke::AttrDomain::Point);
-  bke::SpanAttributeWriter<float> u_scales = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> u_scales = attributes.ensure_for_write_span<float>(
       "u_scale", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f));
-  if (!u_translations || !rotations || !u_scales) {
-    return;
-  }
 
-  curves.ensure_evaluated_lengths();
+  const OffsetIndices<int> evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
   curves_mask.foreach_index(
       [&](int64_t curve_i) {
         const IndexRange points = points_by_curve[curve_i];
         const bool is_cyclic = cyclic[curve_i];
-        const Span<float> lengths = curves.evaluated_lengths_for_curve(curve_i, is_cyclic);
+        const Span<float> lengths = bke::curves::evaluated_lengths_for_curve(
+            evaluated_lengths, evaluated_points_by_curve, curve_i, is_cyclic);
         const float norm = normalize_u ? math::safe_rcp(lengths.last()) : 1.0f;
 
         u_translations.span[curve_i] += offset;

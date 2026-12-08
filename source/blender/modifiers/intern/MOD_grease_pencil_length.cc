@@ -204,12 +204,14 @@ static void deform_drawing(const ModifierData &md,
     Array<bool> needs_removal(curves.curves_num());
     needs_removal.fill(false);
 
-    curves.ensure_evaluated_lengths();
+    const OffsetIndices<int> evaluated_points_by_curve = curves.evaluated_points_by_curve();
+    const Span<float> evaluated_lengths = curves.evaluated_lengths();
     const VArray<bool> &cyclic = curves.cyclic();
 
     threading::parallel_for(curves.curves_range(), 512, [&](const IndexRange parallel_range) {
       for (const int curve : parallel_range) {
-        float length = curves.evaluated_length_total_for_curve(curve, cyclic[curve]);
+        float length = bke::curves::evaluated_length_total_for_curve(
+            evaluated_lengths, evaluated_points_by_curve, curve, cyclic[curve]);
         if (mmd.mode & GP_LENGTH_ABSOLUTE) {
           starts[curve] = -math::min(use_starts[curve], 0.0f);
           ends[curve] = length - -math::min(use_ends[curve], 0.0f);

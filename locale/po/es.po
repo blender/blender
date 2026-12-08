@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
-"PO-Revision-Date: 2026-10-17 11:12+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-12-07 02:29+0000\n"
 "Last-Translator: Gabriel Gazzán <gabcorreo@gmail.com>\n"
 "Language-Team: Spanish <https://translate.blender.org/projects/blender-ui/ui/es/>\n"
 "Language: es\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.6.1"
+"X-Generator: Weblate 2026.12"
 
 
 msgid "Shader AOV"
@@ -4021,6 +4021,7 @@ msgid "File path or URI of the OpenColorIO configuration currently in use"
 msgstr "Ruta o URI del archivo de configuración de OpenColorIO actualmente en uso"
 
 
+msgctxt "Preferences"
 msgid "OpenColorIO Configuration Source"
 msgstr "Origen de configuración de OpenColorIO"
 
@@ -4029,6 +4030,7 @@ msgid "Where the OpenColorIO configuration came from"
 msgstr "De dónde provino la configuración de OpenColorIO"
 
 
+msgctxt "Preferences"
 msgid "BLENDER_OCIO environment variable"
 msgstr "Variable de entorno BLENDER_OCIO"
 
@@ -4037,6 +4039,7 @@ msgid "The BLENDER_OCIO environment variable"
 msgstr "La variable de entorno BLENDER_OCIO"
 
 
+msgctxt "Preferences"
 msgid "OCIO environment variable"
 msgstr "Variable de entorno OCIO"
 
@@ -4045,14 +4048,11 @@ msgid "The OCIO environment variable"
 msgstr "La variable de entorno OCIO"
 
 
-msgid "Project"
-msgstr "Proyectar"
-
-
 msgid "The active project's OpenColorIO configuration setting"
 msgstr "La configuración de OpenColorIO del proyecto activo"
 
 
+msgctxt "Preferences"
 msgid "Blender"
 msgstr "Blender"
 
@@ -4061,8 +4061,9 @@ msgid "The OpenColorIO configuration bundled with Blender"
 msgstr "La configuración de OpenColorIO incluida con Blender"
 
 
+msgctxt "Preferences"
 msgid "Fallback"
-msgstr "Alternativo"
+msgstr "Alternativa"
 
 
 msgid "The built-in fallback configuration, if loading other configurations failed"
@@ -4323,7 +4324,7 @@ msgstr "Proyecto de Blender"
 
 
 msgid "Index of the asset library being edited in the Project Settings UI"
-msgstr "Identificador de la biblioteca de recursos que está siendo editada en la Configuración del proyecto"
+msgstr "Identificador de la biblioteca de recursos que está siendo editada en las opciones del proyecto"
 
 
 msgid "Active Project Variable"
@@ -4352,6 +4353,10 @@ msgstr "El nombre del proyecto"
 
 msgid "OpenColorIO configuration to use for this project"
 msgstr "Configuración de OpenColorIO a ser usada en este proyecto"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "The default Blender OpenColorIO configuration. Works with both ACES workflows and Blender specific views and color spaces"
@@ -4396,6 +4401,14 @@ msgstr "Carpeta principal"
 
 msgid "The path to the root folder of the project"
 msgstr "La ruta hasta la carpeta principal del proyecto"
+
+
+msgid "Splash Artwork"
+msgstr "Arte de bienvenida"
+
+
+msgid "Image to show in the splash screen for this project. Expected size is 1000x500 pixels"
+msgstr "Imagen a ser mostrada en la pantalla de bienvenida para este proyecto. Su tamaño esperado es de 1000×500 píxeles"
 
 
 msgid "Project Variables"
@@ -6676,6 +6689,7 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Factor usado para mezclar el color de los vértices para obtener el color final"
 
 
+msgctxt "GPencil"
 msgid "Mode Type"
 msgstr "Modo"
 
@@ -6684,24 +6698,12 @@ msgid "Defines how vertex color affect to the strokes"
 msgstr "Permite definir cómo afectará al trazo el color de los vértices"
 
 
-msgid "Stroke"
-msgstr "Trazo"
-
-
 msgid "Painting affects only strokes, not fills"
 msgstr "Se afectarán sólo los trazos, no los rellenos"
 
 
-msgid "Fill"
-msgstr "Relleno"
-
-
 msgid "Painting affects only fills, not strokes"
 msgstr "Se afectarán sólo los rellenos, no lo trazos"
-
-
-msgid "Both"
-msgstr "Ambos"
 
 
 msgid "Painting affects both strokes and fills"
@@ -11116,6 +11118,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "Contrae la posición al punto más cercano de la superficie objetivo"
 
 
+msgid "Project"
+msgstr "Proyectar"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "Contrae la posición al punto más cercano de la superficie objetivo, con respecto a un eje indicado"
 
@@ -12909,6 +12915,10 @@ msgid "RNA Path (from ID-block) to property used"
 msgstr "Ruta RNA (dentro del bloque de datos elegido) de la propiedad a ser usada"
 
 
+msgid "Fallback"
+msgstr "Alternativo"
+
+
 msgid "The value to use if the data path cannot be resolved"
 msgstr "El valor a usar cuando la ruta a los datos no pueda ser resuelta"
 
@@ -14063,10 +14073,6 @@ msgid "True if the curve contributes no animation due to lack of keyframes or us
 msgstr "Verdadero si la curva no contribuye a la animación debido a la falta de fotogramas clave o modificadores útiles; debería ser eliminada"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Falso cuando no haya sido posible evaluar la curva-f con anterioridad, por lo que debería ser omitida durante la evaluación"
-
-
 msgid "Keyframes"
 msgstr "Claves"
 
@@ -14412,6 +14418,30 @@ msgid "A smaller Constant Rate Factor (CRF) results in better video quality but 
 msgstr "Una tasa de bits constante (TBC) más pequeña producirá un video de mejor calidad, aunque de mayor tamaño. El rango de TBC permitidas dependerá del compresor escogido."
 
 
+msgid "Encoder"
+msgstr "Codificador"
+
+
+msgid "Video encoding device"
+msgstr "Dispositivo de codificación de video"
+
+
+msgid "Software"
+msgstr "Software"
+
+
+msgid "Encode video on the CPU. This is usually slowest, but can be better quality or smaller file size"
+msgstr "Codificar video usando la CPU. Es usualmente más lento, aunque puede resultar de mayor calidad o en archivos de menor tamaño"
+
+
+msgid "Hardware"
+msgstr "Hardware"
+
+
+msgid "Encode video using hardware acceleration when available. This is usually faster, but can result in lower quality or larger file size"
+msgstr "Codificar video usando aceleración por hardware, cuando esté disponible. Es usualmente más rápido, aunque puede resultar en una calidad más baja o en archivos de mayor tamaño"
+
+
 msgid "Encoding Speed"
 msgstr "Velocidad de codificación"
 
@@ -14518,6 +14548,14 @@ msgstr "Intervalo entre fotogramas I"
 
 msgid "Distance between key frames, also known as GOP size; influences file size and seekability"
 msgstr "Distancia entre intra fotogramas, también conocido como tamaño del GOP; influye sobre el tamaño del archivo y su capacidad de búsqueda interna"
+
+
+msgid "Hardware Encoder Available"
+msgstr "Codificador por hardware disponible"
+
+
+msgid "Whether hardware video encoding is likely to be available for the current codec, bit depth, quality and resolution settings"
+msgstr "Indica si se encuentra disponible la codificación por hardware para el compresor, profundidad de color y resolución actuales"
 
 
 msgid "Max B-Frames"
@@ -15641,6 +15679,14 @@ msgstr "Tipo de manipulador de archivos"
 
 msgid "Extends functionality to operators that manages files, such as adding drag and drop support"
 msgstr "Extiende funcionalidad a los operadores que manipulan archivos, como la posibilidad de agregar soporte para operaciones de arrastrar y soltar"
+
+
+msgid "Collection Import Enabled"
+msgstr "Importación de colecciones habilitada"
+
+
+msgid "Can the file handler be used for collection import"
+msgstr "Define si el manipulador de archivos podrá ser usado para la importación de colecciones"
 
 
 msgid "Operator"
@@ -17971,6 +18017,10 @@ msgid "Integer Vector"
 msgstr "Vector entero"
 
 
+msgid "Dynamic"
+msgstr "Dinámica"
+
+
 msgid "Freestyle Line Set"
 msgstr "Freestyle - Conjunto de líneas"
 
@@ -18669,10 +18719,6 @@ msgstr "Elemento de clausura a lista"
 
 msgid "Automatically detect a good structure type based on how the socket is used"
 msgstr "Detectar automáticamente un buen tipo de estructura, basado en cómo se usa el conector"
-
-
-msgid "Dynamic"
-msgstr "Dinámica"
 
 
 msgid "Socket can work with different kinds of structures"
@@ -26630,6 +26676,14 @@ msgid "Vertex selection masking for painting"
 msgstr "Permite enmascarar las áreas a pintar, mediante la selección de vértices"
 
 
+msgid "Radial Symmetry"
+msgstr "Simetría radial"
+
+
+msgid "Mirror brush strokes radially around a central axis."
+msgstr "Simetriza los trazos del pincel de forma radial, alrededor de un eje central."
+
+
 msgid "Fix Poles"
 msgstr "Corregir polos"
 
@@ -30044,6 +30098,14 @@ msgid "Sample rate of the audio in Hz"
 msgstr "Frecuencia de muestreo del audio, expresada en Hz"
 
 
+msgid "Track Index"
+msgstr "Identificador de pista"
+
+
+msgid "For files with several audio tracks, use the track with the given index"
+msgstr "En archivos con varias pistas de audio, se usará la pista con el identificador indicado aquí"
+
+
 msgid "Caching"
 msgstr "En caché"
 
@@ -31671,6 +31733,14 @@ msgstr "Sincronizar con tiempo de la escena"
 
 msgid "Set the active scene and time based on the current scene strip"
 msgstr "Define la escena activa y su tiempo actual, basándose en el clip de escena actual"
+
+
+msgid "Limit Playback Range to Scene Strip under playhead"
+msgstr "Limitar rango de reproducción a clip de escena bajo cursor de tiempo"
+
+
+msgid "In the active workspace, limit playback of a scene used as a strip in the sequencer scene to the frame range of the strip under the playhead"
+msgstr "En el espacio de trabajo activo, limita la reproducción de una escena usada como clip en el editor de video al rango de fotogramas del clip que se encuentre bajo el cursor de tiempo"
 
 
 msgid "World data-block describing the environment and ambient lighting of a scene"
@@ -36323,6 +36393,14 @@ msgid "Color for filling region bounded by each stroke"
 msgstr "Color para rellenar regiones comprendidas entre trazos"
 
 
+msgid "Fill Image User"
+msgstr "Imagen de relleno de usuario"
+
+
+msgid "Parameters defining which layer, pass and frame of the fill image is displayed"
+msgstr "Parámetros para definir qué capa, pasada y fotograma de la imagen de relleno se muestra"
+
+
 msgctxt "GPencil"
 msgid "Fill Style"
 msgstr "Estilo de relleno"
@@ -36508,6 +36586,10 @@ msgid "Scale the noise frequency"
 msgstr "Escala la frecuencia del ruido"
 
 
+msgid "Seed for the random pattern"
+msgstr "Semilla para el patrón aleatorio"
+
+
 msgid "Randomize texture rotation"
 msgstr "Aleatorizar rotación de textura"
 
@@ -36538,6 +36620,14 @@ msgstr "Mostrar trazo"
 
 msgid "Show stroke lines of this material"
 msgstr "Mostrar líneas de trazos de este material"
+
+
+msgid "Stroke Image User"
+msgstr "Imagen de trazo de usuario"
+
+
+msgid "Parameters defining which layer, pass and frame of the stroke image is displayed"
+msgstr "Parámetros para definir qué capa, pasada y fotograma de la imagen de trazo se muestra"
 
 
 msgctxt "GPencil"
@@ -36637,36 +36727,72 @@ msgid "Editor menu containing buttons"
 msgstr "Menú del editor que contiene botones"
 
 
-msgid "Show/Hide"
-msgstr "Mostrar / Ocultar"
-
-
-msgid "Creative"
-msgstr "Creatividad"
-
-
-msgid "Clean Up"
-msgstr "Limpiar"
-
-
-msgid "Special Characters"
-msgstr "Caracteres especiales"
-
-
-msgid "Kerning"
-msgstr "Espaciado"
+msgid "Gizmo"
+msgstr "Manipulador"
 
 
 msgid "Metaball"
 msgstr "Metabola"
 
 
+msgid "Instances"
+msgstr "Instancias"
+
+
+msgid "Show/Hide"
+msgstr "Mostrar / Ocultar"
+
+
+msgid "Read"
+msgstr "Lectura"
+
+
+msgid "Sample"
+msgstr "Muestreo"
+
+
 msgid "Names"
 msgstr "Nombres"
 
 
+msgid "Write"
+msgstr "Escritura"
+
+
 msgid "Bone Roll"
 msgstr "Giro de huesos"
+
+
+msgid "Primitives"
+msgstr "Primitivas"
+
+
+msgid "Import"
+msgstr "Importar"
+
+
+msgid "Clean Up"
+msgstr "Limpiar"
+
+
+msgid "Stroke"
+msgstr "Trazo"
+
+
+msgid "Utilities"
+msgstr "Utilitarios"
+
+
+msgid "Deprecated"
+msgstr "Obsoleto"
+
+
+msgid "Math"
+msgstr "Operar"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -36685,6 +36811,10 @@ msgid "Mask Edit"
 msgstr "Edición de máscara"
 
 
+msgid "Render Preview"
+msgstr "Procesar previsualización"
+
+
 msgid "Automasking"
 msgstr "Autoenmascarar"
 
@@ -36697,36 +36827,12 @@ msgid "Vertex Group Locks"
 msgstr "Bloqueos de grupo de vértices"
 
 
-msgid "Math"
-msgstr "Operar"
-
-
-msgid "Utilities"
-msgstr "Utilitarios"
-
-
-msgid "Read"
-msgstr "Lectura"
-
-
-msgid "Sample"
-msgstr "Muestreo"
-
-
 msgid "Mirror"
 msgstr "Simetrizar"
 
 
-msgid "Write"
-msgstr "Escritura"
-
-
 msgid "UV Mapping"
 msgstr "Mapeo UV"
-
-
-msgid "Primitives"
-msgstr "Primitivas"
 
 
 msgid "Local View"
@@ -36765,14 +36871,6 @@ msgid "Select All by Trait"
 msgstr "Seleccionar por condición"
 
 
-msgid "Gizmo"
-msgstr "Manipulador"
-
-
-msgid "Instances"
-msgstr "Instancias"
-
-
 msgid "Select Linked"
 msgstr "Seleccionar vinculado"
 
@@ -36781,24 +36879,28 @@ msgid "Select Loops"
 msgstr "Seleccionar bucles"
 
 
-msgid "Import"
-msgstr "Importar"
+msgid "Linked"
+msgstr "Vinculado"
+
+
+msgid "Layout"
+msgstr "Organizar"
 
 
 msgid "Assign Material"
 msgstr "Asignar material"
 
 
-msgid "Deprecated"
-msgstr "Obsoleto"
+msgid "Adjust"
+msgstr "Ajustar"
 
 
-msgid "Render Preview"
-msgstr "Procesar previsualización"
+msgid "Keying"
+msgstr "Recortar"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Tracking"
+msgstr "Rastreo"
 
 
 msgid "Light"
@@ -36807,6 +36909,10 @@ msgstr "Luz"
 
 msgid "Light Probe"
 msgstr "Sonda de luz"
+
+
+msgid "Creative"
+msgstr "Creatividad"
 
 
 msgid "Add Image"
@@ -36873,16 +36979,8 @@ msgid "Clear Transform"
 msgstr "Restablecer transformación"
 
 
-msgid "Linked"
-msgstr "Vinculado"
-
-
 msgid "In-Betweens"
 msgstr "Intermedios"
-
-
-msgid "Layout"
-msgstr "Organizar"
 
 
 msgid "Propagate"
@@ -36909,16 +37007,8 @@ msgid "Mesh Select Mode"
 msgstr "Modo de selección de mallas"
 
 
-msgid "Adjust"
-msgstr "Ajustar"
-
-
 msgid "Face Data"
 msgstr "Datos de caras"
-
-
-msgid "Keying"
-msgstr "Recortar"
 
 
 msgid "Select by Face Strength"
@@ -36929,12 +37019,16 @@ msgid "Set Face Strength"
 msgstr "Definir intensidad de caras"
 
 
-msgid "Tracking"
-msgstr "Rastreo"
-
-
 msgid "Merge"
 msgstr "Fusionar"
+
+
+msgid "Special Characters"
+msgstr "Caracteres especiales"
+
+
+msgid "Kerning"
+msgstr "Espaciado"
 
 
 msgid "Keyframe Insert Pie"
@@ -37302,12 +37396,12 @@ msgid "Select Selection Set"
 msgstr "Seleccionar conjunto de selección"
 
 
-msgid "Add Variable"
-msgstr "Agregar variable"
-
-
 msgid "Save & Load"
 msgstr "Guardar y cargar"
+
+
+msgid "Add Variable"
+msgstr "Agregar variable"
 
 
 msgid "Frame Rate Presets"
@@ -38205,6 +38299,11 @@ msgstr "Tamaño del elemento, el uso de componentes depende del tipo de elemento
 
 msgid "Size Z"
 msgstr "Tamaño Z"
+
+
+msgctxt "Metaball"
+msgid "Stiffness"
+msgstr "Rigidez"
 
 
 msgid "Stiffness defines how much of the element to fill"
@@ -40847,6 +40946,10 @@ msgstr "Modificar los colores de trazo y relleno"
 
 msgid "Modify stroke color only"
 msgstr "Modificar sólo el color del trazo"
+
+
+msgid "Fill"
+msgstr "Relleno"
 
 
 msgid "Modify fill color only"
@@ -49318,6 +49421,14 @@ msgid "Translate and rotate curves based on changes between the object's origina
 msgstr "Traslada y rota curvas basándose en los cambios entre las superficies original y evaluada de la malla"
 
 
+msgid "Delaunay Triangulation"
+msgstr "Triangulación de Delaunay"
+
+
+msgid "Generate a triangulated mesh from a set of points in the X-Y plane. Uses edges and faces as triangulation constraints"
+msgstr "Genera una malla triangulada a partir de un conjunto de puntos en el plano X-Y. Usa los bordes y caras como restricciones a la triangulación"
+
+
 msgid "Delete Geometry"
 msgstr "Borrar geometría"
 
@@ -49578,6 +49689,10 @@ msgid "For Each Geometry Element Input"
 msgstr "Entrada"
 
 
+msgid "Input data for the for each geometry element zone"
+msgstr "Datos de entrada para cada zona de elementos geométricos"
+
+
 msgid "Paired Output"
 msgstr "Salida emparejada"
 
@@ -49588,6 +49703,10 @@ msgstr "Nodo de salida de la zona con el cual este nodo de entrada se encuentra 
 
 msgid "For Each Geometry Element Output"
 msgstr "Salida"
+
+
+msgid "Output data from the for each geometry element zone"
+msgstr "Datos de salida de cada zona de elementos geométricos"
 
 
 msgid "Active Main Item Index"
@@ -49772,6 +49891,14 @@ msgstr "ID de relleno de Grease Pencil"
 
 msgid "Retrieve information about the grouping of Grease Pencil fills"
 msgstr "Permite obtener información sobre el agrupamiento de los rellenos de Grease Pencil"
+
+
+msgid "Grease Pencil Material Info"
+msgstr "Información de material de Grease Pencil"
+
+
+msgid "Retrieve information from a Grease Pencil material"
+msgstr "Permite obtener información de un material de Grease Pencil"
 
 
 msgid "Grease Pencil Opacity"
@@ -50676,7 +50803,7 @@ msgstr "Definir tipo de nube de puntos"
 
 
 msgid "Change the type of point cloud"
-msgstr "Cambia el tipo de nube de puntos"
+msgstr "Permite cambiar el tipo de nube de puntos"
 
 
 msgid "Points to Curves"
@@ -50791,8 +50918,16 @@ msgid "Repeat Input"
 msgstr "Entrada de repetición"
 
 
+msgid "Input data for the repeat zone"
+msgstr "Datos de entrada para la zona de repetición"
+
+
 msgid "Repeat Output"
 msgstr "Salida de repetición"
+
+
+msgid "Output data from the repeat zone"
+msgstr "Datos de salida de la zona de repetición"
 
 
 msgid "Replace Material"
@@ -51109,6 +51244,10 @@ msgstr "Establece el color y opacidad para los puntos del trazo"
 
 msgid "Set the color and opacity for the stroke fills"
 msgstr "Establece el color y opacidad para los rellenos del trazo"
+
+
+msgid "Both"
+msgstr "Ambos"
 
 
 msgid "Set the color and opacity for stroke points and fills together"
@@ -51699,8 +51838,16 @@ msgid "Closure Input"
 msgstr "Entrada de clausura"
 
 
+msgid "Input data for the closure zone"
+msgstr "Datos de entrada para la zona de clausura"
+
+
 msgid "Closure Output"
 msgstr "Salida de clausura"
+
+
+msgid "Output data from the closure zone"
+msgstr "Datos de salida de la zona de clausura"
 
 
 msgid "Define Signature"
@@ -52148,6 +52295,14 @@ msgid "An approximation of the Fresnel conductor curve based on the colors at pe
 msgstr "Una aproximación a la curva de un conductor Fresnel, basada en los colores para los ángulos perpendicular y cuasi tangencial (aproximadamente 82°)"
 
 
+msgid "OpenPBR BSDF"
+msgstr "BSDF OpenPBR"
+
+
+msgid "OpenPBR Surface ueber-shader for general-purpose CG materials (spec v1.1.2)."
+msgstr "Meta sombreador de superficie OpenPBR genérico para materiales CG (especificación v1.1.2)."
+
+
 msgid "Principled BSDF"
 msgstr "BSDF Principista"
 
@@ -52469,7 +52624,7 @@ msgstr "Iter luz salida interna"
 
 
 msgid "Light Path"
-msgstr "Trayectoria de rayo"
+msgstr "Trayectoria de luz"
 
 
 msgid ""
@@ -54820,6 +54975,14 @@ msgid "RGBA color socket of a node"
 msgstr "Conector de color RVAα de un nodo"
 
 
+msgid "Dynamic Node Socket"
+msgstr "Conector dinámico de nodo"
+
+
+msgid "Dynamic socket of a node"
+msgstr "Conector dinámico de un nodo"
+
+
 msgid "Float Node Socket"
 msgstr "Conector decimal de nodo"
 
@@ -55280,6 +55443,10 @@ msgid "Color Node Socket Interface"
 msgstr "Interfaz del conector de color del nodo"
 
 
+msgid "Dynamic Node Socket Interface"
+msgstr "Interfaz del conector dinámico del nodo"
+
+
 msgid "Float Node Socket Interface"
 msgstr "Interfaz del conector decimal del nodo"
 
@@ -55290,6 +55457,14 @@ msgstr "Valor máximo"
 
 msgid "Minimum value"
 msgstr "Valor mínimo"
+
+
+msgid "Number of decimal places to display"
+msgstr "Cantidad de lugares decimales a mostrar"
+
+
+msgid "Step size for incrementing/decrementing the value"
+msgstr "Tamaño del intervalo para aumentar/disminuir el valor"
 
 
 msgctxt "Unit"
@@ -55747,15 +55922,6 @@ msgstr ""
 "deberá ser establecido en el puntero de contexto \"nla_strip\", usando:\n"
 "\n"
 ">>> layout.context_pointer_set(\"nla_strip\", nla_strip)"
-
-
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Actualiza las curvas-f y controladores que tienen efecto sobre restricciones de transformación (usar con archivos de las versiones 2.70 y anteriores)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Actualizar restricciones de transformación animadas"
 
 
 msgctxt "Operator"
@@ -57634,72 +57800,6 @@ msgstr "Carga y aplica un archivo XML de tema de Blender"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Instalar tema..."
-
-
-msgid "Add a new variable to the current project"
-msgstr "Agrega una nueva variable al proyecto actual"
-
-
-msgctxt "Operator"
-msgid "Add Variable"
-msgstr "Agregar variable"
-
-
-msgid ""
-"\n"
-"Register a directory to be used by the Asset Browser and other places showing assets,\n"
-"as source of assets within the current project."
-msgstr ""
-"\n"
-"Registra una carpeta a ser usada por el Explorador de recursos y en otros sitios que muestren recursos,\n"
-"como un origen de recursos dentro del proyecto actual."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Agregar biblioteca de recursos"
-
-
-msgid ""
-"\n"
-"Deregister an asset library so that its directory will no longer show up in\n"
-"Asset Browsers and other places showing assets."
-msgstr ""
-"\n"
-"Quita del registro una biblioteca de recursos, para que su carpeta ya no sea mostrada en\n"
-"el Explorador de recursos y otros sitios que muestren recursos."
-
-
-msgctxt "Operator"
-msgid "Remove Project Asset Library"
-msgstr "Eliminar biblioteca de recursos del proyecto"
-
-
-msgid "Move the active variable up or down in the list of variables"
-msgstr "Permite mover la variable activa hacia arriba o abajo en la lista"
-
-
-msgctxt "Operator"
-msgid "Move Variable"
-msgstr "Mover variable"
-
-
-msgid "Remove the active variable from the current project"
-msgstr "Elimina la variable activa del proyecto actual"
-
-
-msgctxt "Operator"
-msgid "Remove Variable"
-msgstr "Eliminar variable"
-
-
-msgid "Save the current project to disk"
-msgstr "Guarda el proyecto actual al disco"
-
-
-msgctxt "Operator"
-msgid "Save Project"
-msgstr "Guardar proyecto"
 
 
 msgid "Add or remove a white balance preset"
@@ -60218,18 +60318,6 @@ msgid "Set the current frame as the preview or scene start frame"
 msgstr "Define el fotograma actual como el fotograma inicial de previsualización o de la escena"
 
 
-msgid "Convert to Radians"
-msgstr "Convertir a radianes"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"Convierte las curvas-f y controladores de rotación a radianes.\n"
-"Advertencia: Usar esto sólo una vez"
-
-
 msgid "Moves any F-Curves for the `hide` property of selected armatures into the action of the object. This will only operate on the first layer and strip of the action"
 msgstr "Mueve cualquier curva-f de la propiedad `ocultar` de los esqueletos seleccionados hacia la acción del objeto. Esto sólo operará sobre la primera capa y clip de la acción"
 
@@ -60909,6 +60997,23 @@ msgstr "(De)seleccionar todo"
 
 msgid "Toggle selection status of all bones"
 msgstr "Alternar el estado de selección de todos los huesos"
+
+
+msgctxt "Operator"
+msgid "Select Deform Bones"
+msgstr "Seleccionar huesos deformantes"
+
+
+msgid "Select bones the have the deform option enabled (or disabled)"
+msgstr "Selecciona los huesos que tengan su opción de deformación activa (o inactiva)"
+
+
+msgid "Select bones that have the 'deform' option disabled"
+msgstr "Selecciona los huesos que tengan su opción 'Deformación' inactiva"
+
+
+msgid "Select bones that have the 'deform' option enabled"
+msgstr "Selecciona los huesos que tengan su opción 'Deformación' activa"
 
 
 msgid "Select immediate parent/children of selected bones"
@@ -62086,24 +62191,24 @@ msgstr "Saltar al final de la trayectoria actual"
 
 
 msgid "Previous Failed"
-msgstr "Anterior fallo"
+msgstr "Anterior con fallo"
 
 
 msgid "Jump to previous failed frame"
-msgstr "Salta al anterior fotograma con fallo"
+msgstr "Salta al fotograma anterior con fallo"
 
 
 msgid "Next Failed"
-msgstr "Próximo fallo"
+msgstr "Siguiente con fallo"
 
 
 msgid "Jump to next failed frame"
-msgstr "Salta al siguiente fotograma con fallo"
+msgstr "Salta al fotograma siguiente con fallo"
 
 
 msgctxt "Operator"
 msgid "Center Current Frame"
-msgstr "Centrar fotograma actual"
+msgstr "Centrar en fotograma actual"
 
 
 msgid "Scroll view so current frame would be centered"
@@ -62912,6 +63017,10 @@ msgstr "Limpiar importador"
 msgctxt "Operator"
 msgid "Remove Importer"
 msgstr "Eliminar importador"
+
+
+msgid "Remove Collection Importer and delete its imported data"
+msgstr "Eliminar importador de la colección y borrar los datos por él importados"
 
 
 msgctxt "Operator"
@@ -65267,6 +65376,34 @@ msgid "Export cameras"
 msgstr "Exportar cámaras"
 
 
+msgid "Compressed Images Fallback"
+msgstr "Alternativa para imágenes comprimidas"
+
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr "Para todas las texturas comprimidas (WebP o KTX2), crear una textura alternativa en PNG"
+
+
+msgid "Compressed Images Type"
+msgstr "Tipo de imagen comprimida"
+
+
+msgid "Choose the format for compressed textures fallback (WebP or KTX2 with BasisU supercompression)"
+msgstr "Escoger el formato de alternativa a las texturas comprimidas (WebP p KTX2 con súper compresión BasisU)"
+
+
+msgid "WebP"
+msgstr "WebP"
+
+
+msgid "Use WebP format for compressed textures"
+msgstr "Usar el formato WebP para texturas comprimidas"
+
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr "Usar el formato KTX2 con súper compresión BasisU para texturas comprimidas"
+
+
 msgid "Convert TRS/Weights to Animation Pointer"
 msgstr "Convertir transformaciones/influencias a punteros de animación"
 
@@ -65535,6 +65672,14 @@ msgid "Export full hierarchy, including intermediate collections"
 msgstr "Exporta la jerarquía completa, incluyendo colecciones intermedias"
 
 
+msgid "Create Compressed Images"
+msgstr "Crear imágenes comprimidas"
+
+
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr "Crea texturas comprimidas (WebP o KTX2) para cada textura. Las texturas que ya se encuentren comprimidas no se verán alteradas"
+
+
 msgid "Output format for images. PNG is lossless and generally preferred, but JPEG might be preferable for web applications due to the smaller file size. Alternatively they can be omitted if they are not needed"
 msgstr "Formato de salida de imágenes. PNG no produce pérdida y por lo general es el preferido, pero es posible que se prefiera JPEG para aplicaciones web debido a su menor tamaño de archivo. Alternativamente podrán ser omitidos si no fueran necesarios"
 
@@ -65621,6 +65766,22 @@ msgstr "Mantener original"
 
 msgid "Keep original textures files if possible. WARNING: if you use more than one texture, where pbr standard requires only one, only one texture will be used. This can lead to unexpected results"
 msgstr "Mantiene las texturas originales, si fuera posible. ADVERTENCIA: si se usa más de una textura, cuando el estándar PBR requiere sólo una, únicamente se usará una. Esto podrá llevar a resultados inesperados"
+
+
+msgid "KHR Node Visibility"
+msgstr "Visibilidad de nodos KHR"
+
+
+msgid "Export node visibility using KHR_node_visibility extension"
+msgstr "Exportar visibilidad de nodos usando la extensión KHR_node_visibility"
+
+
+msgid "Zstandard Compression Level"
+msgstr "Nivel de compresión Zstandard"
+
+
+msgid "Set the Zstandard compression level for (UASTC) non-color KTX2 textures (1 is fastest/lowest ratio, 22 is slowest/highest ratio)"
+msgstr "El nivel de compresión Zstandard para texturas KTX2 (UASTC) con datos (1 es la tasa más rápida/baja, 22 es la más lenta/alta)"
 
 
 msgid "Punctual Lights"
@@ -65941,6 +66102,14 @@ msgstr "Usar Gltfpack"
 
 msgid "Use gltfpack to simplify the mesh and/or compress its textures"
 msgstr "Usar gltfpack para simplificar la malla y/o comprimir sus texturas"
+
+
+msgid "Zstandard Compression"
+msgstr "Compresión Zstandard"
+
+
+msgid "Enable Zstandard compression for (UASTC) non-color KTX2 textures"
+msgstr "Activa la compresión Zstandard para texturas KTX2 (UASTC) que contengan datos"
 
 
 msgid "Use Vertex Color"
@@ -68677,6 +68846,10 @@ msgid "Insert a blank frame in all editable layers"
 msgstr "Inserta un fotograma en blanco en todas las capas editables"
 
 
+msgid "WARNING: Has no effect currently, always behaves as if its value was `0`"
+msgstr "ADVERTENCIA: Actualmente no tiene ningún efecto, se comporta siempre como si el valor fuera `0`"
+
+
 msgctxt "Operator"
 msgid "Grease Pencil Interpolation"
 msgstr "Interpolación de Grease Pencil"
@@ -69527,6 +69700,19 @@ msgstr "Deseleccionar conectados"
 
 msgid "Deselect linked strokes"
 msgstr "Deselecciona los trazos conectados entre sí"
+
+
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "Seleccionar vinculados"
+
+
+msgid "Select all points in the stroke under the cursor"
+msgstr "Selecciona todos los puntos del trazo bajo el puntero del ratón"
+
+
+msgid "Deselect stroke points rather than selecting them"
+msgstr "Deselecciona puntos del trazo"
 
 
 msgid "Selects random points from the current strokes selection"
@@ -71198,6 +71384,14 @@ msgid "Try to guess the original bind pose for skinned meshes from the inverse b
 msgstr "Intenta obtener la pose de enlace original de mallas deformadas, a partir de las matrices inversas de enlace. Cuando se encuentre desactivado, usará la pose de reposo predefinida como pose de enlace"
 
 
+msgid "Import KTX Textures"
+msgstr "Importar texturas KTX"
+
+
+msgid "If a texture exists in KTX format, loads the KTX texture instead of the fallback PNG/JPEG one"
+msgstr "Cuando exista una textura en formato KTX, cargarla en vez de la textura alternativa en PNG/JPEG"
+
+
 msgid "Merge Material Slot when possible"
 msgstr "Fusionar contenedores de material cuando sea posible"
 
@@ -71885,6 +72079,21 @@ msgid "Select similar metaballs by property types"
 msgstr "Seleccionar metabolas similares por tipo de propiedad"
 
 
+msgctxt "Metaball"
+msgid "Type"
+msgstr "Tipo"
+
+
+msgctxt "Metaball"
+msgid "Radius"
+msgstr "Radio"
+
+
+msgctxt "Metaball"
+msgid "Rotation"
+msgstr "Rotación"
+
+
 msgctxt "Operator"
 msgid "Average Normals"
 msgstr "Promediar normales"
@@ -72183,6 +72392,22 @@ msgstr "Sólo moverá los vértices en dirección hacia el centro"
 
 msgid "Flatten the circle, instead of projecting it on the mesh"
 msgstr "Aplanar el círculo, en vez de proyectarlo sobre la malla"
+
+
+msgid "Inner Falloff"
+msgstr "Decaimiento interno"
+
+
+msgid "Falloff curve for inner edge loops based on distance to the center"
+msgstr "Curva para el decaimiento para los bucles de bordes internos, basada en su distancia al centro"
+
+
+msgid "Inner Strength"
+msgstr "Intensidad interna"
+
+
+msgid "Circularization factor for inner edge loops"
+msgstr "Factor de circularización para los bucles de bordes internos"
 
 
 msgid "Lock editing of the axis"
@@ -74145,6 +74370,18 @@ msgid "Disconnect vertices or edges from connected geometry"
 msgstr "Desconecta vértices o bordes de la geometría conectada"
 
 
+msgid "Ray direction in 3D space at invoke time"
+msgstr "Dirección del rayo en espacio 3D al momento de su invocación"
+
+
+msgid "Ray Origin"
+msgstr "Origen del rayo"
+
+
+msgid "Ray start position in 3D space at invoke time"
+msgstr "Posición inicial del rayo en espacio 3D al momento de su invocación"
+
+
 msgctxt "Mesh"
 msgid "Fill"
 msgstr "Rellenar"
@@ -75144,10 +75381,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "Empuja la acción hacia abajo, al comienzo de la lista de ANL, como un nuevo clip"
 
 
-msgid "Track Index"
-msgstr "Identificador de pista"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "Identificador de la pista de la acción de ANL sobre el cual realizar la operación Empujar abajo"
 
@@ -76089,6 +76322,10 @@ msgid "Duplicate Scene Effect Node Group"
 msgstr "Duplicar grupo de nodos del efecto de composición de escena"
 
 
+msgid "Duplicate the scene effect node group and assign the new node group to the effect"
+msgstr "Duplica el grupo de nodos de efecto de composición de la escena y asigna el grupo duplicado al efecto"
+
+
 msgid "Duplicate selected nodes and move them"
 msgstr "Duplica los nodos seleccionados y permite moverlos"
 
@@ -76759,17 +76996,9 @@ msgid "Join Geometry"
 msgstr "Unir geometría"
 
 
-msgid "Join Geometry Mode"
-msgstr "Modo de unión de geometría"
-
-
 msgctxt "NodeTree"
 msgid "Geometry to Instance"
 msgstr "Geometría a instancia"
-
-
-msgid "Geometry to Instance Mode"
-msgstr "Modo geometría a instancia"
 
 
 msgctxt "NodeTree"
@@ -76777,21 +77006,9 @@ msgid "Intersect"
 msgstr "Intersección"
 
 
-msgid "Intersect Mode"
-msgstr "Modo de intersección"
-
-
 msgctxt "NodeTree"
 msgid "Union"
 msgstr "Unión"
-
-
-msgid "Union Mode"
-msgstr "Modo de unión"
-
-
-msgid "Difference Mode"
-msgstr "Modo Diferencia"
 
 
 msgid "Add to End"
@@ -80993,16 +81210,24 @@ msgid "New Collection"
 msgstr "Nueva colección"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Agrega una nueva colección dentro de la colección seleccionada"
+msgid "Add a new collection as a child of the active collection"
+msgstr "Agrega una nueva colección subordinada a la colección activa"
 
 
 msgid "Nested"
 msgstr "Anidada"
 
 
-msgid "Add as child of selected collection"
-msgstr "Agregar como subordinada a la colección seleccionada"
+msgid "Add as child of the active collection"
+msgstr "Agregar subordinada a la colección activa"
+
+
+msgid "Rename"
+msgstr "Renombrar"
+
+
+msgid "Rename collection on creation"
+msgstr "Renombrar colección al crearla"
 
 
 msgctxt "Operator"
@@ -81199,10 +81424,6 @@ msgstr "Permite asegurarse de que el bloque de datos sea guardado aunque no se e
 
 msgid "Clear Fake User"
 msgstr "Eliminar usuario ficticio"
-
-
-msgid "Rename"
-msgstr "Renombrar"
 
 
 msgid "Embed data-blocks into the .blend file"
@@ -81839,11 +82060,6 @@ msgstr "También deseleccionar caras que únicamente se toquen en una esquina"
 
 msgid "Select linked faces"
 msgstr "Selecciona las caras conectadas"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "Seleccionar vinculados"
 
 
 msgid "Select linked faces under the cursor"
@@ -83405,12 +83621,21 @@ msgstr "Restablece el tamaño de los huesos seleccionados a sus valores predefin
 
 
 msgctxt "Operator"
+msgid "Select Constraint Owners"
+msgstr "Seleccionar propietarios de restricciones"
+
+
+msgid "Select owners of constraints that target the currently selected bones"
+msgstr "Selecciona los propietarios de restricciones que apunten a los huesos actualmente seleccionados"
+
+
+msgctxt "Operator"
 msgid "Select Constraint Target"
 msgstr "Seleccionar objetivo de restricción"
 
 
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "Selecciona los huesos usados como objetivo de los huesos actualmente seleccionados"
+msgid "Select bones used as targets by the currently selected bones"
+msgstr "Selecciona los huesos usados como objetivo por los huesos actualmente seleccionados"
 
 
 msgid "Select all visible bones grouped by similar properties"
@@ -83469,6 +83694,35 @@ msgstr "Seleccionar hueso superior"
 
 msgid "Select bones that are parents of the currently selected bones"
 msgstr "Selecciona los huesos superiores de los actualmente seleccionados"
+
+
+msgctxt "Operator"
+msgid "Select Scaled Bones"
+msgstr "Seleccionar huesos escalados"
+
+
+msgid "Select bones that have non-uniform or non-unit scale"
+msgstr "Permite seleccionar huesos que contengan escalas no uniformes o no unitarias"
+
+
+msgid ""
+"Select bones that have non-uniform scale on their final matrix.\n"
+"(Includes scale from parenting, constraints, and drivers)"
+msgstr ""
+"Selecciona huesos que contengan una escala no uniforme en su matriz final.\n"
+"(Incluye escalas heredadas de objetos superiores, restricciones y controladores)"
+
+
+msgid "Non-Unit"
+msgstr "No unitaria"
+
+
+msgid ""
+"Select bones that have non-unit scale on their final matrix.\n"
+"(Includes scale from parenting, constraints, and drivers)"
+msgstr ""
+"Selecciona huesos que contengan una escala no unitaria en su matriz final.\n"
+"(Incluye escalas heredadas de objetos superiores, restricciones y controladores)"
 
 
 msgid "Create a new empty Selection Set"
@@ -83588,6 +83842,11 @@ msgstr "Nombre de módulo del complemento a eliminar"
 
 msgid "Remove existing template with the same ID"
 msgstr "Eliminar la plantilla existente con el mismo ID"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Agregar biblioteca de recursos"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -83851,6 +84110,115 @@ msgid "Remove this installation's associations with .blend files"
 msgstr "Elimina las asociaciones de esta instalación con archivos .blend"
 
 
+msgid "Add a directory to be used by the Project as source of assets"
+msgstr "Agrega una carpeta a ser usada en el proyecto como fuente de recursos"
+
+
+msgctxt "Operator"
+msgid "Close Project"
+msgstr "Cerrar proyecto"
+
+
+msgid "Close the active project, starting a new file"
+msgstr "Cierra el proyecto activo, iniciando un nuevo archivo"
+
+
+msgid "Skip check to prevent unsaved changes from being lost"
+msgstr "Omitir comprobación para prevenir la pérdida de cambios no guardados"
+
+
+msgctxt "Operator"
+msgid "Save Project Config"
+msgstr "Guardar opciones del proyecto"
+
+
+msgid "Save the current project config to disk"
+msgstr "Guarda las opciones del proyecto actual al disco"
+
+
+msgctxt "Operator"
+msgid "New Project"
+msgstr "Nuevo proyecto"
+
+
+msgid "Create a new project"
+msgstr "Crea un nuevo proyecto"
+
+
+msgid "Project Root Folder"
+msgstr "Carpeta superior del proyecto"
+
+
+msgid "Project folder, created if missing"
+msgstr "Carpeta para el proyecto (se creará si hace falta)"
+
+
+msgid "Folder of the current file or one of its parents, to turn into a project"
+msgstr "La carpeta del archivo actual o una de sus superiores, a ser convertida en un proyecto"
+
+
+msgid "Name of the project"
+msgstr "Nombre del proyecto"
+
+
+msgid "Update Directory From Name"
+msgstr "Actualizar carpeta desde nombre"
+
+
+msgctxt "Operator"
+msgid "Open Project..."
+msgstr "Abrir proyecto..."
+
+
+msgid "Open a project, starting a new file in it"
+msgstr "Abre un proyecto, iniciando un nuevo archivo en él"
+
+
+msgctxt "Operator"
+msgid "Clear Splash Artwork"
+msgstr "Limpiar arte de bienvenida"
+
+
+msgid ""
+"Clear the project custom splash artwork.\n"
+"The image file is not deleted from disk"
+msgstr ""
+"Limpia el arte de bienvenida personalizado del proyecto.\n"
+"El archivo de la imagen no será borrado del disco"
+
+
+msgctxt "Operator"
+msgid "Create Splash Artwork"
+msgstr "Crear arte de bienvenida"
+
+
+msgid ""
+"Set the project splash artwork from an image file.\n"
+"The image will be cropped, scaled and saved as \".blender_project/splash.jpg\".\n"
+"For optimal results use a 2:1 aspect ratio"
+msgstr ""
+"Establecer el arte de bienvenida del proyecto a partir de un archivo de imagen.\n"
+"La imagen será recortada, escalada y guardada como \".blender_project/splash.jpg\".\n"
+"Para un resultado óptimo usar una proporción de 2:1"
+
+
+msgctxt "Operator"
+msgid "Add Variable"
+msgstr "Agregar variable"
+
+
+msgid "Add a new variable to the current project"
+msgstr "Agrega una nueva variable al proyecto actual"
+
+
+msgid "Variable Type"
+msgstr "Tipo de variable"
+
+
+msgid "The kind of variable type to add"
+msgstr "El tipo de variable a ser agregada"
+
+
 msgid "String Variable"
 msgstr "Variable de cadena"
 
@@ -83867,8 +84235,17 @@ msgid "Float Variable"
 msgstr "Variable decimal"
 
 
-msgid "Asset Library Directory"
-msgstr "Carpeta biblioteca recursos"
+msgctxt "Operator"
+msgid "Move Variable"
+msgstr "Mover variable"
+
+
+msgid "Move the active variable up or down in the list of variables"
+msgstr "Permite mover la variable activa hacia arriba o abajo en la lista"
+
+
+msgid "Which direction to move the variable"
+msgstr "En qué dirección mover la variable"
 
 
 msgid "Move Up"
@@ -83880,12 +84257,12 @@ msgstr "Mover abajo"
 
 
 msgctxt "Operator"
-msgid "New Project"
-msgstr "Nuevo proyecto"
+msgid "Remove Variable"
+msgstr "Eliminar variable"
 
 
-msgid "Create a new project"
-msgstr "Crea un nuevo proyecto"
+msgid "Remove the active variable from the current project"
+msgstr "Elimina la variable activa del proyecto actual"
 
 
 msgctxt "Operator"
@@ -84681,6 +85058,10 @@ msgid "New Scene Effect Node Group"
 msgstr "Nuevo grupo de nodos de efecto de escena"
 
 
+msgid "Create a new compositor node group and assign it to the scene effect"
+msgstr "Crea un nuevo grupo de nodos de composición y lo asigna al efecto de escena"
+
+
 msgid "Add new scene by type in the sequence editor and assign to active strip"
 msgstr "Agrega una nueva escena por tipo en el editor de video y la asigna al clip activo"
 
@@ -85090,7 +85471,7 @@ msgstr "Permite agregar una nueva organización de pantalla"
 
 msgctxt "Operator"
 msgid "Open Project Settings..."
-msgstr "Abrir configuración del proyecto..."
+msgstr "Abrir opciones del proyecto..."
 
 
 msgid "Create and manage projects"
@@ -85102,7 +85483,7 @@ msgstr "Sección activa"
 
 
 msgid "Section to activate in Project Settings"
-msgstr "Sección a activar en configuración del proyecto"
+msgstr "Sección a activar en opciones del proyecto"
 
 
 msgctxt "Operator"
@@ -87358,6 +87739,38 @@ msgstr "Ajustar velocidad de reproducción"
 
 msgid "Play at normal speed regardless of scene FPS"
 msgstr "Reproducir a velocidad normal, sin tomar en cuenta los FPS de la escena"
+
+
+msgid "Audio Track Index"
+msgstr "Identificador de fuente de audio"
+
+
+msgid "Index of the audio track to add"
+msgstr "Identificador de la fuente de audio a ser agregada"
+
+
+msgid "Audio Tracks"
+msgstr "Fuentes de audio"
+
+
+msgid "Which audio tracks to add from the movie"
+msgstr "Define qué fuentes de audio del video agregar"
+
+
+msgid "All Tracks"
+msgstr "Todas las fuentes"
+
+
+msgid "Add a sound strip for every audio track"
+msgstr "Agregar un clip de audio por cada fuente de audio"
+
+
+msgid "Single Track"
+msgstr "Fuente individual"
+
+
+msgid "Only add the audio track with the given index"
+msgstr "Sólo agregar la fuente de audio con el identificador indicado"
 
 
 msgid "Load sound with the movie"
@@ -92816,12 +93229,12 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "Definir la propiedad \"Usuario ficticio\" para los elementos anexados (excepto objetos y colecciones)"
 
 
-msgid "Localize All"
-msgstr "Hacer todo local"
+msgid "Make Linked Local"
+msgstr "Hacer vinculados locales"
 
 
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "Hace que todos los datos anexados sean locales a esta escena, incluyendo aquellos vinculados de forma indirecta desde otras bibliotecas"
+msgid "Localize all appended data, including those indirectly linked from other libraries, but excluding the packed linked data"
+msgstr "Hace que todos los datos anexados sean locales a esta escena, incluyendo aquellos vinculados de forma indirecta desde otras bibliotecas, pero excluyendo los datos vinculados empacados"
 
 
 msgid "Type of data to rename"
@@ -93010,6 +93423,15 @@ msgstr "Elementos no encontrados"
 
 
 msgctxt "Operator"
+msgid "Clear Recent Projects List"
+msgstr "Eliminar lista de proyectos recientes"
+
+
+msgid "Clear the recent projects list"
+msgstr "Elimina la lista de proyectos recientes"
+
+
+msgctxt "Operator"
 msgid "Export All Collections"
 msgstr "Exportar todas las colecciones"
 
@@ -93143,6 +93565,34 @@ msgstr "Importar un archivo FBX a la escena actual"
 
 msgid "Offset to apply to animation timestamps, in frames"
 msgstr "Desplazamiento a aplicar al tiempo de la animación, en fotogramas"
+
+
+msgid "Auto Bone Orientation"
+msgstr "Orientación automática del hueso"
+
+
+msgid "Positive X axis"
+msgstr "Eje positivo X"
+
+
+msgid "Positive Y axis"
+msgstr "Eje positivo Y"
+
+
+msgid "Positive Z axis"
+msgstr "Eje positivo Z"
+
+
+msgid "Negative X axis"
+msgstr "Eje negativo X"
+
+
+msgid "Negative Y axis"
+msgstr "Eje negativo Y"
+
+
+msgid "Negative Z axis"
+msgstr "Eje negativo Z"
 
 
 msgid "Vertex colors in the file are in sRGB color space"
@@ -93458,30 +93908,6 @@ msgstr "Exportar grupos de vértices"
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "Exportar el nombre del grupo de vértices de una cara. Se aproxima eligiendo el grupo de vértices con el mayor número de miembros entre los vértices de la cara"
-
-
-msgid "Positive X axis"
-msgstr "Eje positivo X"
-
-
-msgid "Positive Y axis"
-msgstr "Eje positivo Y"
-
-
-msgid "Positive Z axis"
-msgstr "Eje positivo Z"
-
-
-msgid "Negative X axis"
-msgstr "Eje negativo X"
-
-
-msgid "Negative Y axis"
-msgstr "Eje negativo Y"
-
-
-msgid "Negative Z axis"
-msgstr "Eje negativo Z"
 
 
 msgid "Write filename only"
@@ -94763,8 +95189,8 @@ msgid "Best Match"
 msgstr "Mejor coincidencia"
 
 
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "Esquema = Catmull-Clark, cuando sea posible. En caso contrario exportará la malla con una subdivisión de tipo Simple"
+msgid "Scheme = Catmull-Clark or Bilinear, matching the subdivision type, when possible"
+msgstr "Esquema = Catmull-Clark o Bilineal, intenta coincidir con el tipo de subdivisión, cuan sea posible"
 
 
 msgid "Export Textures"
@@ -95712,6 +96138,19 @@ msgstr "Reordena el espacio de trabajo para que sea el primero en la lista"
 
 
 msgctxt "Operator"
+msgid "Workspace Reorder"
+msgstr "Reordenar espacio de trabajo"
+
+
+msgid "Reorder workspace to be left or right in the list"
+msgstr "Reordena el espacio de trabajo para que esté más a la izquierda o derecha en la lista"
+
+
+msgid "Move the workspace towards left or right"
+msgstr "Mueve el espacio de trabajo hacia la izquierda o derecha"
+
+
+msgctxt "Operator"
 msgid "Pin Scene to Workspace"
 msgstr "Fijar escena a espacio de trabajo"
 
@@ -96277,6 +96716,18 @@ msgid "Panel containing UI elements"
 msgstr "Panel que contiene elementos de la interfaz"
 
 
+msgid "glTF Material Variants"
+msgstr "Variantes de material glTF"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animaciones glTF"
+
+
 msgid "Active Tool"
 msgstr "Herramienta activa"
 
@@ -96337,14 +96788,6 @@ msgid "Curves Edit Mode"
 msgstr "Modo edición de curvas"
 
 
-msgid "glTF Variants"
-msgstr "Variantes glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variantes de material glTF"
-
-
 msgid "Transform Orientations"
 msgstr "Orientación de transformación"
 
@@ -96377,14 +96820,6 @@ msgid "Multi Frame"
 msgstr "Multifotograma"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animaciones glTF"
-
-
 msgid "Auto-Masking"
 msgstr "Autoenmascarar"
 
@@ -96411,6 +96846,10 @@ msgstr "RV"
 
 msgid "VR Info"
 msgstr "Info de RV"
+
+
+msgid "glTF Variants"
+msgstr "Variantes glTF"
 
 
 msgid "Import Settings"
@@ -96616,7 +97055,7 @@ msgstr "Transparencia"
 
 
 msgid "Light Paths"
-msgstr "Trayectoria de rayos"
+msgstr "Trayectorias de luz"
 
 
 msgid "Clamping"
@@ -97541,6 +97980,10 @@ msgid "Text Rendering"
 msgstr "Procesamiento de texto"
 
 
+msgid "Font Style"
+msgstr "Estilo tipografía"
+
+
 msgctxt "WindowManager"
 msgid "Language"
 msgstr "Idioma"
@@ -97720,10 +98163,6 @@ msgstr "Barra de herramientas / Barra lateral"
 
 msgid "Sequencer Strip Color Tags"
 msgstr "Etiquetas de color del editor de video"
-
-
-msgid "Text Style"
-msgstr "Estilo del texto"
 
 
 msgid "User Interface"
@@ -99484,6 +99923,14 @@ msgid "Save projects automatically on exit and when saving or switching blend fi
 msgstr "Guarda automáticamente el proyecto al salir, al guardar o al cambiar de archivo .blend"
 
 
+msgid "Remember Last Project"
+msgstr "Recordar último proyecto"
+
+
+msgid "On startup, automatically re-open the project that was last open when Blender was closed"
+msgstr "Al iniciar, reabrir automáticamente el último proyecto en el que se había trabajado al cerrar Blender"
+
+
 msgid "Recent Searches"
 msgstr "Búsquedas recientes"
 
@@ -99679,6 +100126,14 @@ msgstr "Desplazamiento automático"
 
 msgid "Automatically offset the following or previous nodes in a chain when inserting a new node"
 msgstr "Desplaza de forma automática los nodos anteriores o posteriores de una cadena al insertar uno nuevo"
+
+
+msgid "Noodle Curving"
+msgstr "Curvatura de hilos"
+
+
+msgid "How sharply or smoothly noodle wires curve"
+msgstr "Qué tan definida o suave es la curvatura de los hilos"
 
 
 msgid "Align Object To"
@@ -100083,6 +100538,14 @@ msgstr "Nuevas herramientas de curvas"
 
 msgid "Enable additional features for the new curves data block"
 msgstr "Habilita características adicionales para el nuevo bloque de datos de curvas"
+
+
+msgid "Use New Data-Block ID Selector"
+msgstr "Usar nuevo selector de ID de bloque de datos"
+
+
+msgid "Uses the new data-block ID selector that has a drop-down menu with extended options, but removes quick access buttons"
+msgstr "Usar el nuevo selector de ID de bloque de datos que contiene un menú desplegable con opciones extendidas, pero elimina los botones de acceso rápido"
 
 
 msgid "Paint Debug"
@@ -101819,6 +102282,10 @@ msgid "Locale code: ar_EG. Translation progress: 22%"
 msgstr "Código de localización: ar_EG. Progreso de la traducción: 22%"
 
 
+msgid "Azerbaijani - Azərbaycan dili"
+msgstr "Azerí - Azərbaycan dili"
+
+
 msgid "Basque - Euskara"
 msgstr "Vasco - Euskara"
 
@@ -101847,16 +102314,24 @@ msgid "Catalan - Català"
 msgstr "Catalán - Català"
 
 
+msgid "Locale code: ca_AD. Translation progress: 100%"
+msgstr "Código de localización: ca_AD. Progreso de la traducción: 100%"
+
+
 msgid "Chinese (Simplified) - 简体中文"
 msgstr "Chino (simplificado) - 简体中文"
 
 
-msgid "Locale code: zh_HANS. Translation progress: 99%"
-msgstr "Código de localización: zh_HANS. Progreso de la traducción: 99%"
+msgid "Locale code: zh_HANS. Translation progress: 100%"
+msgstr "Código de localización: zh_HANS. Progreso de la traducción: 100%"
 
 
 msgid "Chinese (Traditional) - 繁體中文"
 msgstr "Chino (tradicional) - 繁體中文"
+
+
+msgid "Locale code: zh_HANT. Translation progress: 58%"
+msgstr "Código de localización: zh_HANT. Progreso de la traducción: 58%"
 
 
 msgid "Croatian - Hrvatski"
@@ -101895,8 +102370,8 @@ msgid "English (UK)"
 msgstr "Inglés (Reino Unido) - English (UK)"
 
 
-msgid "Locale code: en_GB. Translation progress: 92%"
-msgstr "Código de localización: en_GB. Progreso de la traducción: 92%"
+msgid "Locale code: en_GB. Translation progress: 91%"
+msgstr "Código de localización: en_GB. Progreso de la traducción: 91%"
 
 
 msgid "English (US)"
@@ -101919,16 +102394,12 @@ msgid "Finnish - Suomi"
 msgstr "Finlandés - Suomi"
 
 
-msgid "Locale code: fi_FI. Translation progress: 10%"
-msgstr "Código de localización: fi_FI. Progreso de la traducción: 10%"
+msgid "Locale code: fi_FI. Translation progress: 12%"
+msgstr "Código de localización: fi_FI. Progreso de la traducción: 12%"
 
 
 msgid "French - Français"
 msgstr "Francés - Français"
-
-
-msgid "Locale code: fr_FR. Translation progress: 98%"
-msgstr "Código de localización: fr_FR. Progreso de la traducción: 100%"
 
 
 msgid "Georgian - ქართული"
@@ -101936,14 +102407,14 @@ msgstr "Georgiano - ქართული"
 
 
 msgid "Locale code: ka. Translation progress: 98%"
-msgstr "Código de localización: ka. Progreso de la traducción: 98%"
+msgstr "Código de localización: ka. Progreso de la traducción: 99%"
 
 
 msgid "German - Deutsch"
 msgstr "Alemán - Deutsch"
 
 
-msgid "Locale code: de_DE. Translation progress: 35%"
+msgid "Locale code: de_DE. Translation progress: 34%"
 msgstr "Código de localización: de_DE. Progreso de la traducción: 36%"
 
 
@@ -101951,8 +102422,8 @@ msgid "Greek - Ελληνικά"
 msgstr "Griego - Ελληνικά"
 
 
-msgid "Locale code: el_GR. Translation progress: 1%"
-msgstr "Código de localización: el_GR. Progreso de la traducción: 1%"
+msgid "Locale code: el_GR. Translation progress: 2%"
+msgstr "Código de localización: el_GR. Progreso de la traducción: 2%"
 
 
 msgid "Hebrew - תירִבְעִ"
@@ -101983,8 +102454,8 @@ msgid "Indonesian - Bahasa indonesia"
 msgstr "Indonesio - Bahasa indonesia"
 
 
-msgid "Locale code: id_ID. Translation progress: 20%"
-msgstr "Código de localización: id_ID. Progreso de la traducción: 20%"
+msgid "Locale code: id_ID. Translation progress: 21%"
+msgstr "Código de localización: id_ID. Progreso de la traducción: 21%"
 
 
 msgid "Italian - Italiano"
@@ -101999,15 +102470,11 @@ msgid "Japanese - 日本語"
 msgstr "Japonés - 日本語"
 
 
-msgid "Locale code: ja_JP. Translation progress: 98%"
-msgstr "Código de localización: ja_JP. Progreso de la traducción: 100%"
-
-
 msgid "Korean - 한국어"
 msgstr "Coreano - 한국어"
 
 
-msgid "Locale code: ko_KR. Translation progress: 91%"
+msgid "Locale code: ko_KR. Translation progress: 90%"
 msgstr "Código de localización: ko_KR. Progreso de la traducción: 91%"
 
 
@@ -102047,12 +102514,16 @@ msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "Persa - ﯽﺳﺭﺎﻓ"
 
 
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "Código de localización: fa_IR. Progreso de la traducción: 3%"
+msgid "Locale code: fa_IR. Translation progress: 100%"
+msgstr "Código de localización: fa_IR. Progreso de la traducción: 100%"
 
 
 msgid "Polish - Polski"
 msgstr "Polaco - Polski"
+
+
+msgid "Locale code: pl_PL. Translation progress: 100%"
+msgstr "Código de localización: pl_PL. Progreso de la traducción: 100%"
 
 
 msgid "Portuguese (Brazil) - Português brasileiro"
@@ -102067,8 +102538,8 @@ msgid "Portuguese (Portugal) - Português europeu"
 msgstr "Portugués (Portugal) - Português (Portugal)"
 
 
-msgid "Locale code: pt_PT. Translation progress: 81%"
-msgstr "Código de localización: pt_PT. Progreso de la traducción: 81%"
+msgid "Locale code: pt_PT. Translation progress: 83%"
+msgstr "Código de localización: pt_PT. Progreso de la traducción: 83%"
 
 
 msgid "Romanian - Român"
@@ -102083,7 +102554,7 @@ msgid "Russian - Русский"
 msgstr "Ruso - Русский"
 
 
-msgid "Locale code: ru_RU. Translation progress: 99%"
+msgid "Locale code: ru_RU. Translation progress: 100%"
 msgstr "Código de localización: ru_RU. Progreso de la traducción: 100%"
 
 
@@ -102107,6 +102578,10 @@ msgid "Slovak - Slovenčina"
 msgstr "Eslovaco - Slovenčina"
 
 
+msgid "Locale code: sk_SK. Translation progress: 100%"
+msgstr "Código de localización: sk_SK. Progreso de la traducción: 100%"
+
+
 msgid "Slovenian - Slovenščina"
 msgstr "Esloveno - Slovenščina"
 
@@ -102119,24 +102594,28 @@ msgid "Spanish - Español"
 msgstr "Español"
 
 
+msgid "Locale code: es. Translation progress: 100%"
+msgstr "Código de localización: es. Progreso de la traducción: 100%"
+
+
 msgid "Swahili - Kiswahili"
 msgstr "Swahili - Kiswahili"
+
+
+msgid "Locale code: sw. Translation progress: 67%"
+msgstr "Código de localización: sw. Progreso de la traducción: 67%"
 
 
 msgid "Swedish - Svenska"
 msgstr "Sueco - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 99%"
-msgstr "Código de localización: sv_SE. Progreso de la traducción: 100%"
-
-
 msgid "Tamil - தமிழ்"
 msgstr "Tamil - தமிழ்"
 
 
-msgid "Locale code: ta. Translation progress: 93%"
-msgstr "Código de localización: ta. Progreso de la traducción: 93%"
+msgid "Locale code: ta. Translation progress: 92%"
+msgstr "Código de localización: ta. Progreso de la traducción: 92%"
 
 
 msgid "Thai - ภาษาไทย"
@@ -102151,7 +102630,7 @@ msgid "Turkish - Türkçe"
 msgstr "Turco - Türkçe"
 
 
-msgid "Locale code: tr_TR. Translation progress: 73%"
+msgid "Locale code: tr_TR. Translation progress: 72%"
 msgstr "Código de localización: tr_TR. Progreso de la traducción: 73%"
 
 
@@ -102167,15 +102646,11 @@ msgid "Urdu - وُدرُا"
 msgstr "Urdu - وُدرُا"
 
 
-msgid "Locale code: ur. Translation progress: 80%"
-msgstr "Código de localización: ur. Progreso de la traducción: 80%"
-
-
 msgid "Vietnamese - Tiếng Việt"
 msgstr "Vietnamita - Tiếng Việt"
 
 
-msgid "Locale code: vi_VN. Translation progress: 99%"
+msgid "Locale code: vi_VN. Translation progress: 98%"
 msgstr "Código de localización: vi_VN. Progreso de la traducción: 99%"
 
 
@@ -103193,6 +103668,11 @@ msgstr "Frecuencia"
 
 
 msgctxt "Unit"
+msgid "Wavelength (um)"
+msgstr "Longitud de onda (µm)"
+
+
+msgctxt "Unit"
 msgid "Linear Color"
 msgstr "Color lineal"
 
@@ -103343,6 +103823,11 @@ msgstr "Rotación"
 msgctxt "Unit"
 msgid "Camera"
 msgstr "Cámara"
+
+
+msgctxt "Unit"
+msgid "Audio Level"
+msgstr "Nivel de audio"
 
 
 msgid "ID Property Group"
@@ -103788,6 +104273,14 @@ msgstr "Ponderar albedo según rugosidad en pasadas reducción"
 
 msgid "Use roughness-based weighting of the albedo for the denoising feature passes"
 msgstr "Usar una ponderación del albedo, basada en la rugosidad, para las pasadas de reducción de ruido"
+
+
+msgid "Store Denoising Motion Passes"
+msgstr "Almacenar pasadas de movimiento de reducción"
+
+
+msgid "Store the denoising motion passes, for temporal denoisers"
+msgstr "Almacenar las pasadas de movimiento de reducción de ruido, para tipos de reducción temporales"
 
 
 msgid "Store Denoising Passes"
@@ -106893,6 +107386,30 @@ msgstr "Precisión completa para el procesamiento final de imágenes, sino se us
 
 msgid "Full precision"
 msgstr "Precisión completa"
+
+
+msgid "Compositor Proxy Adapt To Render Scale"
+msgstr "Reemplazo composición: Adaptar a escala de procesamiento"
+
+
+msgid "Scale input media and pixel-unit values by the render resolution scale or viewport zoom, such that results match across resolution scales and viewport zoom levels"
+msgstr "Escala el medio de entrada y los valores en píxeles según la escala de la resolución de procesamiento o la ampliación de la Vista, de tal manera que coincidan a lo largo de las diferentes escalas de resolución y niveles de ampliación de la Vista"
+
+
+msgid "Compositor Proxy Preview Scale"
+msgstr "Reemplazo composición: Escala de previsualización"
+
+
+msgid "The percentage of the render size which input media and pixel-unit values will be scaled down to during interactive compositor preview for better performance, if proxy preview scale is enabled"
+msgstr "El porcentaje del tamaño de procesamiento al cual será escalado el medio de entrada y los valores en píxeles durante la previsualización interactiva del compositor, para un mejor rendimiento, en caso de que se active la escala del reemplazo de previsualización"
+
+
+msgid "Compositor Proxy Use Preview Scale"
+msgstr "Reemplazo composición: Usar escala de previsualización"
+
+
+msgid "Scale down input media and pixel-unit values by the proxy preview scale during interactive compositor preview for better performance"
+msgstr "Reduce la escala del medio de entrada y los valores en píxeles según la escala de previsualización de reemplazos durante la previsualización interactiva del compositor, para un mejor rendimiento"
 
 
 msgid "Dither Intensity"
@@ -113727,8 +114244,8 @@ msgid "Content Duration"
 msgstr "Duración del contenido"
 
 
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "Duración original del clip, expresada en fotogramas"
+msgid "Number of timeline frames spanned by the underlying strip source, after adjusting for frame rate differences and retiming, excluding handles"
+msgstr "Cantidad de fotogramas abarcados en la línea de tiempo por la fuente original del clip, después de ser ajustada a las posibles diferencias de velocidad de fotogramas y retemporización y excluyendo los extremos"
 
 
 msgid "Content End"
@@ -114893,6 +115410,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "Permite multiplicar la intensidad de cada píxel"
 
 
+msgid "Release"
+msgstr "Soltar"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Modificador de curvas RVA para el clip de la secuencia"
 
@@ -115748,6 +116269,10 @@ msgid "Active Theme Area"
 msgstr "Área del tema activo"
 
 
+msgid "Text Style"
+msgstr "Estilo del texto"
+
+
 msgid "Theme Bone Color Set"
 msgstr "Conjuntos de colores de huesos"
 
@@ -116180,10 +116705,6 @@ msgid "Overlay color on every other row"
 msgstr "Color sobreimpreso una fila por medio"
 
 
-msgid "Font Style"
-msgstr "Estilo tipografía"
-
-
 msgid "Theme settings for Font"
 msgstr "Opciones del tema para la tipografía"
 
@@ -116198,38 +116719,6 @@ msgstr "El grosor de los caracteres. De 100 a 900, 400 es el valor normal."
 
 msgid "Font size in points"
 msgstr "Tamaño de la tipografía, en puntos"
-
-
-msgid "Shadow Size"
-msgstr "Sombra - Tamaño"
-
-
-msgid "Shadow type (0 none, 3, 5 blur, 6 outline)"
-msgstr "Tipo de sombra (0 ninguna, 3, 5 desenfocada, 6 contorno)"
-
-
-msgid "Shadow Alpha"
-msgstr "Sombra - Alfa"
-
-
-msgid "Shadow X Offset"
-msgstr "Sombra - Desplazamiento X"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Desplazamiento de la sombra en píxeles"
-
-
-msgid "Shadow Y Offset"
-msgstr "Sombra - Desplazamiento Y"
-
-
-msgid "Shadow Brightness"
-msgstr "Sombra - Brillo"
-
-
-msgid "Shadow color in gray value"
-msgstr "Color de sombra en valor de gris"
 
 
 msgid "Theme Background Color"
@@ -116636,14 +117125,6 @@ msgid "Node Selected"
 msgstr "Nodo seleccionado"
 
 
-msgid "Noodle Curving"
-msgstr "Curvatura de hilos"
-
-
-msgid "Curving of the noodle"
-msgstr "Curvatura de los hilos que conectan los nodos"
-
-
 msgid "Repeat Zone"
 msgstr "Zona de repetición"
 
@@ -116840,8 +117321,8 @@ msgid "Theme settings for strip colors"
 msgstr "Opciones de tema para el color de los clips"
 
 
-msgid "Theme settings for style sets"
-msgstr "Opciones del tema para conjuntos de estilo"
+msgid "Interface settings for style sets"
+msgstr "Opciones de la interfaz para conjuntos de estilos"
 
 
 msgid "Panel Title Font"
@@ -117074,6 +117555,46 @@ msgstr "Panel - Texto"
 
 msgid "Panel Title"
 msgstr "Título del panel"
+
+
+msgid "Text Shadow Color"
+msgstr "Texto - Color sombra"
+
+
+msgid "Color of the shadow underlying text"
+msgstr "Color de la sombra por debajo del texto"
+
+
+msgid "Text Shadow Offset"
+msgstr "Texto - Desplazamiento sombra"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Desplazamiento de la sombra en píxeles"
+
+
+msgid "Text Shadow Type"
+msgstr "Texto - Tipo de sombra"
+
+
+msgid "Size and type of the shadow underlying text"
+msgstr "Tamaño y tipo de la sombra por debajo del texto"
+
+
+msgid "Draw text without a shadow"
+msgstr "Dibujar el texto sin sombra"
+
+
+msgid "Soft shadow with a small blur"
+msgstr "Sombra suave con un ligero desenfoque"
+
+
+msgid "Soft shadow with a large blur"
+msgstr "Sombra suave con un gran desenfoque"
+
+
+msgid "Outline around the text"
+msgstr "Contorno alrededor del texto"
 
 
 msgid "Primary Color"
@@ -120995,10 +121516,6 @@ msgid "Apply haptics on button press"
 msgstr "Aplicar acción háptica al pulsar el botón"
 
 
-msgid "Release"
-msgstr "Soltar"
-
-
 msgid "Apply haptics on button release"
 msgstr "Aplicar acción háptica al soltar el botón"
 
@@ -121538,6 +122055,14 @@ msgstr "Escala de navegación"
 
 msgid "Navigation scale multiplier applied when determining viewer scale"
 msgstr "Multiplicador de escala a ser aplicado para determinar la escala del visor"
+
+
+msgid "Runtime Name"
+msgstr "Nombre durante la ejecución"
+
+
+msgid "OpenXR runtime name"
+msgstr "Nombre de OpenXR durante la ejecución"
 
 
 msgid "Selected Action Map"
@@ -125203,6 +125728,10 @@ msgid "Legacy Add-on"
 msgstr "Complemento antiguo"
 
 
+msgid "Close"
+msgstr "Cerrar"
+
+
 msgid "The dropped extension comes from an unknown repository."
 msgstr "La extensión soltada proviene de un repositorio desconocido."
 
@@ -125438,6 +125967,21 @@ msgstr "Obsoleto (usuario)"
 msgctxt "Preferences"
 msgid "Legacy (Other)"
 msgstr "Obsoleto (otro)"
+
+
+msgctxt "Preferences"
+msgid "Add-on"
+msgstr "Complemento"
+
+
+msgctxt "Preferences"
+msgid "Asset Library"
+msgstr "Biblioteca de recursos"
+
+
+msgctxt "Preferences"
+msgid "Theme"
+msgstr "Tema"
 
 
 msgid "Missing Built-in Add-ons"
@@ -125740,11 +126284,11 @@ msgstr "Compilación exitosa del sombreador OSL"
 
 
 msgid "OSL script compilation failed, see console for errors"
-msgstr "Compilación fallida del sombreador OSL, ver errores en consola"
+msgstr "Error al compilar sombreador OSL, ver errores en consola"
 
 
 msgid "Custom Camera shader compilation failed, see console for errors"
-msgstr "Compilación fallida del sombreador personalizado de cámara, ver errores en consola"
+msgstr "Error al compilar sombreador personalizado de cámara, ver errores en consola"
 
 
 msgid "No text or file specified in node, nothing to compile"
@@ -125752,7 +126296,7 @@ msgstr "No se especificó ningún texto o archivo en el nodo, nada que compilar"
 
 
 msgid "OSL query failed to open %s"
-msgstr "Falla al abrir consulta OSL %s"
+msgstr "Error al abrir consulta OSL %s"
 
 
 msgid "External shader script must have .osl or .oso extension, or be a module name"
@@ -126250,11 +126794,6 @@ msgstr "No fue posible analizar el XML, %s:%s para el archivo %r"
 
 
 msgctxt "Operator"
-msgid "IO_FH_fbx (Legacy)"
-msgstr "IO_FH_fbx (antiguo)"
-
-
-msgctxt "Operator"
 msgid "IO_FH_fbx"
 msgstr "IO_FH_fbx"
 
@@ -126309,6 +126848,10 @@ msgstr "No fue posible abrir el archivo %r (%s)"
 
 msgid "Scene Graph"
 msgstr "Gráfica de la escena"
+
+
+msgid "Scene Graph Extensions"
+msgstr "Extensiones de gráfica de la escena"
 
 
 msgid "Draco Compression"
@@ -126437,7 +126980,7 @@ msgstr "- usando rango de fotogramas de escena"
 
 
 msgid "glTF Embedded (.gltf)"
-msgstr "glTF Empacado (.gltf)"
+msgstr "glTF incorporado (.gltf)"
 
 
 msgid "Exports a single file, with all data packed in JSON. Less efficient than binary, but easier to edit later"
@@ -127259,7 +127802,7 @@ msgstr "Estado:"
 
 
 msgid "Failed to find Action Slot."
-msgstr "No se pudo encontrar contenedor en la acción."
+msgstr "No fue posible encontrar contenedor en la acción."
 
 
 msgid "No slots in this Action."
@@ -127892,12 +128435,30 @@ msgid "Built without VR/OpenXR features"
 msgstr "Compilado sin las funciones de RV/OpenXR"
 
 
+msgid "Disconnected"
+msgstr "Desconectado"
+
+
+msgctxt "Operator"
+msgid "Review VR Captures"
+msgstr "Revisar capturas de RV"
+
+
+msgctxt "Operator"
+msgid "Exit Review"
+msgstr "Salir de revisión"
+
+
 msgid "Start VR Session"
 msgstr "Iniciar sesión de RV"
 
 
 msgid "Stop VR Session"
 msgstr "Detener sesión de RV"
+
+
+msgid "Connected:"
+msgstr "Conectado:"
 
 
 msgid "* Missing Paths *"
@@ -127995,10 +128556,6 @@ msgstr "Se modificó la animación de {:d} esqueletos"
 
 msgid "Nothing to bake"
 msgstr "Nada que capturar"
-
-
-msgid "Complete report available on '{:s}' text data-block"
-msgstr "Reporte completo disponible en el bloque de datos de texto '{:s}'"
 
 
 msgid "No active bone to copy from"
@@ -128534,7 +129091,7 @@ msgstr "Las configuraciones de los temas integrados no pueden ser eliminadas"
 
 
 msgid "Failed to create presets path"
-msgstr "Falla al intentar crear la ruta de preajustes"
+msgstr "Error al crear ruta de preajustes"
 
 
 msgid "Cannot create preset \"{:s}\", as the name already exists"
@@ -128606,11 +129163,11 @@ msgstr "Ruta al archivo no definida"
 
 
 msgid "Failed to get themes path"
-msgstr "Falla al acceder a la ruta de temas"
+msgstr "Error al acceder a la ruta de temas"
 
 
 msgid "Failed to get add-ons path"
-msgstr "Falla al acceder a la ruta de complementos"
+msgstr "Error al acceder a ruta de complementos"
 
 
 msgid "Add-on path {!r} could not be found"
@@ -128622,11 +129179,11 @@ msgstr "Se esperaba un archivo zip {!r}"
 
 
 msgid "Failed to create Studio Light path"
-msgstr "Falla al crear ruta de iluminación de estudio"
+msgstr "Error al crear ruta de iluminación de estudio"
 
 
 msgid "Failed to get Studio Light path"
-msgstr "Falla al obtener ruta de iluminación de estudio"
+msgstr "Error al obtener ruta de iluminación de estudio"
 
 
 msgid "Warning, file already exists. Overwrite existing file?"
@@ -128842,6 +129399,10 @@ msgid "Close"
 msgstr "Cerrar"
 
 
+msgid "Project Files"
+msgstr "Archivos del proyecto"
+
+
 msgctxt "Operator"
 msgid "More..."
 msgstr "Más..."
@@ -129024,6 +129585,10 @@ msgid "Speaker(s)"
 msgstr "Altavoz(-ces)"
 
 
+msgid "Other Recent Files"
+msgstr "Otros archivos recientes"
+
+
 msgctxt "Operator"
 msgid "Manual"
 msgstr "Manual"
@@ -129166,6 +129731,10 @@ msgstr "Disponibles"
 msgctxt "Operator"
 msgid "Rotation"
 msgstr "Rotación"
+
+
+msgid "Convert Rotation Mode"
+msgstr "Convertir modo de rotación"
 
 
 msgid "Access"
@@ -129905,7 +130474,7 @@ msgstr "Detalle"
 
 
 msgid "Failed to load volume:"
-msgstr "Falla al cargar volumen:"
+msgstr "Error al cargar volumen:"
 
 
 msgid "Negation"
@@ -131822,8 +132391,8 @@ msgstr "Modo de interpolación"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "Modo de aceleración"
+msgid "Easing Type"
+msgstr "Aplicación de la interpolación"
 
 
 msgctxt "Operator"
@@ -131963,8 +132532,8 @@ msgstr "Carpetas"
 
 
 msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Limpiar"
+msgid "Delete Invalid Bookmarks"
+msgstr "Borrar marcadores inválidos"
 
 
 msgctxt "Operator"
@@ -132170,11 +132739,6 @@ msgstr "Suavizar (antiguo)"
 
 
 msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Aplicación de la interpolación"
-
-
-msgctxt "Operator"
 msgid "Cursor to Selection"
 msgstr "Cursor a selección (XY)"
 
@@ -132300,6 +132864,11 @@ msgid "Follow Active Quads..."
 msgstr "Seguir cuadriláteros activos..."
 
 
+msgctxt "Operator"
+msgid "Rip UVs and Move"
+msgstr "Arrancar UV y mover"
+
+
 msgid "Island"
 msgstr "Isla"
 
@@ -132330,6 +132899,11 @@ msgstr "Editar externamente"
 msgctxt "Operator"
 msgid "Save As..."
 msgstr "Guardar como..."
+
+
+msgctxt "Operator"
+msgid "Resize..."
+msgstr "Redimensionar..."
 
 
 msgctxt "Operator"
@@ -132599,8 +133173,8 @@ msgstr "Mover abajo"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Renombrar..."
+msgid "Rename Active Strip..."
+msgstr "Renombrar clip activo..."
 
 
 msgctxt "Operator"
@@ -132611,11 +133185,6 @@ msgstr "Orden de pistas"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "Agregar sobre la seleccionada"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "Duplicar (vinculado)"
 
 
 msgctxt "Operator"
@@ -132684,6 +133253,11 @@ msgstr "Unir entradas de grupo"
 
 
 msgctxt "Operator"
+msgid "Rename Active Node..."
+msgstr "Renombrar nodo activo..."
+
+
+msgctxt "Operator"
 msgid "Mute"
 msgstr "Deshabilitar"
 
@@ -132696,11 +133270,6 @@ msgstr "Opciones de nodo"
 msgctxt "Operator"
 msgid "Unconnected Sockets"
 msgstr "Conectores libres"
-
-
-msgctxt "Operator"
-msgid "Rename Active Node..."
-msgstr "Renombrar nodo activo..."
 
 
 msgid "Custom Label"
@@ -132793,6 +133362,10 @@ msgstr "Vincular a nodo Visor"
 msgctxt "Operator"
 msgid "Online Manual"
 msgstr "Manual en línea"
+
+
+msgid "Adapt To Render Scale"
+msgstr "Adaptar a escala de procesamiento"
 
 
 msgid "Previews"
@@ -132890,6 +133463,11 @@ msgid "Disable in Render"
 msgstr "Deshabilitar en procesamiento"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "Nueva"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "Instanciar a escena"
@@ -132928,11 +133506,6 @@ msgstr "Contraer un nivel"
 msgctxt "Operator"
 msgid "Relocate"
 msgstr "Reubicar"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "Nueva"
 
 
 msgctxt "Operator"
@@ -132980,6 +133553,23 @@ msgstr "Guardar proyecto autom."
 
 
 msgctxt "Operator"
+msgid "Save Project"
+msgstr "Guardar proyecto"
+
+
+msgid "Artwork"
+msgstr "Arte"
+
+
+msgid "No active project."
+msgstr "Ningún objeto activo."
+
+
+msgid "Create a new project, or open an existing project or a file inside of one."
+msgstr "Crea un nuevo proyecto, abre uno existente o abre un archivo dentro de un proyecto."
+
+
+msgctxt "Operator"
 msgid "String"
 msgstr "Cadena"
 
@@ -132999,38 +133589,17 @@ msgid "Float"
 msgstr "Decimal"
 
 
-msgid "Overridden by the  environment variable"
-msgstr "Redefinido por la variable de entorno"
-
-
 msgctxt "Operator"
 msgid "Reload to Apply Changes"
 msgstr "Recargar para aplicar cambios"
 
 
-msgid "No active project."
-msgstr "Ningún objeto activo."
-
-
-msgid "Save the current file, and make sure to place it in a folder that will be part of the project"
-msgstr "Guardar el archivo actual y asegurarse de colocarlo en una carpeta que forme parte del proyecto"
-
-
-msgid "Alternatively, open a file inside of a project directory to see its settings."
-msgstr "Alternativamente, abrir un archivo dentro de una carpeta del proyecto para ver sus opciones."
-
-
-msgctxt "Operator"
-msgid "Save File..."
-msgstr "Guardar archivo..."
-
-
-msgid "Set up a new project by choosing any parent directory of the current file."
-msgstr "Establece un nuevo proyecto, escogiendo cualquier carpeta superior a la del archivo actual."
-
-
 msgid "{:.3f}"
 msgstr "{:.3f}"
+
+
+msgid "Overridden by the {} environment variable"
+msgstr "Redefinida por la variable de entorno {}"
 
 
 msgid "Sync with Outliner"
@@ -133181,8 +133750,8 @@ msgstr "Voltear (interactivo)"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Cambiar rutas/archivos"
+msgid "Change Path/Files..."
+msgstr "Cambiar rutas/archivos..."
 
 
 msgctxt "Operator"
@@ -133203,6 +133772,11 @@ msgstr "Claves de retemporización"
 msgctxt "Operator"
 msgid "Ripple Delete"
 msgstr "Borrar encadenado"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Renombrar..."
 
 
 msgid "Raw"
@@ -133420,11 +133994,6 @@ msgid "Stretch To Fill"
 msgstr "Estirar hasta rellenar"
 
 
-msgctxt "Operator"
-msgid "Rename Active Strip..."
-msgstr "Renombrar clip activo..."
-
-
 msgctxt "Sequence"
 msgid "Split"
 msgstr "Dividir"
@@ -133495,17 +134064,17 @@ msgstr "Dividir (definido)"
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "Alternar meta-clip"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "Borrar clips y datos"
 
 
 msgid "Add Transition"
 msgstr "Agregar transición"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "Alternar meta-clip"
 
 
 msgid "Custom Proxy"
@@ -133699,6 +134268,10 @@ msgid "Layered Recording"
 msgstr "Grabación por capas"
 
 
+msgid "Use Scene Strip Range"
+msgstr "Usar rango de clip de escena"
+
+
 msgid "Unable to find toolbar group"
 msgstr "No fue posible encontrar el grupo de barras de herramientas"
 
@@ -133846,6 +134419,11 @@ msgstr "Auto guardado..."
 
 
 msgctxt "Operator"
+msgid "New..."
+msgstr "Nuevo..."
+
+
+msgctxt "Operator"
 msgid "Find Missing Files..."
 msgstr "Buscar archivos faltantes..."
 
@@ -133969,43 +134547,12 @@ msgstr "Cargar configuración de fábrica"
 
 
 msgctxt "Operator"
-msgid "IO_FH_alembic"
-msgstr "IO_FH_alembic"
+msgid "Clear Recent Projects List..."
+msgstr "Eliminar lista de proyectos recientes..."
 
 
-msgctxt "Operator"
-msgid "IO_FH_usd"
-msgstr "IO_FH_usd"
-
-
-msgctxt "Operator"
-msgid "IO_FH_grease_pencil_svg"
-msgstr "IO_FH_grease_pencil_svg"
-
-
-msgctxt "Operator"
-msgid "IO_FH_obj"
-msgstr "IO_FH_obj"
-
-
-msgctxt "Operator"
-msgid "IO_FH_ply"
-msgstr "IO_FH_ply"
-
-
-msgctxt "Operator"
-msgid "IO_FH_spz"
-msgstr "IO_FH_spz"
-
-
-msgctxt "Operator"
-msgid "IO_FH_stl"
-msgstr "IO_FH_stl"
-
-
-msgctxt "Operator"
-msgid "OpenTimelineIO (.otio)"
-msgstr "OpenTimelineIO (.otio)"
+msgid "No Recent Projects"
+msgstr "Ningún proyecto reciente"
 
 
 msgctxt "Operator"
@@ -134026,6 +134573,16 @@ msgstr "Guardar captura de pantalla (editor)..."
 msgctxt "Operator"
 msgid "Release Notes"
 msgstr "Novedades de la versión"
+
+
+msgctxt "Operator"
+msgid "Reorder to Left"
+msgstr "Reordenar hacia la izquierda"
+
+
+msgctxt "Operator"
+msgid "Reorder to Right"
+msgstr "Reordenar hacia la derecha"
 
 
 msgid "Sequence Strip Name"
@@ -134101,6 +134658,23 @@ msgstr "Suavizado de bordes en subpíxeles"
 
 msgid "Hinting"
 msgstr "Definición"
+
+
+msgid "Panel Title Size"
+msgstr "Tamaño título paneles"
+
+
+msgctxt "Text"
+msgid "Weight"
+msgstr "Cuerpo"
+
+
+msgid "Widget Size"
+msgstr "Tamaño controles"
+
+
+msgid "Tooltip Size"
+msgstr "Tamaño descripciones"
 
 
 msgctxt "Preferences"
@@ -134326,6 +134900,10 @@ msgid "Shadow Width"
 msgstr "Ancho sombras"
 
 
+msgid "Text Shadow"
+msgstr "Sombra de texto"
+
+
 msgid "Axis X"
 msgstr "Eje X"
 
@@ -134340,15 +134918,6 @@ msgstr "Alineado a la vista"
 
 msgid "Toolbar Saturation"
 msgstr "Saturación barra herramientas"
-
-
-msgctxt "Text"
-msgid "Weight"
-msgstr "Cuerpo"
-
-
-msgid "Shadow Offset X"
-msgstr "Desplazam. sombra en X"
 
 
 msgid "Temporary Files"
@@ -134389,6 +134958,10 @@ msgstr "Temporizador (min.)"
 
 msgid "Default To"
 msgstr "De forma predefinida"
+
+
+msgid "Startup"
+msgstr "Inicio"
 
 
 msgid "Show Locations"
@@ -134722,8 +135295,23 @@ msgstr "Conjunto de selección de huesos"
 
 
 msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Objetivo de restricción"
+msgid "Constraint Targets"
+msgstr "Objetivos de restricciones"
+
+
+msgctxt "Operator"
+msgid "Constraint Owners"
+msgstr "Propietarios de restricciones"
+
+
+msgctxt "Operator"
+msgid "Scaled"
+msgstr "Escalados"
+
+
+msgctxt "Operator"
+msgid "Deform"
+msgstr "Deformación"
 
 
 msgctxt "Operator"
@@ -134804,6 +135392,26 @@ msgstr "Región interior de bucle"
 msgctxt "Operator"
 msgid "Boundary of Selected"
 msgstr "Límite de selección"
+
+
+msgctxt "Operator"
+msgid "Bridge"
+msgstr "Puentear"
+
+
+msgctxt "Operator"
+msgid "Curve Between Selected"
+msgstr "Curvar entre seleccionados"
+
+
+msgctxt "Operator"
+msgid "Space Evenly"
+msgstr "Espaciar uniformemente"
+
+
+msgctxt "Operator"
+msgid "Fit to Annotation"
+msgstr "Ajustar a anotación"
 
 
 msgctxt "Operator"
@@ -135525,6 +136133,11 @@ msgstr "Actualizar todas las trayectorias de movimiento"
 
 
 msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "Definir atributo..."
+
+
+msgctxt "Operator"
 msgid "Sort Elements"
 msgstr "Ordenar elementos"
 
@@ -135655,6 +136268,11 @@ msgstr "Facetar caras"
 
 
 msgctxt "Operator"
+msgid "Duplicate and Rename..."
+msgstr "Duplicar y renombrar..."
+
+
+msgctxt "Operator"
 msgid "Move to Bone Collection"
 msgstr "Mover a colección de huesos"
 
@@ -135702,11 +136320,6 @@ msgstr "Convertir tipo"
 msgctxt "Operator"
 msgid "Set Resolution"
 msgstr "Definir resolución"
-
-
-msgctxt "Operator"
-msgid "Set Attribute..."
-msgstr "Definir atributo..."
 
 
 msgctxt "Operator"
@@ -136229,13 +136842,13 @@ msgstr "Sólo rellenos"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Borrar segmento"
+msgid "Delete Segments"
+msgstr "Borrar segmentos"
 
 
 msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Borrar punto"
+msgid "Delete Points"
+msgstr "Borrar puntos"
 
 
 msgctxt "Operator"
@@ -136606,11 +137219,6 @@ msgstr "Borrar bordes"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "Puentear caras"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "Borrar caras"
 
@@ -136723,8 +137331,8 @@ msgstr "Distancia focal de la cámara: %.1f°"
 
 
 msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Distancia prof. campo (escoger)"
+msgid "Pick DOF Distance"
+msgstr "Escoger distancia de profundidad de campo"
 
 
 msgctxt "Operator"
@@ -136990,13 +137598,13 @@ msgstr "Duplicar recurso..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "Borrar recurso"
+msgid "Save As Asset..."
+msgstr "Guardar como recurso..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "Guardar como recurso..."
+msgid "Delete Asset"
+msgstr "Borrar recurso"
 
 
 msgid "UV Map Needed"
@@ -137181,7 +137789,7 @@ msgstr "Ningún puntero RNA disponible para proporcionar valores para crear foto
 
 
 msgid "Could not insert %i keyframe(s) due to zero NLA influence, base value, or value remapping failed: %s.%s for indices [%s]"
-msgstr "No fue posible insertar %i clave(s) debido a un valor de cero en la influencia de ANL, su valor base, o a un remapeo fallido de su valor: %s.%s para índices [%s]"
+msgstr "No fue posible insertar %i clave(s) debido a un valor de cero en la influencia de ANL, su valor base o a un error al remapear su valor: %s.%s para identificadores [%s]"
 
 
 msgid "Could not insert keyframe, as RNA path is invalid for the given ID (ID = %s, path = %s)"
@@ -137189,7 +137797,7 @@ msgstr "No fue posible insertar el fotograma clave porque la ruta RNA para el ID
 
 
 msgid "Failed to insert keys on F-Curve with path '%s[%d]', ensure that it is not locked or sampled, and try removing F-Modifiers"
-msgstr "No fue posible insertar claves en la curva-f de ruta '%s[%d]'. Asegurarse de que no se encuentre bloqueada o convertida a muestras e intentar eliminar los modificadores-f de la misma"
+msgstr "Error al insertar claves en la curva-f de ruta '%s[%d]'. Asegurarse de que no se encuentre bloqueada o convertida a muestras e intentar eliminar los modificadores-f de la misma"
 
 
 msgid "\"%s\" is using Action \"%s\", which does not have a slot with identifier \"%s\" or \"%s\". Manually assign the right action slot to \"%s\"."
@@ -137277,11 +137885,11 @@ msgstr "esqueletos"
 
 
 msgid "Failed to create asset library directory to save asset"
-msgstr "No fue posible crear una carpeta para la biblioteca de recursos en donde guardar el recurso"
+msgstr "Error al crear una carpeta para la biblioteca de recursos en donde guardar el recurso"
 
 
 msgid "Failed to write to asset library"
-msgstr "No fue posible guardar en la biblioteca de recursos"
+msgstr "Error al guardar en la biblioteca de recursos"
 
 
 msgid "Asset is not from an editable .asset.blend file."
@@ -137297,7 +137905,7 @@ msgstr "El nombre del recurso no fue cambiado."
 
 
 msgid "Failed to delete asset library file"
-msgstr "No fue posible borrar el archivo de la biblioteca de recursos"
+msgstr "Error al borrar el archivo de la biblioteca de recursos"
 
 
 msgid "Could not create a copy of ID '%s' to write it in the library"
@@ -137420,12 +138028,16 @@ msgid "Appended Data"
 msgstr "Datos anexados"
 
 
+msgid "ID '%s' from library '%s' usage of the local ID '%s' has been cleared"
+msgstr "El uso por parte del ID '%s' de la biblioteca '%s' del ID local '%s' ha sido eliminado"
+
+
 msgid "Linking or appending from a very old .blend file format (%d.%d), no animation conversion will be done! You may want to re-save your lib file with current Blender"
 msgstr "Se está vinculando o anexando un archivo .blend de formato muy antiguo (%d.%d), no se realizará conversión alguna de animación! Sería deseable volver a guardar el archivo de biblioteca con la versión actual de Blender"
 
 
 msgid "Lib Reload: Replacing all references to old data-block '%s' by reloaded one failed, old one (%d remaining users) had to be kept and was renamed to '%s'"
-msgstr "Recargar biblioteca: Falló el reemplazo de todas las referencias al antiguo bloque de datos '%s' por el bloque recién cargado, se ha debido mantener el anterior (con %d usuarios restantes) renombrándolo como '%s'"
+msgstr "Recargar biblioteca: Error al reemplazar todas las referencias al antiguo bloque de datos '%s' por el bloque recién cargado, se ha debido mantener el anterior (con %d usuarios restantes) renombrándolo como '%s'"
 
 
 msgid "Total files %d | Changed %d | Failed %d"
@@ -137571,6 +138183,10 @@ msgstr "curvas"
 
 msgid "hair_curves"
 msgstr "curvas_de_pelo"
+
+
+msgid "Invalid curve type identifiers"
+msgstr "Identificadores de tipo de curva inválidos"
 
 
 msgid "UVMap"
@@ -137869,6 +138485,10 @@ msgid "Data corruption: data-block '%s' is using itself as library override refe
 msgstr "Corrupción de datos: el bloque de datos '%s' se está usando a sí mismo como una referencia de redefinición de biblioteca, eliminando todos los datos redefinidos"
 
 
+msgid "Library override '%s' referencing data in current Blendfile, removing all override data"
+msgstr "Redefinición de biblioteca '%s' que referencia datos en el archivo .blend actual, se eliminarán todos los datos redefinidos"
+
+
 msgid "Data corruption: data-block '%s' is using another local data-block ('%s') as library override reference, removing all override data"
 msgstr "Corrupción de datos: el bloque de datos '%s' está usando otro bloque de datos local ('%s') como referencia de redefinición de biblioteca, eliminando todos los datos redefinidos"
 
@@ -137981,12 +138601,16 @@ msgid "node_groups"
 msgstr "grupos_de_nodos"
 
 
-msgid "Shader To RGB can't evaluate Light Accumulation nodes"
-msgstr "El nodo Sombreador a RVA no es capaz de evaluar nodos Acumulación de luz"
+msgid "Shader To RGB can't evaluate Lighting nodes"
+msgstr "El nodo Sombreador a RVA no es capaz de evaluar nodos de iluminación"
 
 
-msgid "Lighting nodes must be connected to the Light sockets of a Light Accumulation node before reaching the Material Output"
-msgstr "Los nodos de iluminación deberán estar conectados a los conectores de Iluminación de un nodo Acumulación de luz antes de alcanzar al nodo Material de salida"
+msgid "Light Accumulation can only be used for the Material Output Surface"
+msgstr "El nodo Acumulación de luz sólo puede ser conectado a la Superficie del nodo Material"
+
+
+msgid "Lighting nodes must be connected to the Light sockets of a Light Accumulation node before reaching an output"
+msgstr "Los nodos de iluminación deberán ser conectados a los conectores Iluminación de un nodo Acumulación de luz, antes de llegar al nodo Material"
 
 
 msgid "Lighting nodes can't be connected to the Color sockets of a Light Accumulation node"
@@ -138574,6 +139198,10 @@ msgid "Kilohertz"
 msgstr "Kilohertz"
 
 
+msgid "Decibels"
+msgstr "Decibelios"
+
+
 msgid "fonts"
 msgstr "tipografías"
 
@@ -138678,12 +139306,8 @@ msgid "Unable to open"
 msgstr "No fue posible abrir"
 
 
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "El bloque de datos '%s' tenía un grupo de nodos incluido inválido, que no pudo ser leído"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "La escena '%s' contenía una colección principal inválida, que no pudo ser leída"
+msgid "Data-block '%s' had an invalid embedded %s, which has not been read"
+msgstr "El bloque de datos '%s' tenía un %s incorporado inválido, que no pudo ser leído"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -138694,16 +139318,20 @@ msgid "Library '%s' ('%s') is an archive storage for packed data, but has no rea
 msgstr "La biblioteca '%s' ('%s') es un almacén para datos empacados, pero no contiene un superior real de la biblioteca."
 
 
+msgid "LIB: Data referring to main .blend file was not found in current Main: '%s' from %s"
+msgstr "BIBL: No se encontraron datos que hicieran referencia al archivo .blend principal en el Main actual: '%s' de %s"
+
+
 msgid "LIB: Data refers to main .blend file: '%s' from %s"
 msgstr "BIBL: Los datos se refieren al archivo principal .blend: '%s' desde %s"
 
 
 msgid "LIB: .blend file %s seems corrupted, no owner 'Library' data found for the linked data-block '%s'. Try saving the file again."
-msgstr "LIB: El archivo .blend %s parece corrupto, no se encontraron datos de 'Biblioteca' del propietario para el bloque de datos vinculado '%s'. Intentar guardar el archivo nuevamente."
+msgstr "BIBL: El archivo .blend %s parece corrupto, no se encontraron datos de 'Biblioteca' del propietario para el bloque de datos vinculado '%s'. Intentar guardar el archivo nuevamente."
 
 
 msgid "LIB: .blend file %s seems corrupted, no owner 'Library' data found for the packed linked data-block %s. Try saving the file again."
-msgstr "LIB: El archivo .blend %s parece corrupto, no se encontraron datos de 'Biblioteca' del propietario para el bloque de datos vinculado empacado '%s'. Intentar guardar el archivo nuevamente."
+msgstr "BIBL: El archivo .blend %s parece corrupto, no se encontraron datos de 'Biblioteca' del propietario para el bloque de datos vinculado empacado '%s'. Intentar guardar el archivo nuevamente."
 
 
 msgid "LIB: %s: '%s' is directly linked from '%s' (parent '%s'), but is a non-linkable data type"
@@ -138743,7 +139371,7 @@ msgstr "El archivo .blend '%s' fue creado usando una versión de Blender con cod
 
 
 msgid "Failed to read blend file '%s': %s"
-msgstr "Falla al leer el archivo blend '%s': %s"
+msgstr "Error al leer el archivo blend '%s': %s"
 
 
 msgid "Cannot read blend file '%s', incomplete header, may be from a newer version of Blender"
@@ -138751,7 +139379,7 @@ msgstr "No es posible leer el archivo .blend '%s', su encabezado se encuentra in
 
 
 msgid "Failed to read file '%s', not a blend file"
-msgstr "Falla al leer el archivo '%s', no es un archivo .blend"
+msgstr "Error al leer el archivo '%s', no es un archivo .blend"
 
 
 msgid "Unrecognized file format '%s'"
@@ -139128,6 +139756,10 @@ msgstr ""
 "Intentar reducir la resolución de surfels o la distancia de captura para disminuir el tamaño de la asignación."
 
 
+msgid "Raytracing is not supported with panoramic camera yet"
+msgstr "Aún no se soporta el trazado de rayos con cámaras panorámicas"
+
+
 msgid "Error: Could not allocate shadow atlas. Most likely out of GPU memory."
 msgstr "Error: No fue posible asignar el atlas de sombras. Muy probablemente debido a una falta de memoria en la GPU."
 
@@ -139173,7 +139805,7 @@ msgstr "Este es un recurso local del archivo. Borrarlo simplemente eliminará su
 
 
 msgid "Failed to load asset library"
-msgstr "No fue posible cargar biblioteca de recursos"
+msgstr "Error al cargar biblioteca de recursos"
 
 
 msgid "No name set"
@@ -139186,6 +139818,10 @@ msgstr "Tipo de biblioteca inesperado. Error al crear el recurso de pose"
 
 msgid "No editable asset library to save into"
 msgstr "Ninguna biblioteca de recursos editable en donde guardar"
+
+
+msgid "Failed to load pose asset"
+msgstr "Error al cargar recurso de pose"
 
 
 msgid "Could not load Action for the active asset"
@@ -139559,11 +140195,11 @@ msgstr "No hay información de contexto apropiada para el conjunto de claves act
 
 
 msgid "Keying set failed to insert any keyframes"
-msgstr "Falla al insertar fotogramas en el conjunto de claves"
+msgstr "Error al insertar fotogramas en el conjunto de claves"
 
 
 msgid "Keying set failed to remove any keyframes"
-msgstr "Falla al eliminar fotogramas del conjunto de claves"
+msgstr "Error al eliminar fotogramas del conjunto de claves"
 
 
 msgid "This property cannot be animated as it will not get updated correctly"
@@ -139571,7 +140207,7 @@ msgstr "Esta propiedad no puede ser animada ya que no podrá ser actualizada cor
 
 
 msgid "Failed to resolve path to property, try manually specifying this using a Keying Set instead"
-msgstr "Falla al resolver la ruta a la propiedad, intentar especificar manualmente esto usando un conjunto de claves"
+msgstr "Error al resolver la ruta a la propiedad, intentar especificar manualmente esto usando un conjunto de claves"
 
 
 msgid "No active Keying Set"
@@ -139932,11 +140568,11 @@ msgstr "Esta acción requiere un esqueleto local o una redefinición"
 
 
 msgid "Bone Heat Weighting: failed to find solution for one or more bones"
-msgstr "Influencia de huesos por calor: Falla al buscar solución para uno o más huesos"
+msgstr "Influencia de huesos por calor: Error al buscar solución para uno o más huesos"
 
 
 msgid "Failed to find bind solution (increase precision?)"
-msgstr "Falla al buscar una solución de enlace (¿aumentar precisión?)"
+msgstr "Error al buscar una solución de enlace (¿aumentar precisión?)"
 
 
 msgid "Calculate Paths for the Selected Bones"
@@ -140273,6 +140909,10 @@ msgstr "Ruta demasiado larga, no es posible guardar"
 
 msgid "Invalid screenshot area selection"
 msgstr "Selección de área de captura de pantalla inválida"
+
+
+msgid "Failed to load asset"
+msgstr "Error al cargar recurso"
 
 
 msgid "Saving failed"
@@ -140633,7 +141273,7 @@ msgstr "Contexto incorrecto para efectuar la desvinculación de la tipografía"
 
 
 msgid "Failed to open file '%s'"
-msgstr "Falla al abrir el archivo '%s'"
+msgstr "Error al abrir el archivo '%s'"
 
 
 msgid "File too long %s"
@@ -140750,6 +141390,10 @@ msgstr "El grupo de nodos debe contener un nodo de salida"
 
 msgid "Node group's first output must be a geometry"
 msgstr "La primera salida del grupo de nodos debe ser una geometría"
+
+
+msgid "Node tool '%s' needs downloading before it can be used (check context menu)"
+msgstr "La herramienta de nodos '%s' necesita ser descargada antes de poder ser usada (comprobar el menú contextual)"
 
 
 msgid "Error registering node tool \"%s\", operator is already registered"
@@ -140890,10 +141534,6 @@ msgstr "El objeto activo no es un Grease Pencil seleccionado"
 
 msgid "There is no layer '%s'"
 msgstr "No existe la capa '%s'"
-
-
-msgid "'%s' Layer is locked"
-msgstr "La capa '%s' está bloqueada"
 
 
 msgid "Copied %d selected curve(s)"
@@ -141193,7 +141833,7 @@ msgstr "Incompatible, se esperaba un %s"
 
 
 msgid "Failed to set value"
-msgstr "No fue posible definir el valor"
+msgstr "Error al definir el valor"
 
 
 msgid "Nothing under cursor"
@@ -141252,10 +141892,6 @@ msgstr "Copiar vínculo"
 
 msgid "Non-Keyboard Shortcut"
 msgstr "Atajo que no es de teclado"
-
-
-msgid "Search..."
-msgstr "Buscar..."
 
 
 msgid "Pin Panel"
@@ -141483,6 +142119,14 @@ msgid "Autocomplete"
 msgstr "Autocompletar"
 
 
+msgid "Edit Color"
+msgstr "Editar color"
+
+
+msgid "Add Stop"
+msgstr "Agregar detención"
+
+
 msgid "Expected an array of numbers: [n, n, ...]"
 msgstr "Se esperaba un vector numérico: [n, n, ...]"
 
@@ -141573,7 +142217,7 @@ msgstr "No fue posible evaluar una ruta válida a los datos"
 
 
 msgid "Failed to create the override operation"
-msgstr "Falla al crear la redefinición"
+msgstr "Error al crear la operación de redefinición"
 
 
 msgid "%d items"
@@ -142132,8 +142776,20 @@ msgid "Delete Grease Pencil Group"
 msgstr "Borrar grupo de Grease Pencil"
 
 
+msgid "Unlink All Users"
+msgstr "Desvincular todos los usuarios"
+
+
 msgid "ID-Block:"
 msgstr "ID:"
+
+
+msgid "Make a copy of the Data-block"
+msgstr "Hace una copia del bloque de datos"
+
+
+msgid "Unlink data-block"
+msgstr "Desvincular bloque de datos"
 
 
 msgid "Packed library data-block, click to unpack and make local"
@@ -142300,6 +142956,34 @@ msgid "Browse ID data to be linked"
 msgstr "Explorar datos de ID a ser vinculados"
 
 
+msgid "This property is not editable"
+msgstr "Esta propiedad no es editable"
+
+
+msgid "Data-block already has a single user"
+msgstr "El bloque de datos ya tiene un único usuario"
+
+
+msgid "Data-block has zero users. Purge unused data or save and reload the file to remove it completely"
+msgstr "El bloque de datos no tiene ningún usuario. Purgar los datos no usados o guardar y recargar el archivo para eliminarlo completamente"
+
+
+msgid "This property can't be unset"
+msgstr "Esta propiedad no puede ser eliiminada"
+
+
+msgid "Data-block has zero users"
+msgstr "El bloque de datos no tiene ningún usuario"
+
+
+msgid "This ID can't be unlinked"
+msgstr "Este ID no puede ser desvinculado"
+
+
+msgid "ID menu"
+msgstr "Menú de ID"
+
+
 msgid "Material is assigned to the object data, which is linked/packed and therefore not editable. Change to link this material slot to the object instead, or make the object data local."
 msgstr "El material está asignado a los datos del objeto, los cuales se encuentran vinculados/empacados y por lo tanto no son editables. Cambiarlo para vincular este contenedor de material al objeto en sí mismo o convertir en locales a los datos del objeto."
 
@@ -142319,6 +143003,10 @@ msgstr "El tipo del bloque de datos %s aún no se encuentra implementado"
 
 msgid "The data-block %s could not be overridden"
 msgstr "El bloque de datos %s no pudo ser redefinido"
+
+
+msgid "template_id_unlinkop"
+msgstr "template_id_unlinkop"
 
 
 msgctxt "Action"
@@ -142563,6 +143251,18 @@ msgid "Operator cannot redo"
 msgstr "No es posible rehacer el operador"
 
 
+msgid "Built-In"
+msgstr "Integrados"
+
+
+msgid "Create from Image..."
+msgstr "Crear a partir de imagen..."
+
+
+msgid "Failed to load splash image"
+msgstr "Error al cargar imagen de bienvenida"
+
+
 msgid "Size: {}"
 msgstr "Tamaño: {}"
 
@@ -142577,6 +143277,14 @@ msgstr "Ayer"
 
 msgid "Modified: {}"
 msgstr "Modificado: {}"
+
+
+msgid "Project Not Found"
+msgstr "Proyecto no encontrado"
+
+
+msgid "Project is already open"
+msgstr "El proyecto ya está abierto"
 
 
 msgid "Anim Player"
@@ -142716,12 +143424,22 @@ msgid "Unable to determine ABC sequence length"
 msgstr "No es posible determinar la longitud de la secuencia ABC"
 
 
+msgctxt "Operator"
+msgid "Alembic"
+msgstr "Alembic"
+
+
 msgid "Could not add a layer to the cache file"
 msgstr "No fue posible agregar una capa al archivo de caché"
 
 
 msgid "Multiple file handlers can be used, drop to pick which to use"
 msgstr "Es posible usar varios manipuladores de archivos, soltar para escoger cuál usar"
+
+
+msgctxt "Operator"
+msgid "FBX"
+msgstr "FBX"
 
 
 msgid "Scene Options"
@@ -142754,6 +143472,11 @@ msgstr "No es posible importar '%s'"
 
 msgid "Error during file write for \"%s\""
 msgstr "Error al escribir el archivo para \"%s\""
+
+
+msgctxt "Operator"
+msgid "SVG as Grease Pencil"
+msgstr "SVG como Grease pencil"
 
 
 msgid "Curves as NURBS"
@@ -142800,6 +143523,11 @@ msgid "File exported successfully"
 msgstr "Archivo exportado exitosamente"
 
 
+msgctxt "Operator"
+msgid "Wavefront OBJ"
+msgstr "OBJ de Wavefront"
+
+
 msgid "Imported OTIO timeline into scene '%s'"
 msgstr "Se importó la línea de tiempo OTIO a la escena '%s'"
 
@@ -142816,8 +143544,23 @@ msgid "Sequencer scene has no strips"
 msgstr "La escena de edición de video no contiene clips"
 
 
+msgctxt "Operator"
+msgid "OpenTimelineIO"
+msgstr "OpenTimelineIO"
+
+
 msgid "ASCII"
 msgstr "ASCII"
+
+
+msgctxt "Operator"
+msgid "Stanford PLY"
+msgstr "PLY de Stanford"
+
+
+msgctxt "Operator"
+msgid "SPZ"
+msgstr "SPZ"
 
 
 msgid "Batch"
@@ -142826,6 +143569,11 @@ msgstr "Lote"
 
 msgid "No filename given"
 msgstr "No se proporcionó un nombre de archivo"
+
+
+msgctxt "Operator"
+msgid "STL"
+msgstr "STL"
 
 
 msgid "Blender Data"
@@ -142846,6 +143594,11 @@ msgstr "Propósito visualización"
 
 msgid "Particles and Instancing"
 msgstr "Partículas e instanciado"
+
+
+msgctxt "Operator"
+msgid "Universal Scene Description"
+msgstr "Universal Scene Description"
 
 
 msgid "Import {} files"
@@ -142976,10 +143729,6 @@ msgstr "Compilado sin GMP, se usará un método de resolución \"decimal\" de pu
 
 msgid "No intersections found"
 msgstr "No se encontraron intersecciones"
-
-
-msgid "Close"
-msgstr "Cerrar"
 
 
 msgid "Stop"
@@ -143294,12 +144043,28 @@ msgid "Cannot add more than %i UV maps"
 msgstr "No es posible agregar más de %i mapas UV"
 
 
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s simetrizados, %d fallaron"
+msgid "%d vertices mirrored, %d failed"
+msgstr "%d vértices simetrizados, %d fallaron"
 
 
-msgid "%d %s mirrored"
-msgstr "%d %s simetrizados"
+msgid "%d edges mirrored, %d failed"
+msgstr "%d bordes simetrizados, %d fallaron"
+
+
+msgid "%d faces mirrored, %d failed"
+msgstr "%d caras simetrizadas, %d fallaron"
+
+
+msgid "%d vertices mirrored"
+msgstr "%d vértices simetrizados"
+
+
+msgid "%d edges mirrored"
+msgstr "%d bordes simetrizados"
+
+
+msgid "%d faces mirrored"
+msgstr "%d caras simetrizadas"
 
 
 msgid "Cannot join while in edit mode"
@@ -143788,7 +144553,7 @@ msgstr "Objeto \"%s\" no encontrado en la escena evaluada, podría estar oculto"
 
 
 msgid "Failed to access mesh from object \"%s\", ensure it's visible while rendering"
-msgstr "No fue posible acceder a la malla del objeto \"%s\", asegurarse de que esté visible al procesar"
+msgstr "Error al acceder a la malla del objeto \"%s\", asegurarse de que esté visible al procesar"
 
 
 msgid "Error baking from object \"%s\""
@@ -143807,6 +144572,10 @@ msgid "Overwrite existing bake data?"
 msgstr "¿Sobrescribir datos de captura existentes?"
 
 
+msgid "Stopped baking because frame {} could not be written to {}"
+msgstr "Se detuvo la captura debido a que no fue posible escribir el fotograma {} en {}"
+
+
 msgid "A file is too large to be packed (>2GB)."
 msgstr "Un archivo es demasiado grande para ser empacado (>2GB)."
 
@@ -143820,11 +144589,11 @@ msgstr "No es posible determinar la ubicación de la captura en el disco. Se vol
 
 
 msgid "Failed to remove metadata directory %s"
-msgstr "No fue posible eliminar la carpeta de metadatos %s"
+msgstr "Error al eliminar la carpeta de metadatos %s"
 
 
 msgid "Failed to remove blobs directory %s"
-msgstr "No fue posible eliminar la carpeta de captura %s"
+msgstr "Error al eliminar la carpeta de captura %s"
 
 
 msgid "Bake directory of object %s, modifier %s is empty, setting default path"
@@ -143851,12 +144620,28 @@ msgid "No file handlers available"
 msgstr "Ningún manipulador de archivos disponible"
 
 
+msgid "Apply and Make Local"
+msgstr "Aplicar y hacer local"
+
+
+msgid "Delete Collection Content"
+msgstr "Borrar contenido de colección"
+
+
+msgid "Remove Importer"
+msgstr "Eliminar importador"
+
+
 msgid "Could not find an active collection"
 msgstr "No fue posible encontrar una colección activa"
 
 
 msgid "Collection needs to be empty"
 msgstr "La colección debe estar vacía"
+
+
+msgid "Importer Control"
+msgstr "Control de importador"
 
 
 msgid "Add Exporter"
@@ -143889,6 +144674,10 @@ msgstr "No es posible desvincular una colección de redefiniciones de biblioteca
 
 msgid "File handler '%s' not found"
 msgstr "Manipulador de archivos '%s' no encontrado"
+
+
+msgid "File handler '%s' does not support collection import"
+msgstr "El manipulador de archivos '%s' no soporta la importación de colecciones"
 
 
 msgid "File handler operator '%s' not found"
@@ -143981,6 +144770,10 @@ msgstr "La trayectoria ya está animada"
 
 msgid "Could not find constraint data for ObjectSolver Set Inverse"
 msgstr "No fue posible encontrar datos de restricción para 'Activar compensación' de la restricción Resolver objeto"
+
+
+msgid "Indices must be in range"
+msgstr "Los identificadores deben estar dentro del rango"
 
 
 msgid "Applied constraint was not first, result may not be as expected"
@@ -144232,6 +145025,10 @@ msgid "Only one modifier of this type is allowed"
 msgstr "Sólo se permite un modificador de este tipo"
 
 
+msgid "Cannot add ParticleSystem modifiers outside of Main"
+msgstr "No es posible agregar modificadores Sistema de partículas fuera del principal"
+
+
 msgid "Cannot move above a modifier requiring original data"
 msgstr "No es posible mover por sobre un modificador que requiere datos originales"
 
@@ -144328,6 +145125,10 @@ msgid "Modifier is disabled"
 msgstr "El modificador está deshabilitado"
 
 
+msgid "No frames to bake"
+msgstr "No hay fotogramas a capturar"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "No es posible aplicar modificadores al objeto '%s'"
 
@@ -144345,7 +145146,7 @@ msgstr "Sólo es posible aplicar una vez el modificador al objeto '%s'"
 
 
 msgid "Copying modifier '%s' to object '%s' failed"
-msgstr "Falla al copiar el modificador '%s' al objeto '%s'"
+msgstr "Error al copiar el modificador '%s' al objeto '%s'"
 
 
 msgid "Removed modifier: %s"
@@ -144561,7 +145362,7 @@ msgstr "No es posible rehacer la malla con un tamaño de vóxeles de 0.0"
 
 
 msgid "Voxel remesher failed to create mesh"
-msgstr "Falla al intentar rehacer la malla"
+msgstr "Error al intentar rehacer la malla"
 
 
 msgid "QuadriFlow: Remeshing canceled"
@@ -144577,7 +145378,7 @@ msgstr "Rehacer malla usando cuadriláteros: Operación completada"
 
 
 msgid "QuadriFlow: Remeshing failed"
-msgstr "Rehacer malla usando cuadriláteros: Operación fallida"
+msgstr "Rehacer malla usando cuadriláteros: Error de operación"
 
 
 msgid "The remesher cannot work on linked or override data"
@@ -144602,6 +145403,10 @@ msgstr "Rehaciendo malla con cuadriláteros..."
 
 msgid "Select Collection"
 msgstr "Seleccionar colección"
+
+
+msgid "Active object is in multiple collections"
+msgstr "El objeto activo se encuentra en múltiples colecciones"
 
 
 msgid "Use another Keying Set, as the active one depends on the currently selected objects or cannot find any targets due to unsuitable context"
@@ -144893,15 +145698,11 @@ msgstr "Grupo de vértices activo se encuentra bloqueado"
 
 
 msgid "Volume \"%s\" failed to load: %s"
-msgstr "El volumen \"%s\" falló al cargar: %s"
+msgstr "El volumen \"%s\" dio error al cargar: %s"
 
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "El volumen \"%s\" contiene puntos, sólo se soportan cuadrículas de vóxeles"
-
-
-msgid "No frames to bake"
-msgstr "No hay fotogramas a capturar"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -144909,7 +145710,7 @@ msgstr "Falló captura: no se encontró el modificador Pintura dinámica"
 
 
 msgid "Bake failed: invalid canvas"
-msgstr "Captura fallida: lienzo inválido"
+msgstr "Error al capturar: lienzo inválido"
 
 
 msgid "Baking canceled!"
@@ -144937,7 +145738,7 @@ msgstr "Ningún pelo conectado (no es posible conectar el pelo si el modificador
 
 
 msgid "Copy particle systems to selected: %d done, %d failed"
-msgstr "Copiar los sistemas de partículas al seleccionado: %d hechos, %d fallaron"
+msgstr "Copiar los sistemas de partículas al seleccionado: %d hechos, %d fallidos"
 
 
 msgid "Object must be in object mode"
@@ -144981,7 +145782,7 @@ msgstr "Fluido: %s completa (%.2fs)"
 
 
 msgid "Fluid: %s failed at frame %d: %s"
-msgstr "Fluido: %s falló en el fotograma %d: %s"
+msgstr "Fluido: %s fallidos en el fotograma %d: %s"
 
 
 msgid "Fluid: %s canceled at frame %d!"
@@ -145216,6 +146017,14 @@ msgid "Timber"
 msgstr "Madera"
 
 
+msgid "No object in the scene to add Rigid Body to"
+msgstr "Ningún objeto en la escena al cual agregar un Cuerpo rígido"
+
+
+msgid "No object in the scene to remove Rigid Body from"
+msgstr "Ningún objeto en la escena del cual eliminar un Cuerpo rígido"
+
+
 msgid "Object has no Rigid Body settings to remove"
 msgstr "El objeto no tiene opciones de cuerpo rígido que eliminar"
 
@@ -145313,7 +146122,7 @@ msgstr "Salida de procesamiento deshabilitada en las propiedades de Salida"
 
 
 msgid "Failed to create OpenGL off-screen buffer, %s"
-msgstr "Falla al crear buffer OpenGL fuera de pantalla, %s"
+msgstr "Error al crear buffer OpenGL fuera de pantalla, %s"
 
 
 msgid "Write error: cannot save %s"
@@ -145436,6 +146245,10 @@ msgid "Cannot paste without a material"
 msgstr "No es posible pegar sin un material"
 
 
+msgid "Cannot paste into a library linked or non-editable override material"
+msgstr "No es posible pegar en un material vinculado desde una biblioteca o con una redefinición no editable"
+
+
 msgid "Internal clipboard is not from a material"
 msgstr "El contenido del portapapeles interno no corresponde a un material"
 
@@ -145446,6 +146259,14 @@ msgstr "%d contenedores eliminados"
 
 msgid "Removed %d materials"
 msgstr "Se eliminaron %d materiales"
+
+
+msgid "Cannot copy the linked material '%s' to the internal clipboard"
+msgstr "No es posible copiar el material vinculado '%s' al portapapeles interno"
+
+
+msgid "Cannot copy the linked packed material '%s' to the internal clipboard"
+msgstr "No es posible copiar el material empacado '%s' al portapapeles interno"
 
 
 msgid "Unable to remove material slot in edit mode"
@@ -145497,7 +146318,7 @@ msgstr "Error al generar caché de texturas para: %s"
 
 
 msgid "Generated %d tx files, %d failed, %d up to date"
-msgstr "Se generaron %d archivos .tx, %d fallaron, %d actualizados"
+msgstr "Se generaron %d archivos .tx, %d fallidos, %d actualizados"
 
 
 msgid "Failed to delete tx file: %s"
@@ -145513,7 +146334,7 @@ msgstr "Interno"
 
 
 msgid "Failed to open window!"
-msgstr "Error al abrir ventana!"
+msgstr "¡Error al abrir ventana!"
 
 
 msgid ""
@@ -145725,6 +146546,10 @@ msgid "No more keyframes to jump to in this direction"
 msgstr "No hay más fotogramas clave a los cuales saltar en esta dirección"
 
 
+msgid "No markers to jump to"
+msgstr "Ningún marcador al cual saltar"
+
+
 msgid "No more markers to jump to in this direction"
 msgstr "No hay más marcadores a los cuales saltar en esta dirección"
 
@@ -145881,6 +146706,14 @@ msgid "screen"
 msgstr "pantalla"
 
 
+msgid "Reorder workspace to the right in the list"
+msgstr "Reordena el espacio de trabajo hacia la derecha en la lista"
+
+
+msgid "Reorder workspace to the left in the list"
+msgstr "Reordena el espacio de trabajo hacia la izquierda en la lista"
+
+
 msgid "Add Workspace"
 msgstr "Agregar espacio de trabajo"
 
@@ -145910,6 +146743,10 @@ msgid "Unable to activate brush, wrong object mode"
 msgstr "No fue posible activar el pincel, tipo de modo incorrecto"
 
 
+msgid "Failed to load saved brush asset"
+msgstr "Error al cargar recurso de pincel guardado"
+
+
 msgid "Unable to activate just-saved brush asset"
 msgstr "No es posible activar el recurso de pincel recién guardado"
 
@@ -145920,6 +146757,10 @@ msgstr "El recurso '%s' no es un pincel"
 
 msgid "Brush '%s' needs downloading before it can be used (check context menu)"
 msgstr "El pincel '%s' necesita ser descargado antes de poder ser usado (comprobar el menú contextual)"
+
+
+msgid "Brush asset '%s' not found"
+msgstr "Recurso de pincel '%s' no encontrado"
 
 
 msgid "File not found '%s'"
@@ -146069,6 +146910,10 @@ msgid "Image requires 4 color channels to paint"
 msgstr "La imagen para pintar requiere 4 canales"
 
 
+msgid "Canvas image has more tiles than the stencil mask image. Canvas tiles without a corresponding mask tile will ignore the stencil mask."
+msgstr "La imagen del lienzo contiene más celdas que la imagen de la máscara de esténcil. Las celdas del lienzo sin su correspondiente celda de máscara ignorarán a la máscara de esténcil."
+
+
 msgid "Add Paint Slot"
 msgstr "Agregar contenedor de pintura"
 
@@ -146114,7 +146959,7 @@ msgstr "No fue posible encontrar una vista 3D desde la cual crear una imagen"
 
 
 msgid "Failed to create OpenGL off-screen buffer: %s"
-msgstr "No fue posible crear el buffer OpenGL fuera de pantalla: %s"
+msgstr "Error al crear el buffer OpenGL fuera de pantalla: %s"
 
 
 msgid "Missing%s%s%s%s detected!"
@@ -146315,6 +147160,10 @@ msgstr "Paleta creada"
 
 msgid "Compiled without sound support"
 msgstr "Compilado sin soporte para audio"
+
+
+msgid "Cannot update the audio animation cache while it is used for rendering"
+msgstr "No es posible actualizar el caché de animación de audio mientras esté siendo usado para el procesamiento"
 
 
 msgid "Sound is not editable"
@@ -146546,7 +147395,7 @@ msgstr ", %.2f fps"
 
 
 msgid ", failed to load"
-msgstr ", no fue posible cargar"
+msgstr ", dieron error al cargar"
 
 
 msgid "Frame: %d / %d"
@@ -146634,7 +147483,7 @@ msgstr "Se necesitan al menos 4 puntos de rastreo seleccionados para crear un pl
 
 
 msgid "Some data failed to reconstruct (see console for details)"
-msgstr "Falló la reconstrucción de algunos datos (ver consola para más detalles)"
+msgstr "Error al reconstruir algunos datos (ver consola para más detalles)"
 
 
 msgid "Average re-projection error: %.2f px"
@@ -146852,6 +147701,10 @@ msgid "Unable to open or write bookmark file \"%s\""
 msgstr "No es posible abrir o guardar el archivo de marcadores \"%s\""
 
 
+msgid "Already bookmarked: \"%s\""
+msgstr "Ya se había marcado: \"%s\""
+
+
 msgid "Failure to perform external file operation on \"%s\""
 msgstr "Falla al realizar operación externa de archivo sobre \"%s\""
 
@@ -146986,6 +147839,14 @@ msgstr "Controlador:"
 
 msgid "Show in Drivers Editor"
 msgstr "Mostrar en editor de Controladores"
+
+
+msgid "Type of left handle"
+msgstr "Tipo del asa izquierda"
+
+
+msgid "Type of right handle"
+msgstr "Tipo del asa derecha"
 
 
 msgid "Let the driver determine this property's value"
@@ -148244,6 +149105,10 @@ msgid "Add Group Input"
 msgstr "Agregar entrada de grupo"
 
 
+msgid "Add a new collection as a child of the scene collection"
+msgstr "Agrega un nueva colección subordinada a la colección de la escena"
+
+
 msgid "Remove Color Tag"
 msgstr "Eliminar etiqueta de color"
 
@@ -148664,8 +149529,8 @@ msgid "No active item to rename"
 msgstr "No hay un elemento activo para renombrar"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "No hay bloques de datos seleccionados para copiar"
+msgid "No valid selected data-blocks to copy"
+msgstr "No hay bloques de datos válidos seleccionados para copiar"
 
 
 msgid "There is no active data-block"
@@ -148718,6 +149583,14 @@ msgstr "Par inválido de ID antiguo/nuevo ('%s' / '%s')"
 
 msgid "Old ID '%s' is linked from a library, indirect usages of this data-block will not be remapped"
 msgstr "El ID antiguo '%s' se encuentra vinculado desde una biblioteca, los usos indirectos de este bloque de datos no serán remapeados"
+
+
+msgid "Cannot copy the linked data-block '%s' to the internal clipboard"
+msgstr "No es posible copiar el bloque de datos vinculado '%s' al portapapeles interno"
+
+
+msgid "Cannot copy the linked packed data-block '%s' to the internal clipboard"
+msgstr "No es posible copiar el bloque de datos empacado '%s' al portapapeles interno"
 
 
 msgid "Copying ID '%s' is not possible, '%s' type of data-blocks is not supported"
@@ -148869,7 +149742,7 @@ msgstr "No fue posible encontrar una operación de redefinición de biblioteca p
 
 
 msgid "Failed to create matching reference (linked data) RNA pointer for ID '%s' (Library '%s'), path '%s'"
-msgstr "No fue posible crear un puntero RNA de referencia (datos vinculados) coincidente para el ID '%s' (Biblioteca '%s'), ruta '%s'"
+msgstr "Error al crear un puntero RNA de referencia (datos vinculados) coincidente para el ID '%s' (Biblioteca '%s'), ruta '%s'"
 
 
 msgid "Packed %d images into the .blend file"
@@ -149091,8 +149964,94 @@ msgid "Strip None"
 msgstr "Ningún clip"
 
 
-msgid "Built-In"
-msgstr "Integrados"
+msgid "Close the current project before creating a new one"
+msgstr "Cerrar el proyecto actual antes de crear uno nuevo"
+
+
+msgid "Create Project"
+msgstr "Crear proyecto"
+
+
+msgid "Folder already contains a project."
+msgstr "La carpeta ya contiene un proyecto."
+
+
+msgid "Folder is inside another project."
+msgstr "La carpeta se encuentra dentro de otro proyecto."
+
+
+msgid "Add Asset Library"
+msgstr "Agregar biblioteca de recursos"
+
+
+msgid ""
+"The current file needs to be inside of the project's path.\n"
+"To pick a different folder, move the current file there first, or create a new project from a new unsaved file."
+msgstr ""
+"El archivo actual necesita estar dentro de la ruta del proyecto.\n"
+"Para escoger una carpeta distinta, primero mover el archivo actual allí o crear un nuevo proyecto a partir de un archivo no guardado."
+
+
+msgid ""
+"A Blender Project is a directory that provides a shared environment for related .blend files, textures, and other files, with project-specific settings such as Asset Libraries, custom variables, and other configuration options.\n"
+"\n"
+"This is a structured way to organize files and settings across complex pipelines and team projects."
+msgstr ""
+"Un proyecto de Blender es una carpeta que proporciona un entorno compartido para archivos .blend, texturas y otros archivos relacionados, con opciones específicas para ese proyecto, tales como bibliotecas de recursos, variables personalizadas y otras opciones de configuración.\n"
+"\n"
+"Se trata de una manera estructurada de organizar archivos y opciones, útil al trabajar con canalizaciones complejas y proyectos en equipo."
+
+
+msgid "Untitled Project"
+msgstr "Proyecto sin título"
+
+
+msgid "Invalid project root folder"
+msgstr "Carpeta principal del proyecto inválida"
+
+
+msgid "Missing project name"
+msgstr "Falta el nombre del proyecto"
+
+
+msgid "Folder already part of a project"
+msgstr "La carpeta ya es parte de un proyecto"
+
+
+msgid "Can not create project for a blend file in the home or root folder"
+msgstr "No es posible crear un proyecto para un archivo .blend en las carpetas home o root"
+
+
+msgid "Asset libraries defined by an extension are removed by uninstalling the extension"
+msgstr "Las bibliotecas de recursos definidas por una extensión serán eliminadas al desinstalar la extensión"
+
+
+msgid "Failed to create folder \"%s\""
+msgstr "Error al crear la carpeta \"%s\""
+
+
+msgid "Failed to write project config in \"%s\""
+msgstr "Error al escribir opciones del proyecto en \"%s\""
+
+
+msgid "Folder '%s' does not belong to a project"
+msgstr "La carpeta '%s' no pertenece a un proyecto"
+
+
+msgid "Failed to load project from path: %s"
+msgstr "Error al cargar proyecto desde la ruta: %s"
+
+
+msgid "There is no asset library to remove"
+msgstr "Ninguna biblioteca de recursos que eliminar"
+
+
+msgid "Failed to load image \"%s\""
+msgstr "Error al cargar la imagen \"%s\""
+
+
+msgid "Failed to write \"%s\""
+msgstr "Error al escribir \"%s\""
 
 
 msgid "Cannot reload with running modal operators"
@@ -149181,6 +150140,10 @@ msgstr "Tipo de clip no establecido."
 
 msgid "Filename '%s' too long (max length %zu, was %zu)"
 msgstr "Nombre de archivo '%s' demasiado largo (longitud máxima %zu, era %zu)"
+
+
+msgid "File '%s' has no audio track with index %d"
+msgstr "El archivo '%s' no contiene ninguna fuente de audio con el identificador %d"
 
 
 msgid "File '%s' has no streams to load"
@@ -149607,6 +150570,10 @@ msgid "See '%s' in the text editor"
 msgstr "Ver '%s' en el editor de texto"
 
 
+msgid "Project: {}"
+msgstr "Proyecto: {}"
+
+
 msgid "Clear Recent Files List..."
 msgstr "Borrar lista de archivos recientes..."
 
@@ -149632,11 +150599,11 @@ msgstr "Biblioteca de recursos remota"
 
 
 msgid "Edit Project asset libraries in Project Settings."
-msgstr "Editar bibliotecas de recursos del proyecto en la Configuración del proyecto."
+msgstr "Editar bibliotecas de recursos del proyecto en las opciones del proyecto."
 
 
-msgid "Add Asset Library"
-msgstr "Agregar biblioteca de recursos"
+msgid "Open Project Settings"
+msgstr "Abrir opciones del proyecto"
 
 
 msgid "Add New Extension Repository"
@@ -149661,10 +150628,6 @@ msgstr "Eliminar repositorio y archivos"
 
 msgid "Remove Repository"
 msgstr "Eliminar repositorio"
-
-
-msgid "Asset libraries defined by an extension are removed by uninstalling the extension"
-msgstr "Las bibliotecas de recursos definidas por una extensión serán eliminadas al desinstalar la extensión"
 
 
 msgid "Unable to remove files for \"System\" repositories"
@@ -149697,10 +150660,6 @@ msgstr "No fue posible eliminar carpeta: %s"
 
 msgid "Extension operator not found \"%s\""
 msgstr "Operador de extensión no encontrado \"%s\""
-
-
-msgid "There is no asset library to remove"
-msgstr "Ninguna biblioteca de recursos que eliminar"
 
 
 msgid "There is no extension repository to remove"
@@ -149837,6 +150796,10 @@ msgstr "Radio (superior)"
 
 msgid "Size:"
 msgstr "Tamaño:"
+
+
+msgid "Stroke Type"
+msgstr "Tipo de trazo"
 
 
 msgid "Knot Mode"
@@ -150060,14 +151023,6 @@ msgid "Synchronization"
 msgstr "Sincronización"
 
 
-msgid "fps: %.2f"
-msgstr "fps: %.2f"
-
-
-msgid "fps: %i"
-msgstr "fps: %i"
-
-
 msgid "Create object instance from object-data"
 msgstr "Crear una instancia del objeto a partir de los datos del objeto"
 
@@ -150141,12 +151096,20 @@ msgid "Depth too large"
 msgstr "Profundidad demasiado grande"
 
 
-msgid "No objects selected to copy"
-msgstr "Ningún objeto seleccionado para copiar"
+msgid "No valid selected objects to copy"
+msgstr "Ningún objeto válido seleccionado para copiar"
 
 
 msgid "No objects to paste"
 msgstr "No hay objetos para pegar"
+
+
+msgid "Cannot copy the linked object '%s' to the internal clipboard"
+msgstr "No es posible copiar el objeto vinculado '%s' al portapapeles interno"
+
+
+msgid "Cannot copy the linked packed object '%s' to the internal clipboard"
+msgstr "No es posible copiar el objeto empacado '%s' al portapapeles interno"
 
 
 msgid "Copied %d selected object(s)"
@@ -150520,6 +151483,10 @@ msgid "'Shrink/Fatten' meshes is only supported in edit mode"
 msgstr "Sólo es posible 'Contraer / Expandir' mallas en modo Edición"
 
 
+msgid "'Shrink/Fatten' is not supported for UVs"
+msgstr "'Contraer / Expandir' no soportado para UV"
+
+
 msgid "ScaleX: %s"
 msgstr "EscalaX: %s"
 
@@ -150722,7 +151689,7 @@ msgstr "El bloque de datos no soporta previsualizaciones"
 
 
 msgid "Failed to set preview: no ID in context (incorrect context?)"
-msgstr "Falla al definir previsualización: ningún ID en el contexto (¿Contexto incorrecto?)"
+msgstr "Error al definir previsualización: ningún ID en el contexto (¿Contexto incorrecto?)"
 
 
 msgid "Incorrect context for running data-block fake user toggling"
@@ -150897,6 +151864,10 @@ msgid "Freestyle: Mesh loading"
 msgstr "Freestyle: Carga de mallas"
 
 
+msgid "Freestyle style module '%s'"
+msgstr "Módulo de estilo '%s' de Freestyle"
+
+
 msgid "Freestyle: View map creation"
 msgstr "Freestyle: Creación del mapa de la vista"
 
@@ -150921,8 +151892,8 @@ msgid "Realized grease pencil has too many layers."
 msgstr "Grease pencil convertido en real tiene demasiadas capas."
 
 
-msgid "Error writing frame"
-msgstr "Error al guardar fotograma"
+msgid "Could not allocate video packet"
+msgstr "No fue posible asignar paquete de video"
 
 
 msgid "No valid formats found"
@@ -150967,6 +151938,14 @@ msgstr "No fue posible inicializar las fuentes, probablemente debido a una combi
 
 msgid "Image format is not a movie format"
 msgstr "El formato de imagen no es un formato de video"
+
+
+msgid "Error writing video frame: %s"
+msgstr "Error al guardar fotograma de video: %s"
+
+
+msgid "Hardware video encoding is not available (%s), using software encoding"
+msgstr "La codificación de video por hardware no se encuentra disponible (%s), se usará codificación por software en su lugar"
 
 
 msgid "Audio sample format unsupported"
@@ -151111,7 +152090,7 @@ msgstr "Importación de CSV: Archivo '%s' vacío"
 
 
 msgid "CSV import: failed to parse file '%s'"
-msgstr "Importación de CSV: Falla al analizar el archivo '%s'"
+msgstr "Importación de CSV: Error al analizar el archivo '%s'"
 
 
 msgid "FBX Import: Cannot open file '%s'"
@@ -151178,16 +152157,32 @@ msgid "PLY Export: Cannot open file '%s'"
 msgstr "Exportación a PLY: No es posible abrir el archivo '%s'"
 
 
+msgid "PLY Export: skipping attribute '%s' of mesh '%s' (property name '%s' is already used)"
+msgstr "Exportación a PLY: Se omitirá el atributo '%s' de la malla '%s' (el nombre de la propiedad '%s' ya se encuentra en uso)"
+
+
+msgid "PLY Export: skipping attribute '%s' of mesh '%s' (type differs from a previously exported attribute with the same name)"
+msgstr "Exportación a PLY: Se omitirá el atributo '%s' de la malla '%s' (su tipo difiere del tipo de un atributo exportado previamente con el mismo nombre)"
+
+
+msgid "PLY Export: skipping attribute '%s' (property name '%s' is already used)"
+msgstr "Exportación a PLY: Se omitirá el atributo '%s' (el nombre de la propiedad '%s' ya se encuentra en uso)"
+
+
 msgid "PLY Importer: failed importing, unknown error"
-msgstr "Importador de PLY: importación fallida, error desconocido"
+msgstr "Importador de PLY: Error desconocido al importar"
 
 
 msgid "PLY Importer: failed importing, no vertices"
-msgstr "Importador de PLY: importación fallida, no hay vértices"
+msgstr "Importador de PLY: Error al importar, no hay vértices"
 
 
 msgid "PLY Importer: %s: %s"
 msgstr "Importador de PLY: %s: %s"
+
+
+msgid "PLY Importer: failed importing %s: %s"
+msgstr "Importador de PLY: Error al importar %s: %s"
 
 
 msgid "PLY Importer: Spherical harmonics degree above the supported %d, spherical harmonics are not imported"
@@ -151323,11 +152318,11 @@ msgstr "Importación de STL: No es posible abrir el archivo '%s'"
 
 
 msgid "STL Import: Failed to read file '%s'"
-msgstr "Importación de STL: Falla al abrir el archivo '%s'"
+msgstr "Importación de STL: Error al abrir el archivo '%s'"
 
 
 msgid "STL Import: Failed to import mesh from file '%s'"
-msgstr "Importación de STL: Falla al importar malla desde el archivo '%s'"
+msgstr "Importación de STL: Error al importar malla desde el archivo '%s'"
 
 
 msgid "%s: Couldn't determine package-relative file name from path %s"
@@ -151659,16 +152654,12 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "La malla '%s', Atributo '%s' (dominio %d, tipo %d) no puede ser convertida a USD"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "Exportación de USD: Subdivisión simple no soportada, se exportará la malla subdividida"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "La cantidad de instancias '%d' no coincide con el tamaño de las transformaciones '%d'"
 
 
 msgid "USD Export: failed to resolve .vdb file for object: %s"
-msgstr "Exportación de USD: Falla al resolver archivo .vdb para el objeto: %s"
+msgstr "Exportación de USD: Error al resolver archivo .vdb para el objeto: %s"
 
 
 msgid "USD Export: couldn't construct relative file path for .vdb file, absolute path will be used instead"
@@ -151699,6 +152690,10 @@ msgid "OBJ Import: Cannot mmap file '%s'"
 msgstr "Importación de OBJ: No es posible mapear el archivo '%s'"
 
 
+msgid "Cannot edit data on non-original data"
+msgstr "No es posible editar datos sobre datos no originales"
+
+
 msgid "Packed data-blocks cannot be renamed"
 msgstr "Los bloques de datos empacados no pueden ser renombrados"
 
@@ -151711,8 +152706,8 @@ msgid "Built-in fonts cannot be renamed"
 msgstr "Las tipografías integradas no pueden ser renombradas"
 
 
-msgid "Data-blocks not in global Main data-base cannot be renamed"
-msgstr "Los bloques de datos que no se encuentren en la base de datos global principal, no podrán ser renombrados"
+msgid "Embedded data-blocks cannot be renamed"
+msgstr "Los bloques de datos incorporados no pueden ser renombrados"
 
 
 msgid "Cannot edit 'runtime' status of non-blendfile data-blocks, as they are by definition always runtime"
@@ -151813,6 +152808,10 @@ msgstr "'%s' no contiene un sufijo alfanumérico"
 
 msgid "%s: expected %s type, not %s"
 msgstr "%s: se esperaba el tipo %s, no %s"
+
+
+msgid "%s: cannot assign to struct '%s'"
+msgstr "%s: no es posible asignarlo a la estructura '%s'"
 
 
 msgid "%s: expected ID type, not %s"
@@ -152279,10 +153278,6 @@ msgid "Curve sizes must be greater than zero"
 msgstr "Los tamaños de las curvas deben ser mayores a cero"
 
 
-msgid "Indices must be in range"
-msgstr "Los identificadores deben estar dentro del rango"
-
-
 msgid "Indices must be sorted in ascending order"
 msgstr "Los identificadores deben estar ordenados de forma ascendente"
 
@@ -152576,7 +153571,7 @@ msgstr "La imagen '%s' no pudo ser cargada en el buffer de imagen"
 
 
 msgid "Failed to load image texture '%s'"
-msgstr "Falla al cargar la textura de imagen '%s'"
+msgstr "Error al cargar la textura de imagen '%s'"
 
 
 msgid "ViewLayer '%s' does not contain object '%s'"
@@ -152588,19 +153583,19 @@ msgstr "No se encontró una AOV en la capa de visualización '%s'"
 
 
 msgid "Failed to add the color modifier"
-msgstr "Falla al agregar el modificador de color"
+msgstr "Error al agregar el modificador de color"
 
 
 msgid "Failed to add the alpha modifier"
-msgstr "Falla al agregar el modificador de alfa"
+msgstr "Error al agregar el modificador de alfa"
 
 
 msgid "Failed to add the thickness modifier"
-msgstr "Falla al agregar el modificador de grosor"
+msgstr "Error al agregar el modificador de grosor"
 
 
 msgid "Failed to add the geometry modifier"
-msgstr "Falla al agregar el modificador de geometría"
+msgstr "Error al agregar el modificador de geometría"
 
 
 msgid "Color modifier '%s' could not be removed"
@@ -152653,10 +153648,6 @@ msgstr "%s '%s' no debe tener ningún usuario para que pueda ser eliminado, se e
 
 msgid "Only linked IDs can be packed"
 msgstr "Sólo los ID vinculados pueden seer empacados"
-
-
-msgid "Failed to initialize project. Ensure that both the name and project_root parameters are non-empty."
-msgstr "No fue posible inicializar el proyecto. Asegurarse de que sus parámetros de nombre y carpeta principal no se encuentren vacíos."
 
 
 msgid "Scene '%s' is the last local one, cannot be removed"
@@ -152741,6 +153732,10 @@ msgstr "No es posible crear un nuevo clip"
 
 msgid "Unable to add strip (the track does not have any space to accommodate this new strip)"
 msgstr "No es posible agregar el clip (la pista no tiene suficiente espacio para contener este nuevo clip)"
+
+
+msgid "Only Speaker objects support Sound NLA strips"
+msgstr "Solo los altavoces soportan clips de sonido de ANL"
 
 
 msgid "Could not assign action %s to NLA strip %s"
@@ -152880,14 +153875,6 @@ msgid "Unable to move sockets in built-in node"
 msgstr "No es posible mover los conectores de un nodo integrado"
 
 
-msgid "Unable to locate item in node"
-msgstr "No es posible localizar el elemento en el nodo"
-
-
-msgid "Unable to create item with this socket type"
-msgstr "No es posible crear elemento con este tipo de conector"
-
-
 msgid "Registering node tree class: '%s' is too long, maximum length is %d"
 msgstr "Registrando clase de árbol de nodos: '%s' es demasiado largo, la longitud máxima es %d"
 
@@ -152952,6 +153939,14 @@ msgid "The output node %s is already paired with %s"
 msgstr "El nodo de salida %s ya es el correspondiente del nodo %s"
 
 
+msgid "Unable to locate item in node"
+msgstr "No es posible localizar el elemento en el nodo"
+
+
+msgid "Unable to create item with this socket type"
+msgstr "No es posible crear elemento con este tipo de conector"
+
+
 msgid "Unable to locate item '%s' in node"
 msgstr "No es posible localizar el elemento '%s' en el nodo"
 
@@ -153010,6 +154005,10 @@ msgstr "El grupo de deformación '%s' no está en el objeto '%s'"
 
 msgid "Viewport not in local view"
 msgstr "La vista no está en modo local"
+
+
+msgid "Can not call this function on non-original data"
+msgstr "No es posible invocar esta función sobre datos no originales"
 
 
 msgid "Object is not a curve or a text"
@@ -154174,11 +155173,11 @@ msgstr "Falla al buscar en encabezado"
 
 
 msgid "Failed to seek frame"
-msgstr "Falla al buscar fotograma"
+msgstr "Error al buscar fotograma"
 
 
 msgid "Failed to read frame"
-msgstr "Falla al leer fotograma"
+msgstr "Error al leer fotograma"
 
 
 msgid "Vertex coordinate read failed"
@@ -154312,7 +155311,7 @@ msgstr "Rocío"
 
 
 msgid "Failed to allocate memory"
-msgstr "Falla al asignar memoria"
+msgstr "Error al asignar memoria"
 
 
 msgid "Create Instances"
@@ -154729,8 +155728,8 @@ msgid "Fast Gaussian"
 msgstr "Gaussiano rápido"
 
 
-msgid "Applies a recursive Gaussian blur that can be faster and more accurate in some cases, but less accurate in other cases"
-msgstr "Permite aplicar un efecto de desenfoque gaussiano recursivo que puede ser más rápido y preciso en algunos casos, pero también menos preciso en otros"
+msgid "Applies a Gaussian blur using downsampling for large radii"
+msgstr "Aplica un desenfoque gaussiano usando una reducción del muestreo para radios grandes"
 
 
 msgid "Catrom"
@@ -155481,7 +156480,7 @@ msgid "Adjusts the saturation of the glare"
 msgstr "Permite ajustar la saturación del resplandor"
 
 
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgid "Tints the glare. Consider desaturating the glare for more accurate tinting"
 msgstr "Tiñe el resplandor. Considerar desaturar el resplandor para un teñido más preciso"
 
 
@@ -155547,6 +156546,10 @@ msgstr "Las dimensiones de la imagen, en píxeles, con las transformaciones ya a
 
 msgid "The original resolution of the image in pixels before any transformations"
 msgstr "La resolución de la imagen, en píxeles, antes de cualquier transformación"
+
+
+msgid "The size of the pixel relative to its original size in case the image is a proxy or an anamorphic image. For instance, a 50% proxy image would have a pixel size of 0.5, while an anamorphic image could have a pixel size of (0.5,1)"
+msgstr "El tamaño del píxel con relación a su tamaño original, en caso de que la imagen sea un reemplazo o una imagen anamórfica. Por ejemplo, una imagen de reemplazo al 50% tendría un tamaño de píxel de 0.5, mientras que una imagen anamórfica podría tener un tamaño de píxel de (0.5,1)"
 
 
 msgid "The size of the inpaint in pixels"
@@ -157395,6 +158398,38 @@ msgid "Curves to deform"
 msgstr "Curvas a ser deformadas"
 
 
+msgid "All triangles. The outer boundary is the convex hull of input points"
+msgstr "Todos los triángulos. El límite exterior es la envolvente convexa de los puntos de entrada"
+
+
+msgid "All triangles fully enclosed by constraint edges or faces"
+msgstr "Todos los triángulos completamente encerrados por los bordes o caras de la restricción"
+
+
+msgid "Inside With Holes"
+msgstr "Interior con huecos"
+
+
+msgid "Triangles fully enclosed by constraint edges or faces excluding triangles inside detected holes"
+msgstr "Triángulos completamente encerrados por los bordes o caras de la restricción, excluyendo a los triángulos en el interior de los huecos detectados"
+
+
+msgid "Intersection Points"
+msgstr "Puntos de intersección"
+
+
+msgid "The geometries that are used to constrain the triangulation using the points, edges, and faces"
+msgstr "Las geometrías que serán usadas para restringir la triangulación, usando puntos, bordes y caras"
+
+
+msgid "An ID used to group points together. Triangulation is done separately for each group"
+msgstr "Un identificador usado para agrupar puntos. La triangulación se realizará de forma separada para cada grupo"
+
+
+msgid "A selection of newly created intersection points"
+msgstr "Una selección con los nuevos puntos de intersección creados"
+
+
 msgid "Geometry to delete elements from"
 msgstr "Geometría de la cual borrar elementos"
 
@@ -157519,11 +158554,11 @@ msgid "Implicit type conversion when evaluating closure"
 msgstr "Tipo de conversión implícita al evaluar la clausura"
 
 
-msgid "Closure not have output: \"{}\""
+msgid "Closure does not have output: \"{}\""
 msgstr "La clausura no tiene una salida: \"{}\""
 
 
-msgid "Closure not have input: \"{}\""
+msgid "Closure does not have input: \"{}\""
 msgstr "La clausura no tiene una entrada: \"{}\""
 
 
@@ -157773,6 +158808,30 @@ msgid "Fill ID"
 msgstr "ID del relleno"
 
 
+msgid "Material is not a Grease Pencil material"
+msgstr "El material no es un material de Grease Pencil"
+
+
+msgid "Stroke Base Color"
+msgstr "Color base del trazo"
+
+
+msgid "Stroke Holdout"
+msgstr "Hueco del trazo"
+
+
+msgid "Stroke Self Overlap"
+msgstr "Superposición propia del trazo"
+
+
+msgid "Fill Base Color"
+msgstr "Color base de relleno"
+
+
+msgid "Fill Holdout"
+msgstr "Hueco del relleno"
+
+
 msgid "Layers as Instances"
 msgstr "Capas como instancias"
 
@@ -157909,6 +158968,10 @@ msgid "Maximum Z index of the clipping bounding box"
 msgstr "Z máxima del marco de recorte"
 
 
+msgid "Set Background Value"
+msgstr "Definir valor de fondo"
+
+
 msgid "6-connectivity: affect voxels connected by faces only"
 msgstr "Conectividad-6: afecta a los vóxeles únicamente conectados mediante caras"
 
@@ -157975,6 +159038,30 @@ msgstr "Convierte las regiones cuyos vóxeles contengan el mismo valor y estado 
 
 msgid "Replace inactive tiles with inactive nodes. Faster than tolerance-based pruning, useful for cases like narrow-band SDF grids with only inside or outside background values."
 msgstr "Reemplaza las celdas inactivas con nodos inactivos. Más rápido que el trozado basado en tolerancia, útil en casos como el de cuadrículas SDF de banda angosta en donde únicamente existan valores de fondo interiores o exteriores."
+
+
+msgid "Threshold relative to the maximum absolute value of the input grid (infinity norm)"
+msgstr "Umbral relativo al valor máximo absoluto de la cuadrícula de entrada (norma infinito)"
+
+
+msgid "Threshold based on the maximum absolute value of the solution (infinity norm)"
+msgstr "Umbral basado en el valor máximo absoluto de la solución (norma infinito)"
+
+
+msgid "Dirichlet boundary condition, specify the solution value for all exterior boundary voxels"
+msgstr "Condición limítrofe de Dirichlet, especifica el valor de la solución para todos los vóxeles del límite exterior"
+
+
+msgid "Neumann boundary condition, specify gradient for all exterior boundary voxels"
+msgstr "Condición limítrofe de Neumann, especifica un gradiente para todos los vóxeles del límite exterior"
+
+
+msgid "Mixed"
+msgstr "Mixto"
+
+
+msgid "Select between fixed and normal boundary condition"
+msgstr "Permite seleccionar entre las condiciones limítrofes fija y gradiente"
 
 
 msgid "Max Iterations"
@@ -158058,7 +159145,7 @@ msgstr "Umbral de error, por debajo del cual se considerará válida a una soluc
 
 
 msgid "Mode that defines how the error threshold is interpreted"
-msgstr "Modo de que determina cómo se interpretará el umbral de error"
+msgstr "Modo que determina cómo se interpretará el umbral de error"
 
 
 msgid "Boundary conditions for the solution between active and inactive voxels"
@@ -158107,6 +159194,18 @@ msgstr "El tamaño de una celda o vóxel. Para vóxeles individuales será 1, pa
 
 msgid "Mismatched grid operand transforms"
 msgstr "Transformaciones de operandos de cuadrícula no coincidentes"
+
+
+msgid "Keep voxels and tiles that are active in all grids"
+msgstr "Mantener los vóxeles y celdas que se encuentren activas en todas las cuadrículas"
+
+
+msgid "Add voxels or tiles that are active in any grid"
+msgstr "Agregar vóxeles o celdas que se encuentren activas en cualquier cuadrícula"
+
+
+msgid "Keep active voxels and tiles of the primary grid that are not active in secondary grids"
+msgstr "Mantener los vóxeles y celdas activos en la cuadrícula principal que no se encuentren activos en cuadrículas secundarias"
 
 
 msgid "Grid 1"
@@ -159863,7 +160962,7 @@ msgstr "No es posible crear atributos anónimos aquí"
 
 
 msgid "Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\""
-msgstr "Falla al escribir en el atributo \"{}\" de dominio \"{}\" y tipo \"{}\""
+msgstr "Error al escribir en el atributo \"{}\" de dominio \"{}\" y tipo \"{}\""
 
 
 msgid "Geometry to store a new attribute with the given name on"
@@ -160405,14 +161504,6 @@ msgid "No named attributes used"
 msgstr "Ningún atributo con nombre usado"
 
 
-msgid "Closure does not have input: \"{}\""
-msgstr "La clausura no tiene una entrada: \"{}\""
-
-
-msgid "Closure does not have output: \"{}\""
-msgstr "La clausura no tiene una salida: \"{}\""
-
-
 msgid "Input geometry has no elements in the iteration domain."
 msgstr "La geometría de entrada no contiene elementos en el dominio de iteración."
 
@@ -160842,12 +161933,56 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "Cantidad de anisotropía para la reflexión. Valores mayores producirán brillos estirados en la dirección de la tangente"
 
 
-msgid "Thin Wall"
-msgstr "Lámina delgada"
+msgid "Base Weight"
+msgstr "Influencia base"
 
 
-msgid "Diffuse Roughness"
-msgstr "Rugosidad de difusión"
+msgid "Base Metalness"
+msgstr "Metalicidad base"
+
+
+msgid "Base Diffuse Roughness"
+msgstr "Rugosidad de difusión base"
+
+
+msgid "Specular Weight"
+msgstr "Influencia especular"
+
+
+msgid "Specular Roughness"
+msgstr "Rugosidad especular"
+
+
+msgid "Specular Roughness Anisotropy"
+msgstr "Anisotropía de rugosidad especular"
+
+
+msgid "Specular IOR"
+msgstr "IR especular"
+
+
+msgid "Transmission Weight"
+msgstr "Intensidad de transmisión"
+
+
+msgid "Transmission Depth"
+msgstr "Profundidad de transmisión"
+
+
+msgid "Transmission Scatter"
+msgstr "Dispersión de transmisión"
+
+
+msgid "Transmission Scatter Anisotropy"
+msgstr "Anisotropía de dispersión de transmisión"
+
+
+msgid "Transmission Dispersion Scale"
+msgstr "Escala de dispersión"
+
+
+msgid "Transmission Dispersion Abbe Number"
+msgstr "Número de Abbe"
 
 
 msgid "Subsurface Weight"
@@ -160856,6 +161991,302 @@ msgstr "Intensidad de transluminiscencia"
 
 msgid "Subsurface Radius"
 msgstr "Radio de transluminiscencia"
+
+
+msgid "Subsurface Radius Scale"
+msgstr "Escala de radio de transluminiscencia"
+
+
+msgid "Subsurface Scatter Anisotropy"
+msgstr "Anisotropía de transluminiscencia"
+
+
+msgid "Coat Weight"
+msgstr "Intensidad de barniz"
+
+
+msgid "Coat Color"
+msgstr "Color de barniz"
+
+
+msgid "Coat Roughness"
+msgstr "Rugosidad de barniz"
+
+
+msgid "Coat Roughness Anisotropy"
+msgstr "Anisotropía de rugosidad de barniz"
+
+
+msgid "Coat IOR"
+msgstr "IR de barniz"
+
+
+msgid "Coat Darkening"
+msgstr "Oscurecimiento de barniz"
+
+
+msgid "Fuzz Weight"
+msgstr "Intensidad de brillo tangencial"
+
+
+msgid "Fuzz Color"
+msgstr "Color de brillo tangencial"
+
+
+msgid "Fuzz Roughness"
+msgstr "Rugosidad de brillo tangencial"
+
+
+msgid "Emission Luminance"
+msgstr "Luminancia de emisión"
+
+
+msgid "Emission Color"
+msgstr "Color de emisión"
+
+
+msgid "Thin Film Weight"
+msgstr "Influencia de película delgada"
+
+
+msgid "Geometry Opacity"
+msgstr "Opacidad de geometría"
+
+
+msgid "Geometry Thin Walled"
+msgstr "Lámina delgada de geometría"
+
+
+msgid "Geometry Normal"
+msgstr "Normal de geometría"
+
+
+msgid "Geometry Tangent"
+msgstr "Tangente de geometría"
+
+
+msgid "Geometry Coat Normal"
+msgstr "Normal de barniz de geometría"
+
+
+msgid "Geometry Coat Tangent"
+msgstr "Tangente de barniz de geometría"
+
+
+msgid "The bulk material structure, consisting of a mix of metal and dielectric components"
+msgstr "La estructura general del material, que consiste en una mezcla de componentes metálicos y dieléctricos"
+
+
+msgid "Scalar multiplier of the Base Color"
+msgstr "Multiplicador escalar del Color base"
+
+
+msgid "Color of the diffuse component, and the metallic reflection at normal incidence"
+msgstr "Color del componente de difusión y la reflexión metálica en una incidencia normal"
+
+
+msgid "Blends between dielectric and metallic components. At 0.0 the material is fully dielectric, at 1.0 it is fully metallic"
+msgstr "Mezcla entre los componentes dieléctrico y metálico. En 0.0 el material es completamente dieléctrico, en 1.0 completamente metálico"
+
+
+msgid "Roughness of the diffuse component. 0.0 is perfect Lambertian reflection, 1.0 is fully Oren-Nayar"
+msgstr "Rugosidad del componente difuso. 0.0 es una reflexión completamente lambertiana, 1.0 una de tipo Oren-Nayar"
+
+
+msgid "Controls the primary specular reflection component of the base dielectric"
+msgstr "Controla el componente principal de la reflexión especular del componente dieléctrico base"
+
+
+msgid "Modulates the dielectric reflectivity at normal incidence, and the metallic reflection. When it is 0.0, the specular reflection disappears entirely; when above 1.0, the reflectivity is increased above the level specified by Specular IOR"
+msgstr "Modula la reflectividad dieléctrica cuando la incidencia es normal, así como la reflexión metálica. Cuando es 0.0, la reflexión especular desaparecerá completamente; cuando sea mayor a 1.0, la reflectividad aumentará por encima del nivel especificado en el IR especular"
+
+
+msgid "Tints the metallic reflection at near-grazing incidence, and the whole dielectric reflection"
+msgstr "Tiñe la reflexión metálica a medida que la incidencia se vuelve más tangencial, así como la reflexión dieléctrica en su totalidad"
+
+
+msgid "Specifies microfacet roughness for both dielectric and metallic components. 0.0 is perfect mirror reflection, 1.0 is completely rough"
+msgstr "Especifica la rugosidad de las micro facetas de la superficie, tanto para el componente dieléctrico como para el metálico. 0.0 producirá una reflexión espejada perfecta, 1.0 será completamente rugosa"
+
+
+msgid "Amount of anisotropy for glossy, transmission and metallic components. Higher values give elongated highlights along the tangent direction"
+msgstr "Cantidad de anisotropía para los componentes de reflexión, transmisión y metalicidad. Valores mayores producirán brillos estirados en la dirección de la tangente"
+
+
+msgid "Controls the refractive index of the dielectric. For most materials, the IOR is between 1.0 (vacuum and air) and 4.0 (germanium). The default value of 1.5 is a good approximation for glass"
+msgstr "Controla el índice de refracción (IR) para el componente dieléctrico. Para la mayoría de los materiales, el IR estará entre 1.0 (vacío o aire) y 4.0 (germanio). El valor predefinido de 1.5 funciona como una buena aproximación de vidrio"
+
+
+msgid "For modeling materials that transmit and refract light into the object interior, ranging from clear or colored glass and liquids to translucent materials with significant scattering such as fruit juice, murky water, and opalescent glass"
+msgstr "Para modelar materiales que transmitan y reflejen luz hacia el interior del objeto, desde un vidrio límpido o coloreado y líquidos hasta materiales translúcidos con una dispersión significativa, tales como jugos de fruta, agua turbia y vidrios tornasolados"
+
+
+msgid "Blends between transmission and other opaque components (glossy-diffuse and subsurface)"
+msgstr "Mezcla entre transmisión y los componentes opacos (reflectivo-disfuso y transluminiscente)"
+
+
+msgid "Tint the dielectric refraction"
+msgstr "Tiñe la refracción dieléctrica"
+
+
+msgid "Controls the depth into the medium at which the transmission color is realized; if zero, interior medium is absent, and transmission color acts as a constant (on-surface) transmission tint"
+msgstr "Controla la profundidad dentro del medio a la cual se alcanza efectivamente el color de transmisión indicado; cuando sea cero, el medio interno estará ausente y el color de transmisión actuará como un tinte de transmisión constante (sobre la superficie)"
+
+
+msgid "Scattering coefficient of the interior medium"
+msgstr "Coeficiente de dispersión del medio interno"
+
+
+msgid "Directionality of the scattering of the interior medium. Zero is isotropic, negative is backward, positive is forward"
+msgstr "Direccionalidad de la dispersión en el medio interno. Cero producirá una dispersión isótropa, negativo una trasera y positivo una directa"
+
+
+msgid "Scales the amount of dispersion"
+msgstr "Escala la cantidad de dispersión"
+
+
+msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
+msgstr "Número de Abbe para el medio dieléctrico base. Valores menores producirán una dispersión más intensa"
+
+
+msgid "Generates a soft appearance due to light scattering under the surface. Used to render materials such as skin, milk and wax"
+msgstr "Genera una apariencia suave producida por la dispersión de la luz bajo la superficie. Usado para procesar materiales tales como piel, leche y cera"
+
+
+msgid "Blends between diffuse-glossy and subsurface components"
+msgstr "Mezcla entre los componentes difuso-reflectivo y transluminiscente"
+
+
+msgid "The observed reflection albedo color of the subsurface"
+msgstr "El color observado de albedo de reflexión por debajo de la superficie"
+
+
+msgid "The average distance that a ray travels through the medium before being absorbed or scattered. Together with Subsurface Radius Scale, this controls the apparent density of the medium"
+msgstr "La distancia promedio que un rayo viaja a través del medio antes de ser absorbido o dispersado. Junto con la Escala del radio de transluminiscencia, controlan la densidad aparente del medio"
+
+
+msgid "Multiplier to Subsurface Radius per color channel. The default value approximates Rayleigh scattering"
+msgstr "Multiplicador del Radio de transluminiscencia por canal de color. El valor predefinido produce una aproximación a una dispersión de tipo Rayleigh"
+
+
+msgid "Directionality of scattering within the subsurface medium. Zero scatters uniformly in all directions, positive values scatter more in the forward direction, and negative values scatter more backwards. For example, skin has been measured to have an anisotropy of 0.8"
+msgstr "Direccionalidad de la dispersión dentro del medio por debajo de la superficie. Cero creará una dispersión uniforme en todas las direcciones, valores positivos favorecerán una dispersión en la dirección de avance y valores negativos en la dirección contraria. Como ejemplo, se ha determinado empíricamente que la piel tiene una anisotropía de 0.8"
+
+
+msgid "A layer of coat on top of the material that transmits and possibly absorbs light, to simulate the appearance of objects with colored varnish or lacquer"
+msgstr "Una capa de barniz por sobre el material que transmite y posiblemente absorba luz, para simular la apariencia de objetos con barniz y laca de color"
+
+
+msgid "Coverage weight of the coat layer"
+msgstr "Influencia de cobertura de la capa de barniz"
+
+
+msgid "Observed tint color of the underlying base at normal incidence due to absorption in the coat"
+msgstr "Color observado de tinción de la base subyacente cuando la incidencia es normal, debido a la absorción del barniz"
+
+
+msgid "Roughness of the coat layer"
+msgstr "Rugosidad de la capa de barniz"
+
+
+msgid "Anisotropy of the coat layer"
+msgstr "Anisotropía de la capa de barniz"
+
+
+msgid "Refractive index of the coat layer"
+msgstr "Índice de refracción de la capa de barniz"
+
+
+msgid "Default to 1 for physically correct darkening effect due to internal reflections in the coat. When set to 0, the base albedo is boosted so that the observed coated color matches the specified base layer color"
+msgstr "De forma predefinida es 1, para un efecto de oscurecimiento físicamente correcto debido a las reflexiones internas en el barniz. Al establecerse en 0, el albedo base se ve potenciado, de manera que el color observado del barniz coincida con el color base de la capa"
+
+
+msgid "The topmost scattering layer simulating fuzzy or dusty appearance, producing a specular highlight at grazing angles"
+msgstr "La capa superior de dispersión, que simula una apariencia difuminada o polvorienta, produciendo un brillo especular en ángulos de incidencia tangenciales"
+
+
+msgid "Coverage weight of the fuzz layer"
+msgstr "Influencia de cobertura de la capa de brillo tangencial"
+
+
+msgid "Color of the fuzz reflection"
+msgstr "Color de reflexión del brillo tangencial"
+
+
+msgid "Controls how fiber-like the fuzz layer is. At low roughness the fuzz produces a high-sheen fabric appearance, while at high roughness it produces a dusty appearance"
+msgstr "Controla que tan similar es la capa de brillo tangencial a un material fibroso. Con una rugosidad baja el brillo tangencial producirá una apariencia de una tela brillante, mientras que con una rugosidad alta producirá una apariencia polvorienta"
+
+
+msgid "Light emission from the base layer"
+msgstr "Emisión de luz desde la capa base"
+
+
+msgid "Emission luminance"
+msgstr "Luminancia de la emisión"
+
+
+msgid "Color of light emission from the surface"
+msgstr "Color de la luz a ser emitida desde la superficie"
+
+
+msgid "Simulates the effect of rainbow-like color fringes due to interference of a thin film sitting on top of the material"
+msgstr "Simula el efecto de franjas de color similares a las de un arcoíris, debidas a la interferencia en una película delgada situada sobre el material"
+
+
+msgid "Coverage weight of the thin film"
+msgstr "Influencia de cobertura de la película delgada"
+
+
+msgid "Thickness of the thin film in micrometers"
+msgstr "Grosor de la película delgada, expresado en micrómetros"
+
+
+msgid "Refractive index of the thin film"
+msgstr "Índice de refracción de la película delgada"
+
+
+msgid "Geometry-related properties"
+msgstr "Propiedades relativas a la geometría"
+
+
+msgid "Controls the transparency of the material, at 0.0 it is fully transparent, and at 1.0 fully opaque"
+msgstr "Controla la opacidad del material, en 0.0 será completamente transparente y en 1.0 completamente opaco"
+
+
+msgid "When enabled, the geometry becomes a thin structure with the same material on both sides. Useful for modeling thin objects such as window, papers and leaves"
+msgstr "Cuando se encuentre activa, la geometría será considerada una lámina delgada con el mismo material en ambos lados. Útil para modelar el material de objetos delgados tales como ventanas, papeles y hojas"
+
+
+msgid "Shading normal of the base layer"
+msgstr "Normal de sombreado de la capa base"
+
+
+msgid "Tangent direction of the anisotropy on the base layer"
+msgstr "Dirección de la tangente de anisotropía de la capa base"
+
+
+msgid "Shading normal of the coat layer"
+msgstr "Normal de sombreado de la capa de barniz"
+
+
+msgid "Tangent direction of the anisotropy on the coat layer"
+msgstr "Dirección de la tangente de anisotropía de la capa de barniz"
+
+
+msgid "Subsurface"
+msgstr "Transluminiscencia"
+
+
+msgid "Fuzz"
+msgstr "Brillo tangencial"
+
+
+msgid "Thin Wall"
+msgstr "Lámina delgada"
+
+
+msgid "Diffuse Roughness"
+msgstr "Rugosidad de difusión"
 
 
 msgid "Subsurface Scale"
@@ -160874,30 +162305,6 @@ msgid "Anisotropic Rotation"
 msgstr "Rotación de anisotropía"
 
 
-msgid "Transmission Weight"
-msgstr "Intensidad de transmisión"
-
-
-msgid "Transmission Dispersion Scale"
-msgstr "Escala de dispersión"
-
-
-msgid "Transmission Dispersion Abbe Number"
-msgstr "Número de Abbe"
-
-
-msgid "Coat Weight"
-msgstr "Intensidad de barniz"
-
-
-msgid "Coat Roughness"
-msgstr "Rugosidad de barniz"
-
-
-msgid "Coat IOR"
-msgstr "IR de barniz"
-
-
 msgid "Coat Normal"
 msgstr "Normal de barniz"
 
@@ -160908,10 +162315,6 @@ msgstr "Intensidad de brillo tangencial"
 
 msgid "Sheen Roughness"
 msgstr "Rugosidad de brillo tangencial"
-
-
-msgid "Emission Color"
-msgstr "Color de emisión"
 
 
 msgctxt "NodeTree"
@@ -161006,10 +162409,6 @@ msgid "Linearly scales the amount of dispersion"
 msgstr "Escala linealmente la cantidad de dispersión"
 
 
-msgid "Abbe number of the base dielectric medium. Smaller number gives stronger dispersion"
-msgstr "Número de Abbe para el medio dieléctrico base. Valores menores producirán una dispersión más intensa"
-
-
 msgid "Controls the intensity of the coat layer, both the reflection and the tinting. Typically should be zero or one for physically-based materials"
 msgstr "Controla la intensidad de la capa de barniz (tanto de su reflexión como de su tinte). Usualmente debería ser cero o uno, si se desea obtener un material con un comportamiento físicamente correcto"
 
@@ -161038,20 +162437,12 @@ msgid "Color of the sheen reflection"
 msgstr "Color de reflexión del brillo tangencial"
 
 
-msgid "Color of light emission from the surface"
-msgstr "Color de la luz a ser emitida desde la superficie"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "Intensidad de la luz a ser emitida. Un valor de 1.0 asegurará que el objeto en la imagen tenga el color exacto indicado en la opción de Color de emisión"
 
 
 msgid "IOR Level"
 msgstr "Nivel de IR"
-
-
-msgid "Subsurface"
-msgstr "Transluminiscencia"
 
 
 msgid "Sheen"
@@ -161331,10 +162722,6 @@ msgstr "Profundidad de difuminación"
 
 msgid "Transparent Depth"
 msgstr "Profundidad de transparencia"
-
-
-msgid "Transmission Depth"
-msgstr "Profundidad de transmisión"
 
 
 msgid "Portal Depth"
@@ -161855,6 +163242,10 @@ msgid "Text '%s'"
 msgstr "Texto '%s'"
 
 
+msgid "Cannot keyframe non-original data"
+msgstr "No es posible insertar claves en datos no originales"
+
+
 msgid "Could not resolve path (%s)"
 msgstr "No fue posible resolver la ruta (%s)"
 
@@ -161928,7 +163319,7 @@ msgstr "%s: dimensiones incorrectas de copia parcial '%s'"
 
 
 msgid "%s: failed to load '%s'"
-msgstr "%s: falla al cargar '%s'"
+msgstr "%s: error al cargar '%s'"
 
 
 msgid "Reading render result: dimensions don't match, expected %dx%d"
@@ -162000,6 +163391,14 @@ msgstr "El clip movido es superior del meta-clip indicado"
 
 msgid "Cannot move strip to different scene"
 msgstr "No es posible mover el clip a otra escena"
+
+
+msgid "Effect chain of moved strip includes provided meta strip or its parent"
+msgstr "La cadena de efectos del clip movido incluye al meta clip proporcionado o a su superior"
+
+
+msgid "Effect chain of moved strip is not in the same meta strip"
+msgstr "La cadena de efectos del clip movido no se encuentra en el mismo meta clip"
 
 
 msgid "Recursion detected in video sequencer. Strip %s at frame %d will not be rendered"
@@ -162171,6 +163570,10 @@ msgstr "Revertir al archivo guardado"
 
 msgid "Clear Recent Files List"
 msgstr "Borrar lista de archivos recientes"
+
+
+msgid "Clear Recent Projects List"
+msgstr "Eliminar lista de proyectos recientes"
 
 
 msgid "Allow Execution"
@@ -162361,6 +163764,10 @@ msgid "Unknown error loading \"%s\""
 msgstr "Error desconocido cargando \"%s\""
 
 
+msgid "Could not find a project within the specified path: %s"
+msgstr "No fue posible encontrar un proyecto dentro de la ruta indicada: %s"
+
+
 msgid "Application Template \"%s\" not found"
 msgstr "Plantilla de aplicación \"%s\" no encontrada"
 
@@ -162398,13 +163805,11 @@ msgstr "Guardado como \"%s\""
 
 
 msgid ""
-"To match renders with the previous working space as closely as possible,\n"
-"colors in all materials, lights and geometry must be converted.\n"
+"To match renders with the previous working space as closely as possible, colors in all materials, lights and geometry must be converted.\n"
 "\n"
-"Some nodes graphs cannot be converted accurately and may need manual fix-ups."
+"Some node graphs cannot be converted accurately and may need manual fix-ups."
 msgstr ""
-"Para ajustar los motores de procesamiento al espacio de color de trabajo anterior tanto como sea posible,\n"
-"se deberán convertir los colores de todos los materiales, luces y geometrías.\n"
+"Para hacer coincidir imágenes procesadas con el espacio de color de trabajo anterior tanto como sea posible, se deberán convertir los colores de todos los materiales, las luces y geometrías.\n"
 "\n"
 "Algunos árboles de nodos podrán no ser convertidos de forma precisa y requerirán correcciones manuales."
 
@@ -162674,11 +164079,11 @@ msgstr "Definir 3D estéreo"
 
 
 msgid "Failed to create a window without quad-buffer support, you may experience flickering"
-msgstr "Falla al crear una ventana sin soporte para buffer cuádruple, es posible que se vean parpadeos"
+msgstr "Error al crear una ventana sin soporte para buffer cuádruple, es posible que se vean parpadeos"
 
 
 msgid "Failed to switch to Time Sequential mode when in fullscreen"
-msgstr "Falla al cambiar al modo Secuencia temporal estando en pantalla completa"
+msgstr "Error al cambiar al modo Secuencia temporal estando en pantalla completa"
 
 
 msgid "Quad-buffer window successfully created"
@@ -162690,7 +164095,7 @@ msgstr "Buffer cuádruple no soportado por el sistema"
 
 
 msgid "Failed to create a window compatible with the time sequential display method"
-msgstr "Falla al crear una ventana compatible con el método de visualización Secuencia temporal"
+msgstr "Error al crear una ventana compatible con el método de visualización Secuencia temporal"
 
 
 msgid "Stereo 3D Mode requires the window to be fullscreen"
@@ -162714,11 +164119,11 @@ msgstr "Es posible cambiar el método de visualización gráfica en la sección 
 
 
 msgid "Failed to load using Vulkan, using OpenGL instead."
-msgstr "No fue posible cargar la interfaz usando Vulkan, se usará OpenGL como alternativa."
+msgstr "Error al cargar la interfaz usando Vulkan, se usará OpenGL como alternativa."
 
 
 msgid "Failed to create window"
-msgstr "Falla al crear ventana"
+msgstr "Error al crear ventana"
 
 
 msgid "Passthrough not available"
@@ -164167,7 +165572,7 @@ msgstr "Adición / Sustracción"
 
 
 msgid "Camera & Lens Effects"
-msgstr "Cámara y efectos de lente"
+msgstr "Efectos de cámara y lente"
 
 
 msgid "Curve Sculpt"
@@ -164228,6 +165633,10 @@ msgstr "Coordenadas 2D en el rango [0, 1], en espacio de pantalla"
 
 msgid "Input 3D coordinates in world space"
 msgstr "Coordenadas 3D de entrada, en espacio global"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "Tiñe el resplandor. Considerar desaturar el resplandor para un teñido más preciso"
 
 
 msgid "Chromatic Aberration"
@@ -164555,7 +165964,7 @@ msgstr "Vector 3D proyectado, en espacio 3D"
 
 
 msgid "Sensor Noise"
-msgstr "Ruido del sensor"
+msgstr "Ruido de sensor"
 
 
 msgid "Simulates the random pixel noise produced by a camera sensor."

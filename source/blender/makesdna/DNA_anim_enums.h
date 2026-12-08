@@ -305,7 +305,12 @@ enum eFCurve_Flags : short {
   FCURVE_VISIBLE = (1 << 0),
   /** Curve is selected for editing. */
   FCURVE_SELECTED = (1 << 1),
-  /** Curve is active one. */
+  /**
+   * Curve is active one. DEPRECATED.
+   *
+   * This is a legacy flag. New code should be using the active channel from the
+   * ed::animfilter::ChannelArena.
+   */
   FCURVE_ACTIVE = (1 << 2),
   /** Keyframes (beztriples) cannot be edited. */
   FCURVE_PROTECTED = (1 << 3),
@@ -317,9 +322,9 @@ enum eFCurve_Flags : short {
   FCURVE_AUTO_HANDLES = (1 << 5), /* Dirty. */
 #endif
   FCURVE_MOD_OFF = (1 << 6),
-  /** skip evaluation, as RNA-path cannot be resolved
-   * (similar to muting, but cannot be set by user) */
+#ifdef DNA_DEPRECATED_ALLOW
   FCURVE_DISABLED = (1 << 10),
+#endif
   /** curve can only have whole-number values (integer types) */
   FCURVE_INT_VALUES = (1 << 11),
   /** curve can only have certain discrete-number values

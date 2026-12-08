@@ -625,7 +625,6 @@ static void grease_pencil_weight_batch_ensure(Object &object,
       array_utils::copy(weights, line_weights_slice);
     }
     else {
-      curves.ensure_can_interpolate_to_evaluated();
       Array<float> weights_array(curves.points_num());
       array_utils::copy(weights, weights_array.as_mutable_span());
       if (curves.has_curve_with_type(CURVE_TYPE_CATMULL_ROM)) {
@@ -986,7 +985,6 @@ static void grease_pencil_edit_batch_ensure(Object &object,
         index_mask::masked_fill(line_selection_slice, 1.0f, selected_editable_points_with_bezier);
       }
       else {
-        curves.ensure_can_interpolate_to_evaluated();
         Array<float> selected_points(curves.points_num(), 0.0f);
         index_mask::masked_fill(
             selected_points.as_mutable_span(), 1.0f, selected_editable_points_with_bezier);
@@ -1226,6 +1224,7 @@ static VArray<float> interpolate_corners(const bke::CurvesGeometry &curves)
   const VArray<int8_t> types = curves.curve_types();
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   const OffsetIndices<int> evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
 
   threading::parallel_for(curves.curves_range(), 128, [&](IndexRange range) {
     for (const int curve_i : range) {
@@ -1240,7 +1239,8 @@ static VArray<float> interpolate_corners(const bke::CurvesGeometry &curves)
           }
           break;
         case CURVE_TYPE_BEZIER: {
-          const Span<int> offsets = curves.bezier_evaluated_offsets_for_curve(curve_i);
+          const Span<int> offsets = bke::curves::bezier::evaluated_offsets_for_curve(
+              bezier_offsets, points_by_curve, curve_i);
           for (const int i : points.index_range()) {
             eval_corners_range[offsets[i]] = miter_angles[points[i]];
           }
@@ -1416,8 +1416,6 @@ static void grease_pencil_geom_batch_ensure(Object &object,
     const Span<float3> positions = curves.evaluated_positions();
     const VArray<bool> cyclic = curves.cyclic();
 
-    curves.ensure_can_interpolate_to_evaluated();
-
     const VArray<float> radii = attribute_interpolate<float>(info.drawing.radii(), curves);
     const VArray<float> opacities = attribute_interpolate<float>(info.drawing.opacities(), curves);
     const VArray<float> rotations = attribute_interpolate<float>(
@@ -1461,7 +1459,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
     const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
         object, info.drawing, memory);
 
-    curves.ensure_evaluated_lengths();
+    const Span<float> evaluated_lengths = curves.evaluated_lengths();
 
     auto populate_point = [&](IndexRange verts_range,
                               int curve_i,
@@ -1519,7 +1517,8 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       MutableSpan<GreasePencilStrokeVert> verts_slice = verts.slice(verts_range);
       MutableSpan<GreasePencilColorVert> cols_slice = cols.slice(verts_range);
 
-      const Span<float> lengths = curves.evaluated_lengths_for_curve(curve_i, cyclic[curve_i]);
+      const Span<float> lengths = bke::curves::evaluated_lengths_for_curve(
+          evaluated_lengths, points_by_curve, curve_i, cyclic[curve_i]);
       const float u_translation = u_translations[curve_i];
       const float u_scale = u_scales[curve_i];
       const int mat_id = materials[curve_i];
@@ -1881,11 +1880,14 @@ static void grease_pencil_wire_batch_ensure(Object &object,
   Vector<int> index_start_per_curve;
   Vector<bool> cyclic_per_curve;
   Vector<bool> is_onion_per_curve;
+  Vector<int> curve_intersections_start_offsets;
 
   int index_len = 0;
+  int curve_inter_offset = 0;
   for (const ed::greasepencil::DrawingInfo &info : drawings) {
     const bke::CurvesGeometry &curves = info.drawing.strokes();
     const OffsetIndices<int> points_by_curve = curves.evaluated_points_by_curve();
+    const GroupedSpan<float3> intersection_points = info.drawing.intersection_points();
     const VArray<bool> cyclic = curves.cyclic();
     IndexMaskMemory memory;
     const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
@@ -1903,6 +1905,9 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       cyclic_per_curve.append(is_cyclic);
       is_onion_per_curve.append(info.onion_id != 0);
     });
+
+    curve_intersections_start_offsets.append_n_times(curve_inter_offset, visible_strokes.size());
+    curve_inter_offset += intersection_points.offsets.total_size();
   }
   index_start_per_curve.append(index_len);
   const OffsetIndices<int> range_per_curve(index_start_per_curve, offset_indices::NoSortCheck{});
@@ -1917,8 +1922,11 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       /* Drop the trailing restart index. */
       const IndexRange offset_range = range_per_curve[curve].drop_back(1);
       /* Shift the range by `curve` to account for the second padding vertices.
-       * The first one is already accounted for during counting (as primitive restart). */
-      const IndexRange index_range = offset_range.shift(curve + 1);
+       * The first one is already accounted for during counting (as primitive restart).
+       * Shift by the number of intersection points that are at the end of the point indices in the
+       * drawing. */
+      const IndexRange index_range = offset_range.shift(curve + 1 +
+                                                        curve_intersections_start_offsets[curve]);
       if (is_onion_per_curve[curve]) {
         for (const int i : offset_range.index_range()) {
           indices[offset_range[i]] = gpu::RESTART_INDEX;

@@ -409,6 +409,11 @@ void BLO_update_defaults_workspace(WorkSpace *workspace, const char *app_templat
       }
     }
   }
+
+  /* For Storyboarding template. */
+  if (STRPREFIX(workspace->id.name + 2, "Storyboarding")) {
+    workspace->flags |= WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK;
+  }
 }
 
 static void blo_update_defaults_paint(Paint *paint)
@@ -460,6 +465,8 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   scene->r.bake.im_format.exr_flag |= R_IMF_EXR_FLAG_MULTIPART;
 
   scene->r.compositor_device = SCE_COMPOSITOR_DEVICE_GPU;
+  scene->r.compositor_cache_flags = SCE_COMPOSITOR_CACHE_FRAMES;
+  scene->r.compositor_proxy_flags = CompositorProxyFlags::AdaptToRenderScale;
 
   /* Don't enable compositing nodes. */
   if (scene->nodetree) {
@@ -493,6 +500,10 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   scene->eevee.fast_gi_thickness_near = 0.1f; /* Default from versioning is not 0.1f. */
 
   copy_v3_v3(scene->display.light_direction, float3(M_SQRT1_3));
+  /* Values of ridge and valley curvature factors were never set for the scene's shading
+   * during 2.80 versioning, so new files had 0. */
+  scene->display.shading.curvature_ridge_factor = 1.0f;
+  scene->display.shading.curvature_valley_factor = 1.0f;
   copy_v2_fl2(scene->safe_areas.title, 0.1f, 0.05f);
   copy_v2_fl2(scene->safe_areas.action, 0.035f, 0.035f);
 
@@ -745,7 +756,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
   for (Scene &scene : bmain->scenes) {
     blo_update_defaults_scene(bmain, &scene);
 
-    if (app_template && STR_ELEM(app_template, "Video_Editing", "2D_Animation")) {
+    if (app_template && STR_ELEM(app_template, "Video_Editing", "2D_Animation", "Storyboarding")) {
       /* Filmic is too slow, use standard until it is optimized. */
       STRNCPY_UTF8(scene.view_settings.view_transform, "Standard");
       STRNCPY_UTF8(scene.view_settings.look, "None");

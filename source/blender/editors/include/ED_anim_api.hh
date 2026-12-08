@@ -646,6 +646,12 @@ bAction *ANIM_active_action_from_area(const Main &bmain,
                                       const ScrArea *area,
                                       ID **r_action_user = nullptr);
 
+/**
+ * Return the markers relevant for the given context which is either the scene markers or the
+ * action markers when they are shown.
+ */
+ListBaseT<TimeMarker> *ANIM_marker_list_from_context(const bContext &C);
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -758,13 +764,21 @@ struct bAnimChannelType {
  * \{ */
 
 float ANIM_UI_get_keyframe_scale_factor();
+/* Returns the y-scale factor for animation channels. */
+float ANIM_UI_get_channel_scale_factor();
+float ANIM_UI_get_key_size();
 float ANIM_UI_get_channel_height();
 float ANIM_UI_get_channel_skip();
-float ANIM_UI_get_first_channel_top(View2D *v2d);
+float ANIM_UI_get_first_channel_top(const View2D *v2d);
 float ANIM_UI_get_channel_step();
 float ANIM_UI_get_channels_total_height(View2D *v2d, int item_count);
 float ANIM_UI_get_channel_name_width();
 float ANIM_UI_get_channel_button_width();
+/**
+ * Returns the index of the channel at the given `view_y`.
+ * \param view_y has to be in view coordinates. See ui::view2d_region_to_view_y.
+ */
+int ANIM_UI_get_channel_index(const View2D &v2d, const int view_y);
 
 /** \} */
 
@@ -1084,7 +1098,10 @@ float ANIM_nla_tweakedit_remap(bAnimListElem *ale, float cframe, eNlaTime_Conver
 void ANIM_nla_mapping_apply_fcurve(AnimData *adt, FCurve *fcu, bool restore, bool only_keys);
 
 /**
- * Same as above, but only if `ANIM_nla_mapping_allowed(ale)` returns `true`.
+ * This modifies the FCurve such that the FCurves are in Scene time according to their NLA strip.
+ *
+ * \deprecated Use `ANIM_nla_time_mapping_get` instead. That can also convert to/from Scene time,
+ * but doesn't require modifying the FCurve.
  */
 void ANIM_nla_mapping_apply_if_needed_fcurve(bAnimListElem *ale,
                                              FCurve *fcu,
@@ -1129,13 +1146,86 @@ enum eAnimUnitConv_Flags {
 };
 
 /**
- * Get flags used for normalization in ANIM_unit_mapping_get_factor.
+ * Get flags used for normalization in `ANIM_unit_mapping_get`.
  */
 short ANIM_get_normalization_flags(SpaceLink *space_link);
+short ANIM_get_normalization_flags(const SpaceGraph *space_graph);
+
+/**
+ * Represents a linear polynomial function for the use in mapping data units to View2D units.
+ * For example, in case of angles, the data is always in radians, while the View2D may be showing
+ * the data in degrees.
+ */
+struct UnitMapping {
+  float offset = 0.0f;
+  float scale = 1.0f;
+
+  /**
+   * Convert the given data value to View2D space.
+   */
+  float map(const float v) const
+  {
+    return (v + offset) * scale;
+  }
+
+  /**
+   * Convert the given View2D value back to data space.
+   */
+  float unmap(const float v) const
+  {
+    BLI_assert(scale != 0.0f);
+    return v / scale - offset;
+  }
+};
+
+/**
+ * Maps from FCurve to Scene time.
+ * This assumes that the mapping is linear, no curve time remapping allowed.
+ * `UnitMapping` is a subset of this and the structs can probably be merged.
+ * The function this represents comes from the NLA system.
+ */
+struct TimeMapping {
+  float offset = 0.0f;
+  float scale = 1.0f;
+  /* Used for the NLA where the scale is not done at 0, but at the start of the action. */
+  float scale_offset = 0.0f;
+
+  /**
+   * Solves the linear equation that this struct represents for y.
+   * E.g. if this represents a mapping from FCurve to Scene time, the passed value is expected to
+   * be in FCurve time and the result will be Scene time.
+   */
+  float map(const float x) const
+  {
+    /* y = (x-a) * b + c */
+    return (x - this->scale_offset) * this->scale + this->offset;
+  }
+
+  /**
+   * Solves the linear equation for x.
+   * E.g. if this represents a mapping from FCurve to Scene time, the passed value should be Scene
+   * time and the result will be FCurve time.
+   */
+  float unmap(const float y) const
+  {
+    /* x = (y-c) / b + a */
+    if (this->scale == 0.0f) {
+      return y;
+    }
+    return (y - this->offset) / this->scale + this->scale_offset;
+  }
+};
+
 /**
  * Get unit conversion factor for given ID + F-Curve.
  */
-float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag, float *r_offset);
+UnitMapping ANIM_unit_mapping_get(Scene *scene, ID *id, FCurve *fcu, short flag);
+
+/**
+ * Returns the strip mapping for the given animfilter element.
+ * This should not be used for evaluation since it ignores the animated strip time.
+ */
+TimeMapping ANIM_nla_time_mapping_get(bAnimListElem &ale);
 
 /** \} */
 
@@ -1200,12 +1290,10 @@ void ANIM_id_update(Main *bmain, ID *id);
  */
 void ANIM_list_elem_update(Main *bmain, Scene *scene, bAnimListElem *ale);
 
-/* data -> channels syncing */
-
 /**
- * Main call to be exported to animation editors.
+ * Synchronise data state to animation channels.
  */
-void ANIM_sync_animchannels_to_data(const bContext *C);
+void ANIM_sync_data_to_animchannels(const bContext *C);
 
 void ANIM_center_frame(bContext *C, int smooth_viewtx);
 
@@ -1283,6 +1371,7 @@ namespace ed::motionpath {
  */
 void tag_for_recalc(bMotionPath &motion_path);
 }  // namespace ed::motionpath
+
 /**
  * Build a partial depsgraph with only the IDs of the given `targets`.
  */
@@ -1290,6 +1379,17 @@ Depsgraph *animviz_depsgraph_build(Main *bmain,
                                    Scene *scene,
                                    ViewLayer *view_layer,
                                    Span<MPathTarget> targets);
+
+/**
+ * Sets the preview location to be the evaluated world space position on each target.
+ * See motionpath::Runtime::preview_location for more info on the preview location.
+ */
+void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> targets);
+/**
+ * Clears the preview location on all targets.
+ * See motionpath::Runtime::preview_location for more info on the preview location.
+ */
+void animviz_clear_motionpath_preview(Span<MPathTarget> targets);
 
 /**
  * Evaluated the given `depsgraph` for all targets.

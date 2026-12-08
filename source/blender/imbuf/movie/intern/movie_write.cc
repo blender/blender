@@ -75,7 +75,7 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
                                 const char *suffix,
                                 ReportList *reports);
 
-static AVFrame *alloc_frame(AVPixelFormat pix_fmt, int width, int height)
+static AVFrame *alloc_sw_frame(AVPixelFormat pix_fmt, const int width, const int height)
 {
   AVFrame *f = av_frame_alloc();
   if (f == nullptr) {
@@ -90,6 +90,19 @@ static AVFrame *alloc_frame(AVPixelFormat pix_fmt, int width, int height)
     return nullptr;
   }
   return f;
+}
+
+static AVFrame *alloc_hw_frame(AVBufferRef *hw_frames_ctx)
+{
+  AVFrame *frame = av_frame_alloc();
+  if (frame == nullptr) {
+    return nullptr;
+  }
+  if (av_hwframe_get_buffer(hw_frames_ctx, frame, 0) < 0) {
+    av_frame_free(&frame);
+    return nullptr;
+  }
+  return frame;
 }
 
 /* Get the correct file extensions for the requested format,
@@ -246,7 +259,7 @@ static void add_stereo3d_metadata(AVCodecParameters *codecpar,
     return;
   }
   AVStereo3D *stereo_3d = reinterpret_cast<AVStereo3D *>(side_data->data);
-  AVStereo3DType interlace_type = AV_STEREO3D_UNSPEC;
+  AVStereo3DType interlace_type = AV_STEREO3D_LINES;
   switch (imf.stereo3d_format.interlace_type) {
     case S3D_INTERLACE_ROW:
       interlace_type = AV_STEREO3D_LINES;
@@ -373,9 +386,6 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
 
     packet->stream_index = context->video_stream->index;
     av_packet_rescale_ts(packet, c->time_base, context->video_stream->time_base);
-#  ifdef FFMPEG_USE_DURATION_WORKAROUND
-    my_guess_pkt_duration(context->outfile, context->video_stream, packet);
-#  endif
 
     ret = av_interleaved_write_frame(context->outfile, packet);
     if (ret < 0) {
@@ -513,33 +523,33 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
   }
 
   AVCodecParameters *codec = context->video_stream->codecpar;
-  int height = codec->height;
-  AVFrame *rgb_frame;
+  const int height = codec->height;
 
+  AVFrame *rgb_sw_frame;
   if (context->img_convert_frame != nullptr) {
     /* Pixel format conversion is needed. */
-    rgb_frame = context->img_convert_frame;
+    rgb_sw_frame = context->img_convert_frame;
   }
   else {
     /* The output pixel format is Blender's internal pixel format. */
-    rgb_frame = context->current_frame;
+    rgb_sw_frame = context->current_sw_frame;
   }
 
   /* Ensure frame is writable when filling it. Byte input for swscale is borrowed directly
    * from the ImBuf below. */
   if (use_float || context->img_convert_frame == nullptr) {
-    av_frame_make_writable(rgb_frame);
+    av_frame_make_writable(rgb_sw_frame);
   }
 
   if (use_float) {
-    float_interleaved_to_planar(image, rgb_frame);
+    float_interleaved_to_planar(image, rgb_sw_frame);
   }
   else if (context->img_convert_frame == nullptr) {
     /* Byte image: flip the image vertically. */
-    const size_t linesize_dst = rgb_frame->linesize[0];
-    const size_t linesize_src = rgb_frame->width * 4;
+    const size_t linesize_dst = rgb_sw_frame->linesize[0];
+    const size_t linesize_src = rgb_sw_frame->width * 4;
     for (int y = 0; y < height; y++) {
-      uint8_t *target = rgb_frame->data[0] + linesize_dst * (height - y - 1);
+      uint8_t *target = rgb_sw_frame->data[0] + linesize_dst * (height - y - 1);
       const uint8_t *src = pixels + linesize_src * y;
 
       /* NOTE: this is endianness-sensitive. */
@@ -552,27 +562,52 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
   if (context->img_convert_frame != nullptr) {
     BLI_assert(context->sws_ctx != nullptr);
     /* Ensure the frame we are scaling to is writable as well. */
-    av_frame_make_writable(context->current_frame);
+    av_frame_make_writable(context->current_sw_frame);
 
-    uint8_t *rgb_data = rgb_frame->data[0];
-    const int rgb_linesize = rgb_frame->linesize[0];
+    uint8_t *rgb_data = rgb_sw_frame->data[0];
+    const int rgb_linesize = rgb_sw_frame->linesize[0];
     if (!use_float) {
       /* Convert directly from the ImBuf, flipping vertically via negative source stride.
        * The borrowed pixels are only used during this conversion. */
       const int linesize_src = image->x * 4;
-      rgb_frame->data[0] = const_cast<uint8_t *>(pixels) + size_t(height - 1) * linesize_src;
-      rgb_frame->linesize[0] = -linesize_src;
+      rgb_sw_frame->data[0] = const_cast<uint8_t *>(pixels) + size_t(height - 1) * linesize_src;
+      rgb_sw_frame->linesize[0] = -linesize_src;
     }
-    ffmpeg_sws_scale_frame(context->sws_ctx, context->current_frame, rgb_frame);
-    rgb_frame->data[0] = rgb_data;
-    rgb_frame->linesize[0] = rgb_linesize;
+    sws_scale_frame(context->sws_ctx, context->current_sw_frame, rgb_sw_frame);
+    rgb_sw_frame->data[0] = rgb_data;
+    rgb_sw_frame->linesize[0] = rgb_linesize;
+  }
+
+  /* Transfer data to the encoding device if needed. */
+  if (context->current_hw_frame) {
+    /* Note: get a new frame; the encoder might still reference the previous frame (e.g. for
+     * B-frame reasons). */
+    av_frame_unref(context->current_hw_frame);
+    int err = av_hwframe_get_buffer(
+        context->video_codec->hw_frames_ctx, context->current_hw_frame, 0);
+    if (err >= 0) {
+      err = av_hwframe_transfer_data(context->current_hw_frame, context->current_sw_frame, 0);
+    }
+    if (err < 0) {
+      char error_str[AV_ERROR_MAX_STRING_SIZE];
+      av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, err);
+      CLOG_ERROR(&LOG, "ffmpeg: couldn't prepare frame on the encoding device: %s", error_str);
+      if (image != input_ibuf) {
+        IMB_freeImBuf(const_cast<ImBuf *>(image));
+      }
+      return nullptr;
+    }
+    if (image != input_ibuf) {
+      IMB_freeImBuf(const_cast<ImBuf *>(image));
+    }
+    return context->current_hw_frame;
   }
 
   if (image != input_ibuf) {
     IMB_freeImBuf(const_cast<ImBuf *>(image));
   }
 
-  return context->current_frame;
+  return context->current_sw_frame;
 }
 
 static AVRational calc_time_base(uint den, double num, AVCodecID codec_id)
@@ -617,70 +652,34 @@ static AVRational calc_time_base(uint den, double num, AVCodecID codec_id)
   return time_base;
 }
 
-static const AVCodec *get_av1_encoder(
-    MovieWriter *context, const RenderData *rd, AVDictionary **opts, int rectx, int recty)
+static const AVCodec *get_av1_encoder(MovieWriter *context,
+                                      const ImageFormatData *imf,
+                                      AVDictionary **opts)
 {
-  /* There are three possible encoders for AV1: `libaom-av1`, librav1e, and `libsvtav1`. librav1e
-   * tends to give the best compression quality while `libsvtav1` tends to be the fastest encoder.
-   * One of each will be picked based on the preset setting, and if a particular encoder is not
-   * available, then use the default returned by FFMpeg. */
-  const AVCodec *codec = nullptr;
-  switch (context->ffmpeg_preset) {
-    case FFM_PRESET_BEST:
-      /* `libaom-av1` may produce better VMAF-scoring videos in several cases, but there are cases
-       * where using a different encoder is desirable, such as in #103849. */
-      codec = avcodec_find_encoder_by_name("librav1e");
-      if (!codec) {
-        /* Fall back to `libaom-av1` if librav1e is not found. */
-        codec = avcodec_find_encoder_by_name("libaom-av1");
-      }
-      break;
-    case FFM_PRESET_REALTIME:
-      codec = avcodec_find_encoder_by_name("libsvtav1");
-      break;
-    case FFM_PRESET_GOOD:
-    default:
-      codec = avcodec_find_encoder_by_name("libaom-av1");
-      break;
-  }
+  /* We bundle two AV1 encoders:
+   * - `libaom-av1`: fully featured, produces smaller files, much slower.
+   * - `libsvtav1`: much faster to encode, can't do 4:4:4 or 12 bit.
+   *
+   * We prefer `libsvtav1`, since `libaom-av1` is just very slow, and
+   * also has "keyframes are worse quality" issues like #103849 on some content.
+   */
+  /* Lossless output uses 4:4:4, which requires libaom just like 12-bit output. */
+  const bool requires_libaom = imf->depth == R_IMF_CHAN_DEPTH_12 ||
+                               context->ffmpeg_crf == FFM_CRF_LOSSLESS;
+  const char *encoder_name = requires_libaom ? "libaom-av1" : "libsvtav1";
+  const AVCodec *codec = avcodec_find_encoder_by_name(encoder_name);
 
-  /* Use the default AV1 encoder if the specified encoder wasn't found. */
-  if (!codec) {
+  /* Custom/system FFmpeg builds may omit SVT. Keep the generic fallback for ordinary output,
+   * but do not fallback to encoder that lacks 12-bit or 4:4:4 support. */
+  if (!codec && !requires_libaom) {
     codec = avcodec_find_encoder(AV_CODEC_ID_AV1);
   }
 
   /* Apply AV1 encoder specific settings. */
   if (codec) {
-    if (STREQ(codec->name, "librav1e")) {
-      /* Set "tiles" to 8 to enable multi-threaded encoding. */
-      if (rd->threads > 8) {
-        ffmpeg_dict_set_int(opts, "tiles", rd->threads);
-      }
-      else {
-        ffmpeg_dict_set_int(opts, "tiles", 8);
-      }
-
-      /* Use a reasonable speed setting based on preset. Speed ranges from 0-10.
-       * Must check context->ffmpeg_preset again in case this encoder was selected due to the
-       * absence of another. */
-      switch (context->ffmpeg_preset) {
-        case FFM_PRESET_BEST:
-          ffmpeg_dict_set_int(opts, "speed", 4);
-          break;
-        case FFM_PRESET_REALTIME:
-          ffmpeg_dict_set_int(opts, "speed", 10);
-          break;
-        case FFM_PRESET_GOOD:
-        default:
-          ffmpeg_dict_set_int(opts, "speed", 6);
-          break;
-      }
-      /* Set gop_size as rav1e's "--keyint". */
-      char buffer[64];
-      SNPRINTF_UTF8(buffer, "keyint=%d", context->ffmpeg_gop_size);
-      av_dict_set(opts, "rav1e-params", buffer, 0);
-    }
-    else if (STREQ(codec->name, "libsvtav1")) {
+    if (STREQ(codec->name, "libsvtav1")) {
+      /* Tune for perceptual visual quality instead of PSNR. */
+      av_dict_set(opts, "svtav1-params", "tune=0", 0);
       /* Set preset value based on ffmpeg_preset.
        * Must check `context->ffmpeg_preset` again in case this encoder was selected due to the
        * absence of another. */
@@ -698,87 +697,11 @@ static const AVCodec *get_av1_encoder(
       }
     }
     else if (STREQ(codec->name, "libaom-av1")) {
-      /* Speed up libaom-av1 encoding by enabling multi-threading and setting tiles. */
+      /* Use structural similarity tuning for general visual quality. */
+      av_dict_set(opts, "tune", "ssim", 0);
+      /* Turn on auto-tiling and row threading. */
+      av_dict_set(opts, "aom-params", "auto-tiles=1", 0);
       ffmpeg_dict_set_int(opts, "row-mt", 1);
-      const char *tiles_string = nullptr;
-      bool tiles_string_is_dynamic = false;
-      if (rd->threads > 0) {
-        /* See if threads is a square. */
-        int threads_sqrt = sqrtf(rd->threads);
-        if (threads_sqrt < 4) {
-          /* Ensure a default minimum. */
-          threads_sqrt = 4;
-        }
-        if (is_power_of_2_i(threads_sqrt) && threads_sqrt * threads_sqrt == rd->threads) {
-          /* Is a square num, therefore just do "sqrt x sqrt" for tiles parameter. */
-          int digits = 0;
-          for (int t_sqrt_copy = threads_sqrt; t_sqrt_copy > 0; t_sqrt_copy /= 10) {
-            ++digits;
-          }
-          /* A char array need only an alignment of 1. */
-          char *tiles_string_mut = (char *)calloc(digits * 2 + 2, 1);
-          BLI_snprintf_utf8(tiles_string_mut, digits * 2 + 2, "%dx%d", threads_sqrt, threads_sqrt);
-          tiles_string_is_dynamic = true;
-          tiles_string = tiles_string_mut;
-        }
-        else {
-          /* Is not a square num, set greater side based on longer side, or use a square if both
-           * sides are equal. */
-          int sqrt_p2 = power_of_2_min_i(threads_sqrt);
-          if (sqrt_p2 < 2) {
-            /* Ensure a default minimum. */
-            sqrt_p2 = 2;
-          }
-          int sqrt_p2_next = power_of_2_min_i(int(rd->threads) / sqrt_p2);
-          if (sqrt_p2_next < 1) {
-            sqrt_p2_next = 1;
-          }
-          if (sqrt_p2 > sqrt_p2_next) {
-            /* Ensure sqrt_p2_next is greater or equal to sqrt_p2. */
-            int temp = sqrt_p2;
-            sqrt_p2 = sqrt_p2_next;
-            sqrt_p2_next = temp;
-          }
-          int combined_digits = 0;
-          for (int sqrt_p2_copy = sqrt_p2; sqrt_p2_copy > 0; sqrt_p2_copy /= 10) {
-            ++combined_digits;
-          }
-          for (int sqrt_p2_copy = sqrt_p2_next; sqrt_p2_copy > 0; sqrt_p2_copy /= 10) {
-            ++combined_digits;
-          }
-          /* A char array need only an alignment of 1. */
-          char *tiles_string_mut = (char *)calloc(combined_digits + 2, 1);
-          if (rectx > recty) {
-            BLI_snprintf_utf8(
-                tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2_next, sqrt_p2);
-          }
-          else if (rectx < recty) {
-            BLI_snprintf_utf8(
-                tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2_next);
-          }
-          else {
-            BLI_snprintf_utf8(tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2);
-          }
-          tiles_string_is_dynamic = true;
-          tiles_string = tiles_string_mut;
-        }
-      }
-      else {
-        /* Thread count unknown, default to 8. */
-        if (rectx > recty) {
-          tiles_string = "4x2";
-        }
-        else if (rectx < recty) {
-          tiles_string = "2x4";
-        }
-        else {
-          tiles_string = "2x2";
-        }
-      }
-      av_dict_set(opts, "tiles", tiles_string, 0);
-      if (tiles_string_is_dynamic) {
-        free((void *)tiles_string);
-      }
       /* libaom-av1 uses "cpu-used" instead of "preset" for defining compression quality.
        * This value is in a range from 0-8. 0 and 8 are extremes, but we will allow 8.
        * Must check context->ffmpeg_preset again in case this encoder was selected due to the
@@ -801,27 +724,45 @@ static const AVCodec *get_av1_encoder(
   return codec;
 }
 
-/* Remap H.264 CRF to H.265 CRF: 17..32 range (23 default) to 20..37 range (28 default).
- * https://trac.ffmpeg.org/wiki/Encode/H.265 */
-static int remap_crf_to_h265_crf(int crf, bool is_10_or_12_bpp)
+/* Match the H.264 quality presets so they produce approximately the same PSNR/VMAF quality. */
+static int remap_crf_to_libaom_crf(int crf)
 {
-  /* 10/12 bit videos seem to need slightly lower CRF value for similar quality. */
-  const int bias = is_10_or_12_bpp ? -3 : 0;
   switch (crf) {
     case FFM_CRF_PERC_LOSSLESS:
-      return 20 + bias;
+      return 15;
     case FFM_CRF_HIGH:
-      return 24 + bias;
+      return 21;
     case FFM_CRF_MEDIUM:
-      return 28 + bias;
+      return 27;
     case FFM_CRF_LOW:
-      return 31 + bias;
+      return 33;
     case FFM_CRF_VERYLOW:
-      return 34 + bias;
+      return 38;
     case FFM_CRF_LOWEST:
-      return 37 + bias;
+      return 44;
+    default:
+      return crf;
   }
-  return crf;
+}
+
+static int remap_crf_to_svt_crf(int crf)
+{
+  switch (crf) {
+    case FFM_CRF_PERC_LOSSLESS:
+      return 17;
+    case FFM_CRF_HIGH:
+      return 25;
+    case FFM_CRF_MEDIUM:
+      return 31;
+    case FFM_CRF_LOW:
+      return 36;
+    case FFM_CRF_VERYLOW:
+      return 42;
+    case FFM_CRF_LOWEST:
+      return 49;
+    default:
+      return crf;
+  }
 }
 
 static const AVCodec *get_prores_encoder(const ImageFormatData *imf, int rectx, int recty)
@@ -835,15 +776,6 @@ static const AVCodec *get_prores_encoder(const ImageFormatData *imf, int rectx, 
     }
   }
   return avcodec_find_encoder_by_name("prores_aw");
-}
-
-/* 10bpp H264: remap 0..51 range to -12..51 range
- * https://trac.ffmpeg.org/wiki/Encode/H.264#a1.ChooseaCRFvalue */
-static int remap_crf_to_h264_10bpp_crf(int crf)
-{
-  crf = int(-12.0f + (crf / 51.0f) * 63.0f);
-  crf = max_ii(crf, 0);
-  return crf;
 }
 
 static void set_quality_rate_options(const MovieWriter *context,
@@ -868,9 +800,8 @@ static void set_quality_rate_options(const MovieWriter *context,
   c->bit_rate = 0;
 
   const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
-  const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
-  const bool av1_librav1e = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "librav1e");
   const bool av1_libsvtav1 = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libsvtav1");
+  const bool av1_libaom = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libaom-av1");
 
   /* Handle "lossless" case. */
   if (context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
@@ -886,7 +817,7 @@ static void set_quality_rate_options(const MovieWriter *context,
       /* H.265 needs "lossless" in private params; also make it much less verbose. */
       av_dict_set(opts, "x265-params", "log-level=1:lossless=1", 0);
     }
-    else if (codec_id == AV_CODEC_ID_AV1 && (av1_librav1e || av1_libsvtav1)) {
+    else if (av1_libsvtav1) {
       /* AV1 in some encoders needs qp=0 for lossless. */
       ffmpeg_dict_set_int(opts, "qp", 0);
     }
@@ -899,30 +830,247 @@ static void set_quality_rate_options(const MovieWriter *context,
 
   /* Handle CRF setting cases. */
   int crf = context->ffmpeg_crf;
-
-  if (codec_id == AV_CODEC_ID_H264 && is_10_bpp) {
-    crf = remap_crf_to_h264_10bpp_crf(crf);
-  }
-  else if (codec_id == AV_CODEC_ID_H265) {
-    if (!context->custom_crf) {
-      crf = remap_crf_to_h265_crf(crf, is_10_bpp || is_12_bpp);
+  if (!context->custom_crf) {
+    if (av1_libaom) {
+      crf = remap_crf_to_libaom_crf(crf);
     }
+    else if (av1_libsvtav1) {
+      crf = remap_crf_to_svt_crf(crf);
+    }
+  }
+
+  if (codec_id == AV_CODEC_ID_H265) {
     /* Make H.265 much less verbose. */
     av_dict_set(opts, "x265-params", "log-level=1", 0);
   }
 
-  if (av1_librav1e) {
-    /* Remap crf 0..51 to qp 0..255 for AV1 librav1e. */
-    int qp = int(float(crf) / 51.0f * 255.0f);
-    qp = clamp_i(qp, 0, 255);
-    ffmpeg_dict_set_int(opts, "qp", qp);
+  ffmpeg_dict_set_int(opts, "crf", crf);
+}
+
+/* If we leave max bitrate at default, NVENC chooses some sort of internal cap,
+ * which can limit practically achievable quality (e.g. making hardware encode
+ * be much worse quality than software).
+ *
+ * We could just set a "very high" max bitrate, but that raises the decoding device
+ * "supported level" requirement, and thus might make the video non decodable somewhere.
+ * https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-video-encoder-api-prog-guide/index.html#rate-control
+ *
+ * So, we pick the max bitrate that still fits within the regular level of the resolution /
+ * frame rate that we are rendering at. */
+static int64_t nvenc_quality_max_rate(const AVCodecContext *c,
+                                      const AVCodecID codec_id,
+                                      const AVPixelFormat sw_format,
+                                      AVDictionary **opts)
+{
+  struct LevelLimit {
+    int64_t picture_size;
+    int64_t sample_rate;
+    int64_t bit_rate;
+  };
+  const double fps = av_q2d(av_inv_q(c->time_base));
+  if (codec_id == AV_CODEC_ID_H264) {
+    /* H.264 uses 16x16 macroblocks. The table stores High profile's VCL bitrate limits (1250).
+     * Match the profiles selected by ffmpeg, where NV12 defaults to Main (factor 1000),
+     * while P010 forces High 10 (factor 3000). Level limits:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/h264_levels.c */
+    static constexpr LevelLimit limits[] = {
+        /* 1.0 */ {99, 1485, 80'000},
+        /* 1.1 */ {396, 3000, 240'000},
+        /* 1.2 */ {396, 6000, 480'000},
+        /* 1.3 */ {396, 11880, 960'000},
+        /* 2.0 */ {396, 11880, 2'500'000},
+        /* 2.1 */ {792, 19800, 5'000'000},
+        /* 2.2 */ {1620, 20250, 5'000'000},
+        /* 3.0 */ {1620, 40500, 12'500'000},
+        /* 3.1 */ {3600, 108000, 17'500'000},
+        /* 3.2 */ {5120, 216000, 25'000'000},
+        /* 4.0 */ {8192, 245760, 25'000'000},
+        /* 4.1 */ {8192, 245760, 62'500'000},
+        /* 4.2 */ {8704, 522240, 62'500'000},
+        /* 5.0 */ {22080, 589824, 168'750'000},
+        /* 5.1 */ {36864, 983040, 300'000'000},
+        /* 5.2 */ {36864, 2073600, 300'000'000},
+        /* 6.0 */ {139264, 4177920, 300'000'000},
+        /* 6.1 */ {139264, 8355840, 600'000'000},
+        /* 6.2 */ {139264, 16711680, 1'000'000'000},
+    };
+    const int bit_rate_factor = sw_format == AV_PIX_FMT_P010 ? 3000 : 1000;
+    const int64_t width = (int64_t(c->width) + 15) / 16;
+    const int64_t height = (int64_t(c->height) + 15) / 16;
+    const int64_t picture_size = width * height;
+    for (const LevelLimit &limit : limits) {
+      if (picture_size <= limit.picture_size && picture_size * fps <= limit.sample_rate &&
+          width * width <= 8 * limit.picture_size && height * height <= 8 * limit.picture_size)
+      {
+        return limit.bit_rate * bit_rate_factor / 1250;
+      }
+    }
+    return limits[ARRAY_SIZE(limits) - 1].bit_rate * bit_rate_factor / 1250;
   }
-  else if (av1_libsvtav1) {
-    /* libsvtav1 used to take CRF as "qp" parameter, do that. */
-    ffmpeg_dict_set_int(opts, "qp", crf);
+
+  if (codec_id == AV_CODEC_ID_H265) {
+    /* H.265 uses luma samples and High tier where available (level 4 and above).
+     * Level limits:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/h265_profile_level.c */
+    static constexpr LevelLimit limits[] = {
+        /* 1.0 */ {36864, 552960, 128'000},
+        /* 2.0 */ {122880, 3686400, 1'500'000},
+        /* 2.1 */ {245760, 7372800, 3'000'000},
+        /* 3.0 */ {552960, 16588800, 6'000'000},
+        /* 3.1 */ {983040, 33177600, 10'000'000},
+        /* 4.0 */ {2228224, 66846720, 30'000'000},
+        /* 4.1 */ {2228224, 133693440, 50'000'000},
+        /* 5.0 */ {8912896, 267386880, 100'000'000},
+        /* 5.1 */ {8912896, 534773760, 160'000'000},
+        /* 5.2 */ {8912896, 1069547520, 240'000'000},
+        /* 6.0 */ {35651584, 1069547520, 240'000'000},
+        /* 6.1 */ {35651584, 2139095040, 480'000'000},
+        /* 6.2 */ {35651584, 4278190080LL, 800'000'000},
+    };
+    const int64_t width = c->width;
+    const int64_t height = c->height;
+    const int64_t picture_size = width * height;
+    int64_t max_rate = limits[ARRAY_SIZE(limits) - 1].bit_rate;
+    for (const LevelLimit &limit : limits) {
+      if (picture_size <= limit.picture_size && picture_size * fps <= limit.sample_rate &&
+          width * width <= 8 * limit.picture_size && height * height <= 8 * limit.picture_size)
+      {
+        max_rate = limit.bit_rate;
+        break;
+      }
+    }
+    av_dict_set(opts, "tier", max_rate >= 30'000'000 ? "high" : "main", 0);
+    return max_rate;
   }
-  else {
-    ffmpeg_dict_set_int(opts, "crf", crf);
+
+  if (codec_id == AV_CODEC_ID_AV1) {
+    /* AV1 uses luma samples, separate width/height limits, and High tier from level 4.
+     * Level limits:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/av1_levels.c
+     * NVENC's AV1 tier option uses 0/1 rather than main/high:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/nvenc_av1.c */
+    struct AV1LevelLimit {
+      int64_t picture_size;
+      int max_width;
+      int max_height;
+      int64_t sample_rate;
+      int64_t bit_rate;
+    };
+    static constexpr AV1LevelLimit limits[] = {
+        /* 2.0 */ {147456, 2048, 1152, 4423680, 1'500'000},
+        /* 2.1 */ {278784, 2816, 1584, 8363520, 3'000'000},
+        /* 3.0 */ {665856, 4352, 2448, 19975680, 6'000'000},
+        /* 3.1 */ {1065024, 5504, 3096, 31950720, 10'000'000},
+        /* 4.0 */ {2359296, 6144, 3456, 70778880, 30'000'000},
+        /* 4.1 */ {2359296, 6144, 3456, 141557760, 50'000'000},
+        /* 5.0 */ {8912896, 8192, 4352, 267386880, 100'000'000},
+        /* 5.1 */ {8912896, 8192, 4352, 534773760, 160'000'000},
+        /* 5.2 */ {8912896, 8192, 4352, 1069547520, 240'000'000},
+        /* 6.0 */ {35651584, 16384, 8704, 1069547520, 240'000'000},
+        /* 6.1 */ {35651584, 16384, 8704, 2139095040, 480'000'000},
+        /* 6.2 */ {35651584, 16384, 8704, 4278190080LL, 800'000'000},
+    };
+    const int64_t picture_size = int64_t(c->width) * c->height;
+    int64_t max_rate = limits[ARRAY_SIZE(limits) - 1].bit_rate;
+    for (const AV1LevelLimit &limit : limits) {
+      if (picture_size <= limit.picture_size && c->width <= limit.max_width &&
+          c->height <= limit.max_height && picture_size * fps <= limit.sample_rate)
+      {
+        max_rate = limit.bit_rate;
+        break;
+      }
+    }
+    ffmpeg_dict_set_int(opts, "tier", max_rate >= 30'000'000 ? 1 : 0);
+    return max_rate;
+  }
+
+  return 500'000'000;
+}
+
+/* Map the quality enum / custom CRF to encoder-specific quality controls. */
+static void set_hardware_quality_rate_options(const MovieWriter *context,
+                                              const AVCodecID codec_id,
+                                              const FFMpegCodecData *ffcodecdata,
+                                              const AVPixelFormat sw_format,
+                                              AVDictionary **opts)
+{
+  AVCodecContext *c = context->video_codec;
+  const bool is_nvenc = BLI_str_endswith(c->codec->name, "_nvenc");
+  const bool is_amf = BLI_str_endswith(c->codec->name, "_amf");
+  const bool is_videotoolbox = BLI_str_endswith(c->codec->name, "_videotoolbox");
+
+  if (context->ffmpeg_crf < 0) {
+    /* Bit-rate based path. Unsupported minimum bitrate was already checked by
+     * #ffmpeg_hw_encode_settings_unsupported_reason. */
+    const bool use_cbr = ffcodecdata->rc_min_rate == context->ffmpeg_video_bitrate;
+    c->bit_rate = int64_t(context->ffmpeg_video_bitrate) * 1000;
+    c->rc_min_rate = int64_t(ffcodecdata->rc_min_rate) * 1000;
+    c->rc_max_rate = int64_t(ffcodecdata->rc_max_rate) * 1000;
+    c->rc_buffer_size = ffcodecdata->rc_buffer_size * 1024;
+    if (is_nvenc) {
+      av_dict_set(opts, "rc", use_cbr ? "cbr" : "vbr", 0);
+    }
+    else if (is_amf) {
+      av_dict_set(opts, "rc", use_cbr ? "cbr" : "vbr_peak", 0);
+    }
+    else if (is_videotoolbox) {
+      /* FFmpeg reports unsupported OS/device configurations during encoder initialization. */
+      ffmpeg_dict_set_int(opts, "constant_bit_rate", use_cbr);
+    }
+    return;
+  }
+
+  /* Quality & custom CRF use 0..51 input scale (0 implies "lossless"). */
+  constexpr int reference_max = 51;
+  const int quality = math::clamp(context->ffmpeg_crf, 1, reference_max);
+  c->bit_rate = 0;
+  c->rc_min_rate = 0;
+  c->rc_max_rate = 0;
+  c->rc_buffer_size = 0;
+
+  if (is_nvenc) {
+    /* NVENC references:
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_h264.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_hevc.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_av1.c
+     * nvenc_setup_rate_control implements CQ with VBR and discards the average bitrate/VBV:
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc.c */
+    /* Empirical mappings to approximately match software quality. */
+    int cq = codec_id == AV_CODEC_ID_AV1 ? int(1.4f * quality - 0.5f) : quality + 2;
+    /* Avoid zero CQ (zero means automatic, not highest quality). */
+    cq = math::clamp(cq, 1, codec_id == AV_CODEC_ID_AV1 ? 63 : 51);
+    av_dict_set(opts, "rc", "vbr", 0);
+    ffmpeg_dict_set_int(opts, "cq", cq);
+    c->rc_max_rate = nvenc_quality_max_rate(c, codec_id, sw_format, opts);
+  }
+  else if (is_amf) {
+    /* AMF references:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_h264.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_hevc.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_av1.c
+     *
+     * Empirical mappings to approximately match software quality. Use CQP since QVBR
+     * seems to not be able to reach high enough quality. */
+    int qp = codec_id == AV_CODEC_ID_AV1 ? 6 * quality - 28 : quality + 5;
+    const int qp_max = codec_id == AV_CODEC_ID_AV1 ? 255 : 51;
+    qp = math::clamp(qp, 1, qp_max);
+    av_dict_set(opts, "rc", "cqp", 0);
+    ffmpeg_dict_set_int(opts, "qp_i", qp);
+    ffmpeg_dict_set_int(opts, "qp_p", qp);
+    if (codec_id == AV_CODEC_ID_H264 || codec_id == AV_CODEC_ID_AV1) {
+      ffmpeg_dict_set_int(opts, "qp_b", qp);
+    }
+  }
+  else if (is_videotoolbox) {
+    /* VideoToolbox uses increasing quality in 0..100 range. The formula for remapping
+     * was determined empirically.
+     * QSCALE expresses the native quality scale through global_quality / FF_QP2LAMBDA.
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/videotoolboxenc.c */
+    const float mapped_quality = codec_id == AV_CODEC_ID_H264 ? 100.0f - 2.0f * quality :
+                                                                114.0f - 2.35f * quality;
+    const int qscale = math::clamp(int(mapped_quality + 0.5f), 1, 100);
+    c->flags |= AV_CODEC_FLAG_QSCALE;
+    c->global_quality = qscale * FF_QP2LAMBDA;
   }
 }
 
@@ -957,46 +1105,103 @@ static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspa
   }
 }
 
-static AVStream *alloc_video_stream(MovieWriter *context,
-                                    const Scene &scene,
-                                    const ImageFormatData *imf,
-                                    AVCodecID codec_id,
-                                    AVFormatContext *of,
-                                    int rectx,
-                                    int recty,
-                                    char *error,
-                                    int error_maxncpy)
+static const AVCodec *find_hardware_encoder(MovieWriter *context,
+                                            const AVCodecID codec_id,
+                                            const AVPixelFormat sw_format,
+                                            const AVCodecHWConfig *&r_config,
+                                            const char *&r_fallback_reason)
 {
-  AVStream *st;
-  const AVCodec *codec;
-  AVDictionary *opts = nullptr;
-  const RenderData *rd = &scene.r;
-
-  error[0] = '\0';
-
-  st = avformat_new_stream(of, nullptr);
-  if (!st) {
+  r_config = nullptr;
+  const FFmpegHardwareEncoder encoder = ffmpeg_hw_encoder_find(codec_id, sw_format);
+  if (!encoder.codec) {
+    CLOG_INFO(&LOG, "ffmpeg: no hardware encoder available, falling back to software");
+    r_fallback_reason = "no supported hardware encoder was found";
     return nullptr;
   }
-  st->id = 0;
-
-  /* Set up the codec context */
-
-  if (codec_id == AV_CODEC_ID_AV1) {
-    /* Use get_av1_encoder() to get the ideal (hopefully) encoder for AV1 based
-     * on given parameters, and also set up opts. */
-    codec = get_av1_encoder(context, rd, &opts, rectx, recty);
+  AVBufferRef *hw_device_ctx = ffmpeg_hw_device_get(encoder.config->device_type);
+  context->hw_device_ctx = hw_device_ctx ? av_buffer_ref(hw_device_ctx) : nullptr;
+  if (!context->hw_device_ctx) {
+    CLOG_ERROR(&LOG, "ffmpeg: couldn't reference encoding device for %s", encoder.codec->name);
+    r_fallback_reason = "the encoding device could not be used";
+    return nullptr;
   }
-  else if (codec_id == AV_CODEC_ID_PRORES) {
-    codec = get_prores_encoder(imf, rectx, recty);
+  r_config = encoder.config;
+  return encoder.codec;
+}
+
+enum class VideoEncoderInitResult {
+  Success,
+  Failed,
+  RetrySoftware,
+};
+
+static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
+                                                 const Scene &scene,
+                                                 const ImageFormatData *imf,
+                                                 AVCodecID codec_id,
+                                                 AVFormatContext *of,
+                                                 AVStream *st,
+                                                 int rectx,
+                                                 int recty,
+                                                 const bool use_hw_encoding,
+                                                 const char *&r_hw_fallback_reason,
+                                                 MutableCStr error)
+{
+  const AVCodec *codec = nullptr;
+  const AVCodecHWConfig *hw_config = nullptr;
+  AVDictionary *opts = nullptr;
+  const RenderData *rd = &scene.r;
+  const AVPixelFormat hw_sw_format = ffmpeg_hw_encode_sw_format(imf->depth);
+
+  /* Release hardware encoder state, so that the caller can retry with software encoding. */
+  auto retry_software = [&](const char *reason) {
+    r_hw_fallback_reason = reason;
+    av_dict_free(&opts);
+    avcodec_free_context(&context->video_codec);
+    av_buffer_unref(&context->hw_device_ctx);
+    return VideoEncoderInitResult::RetrySoftware;
+  };
+
+  if (use_hw_encoding && ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
+    if (const char *reason = ffmpeg_hw_encode_settings_unsupported_reason(
+            codec_id,
+            context->ffmpeg_crf,
+            rd->ffcodecdata.rc_min_rate,
+            context->ffmpeg_video_bitrate,
+            imf->depth,
+            rectx,
+            recty))
+    {
+      CLOG_INFO(&LOG,
+                "ffmpeg: hardware encoding not possible (%s); "
+                "falling back to software for %dx%d at depth %d",
+                reason,
+                rectx,
+                recty,
+                imf->depth);
+      r_hw_fallback_reason = reason;
+    }
+    else {
+      codec = find_hardware_encoder(
+          context, codec_id, hw_sw_format, hw_config, r_hw_fallback_reason);
+    }
   }
-  else {
-    codec = avcodec_find_encoder(codec_id);
+  if (!codec) {
+    if (codec_id == AV_CODEC_ID_AV1) {
+      /* Select and configure the software AV1 encoder for the output format. */
+      codec = get_av1_encoder(context, imf, &opts);
+    }
+    else if (codec_id == AV_CODEC_ID_PRORES) {
+      codec = get_prores_encoder(imf, rectx, recty);
+    }
+    else {
+      codec = avcodec_find_encoder(codec_id);
+    }
   }
   if (!codec) {
     CLOG_ERROR(&LOG, "Couldn't find valid video codec");
     context->video_codec = nullptr;
-    return nullptr;
+    return VideoEncoderInitResult::Failed;
   }
 
   context->video_codec = avcodec_alloc_context3(codec);
@@ -1039,9 +1244,28 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   st->time_base = c->time_base;
 
   c->gop_size = context->ffmpeg_gop_size;
-  c->max_b_frames = context->ffmpeg_max_b_frames;
+  const bool use_max_b_frames = (rd->ffcodecdata.flags & FFMPEG_USE_MAX_B_FRAMES) != 0;
+  /* Preserve encoder defaults unless the user explicitly limits B-frames. */
+  if (use_max_b_frames) {
+    c->max_b_frames = context->ffmpeg_max_b_frames;
+  }
+  if (hw_config && use_max_b_frames && BLI_str_endswith(codec->name, "_amf") &&
+      ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_AV1))
+  {
+    /* AMF uses a "bf" option, rather than max_b_frames.
+     * Adaptive mini-GOP takes precedence over this option, so disable it for explicit limits.
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/amfenc_h264.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/amfenc_av1.c */
+    ffmpeg_dict_set_int(&opts, "bf", math::min(context->ffmpeg_max_b_frames, 3));
+    ffmpeg_dict_set_int(&opts, "pa_adaptive_mini_gop", 0);
+  }
 
-  set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);
+  if (hw_config) {
+    set_hardware_quality_rate_options(context, codec_id, &rd->ffcodecdata, hw_sw_format, &opts);
+  }
+  else {
+    set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);
+  }
 
   if (context->ffmpeg_preset) {
     /* 'preset' is used by h.264, 'deadline' is used by WEBM/VP9. I'm not
@@ -1065,9 +1289,39 @@ static AVStream *alloc_video_stream(MovieWriter *context,
       default:
         CLOG_WARN(&LOG, "Unknown preset number %i, ignoring.", context->ffmpeg_preset);
     }
-    /* "codec_id != AV_CODEC_ID_AV1" is required due to "preset" already being set by an AV1 codec.
-     */
-    if (preset_name != nullptr && codec_id != AV_CODEC_ID_AV1) {
+    /* NVENC uses p1/p4/p7 for fast/default/best. */
+    if (preset_name != nullptr && BLI_str_endswith(codec->name, "_nvenc")) {
+      preset_name = "p4";
+      deadline_name = nullptr;
+      if (context->ffmpeg_preset == FFM_PRESET_BEST) {
+        preset_name = "p7";
+      }
+      else if (context->ffmpeg_preset == FFM_PRESET_REALTIME) {
+        preset_name = "p1";
+      }
+    }
+    /* AMF uses speed/balanced/quality. */
+    if (preset_name != nullptr && BLI_str_endswith(codec->name, "_amf")) {
+      switch (context->ffmpeg_preset) {
+        case FFM_PRESET_BEST:
+          preset_name = "quality";
+          break;
+        case FFM_PRESET_REALTIME:
+          preset_name = "speed";
+          break;
+        default:
+          preset_name = "balanced";
+          break;
+      }
+      deadline_name = nullptr;
+    }
+    if (BLI_str_endswith(codec->name, "_videotoolbox")) {
+      ffmpeg_dict_set_int(&opts, "prio_speed", context->ffmpeg_preset == FFM_PRESET_REALTIME);
+      preset_name = nullptr;
+      deadline_name = nullptr;
+    }
+    /* Software AV1 encoders already set their own preset in #get_av1_encoder. */
+    if (preset_name != nullptr && (codec_id != AV_CODEC_ID_AV1 || hw_config)) {
       av_dict_set(&opts, "preset", preset_name, 0);
     }
     if (deadline_name != nullptr) {
@@ -1227,6 +1481,20 @@ static AVStream *alloc_video_stream(MovieWriter *context,
       CLOG_ERROR(&LOG, "ffmpeg: invalid profile %d", context->ffmpeg_profile);
     }
   }
+  if (hw_config) {
+    /* Override software pixel formats after the bit-depth and lossless handling above. */
+    if (const int err = ffmpeg_hw_setup_frames(c, context->hw_device_ctx, hw_config, hw_sw_format);
+        err < 0)
+    {
+      char error_str[AV_ERROR_MAX_STRING_SIZE];
+      av_make_error_string(error_str, sizeof(error_str), err);
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't set up hardware frames for %s: %s; falling back to software",
+                codec->name,
+                error_str);
+      return retry_software("the hardware encoder could not be initialized");
+    }
+  }
 
   if (of->oformat->flags & AVFMT_GLOBALHEADER) {
     CLOG_STR_INFO(&LOG, "ffmpeg: using global video header");
@@ -1263,20 +1531,122 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   if (ret < 0) {
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
+    if (hw_config) {
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't initialize hardware encoder %s: %s; "
+                "falling back to software",
+                codec->name,
+                error_str);
+      return retry_software("the hardware encoder could not be initialized");
+    }
     CLOG_ERROR(&LOG, "Couldn't initialize video codec: %s\n", error_str);
-    BLI_strncpy(error, ffmpeg_last_error(), error_maxncpy);
+    STRNCPY(error, ffmpeg_last_error());
     av_dict_free(&opts);
     avcodec_free_context(&c);
     context->video_codec = nullptr;
-    return nullptr;
+    return VideoEncoderInitResult::Failed;
   }
+  /* avcodec_open2 leaves unrecognized options in the dictionary; a successful open does not
+   * guarantee that the requested options were applied. See its options parameter documentation:
+   * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/avcodec.h */
+  if (hw_config && av_dict_count(opts) != 0) {
+    const AVDictionaryEntry *entry = nullptr;
+    while ((entry = av_dict_get(opts, "", entry, AV_DICT_IGNORE_SUFFIX))) {
+      CLOG_WARN(&LOG,
+                "ffmpeg: hardware encoder %s did not consume option %s=%s; "
+                "falling back to software",
+                codec->name,
+                entry->key,
+                entry->value);
+    }
+    return retry_software("the hardware encoder does not support the requested settings");
+  }
+  if (hw_config) {
+    context->current_hw_frame = alloc_hw_frame(c->hw_frames_ctx);
+    if (!context->current_hw_frame) {
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't allocate a hardware surface for %s; falling back to software",
+                codec->name);
+      return retry_software("the hardware encoder could not be initialized");
+    }
+  }
+  CLOG_INFO(&LOG, "ffmpeg: using video encoder %s", codec->name);
   av_dict_free(&opts);
 
-  /* FFMPEG expects its data in the output pixel format. */
-  context->current_frame = alloc_frame(c->pix_fmt, c->width, c->height);
+  return VideoEncoderInitResult::Success;
+}
 
-  if (c->pix_fmt == AV_PIX_FMT_RGBA && ELEM(c->colorspace, AVCOL_SPC_RGB, AVCOL_SPC_UNSPECIFIED)) {
-    /* Output pixel format and colorspace is the same we use internally, no conversion needed. */
+static AVStream *alloc_video_stream(MovieWriter *context,
+                                    const Scene &scene,
+                                    const ImageFormatData *imf,
+                                    AVCodecID codec_id,
+                                    AVFormatContext *of,
+                                    int rectx,
+                                    int recty,
+                                    MutableCStr error,
+                                    ReportList *reports)
+{
+  error[0] = '\0';
+  AVStream *st = avformat_new_stream(of, nullptr);
+  if (!st) {
+    return nullptr;
+  }
+  st->id = 0;
+
+  const RenderData *rd = &scene.r;
+  const bool use_hw_encoding = rd->ffcodecdata.encoder == FFM_ENCODER_HARDWARE;
+  const char *hw_fallback_reason = nullptr;
+  VideoEncoderInitResult result = init_video_encoder(context,
+                                                     scene,
+                                                     imf,
+                                                     codec_id,
+                                                     of,
+                                                     st,
+                                                     rectx,
+                                                     recty,
+                                                     use_hw_encoding,
+                                                     hw_fallback_reason,
+                                                     error);
+  if (result == VideoEncoderInitResult::RetrySoftware) {
+    const char *unused_reason = nullptr;
+    result = init_video_encoder(
+        context, scene, imf, codec_id, of, st, rectx, recty, false, unused_reason, error);
+  }
+  if (result != VideoEncoderInitResult::Success) {
+    return nullptr;
+  }
+
+  if (hw_fallback_reason != nullptr && context->ffmpeg_autosplit_count == 0) {
+    BKE_reportf(reports,
+                RPT_INFO,
+                "Hardware video encoding is not available (%s), using software encoding",
+                hw_fallback_reason);
+  }
+
+  AVCodecContext *c = context->video_codec;
+  const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
+  const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
+  const bool is_16_bpp = imf->depth == R_IMF_CHAN_DEPTH_16;
+
+  /* Allocate the CPU frame in the format used for encoding or hardware upload. */
+  if (c->hw_frames_ctx) {
+    const AVHWFramesContext *frames_ctx = reinterpret_cast<const AVHWFramesContext *>(
+        c->hw_frames_ctx->data);
+    context->current_sw_frame = alloc_sw_frame(frames_ctx->sw_format, c->width, c->height);
+  }
+  else {
+    /* FFMPEG expects its data in the output pixel format. */
+    context->current_sw_frame = alloc_sw_frame(c->pix_fmt, c->width, c->height);
+  }
+  if (!context->current_sw_frame) {
+    CLOG_ERROR(&LOG, "ffmpeg: couldn't allocate video frame");
+    return nullptr;
+  }
+
+  if (context->current_sw_frame->format == AV_PIX_FMT_RGBA &&
+      ELEM(c->colorspace, AVCOL_SPC_RGB, AVCOL_SPC_UNSPECIFIED))
+  {
+    /* Output pixel format is the same we use internally, no conversion necessary. */
     context->img_convert_frame = nullptr;
     context->sws_ctx = nullptr;
   }
@@ -1289,7 +1659,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
                        AV_PIX_FMT_GBRAPF32LE :
                        AV_PIX_FMT_GBRPF32LE;
     }
-    context->img_convert_frame = alloc_frame(src_format, c->width, c->height);
+    context->img_convert_frame = alloc_sw_frame(src_format, c->width, c->height);
     context->sws_ctx = ffmpeg_sws_get_context(c->width,
                                               c->height,
                                               src_format,
@@ -1297,10 +1667,18 @@ static AVStream *alloc_video_stream(MovieWriter *context,
                                               -1,
                                               c->width,
                                               c->height,
-                                              c->pix_fmt,
+                                              context->current_sw_frame->format,
                                               c->color_range == AVCOL_RANGE_JPEG,
                                               c->colorspace != AVCOL_SPC_RGB ? c->colorspace : -1,
                                               SWS_BICUBIC);
+
+    if (!context->sws_ctx) {
+      CLOG_ERROR(&LOG,
+                 "ffmpeg: swscale can't transform from pixel format %s to %s",
+                 av_get_pix_fmt_name(src_format),
+                 av_get_pix_fmt_name(AVPixelFormat(context->current_sw_frame->format)));
+      return nullptr;
+    }
   }
 
   avcodec_parameters_from_context(st->codecpar, c);
@@ -1314,13 +1692,10 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   return st;
 }
 
-static void ffmpeg_add_metadata_callback(void *data,
-                                         const char *propname,
-                                         char *propvalue,
-                                         int /*propvalue_maxncpy*/)
+static void ffmpeg_add_metadata_callback(void *data, const char *propname, MutableCStr propvalue)
 {
   AVDictionary **metadata = (AVDictionary **)data;
-  av_dict_set(metadata, propname, propvalue, 0);
+  av_dict_set(metadata, propname, propvalue.data(), 0);
 }
 
 static bool start_ffmpeg_impl(MovieWriter *context,
@@ -1454,12 +1829,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
 
   /* Returns after this must 'goto fail;' */
 
-#  if LIBAVFORMAT_VERSION_MAJOR >= 59
   of->oformat = fmt;
-#  else
-  /* *DEPRECATED* 2022/08/01 For FFMPEG (<5.0) remove this else branch and the `ifdef` above. */
-  of->oformat = (AVOutputFormat *)fmt;
-#  endif
 
   if (video_codec == AV_CODEC_ID_DVVIDEO) {
     if (rectx != 720) {
@@ -1492,7 +1862,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
 
   if (video_codec != AV_CODEC_ID_NONE) {
     context->video_stream = alloc_video_stream(
-        context, *scene, imf, video_codec, of, rectx, recty, error, sizeof(error));
+        context, *scene, imf, video_codec, of, rectx, recty, error, reports);
     CLOG_INFO(&LOG, "ffmpeg: alloc video stream %p", context->video_stream);
     if (!context->video_stream) {
       if (error[0]) {
@@ -1514,7 +1884,6 @@ static bool start_ffmpeg_impl(MovieWriter *context,
                                                audio_codec,
                                                of,
                                                error,
-                                               sizeof(error),
                                                reports);
     if (!context->audio_stream) {
       if (error[0]) {
@@ -1597,9 +1966,6 @@ static void flush_delayed_frames(AVCodecContext *c, AVStream *stream, AVFormatCo
 
     packet->stream_index = stream->index;
     av_packet_rescale_ts(packet, c->time_base, stream->time_base);
-#  ifdef FFMPEG_USE_DURATION_WORKAROUND
-    my_guess_pkt_duration(outfile, stream, packet);
-#  endif
 
     int write_ret = av_interleaved_write_frame(outfile, packet);
     if (write_ret != 0) {
@@ -1654,7 +2020,7 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
   BKE_add_template_variables_for_render_path(template_variables, *scene);
 
   const Vector<bke::path_templates::Error> errors = BKE_path_apply_template(
-      filepath, FILE_MAX, template_variables);
+      MutableCStr(filepath, FILE_MAX), template_variables);
   if (!errors.is_empty()) {
     BKE_report_path_template_errors(reports, RPT_ERROR, filepath, errors);
     return false;
@@ -1684,26 +2050,26 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
     }
 
     if (*fe == nullptr) {
-      BLI_strncat(filepath, autosplit, FILE_MAX);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
 
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
-      BLI_strncat(filepath, *exts, FILE_MAX);
+      BLI_path_frame_range(MutableCStr(filepath, FILE_MAX), sfra, efra, 4);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), *exts);
     }
     else {
       *(filepath + strlen(filepath) - strlen(*fe)) = '\0';
-      BLI_strncat(filepath, autosplit, FILE_MAX);
-      BLI_strncat(filepath, *fe, FILE_MAX);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), *fe);
     }
   }
   else {
     if (BLI_path_frame_check_chars(filepath)) {
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
+      BLI_path_frame_range(MutableCStr(filepath, FILE_MAX), sfra, efra, 4);
     }
 
-    BLI_strncat(filepath, autosplit, FILE_MAX);
+    BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
   }
 
-  BLI_path_suffix(filepath, FILE_MAX, suffix, "");
+  BLI_path_suffix(MutableCStr(filepath, FILE_MAX), suffix, "");
 
   return true;
 }
@@ -1765,6 +2131,55 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
 
 static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit);
 
+/**
+ * Write the audio of the written video frames as far as it only depends on animation up to
+ * \a frame_final. Earlier files of an autosplit movie are completed and closed first, since the
+ * audio is read in order. Returns whether all audio of the video frames is written.
+ */
+static bool ffmpeg_write_audio(MovieWriter *context, const int frame_final)
+{
+  if (MovieWriter *previous = context->autosplit_previous) {
+    if (!ffmpeg_write_audio(previous, frame_final)) {
+      return false;
+    }
+    context->audio_mixdown_sample = previous->audio_mixdown_sample;
+    context->audio_time_total = previous->audio_time_total;
+    end_ffmpeg_impl(previous, true);
+    MEM_delete(previous);
+    context->autosplit_previous = nullptr;
+  }
+  if (context->audio_stream) {
+    write_audio_frames(context, context->video_time_end, frame_final);
+  }
+  return frame_final == INT_MAX || context->audio_time_total >= context->video_time_end;
+}
+
+#  ifdef WITH_AUDASPACE
+/**
+ * Keep the file of an autosplit movie open until the audio of its last video frames is written,
+ * which depends on animation of frames that are not evaluated yet. The writer continues with a new
+ * file.
+ */
+static void ffmpeg_autosplit_keep_open(MovieWriter *context)
+{
+  MovieWriter *previous = MEM_new<MovieWriter>(__func__, *context);
+  previous->stamp_data = nullptr;
+  context->autosplit_previous = previous;
+  context->outfile = nullptr;
+  context->video_codec = nullptr;
+  context->audio_codec = nullptr;
+  context->video_stream = nullptr;
+  context->audio_stream = nullptr;
+  context->current_sw_frame = nullptr;
+  context->current_hw_frame = nullptr;
+  context->hw_device_ctx = nullptr;
+  context->img_convert_frame = nullptr;
+  context->sws_ctx = nullptr;
+  context->audio_input_buffer = nullptr;
+  context->audio_deinterleave_buffer = nullptr;
+}
+#  endif
+
 static bool ffmpeg_movie_append(MovieWriter *context,
                                 const Scene *scene,
                                 const bke::BlenderProject *project,
@@ -1786,15 +2201,26 @@ static bool ffmpeg_movie_append(MovieWriter *context,
     success = (avframe && write_video_frame(context, avframe, reports));
   }
 
-  if (context->audio_stream) {
+  if (success) {
     /* Add +1 frame because we want to encode audio up until the next video frame. */
-    write_audio_frames(
-        context, (frame - start_frame + 1) / (double(rd->frs_sec) / double(rd->frs_sec_base)));
+    context->video_time_end = (frame - start_frame + 1) /
+                              (double(rd->frs_sec) / double(rd->frs_sec_base));
   }
+
+  /* Only write audio whose animation is known, the rest is written when the movie ends. */
+  ffmpeg_write_audio(context, frame);
 
   if (context->ffmpeg_autosplit) {
     if (avio_tell(context->outfile->pb) > ffmpeg_autosplit_size) {
-      end_ffmpeg_impl(context, true);
+#  ifdef WITH_AUDASPACE
+      if (context->audio_stream) {
+        ffmpeg_autosplit_keep_open(context);
+      }
+      else
+#  endif
+      {
+        end_ffmpeg_impl(context, true);
+      }
       context->ffmpeg_autosplit_count++;
 
       success &= start_ffmpeg_impl(
@@ -1809,6 +2235,8 @@ static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit)
 {
   CLOG_STR_INFO(&LOG, "ffmpeg: closing");
 
+  /* Write the remaining audio of the written video frames. */
+  ffmpeg_write_audio(context, INT_MAX);
   movie_audio_close(context, is_autosplit);
 
   if (context->video_stream) {
@@ -1830,8 +2258,11 @@ static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit)
   context->video_stream = nullptr;
   context->audio_stream = nullptr;
 
-  av_frame_free(&context->current_frame);
+  av_frame_free(&context->current_sw_frame);
+  av_frame_free(&context->current_hw_frame);
   av_frame_free(&context->img_convert_frame);
+
+  av_buffer_unref(&context->hw_device_ctx);
 
   if (context->outfile != nullptr && context->outfile->oformat) {
     if (!(context->outfile->oformat->flags & AVFMT_NOFILE)) {

@@ -64,7 +64,7 @@ find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
   for (Strip *strip : seq::query_all_strips_recursive(&ed->seqbase)) {
     for (StripModifierData &md : strip->modifiers) {
       bool found = false;
-      IDP_foreach_property(md.system_properties, 0, [&](IDProperty *id_prop) {
+      IDP_foreach_property(md.system_properties, {}, [&](IDProperty *id_prop) {
         if (id_prop == ptr->data) {
           found = true;
         }
@@ -91,7 +91,7 @@ static const Strip *find_effect_strip_from_system_property(const PointerRNA *ptr
     }
     const auto *comp = static_cast<const CompositorEffectVars *>(strip->effectdata);
     bool found = false;
-    IDP_foreach_property(comp->system_properties, 0, [&](IDProperty *id_prop) {
+    IDP_foreach_property(comp->system_properties, {}, [&](IDProperty *id_prop) {
       if (id_prop == ptr->data) {
         found = true;
       }
@@ -135,18 +135,15 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
                                               const CompositorNodesSrnaContext &context,
                                               GeneratedTreeSrnaData &r_generated)
 {
-  const bke::bNodeSocketType *stype = socket.socket_typeinfo();
-  if (!stype) {
-    return nullptr;
-  }
+  const bke::bNodeSocketType &stype = socket.socket_typeinfo();
   const StringRefNull srna_identifier = r_generated.scope.allocator().copy_string(
       socket.identifier);
 
   StructRNA *srna = RNA_def_struct_ptr(
       r_generated.generated_rna, srna_identifier.c_str(), RNA_PropertyGroup);
   RNA_def_struct_path_func_runtime(srna, context.path_func);
-  if (stype->make_compositor_nodes_input_srna) {
-    stype->make_compositor_nodes_input_srna(tree, *srna, socket, r_generated);
+  if (stype.make_compositor_nodes_input_srna) {
+    stype.make_compositor_nodes_input_srna(tree, *srna, socket, r_generated);
   }
 
   return srna;

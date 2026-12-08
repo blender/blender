@@ -17,6 +17,7 @@
 #include "IMB_colormanagement_intern.hh"
 #include "IMB_filetype.hh"
 #include "IMB_imbuf.hh"
+#include "IMB_svg.hh"
 
 namespace blender {
 
@@ -27,12 +28,17 @@ void IMB_init()
 {
   imb_filetypes_init();
   colormanagement_init();
+  imb_svg_init();
 }
 
 void IMB_exit()
 {
+  /* Free unused pooled storage; make buffers still in use not return themselves to the pool
+   * anymore. */
+  IMB_pixel_pool_set_limit(0);
   imb_filetypes_exit();
   colormanagement_exit();
+  imb_svg_exit();
 
   if (g_gpu_context.gpu_context) {
     gpu::GPU_destroy_secondary_context(g_gpu_context);

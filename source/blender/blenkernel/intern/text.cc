@@ -210,8 +210,8 @@ static void text_blend_read_data(BlendDataReader *reader, ID *id)
 
   BLO_read_struct_list(reader, TextLine, &text->lines);
 
-  BLO_read_struct(reader, TextLine, &text->curl);
-  BLO_read_struct(reader, TextLine, &text->sell);
+  BLO_read_struct_multi_users(reader, TextLine, &text->curl);
+  BLO_read_struct_multi_users(reader, TextLine, &text->sell);
 
   for (TextLine &ln : text->lines) {
     BLO_read_string(reader, &ln.line);
@@ -242,6 +242,7 @@ IDTypeInfo IDType_ID_TXT = {
     .init_data = text_init_data,
     .copy_data = text_copy_data,
     .free_data = text_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = nullptr,
     .foreach_cache = nullptr,
@@ -249,6 +250,7 @@ IDTypeInfo IDType_ID_TXT = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = text_blend_write,
     .blend_read_data = text_blend_read_data,
@@ -324,7 +326,8 @@ int txt_extended_ascii_as_utf8(char **str)
       memcpy(newstr + mi, (*str) + i, bad_char);
 
       const int mofs = mi + bad_char;
-      BLI_str_utf8_from_unicode((*str)[i + bad_char], newstr + mofs, (length + added) - mofs);
+      BLI_str_utf8_from_unicode((*str)[i + bad_char],
+                                MutableCStr(newstr + mofs, (length + added) - mofs));
       i += bad_char + 1;
       mi += bad_char + 2;
     }
@@ -418,8 +421,6 @@ static void text_from_buf(Text *text, const uchar *buffer, const int len)
 
 bool BKE_text_reload(Text *text)
 {
-  char *buffer;
-  size_t buffer_len;
   char filepath_abs[FILE_MAX];
   BLI_stat_t st;
 
@@ -430,8 +431,8 @@ bool BKE_text_reload(Text *text)
   STRNCPY(filepath_abs, text->filepath);
   BLI_path_abs(filepath_abs, ID_BLEND_PATH_FROM_GLOBAL(&text->id));
 
-  buffer = BLI_file_read_text_as_mem(filepath_abs, 0, &buffer_len);
-  if (buffer == nullptr) {
+  const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(filepath_abs);
+  if (!buffer) {
     return false;
   }
 
@@ -447,9 +448,7 @@ bool BKE_text_reload(Text *text)
     text->mtime = 0;
   }
 
-  text_from_buf(text, reinterpret_cast<uchar *>(buffer), buffer_len);
-
-  MEM_delete(buffer);
+  text_from_buf(text, reinterpret_cast<const uchar *>(buffer->data()), buffer->size());
   return true;
 }
 
@@ -458,8 +457,6 @@ Text *BKE_text_load_ex(Main *bmain,
                        const char *relbase,
                        const bool is_internal)
 {
-  char *buffer;
-  size_t buffer_len;
   Text *ta;
   char filepath_abs[FILE_MAX];
   BLI_stat_t st;
@@ -467,8 +464,8 @@ Text *BKE_text_load_ex(Main *bmain,
   STRNCPY(filepath_abs, filepath);
   BLI_path_abs(filepath_abs, relbase);
 
-  buffer = BLI_file_read_text_as_mem(filepath_abs, 0, &buffer_len);
-  if (buffer == nullptr) {
+  const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(filepath_abs);
+  if (!buffer) {
     return nullptr;
   }
 
@@ -500,9 +497,7 @@ Text *BKE_text_load_ex(Main *bmain,
     ta->mtime = 0;
   }
 
-  text_from_buf(ta, reinterpret_cast<uchar *>(buffer), buffer_len);
-
-  MEM_delete(buffer);
+  text_from_buf(ta, reinterpret_cast<const uchar *>(buffer->data()), buffer->size());
 
   return ta;
 }
@@ -1381,7 +1376,9 @@ void txt_from_buf_for_undo(Text *text, const char *buf, size_t buf_len)
     TextLine *l = l_src;
     l_src = l_src->next;
     if (l->len != len) {
-      l->line = static_cast<char *>(MEM_realloc_uninitialized(l->line, len + 1));
+      /* The contents are overwritten below, so no need to copy the old line. */
+      MEM_delete(l->line);
+      l->line = MEM_new_array_uninitialized<char>(len + 1, __func__);
       l->len = len;
     }
     MEM_SAFE_DELETE(l->format);
@@ -1899,7 +1896,7 @@ static bool txt_add_char_intern(Text *text, uint add, bool replace_tabs)
 
   txt_delete_sel(text);
 
-  add_len = BLI_str_utf8_from_unicode(add, ch, sizeof(ch));
+  add_len = BLI_str_utf8_from_unicode(add, ch);
 
   tmp = MEM_new_array_uninitialized<char>(size_t(text->curl->len) + add_len + 1,
                                           "textline_string");
@@ -1956,7 +1953,7 @@ bool txt_replace_char(Text *text, uint add)
   del = BLI_str_utf8_as_unicode_step_safe(text->curl->line, text->curl->len, &del_size);
   del_size -= text->curc;
   UNUSED_VARS(del);
-  add_size = BLI_str_utf8_from_unicode(add, ch, sizeof(ch));
+  add_size = BLI_str_utf8_from_unicode(add, ch);
 
   if (add_size > del_size) {
     char *tmp = MEM_new_array_uninitialized<char>(

@@ -60,13 +60,9 @@ static void python_script_error_jump_text(Text *text, const char *filepath)
 /**
  * Generate a `filepath` from a text-block so we can tell what file a text block comes from.
  */
-static void bpy_text_filepath_get(char *filepath,
-                                  const size_t filepath_maxncpy,
-                                  const Main *bmain,
-                                  const Text *text)
+static void bpy_text_filepath_get(MutableCStr filepath, const Main *bmain, const Text *text)
 {
-  BLI_string_join_by_sep_char(
-      filepath, filepath_maxncpy, SEP, ID_BLEND_PATH(bmain, &text->id), text->id.name + 2);
+  BLI_string_join_by_sep_char(filepath, SEP, ID_BLEND_PATH(bmain, &text->id), text->id.name + 2);
 }
 
 /**
@@ -95,20 +91,20 @@ static PyObject *python_compat_wrapper_PyRun_FileExFlags(FILE *fp,
   }
 
   PyObject *py_result = nullptr;
-  size_t buf_len;
-  char *buf = static_cast<char *>(BLI_file_read_data_as_mem_from_handle(fp, false, 1, &buf_len));
+  std::optional<Vector<char>> buf = BLI_file_read_data_as_mem_from_handle(fp, false, 1);
   if (closeit) {
     fclose(fp);
   }
 
-  if (buf == nullptr) [[unlikely]] {
+  if (!buf) [[unlikely]] {
     PyErr_Format(PyExc_IOError, "Python file \"%s\" could not read buffer", filepath);
   }
   else {
-    buf[buf_len] = '\0';
+    buf->append('\0');
     PyObject *filepath_py = PyC_UnicodeFromBytes(filepath);
-    PyObject *compiled = Py_CompileStringObject(buf, filepath_py, Py_file_input, flags, -1);
-    MEM_delete(buf);
+    PyObject *compiled = Py_CompileStringObject(
+        buf->data(), filepath_py, Py_file_input, flags, -1);
+    buf.reset();
     Py_DECREF(filepath_py);
 
     if (compiled == nullptr) {
@@ -152,7 +148,7 @@ static bool python_script_exec(
   PyObject *main_mod = PyC_MainModule_Backup();
 
   if (text) {
-    bpy_text_filepath_get(filepath_dummy, sizeof(filepath_dummy), bmain_old, text);
+    bpy_text_filepath_get(filepath_dummy, bmain_old, text);
     filepath_namespace = filepath_dummy;
 
     if (text->compiled == nullptr) { /* if it wasn't already compiled, do it now */

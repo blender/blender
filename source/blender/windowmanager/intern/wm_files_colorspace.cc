@@ -11,6 +11,7 @@
 #include "BLI_colorspace.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_context.hh"
 #include "BKE_image.hh"
@@ -117,7 +118,7 @@ static wmOperatorStatus wm_set_working_color_space_exec(bContext *C, wmOperator 
                                               depsgraph_tag);
   }
 
-  STRNCPY(bmain->colorspace.scene_linear_name, working_space);
+  STRNCPY_UTF8(bmain->colorspace.scene_linear_name, working_space);
   bmain->colorspace.scene_linear_to_xyz = colorspace::scene_linear_to_xyz;
 
   /* Free all render, compositor and sequencer caches. */
@@ -177,9 +178,9 @@ static wmOperatorStatus wm_set_working_color_space_invoke(bContext *C,
       std::nullopt,
       IFACE_("Apply"),
       false,
-      IFACE_("To match renders with the previous working space as closely as possible,\n"
+      IFACE_("To match renders with the previous working space as closely as possible, "
              "colors in all materials, lights and geometry must be converted.\n\n"
-             "Some nodes graphs cannot be converted accurately and may need manual fix-ups."));
+             "Some node graphs cannot be converted accurately and may need manual fix-ups."));
 }
 
 void WM_OT_set_working_color_space(wmOperatorType *ot)

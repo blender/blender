@@ -27,12 +27,23 @@ OneapiDeviceQueue::OneapiDeviceQueue(OneapiDevice *device)
 
 ConcurrentStatesParams OneapiDeviceQueue::concurrent_states_params() const
 {
+#  if 1
+  /* Keep the same number of concurrent states as Blender 5.2 and earlier.
+   * For other GPU backends there have been reports about TDR timeouts,
+   * excessive memory usage with multiple Blender instances, etc. Assume
+   * oneAPI is likely affected too and don't use more memory. */
+  const int max_num_threads = oneapi_device_->get_num_multiprocessors() *
+                              oneapi_device_->get_max_num_threads_per_multiprocessor();
+
+  ConcurrentStatesParams params;
+  params.baseline = 16 * max(8 * max_num_threads, 65536);
+#  else
   /* NOTE(@xavierh-intel): At the time of writing this, 32768 * the number of
    * Execution Units is the best baseline across at least Intel Arc B390 and
    * Arc Pro B70.  */
   ConcurrentStatesParams params;
   params.baseline = 32768 * oneapi_device_->get_num_multiprocessors();
-#  ifdef __linux__
+#    ifdef __linux__
   /* Intel Arc A770 and older on Linux use i915 drivers that don't accurately
    * report free memory in default configuration, we need to be more careful
    * with the number of states on these platforms, so we use the original lower
@@ -42,6 +53,7 @@ ConcurrentStatesParams OneapiDeviceQueue::concurrent_states_params() const
                                 oneapi_device_->get_max_num_threads_per_multiprocessor();
     params.baseline = 16 * max(8 * max_num_threads, 65536);
   }
+#    endif
 #  endif
 
   /* Only shrink to fit within available memory, growing did not show clear
@@ -58,8 +70,13 @@ void OneapiDeviceQueue::get_memory_info(size_t &total, size_t &free) const
   oneapi_device_->get_device_memory_info(total, free);
 }
 
-int OneapiDeviceQueue::num_sort_partitions(int max_num_paths, uint /*max_scene_shaders*/) const
+int OneapiDeviceQueue::num_sort_partitions(int max_num_paths, uint max_scene_shaders) const
 {
+  /* Sorting with partitions needs local memory for one counter per shader. */
+  if (size_t(max_scene_shaders) * sizeof(int) > oneapi_device_->get_local_mem_size()) {
+    return 1;
+  }
+
   int sort_partition_elements = (oneapi_device_->get_max_num_threads_per_multiprocessor() >= 128) ?
                                     32768 :
                                     8192;
@@ -73,12 +90,12 @@ void OneapiDeviceQueue::init_execution()
   oneapi_device_->load_image_info(nullptr);
 
   SyclQueue *device_queue = oneapi_device_->sycl_queue();
-  void *kg_dptr = oneapi_device_->kernel_globals_device_pointer();
+  void *kernel_params = oneapi_device_->kernel_params_device_pointer();
   assert(device_queue);
-  assert(kg_dptr);
+  assert(kernel_params);
   kernel_context_ = make_unique<KernelContext>();
   kernel_context_->queue = device_queue;
-  kernel_context_->kernel_globals = kg_dptr;
+  kernel_context_->kernel_params = kernel_params;
 
   debug_init_execution();
 }

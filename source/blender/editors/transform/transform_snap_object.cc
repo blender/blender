@@ -457,6 +457,10 @@ static bool snap_object_is_snappable(const SnapObjectContext *sctx,
     return true;
   }
 
+  if (base->flag_legacy & BA_SNAP_FIX_DEPS_FIASCO) {
+    return false;
+  }
+
   /* Get attributes of potential target. */
   const bool is_active = (base_act == base);
   const bool is_selected = (base->flag & BASE_SELECTED) || (base->flag_legacy & BA_WAS_SEL);
@@ -517,20 +521,6 @@ static eSnapMode iter_snap_objects(SnapObjectContext *sctx, IterSnapObjsCallback
     const bool is_object_active = (&base == base_act);
     Object *obj_eval = DEG_get_evaluated(sctx->runtime.depsgraph, base.object);
 
-    bool use_hide = false;
-    const ID *ob_data = data_for_snap(obj_eval, sctx->runtime.params.edit_mode_type, &use_hide);
-    if ((tmp = sob_callback(
-             sctx, obj_eval, ob_data, obj_eval->object_to_world(), is_object_active, use_hide)) !=
-        SCE_SNAP_TO_NONE)
-    {
-      ret = tmp;
-    }
-
-    /*Skip if self*/
-    if (base.flag_legacy & BA_SNAP_FIX_DEPS_FIASCO) {
-      continue;
-    }
-
     if (obj_eval->transflag & OB_DUPLI || bke::object_has_geometry_set_instances(*obj_eval)) {
       object_duplilist(sctx->runtime.depsgraph, obj_eval, nullptr, duplilist);
       for (DupliObject &dupli_ob : duplilist) {
@@ -544,6 +534,15 @@ static eSnapMode iter_snap_objects(SnapObjectContext *sctx, IterSnapObjsCallback
         }
       }
       duplilist.clear();
+    }
+
+    bool use_hide = false;
+    const ID *ob_data = data_for_snap(obj_eval, sctx->runtime.params.edit_mode_type, &use_hide);
+    if ((tmp = sob_callback(
+             sctx, obj_eval, ob_data, obj_eval->object_to_world(), is_object_active, use_hide)) !=
+        SCE_SNAP_TO_NONE)
+    {
+      ret = tmp;
     }
   }
   return ret;
@@ -897,7 +896,7 @@ void cb_snap_face_midpoint(void *userdata,
 
 static eSnapMode snap_polygon(SnapObjectContext *sctx, eSnapMode snap_to_flag)
 {
-  if (sctx->ret.ob->type != OB_MESH || !sctx->ret.data || GS(sctx->ret.data->name) != ID_ME) {
+  if (!sctx->ret.data || GS(sctx->ret.data->name) != ID_ME) {
     return SCE_SNAP_TO_NONE;
   }
 
@@ -907,7 +906,7 @@ static eSnapMode snap_polygon(SnapObjectContext *sctx, eSnapMode snap_to_flag)
 
 static eSnapMode snap_edge_points(SnapObjectContext *sctx, const float dist_px_sq_orig)
 {
-  if (sctx->ret.ob->type != OB_MESH || !sctx->ret.data || GS(sctx->ret.data->name) != ID_ME) {
+  if (!sctx->ret.data || GS(sctx->ret.data->name) != ID_ME) {
     return SCE_SNAP_TO_EDGE;
   }
 
@@ -984,7 +983,10 @@ static eSnapMode snap_obj_fn(SnapObjectContext *sctx,
        * #SNAP_GEOM_FINAL. */
       retval = SCE_SNAP_TO_NONE;
     }
-    retval = snap_object_mesh(sctx, ob_eval, ob_data, obmat, sctx->runtime.snap_to_flag, use_hide);
+    else {
+      retval = snap_object_mesh(
+          sctx, ob_eval, ob_data, obmat, sctx->runtime.snap_to_flag, use_hide);
+    }
   }
 
   switch (ob_eval->type) {

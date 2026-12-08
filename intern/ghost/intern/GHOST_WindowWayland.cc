@@ -80,12 +80,6 @@ struct GWL_WindowCSD {
   GHOST_CSD_Elem csd_elems[GHOST_kCSDType_NUM] = {};
   int csd_elems_num = 0;
 
-  /**
-   * Bit-mask of the button types the compositor supports,
-   * all bits set until #xdg_toplevel_listener::wm_capabilities reports otherwise.
-   */
-  uint32_t wm_capabilities_mask = ~uint32_t(0);
-
   /** Track the active type, intersecting the pointing device. */
   GHOST_TCSD_Type active_type = GHOST_kCSDTypeBody;
   /** For tracking double click/drag. */
@@ -335,7 +329,7 @@ struct GWL_WindowFrame {
    * by Hi-DPI/fractional scaling.
    */
   int32_t size[2] = {0, 0};
-  bool is_maximised = false;
+  bool is_maximized = false;
   bool is_fullscreen = false;
   bool is_active = false;
   /** Which window edges are tiled. Requires `xdg_shell` version 2. */
@@ -406,6 +400,12 @@ struct GWL_Window {
 #ifdef WITH_GHOST_CSD
   /** Our own CSD (optionally use). */
   GWL_WindowCSD *xdg_csd = nullptr;
+  /**
+   * Bit-mask of the button types the compositor supports,
+   * all bits set until #xdg_toplevel_listener::wm_capabilities reports otherwise.
+   * Stored outside #xdg_csd since it's typically received before #xdg_csd is created.
+   */
+  uint32_t wm_capabilities_mask = ~uint32_t(0);
 #endif
 
   /**
@@ -481,7 +481,7 @@ static GHOST_TWindowState gwl_window_state_get(const GWL_Window *win)
   if (win->frame.is_fullscreen) {
     return GHOST_kWindowStateFullScreen;
   }
-  if (win->frame.is_maximised) {
+  if (win->frame.is_maximized) {
     return GHOST_kWindowStateMaximized;
   }
   return GHOST_kWindowStateNormal;
@@ -509,7 +509,7 @@ static bool gwl_window_state_set_for_xdg(xdg_toplevel *toplevel,
       }
       break;
     case GHOST_kWindowStateMaximized: {
-      /* Unset fullscreen before maximizing (required by the XDG shell spec). */
+      /* Needed as `set_maximized` has no effect while fullscreen, see: #153799. */
       if (state_current == GHOST_kWindowStateFullScreen) {
         xdg_toplevel_unset_fullscreen(toplevel);
       }
@@ -521,10 +521,7 @@ static bool gwl_window_state_set_for_xdg(xdg_toplevel *toplevel,
       break;
     }
     case GHOST_kWindowStateFullScreen: {
-      /* Unset maximized before going fullscreen (required by the XDG shell spec). */
-      if (state_current == GHOST_kWindowStateMaximized) {
-        xdg_toplevel_unset_maximized(toplevel);
-      }
+      /* Don't unset maximized, the compositor restores it on `unset_fullscreen`, see: #166082. */
       xdg_toplevel_set_fullscreen(toplevel, nullptr);
       break;
     }
@@ -897,7 +894,7 @@ static void gwl_window_csd_elems_update(GWL_Window *win)
  */
 static void gwl_window_csd_layout_apply(GWL_Window *win)
 {
-  const uint32_t type_mask = win->xdg_csd->wm_capabilities_mask;
+  const uint32_t type_mask = win->wm_capabilities_mask;
   const GHOST_CSD_Layout &layout_base = win->ghost_system->preferences_csd_button_layout_get();
   GHOST_CSD_Layout layout = {};
 
@@ -1102,7 +1099,7 @@ static void gwl_window_frame_update_from_pending_no_lock(GWL_Window *win)
 
 #ifdef WITH_GHOST_CSD
   const bool state_changed = ((win->frame_pending.is_fullscreen != win->frame.is_fullscreen) ||
-                              (win->frame_pending.is_maximised != win->frame.is_maximised) ||
+                              (win->frame_pending.is_maximized != win->frame.is_maximized) ||
                               (win->frame_pending.tiled_edges != win->frame.tiled_edges));
 #endif
 
@@ -1236,10 +1233,9 @@ static void gwl_window_frame_update_from_pending_no_lock(GWL_Window *win)
       }
     }
 
-    /* Must run on all state change so the "Decor" redraw event is always sent. */
+    /* Must run on all state changes so the "Decor" redraw event is always sent,
+     * otherwise `wmWindow::windowstate` is left out of sync with GHOST, see: #153799. */
     if (state_changed) {
-      /* In cases where geometry of the window doesn't change, we need to make
-       * sure that the decor gets redrawn to correctly show the new state we are in. */
       win->ghost_window->notify_decor_redraw();
     }
 
@@ -1382,7 +1378,7 @@ static void xdg_toplevel_handle_configure(void *data,
                                      (size[i] * win->frame.buffer_scale);
   }
 
-  win->frame_pending.is_maximised = false;
+  win->frame_pending.is_maximized = false;
   win->frame_pending.is_fullscreen = false;
   win->frame_pending.is_active = false;
 
@@ -1391,7 +1387,7 @@ static void xdg_toplevel_handle_configure(void *data,
   WL_ARRAY_FOR_EACH (state, states) {
     switch (*state) {
       case XDG_TOPLEVEL_STATE_MAXIMIZED:
-        win->frame_pending.is_maximised = true;
+        win->frame_pending.is_maximized = true;
         break;
       case XDG_TOPLEVEL_STATE_FULLSCREEN:
         win->frame_pending.is_fullscreen = true;
@@ -1470,8 +1466,8 @@ static void xdg_toplevel_handle_wm_capabilities(void *data,
   }
 
   GWL_Window *win = static_cast<GWL_Window *>(data);
+  win->wm_capabilities_mask = type_mask;
   if (win->xdg_csd) {
-    win->xdg_csd->wm_capabilities_mask = type_mask;
     gwl_window_csd_layout_apply(win);
   }
 
@@ -1920,6 +1916,8 @@ GHOST_WindowWayland::GHOST_WindowWayland(GHOST_SystemWayland *system,
 #ifdef WITH_GHOST_CSD
   if (window_->xdg_decor && system_->use_window_frame_csd_get()) {
     window_->xdg_csd = new GWL_WindowCSD;
+    /* Apply capabilities received while dispatching the initial configure. */
+    gwl_window_csd_layout_apply(window_);
     /* Rounded corners require the compositor to blend the surface. */
     want_context_params_.use_alpha = system_->getWindowCSD().corner_radius > 0;
   }

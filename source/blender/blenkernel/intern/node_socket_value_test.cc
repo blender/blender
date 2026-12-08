@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BKE_geometry_set.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_node_socket_value.hh"
 #include "BKE_volume_grid.hh"
@@ -21,6 +22,7 @@
 namespace blender::bke::tests {
 
 using nodes::Bundle;
+using nodes::BundleKey;
 using nodes::BundlePtr;
 using nodes::GList;
 using nodes::GListPtr;
@@ -181,13 +183,13 @@ TEST_F(SocketValueVariantTest, SimpleBundle)
   s.ensure_type<BundlePtr>() = BundlePtr(Bundle::create());
   {
     Bundle &b = s.ensure_type<BundlePtr>().ensure_mutable_inplace();
-    b.add("A"_ustr, 42);
-    b.add("B"_ustr, 42.0f);
+    b.add(*BundleKey::from_str("A"), 42);
+    b.add(*BundleKey::from_str("B"), 42.0f);
   }
   {
     const BundlePtr &b = s.ensure_type<BundlePtr>();
-    EXPECT_EQ(b->lookup("A"_ustr)->as<int>(), 42);
-    EXPECT_EQ(b->lookup("B"_ustr)->as<float>(), 42.0f);
+    EXPECT_EQ(b->lookup(*BundleKey::from_str("A"))->as<int>(), 42);
+    EXPECT_EQ(b->lookup(*BundleKey::from_str("B"))->as<float>(), 42.0f);
   }
 }
 
@@ -241,6 +243,129 @@ TEST_F(SocketValueVariantTest, IntVolumeGridToFloatVolumeGrid)
   EXPECT_EQ(float_grid.background(), 42.0f);
 }
 
+TEST_F(SocketValueVariantTest, VariantListToVolumeGridList)
+{
+  std::shared_ptr<openvdb::FloatGrid> float_grid = std::make_shared<openvdb::FloatGrid>();
+  float_grid->tree().root().setBackground(3.5f, true);
+  std::shared_ptr<openvdb::Int32Grid> int_grid = std::make_shared<openvdb::Int32Grid>();
+  int_grid->tree().root().setBackground(42, true);
+
+  Vector<SocketValueVariant> items;
+  items.append(SocketValueVariant::from(VolumeGrid<float>(std::move(float_grid))));
+  items.append(SocketValueVariant::from(VolumeGrid<int>(std::move(int_grid))));
+  SocketValueVariant s = SocketValueVariant::from(GList::from_container(std::move(items)));
+
+  {
+    SocketValueVariant copy_s = s;
+    const ListPtr<GVolumeGrid> grids = copy_s.extract<ListPtr<GVolumeGrid>>();
+    ASSERT_TRUE(bool(grids));
+    ASSERT_EQ(grids->size(), 2);
+    const VArray<GVolumeGrid> varray = grids->varray();
+    EXPECT_EQ(varray[0]->grid_type(), VOLUME_GRID_FLOAT);
+    EXPECT_EQ(varray[1]->grid_type(), VOLUME_GRID_INT);
+  }
+
+  {
+    ListPtr<VolumeGrid<float>> grids = s.extract<ListPtr<VolumeGrid<float>>>();
+    ASSERT_TRUE(bool(grids));
+    ASSERT_EQ(grids->size(), 2);
+    const VArray<VolumeGrid<float>> varray = grids->varray();
+    VolumeTreeAccessToken token0;
+    VolumeTreeAccessToken token1;
+    EXPECT_EQ(varray[0].grid(token0).background(), 3.5f);
+    EXPECT_EQ(varray[1].grid(token1).background(), 42.0f);
+  }
+}
+
 #endif
+
+TEST_F(SocketValueVariantTest, VariantListToIntList)
+{
+  Vector<SocketValueVariant> items;
+  items.append(SocketValueVariant(2));
+  items.append(SocketValueVariant(3.8f));
+  items.append(SocketValueVariant::from(fn::Field<int>(5)));
+
+  SocketValueVariant shared_s = SocketValueVariant::from(GList::from_container(std::move(items)));
+
+  {
+    SocketValueVariant copy_s = shared_s;
+    const ListPtr<int> int_list = copy_s.extract<ListPtr<int>>();
+    ASSERT_TRUE(bool(int_list));
+    ASSERT_EQ(int_list->size(), 3);
+    const VArray<int> values = int_list->varray();
+    EXPECT_EQ(values[0], 2);
+    EXPECT_EQ(values[1], 3);
+    EXPECT_EQ(values[2], 5);
+  }
+
+  /* Verify the shared source list was left untouched. */
+  {
+    const GListPtr *orig_list = shared_s.get_if<GListPtr>();
+    ASSERT_NE(orig_list, nullptr);
+    ASSERT_TRUE(bool(*orig_list));
+    EXPECT_TRUE((*orig_list)->cpp_type().is<SocketValueVariant>());
+    ASSERT_EQ((*orig_list)->size(), 3);
+    const Span<SocketValueVariant> orig_span =
+        std::get<GSpan>((*orig_list)->values()).typed<SocketValueVariant>();
+    EXPECT_EQ(*orig_span[0].get_if<int>(), 2);
+    EXPECT_EQ(*orig_span[1].get_if<float>(), 3.8f);
+    EXPECT_TRUE(orig_span[2].is_field());
+  }
+
+  /* Unpack the uniquely owned source list directly via move. */
+  const ListPtr<int> int_list = shared_s.extract<ListPtr<int>>();
+  ASSERT_TRUE(bool(int_list));
+  ASSERT_EQ(int_list->size(), 3);
+  const VArray<int> values = int_list->varray();
+  EXPECT_EQ(values[0], 2);
+  EXPECT_EQ(values[1], 3);
+  EXPECT_EQ(values[2], 5);
+}
+
+TEST_F(SocketValueVariantTest, VariantListSingleDataToStringList)
+{
+  SocketValueVariant elem(std::string("hi"));
+  GListPtr list = GList::from_single(GPointer(CPPType::get<SocketValueVariant>(), &elem), 3);
+  SocketValueVariant s = SocketValueVariant::from(std::move(list));
+
+  const ListPtr<std::string> str_list = s.extract<ListPtr<std::string>>();
+  ASSERT_TRUE(bool(str_list));
+  ASSERT_EQ(str_list->size(), 3);
+  const VArray<std::string> values = str_list->varray();
+  EXPECT_EQ(values[0], "hi");
+  EXPECT_EQ(values[1], "hi");
+  EXPECT_EQ(values[2], "hi");
+}
+
+TEST_F(SocketValueVariantTest, VariantListEmptyToGeometryList)
+{
+  GListPtr list(CPPType::get<SocketValueVariant>());
+  SocketValueVariant s = SocketValueVariant::from(std::move(list));
+
+  const ListPtr<GeometrySet> geo_list = s.extract<ListPtr<GeometrySet>>();
+  ASSERT_TRUE(bool(geo_list));
+  EXPECT_TRUE(geo_list->is_empty());
+  EXPECT_EQ(geo_list->size(), 0);
+}
+
+TEST_F(SocketValueVariantTest, VariantListToBundleListPreservesOwnership)
+{
+  BundlePtr bundle = Bundle::create();
+  bundle.ensure_mutable_inplace().add(*BundleKey::from_str("A"), 42);
+  Vector<SocketValueVariant> items;
+  items.append(SocketValueVariant::from(std::move(bundle)));
+
+  SocketValueVariant s = SocketValueVariant::from(GList::from_container(std::move(items)));
+  ListPtr<BundlePtr> bundle_list = s.extract<ListPtr<BundlePtr>>();
+  ASSERT_TRUE(bool(bundle_list));
+  ASSERT_EQ(bundle_list->size(), 1);
+  EXPECT_TRUE(bundle_list.is_mutable());
+
+  MutableSpan<BundlePtr> span = bundle_list.get_for_write().ensure_span_for_write();
+  ASSERT_TRUE(bool(span[0]));
+  EXPECT_TRUE(span[0]->is_mutable());
+  EXPECT_EQ(span[0]->lookup(*BundleKey::from_str("A"))->as<int>(), 42);
+}
 
 }  // namespace blender::bke::tests

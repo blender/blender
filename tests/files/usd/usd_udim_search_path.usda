@@ -1,0 +1,31 @@
+#usda 1.0
+(
+    defaultPrim = "mesh"
+)
+
+def Mesh "mesh" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    rel material:binding = </mat>
+}
+
+def Material "mat"
+{
+    token outputs:surface.connect = </mat/previewshader.outputs:surface>
+
+    def Shader "previewshader"
+    {
+        uniform token info:id = "UsdPreviewSurface"
+        color3f inputs:diffuseColor.connect = </mat/diffuseTexture.outputs:rgb>
+        token outputs:surface
+    }
+
+    def Shader "diffuseTexture"
+    {
+        uniform token info:id = "UsdUVTexture"
+        # No leading "./" on purpose: USD treats this as a search path.
+        asset inputs:file = @textures/test_grid_<UDIM>.png@
+        float3 outputs:rgb
+    }
+}

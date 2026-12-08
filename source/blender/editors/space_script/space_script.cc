@@ -167,11 +167,11 @@ static void script_space_blend_read_after_liblink(BlendLibReader * /*reader*/,
   }
 }
 
-static void script_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void script_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
   SpaceScript *scr = reinterpret_cast<SpaceScript *>(sl);
   scr->but_refs = nullptr;
-  writer->write_struct_cast<SpaceScript>(sl);
+  screen_writer.writer->write_struct_cast<SpaceScript>(sl);
 }
 
 void ED_spacetype_script()
@@ -181,6 +181,7 @@ void ED_spacetype_script()
 
   st->spaceid = SPACE_SCRIPT;
   STRNCPY_UTF8(st->name, "Script");
+  st->struct_size = sizeof(SpaceScript);
 
   st->create = script_create;
   st->free = script_free;

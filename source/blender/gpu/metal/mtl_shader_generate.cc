@@ -600,6 +600,9 @@ StringRefNull to_access(const bool is_sampler, const shader::Qualifier qualifier
       return "access::write";
     case shader::Qualifier::read_write:
       return "access::read_write";
+    case shader::Qualifier::read_write_coherent:
+      /* NOTE: `memory_coherence::memory_coherence_device` is not supported on Metal < 3.2. */
+      return "access::read_write";
     default:
       BLI_assert(false);
       return "";

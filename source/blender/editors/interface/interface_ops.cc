@@ -150,7 +150,6 @@ static bool copy_data_path_button_poll(bContext *C)
 
 static wmOperatorStatus copy_data_path_button_exec(bContext *C, wmOperator *op)
 {
-  Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
@@ -173,7 +172,7 @@ static wmOperatorStatus copy_data_path_button_exec(bContext *C, wmOperator *op)
     }
     else {
       const int index_dim = (index != -1 && RNA_property_array_check(prop)) ? 1 : 0;
-      path = RNA_path_from_real_ID_to_property_index(bmain, &ptr, prop, index_dim, index, &id);
+      path = RNA_path_from_real_ID_to_property_index(&ptr, prop, index_dim, index, &id);
 
       if (!path) {
         path = RNA_path_from_ID_to_property_index(&ptr, prop, index_dim, index);
@@ -239,7 +238,6 @@ static bool copy_as_driver_button_poll(bContext *C)
 
 static wmOperatorStatus copy_as_driver_button_exec(bContext *C, wmOperator *op)
 {
-  Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
@@ -251,7 +249,7 @@ static wmOperatorStatus copy_as_driver_button_exec(bContext *C, wmOperator *op)
     ID *id;
     const int dim = RNA_property_array_dimension(&ptr, prop, nullptr);
     if (const std::optional<std::string> path = RNA_path_from_real_ID_to_property_index(
-            bmain, &ptr, prop, dim, index, &id))
+            &ptr, prop, dim, index, &id))
     {
       ANIM_copy_as_driver(id, path->c_str(), RNA_property_identifier(prop));
       return OPERATOR_FINISHED;
@@ -638,11 +636,15 @@ static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
   ID *id = ptr.owner_id;
   IDOverrideLibraryProperty *oprop = RNA_property_override_property_find(bmain, &ptr, prop, &id);
   BLI_assert(oprop != nullptr);
-  BLI_assert(id != nullptr && id->override_library != nullptr);
+  BLI_assert(id != nullptr && ID_IS_OVERRIDE_LIBRARY_REAL(id));
 
   /* The source (i.e. linked data) is required to restore values of deleted overrides. */
   PropertyRNA *src_prop;
-  PointerRNA id_refptr = RNA_id_pointer_create(id->override_library->reference);
+  /* Use the RNA subtype of the local ID (e.g. an overridden light type), so that subtype specific
+   * properties resolve. Similar logic as in #RNA_struct_override_matches and
+   * #RNA_struct_override_apply, see comments there for details. */
+  ID *reference_id = id->override_library->reference;
+  PointerRNA id_refptr{reference_id, RNA_id_pointer_create(id).type, reference_id};
   if (!RNA_path_resolve_property(&id_refptr, oprop->rna_path, &src, &src_prop)) {
     BLI_assert_msg(0, "Failed to create matching source (linked data) RNA pointer");
   }
@@ -1087,11 +1089,11 @@ static bool tree_interface_item_can_set_prop(const bNodeTreeInterfaceItem &item,
         return sock.flag & NODE_INTERFACE_SOCKET_INPUT;
       }
       if (STREQ(prop_id, "attribute_domain") && sock.flag & NODE_INTERFACE_SOCKET_OUTPUT) {
-        return nodes::socket_type_supports_attributes(sock.socket_typeinfo()->type);
+        return nodes::socket_type_supports_attributes(sock.socket_typeinfo().type);
       }
       /* Other properties only support batch setting for selected items of the same type. */
       const auto &active_sock = reinterpret_cast<const bNodeTreeInterfaceSocket &>(active_item);
-      return sock.socket_typeinfo()->type == active_sock.socket_typeinfo()->type;
+      return sock.socket_typeinfo().type == active_sock.socket_typeinfo().type;
     }
     case NodeTreeInterfaceItemType::Panel: {
       const auto &panel = reinterpret_cast<const bNodeTreeInterfacePanel &>(item);
@@ -2037,8 +2039,7 @@ static bool jump_to_target_button(bContext *C, bool poll)
         auto *coll_search = static_cast<RNACollectionSearch *>(search_but->arg.get());
 
         char str_buf[MAXBONENAME];
-        char *str_ptr = RNA_property_string_get_alloc(
-            &ptr, prop, str_buf, sizeof(str_buf), nullptr);
+        char *str_ptr = RNA_property_string_get_alloc(&ptr, prop, str_buf, nullptr);
 
         bool found = false;
         /* Jump to target only works with search properties currently, not search callbacks yet.
@@ -2616,7 +2617,7 @@ static wmOperatorStatus uilist_start_filter_invoke(bContext *C,
   if (uilist_unhide_filter_options(list)) {
     ED_region_tag_redraw(region);
   }
-  ED_region_activate_rna_prop(C, region, list, "filter_name");
+  ED_region_activate_rna_prop(C, CTX_wm_area(C), region, list, "filter_name");
 
   return OPERATOR_FINISHED;
 }
@@ -2883,6 +2884,33 @@ static void UI_OT_view_item_rename(wmOperatorType *ot)
  *
  * \{ */
 
+/** Prefer the next selected item after \a clicked_item, otherwise the previous one. */
+static AbstractViewItem *find_selected_neighbor_view_item(const AbstractView &view,
+                                                          const AbstractViewItem &clicked_item)
+{
+  AbstractViewItem *prev_selected = nullptr;
+  AbstractViewItem *next_selected = nullptr;
+  bool found_clicked_item = false;
+
+  view.foreach_view_item([&](AbstractViewItem &item) {
+    if (!item.is_selected() || !item.is_filtered_visible()) {
+      return;
+    }
+    if (&item == &clicked_item) {
+      found_clicked_item = true;
+      return;
+    }
+    if (!found_clicked_item) {
+      prev_selected = &item;
+    }
+    else if (next_selected == nullptr) {
+      next_selected = &item;
+    }
+  });
+
+  return next_selected ? next_selected : prev_selected;
+}
+
 static wmOperatorStatus view_item_click_select(bContext &C,
                                                AbstractViewItem *clicked_item,
                                                const AbstractView &view,
@@ -2900,8 +2928,17 @@ static wmOperatorStatus view_item_click_select(bContext &C,
     return OPERATOR_RUNNING_MODAL;
   }
 
+  /* Ctrl-Click on the active item to deselect it and activate another selected item. */
+  if (extend && already_selected && clicked_item->is_active()) {
+    if (AbstractViewItem *next_item = find_selected_neighbor_view_item(view, *clicked_item)) {
+      clicked_item->set_selected(C, false);
+      next_item->activate(C);
+      return OPERATOR_FINISHED;
+    }
+  }
+
   if (!extend) {
-    view.foreach_view_item([](AbstractViewItem &item) { item.set_selected(false); });
+    view.foreach_view_item([&](AbstractViewItem &item) { item.set_selected(C, false); });
   }
 
   if (clicked_item == nullptr) {
@@ -2915,7 +2952,7 @@ static wmOperatorStatus view_item_click_select(bContext &C,
       if (item.is_active() ^ (&item == clicked_item)) {
         is_inside_range = !is_inside_range;
         /* Select end items from the range. */
-        item.set_selected(true);
+        item.set_selected(C, true);
       }
 
       if (!item.is_filtered_visible()) {
@@ -2925,7 +2962,7 @@ static wmOperatorStatus view_item_click_select(bContext &C,
 
       if (is_inside_range) {
         /* Select items within the range. */
-        item.set_selected(true);
+        item.set_selected(C, true);
       }
     });
     return OPERATOR_FINISHED;
@@ -3072,7 +3109,7 @@ static wmOperatorStatus ui_view_item_navigate_invoke(bContext *C,
                                                      const wmEvent * /*event*/)
 {
   ARegion &region = *CTX_wm_region(C);
-  const Direction direction = Direction(RNA_enum_get(op->ptr, "direction"));
+  const Direction direction = RNA_enum_get<Direction>(op->ptr, "direction");
   AbstractView *view = get_view_focused(C);
 
   AbstractViewItem *from = view->find_active_or_visible_item();
@@ -3187,8 +3224,8 @@ static wmOperatorStatus ui_view_item_scroll_page_invoke(bContext *C,
 {
   ARegion &region = *CTX_wm_region(C);
   AbstractView *view = get_view_focused(C);
-  const PageScrollDirection direction = PageScrollDirection(
-      RNA_enum_get(op->ptr, "scroll_direction"));
+  const PageScrollDirection direction = RNA_enum_get<PageScrollDirection>(op->ptr,
+                                                                          "scroll_direction");
 
   view->page_scroll(C, direction);
 
@@ -3306,7 +3343,7 @@ static wmOperatorStatus region_start_filter_exec(bContext *C, wmOperator * /*op*
   if (ui::panel_region_visible_width_ensure(region)) {
     WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
   }
-  ED_region_activate_rna_prop(C, region, region, "search_filter");
+  ED_region_activate_rna_prop(C, CTX_wm_area(C), region, region, "search_filter");
   return OPERATOR_FINISHED;
 }
 

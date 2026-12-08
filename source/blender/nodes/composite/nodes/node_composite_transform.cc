@@ -87,14 +87,15 @@ class TransformOperation : public NodeOperation {
 
   void execute() override
   {
-    const float2 translation = float2(this->get_input("X").get_single_value_default<float>(),
-                                      this->get_input("Y").get_single_value_default<float>());
+    const Result &input = this->get_input("Image");
+    const float x = this->get_input("X").get_single_value_default<float>();
+    const float y = this->get_input("Y").get_single_value_default<float>();
+    const float2 translation = float2(x, y) * input.domain().pixel_size;
     const math::AngleRadian rotation = this->get_input("Angle").get_single_value_default<float>();
     const float2 scale = float2(this->get_input("Scale").get_single_value_default<float>());
     const float3x3 transformation = math::from_loc_rot_scale<float3x3>(
         translation, rotation, scale);
 
-    const Result &input = this->get_input("Image");
     Result &output = this->get_result("Image");
     output.set_type(input.type());
     output.share_data(input);
@@ -177,8 +178,10 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.get_compositor_operation = get_compositor_operation;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeTransformData", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeTransformData",
+                         node_free_standard_storage<NodeTransformData>,
+                         node_copy_standard_storage<NodeTransformData>);
 
   bke::node_register_type(ntype);
 }

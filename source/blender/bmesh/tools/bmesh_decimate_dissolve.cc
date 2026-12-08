@@ -296,7 +296,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
   const float angle_limit_cos_neg = -cosf(angle_limit);
   DelimitData delimit_data = {0};
   const int eheap_table_len = do_dissolve_boundaries ? einput_len : max_ii(einput_len, vinput_len);
-  void *_heap_table = MEM_new_array_uninitialized<HeapNode *>(eheap_table_len, __func__);
+  HeapNode **heap_table = MEM_new_array_uninitialized<HeapNode *>(eheap_table_len, __func__);
 
   int i;
 
@@ -318,7 +318,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
   if (true) {
     BMEdge **earray;
     Heap *eheap;
-    HeapNode **eheap_table = static_cast<HeapNode **>(_heap_table);
+    HeapNode **eheap_table = heap_table;
     HeapNode *enode_top;
     int *vert_reverse_lookup;
     BMIter iter;
@@ -445,7 +445,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
   }
   else {
     Heap *vheap;
-    HeapNode **vheap_table = static_cast<HeapNode **>(_heap_table);
+    HeapNode **vheap_table = heap_table;
     HeapNode *vnode_top;
 
     BMVert *v_iter;
@@ -545,7 +545,7 @@ void BM_mesh_decimate_dissolve_ex(BMesh *bm,
     BLI_heap_free(vheap, nullptr);
   }
 
-  MEM_delete_void(_heap_table);
+  MEM_delete(heap_table);
 }
 
 void BM_mesh_decimate_dissolve(BMesh *bm,

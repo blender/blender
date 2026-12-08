@@ -44,6 +44,7 @@ class MTLTopLevelAS : public TopLevelAS {
   struct Instance {
     float4x4 transform;
     const MTLBottomLevelAS *blas;
+    uint32_t custom_index;
     uint8_t mask;
   };
 
@@ -57,7 +58,10 @@ class MTLTopLevelAS : public TopLevelAS {
   MTLTopLevelAS(const char *name);
   ~MTLTopLevelAS() override;
 
-  InstanceID add_instance(const BottomLevelAS &blas, const float4x4 &mat, uint8_t mask) override;
+  InstanceID add_instance(const BottomLevelAS &blas,
+                          const float4x4 &mat,
+                          uint32_t custom_index,
+                          uint8_t mask) override;
   void update_instance(InstanceID instance_id, const float4x4 &mat, uint8_t mask) override;
   void build() override;
   void bind(int slot) override;

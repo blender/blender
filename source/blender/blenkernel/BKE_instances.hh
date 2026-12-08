@@ -224,6 +224,11 @@ class Instances {
     reference_user_counts_.tag_dirty();
     unique_ids_cache_.tag_dirty();
   }
+
+  void tag_ids_changed()
+  {
+    unique_ids_cache_.tag_dirty();
+  }
 };
 
 VArray<float3> instance_position_varray(const Instances &instances);

@@ -180,10 +180,235 @@ class S {
   }
 };
 )";
-    string expect = R"(
-)";
     auto [output, _, error] = process_test_string(input);
     EXPECT_EQ(error, "Method name matching swizzles accessor are forbidden.");
+  }
+}
+
+TEST(shader_tool, VirtualMethods)
+{
+  const string base = R"(
+struct A {
+  virtual int foo() = 0;
+  virtual void baz() {}
+  virtual void bzz() {}
+  void buz() {}
+};
+
+struct B : A {
+  int foo()
+  {
+    return 0;
+  }
+  virtual void test() final {}
+};
+
+struct C : B {
+  int foo()
+  {
+    return 0;
+  }
+  void bzz() final {}
+  void buz() {}
+};
+)";
+  {
+    string input = base + R"(void f(A &a) { a.foo(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error,
+              "Call to virtual function 'foo' is not allowed, manually call the final "
+              "override instead");
+  }
+  {
+    string input = base + R"(void f(A &a) { a.baz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = base + R"(void f(A &a) { a.bzz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error,
+              "Call to virtual function 'bzz' is not allowed, manually call the final "
+              "override instead");
+  }
+  {
+    string input = base + R"(void f(A &a) { a.buz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = base + R"(void f(B &b) { b.foo(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(
+        error,
+        "Call to virtual function 'foo' is not allowed, manually call the final override instead");
+  }
+  {
+    string input = base + R"(void f(B &b) { b.baz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = base + R"(void f(B &b) { b.bzz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(
+        error,
+        "Call to virtual function 'bzz' is not allowed, manually call the final override instead");
+  }
+  {
+    string input = base + R"(void f(B &b) { b.buz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = base + R"(void f(B &b) { b.test(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = base + R"(void f(B &b) { b.baz(); })";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = base + R"(
+void f(C &c) {
+  c.foo();
+  c.baz();
+  c.bzz();
+  c.buz();
+  c.test();
+})";
+    string expect = R"(
+struct A {
+  int _pad;
+#line 7
+};
+#line 2
+A A_ctor_() {A r;r._pad=0;return r;}
+
+#ifndef GPU_METAL
+        void _baz(A this_);
+void _buz(A this_);
+#endif
+#line 4
+          void _baz(A this_) {
+#line 4
+                      }
+
+  void _buz(A this_) {
+#line 6
+              }
+
+
+struct B {
+  int _pad;
+#line 15
+};
+#line 9
+B B_ctor_() {B r;r._pad=0;return r;}
+
+#ifndef GPU_METAL
+        void _test(B this_)      ;
+#endif
+          void _test(B this_)       {
+#line 14
+                             }
+
+
+struct C {
+  int _pad;
+#line 24
+};
+#line 17
+C C_ctor_() {C r;r._pad=0;return r;}
+
+#ifndef GPU_METAL
+int _foo(C this_);
+void _bzz(C this_)      ;
+void _buz(C this_);
+#endif
+#line 18
+  int _foo(C this_)
+  {
+    return 0;
+  }
+  void _bzz(C this_)       {
+#line 22
+                    }
+  void _buz(C this_) {
+#line 23
+              }
+
+
+void f(C  c) {
+  _foo(c);
+  _baz(A_ctor_());
+  _bzz(c);
+  _buz(c);
+  _test(B_ctor_());
+})";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+
+  {
+    string input = R"(
+struct A {
+  virtual int foo() = 0;
+};
+
+int A::foo()
+{
+  return 0;
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Pure virtual function with body are not supported");
+  }
+  {
+    string input = R"(
+struct A {
+  virtual int foo() = 0;
+};
+
+void g(A &a)
+{
+  a.foo();
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(
+        error,
+        "Call to virtual function 'foo' is not allowed, manually call the final override instead");
+  }
+  {
+    string input = R"(
+struct A {
+  [[force_inline]] virtual int f()
+  {
+    return 0;
+  }
+
+  int g()
+  {
+    int x = f();
+    return x;
+  }
+};
+
+struct B : A {
+  int f() override
+  {
+    return 1;
+  }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(
+        error,
+        "Call to virtual function 'f' is not allowed, manually call the final override instead");
   }
 }
 
@@ -350,6 +575,38 @@ void f()
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
   }
+  {
+    string input = R"(
+void f(int a, int b = 2);
+void f(int a = 2, int b) {}
+void g()
+{
+  f();
+  f(1);
+  f(1, 1);
+}
+)";
+    string expect = R"(
+
+#ifndef GPU_METAL
+#line 3
+void f(int a    , int b);
+#endif
+#line 3
+void f(int a    , int b) {
+#line 3
+                          }
+void g()
+{
+  f(2, 2);
+  f(1, 2);
+  f(1, 1);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
 }
 
 TEST(shader_tool, FunctionOverloads)
@@ -413,6 +670,123 @@ void func()
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
   }
+  {
+    string input = R"(
+void f(int a){}
+void f(int a){}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f'");
+  }
+  {
+    string input = R"(
+void f(int a){}
+void f(const int a){}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f'");
+  }
+  {
+    string input = R"(
+void f(int a){}
+void f(int &a){}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f'");
+  }
+  {
+    string input = R"(
+void f(int a){}
+void f(const int &a){}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f'");
+  }
+  {
+    string input = R"(
+void f(int a){}
+void f(const int &a[2]){}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f'");
+  }
+  {
+    string input = R"(
+template<typename T> T f() { return T(0); }
+template float f<float>();
+void f() {}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+template<typename T> T f(int a) { return T(a); }
+template float f<float>(int);
+template int f<int>(int);
+void f(int a) {}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+template<typename T> T f() { return T(0); }
+template float f<float>();
+template float f<float>();
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f<float>'");
+  }
+  {
+    string input = R"(
+template<typename T> T f() { return T(0); }
+template float f<float>();
+template float f<float>();
+void f(int a) {}
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f<float>'");
+  }
+  {
+    string input = R"(
+template<typename T> T f(T a) { return a; }
+float f(float a) { return a; }
+template float f<float>(float);
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "Redefinition of function 'f<float>'");
+  }
+  {
+    /* Method template hiding a base class method is not a redefinition. */
+    string input = R"(
+struct B { float x; float f(float a) { return a; } };
+struct D : B { template<typename T> T f(T a) { return a; } };
+template float D::f<float>(float);
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    /* Template instances must not be bound to a plain prototype with the same signature. */
+    string input = R"(
+template<typename T> T f() { return T(0); }
+float f();
+template<> float f<float>() { return 1.0f; }
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+template<typename T> float g(int a) { return float(a); }
+float g(int a);
+template float g<float>(int);
+template float g<int>(int);
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(error, "");
+  }
 }
 
 TEST(shader_tool, ForwardDecl)
@@ -468,6 +842,76 @@ void _f(A this_, float _0);
 void _f(A this_, int _0) {
 #line 6
                    }
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {
+  static int s(int x);
+};
+int A::s(int x) { return x; }
+int f() { return A::s(1); }
+)";
+    string expect = R"(
+struct A {
+  int _pad;
+};
+#line 2
+A A_ctor_() {A r;r._pad=0;return r;}
+
+#ifndef GPU_METAL
+int A_s(int x);
+#endif
+#line 5
+int A_s(int x) {  return x; }
+int f() { return A_s(1);  }
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+namespace ns {
+void f(int a);
+}
+void ns::f(int a) {}
+void g() { ns::f(1); }
+)";
+    string expect = R"(
+
+
+#ifndef GPU_METAL
+void ns_f(int a);
+#endif
+#line 5
+void ns_f(int a) { }
+void g() { ns_f(1);  }
+)";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+namespace x::y {
+void f(int a);
+}
+void x::y::f(int a) {}
+void g() { x::y::f(1); }
+)";
+    string expect = R"(
+
+
+#ifndef GPU_METAL
+void x_y_f(int a);
+#endif
+#line 5
+void x_y_f(int a) {  }
+void g() { x_y_f(1);   }
 )";
     auto [output, _, error] = process_test_string(input, shader::Language::BSL);
     EXPECT_EQ(output, expect);

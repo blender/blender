@@ -165,7 +165,7 @@ static void subdiv_cache_mesh_wrapper_settings(const ModifierEvalContext *ctx,
   runtime_data->has_gpu_subdiv = has_gpu_subdiv;
   runtime_data->resolution = mesh_settings.resolution;
   runtime_data->use_optimal_display = mesh_settings.use_optimal_display;
-  runtime_data->use_loop_normals = (smd->flags & eSubsurfModifierFlag_UseCustomNormals);
+  runtime_data->use_loop_normals = BKE_subsurf_modifier_use_custom_loop_normals(smd, mesh);
 
   mesh->runtime->subsurf_runtime_data = runtime_data;
 }

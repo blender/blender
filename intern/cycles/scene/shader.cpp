@@ -132,15 +132,20 @@ static float3 output_estimate_emission(ShaderOutput *output, bool &is_constant)
   }
   if (node->type == EmissionNode::get_node_type() ||
       node->type == BackgroundNode::get_node_type() ||
-      node->type == PrincipledBsdfNode::get_node_type())
+      node->type == PrincipledBsdfNode::get_node_type() ||
+      node->type == OpenPBRBsdfNode::get_node_type())
   {
     const bool is_principled = (node->type == PrincipledBsdfNode::get_node_type());
+    const bool is_openpbr = (node->type == OpenPBRBsdfNode::get_node_type());
     /* Emission and Background node. */
-    ShaderInput *color_in = node->input(is_principled ? "Emission Color" : "Color");
-    ShaderInput *strength_in = node->input(is_principled ? "Emission Strength" : "Strength");
+    ShaderInput *color_in = node->input(is_principled || is_openpbr ? "Emission Color" : "Color");
+    ShaderInput *strength_in = node->input(is_principled ? "Emission Strength" :
+                                           is_openpbr    ? "Emission Luminance" :
+                                                           "Strength");
 
-    if (is_principled) {
-      /* Too many parameters (coat, sheen, alpha) influence Emission for the Principled BSDF. */
+    if (is_principled || is_openpbr) {
+      /* Too many parameters (coat, sheen, alpha) influence Emission for the Principled and OpenPBR
+       * BSDF. */
       is_constant = false;
     }
 
@@ -309,7 +314,7 @@ void Shader::set_graph(unique_ptr<ShaderGraph> &&graph_)
 
   /* Store info here before graph optimization to make sure that
    * nodes that get optimized away still count. */
-  has_volume_connected = (graph->output()->input("Volume")->link != nullptr);
+  has_volume_connected = graph->has_volume_connected();
 }
 
 bool Shader::has_surface_shadow_transparency() const
@@ -356,12 +361,10 @@ void Shader::tag_update(Scene *scene)
    * e.g. surface attributes when there is only a volume shader. this could
    * be more fine grained but it's better than nothing */
   OutputNode *output = graph->output();
-  const bool prev_has_volume = has_volume;
   has_surface = has_surface || output->input("Surface")->link;
-  has_volume = has_volume || output->input("Volume")->link;
   has_displacement = has_displacement || output->input("Displacement")->link;
 
-  if (!has_surface && !has_volume) {
+  if (!has_surface && !has_volume_connected) {
     /* If we need to output surface AOVs, add a Transparent BSDF so that the
      * surface shader runs. */
     for (ShaderNode *node : graph->nodes) {
@@ -423,15 +426,11 @@ void Shader::tag_update(Scene *scene)
 
   need_update_shadow_transparency = prev_has_surface_shadow_transparency;
 
-  if (has_volume != prev_has_volume || volume_step_rate != prev_volume_step_rate) {
+  if (volume_step_rate != prev_volume_step_rate) {
     scene->geometry_manager->need_flags_update = true;
     scene->object_manager->need_flags_update = true;
     scene->volume_manager->need_update_step_size = true;
     prev_volume_step_rate = volume_step_rate;
-  }
-
-  if (has_volume || prev_has_volume) {
-    scene->volume_manager->tag_update(this);
   }
 }
 
@@ -562,7 +561,20 @@ void ShaderManager::device_update_pre(Device * /*device*/,
       shader->has_surface_raytrace = false;
       shader->has_surface_bssrdf = false;
       shader->has_surface_spatial_varying = false;
+
+      /* Detect volume changes after finalize, which may remove the volume output. */
+      const bool prev_has_volume = shader->has_volume;
       shader->has_volume = output->input("Volume")->link != nullptr;
+
+      if (shader->has_volume != prev_has_volume) {
+        scene->geometry_manager->need_flags_update = true;
+        scene->object_manager->need_flags_update = true;
+        scene->volume_manager->need_update_step_size = true;
+      }
+      if (shader->has_volume || prev_has_volume) {
+        scene->volume_manager->tag_update(shader);
+      }
+
       shader->has_volume_spatial_varying = false;
       shader->has_volume_attribute_dependency = false;
       shader->has_displacement = output->input("Displacement")->link != nullptr;
@@ -597,6 +609,7 @@ void ShaderManager::device_update_pre(Device * /*device*/,
   if (bool(kintegrator->use_volumes) != has_volumes) {
     scene->tag_has_volume_modified();
     kintegrator->use_volumes = has_volumes;
+    scene->camera->need_flags_update = true;
   }
 }
 
@@ -650,9 +663,8 @@ void ShaderManager::device_update_common(Device * /*device*/,
     }
     if (shader->has_volume) {
       flag |= SD_HAS_VOLUME;
-      /* todo: this could check more fine grained, to skip useless volumes
-       * enclosed inside an opaque bsdf.
-       */
+      /* TODO: this could check more fine grained, to skip useless volumes enclosed inside an
+       * opaque bsdf. */
       flag |= SD_HAS_TRANSPARENT_SHADOW;
     }
     /* in this case we can assume transparent surface */
@@ -879,6 +891,11 @@ uint64_t ShaderManager::get_graph_kernel_features(ShaderGraph *graph)
     if (node->has_surface_transparent()) {
       kernel_features |= KERNEL_FEATURE_TRANSPARENT;
     }
+  }
+
+  /* Graph might have generated volume nodes when expanding certain nodes, check again here. */
+  if (graph->has_volume_connected()) {
+    kernel_features |= KERNEL_FEATURE_VOLUME;
   }
 
   return kernel_features;

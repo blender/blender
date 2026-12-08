@@ -33,6 +33,16 @@ inline size_t to_bytesize(GPUIndexBufType type)
   return (type == GPU_INDEX_U32) ? sizeof(uint32_t) : sizeof(uint16_t);
 }
 
+/** A source/destination index range for #gpu::IndexBuf::copy_sub. */
+struct IndexBufCopyRange {
+  /** Index of the first index to read from the source buffer. */
+  uint source_first_index;
+  /** Index of the first index to overwrite in the destination buffer. */
+  uint dest_first_index;
+  /** Number of indices to copy. */
+  uint index_len;
+};
+
 /**
  * Base class which is then specialized for each implementation (GL, VK, ...).
  *
@@ -95,6 +105,10 @@ class IndexBuf {
   {
     return index_type_ == GPU_INDEX_U32;
   }
+  GPUIndexBufType index_type() const
+  {
+    return index_type_;
+  }
   /* Return size in byte of the drawable data buffer range. Actual buffer size might be bigger. */
   size_t size_get() const
   {
@@ -122,14 +136,25 @@ class IndexBuf {
    * \note: both index buffers must be uploaded with #GPU_indexbuf_use before calling.
    *
    * \param source_buf: source index buffer to copy data from.
-   * \param source_first_index: starting index to start copying the data from.
-   * \param dest_first_index: starting index to copy the data to.
-   * \param index_len: the number of indices to copy.
+   * \param ranges: the non-empty list of ranges to copy; all ranges must be mutually
+   *        non-overlapping in both source and destination.
    */
-  virtual void copy_sub(IndexBuf &source_buf,
-                        uint source_first_index,
-                        uint dest_first_index,
-                        uint index_len) = 0;
+  virtual void copy_sub(IndexBuf &source_buf, Span<IndexBufCopyRange> ranges) = 0;
+  /**
+   * Convenience overload copying a single source/destination range.
+   *
+   * \note The ranged #copy_sub overload above is preferred: passing all copies of a group as one
+   * range array lets the backends record them as a single command with a single set of barriers.
+   * This forwards to it with a one-element range list.
+   */
+  void copy_sub(IndexBuf &source_buf,
+                uint source_first_index,
+                uint dest_first_index,
+                uint index_len)
+  {
+    const IndexBufCopyRange range = {source_first_index, dest_first_index, index_len};
+    copy_sub(source_buf, Span<IndexBufCopyRange>(&range, 1));
+  }
 
  private:
   inline void squeeze_indices_short(uint min_idx,
@@ -193,13 +218,6 @@ void GPU_indexbuf_init_build_on_device(gpu::IndexBuf *elem, uint index_len);
 
 MutableSpan<uint32_t> GPU_indexbuf_get_data(GPUIndexBufBuilder *);
 
-/*
- * Thread safe.
- *
- * Function inspired by the reduction directives of multi-thread work API's.
- */
-void GPU_indexbuf_join(GPUIndexBufBuilder *builder, const GPUIndexBufBuilder *builder_from);
-
 void GPU_indexbuf_add_generic_vert(GPUIndexBufBuilder *, uint v);
 void GPU_indexbuf_add_primitive_restart(GPUIndexBufBuilder *);
 
@@ -207,15 +225,6 @@ void GPU_indexbuf_add_point_vert(GPUIndexBufBuilder *, uint v);
 void GPU_indexbuf_add_line_verts(GPUIndexBufBuilder *, uint v1, uint v2);
 void GPU_indexbuf_add_tri_verts(GPUIndexBufBuilder *, uint v1, uint v2, uint v3);
 void GPU_indexbuf_add_line_adj_verts(GPUIndexBufBuilder *, uint v1, uint v2, uint v3, uint v4);
-
-void GPU_indexbuf_set_point_vert(GPUIndexBufBuilder *builder, uint elem, uint v1);
-void GPU_indexbuf_set_line_verts(GPUIndexBufBuilder *builder, uint elem, uint v1, uint v2);
-void GPU_indexbuf_set_tri_verts(GPUIndexBufBuilder *builder, uint elem, uint v1, uint v2, uint v3);
-
-/* Skip primitive rendering at the given index. */
-void GPU_indexbuf_set_point_restart(GPUIndexBufBuilder *builder, uint elem);
-void GPU_indexbuf_set_line_restart(GPUIndexBufBuilder *builder, uint elem);
-void GPU_indexbuf_set_tri_restart(GPUIndexBufBuilder *builder, uint elem);
 
 gpu::IndexBuf *GPU_indexbuf_build(GPUIndexBufBuilder *);
 gpu::IndexBuf *GPU_indexbuf_build_ex(GPUIndexBufBuilder *builder,
@@ -247,10 +256,6 @@ gpu::IndexBuf *GPU_indexbuf_build_from_memory(GPUPrimType prim_type,
  * \note Sub-ranges are not taken into account, the whole buffer will be bound without any offset.
  */
 void GPU_indexbuf_bind_as_ssbo(gpu::IndexBuf *elem, int binding);
-
-gpu::IndexBuf *GPU_indexbuf_build_curves_on_device(GPUPrimType prim_type,
-                                                   uint curves_num,
-                                                   uint verts_per_curve);
 
 /* Upload data to the GPU (if not built on the device) and bind the buffer to its default target.
  */

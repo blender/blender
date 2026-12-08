@@ -54,6 +54,7 @@ a7b80fd1-5de6-4c15-9049-52f25f4376de:Geometry Nodes/Geometry:Geometry Nodes-Geom
 a01301f0-5ae0-4627-91a4-b7fde91e5c5a:Geometry Nodes/Instances:Geometry Nodes-Instances
 b9d488d7-441e-4f1a-905a-64ab84c31706:Geometry Nodes/Mesh:Geometry Nodes-Mesh
 b6bb38bb-bfe1-4a12-b2bc-fc87d060864f:Geometry Nodes/Mesh/Read:Geometry Nodes-Mesh-Read
+741a4dea-01f6-47d9-9db9-7957ff9e12b2:Geometry Nodes/Mesh/Primitives:Geometry Nodes-Mesh-Primitives
 9e98eca8-e987-44d3-88a1-6633d0a8ad82:Geometry Nodes/Normals:Geometry Nodes-Normals
 b8945cf7-3045-4675-aae3-0b0eba853415:Geometry Nodes/Utilities:Geometry Nodes-Utilities
 373286bf-39ea-4988-bbb0-cf334c19cf6b:Geometry Nodes/Utilities/Field:Geometry Nodes-Utilities-Field

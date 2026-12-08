@@ -6,17 +6,26 @@
 
 /** \file
  * \ingroup bli
+ *
+ * Functions for UTF8 strings, as defined by RFC-3629.
  */
 
 #include <stdarg.h>
 
 #include "BLI_compiler_attrs.hh"
+#include "BLI_span.hh"
 #include "BLI_sys_types.hh"
 
 namespace blender {
 
+/**
+ * \note #STRNCPY_UTF8 takes an array or a #MutableCStr, so the size can be omitted.
+ */
 char *BLI_strncpy_utf8(char *__restrict dst, const char *__restrict src, size_t dst_maxncpy)
     ATTR_NONNULL(1, 2);
+/**
+ * \note #STRNCPY_UTF8_RLEN takes an array or a #MutableCStr, so the size can be omitted.
+ */
 size_t BLI_strncpy_utf8_rlen(char *__restrict dst,
                              const char *__restrict src,
                              size_t dst_maxncpy) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1, 2);
@@ -24,12 +33,13 @@ size_t BLI_strncpy_utf8_rlen(char *__restrict dst,
  * A version of #BLI_strncpy_utf8_rlen that doesn't null terminate the string.
  * \note Useful for C++ APIs that don't null terminate strings.
  */
-size_t BLI_strncpy_utf8_rlen_unterminated(char *__restrict dst,
-                                          const char *__restrict src,
-                                          size_t dst_maxncpy);
+size_t BLI_strncpy_utf8_rlen_unterminated(MutableCStr dst, const char *__restrict src);
 
 /**
  * Find first UTF8 invalid byte in given \a str, of \a str_len bytes.
+ *
+ * \note Unlike RFC-3629, a null byte is invalid,
+ * for C interoperability it's interpreted as the string terminator.
  *
  * \return the offset of the first invalid byte.
  */
@@ -62,8 +72,7 @@ int BLI_str_utf8_invalid_substitute(char *str, size_t str_len, const char substi
  * where copying and substituting values is typically not needed.
  */
 [[nodiscard]] const char *BLI_str_utf8_invalid_substitute_if_needed(
-    const char *str, size_t str_len, const char substitute, char *buf, const size_t buf_maxncpy)
-    ATTR_NONNULL(1, 4);
+    const char *str, size_t str_len, const char substitute, MutableCStr buf) ATTR_NONNULL(1);
 
 /**
  * \return The size (in bytes) of a single UTF8 char.
@@ -78,12 +87,8 @@ int BLI_str_utf8_size_safe(const char *p) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1
  * \param p: a pointer to Unicode character encoded as UTF8
  *
  * Converts a sequence of bytes encoded as UTF8 to a Unicode character.
- * If \a p does not point to a valid UTF8 encoded character, results are
- * undefined. If you are not sure that the bytes are complete
- * valid Unicode characters, you should use g_utf8_get_char_validated()
- * instead.
  *
- * Return value: the resulting character
+ * \return the code-point or #BLI_UTF8_ERR when \a p isn't valid UTF8.
  */
 unsigned int BLI_str_utf8_as_unicode_or_error(const char *p) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL(1);
@@ -123,21 +128,27 @@ size_t BLI_str_utf8_from_unicode_len(unsigned int c) ATTR_WARN_UNUSED_RESULT;
  * BLI_str_utf8_from_unicode:
  *
  * \param c: a Unicode character code
- * \param dst: output buffer, must have at least `dst_maxncpy` bytes of space.
- * If the length required by `c` exceeds `dst_maxncpy`,
- * the bytes available bytes will be zeroed and `dst_maxncpy` returned.
+ * \param dst: output buffer.
+ * If the length required by `c` exceeds `dst.size()`,
+ * the available bytes are zeroed and `dst.size()` is returned.
  *
  * Converts a single character to UTF8.
+ * Code-points outside the valid range are written as #BLI_UTF8_REPLACEMENT_CHARACTER.
  *
  * \return number of bytes written.
  */
-size_t BLI_str_utf8_from_unicode(unsigned int c, char *dst, size_t dst_maxncpy) ATTR_NONNULL(2);
+size_t BLI_str_utf8_from_unicode(unsigned int c, MutableCStr dst);
+/**
+ * Each byte of an invalid sequence is used as a code-point (`U+0080..U+00FF`),
+ * matching #BLI_str_utf8_as_unicode_step_safe.
+ *
+ * \return the number of characters written (not including the nil terminator),
+ * matching #BLI_strlen_utf8 unless truncated.
+ */
 size_t BLI_str_utf8_as_utf32(char32_t *__restrict dst_w,
                              const char *__restrict src_c,
                              size_t dst_w_maxncpy) ATTR_NONNULL(1, 2);
-size_t BLI_str_utf32_as_utf8(char *__restrict dst,
-                             const char32_t *__restrict src,
-                             size_t dst_maxncpy) ATTR_NONNULL(1, 2);
+size_t BLI_str_utf32_as_utf8(MutableCStr dst, const char32_t *__restrict src) ATTR_NONNULL(2);
 /**
  * \return The UTF32 len in UTF8 with a clamped length.
  */
@@ -184,27 +195,43 @@ const char *BLI_str_find_next_char_utf8(const char *p, const char *str_end)
  * \return the `wchar_t` length in UTF8.
  */
 size_t BLI_wstrlen_utf8(const wchar_t *src) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
+/**
+ * \copydoc #BLI_strlen_utf8
+ * \param r_len_bytes: the length in bytes (the same as `strlen(strc)`).
+ */
 size_t BLI_strlen_utf8_ex(const char *strc, size_t *r_len_bytes)
     ATTR_NONNULL(1, 2) ATTR_WARN_UNUSED_RESULT;
+/**
+ * \return the unicode length (not in bytes!),
+ * each byte of an invalid sequence counts as one character (matching #BLI_str_utf8_as_utf32).
+ */
 size_t BLI_strlen_utf8(const char *strc) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
+/**
+ * \copydoc #BLI_strnlen_utf8
+ * \param r_len_bytes: the length in bytes of the characters counted.
+ */
 size_t BLI_strnlen_utf8_ex(const char *strc, size_t strc_maxlen, size_t *r_len_bytes)
     ATTR_NONNULL(1, 3);
 /**
  * \param strc: the string to measure the length.
- * \param strc_maxlen: the string length (in bytes)
- * \return the unicode length (not in bytes!)
+ * \param strc_maxlen: the maximum number of bytes to read,
+ * characters are never split (so the length can be used to truncate the string).
+ * \return the unicode length (not in bytes!),
+ * invalid bytes are counted the same as #BLI_strlen_utf8.
+ *
+ * \note #STRNLEN_UTF8 takes an array or a span, so the size can be omitted.
  */
 size_t BLI_strnlen_utf8(const char *strc, size_t strc_maxlen)
     ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
-size_t BLI_strncpy_wchar_as_utf8(char *__restrict dst,
-                                 const wchar_t *__restrict src,
-                                 size_t dst_maxncpy) ATTR_NONNULL(1, 2);
+size_t BLI_strncpy_wchar_as_utf8(MutableCStr dst, const wchar_t *__restrict src) ATTR_NONNULL(2);
 size_t BLI_strncpy_wchar_from_utf8(wchar_t *__restrict dst_w,
                                    const char *__restrict src_c,
                                    size_t dst_w_maxncpy) ATTR_NONNULL(1, 2);
 
 /**
  * Portable replacement for `snprintf` that truncates partial UTF8 code-points.
+ *
+ * \note #SNPRINTF_UTF8 takes an array or a #MutableCStr, so the size can be omitted.
  */
 size_t BLI_snprintf_utf8(char *__restrict dst,
                          size_t dst_maxncpy,
@@ -214,6 +241,8 @@ size_t BLI_snprintf_utf8(char *__restrict dst,
  * A version of #BLI_snprintf that truncates partial UTF8 code-points.
  *
  * \return The length of the string: `strlen(dst)`.
+ *
+ * \note #SNPRINTF_UTF8_RLEN takes an array or a #MutableCStr, so the size can be omitted.
  */
 size_t BLI_snprintf_utf8_rlen(char *__restrict dst,
                               size_t dst_maxncpy,
@@ -222,6 +251,8 @@ size_t BLI_snprintf_utf8_rlen(char *__restrict dst,
 
 /**
  * Portable replacement for `vsnprintf` that truncates partial UTF8 code-points.
+ *
+ * \note #VSNPRINTF_UTF8 takes an array or a #MutableCStr, so the size can be omitted.
  */
 size_t BLI_vsnprintf_utf8(char *__restrict dst,
                           size_t dst_maxncpy,
@@ -230,6 +261,8 @@ size_t BLI_vsnprintf_utf8(char *__restrict dst,
 /**
  * A version of #BLI_vsnprintf that truncates partial UTF8 code-points.
  * \return `strlen(dst)`
+ *
+ * \note #VSNPRINTF_UTF8_RLEN takes an array or a #MutableCStr, so the size can be omitted.
  */
 size_t BLI_vsnprintf_utf8_rlen(char *__restrict dst,
                                size_t dst_maxncpy,
@@ -260,6 +293,14 @@ bool BLI_str_utf32_char_is_breaking_space(char32_t codepoint);
 bool BLI_str_utf32_char_is_optional_break_after(char32_t codepoint, char32_t codepoint_prev);
 bool BLI_str_utf32_char_is_optional_break_before(char32_t codepoint, char32_t codepoint_prev);
 bool BLI_str_utf32_char_is_terminal_punctuation(char32_t codepoint);
+/**
+ * \return true when \a codepoint is valid UTF32 (can be encoded into valid UTF8 & UTF16).
+ */
+inline bool BLI_str_utf32_char_is_valid(const char32_t codepoint)
+{
+  /* Exclude UTF16 surrogates & values above `U+10FFFF`. */
+  return (codepoint < 0xd800) || (codepoint > 0xdfff && codepoint <= 0x10ffff);
+}
 
 /**
  * \warning can return -1 on bad chars.
@@ -283,12 +324,12 @@ size_t BLI_str_partition_ex_utf8(const char *str,
                                  bool from_right) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1, 3, 4, 5);
 
 /**
- * Ensure that `str` has a null byte in the range of `[0..str_size]`, while not generating any
- * invalid UTF-8 code. The resulting `strlen(str)` is guaranteed to be less than `str_size`.
+ * Ensure that `str` has a null byte in the range of `[0..str.size()]`, while not generating any
+ * invalid UTF-8 code. The resulting `strlen(str)` is guaranteed to be less than `str.size()`.
  *
  * \return true when `str` was truncated.
  */
-bool BLI_str_utf8_truncate_at_size(char *str, const size_t str_size);
+bool BLI_str_utf8_truncate_at_size(MutableCStr str);
 
 int BLI_str_utf8_offset_to_index(const char *str,
                                  size_t str_len,
@@ -322,28 +363,53 @@ int BLI_str_utf8_column_count(const char *str, size_t str_len) ATTR_WARN_UNUSED_
     ATTR_NONNULL(1);
 
 /** Size in bytes. */
-#define BLI_UTF8_MAX 6
+#define BLI_UTF8_MAX 4
 #define BLI_UTF8_WIDTH_MAX 2 /* columns */
 #define BLI_UTF8_ERR ((unsigned int)-1)
+/**
+ * Written in place of code-points that can't be encoded (`U+FFFD`).
+ *
+ * \note Python uses this when decoding with `errors="replace"`,
+ * when encoding it writes `?` instead, as not all encodings can represent `U+FFFD`.
+ */
+#define BLI_UTF8_REPLACEMENT_CHARACTER 0xfffd
 
 /* -------------------------------------------------------------------- */
-/** \name String Copy/Format Macros
+/** \name String Copy/Format Wrappers
  * Avoid repeating destination with `sizeof(..)`.
- * \note `ARRAY_SIZE` allows pointers on some platforms.
+ * \note The destination may be an array, a span or a container.
  * \{ */
 
-#define STRNCPY_UTF8(dst, src) BLI_strncpy_utf8(dst, src, ARRAY_SIZE(dst))
-#define STRNCPY_UTF8_RLEN(dst, src) BLI_strncpy_utf8_rlen(dst, src, ARRAY_SIZE(dst))
-
-#define STRNLEN_UTF8(str) BLI_strnlen_utf8(str, ARRAY_SIZE(str))
-
 #define SNPRINTF_UTF8(dst, format, ...) \
-  BLI_snprintf_utf8(dst, ARRAY_SIZE(dst), format, __VA_ARGS__)
+  BLI_snprintf_utf8(SPAN_OR_ARRAY_DATA(dst), SPAN_OR_ARRAY_SIZE(dst), format, __VA_ARGS__)
 #define SNPRINTF_UTF8_RLEN(dst, format, ...) \
-  BLI_snprintf_utf8_rlen(dst, ARRAY_SIZE(dst), format, __VA_ARGS__)
-#define VSNPRINTF_UTF8(dst, format, args) BLI_vsnprintf_utf8(dst, ARRAY_SIZE(dst), format, args)
+  BLI_snprintf_utf8_rlen(SPAN_OR_ARRAY_DATA(dst), SPAN_OR_ARRAY_SIZE(dst), format, __VA_ARGS__)
+#define VSNPRINTF_UTF8(dst, format, args) \
+  BLI_vsnprintf_utf8(SPAN_OR_ARRAY_DATA(dst), SPAN_OR_ARRAY_SIZE(dst), format, args)
 #define VSNPRINTF_UTF8_RLEN(dst, format, args) \
-  BLI_vsnprintf_utf8_rlen(dst, ARRAY_SIZE(dst), format, args)
+  BLI_vsnprintf_utf8_rlen(SPAN_OR_ARRAY_DATA(dst), SPAN_OR_ARRAY_SIZE(dst), format, args)
+
+/** Copy `src` into `dst` (an array or a #MutableCStr), see #BLI_strncpy_utf8. */
+inline char *STRNCPY_UTF8(MutableCStr dst, const char *src)
+{
+  return BLI_strncpy_utf8(dst.data(), src, dst.size());
+}
+/** A version of #STRNCPY_UTF8 that returns the length of the copied string. */
+inline size_t STRNCPY_UTF8_RLEN(MutableCStr dst, const char *src)
+{
+  return BLI_strncpy_utf8_rlen(dst.data(), src, dst.size());
+}
+
+/** The number of characters in a string, not exceeding its buffer (an array or a span). */
+[[nodiscard]] inline size_t STRNLEN_UTF8(Span<char> str)
+{
+  return BLI_strnlen_utf8(str.data(), str.size());
+}
+/** Non-const arrays only convert to a #MutableCStr. */
+[[nodiscard]] inline size_t STRNLEN_UTF8(MutableCStr str)
+{
+  return BLI_strnlen_utf8(str.data(), str.size());
+}
 
 /** \} */
 

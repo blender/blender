@@ -146,17 +146,19 @@ void printknots(Object *obedit)
 /** \name Shape keys
  * \{ */
 
-static CVKeyIndex *init_cvKeyIndex(
-    void *cv, int key_index, int nu_index, int pt_index, int vertex_index)
+static CVKeyIndex *init_cvKeyIndex(const std::variant<BezTriple, BPoint> &orig_cv,
+                                   int key_index,
+                                   int nu_index,
+                                   int pt_index,
+                                   int vertex_index)
 {
-  CVKeyIndex *cvIndex = MEM_new_zeroed<CVKeyIndex>(__func__);
+  CVKeyIndex *cvIndex = MEM_new<CVKeyIndex>(__func__);
 
-  cvIndex->orig_cv = cv;
+  cvIndex->orig_cv = orig_cv;
   cvIndex->key_index = key_index;
   cvIndex->nu_index = nu_index;
   cvIndex->pt_index = pt_index;
   cvIndex->vertex_index = vertex_index;
-  cvIndex->switched = false;
 
   return cvIndex;
 }
@@ -183,13 +185,7 @@ static void init_editNurb_keyIndex(EditNurb *editnurb, ListBaseT<Nurb> *origBase
       origbezt = orignu->bezt;
       pt_index = 0;
       while (a--) {
-        /* We cannot keep *any* reference to curve obdata,
-         * it might be replaced and freed while editcurve remain in use
-         * (in viewport render case e.g.). Note that we could use a pool to avoid
-         * lots of allocations here, but... not really a problem for now. */
-        BezTriple *origbezt_cpy = MEM_new_uninitialized<BezTriple>(__func__);
-        *origbezt_cpy = *origbezt;
-        keyIndex = init_cvKeyIndex(origbezt_cpy, key_index, nu_index, pt_index, vertex_index);
+        keyIndex = init_cvKeyIndex(*origbezt, key_index, nu_index, pt_index, vertex_index);
         gh->add(bezt, keyIndex);
         key_index += KEYELEM_FLOAT_LEN_BEZTRIPLE;
         vertex_index += 3;
@@ -204,13 +200,7 @@ static void init_editNurb_keyIndex(EditNurb *editnurb, ListBaseT<Nurb> *origBase
       origbp = orignu->bp;
       pt_index = 0;
       while (a--) {
-        /* We cannot keep *any* reference to curve obdata,
-         * it might be replaced and freed while editcurve remain in use
-         * (in viewport render case e.g.). Note that we could use a pool to avoid
-         * lots of malloc's here, but... not really a problem for now. */
-        BPoint *origbp_cpy = MEM_new_uninitialized<BPoint>(__func__);
-        *origbp_cpy = *origbp;
-        keyIndex = init_cvKeyIndex(origbp_cpy, key_index, nu_index, pt_index, vertex_index);
+        keyIndex = init_cvKeyIndex(*origbp, key_index, nu_index, pt_index, vertex_index);
         gh->add(bp, keyIndex);
         key_index += KEYELEM_FLOAT_LEN_BPOINT;
         bp++;
@@ -246,7 +236,7 @@ static BezTriple *getKeyIndexOrig_bezt(EditNurb *editnurb, const BezTriple *bezt
     return nullptr;
   }
 
-  return static_cast<BezTriple *>(index->orig_cv);
+  return std::get_if<BezTriple>(&index->orig_cv);
 }
 
 static BPoint *getKeyIndexOrig_bp(EditNurb *editnurb, BPoint *bp)
@@ -257,7 +247,7 @@ static BPoint *getKeyIndexOrig_bp(EditNurb *editnurb, BPoint *bp)
     return nullptr;
   }
 
-  return static_cast<BPoint *>(index->orig_cv);
+  return std::get_if<BPoint>(&index->orig_cv);
 }
 
 static int getKeyIndexOrig_keyIndex(EditNurb *editnurb, void *cv)
@@ -561,11 +551,7 @@ CVKeyIndexMap *ED_curve_keyindex_hash_duplicate(CVKeyIndexMap *keyindex)
   for (const auto &item : keyindex->items()) {
     const void *cv = item.key;
     CVKeyIndex *index = item.value;
-    CVKeyIndex *newIndex = MEM_new_uninitialized<CVKeyIndex>("dupli_keyIndexHash index");
-
-    memcpy(newIndex, index, sizeof(CVKeyIndex));
-    newIndex->orig_cv = MEM_dupalloc_void(index->orig_cv);
-
+    CVKeyIndex *newIndex = MEM_new<CVKeyIndex>("dupli_keyIndexHash index", *index);
     gh->add(cv, newIndex);
   }
 
@@ -903,9 +889,7 @@ static void calc_shapeKeys(Object *obedit, ListBaseT<Nurb> *newnurbs)
     }
 
     currkey.totelem = totvert;
-    if (currkey.data) {
-      MEM_delete_void(currkey.data);
-    }
+    MEM_delete(static_cast<float3 *>(currkey.data));
     currkey.data = newkey;
   }
 
@@ -3492,9 +3476,9 @@ static void interp_bpoint(BPoint *bp_target,
                           const float factor)
 {
   interp_v4_v4v4(bp_target->vec, bp_a->vec, bp_b->vec, factor);
-  bp_target->tilt = interpf(bp_a->tilt, bp_b->tilt, factor);
-  bp_target->weight = interpf(bp_a->weight, bp_b->weight, factor);
-  bp_target->radius = interpf(bp_a->radius, bp_b->radius, factor);
+  bp_target->tilt = interpf(bp_b->tilt, bp_a->tilt, factor);
+  bp_target->weight = interpf(bp_b->weight, bp_a->weight, factor);
+  bp_target->radius = interpf(bp_b->radius, bp_a->radius, factor);
 }
 
 /**
@@ -4053,7 +4037,7 @@ static wmOperatorStatus set_handle_type_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
-  const eBezTriple_Handle handle_type = eBezTriple_Handle(RNA_enum_get(op->ptr, "type"));
+  const eBezTriple_Handle handle_type = RNA_enum_get<eBezTriple_Handle>(op->ptr, "type");
   const bool hide_handles = (v3d && (v3d->overlay.handle_display == CURVE_HANDLE_NONE));
   const eNurbHandleTest_Mode handle_mode = hide_handles ? NURB_HANDLE_TEST_KNOT_ONLY :
                                                           NURB_HANDLE_TEST_KNOT_OR_EACH;
@@ -6557,7 +6541,7 @@ static wmOperatorStatus curve_delete_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   View3D *v3d = CTX_wm_view3d(C);
-  eCurveElem_Types type = eCurveElem_Types(RNA_enum_get(op->ptr, "type"));
+  eCurveElem_Types type = RNA_enum_get<eCurveElem_Types>(op->ptr, "type");
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(

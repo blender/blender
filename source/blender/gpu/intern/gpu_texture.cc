@@ -731,21 +731,30 @@ void GPU_texture_swizzle_set(gpu::Texture *texture, const char swizzle[4])
 
 void GPU_texture_free(gpu::Texture *texture)
 {
-  Texture *tex = texture;
-  tex->refcount--;
+  /* This atomic counter is only to protect against multiple freeing of ImBuf textures (material
+   * textures). Regular textures are expected to be externally synchronized. A texture can only
+   * be created and acquire by one thread at a time (see external synchronization in
+   * IMB_acquire_gpu_texture) and is read only. The freeing however can happen from either an
+   * update or deletion of the ImBuf or after finishing rendering with the texture in a render
+   * thread. These can be concurrent. We need to make sure that only one thread will delete the
+   * texture. */
+  int old = texture->refcount_.fetch_sub(1, std::memory_order_seq_cst) - 1;
 
-  if (tex->refcount < 0) {
+  if (old < 0) {
     fprintf(stderr, "gpu::Texture: negative refcount\n");
+    BLI_assert(old >= 0);
+    return;
   }
 
-  if (tex->refcount == 0) {
-    delete tex;
+  if (old == 0) {
+    delete texture;
   }
 }
 
 void GPU_texture_ref(gpu::Texture *texture)
 {
-  texture->refcount++;
+  [[maybe_unused]] int old = texture->refcount_.fetch_add(1, std::memory_order_relaxed);
+  BLI_assert(old > 0);
 }
 
 int GPU_texture_dimensions(const gpu::Texture *texture)

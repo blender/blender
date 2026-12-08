@@ -19,43 +19,43 @@
     - (0, 0)
     - (0, 0)
   - attr 'position' FLOAT_VECTOR POINT
-    - (-9.563, -2.555, 0.000)
-    - (9.563, -2.555, 0.000)
-    - (-9.563, 2.555, 0.000)
+    - (-0.243, 0.000, -0.065)
+    - (0.243, 0.000, -0.065)
+    - (-0.243, 0.000, 0.065)
       ...
-    - (9.563, -2.555, 6.394)
-    - (-9.563, 2.555, 6.394)
-    - (9.563, 2.555, 6.394)
+    - (0.243, -0.162, -0.065)
+    - (-0.243, -0.162, 0.065)
+    - (0.243, -0.162, 0.065)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 1 1 1 1 1 ... 1 1 1 1 1 
 
 ==== Objects: 5
 - Obj 'Box001' MESH data:'Mesh'
   - pos 0.009, 0.011, 0.000
-  - rot 0.000, 0.000, 0.000 (XYZ)
-  - scl 0.025, 0.025, 0.025
+  - rot -1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
   - props: int:MaxHandle=3
 - Obj 'Camera001' CAMERA data:'Camera'
   - pos -1.106, -0.696, 0.484
   - rot 1.571, -0.443, -2.345 (XYZ)
-  - scl 0.025, 0.025, 0.025
+  - scl 1.000, 1.000, 1.000
   - anim act:Take 001 slot:OBCamera001 blend:REPLACE drivers:0
   - props: int:MaxHandle=4
 - Obj 'Camera001.Target' EMPTY
   - pos -0.392, 0.033, 0.000
-  - rot 0.000, 0.000, 0.000 (XYZ)
-  - scl 0.025, 0.025, 0.025
+  - rot -1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
   - anim act:Take 001 slot:OBCamera001.Target blend:REPLACE drivers:0
   - props: int:MaxHandle=5
 - Obj 'SpotLight001' LIGHT data:'Light'
   - pos 0.542, -0.586, 0.000
   - rot 1.571, 0.000, 0.289 (XYZ)
-  - scl 0.025, 0.025, 0.025
+  - scl 1.000, 1.000, 1.000
   - anim act:Take 001 slot:OBSpotLight001 blend:REPLACE drivers:0
 - Obj 'SpotLight001.Target' EMPTY
   - pos 0.364, 0.014, 0.000
-  - rot 0.000, 0.000, 0.000 (XYZ)
-  - scl 0.025, 0.025, 0.025
+  - rot -1.571, 0.000, 0.000 (XYZ)
+  - scl 1.000, 1.000, 1.000
   - anim act:Take 001 slot:OBSpotLight001.Target blend:REPLACE drivers:0
   - props: int:MaxHandle=9
 
@@ -63,6 +63,7 @@
 - Cam 'Camera' PERSP lens:60.0 MILLIMETERS near:0.254 far:101.6 orthosize:1.0
   - fov 0.583 (h 0.583 v 0.334)
   - sensor 36.0x20.3 shift 0.000,0.000
+  - anim act:Take 001 slot:CACamera blend:REPLACE drivers:0
 
 ==== Lights: 1
 - Light 'Light' SPOT col:(0.860, 0.674, 0.561) energy:4774.640
@@ -71,7 +72,11 @@
 ==== Actions: 1
 - Action 'Take 001' curverange:(1.0 .. 101.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:4
+ - Keyframe strip channelbags:5
+ - Channelbag slot 'CACamera' curves:1
+  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
+    - (1.000, 60.000) lh:(-2.333, 60.000 AUTO_CLAMPED) rh:(4.333, 60.000 AUTO_CLAMPED)
+    - (11.000, 45.000) lh:(7.667, 45.000 AUTO_CLAMPED) rh:(14.333, 45.000 AUTO_CLAMPED)
  - Channelbag slot 'OBCamera001' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001'
     - (1.000, -1.106) lh:(-2.333, -1.106 AUTO_CLAMPED) rh:(4.333, -1.106 AUTO_CLAMPED)
@@ -92,14 +97,14 @@
     - (1.000, -2.345) lh:(-2.333, -2.345 AUTO_CLAMPED) rh:(4.333, -2.345 AUTO_CLAMPED)
     - (11.000, -2.345) lh:(7.667, -2.345 AUTO_CLAMPED) rh:(14.333, -2.345 AUTO_CLAMPED)
   - fcu 'scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
  - Channelbag slot 'OBCamera001.Target' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001.Target'
     - (1.000, -0.392) lh:(-2.333, -0.392 AUTO_CLAMPED) rh:(4.333, -0.392 AUTO_CLAMPED)
@@ -111,8 +116,8 @@
     - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
   - fcu 'rotation_euler[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001.Target'
-    - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
-    - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
+    - (1.000, -1.571) lh:(-2.333, -1.571 AUTO_CLAMPED) rh:(4.333, -1.571 AUTO_CLAMPED)
+    - (11.000, -1.571) lh:(7.667, -1.571 AUTO_CLAMPED) rh:(14.333, -1.571 AUTO_CLAMPED)
   - fcu 'rotation_euler[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001.Target'
     - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
@@ -120,14 +125,14 @@
     - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
   - fcu 'scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001.Target'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001.Target'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Camera001.Target'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
  - Channelbag slot 'OBSpotLight001' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:101 grp:'SpotLight001'
     - (1.000, 0.542) lh:(0.667, 0.542 AUTO_CLAMPED) rh:(1.333, 0.542 AUTO_CLAMPED)
@@ -178,29 +183,29 @@
     - (100.000, -0.817) lh:(99.667, -0.817 AUTO_CLAMPED) rh:(100.333, -0.817 AUTO_CLAMPED)
     - (101.000, -0.817) lh:(100.667, -0.817 AUTO_CLAMPED) rh:(101.333, -0.817 AUTO_CLAMPED)
   - fcu 'scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:101 grp:'SpotLight001'
-    - (1.000, 0.025) lh:(0.667, 0.025 AUTO_CLAMPED) rh:(1.333, 0.025 AUTO_CLAMPED)
-    - (2.000, 0.025) lh:(1.667, 0.025 AUTO_CLAMPED) rh:(2.333, 0.025 AUTO_CLAMPED)
-    - (3.000, 0.025) lh:(2.667, 0.025 AUTO_CLAMPED) rh:(3.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(0.667, 1.000 AUTO_CLAMPED) rh:(1.333, 1.000 AUTO_CLAMPED)
+    - (2.000, 1.000) lh:(1.667, 1.000 AUTO_CLAMPED) rh:(2.333, 1.000 AUTO_CLAMPED)
+    - (3.000, 1.000) lh:(2.667, 1.000 AUTO_CLAMPED) rh:(3.333, 1.000 AUTO_CLAMPED)
       ...
-    - (99.000, 0.025) lh:(98.667, 0.025 AUTO_CLAMPED) rh:(99.333, 0.025 AUTO_CLAMPED)
-    - (100.000, 0.025) lh:(99.667, 0.025 AUTO_CLAMPED) rh:(100.333, 0.025 AUTO_CLAMPED)
-    - (101.000, 0.025) lh:(100.667, 0.025 AUTO_CLAMPED) rh:(101.333, 0.025 AUTO_CLAMPED)
+    - (99.000, 1.000) lh:(98.667, 1.000 AUTO_CLAMPED) rh:(99.333, 1.000 AUTO_CLAMPED)
+    - (100.000, 1.000) lh:(99.667, 1.000 AUTO_CLAMPED) rh:(100.333, 1.000 AUTO_CLAMPED)
+    - (101.000, 1.000) lh:(100.667, 1.000 AUTO_CLAMPED) rh:(101.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:101 grp:'SpotLight001'
-    - (1.000, 0.025) lh:(0.667, 0.025 AUTO_CLAMPED) rh:(1.333, 0.025 AUTO_CLAMPED)
-    - (2.000, 0.025) lh:(1.667, 0.025 AUTO_CLAMPED) rh:(2.333, 0.025 AUTO_CLAMPED)
-    - (3.000, 0.025) lh:(2.667, 0.025 AUTO_CLAMPED) rh:(3.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(0.667, 1.000 AUTO_CLAMPED) rh:(1.333, 1.000 AUTO_CLAMPED)
+    - (2.000, 1.000) lh:(1.667, 1.000 AUTO_CLAMPED) rh:(2.333, 1.000 AUTO_CLAMPED)
+    - (3.000, 1.000) lh:(2.667, 1.000 AUTO_CLAMPED) rh:(3.333, 1.000 AUTO_CLAMPED)
       ...
-    - (99.000, 0.025) lh:(98.667, 0.025 AUTO_CLAMPED) rh:(99.333, 0.025 AUTO_CLAMPED)
-    - (100.000, 0.025) lh:(99.667, 0.025 AUTO_CLAMPED) rh:(100.333, 0.025 AUTO_CLAMPED)
-    - (101.000, 0.025) lh:(100.667, 0.025 AUTO_CLAMPED) rh:(101.333, 0.025 AUTO_CLAMPED)
+    - (99.000, 1.000) lh:(98.667, 1.000 AUTO_CLAMPED) rh:(99.333, 1.000 AUTO_CLAMPED)
+    - (100.000, 1.000) lh:(99.667, 1.000 AUTO_CLAMPED) rh:(100.333, 1.000 AUTO_CLAMPED)
+    - (101.000, 1.000) lh:(100.667, 1.000 AUTO_CLAMPED) rh:(101.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:101 grp:'SpotLight001'
-    - (1.000, 0.025) lh:(0.667, 0.025 AUTO_CLAMPED) rh:(1.333, 0.025 AUTO_CLAMPED)
-    - (2.000, 0.025) lh:(1.667, 0.025 AUTO_CLAMPED) rh:(2.333, 0.025 AUTO_CLAMPED)
-    - (3.000, 0.025) lh:(2.667, 0.025 AUTO_CLAMPED) rh:(3.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(0.667, 1.000 AUTO_CLAMPED) rh:(1.333, 1.000 AUTO_CLAMPED)
+    - (2.000, 1.000) lh:(1.667, 1.000 AUTO_CLAMPED) rh:(2.333, 1.000 AUTO_CLAMPED)
+    - (3.000, 1.000) lh:(2.667, 1.000 AUTO_CLAMPED) rh:(3.333, 1.000 AUTO_CLAMPED)
       ...
-    - (99.000, 0.025) lh:(98.667, 0.025 AUTO_CLAMPED) rh:(99.333, 0.025 AUTO_CLAMPED)
-    - (100.000, 0.025) lh:(99.667, 0.025 AUTO_CLAMPED) rh:(100.333, 0.025 AUTO_CLAMPED)
-    - (101.000, 0.025) lh:(100.667, 0.025 AUTO_CLAMPED) rh:(101.333, 0.025 AUTO_CLAMPED)
+    - (99.000, 1.000) lh:(98.667, 1.000 AUTO_CLAMPED) rh:(99.333, 1.000 AUTO_CLAMPED)
+    - (100.000, 1.000) lh:(99.667, 1.000 AUTO_CLAMPED) rh:(100.333, 1.000 AUTO_CLAMPED)
+    - (101.000, 1.000) lh:(100.667, 1.000 AUTO_CLAMPED) rh:(101.333, 1.000 AUTO_CLAMPED)
  - Channelbag slot 'OBSpotLight001.Target' curves:9
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'SpotLight001.Target'
     - (1.000, 0.364) lh:(-2.333, 0.364 AUTO_CLAMPED) rh:(4.333, 0.364 AUTO_CLAMPED)
@@ -212,8 +217,8 @@
     - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
   - fcu 'rotation_euler[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'SpotLight001.Target'
-    - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
-    - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
+    - (1.000, -1.571) lh:(-2.333, -1.571 AUTO_CLAMPED) rh:(4.333, -1.571 AUTO_CLAMPED)
+    - (11.000, -1.571) lh:(7.667, -1.571 AUTO_CLAMPED) rh:(14.333, -1.571 AUTO_CLAMPED)
   - fcu 'rotation_euler[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'SpotLight001.Target'
     - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
@@ -221,12 +226,12 @@
     - (1.000, 0.000) lh:(-2.333, 0.000 AUTO_CLAMPED) rh:(4.333, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(7.667, 0.000 AUTO_CLAMPED) rh:(14.333, 0.000 AUTO_CLAMPED)
   - fcu 'scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'SpotLight001.Target'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'SpotLight001.Target'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
   - fcu 'scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'SpotLight001.Target'
-    - (1.000, 0.025) lh:(-2.333, 0.025 AUTO_CLAMPED) rh:(4.333, 0.025 AUTO_CLAMPED)
-    - (11.000, 0.025) lh:(7.667, 0.025 AUTO_CLAMPED) rh:(14.333, 0.025 AUTO_CLAMPED)
+    - (1.000, 1.000) lh:(-2.333, 1.000 AUTO_CLAMPED) rh:(4.333, 1.000 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(7.667, 1.000 AUTO_CLAMPED) rh:(14.333, 1.000 AUTO_CLAMPED)
 

@@ -110,7 +110,7 @@ struct SplatData {
 
   uint2 pack() const
   {
-    return uint2(axes.pack(), packSnorm2x16(detail::pack_normal_octahedral(N)));
+    return uint2(axes.pack(), packSnorm2x16(octahedral_uv_from_direction(N)));
   }
 };
 
@@ -140,13 +140,9 @@ SplatData eval_splat(Gaussian gs,
     return SplatData::culled();
   }
 
-  float4x4 viewmat = view.viewmat * obj.model;
-  float3x3 covmat = get_covmat(gs.rotation, gs.scale);
-
   /* Project Gaussian to screen-space, recovering 2D axes for a splat billboard. */
-  float3 covmat_proj = project_covmat(
-      gs.mean, viewmat, view.winmat, covmat, srt.viewport_size, view.is_perspective());
-  AxisTuple axes = covmat_to_axes(covmat_proj);
+  float3 covmat_2d_v = project_gaussian(obj, view, gs);
+  AxisTuple axes = covmat_to_axes(covmat_2d_v);
 
   /* Discard splat if it is not partially/entirely inside/enclosing the viewport. */
   if (!detail::is_inside_viewport(axes, hP, srt.viewport_size)) {
@@ -232,7 +228,7 @@ float3 eval_radiance(Gaussian gs,
     radiance += L3.evaluate(lV);
   }
 
-  /* Resolve radiance as sh + 0.5, matching the implementation of [3dgs2023]. Note that our
+  /* Resolve radiance as sh + 0.5f, matching the implementation of [3dgs2023]. Note that our
    * conversion to linear rgb is erroneous; splat data is fitted for sRGB data. */
   float3 resolved_radiance = detail::scene_linear_from_bt709(radiance + 0.5f);
   return max(resolved_radiance, 0.0f);
@@ -254,7 +250,7 @@ template float3 eval_radiance<4>(Gaussian,
     [[global_invocation_id]] const uint3 global_id)
 {
   int gs_index = int(global_id.x) + srt.invocs_start;
-  if (gs_index >= uint(srt.invocs_count)) {
+  if (gs_index >= srt.invocs_count) {
     return;
   }
 

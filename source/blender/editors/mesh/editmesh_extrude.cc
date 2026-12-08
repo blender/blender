@@ -45,7 +45,7 @@ static void edbm_extrude_edge_exclude_mirror(Object *obedit,
                                              BMOperator *op,
                                              BMOpSlot *slot_edges_exclude)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
 
   /* If a mirror modifier with clipping is on, we need to adjust some
    * of the cases above to handle edges on the line of symmetry.
@@ -135,19 +135,18 @@ static bool edbm_extrude_discrete_faces(BMesh *bm, wmOperator *op, const char hf
   return true;
 }
 
-bool EDBM_extrude_edges_indiv(BMesh *bm,
-                              wmOperator *op,
-                              const char hflag,
-                              const bool use_normal_flip)
+bool EDBM_extrude_edges_indiv(
+    BMesh *bm, wmOperator *op, const char hflag, const bool use_normal_flip, const short mat_nr)
 {
   BMOperator bmop;
 
   EDBM_op_init(bm,
                &bmop,
                op,
-               "extrude_edge_only edges=%he use_normal_flip=%b use_select_history=%b",
+               "extrude_edge_only edges=%he use_normal_flip=%b mat_nr=%i use_select_history=%b",
                hflag,
                use_normal_flip,
+               mat_nr,
                true);
 
   /* deselect original verts */
@@ -218,7 +217,8 @@ static bool edbm_extrude_ex(Object *obedit,
                             const bool use_mirror,
                             const bool use_select_history)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
+  const EditMesh *em = BKE_editmesh_from_object(obedit);
   BMOIter siter;
   BMOperator extop;
   BMElem *ele;
@@ -231,6 +231,7 @@ static bool edbm_extrude_ex(Object *obedit,
   BMO_op_init(bm, &extop, BMO_FLAG_DEFAULTS, "extrude_face_region");
   BMO_slot_bool_set(extop.slots_in, "use_normal_flip", use_normal_flip);
   BMO_slot_bool_set(extop.slots_in, "use_dissolve_ortho_edges", use_dissolve_ortho_edges);
+  BMO_slot_int_set(extop.slots_in, "mat_nr", em->mat_nr);
   BMO_slot_bool_set(extop.slots_in, "use_select_history", use_select_history);
   BMO_slot_buffer_from_enabled_hflag(bm, &extop, extop.slots_in, "geom", htype, hflag);
 
@@ -296,7 +297,7 @@ static wmOperatorStatus edbm_extrude_repeat_exec(bContext *C, wmOperator *op)
   for (Object *obedit : objects) {
     float offset_local[3], tmat[3][3];
 
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
 
     copy_m3_m4(tmat, obedit->object_to_world().ptr());
     invert_m3(tmat);
@@ -355,9 +356,9 @@ void MESH_OT_extrude_repeat(wmOperatorType *ot)
  * \{ */
 
 /** Implement generic externally called extrude function. */
-static bool edbm_extrude_mesh(Object *obedit, BMEditMesh *em, wmOperator *op)
+static bool edbm_extrude_mesh(Object *obedit, EditMesh *em, wmOperator *op)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
 
   const bool use_normal_flip = RNA_boolean_get(op->ptr, "use_normal_flip");
   const bool use_dissolve_ortho_edges = RNA_boolean_get(op->ptr, "use_dissolve_ortho_edges");
@@ -410,7 +411,7 @@ static bool edbm_extrude_mesh(Object *obedit, BMEditMesh *em, wmOperator *op)
       changed = edbm_extrude_verts_indiv(bm, op, BM_ELEM_SELECT);
       break;
     case EDGE_ONLY:
-      changed = EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip);
+      changed = EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip, em->mat_nr);
       break;
   }
 
@@ -432,8 +433,8 @@ static wmOperatorStatus edbm_extrude_region_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    EditMesh *em = BKE_editmesh_from_object(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -490,8 +491,8 @@ static wmOperatorStatus edbm_extrude_context_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    EditMesh *em = BKE_editmesh_from_object(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -543,7 +544,7 @@ static wmOperatorStatus edbm_extrude_verts_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -594,12 +595,13 @@ static wmOperatorStatus edbm_extrude_edges_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     if (bm->totedgesel == 0) {
       continue;
     }
+    const EditMesh *em = BKE_editmesh_from_object(obedit);
 
-    EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip);
+    EDBM_extrude_edges_indiv(bm, op, BM_ELEM_SELECT, use_normal_flip, em->mat_nr);
 
     EDBMUpdate_Params params{};
     params.calc_looptris = true;
@@ -645,7 +647,7 @@ static wmOperatorStatus edbm_extrude_faces_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -713,7 +715,7 @@ static wmOperatorStatus edbm_dupli_extrude_cursor_invoke(bContext *C,
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
   for (Object *obedit : objects) {
     ED_view3d_viewcontext_init_object(&vc, obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     const int local_verts_len = bm->totvertsel;
 
     if (bm->totvertsel == 0) {
@@ -744,7 +746,7 @@ static wmOperatorStatus edbm_dupli_extrude_cursor_invoke(bContext *C,
   /* Then we process the meshes. */
   for (Object *obedit : objects) {
     ED_view3d_viewcontext_init_object(&vc, obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
 
     if (verts_len != 0) {
       if (bm->totvertsel == 0) {

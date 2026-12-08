@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 
 from gitea_utils import (
     gitea_json_activities_get,
+    gitea_json_compare_commits_get,
     gitea_json_pull_request_by_base_and_head_get,
     gitea_json_issue_events_filter,
     gitea_json_issue_get,
@@ -47,6 +48,16 @@ from collections.abc import (
 # Support piping the output to a file or process.
 IS_ATTY = sys.stdout.isatty()
 
+# The feed lists at most `FEED_MAX_COMMIT_NUM` commits of a push (5 by default),
+# when enabled, fetch the rest (an extra request for each push with more commits).
+# If the maximum limit is significantly increased or removed, this hack can be avoided.
+USE_FEED_MAX_COMMIT_NUM_HACK = True
+
+# List each commit once, even when it was pushed to multiple branches (merging a release branch into main).
+# While this is most noticeable with `USE_FEED_MAX_COMMIT_NUM_HACK` (all merged commits are listed),
+# duplicates occur without it too (up to `FEED_MAX_COMMIT_NUM` per push).
+USE_COMMIT_DEDUPLICATE = True
+
 
 if IS_ATTY:
     def print_progress(text: str) -> None:
@@ -59,6 +70,46 @@ if IS_ATTY:
 else:
     def print_progress(text: str) -> None:
         del text
+
+
+# NOTE: We can't avoid using overly generic types as the data is from a JSON object,
+# so without additional checks / validation (which aren't worth it) we have to settle for the generic types.
+def push_commits_get(
+        repo: dict[str, Any],
+        content_json: dict[str, Any],
+        commits: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """
+    Return all commits of a push, in the activity feed's format.
+
+    Gitea only stores the newest ``FEED_MAX_COMMIT_NUM`` commits of a push in the feed
+    (a server setting, 5 by default), so any older commits of a larger push would be missing from the report.
+    When the feed's ``Len`` shows commits were left out, request them using the push's compare range.
+
+    :param commits: The commits listed by the feed, returned when no others are requested.
+    """
+    # All commits are already listed.
+    if content_json.get("Len", 0) <= len(commits):
+        return commits
+    # Skip forks, their branches are typically rebased (re-listing commits from the target branch).
+    if repo.get("fork"):
+        return commits
+    # Unlikely, the compare URL is missing (or not in the expected format).
+    compare = content_json.get("CompareURL", "").partition("/compare/")[2]
+    if not compare:
+        return commits
+    # The compare can fail, for a new branch for example (the base is a zero SHA).
+    commits_all = gitea_json_compare_commits_get(repo["full_name"], compare)
+    if not commits_all:
+        return commits
+    return [
+        {
+            "Sha1": c["sha"],
+            "Message": c["commit"]["message"],
+            "AuthorName": c["commit"]["author"]["name"],
+        }
+        for c in commits_all
+    ]
 
 
 def argparse_create() -> argparse.ArgumentParser:
@@ -176,6 +227,12 @@ def report_personal_weekly_get(
 
     # Repositories containing any commit activity, identified by full name (e.g. "blender/blender").
     repositories: dict[str, Repository] = {}
+    # Commits are listed once per repository, even when pushed to multiple branches
+    # (merging a release branch into main).
+    commits_seen: set[tuple[
+        str,  # `repo["full_name"]`.
+        str,  # `SHA1`.
+    ]] = set()
 
     user_data: dict[str, Any] = gitea_user_get(username)
 
@@ -216,11 +273,19 @@ def report_personal_weekly_get(
                     repo = activity["repo"]
                     repo_fullname = repo["full_name"]
                     content_json_commits: list[dict[str, Any]] = content_json.get("Commits", [])
+                    if USE_FEED_MAX_COMMIT_NUM_HACK:
+                        content_json_commits = push_commits_get(repo, content_json, content_json_commits)
                     for commit_json in content_json_commits:
                         # Skip commits that were not made by this user. Using email doesn't seem to
                         # be possible unfortunately.
                         if commit_json["AuthorName"] != user_data["full_name"]:
                             continue
+
+                        if USE_COMMIT_DEDUPLICATE:
+                            commit_key = (repo_fullname, commit_json["Sha1"])
+                            if commit_key in commits_seen:
+                                continue
+                            commits_seen.add(commit_key)
 
                         title = commit_json["Message"].split('\n', 1)[0]
 

@@ -118,7 +118,7 @@ static void geometry_set_mesh_to_points(GeometrySet &geometry_set,
       dst_attributes.add<float>("radius", AttrDomain::Point, bke::AttributeInitValue(*radius));
     }
     else {
-      SpanAttributeWriter attr = dst_attributes.lookup_or_add_for_write_only_span<float>(
+      SpanAttributeWriter attr = dst_attributes.ensure_for_write_only_span<float>(
           "radius", AttrDomain::Point);
       array_utils::gather(radii, selection, attr.span);
       attr.finish();
@@ -158,10 +158,12 @@ static void geometry_set_mesh_to_points(GeometrySet &geometry_set,
       dst_attributes.add(dst_name, AttrDomain::Point, data_type, init);
     }
     else {
-      GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
-          dst_name, AttrDomain::Point, data_type);
-      array_utils::gather(src.varray, selection, dst.span);
-      dst.finish();
+      if (GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
+              dst_name, AttrDomain::Point, data_type))
+      {
+        array_utils::gather(src.varray, selection, dst.span);
+        dst.finish();
+      }
     }
   });
 
@@ -275,8 +277,10 @@ static void node_register()
   ntype.geometry_node_execute = node_geo_exec;
   ntype.initfunc = node_init;
   ntype.draw_buttons = node_layout;
-  bke::node_type_storage(
-      ntype, "NodeGeometryMeshToPoints", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGeometryMeshToPoints",
+                         node_free_standard_storage<NodeGeometryMeshToPoints>,
+                         node_copy_standard_storage<NodeGeometryMeshToPoints>);
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

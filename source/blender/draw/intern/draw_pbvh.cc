@@ -581,25 +581,6 @@ static gpu::VertBufPtr create_vbo_scratch_buffer(const GPUVertFormat &format, co
 }
 
 /**
- * Copy a node's slice from an uploaded scratch buffer into the final vertex buffer.
- *
- * \param dst The final vertex buffer (GPU_USAGE_DEVICE_ONLY) to copy into.
- * \param dst_range The destination vertex range of this node inside #dst.
- * \param src_vertex Vertex offset of this node inside the scratch buffer.
- * \param scratch The uploaded scratch buffer to read from.
- */
-static void update_vbo_subrange(gpu::VertBuf &dst,
-                                const IndexRange dst_range,
-                                const int64_t src_vertex,
-                                gpu::VertBuf &scratch)
-{
-  if (dst_range.is_empty()) {
-    return;
-  }
-  dst.copy_sub(scratch, uint(src_vertex), uint(dst_range.start()), uint(dst_range.size()));
-}
-
-/**
  * \brief Upload staged vertex data and commit it to the final vertex buffer.
  *
  * \note Will promote the staging buffer to the final vertex buffer for initial
@@ -618,12 +599,23 @@ static void finalize_vbo_update(DrawCacheImpl::AttributeData &attr_vbo,
     return;
   }
   attr_vbo.ensure_buffer_capacity(vert_len);
+  /* Copy all dirty nodes with a single command. The destination ranges are disjoint slices of the
+   * shared vertex buffer and the source ranges are disjoint slices of the scratch buffer, so the
+   * ranges cannot overlap and can share one copy command (and its barriers). */
+  Vector<gpu::VertBufCopyRange> ranges;
+  ranges.reserve(node_mask.size());
   node_mask.foreach_index([&](const int node_index, const int scratch_index) {
-    update_vbo_subrange(*attr_vbo.vbo,
-                        vbo.index_range(node_index),
-                        scratch_offsets.offsets[scratch_index],
-                        *scratch_vbo);
+    const IndexRange dst_range = vbo.index_range(node_index);
+    if (dst_range.is_empty()) {
+      return;
+    }
+    ranges.append(gpu::VertBufCopyRange{uint(scratch_offsets.offsets[scratch_index]),
+                                        uint(dst_range.start()),
+                                        uint(dst_range.size())});
   });
+  if (!ranges.is_empty()) {
+    attr_vbo.vbo->copy_sub(*scratch_vbo, ranges);
+  }
 }
 
 BLI_NOINLINE static void free_batches(const MutableSpan<Batch *> batches)

@@ -88,7 +88,7 @@ class GPUBackend {
     return false;
   }
 
-  /* Reset the on-demand pipeline compilation tracking. Called after the frame change handlers. */
+  /* Reset the on-demand pipeline compilation tracking. Called at the start of each redraw. */
   virtual void reset_pipeline_compilation_tracking() {}
 
   /* Render Frame Coordination --

@@ -30,6 +30,7 @@ from bl_ui.properties_paint_common import (
     brush_settings,
     brush_settings_advanced,
     draw_color_settings,
+    draw_texture_paint_automasking_settings,
     supports_shape_panel,
     show_experimental_texture_paint,
 )
@@ -44,18 +45,18 @@ class VIEW3D_MT_brush_context_menu(Menu):
 
         settings = UnifiedPaintPanel.paint_settings_from_active_tool(context)
         brush = getattr(settings, "brush", None)
+        is_editable_asset = brush.library and brush.library.is_editable
 
         # skip if no active brush
         if not brush:
             layout.label(text="No brush selected", icon='STATUS_INFO')
             return
 
-        if brush.library and brush.library.is_editable:
-            layout.operator("brush.asset_save_as", text="Duplicate Asset...", icon='DUPLICATE')
-            layout.operator("brush.asset_delete", text="Delete Asset")
-        else:
-            layout.operator("brush.asset_save_as", text="Save As Asset...", icon='FILE_TICK')
-            layout.operator("brush.asset_delete", text="Delete")
+        op_text = (
+            iface_("Duplicate Asset...", i18n_contexts.operator_default) if is_editable_asset
+            else iface_("Save As Asset...", i18n_contexts.operator_default)
+        )
+        layout.operator("brush.asset_save_as", text=op_text, icon='DUPLICATE', translate=False)
 
         layout.separator()
 
@@ -63,6 +64,14 @@ class VIEW3D_MT_brush_context_menu(Menu):
         layout.operator("brush.asset_load_preview", text="Edit Preview Image...")
         layout.operator("brush.asset_save", text="Save Changes to Asset")
         layout.operator("brush.asset_revert", text="Revert to Asset")
+
+        layout.separator()
+
+        op_text = (
+            iface_("Delete Asset", i18n_contexts.operator_default) if is_editable_asset
+            else iface_("Delete", i18n_contexts.operator_default)
+        )
+        layout.operator("brush.asset_delete", text=op_text)
 
 
 class View3DPanel:
@@ -688,7 +697,12 @@ class VIEW3D_PT_mask(Panel):
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
-        pass
+        ipaint = context.tool_settings.image_paint
+        if not show_experimental_texture_paint(ipaint.brush):
+            return
+
+        layout = self.layout
+        draw_texture_paint_automasking_settings(layout, ipaint.mesh_automasking_settings)
 
 
 class VIEW3D_PT_stencil_projectpaint(Panel):
@@ -1409,6 +1423,11 @@ class VIEW3D_PT_tools_imagepaint_options_cavity(Panel):
     bl_label = "Cavity Mask"
     bl_parent_id = "VIEW3D_PT_mask"
     bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        # Replaced by auto-masking.
+        return not show_experimental_texture_paint(context.tool_settings.image_paint.brush)
 
     def draw_header(self, context):
         tool_settings = context.tool_settings

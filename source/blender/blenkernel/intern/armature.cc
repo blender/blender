@@ -54,6 +54,7 @@
 #include "BKE_main.hh"
 #include "BKE_object.hh"
 #include "BKE_pose.hh"
+#include "BKE_report.hh"
 #include "BKE_scene.hh"
 
 #include "ANIM_armature.hh"
@@ -67,6 +68,7 @@
 #include "BIK_api.h"
 
 #include "BLO_read_write.hh"
+#include "BLO_readfile.hh"
 
 #include "CLG_log.h"
 
@@ -414,15 +416,15 @@ static void direct_link_bones(BlendDataReader *reader, Bone *bone, bool *all_bon
   if (bone->name[0] == '\0') {
     *all_bones_are_named = false;
   }
-  BLO_read_struct(reader, Bone, &bone->parent);
+  BLO_read_struct_multi_users(reader, Bone, &bone->parent);
 
   BLO_read_struct(reader, IDProperty, &bone->prop);
   IDP_BlendDataRead(reader, &bone->prop);
   BLO_read_struct(reader, IDProperty, &bone->system_properties);
   IDP_BlendDataRead(reader, &bone->system_properties);
 
-  BLO_read_struct(reader, Bone, &bone->bbone_next);
-  BLO_read_struct(reader, Bone, &bone->bbone_prev);
+  BLO_read_struct_multi_users(reader, Bone, &bone->bbone_next);
+  BLO_read_struct_multi_users(reader, Bone, &bone->bbone_prev);
 
   bone->flag &= ~(BONE_DRAW_ACTIVE | BONE_DRAW_LOCKED_WEIGHT);
 
@@ -444,8 +446,68 @@ static void direct_link_bone_collection(BlendDataReader *reader, BoneCollection 
 
   BLO_read_struct_list(reader, BoneCollectionMember, &bcoll->bones);
   for (BoneCollectionMember &member : bcoll->bones) {
-    BLO_read_struct(reader, Bone, &member.bone);
+    BLO_read_struct_multi_users(reader, Bone, &member.bone);
   }
+}
+
+/**
+ * Check the bone collection hierarchy is a tree within the array bounds, where every collection
+ * is either a root or the child of exactly one parent. Otherwise traversing it could access the
+ * array out of bounds or recurse infinitely.
+ */
+static bool bone_collections_hierarchy_is_valid(const bArmature &arm)
+{
+  const int collections_num = arm.collection_array_num;
+  const int roots_num = arm.collection_root_count;
+  if (roots_num < 0 || roots_num > collections_num) {
+    return false;
+  }
+
+  /* Track which collections already have a parent, to detect multiple parents and cycles. */
+  Array<bool> has_parent(collections_num, false);
+  for (const BoneCollection *bcoll : arm.collections_span()) {
+    if (bcoll->child_count < 0) {
+      return false;
+    }
+    if (bcoll->child_count == 0) {
+      /* A zero child_index means no children, and the code in #bonecoll_insert_as_child() expects
+       * this to be zero in order to trigger the correct behavior. */
+      if (bcoll->child_index != 0) {
+        return false;
+      }
+      continue;
+    }
+    /* The child index cannot point at a root collection, and the final child (child_index +
+     * child_count - 1) should be within the array bounds. Use subtraction to be safe from integer
+     * overflows. */
+    if (bcoll->child_index < roots_num ||
+        bcoll->child_index > collections_num - bcoll->child_count)
+    {
+      return false;
+    }
+    for (const int child : IndexRange(bcoll->child_index, bcoll->child_count)) {
+      if (has_parent[child]) {
+        return false;
+      }
+      has_parent[child] = true;
+    }
+  }
+
+  /* With a single parent per collection, cycles are not reachable from the roots. Check all
+   * collections are reachable, so there are no cycles at all. */
+  Vector<int> stack;
+  for (const int root : IndexRange(roots_num)) {
+    stack.append(root);
+  }
+  int visited_num = 0;
+  while (!stack.is_empty()) {
+    const BoneCollection *bcoll = arm.collection_array[stack.pop_last()];
+    visited_num++;
+    for (const int child : IndexRange(bcoll->child_index, bcoll->child_count)) {
+      stack.append(child);
+    }
+  }
+  return visited_num == collections_num;
 }
 
 static void read_bone_collections(BlendDataReader *reader, bArmature *arm)
@@ -457,27 +519,32 @@ static void read_bone_collections(BlendDataReader *reader, bArmature *arm)
       size_t(arm->collection_array_num), __func__);
   {
 
-    int min_child_index = 0;
+    bool has_children = false;
     for (const auto [i, bcoll] : arm->collections_legacy.enumerate()) {
       arm->collection_array[i] = &bcoll;
-
-      if (bcoll.child_index > 0) {
-        min_child_index = min_ii(min_child_index, bcoll.child_index);
-      }
+      has_children |= bcoll.child_count != 0;
     }
 
-    if (arm->collection_root_count == 0 && arm->collection_array_num > 0) {
-      /* There cannot be zero roots when there are any bone collections. This means the root count
-       * likely got lost for some reason, and should be reconstructed to avoid data corruption when
-       * modifying the array. */
-      if (min_child_index == 0) {
-        /* None of the bone collections had any children, so all are roots. */
-        arm->collection_root_count = arm->collection_array_num;
-      }
-      else {
-        arm->collection_root_count = min_child_index;
-      }
+    if (arm->collection_root_count == 0 && arm->collection_array_num > 0 && !has_children) {
+      /* Files from before the hierarchy have no root count, all collections are roots. */
+      arm->collection_root_count = arm->collection_array_num;
     }
+  }
+
+  if (!bone_collections_hierarchy_is_valid(*arm)) [[unlikely]] {
+    /* Sanitize the data by making the hierarchy flat, to keep it safe to access. */
+    arm->collection_root_count = arm->collection_array_num;
+    for (BoneCollection *bcoll : arm->collections_span()) {
+      bcoll->child_index = 0;
+      bcoll->child_count = 0;
+    }
+
+    /* This does not call BLO_read_data_invalidate(), as that inhibits loading the file (even for
+     * appending data from it), making it impossible to recover anything from this corruption. */
+    BLO_reportf_wrap(BLO_read_data_reports(reader),
+                     RPT_ERROR,
+                     "Error loading .blend file, invalid bone collection hierarchy in armature %s",
+                     arm->id.name + 2);
   }
 
   /* We don't need the listbase or prev/next pointers because the
@@ -556,7 +623,7 @@ static void armature_blend_read_data(BlendDataReader *reader, ID *id)
 
   read_bone_collections(reader, arm);
 
-  BLO_read_struct(reader, Bone, &arm->act_bone);
+  BLO_read_struct_multi_users(reader, Bone, &arm->act_bone);
   arm->act_edbone = nullptr;
 
   BKE_armature_bone_hash_make(arm);
@@ -594,6 +661,7 @@ IDTypeInfo IDType_ID_AR = {
     .init_data = armature_init_data,
     .copy_data = armature_copy_data,
     .free_data = armature_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = armature_foreach_id,
     .foreach_cache = nullptr,
@@ -601,6 +669,7 @@ IDTypeInfo IDType_ID_AR = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = armature_blend_write,
     .blend_read_data = armature_blend_read_data,
@@ -1079,8 +1148,8 @@ bool bone_autoside_name(
     }
 
     /* Subtract 1 from #MAXBONENAME for the null byte. Add 1 to the extension for the '.' */
-    const int basename_maxncpy = (MAXBONENAME - 1) - (1 + strlen(extension));
-    BLI_str_utf8_truncate_at_size(basename, basename_maxncpy);
+    BLI_str_utf8_truncate_at_size(
+        MutableCStr(basename, (MAXBONENAME - 1) - (1 + strlen(extension))));
     BLI_snprintf_utf8(name, MAXBONENAME, "%s.%s", basename, extension);
 
     return true;

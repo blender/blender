@@ -889,6 +889,8 @@ gpu::Texture *GPU_texture_create_error(int dimension, bool array);
  * This internally increment the reference counter.
  * This avoids the texture being free between the time it is referenced by the drawing logic and
  * the time it is actually dereferenced.
+ *
+ * Thread-safe, internally synchronized.
  */
 void GPU_texture_ref(gpu::Texture *texture);
 
@@ -896,6 +898,8 @@ void GPU_texture_ref(gpu::Texture *texture);
  * This internally decrement the reference counter.
  * If the reference counter is 1 when calling this function the #gpu::Texture will be
  * freed.
+ *
+ * Thread-safe, internally synchronized.
  */
 void GPU_texture_free(gpu::Texture *texture);
 

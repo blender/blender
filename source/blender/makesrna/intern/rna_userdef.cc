@@ -26,10 +26,14 @@
 
 #include "BKE_studiolight.h"
 
+#include "BLF_enums.hh"
+
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
 #include "GPU_platform.hh"
+
+#include "IMB_imbuf.hh"
 
 #include "rna_internal.hh"
 
@@ -366,14 +370,6 @@ static void rna_userdef_theme_update(Main *bmain, Scene *scene, PointerRNA *ptr)
   rna_userdef_update(bmain, scene, ptr);
 }
 
-static void rna_userdef_theme_text_style_update(Main *bmain, Scene *scene, PointerRNA *ptr)
-{
-  const uiStyle *style = ui::style_get();
-  BLF_default_size(style->widget.points);
-
-  rna_userdef_update(bmain, scene, ptr);
-}
-
 static void rna_userdef_gizmo_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   WM_reinit_gizmomap_all(bmain);
@@ -637,14 +633,14 @@ static void rna_userdef_extension_repo_custom_directory_set(PointerRNA *ptr, con
 static void rna_userdef_extension_repo_directory_get(PointerRNA *ptr, char *value)
 {
   const bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_preferences_extension_repo_dirpath_get(repo, value, FILE_MAX);
+  BKE_preferences_extension_repo_dirpath_get(repo, MutableCStr(value, FILE_MAX));
 }
 
 static int rna_userdef_extension_repo_directory_length(PointerRNA *ptr)
 {
   const bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
   char dirpath[FILE_MAX];
-  return BKE_preferences_extension_repo_dirpath_get(repo, dirpath, sizeof(dirpath));
+  return BKE_preferences_extension_repo_dirpath_get(repo, dirpath);
 }
 
 static void rna_userdef_extension_repo_access_token_get(PointerRNA *ptr, char *value)
@@ -962,6 +958,13 @@ static void rna_userdef_window_csd_params_update(Main *bmain, Scene *scene, Poin
   rna_userdef_update(bmain, scene, ptr);
 }
 
+static void rna_userdef_anisotropic_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  /* The anisotropic filtering level is set on textures when they are created. */
+  BKE_image_free_all_gpu_texture_caches(bmain);
+  rna_userdef_update(bmain, scene, ptr);
+}
+
 static void rna_userdef_gl_texture_limit_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   BKE_image_free_all_gpu_texture_caches(bmain);
@@ -1157,6 +1160,7 @@ static void rna_Userdef_memcache_update(Main * /*bmain*/, Scene * /*scene*/, Poi
   const int64_t new_limit = int64_t(U.memcachelimit) * 1024 * 1024;
   MEM_CacheLimiter_set_maximum(new_limit);
   memory_cache::set_approximate_size_limit(new_limit);
+  IMB_pixel_pool_set_limit(size_t(new_limit / 6));
   USERDEF_TAG_DIRTY;
 }
 
@@ -1918,6 +1922,7 @@ static void rna_def_userdef_theme_ui_font_style(BlenderRNA *brna)
   RNA_def_struct_ui_text(srna, "Font Style", "Theme settings for Font");
 
   prop = RNA_def_property(srna, "points", PROP_FLOAT, PROP_UNSIGNED);
+  RNA_def_property_float_default(prop, UI_DEFAULT_TEXT_POINTS);
   RNA_def_property_range(prop, 6.0f, 32.0f);
   RNA_def_property_ui_range(prop, 8.0f, 20.0f, 10.0f, 1);
   RNA_def_property_ui_text(prop, "Points", "Font size in points");
@@ -1930,35 +1935,6 @@ static void rna_def_userdef_theme_ui_font_style(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Character Weight", "Weight of the characters. 100-900, 400 is normal.");
   RNA_def_property_update(prop, 0, "rna_userdef_text_update");
-
-  prop = RNA_def_property(srna, "shadow", PROP_INT, PROP_NONE);
-  RNA_def_property_range(prop, 0, 6);
-  RNA_def_property_ui_text(prop, "Shadow Size", "Shadow type (0 none, 3, 5 blur, 6 outline)");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_text_style_update");
-
-  prop = RNA_def_property(srna, "shadow_offset_x", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "shadx");
-  RNA_def_property_range(prop, -10, 10);
-  RNA_def_property_ui_text(prop, "Shadow X Offset", "Shadow offset in pixels");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_text_style_update");
-
-  prop = RNA_def_property(srna, "shadow_offset_y", PROP_INT, PROP_PIXEL);
-  RNA_def_property_int_sdna(prop, nullptr, "shady");
-  RNA_def_property_range(prop, -10, 10);
-  RNA_def_property_ui_text(prop, "Shadow Y Offset", "Shadow offset in pixels");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_text_style_update");
-
-  prop = RNA_def_property(srna, "shadow_alpha", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "shadowalpha");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Shadow Alpha", "");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_text_style_update");
-
-  prop = RNA_def_property(srna, "shadow_value", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "shadowcolor");
-  RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_ui_text(prop, "Shadow Brightness", "Shadow color in gray value");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_text_style_update");
 }
 
 static void rna_def_userdef_theme_ui_style(BlenderRNA *brna)
@@ -1970,7 +1946,7 @@ static void rna_def_userdef_theme_ui_style(BlenderRNA *brna)
 
   srna = RNA_def_struct(brna, "ThemeStyle", nullptr);
   RNA_def_struct_sdna(srna, "uiStyle");
-  RNA_def_struct_ui_text(srna, "Style", "Theme settings for style sets");
+  RNA_def_struct_ui_text(srna, "Style", "Interface settings for style sets");
 
   prop = RNA_def_property(srna, "panel_title", PROP_POINTER, PROP_NONE);
   RNA_def_property_flag(prop, PROP_NEVER_NULL);
@@ -2194,6 +2170,14 @@ static void rna_def_userdef_theme_ui_gradient(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 }
 
+static const EnumPropertyItem rna_enum_userdef_theme_text_shadow_type_items[] = {
+    {int(FontShadowType::None), "NONE", 0, "None", "Draw text without a shadow"},
+    {int(FontShadowType::Blur3x3), "SMALL", 0, "Small", "Soft shadow with a small blur"},
+    {int(FontShadowType::Blur5x5), "LARGE", 0, "Large", "Soft shadow with a large blur"},
+    {int(FontShadowType::Outline), "OUTLINE", 0, "Outline", "Outline around the text"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static void rna_def_userdef_theme_ui(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -2344,6 +2328,24 @@ static void rna_def_userdef_theme_ui(BlenderRNA *brna)
   RNA_def_property_array(prop, 4);
   RNA_def_property_ui_text(
       prop, "Widget Emboss", "Color of the 1px shadow line underlying widgets");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "text_shadow_color", PROP_FLOAT, PROP_COLOR_GAMMA);
+  RNA_def_property_float_sdna(prop, nullptr, "text_shadow_color");
+  RNA_def_property_array(prop, 4);
+  RNA_def_property_ui_text(prop, "Text Shadow Color", "Color of the shadow underlying text");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "text_shadow_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, rna_enum_userdef_theme_text_shadow_type_items);
+  RNA_def_property_ui_text(
+      prop, "Text Shadow Type", "Size and type of the shadow underlying text");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "text_shadow_offset", PROP_INT, PROP_PIXEL);
+  RNA_def_property_array(prop, 2);
+  RNA_def_property_range(prop, -10, 10);
+  RNA_def_property_ui_text(prop, "Text Shadow Offset", "Shadow offset in pixels");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = RNA_def_property(srna, "link", PROP_FLOAT, PROP_COLOR_GAMMA);
@@ -3846,13 +3848,6 @@ static void rna_def_userdef_theme_space_node(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Distort Node", "");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
-  prop = RNA_def_property(srna, "noodle_curving", PROP_INT, PROP_NONE);
-  RNA_def_property_int_sdna(prop, nullptr, "noodle_curving");
-  RNA_def_property_int_default(prop, 5);
-  RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(prop, "Noodle Curving", "Curving of the noodle");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
   prop = RNA_def_property(srna, "grid_levels", PROP_INT, PROP_NONE);
   RNA_def_property_int_sdna(prop, nullptr, "grid_levels");
   RNA_def_property_int_default(prop, 3);
@@ -5102,11 +5097,11 @@ static void rna_def_userdef_walk_navigation(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Teleport Duration", "Interval of time warp when teleporting in navigation mode");
 
-  prop = RNA_def_property(srna, "use_gravity", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "use_gravity", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", USER_WALK_GRAVITY);
   RNA_def_property_ui_text(prop, "Gravity", "Walk with gravity, or free navigate");
 
-  prop = RNA_def_property(srna, "use_mouse_reverse", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "use_mouse_reverse", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", USER_WALK_MOUSE_REVERSE);
   RNA_def_property_ui_text(prop, "Reverse Mouse", "Reverse the vertical movement of the mouse");
 }
@@ -5529,7 +5524,7 @@ static void rna_def_userdef_view(BlenderRNA *brna)
   prop = RNA_def_property(srna, "header_align", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, header_align_items);
   RNA_def_property_enum_bitflag_sdna(prop, nullptr, "uiflag");
-  RNA_def_property_enum_default(prop, USER_HEADER_FROM_PREF | USER_HEADER_BOTTOM);
+  RNA_def_property_enum_default(prop, 0);
   RNA_def_property_ui_text(prop, "Header Position", "Default header position for new space-types");
   RNA_def_property_update(prop, 0, "rna_userdef_screen_update_header_default");
 
@@ -6234,6 +6229,12 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
                            "performance convenience)");
   RNA_def_property_update(prop, 0, "rna_userdef_update");
 
+  prop = RNA_def_property(srna, "noodle_curving", PROP_INT, PROP_NONE);
+  RNA_def_property_int_sdna(prop, nullptr, "noodle_curving");
+  RNA_def_property_range(prop, 0, 10);
+  RNA_def_property_ui_text(prop, "Noodle Curving", "How sharply or smoothly noodle wires curve");
+  RNA_def_property_update(prop, 0, "rna_userdef_update");
+
   /* cursor */
   prop = RNA_def_property(srna, "use_cursor_lock_adjust", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "uiflag", USER_LOCK_CURSOR_ADJUST);
@@ -6509,7 +6510,7 @@ static void rna_def_userdef_system(BlenderRNA *brna)
   RNA_def_property_enum_sdna(prop, nullptr, "anisotropic_filter");
   RNA_def_property_enum_items(prop, anisotropic_items);
   RNA_def_property_ui_text(prop, "Anisotropic Filtering", "Quality of anisotropic filtering");
-  RNA_def_property_update(prop, 0, "rna_userdef_update");
+  RNA_def_property_update(prop, 0, "rna_userdef_anisotropic_update");
 
   prop = RNA_def_property(srna, "gl_texture_limit", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "glreslimit");
@@ -6630,6 +6631,7 @@ static void rna_def_userdef_system(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "network_timeout", PROP_INT, PROP_UNSIGNED);
   RNA_def_property_int_sdna(prop, nullptr, "network_timeout");
+  RNA_def_property_int_default(prop, 10);
   RNA_def_property_ui_text(
       prop,
       "Network Timeout",
@@ -6638,6 +6640,7 @@ static void rna_def_userdef_system(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "network_connection_limit", PROP_INT, PROP_UNSIGNED);
   RNA_def_property_int_sdna(prop, nullptr, "network_connection_limit");
+  RNA_def_property_int_default(prop, 5);
   RNA_def_property_ui_text(
       prop,
       "Network Connection Limit",
@@ -8088,6 +8091,11 @@ static void rna_def_userdef_experimental(BlenderRNA *brna)
       prop, "Shader Node Previews", "Enables previews in the shader node editor");
   RNA_def_property_update(prop, 0, "rna_userdef_ui_update");
 
+  prop = RNA_def_property(srna, "use_new_animfilter", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_ui_text(
+      prop, "New Animfilter", "Switches between the new/legacy animfilter system");
+  RNA_def_property_update(prop, 0, "rna_userdef_ui_update");
+
   prop = RNA_def_property(srna, "use_remote_asset_libraries", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_ui_text(
@@ -8098,6 +8106,13 @@ static void rna_def_userdef_experimental(BlenderRNA *brna)
       prop,
       "Extensions Debug",
       "Extra debugging information & developer support utilities for extensions");
+  RNA_def_property_update(prop, 0, "rna_userdef_update");
+
+  prop = RNA_def_property(srna, "use_new_datablock_id_selector", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_ui_text(prop,
+                           "Use New Data-Block ID Selector",
+                           "Uses the new data-block ID selector that has a drop-down menu with "
+                           "extended options, but removes quick access buttons");
   RNA_def_property_update(prop, 0, "rna_userdef_update");
 
   prop = RNA_def_property(srna, "use_recompute_usercount_on_save_debug", PROP_BOOLEAN, PROP_NONE);

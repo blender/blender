@@ -6,6 +6,7 @@
  * \ingroup bke
  */
 
+#include <algorithm>
 #include <optional>
 
 #include "MEM_guardedalloc.h"
@@ -67,6 +68,7 @@
 #include "BKE_multires.hh"
 #include "BKE_object.hh"
 #include "BKE_paint_bvh.hh"
+#include "BKE_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -193,8 +195,9 @@ static void mesh_copy_data(Main *bmain,
     /* Meshes copied during evaluation pass the edit mesh pointer to determine whether a mapping
      * from the evaluated to the original state is possible. */
     mesh_dst->runtime->edit_mesh = mesh_src->runtime->edit_mesh;
-    if (const bke::EditMeshData *edit_data = mesh_src->runtime->edit_data.get()) {
-      mesh_dst->runtime->edit_data = std::make_unique<bke::EditMeshData>(*edit_data);
+    if (const bke::MeshWrapperCacheData *edit_data = mesh_src->runtime->bmesh_wrapper_data.get()) {
+      mesh_dst->runtime->bmesh_wrapper_data = std::make_unique<bke::MeshWrapperCacheData>(
+          *edit_data);
     }
   }
 
@@ -279,6 +282,14 @@ static void mesh_free_data(ID *id)
   delete mesh->runtime;
 }
 
+static void mesh_sanitize_data(ID *id, ReportList *reports)
+{
+  Mesh *mesh = reinterpret_cast<Mesh *>(id);
+  if (!bke::mesh_validate(*mesh, true)) {
+    BKE_reportf(reports, RPT_WARNING, "Corrected invalid mesh data in '%s'", BKE_id_name(*id));
+  }
+}
+
 static void mesh_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Mesh *mesh = reinterpret_cast<Mesh *>(id);
@@ -304,8 +315,7 @@ static void mesh_foreach_path(ID *id, BPathForeachPathData *bpath_data)
                       return CustomData_external_test(&data, eCustomDataType(layer.type));
                     }))
     {
-      BKE_bpath_foreach_path_fixed_process(
-          bpath_data, data.external->filepath, sizeof(data.external->filepath));
+      BKE_bpath_foreach_path_fixed_process(bpath_data, data.external->filepath);
     }
   }
 }
@@ -448,15 +458,18 @@ static void mesh_blend_read_data(BlendDataReader *reader, ID *id)
   /* Deprecated pointers to custom data layers are read here for backward compatibility
    * with files where these were owning pointers rather than a view into custom data.
    *
+   * NOTE: In files where they are a view into custom data, they alias the layer data read in
+   * #CustomData_blend_read, so read them as multi-users.
+   *
    * Ignore failure to read, these arrays are not further accessed here and blend file
    * read will abort before versioning runs. */
-  (void)BLO_read_array(reader, &mesh->mvert, mesh->verts_num);
-  (void)BLO_read_array(reader, &mesh->medge, mesh->edges_num);
-  (void)BLO_read_array(reader, &mesh->mface, mesh->totface_legacy);
-  (void)BLO_read_array(reader, &mesh->mtface, mesh->totface_legacy);
-  (void)BLO_read_array(reader, &mesh->dvert, mesh->verts_num);
-  (void)BLO_read_array(reader, &mesh->tface, mesh->totface_legacy);
-  (void)BLO_read_array(reader, &mesh->mcol, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->mvert, mesh->verts_num);
+  (void)BLO_read_array_multi_users(reader, &mesh->medge, mesh->edges_num);
+  (void)BLO_read_array_multi_users(reader, &mesh->mface, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->mtface, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->dvert, mesh->verts_num);
+  (void)BLO_read_array_multi_users(reader, &mesh->tface, mesh->totface_legacy);
+  (void)BLO_read_array_multi_users(reader, &mesh->mcol, mesh->totface_legacy);
 
   BLO_read_array_and_validate_size(reader, &mesh->mselect, &mesh->totselect);
 
@@ -523,6 +536,7 @@ IDTypeInfo IDType_ID_ME = {
     .init_data = mesh_init_data,
     .copy_data = mesh_copy_data,
     .free_data = mesh_free_data,
+    .sanitize_data = mesh_sanitize_data,
     .make_local = nullptr,
     .foreach_id = mesh_foreach_id,
     .foreach_cache = nullptr,
@@ -530,6 +544,7 @@ IDTypeInfo IDType_ID_ME = {
     .foreach_working_space_color = mesh_foreach_working_space_color,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = mesh_blend_write,
     .blend_read_data = mesh_blend_read_data,
@@ -590,7 +605,7 @@ void BKE_mesh_ensure_skin_customdata(Mesh *mesh)
 
 bool BKE_mesh_has_custom_loop_normals(Mesh *mesh)
 {
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
     return CustomData_has_layer_named(&bm->ldata, CD_PROP_INT16_2D, "custom_normal");
   }
 
@@ -995,14 +1010,14 @@ void mesh_apply_spatial_organization(Mesh &mesh)
 
   MutableAttributeAccessor attributes_for_write = mesh.attributes_for_write();
   attributes_for_write.foreach_attribute([&](const bke::AttributeIter &iter) {
-    if (iter.storage_type == bke::AttrStorageType::Single) {
+    if (iter.storage_type == bke::GList::StorageType::Single) {
       return;
     }
     if (iter.domain == bke::AttrDomain::Face) {
       bke::GSpanAttributeWriter attribute = attributes_for_write.lookup_for_write_span(iter.name);
       GMutableSpan attribute_data = attribute.span;
       const CPPType &type = attribute_data.type();
-      GArray<> new_values(type, new_face_order.size());
+      GArray<> new_values(type, new_face_order.size(), NoInitialization{});
 
       int new_face_idx = 0;
       for (const int old_face_idx : new_face_order) {
@@ -1016,7 +1031,7 @@ void mesh_apply_spatial_organization(Mesh &mesh)
       bke::GSpanAttributeWriter attribute = attributes_for_write.lookup_for_write_span(iter.name);
       GMutableSpan attribute_data = attribute.span;
       const CPPType &type = attribute_data.type();
-      GArray<> new_values(type, new_vert_order.size());
+      GArray<> new_values(type, new_vert_order.size(), NoInitialization{});
 
       int new_vert_idx = 0;
       for (const int old_vert_idx : new_vert_order) {
@@ -1030,7 +1045,7 @@ void mesh_apply_spatial_organization(Mesh &mesh)
       bke::GSpanAttributeWriter attribute = attributes_for_write.lookup_for_write_span(iter.name);
       GMutableSpan attribute_data = attribute.span;
       const CPPType &type = attribute_data.type();
-      GArray<> new_values(type, attribute_data.size());
+      GArray<> new_values(type, attribute_data.size(), NoInitialization{});
 
       int new_corner_idx = 0;
       for (const int old_face_idx : new_face_order) {
@@ -1880,14 +1895,12 @@ void BKE_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
     BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
       MAT_NR_REMAP(efa->mat_nr);
     }
+    MAT_NR_REMAP(mesh->runtime->edit_mesh->mat_nr);
   }
   else {
     MutableAttributeAccessor attributes = mesh->attributes_for_write();
-    SpanAttributeWriter<int> material_indices = attributes.lookup_or_add_for_write_span<int>(
+    SpanAttributeWriter<int> material_indices = attributes.ensure_for_write_span<int>(
         "material_index", AttrDomain::Face);
-    if (!material_indices) {
-      return;
-    }
     for (const int i : material_indices.span.index_range()) {
       MAT_NR_REMAP(material_indices.span[i]);
     }
@@ -1926,8 +1939,8 @@ void mesh_sharp_edges_set_from_angle(Mesh &mesh, const float angle, const bool k
   if (!keep_sharp_edges) {
     attributes.remove("sharp_edge");
   }
-  SpanAttributeWriter<bool> sharp_edges = attributes.lookup_or_add_for_write_span<bool>(
-      "sharp_edge", AttrDomain::Edge);
+  SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>("sharp_edge",
+                                                                                 AttrDomain::Edge);
   const VArraySpan<bool> sharp_faces = *attributes.lookup<bool>("sharp_face", AttrDomain::Face);
   mesh::edges_sharp_from_angle_set(mesh.faces(),
                                    mesh.corner_verts(),
@@ -1948,107 +1961,115 @@ std::optional<Bounds<float3>> Mesh::bounds_min_max() const
   if (verts_num == 0) {
     return std::nullopt;
   }
-  this->runtime->bounds_cache.ensure([&](Bounds<float3> &r_bounds) {
-    switch (this->runtime->wrapper_type) {
-      case ME_WRAPPER_TYPE_BMESH:
-        r_bounds = *BKE_editmesh_cache_calc_minmax(
-            *const_cast<BMesh *>(BKE_editmesh_bmesh_get(this)), *this->runtime->edit_data);
-        break;
-      case ME_WRAPPER_TYPE_MDATA:
-      case ME_WRAPPER_TYPE_SUBD:
-        r_bounds = *bounds::min_max(this->vert_positions());
-        break;
-    }
-  });
+  if (this->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
+    bke::MeshWrapperCacheData &edit_data = *this->runtime->bmesh_wrapper_data;
+    edit_data.bounds_mutex.ensure([&]() {
+      edit_data.bounds = *BKE_editmesh_cache_calc_minmax(
+          *const_cast<BMesh *>(BKE_editmesh_bmesh_get(this)), edit_data);
+    });
+    return edit_data.bounds;
+  }
+  this->runtime->bounds_cache.ensure(
+      [&](Bounds<float3> &r_bounds) { r_bounds = *bounds::min_max(this->vert_positions()); });
   return this->runtime->bounds_cache.data();
 }
 
 void Mesh::bounds_set_eager(const Bounds<float3> &bounds)
 {
+  BLI_assert(this->runtime->wrapper_type != ME_WRAPPER_TYPE_BMESH);
   this->runtime->bounds_cache.ensure([&](Bounds<float3> &r_data) { r_data = bounds; });
 }
 
-static bool use_bmesh_material_indices(const Mesh &mesh)
+static std::optional<int> material_index_max_calc(const Mesh &mesh)
 {
-  return mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH && BKE_editmesh_bmesh_get(&mesh);
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    if (bm->totface == 0) {
+      return std::nullopt;
+    }
+    int max_material_index = 0;
+    BMFace *efa;
+    BMIter iter;
+    BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
+      max_material_index = std::max<int>(max_material_index, efa->mat_nr);
+    }
+    return max_material_index;
+  }
+  if (mesh.faces_num == 0) {
+    return std::nullopt;
+  }
+  const std::optional<int> value = bounds::max<int>(
+      *mesh.attributes().lookup_or_default<int>("material_index", bke::AttrDomain::Face, 0));
+  if (!value) {
+    return std::nullopt;
+  }
+  return std::clamp(*value, 0, MAXMAT);
 }
 
 std::optional<int> Mesh::material_index_max() const
 {
-  this->runtime->max_material_index.ensure([&](std::optional<int> &value) {
-    if (use_bmesh_material_indices(*this)) {
-      const BMesh *bm = BKE_editmesh_bmesh_get(this);
-      if (bm->totface == 0) {
-        value = std::nullopt;
-        return;
-      }
-      int max_material_index = 0;
-      BMFace *efa;
-      BMIter iter;
-      BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
-        max_material_index = std::max<int>(max_material_index, efa->mat_nr);
-      }
-      value = max_material_index;
-      return;
-    }
-    if (this->faces_num == 0) {
-      value = std::nullopt;
-      return;
-    }
-    value = bounds::max<int>(
-        *this->attributes().lookup_or_default<int>("material_index", bke::AttrDomain::Face, 0));
-    if (value.has_value()) {
-      value = std::clamp(*value, 0, MAXMAT);
-    }
-  });
+  if (BKE_editmesh_bmesh_get(this)) {
+    this->runtime->bmesh_max_material_index_mutex.ensure(
+        [&]() { this->runtime->bmesh_max_material_index = material_index_max_calc(*this); });
+    return this->runtime->bmesh_max_material_index;
+  }
+  this->runtime->max_material_index.ensure(
+      [&](std::optional<int> &value) { value = material_index_max_calc(*this); });
   return this->runtime->max_material_index.data();
+}
+
+static void material_indices_used_calc(const Mesh &mesh, VectorSet<int> &r_data)
+{
+  const std::optional<int> max_material_index_opt = mesh.material_index_max();
+  r_data.clear();
+  if (!max_material_index_opt.has_value()) {
+    return;
+  }
+  const int max_material_index = *max_material_index_opt;
+  const auto clamp_material_index = [&](const int index) {
+    return std::clamp<int>(index, 0, max_material_index);
+  };
+
+  /* Find used indices in parallel and then create the vector set in the end. */
+  Array<bool> used_indices(max_material_index + 1, false);
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    BMFace *efa;
+    BMIter iter;
+    BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
+      used_indices[clamp_material_index(efa->mat_nr)] = true;
+    }
+  }
+  else if (const VArray<int> material_indices = *mesh.attributes().lookup_or_default<int>(
+               "material_index", bke::AttrDomain::Face, 0))
+  {
+    if (const std::optional<int> single_material_index = material_indices.get_if_single()) {
+      used_indices[clamp_material_index(*single_material_index)] = true;
+    }
+    else {
+      VArraySpan<int> material_indices_span = material_indices;
+      threading::parallel_for(
+          material_indices_span.index_range(), 8096, [&](const IndexRange range) {
+            for (const int i : range) {
+              used_indices[clamp_material_index(material_indices_span[i])] = true;
+            }
+          });
+    }
+  }
+  for (const int i : used_indices.index_range()) {
+    if (used_indices[i]) {
+      r_data.add_new(i);
+    }
+  }
 }
 
 const VectorSet<int> &Mesh::material_indices_used() const
 {
-  this->runtime->used_material_indices.ensure([&](VectorSet<int> &r_data) {
-    const std::optional<int> max_material_index_opt = this->material_index_max();
-    r_data.clear();
-    if (!max_material_index_opt.has_value()) {
-      return;
-    }
-    const int max_material_index = *max_material_index_opt;
-    const auto clamp_material_index = [&](const int index) {
-      return std::clamp<int>(index, 0, max_material_index);
-    };
-
-    /* Find used indices in parallel and then create the vector set in the end. */
-    Array<bool> used_indices(max_material_index + 1, false);
-    if (use_bmesh_material_indices(*this)) {
-      const BMesh *bm = BKE_editmesh_bmesh_get(this);
-      BMFace *efa;
-      BMIter iter;
-      BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
-        used_indices[clamp_material_index(efa->mat_nr)] = true;
-      }
-    }
-    else if (const VArray<int> material_indices = *this->attributes().lookup_or_default<int>(
-                 "material_index", bke::AttrDomain::Face, 0))
-    {
-      if (const std::optional<int> single_material_index = material_indices.get_if_single()) {
-        used_indices[clamp_material_index(*single_material_index)] = true;
-      }
-      else {
-        VArraySpan<int> material_indices_span = material_indices;
-        threading::parallel_for(
-            material_indices_span.index_range(), 8096, [&](const IndexRange range) {
-              for (const int i : range) {
-                used_indices[clamp_material_index(material_indices_span[i])] = true;
-              }
-            });
-      }
-    }
-    for (const int i : used_indices.index_range()) {
-      if (used_indices[i]) {
-        r_data.add_new(i);
-      }
-    }
-  });
+  if (BKE_editmesh_bmesh_get(this)) {
+    this->runtime->bmesh_used_material_indices_mutex.ensure(
+        [&]() { material_indices_used_calc(*this, this->runtime->bmesh_used_material_indices); });
+    return this->runtime->bmesh_used_material_indices;
+  }
+  this->runtime->used_material_indices.ensure(
+      [&](VectorSet<int> &r_data) { material_indices_used_calc(*this, r_data); });
   return this->runtime->used_material_indices.data();
 }
 
@@ -2173,8 +2194,10 @@ void BKE_mesh_mselect_validate(Mesh *mesh)
     mselect_dst = nullptr;
   }
   else if (i_dst != mesh->totselect) {
-    mselect_dst = static_cast<MSelect *>(
-        MEM_realloc_uninitialized(mselect_dst, sizeof(MSelect) * i_dst));
+    MSelect *new_mselect = MEM_new_array_uninitialized<MSelect>(i_dst, __func__);
+    std::copy_n(mselect_dst, i_dst, new_mselect);
+    MEM_delete(mselect_dst);
+    mselect_dst = new_mselect;
   }
 
   mesh->totselect = i_dst;
@@ -2212,8 +2235,10 @@ void BKE_mesh_mselect_active_set(Mesh *mesh, int index, eMSelect_Type type)
 
   if (msel_index == -1) {
     /* add to the end */
-    mesh->mselect = static_cast<MSelect *>(
-        MEM_realloc_uninitialized(mesh->mselect, sizeof(MSelect) * (mesh->totselect + 1)));
+    MSelect *new_mselect = MEM_new_array_uninitialized<MSelect>(mesh->totselect + 1, __func__);
+    std::copy_n(mesh->mselect, mesh->totselect, new_mselect);
+    MEM_delete(mesh->mselect);
+    mesh->mselect = new_mselect;
     mesh->mselect[mesh->totselect].index = index;
     mesh->mselect[mesh->totselect].type = eMSelect_Type(type);
     mesh->totselect++;

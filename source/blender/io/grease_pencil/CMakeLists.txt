@@ -30,12 +30,12 @@ set(LIB
   PRIVATE bf::bmesh
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
-  PRIVATE bf::extern::nanosvg
   PRIVATE bf::functions
   PRIVATE bf::geometry
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::windowmanager
+  PRIVATE bf::dependencies::thorvg
   PRIVATE bf::dependencies::optional::pugixml
   PRIVATE bf::dependencies::optional::haru
   bf_io_common

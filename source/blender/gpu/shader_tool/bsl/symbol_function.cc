@@ -13,41 +13,50 @@ namespace bsl {
 
 using namespace blender::gpu::shader::parser::ast;
 
-Result<vector<SymbolClass *>> SymbolFunction::to_arg_types(const SymbolTable &table,
-                                                           const SymbolScope &scope,
-                                                           FuncParamList list)
+Result<vector<const SymbolClass *>> SymbolFunction::to_arg_types(const SymbolTable &table,
+                                                                 const SymbolScope &scope,
+                                                                 FuncParamList list)
 {
   std::optional<AstNodeException> error;
-  vector<SymbolClass *> arg_types;
+  vector<const SymbolClass *> arg_types;
   for (Expr expr : list.children_of_type<Expr>()) {
     arg_types.emplace_back(table.expr_type_analysis(scope, expr.child_first()).unwrap(error).type);
   }
   return {arg_types, error};
 }
 
-Result<vector<SymbolClass *>> SymbolFunction::to_arg_types(const SymbolTable &table,
-                                                           const SymbolScope &scope,
-                                                           FuncArgList list)
+Result<vector<const SymbolClass *>> SymbolFunction::to_arg_types(const SymbolTable &table,
+                                                                 const SymbolScope &scope,
+                                                                 FuncArgList list)
 {
-  vector<SymbolClass *> arg_types;
+  std::optional<AstNodeException> error;
+  vector<const SymbolClass *> arg_types;
   for (FuncArg arg : list.children_of_type<FuncArg>()) {
-    auto [cls, _] = scope.lookup_class(table, arg.type().identifier());
-    arg_types.emplace_back(cls);
+    ast::IdType type = arg.type();
+    if (type.is_decltype()) {
+      ast::Expr expr = type.decltype_expr();
+      const auto *cls = table.expr_type_analysis(scope, expr.child_first()).unwrap(error).type;
+      arg_types.emplace_back(cls);
+    }
+    else {
+      auto [cls, _] = scope.lookup_class(table, arg.type().identifier());
+      arg_types.emplace_back(&cls);
+    }
   }
-  return {arg_types, std::nullopt};
+  return {arg_types, error};
 }
 
-static string to_str(const vector<SymbolClass *> &types)
+static string to_str(const vector<const SymbolClass *> &types)
 {
   string parameters = types.empty() ? ", " : "";
-  for (SymbolClass *cls : types) {
+  for (const SymbolClass *cls : types) {
     parameters += ", " + cls->identifier + "";
   }
   return "(" + parameters.substr(2) + ")";
 }
 
 optional<vector<MatchRank>> SymbolFunction::get_match_ranks(
-    const SymbolTable &table, const vector<SymbolClass *> &param_types) const
+    const SymbolTable &table, const vector<const SymbolClass *> &param_types) const
 {
   /* Early out if there are more arguments than parameters. */
   if (param_types.size() > arg_types.size()) {
@@ -57,7 +66,7 @@ optional<vector<MatchRank>> SymbolFunction::get_match_ranks(
   vector<MatchRank> ranks;
   for (size_t i = 0; i < param_types.size(); ++i) {
     MatchRank rank = table.get_conversion_rank(
-        param_types[i], arg_types[i], allow_vector_promotion);
+        *param_types[i], *arg_types[i], allow_vector_promotion);
     if (rank == MatchRank::None) {
       return {}; /* Not a viable candidate. */
     }
@@ -92,9 +101,8 @@ static bool is_strictly_better(const std::vector<MatchRank> &candidate,
   return has_strictly_better_arg;
 }
 
-Result<SymbolFunction *> SymbolFunction::lookup_overload(IdQualified id,
-                                                         const SymbolTable &table,
-                                                         const vector<SymbolClass *> &arg_types)
+Result<SymbolFunction *> SymbolFunction::lookup_overload(
+    IdQualified id, const SymbolTable &table, const vector<const SymbolClass *> &arg_types)
 {
   SymbolFunction *best_fn = nullptr;
   vector<MatchRank> best_ranks;
@@ -160,13 +168,17 @@ Result<SymbolFunction *> SymbolFunction::lookup_overload(IdQualified id,
   string candidates;
   for (const SymbolFunction *fn = this; fn; fn = fn->overload_next) {
     if (fn->is_complete) {
-      candidates += "\ncandidate: " + fn->return_type->original + " " + fn->original +
+      string cls_name;
+      if (const SymbolClass *cls = fn->parent_class(); cls) {
+        cls_name = cls->original + "::";
+      }
+      candidates += "\ncandidate: " + fn->return_type->original + " " + cls_name + fn->original +
                     to_str(fn->arg_types);
     }
   }
 
   Diag error_type = is_ambiguous ? Diag::OverloadAmbiguous : Diag::OverloadNotFound;
-  return {table.root->lookup_function(SymbolTable::err_symbol),
+  return {table.root.lookup_function(SymbolTable::err_symbol),
           AstNodeException(id, error_type, original, to_str(arg_types), candidates)};
 }
 
@@ -183,11 +195,64 @@ void SymbolFunction::reserve_arguments(int n)
   this->arg_defaults.reserve(n);
 }
 
-void SymbolFunction::add_argument(bool is_const, SymbolClass *type, Expr default_value)
+void SymbolFunction::add_argument(bool is_const, const SymbolClass &type, Expr default_value)
 {
   this->arg_const.emplace_back(is_const);
-  this->arg_types.emplace_back(type);
+  this->arg_types.emplace_back(&type);
   this->arg_defaults.emplace_back(default_value);
+}
+
+bool SymbolFunction::is_compatible(ResourceType res_type) const
+{
+  switch (res_type) {
+    case ResourceType::BASE_INSTANCE:
+    case ResourceType::CLIP_CONTROL:
+    case ResourceType::CLIP_DISTANCES:
+    case ResourceType::INSTANCE_ID:
+    case ResourceType::INSTANCE_INDEX:
+    case ResourceType::VERTEX_ID:
+    case ResourceType::POSITION:
+    case ResourceType::POINT_SIZE:
+      return entry_point_type == EntryPointType::VERT;
+    case ResourceType::FRONT_FACING:
+    case ResourceType::FRAG_COORD:
+    case ResourceType::BARY_COORD:
+    case ResourceType::POINT_COORD:
+    case ResourceType::SUBPASS_IN:
+    case ResourceType::FRAG_DEPTH:
+    case ResourceType::STENCIL_REF:
+      return entry_point_type == EntryPointType::FRAG;
+    case ResourceType::LOCAL_INVOCATION_ID:
+    case ResourceType::LOCAL_INVOCATION_INDEX:
+    case ResourceType::GLOBAL_INVOCATION_ID:
+    case ResourceType::WORK_GROUP_ID:
+    case ResourceType::NUM_WORK_GROUP:
+      return entry_point_type == EntryPointType::COMP;
+    case ResourceType::VIEWPORT_INDEX:
+    case ResourceType::LAYER:
+    case ResourceType::IN:
+    case ResourceType::OUT:
+      return entry_point_type == EntryPointType::VERT || entry_point_type == EntryPointType::FRAG;
+    default:
+      return false;
+  }
+  assert(0);
+  return false;
+}
+
+std::string to_str(SymbolFunction::EntryPointType type)
+{
+  switch (type) {
+    case SymbolFunction::EntryPointType::NONE:
+      return "none";
+    case SymbolFunction::EntryPointType::FRAG:
+      return "fragment";
+    case SymbolFunction::EntryPointType::VERT:
+      return "vertex";
+    case SymbolFunction::EntryPointType::COMP:
+      return "compute";
+  }
+  return "Unknown";
 }
 
 }  // namespace bsl

@@ -1,18 +1,18 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
-"PO-Revision-Date: 2025-07-23 14:56+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-11-26 23:21+0000\n"
+"Last-Translator: Domspodar <domjotebit@gmail.com>\n"
 "Language-Team: Serbian (Latin script) <https://translate.blender.org/projects/blender-ui/ui/sr_Latn/>\n"
 "Language: sr@latin\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 5.12.1"
+"X-Generator: Weblate 2026.6.1"
 
 
 msgid "Valid"
@@ -1051,10 +1051,6 @@ msgid "Window Managers"
 msgstr "Upravljači prozorima"
 
 
-msgid "Project"
-msgstr "Projekcija"
-
-
 msgid "Dirty"
 msgstr "Prljavo"
 
@@ -1556,18 +1552,6 @@ msgstr "Aktivni sloj"
 
 msgid "Cyclic"
 msgstr "Kružno"
-
-
-msgid "Stroke"
-msgstr "Potez"
-
-
-msgid "Fill"
-msgstr "Ispuna"
-
-
-msgid "Both"
-msgstr "Obe"
 
 
 msgid "Background Image"
@@ -2762,6 +2746,10 @@ msgstr "Udaljenost projekcije"
 
 msgid "Nearest Surface Point"
 msgstr "Najbliža tačka na površi"
+
+
+msgid "Project"
+msgstr "Projekcija"
 
 
 msgid "Nearest Vertex"
@@ -4633,6 +4621,10 @@ msgid "Sound"
 msgstr "Zvuk"
 
 
+msgid "Dynamic"
+msgstr "Dinamičko"
+
+
 msgid "Freestyle Line Set"
 msgstr "Zbirka slobodoručnih linija"
 
@@ -4755,10 +4747,6 @@ msgstr "Radijalno"
 
 msgid "Grid"
 msgstr "Mreža"
-
-
-msgid "Dynamic"
-msgstr "Dinamičko"
 
 
 msgid "Items"
@@ -8482,16 +8470,12 @@ msgid "Material slot name"
 msgstr "Naziv slota materijala"
 
 
-msgid "Show/Hide"
-msgstr "Prikaži/sakrij"
-
-
-msgid "Special Characters"
-msgstr "Specijalni znaci"
-
-
 msgid "Metaball"
 msgstr "Meta lopta"
+
+
+msgid "Show/Hide"
+msgstr "Prikaži/sakrij"
 
 
 msgid "Names"
@@ -8502,12 +8486,24 @@ msgid "Bone Roll"
 msgstr "Rolna kostiju"
 
 
-msgid "Snap"
-msgstr "Lepljenje"
+msgid "Import"
+msgstr "Uvoz"
+
+
+msgid "Stroke"
+msgstr "Potez"
 
 
 msgid "Math"
 msgstr "Matematika"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Snap"
+msgstr "Lepljenje"
 
 
 msgid "Mirror"
@@ -8534,12 +8530,16 @@ msgid "Select Linked"
 msgstr "Izaberi povezano"
 
 
-msgid "Import"
-msgstr "Uvoz"
+msgid "Linked"
+msgstr "Povezano"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Keying"
+msgstr "Zbirka tastera"
+
+
+msgid "Tracking"
+msgstr "Praćenje"
 
 
 msgid "Light"
@@ -8574,10 +8574,6 @@ msgid "Clear Transform"
 msgstr "Očisti transformacije"
 
 
-msgid "Linked"
-msgstr "Povezano"
-
-
 msgid "In-Betweens"
 msgstr "U međuvremenu"
 
@@ -8602,16 +8598,12 @@ msgid "Mesh Select Mode"
 msgstr "Mod izbora mreže"
 
 
-msgid "Keying"
-msgstr "Zbirka tastera"
-
-
-msgid "Tracking"
-msgstr "Praćenje"
-
-
 msgid "Merge"
 msgstr "Sjedini"
+
+
+msgid "Special Characters"
+msgstr "Specijalni znaci"
 
 
 msgid "Basic"
@@ -9477,6 +9469,10 @@ msgstr "Kašnjenje"
 
 msgid "Grow"
 msgstr "Rast"
+
+
+msgid "Fill"
+msgstr "Ispuna"
 
 
 msgid "Hook Modifier"
@@ -10760,6 +10756,10 @@ msgstr "Trougao"
 
 msgid "Object Info"
 msgstr "Informacije o objektu"
+
+
+msgid "Both"
+msgstr "Obe"
 
 
 msgid "Tangent Space"
@@ -16392,6 +16392,10 @@ msgid "Set Action"
 msgstr "Nova akcija"
 
 
+msgid "Rename"
+msgstr "Preimenuj"
+
+
 msgctxt "Operator"
 msgid "Expand/Collapse All"
 msgstr "Proširi/skupi sve"
@@ -16420,10 +16424,6 @@ msgstr "Dodaj lažnog korisnika"
 
 msgid "Clear Fake User"
 msgstr "Obriši lažnog korisnika"
-
-
-msgid "Rename"
-msgstr "Preimenuj"
 
 
 msgid "Reload"
@@ -19232,6 +19232,10 @@ msgid "Development"
 msgstr "Razvoj"
 
 
+msgid "Font Style"
+msgstr "Stil fonta"
+
+
 msgid "Walk"
 msgstr "Šetnja"
 
@@ -21457,6 +21461,10 @@ msgid "Curves"
 msgstr "Krive"
 
 
+msgid "Release"
+msgstr "Otpuštanje"
+
+
 msgid "Adaptation"
 msgstr "Adaptacija"
 
@@ -21689,34 +21697,6 @@ msgid "Color of summary channel"
 msgstr "Boja kanala rezimea"
 
 
-msgid "Font Style"
-msgstr "Stil fonta"
-
-
-msgid "Shadow Size"
-msgstr "Veličina senke"
-
-
-msgid "Shadow Alpha"
-msgstr "Providnost senke"
-
-
-msgid "Shadow X Offset"
-msgstr "X odstojanje senke"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Odstojanje senke u pikselima"
-
-
-msgid "Shadow Y Offset"
-msgstr "Y odstojanje senke"
-
-
-msgid "Shadow Brightness"
-msgstr "Svetlina senke"
-
-
 msgid "Theme Background Color"
 msgstr "Boja pozadine teme"
 
@@ -21879,6 +21859,10 @@ msgstr "Tema korisničkog okruženja"
 
 msgid "Icon Alpha"
 msgstr "Providnost ikonica"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Odstojanje senke u pikselima"
 
 
 msgid "Menu Item Colors"
@@ -22255,10 +22239,6 @@ msgstr "Koristi maglu"
 
 msgid "Press"
 msgstr "Pritisak"
-
-
-msgid "Release"
-msgstr "Otpuštanje"
 
 
 msgid "Operator Properties"
@@ -23319,11 +23299,6 @@ msgstr "Izaberi mustru ..."
 
 
 msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Predmet ograničenja"
-
-
-msgctxt "Operator"
 msgid "Roots"
 msgstr "Korenje"
 
@@ -24318,6 +24293,10 @@ msgid "No active mesh object"
 msgstr "Bez aktivnog meš objekta"
 
 
+msgid "No frames to bake"
+msgstr "Bez kadrova za pečenje"
+
+
 msgid "Object (Keep Transform)"
 msgstr "Objekat (zadrži transformaciju)"
 
@@ -24328,10 +24307,6 @@ msgstr "Bez aktivne kosti"
 
 msgid "Vertex group is locked"
 msgstr "Grupa temena je zaključana"
-
-
-msgid "No frames to bake"
-msgstr "Bez kadrova za pečenje"
 
 
 msgid "Acrylic"
@@ -24895,10 +24870,6 @@ msgid "UV Vertex"
 msgstr "UV teme"
 
 
-msgid "Error writing frame"
-msgstr "Greška pri upisu kadra"
-
-
 msgid "No valid formats found"
 msgstr "Nije pronađen ispravan format"
 
@@ -25270,4 +25241,8 @@ msgstr "Zbirka poza"
 
 msgid "Import-Export"
 msgstr "Uvoz-izvoz"
+
+
+msgid "Replace Length"
+msgstr "Zameni dužinu"
 

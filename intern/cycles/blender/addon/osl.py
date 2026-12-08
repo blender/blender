@@ -146,13 +146,13 @@ def osl_param_ensure_property(ccam, param):
         ui.update(subtype='DIRECTION')
     elif datatype is str and metadata.get('widget') == 'filename':
         ui.update(subtype='FILE_PATH')
-    elif datatype is float and metadata.get('unit') == 'radians':
+    elif datatype is float and metadata.get('units') == 'radians':
         ui.update(subtype='ANGLE')
-    elif datatype is float and metadata.get('unit') == 'm':
+    elif datatype is float and metadata.get('units') == 'm':
         ui.update(subtype='DISTANCE')
-    elif datatype is float and metadata.get('unit') == 'mm':
+    elif datatype is float and metadata.get('units') == 'mm':
         ui.update(subtype='DISTANCE_CAMERA')
-    elif datatype is float and metadata.get('unit') in ('s', 'sec'):
+    elif datatype is float and metadata.get('units') in ('s', 'sec'):
         ui.update(subtype='TIME_ABSOLUTE')
     elif metadata.get('slider'):
         ui.update(subtype='FACTOR')

@@ -2212,6 +2212,17 @@ class WM_OT_properties_context_change(Operator):
     )
 
     def execute(self, context):
+        from bl_ui.space_properties import tabs_attr_infos
+
+        show_properties_attr_name = next(
+            (attr_name for attr_name, _, context_name in tabs_attr_infos
+             if context_name == self.context),
+            None,
+        )
+
+        if show_properties_attr_name:
+            setattr(context.space_data, show_properties_attr_name, True)
+
         context.space_data.context = self.context
         return {'FINISHED'}
 
@@ -2685,7 +2696,7 @@ class WM_OT_toolbar_prompt(Operator):
             properties = item.properties
             idname = item.idname
             if idname == "wm.tool_set_by_id":
-                tool_idname = properties["name"]
+                tool_idname = properties.name
                 name = tool_map_id_to_label[tool_idname]
                 name = name.replace("Annotate ", "")
             else:
@@ -2716,7 +2727,7 @@ class WM_OT_toolbar_prompt(Operator):
             idname = item.idname
             properties = item.properties
             if idname == "wm.tool_set_by_id":
-                tool_idname = properties["name"]
+                tool_idname = properties.name
                 bpy.ops.wm.tool_set_by_id(name=tool_idname)
 
             context.workspace.status_text_set(None)

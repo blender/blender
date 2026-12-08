@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2025-07-23 14:53+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Arabic <https://translate.blender.org/projects/blender-ui/ui/ar/>\n"
@@ -1420,10 +1420,6 @@ msgid "Window Managers"
 msgstr "ﺓﺬﻓﺎﻨﻟﺍ ءﺍﺭﺪﻣ"
 
 
-msgid "Project"
-msgstr "ﻂﻘﺳﺍ"
-
-
 msgid "Dirty"
 msgstr "ﺔﺨﺳﻭ"
 
@@ -2321,18 +2317,6 @@ msgstr "ﻱﺭﻭﺩ"
 
 msgid "Outline"
 msgstr "ﺭﺎﻃﺍ"
-
-
-msgid "Stroke"
-msgstr "ﺔﺒﻄﺷ"
-
-
-msgid "Fill"
-msgstr "ﺔﺌﺒﻌﺗ"
-
-
-msgid "Both"
-msgstr "ﺎﻤﻫﻼ﻿ﻛ"
 
 
 msgid "Background Image"
@@ -4553,6 +4537,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "ﻑﺪﻬﻠﻟ ﺢﻄﺳ ﺏﺮﻗﻻ﻿ ﻊﻗﻮﻤﻟﺍ ﺺﻠﻗ"
 
 
+msgid "Project"
+msgstr "ﻂﻘﺳﺍ"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "ﻡﻮﻠﻌﻣ ﺭﻮﺤﻣ ﺐﺴﺣ ﻑﺪﻫ ﻦﻣ ﺢﻄﺳ ﺏﺮﻗﺇ ﻰﻟﺇ ﻊﻗﻮﻤﻟﺍ ﺐﻳﺮﻘﺗ"
 
@@ -6337,10 +6325,6 @@ msgid "F-Curve and its keyframes are hidden in the Graph Editor graphs"
 msgstr "ﺕﺎﻧﺎﻴﺒﻟﺍ ﺭﺮﺤﻣ ﺕﺎﻧﺎﻴﺑ ﻲﻓ ﺔﻴﻔﺨﻣ ﻪﺤﻴﺗﺎﻔﻣ ﻭ ﻲﻧﺎﻴﺒﻟﺍ ﻂﺨﻟﺍ"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "ﻢﻴﻴﻘﺘﻟﺍ ﺪﻨﻋ ﻱﺩﺎﻔﺘﻟﺍ ﺐﺠﻳ ﺍﺬﻬﻟ ،ﻲﻧﺎﻴﺑ ﻂﺧ ﻢﻴﻴﻘﺗ ﺔﻟﺎﺤﺘﺳﺍ ﺪﻨﻋ ﺄﻄﺧ"
-
-
 msgid "Keyframes"
 msgstr "ﺢﻴﺗﺎﻔﻣ"
 
@@ -7870,6 +7854,10 @@ msgid "Sound"
 msgstr "ﺕﻮﺻ"
 
 
+msgid "Dynamic"
+msgstr "ﻙﺮﺤﺘﻣ"
+
+
 msgid "Freestyle Line Set"
 msgstr "ﻞﻳﺎﺘﺴﻳﺮﻓ ﻂﺧ ﺔﻋﻮﻤﺠﻣ"
 
@@ -8304,10 +8292,6 @@ msgstr "ﻲﻋﺎﻌﺷ"
 
 msgid "Grid"
 msgstr "ﺔﻜﺒﺷ"
-
-
-msgid "Dynamic"
-msgstr "ﻙﺮﺤﺘﻣ"
 
 
 msgid "Single"
@@ -15632,10 +15616,6 @@ msgid "Material slot name"
 msgstr "ﺔﻣﺎﺨﻟﺍ ﺔﺤﺘﻓ ﻢﺳﺇ"
 
 
-msgid "Special Characters"
-msgstr "ﺔﺻﺎﺧ ﻑﺮﺣﺃ"
-
-
 msgid "Metaball"
 msgstr "ﺔﻠﻋﺎﻔﺘﻣ ﺓﺮﻛ"
 
@@ -15648,16 +15628,28 @@ msgid "Bone Roll"
 msgstr "ﺔﻤﻈﻌﻟﺍ ءﺍﻮﺘﻟﺍ"
 
 
+msgid "Import"
+msgstr "ﺩﺭﻮﺘﺳﺇ"
+
+
+msgid "Stroke"
+msgstr "ﺔﺒﻄﺷ"
+
+
+msgid "Math"
+msgstr "ﺏﺎﺴﺣ"
+
+
+msgid "UV"
+msgstr "ﺭﻭﺎﺤﻣ"
+
+
 msgid "Snap"
 msgstr "ﻱﺫﺎﺣ"
 
 
 msgid "Proportional Editing Falloff"
 msgstr "ﻲﺒﺴﻨﻟﺍ ﺮﻳﺮﺤﺘﻟﺍ ﻲﺷﻼ﻿ﺗ"
-
-
-msgid "Math"
-msgstr "ﺏﺎﺴﺣ"
 
 
 msgid "Mirror"
@@ -15696,12 +15688,16 @@ msgid "Select Linked"
 msgstr "ﺔﻄﺒﺗﺮﻤﻟﺍ ﺭﺎﺘﺧﺇ"
 
 
-msgid "Import"
-msgstr "ﺩﺭﻮﺘﺳﺇ"
+msgid "Layout"
+msgstr "ﻖﻴﺴﻨﺗ"
 
 
-msgid "UV"
-msgstr "ﺭﻭﺎﺤﻣ"
+msgid "Keying"
+msgstr "ﺺﺤﻔﻟﺍ"
+
+
+msgid "Tracking"
+msgstr "ﺔﻘﺣﻼ﻿ﻤﻟﺍ"
 
 
 msgid "Light"
@@ -15740,10 +15736,6 @@ msgid "In-Betweens"
 msgstr "ﻦﻴﺑ ﺎﻣ"
 
 
-msgid "Layout"
-msgstr "ﻖﻴﺴﻨﺗ"
-
-
 msgid "Propagate"
 msgstr "ﻢﻤﻋ"
 
@@ -15752,16 +15744,12 @@ msgid "Face Data"
 msgstr "ﻪﺟﻮﻟﺍ ﺕﺎﻧﺎﻴﺑ"
 
 
-msgid "Keying"
-msgstr "ﺺﺤﻔﻟﺍ"
-
-
-msgid "Tracking"
-msgstr "ﺔﻘﺣﻼ﻿ﻤﻟﺍ"
-
-
 msgid "Merge"
 msgstr "ﺞﻣﺩﺇ"
+
+
+msgid "Special Characters"
+msgstr "ﺔﺻﺎﺧ ﻑﺮﺣﺃ"
 
 
 msgctxt "MovieClip"
@@ -16835,6 +16823,10 @@ msgstr "ﺔﻋﺮﺴﻟﺍ ﻞﻣﺎﻌﻣ"
 
 msgid "Grow"
 msgstr "ﺮﺒّﻛ"
+
+
+msgid "Fill"
+msgstr "ﺔﺌﺒﻌﺗ"
 
 
 msgid "Hook Modifier"
@@ -18822,6 +18814,10 @@ msgstr "ﺔﺌﺒﻌﺘﻟﺍ ﻉﻮﻧ"
 
 msgid "Triangles"
 msgstr "ﺚﻠﺜﻣ ﻞﻜﺷ"
+
+
+msgid "Both"
+msgstr "ﺎﻤﻫﻼ﻿ﻛ"
 
 
 msgid "Tangent Space"
@@ -22247,6 +22243,11 @@ msgstr "ﺕﺎﺒﻄﺸﻟﺍ ﻞﻛ ﺮﺘﺨﺗ ﻻ﻿/ﺮﺘﺧﺇ"
 
 
 msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "ﺔﻄﺒﺗﺮﻤﻟﺍ ﺮﺘﺧﺇ"
+
+
+msgctxt "Operator"
 msgid "Select Mode"
 msgstr "ﺭﺎﻴﺘﺧﺍ ﻂﻤﻧ"
 
@@ -25176,11 +25177,6 @@ msgstr "ﺓﺭﺎﺘﺨﻤﻟﺍ ﻪﺟﻭﻷ﻿ﺍ ﻒﺧﺃ"
 
 
 msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "ﺔﻄﺒﺗﺮﻤﻟﺍ ﺮﺘﺧﺇ"
-
-
-msgctxt "Operator"
 msgid "Grab Clone"
 msgstr "ﺔﺨﺴﻨﻟﺍ ﺮﺘﺧﺍ"
 
@@ -27932,6 +27928,10 @@ msgid "Development"
 msgstr "ﺔﻴﻤﻨﺘﻟﺍ"
 
 
+msgid "Font Style"
+msgstr "ﻂﺨﻟﺍ ﺏﻮﻠﺳﺍ"
+
+
 msgid "Walk"
 msgstr "ﺶﻣﺇ"
 
@@ -27946,10 +27946,6 @@ msgstr "ﻂﻤﻨﻟﺍ ءﺎﻀﻓ"
 
 msgid "Shaded"
 msgstr "ﻞﻠﻈﻣ"
-
-
-msgid "Text Style"
-msgstr "ﻂﻤﻨﻟﺍ ﻊﺿ"
 
 
 msgid "Gradient Colors"
@@ -31695,6 +31691,10 @@ msgid "Hue Correct"
 msgstr "ﻥﻮّﻠﺘﻟﺍ ﺢﻴﺤﺼﺗ"
 
 
+msgid "Release"
+msgstr "ﻕﻼ﻿ﻃﻹ﻿ﺍ"
+
+
 msgid "Adaptation"
 msgstr "ﻢﻠﻗﺄﺘﻟﺍ"
 
@@ -31955,6 +31955,10 @@ msgid "Clip Editor"
 msgstr "ﻢﻴﻠﻘﺘﻟﺍ ﺭﺮﺤﻣ"
 
 
+msgid "Text Style"
+msgstr "ﻂﻤﻨﻟﺍ ﻊﺿ"
+
+
 msgid "Color used for active bones"
 msgstr "ﺔﻟﺎﻌﻔﻟﺍ ﻡﺎﻈﻌﻠﻟ ﻡﺪﺨﺘﺴﻤﻟﺍ ﻥﻮﻠﻟﺍ"
 
@@ -32099,22 +32103,6 @@ msgid "Theme settings for the File Browser"
 msgstr "ﺕﺎﻔﻠﻤﻟﺍ ﺢﻔﺼﺘﻤﻟ ﻂﻤﻨﻟﺍ ﺕﺍﺩﺍﺪﻋﺇ"
 
 
-msgid "Font Style"
-msgstr "ﻂﺨﻟﺍ ﺏﻮﻠﺳﺍ"
-
-
-msgid "Shadow Size"
-msgstr "ﻞﻈﻟﺍ ﻢﺠﺣ"
-
-
-msgid "Shadow Brightness"
-msgstr "ﻞﻈﻟﺍ ﻉﻮﻄﺳ"
-
-
-msgid "Shadow color in gray value"
-msgstr "ﺔﻳﺩﺎﻣﺭ ﺔﻤﻴﻘﺑ ﻞﻈﻟﺍ ﻥﻮﻟ"
-
-
 msgid "Theme Background Color"
 msgstr "ﻂﻤﻨﻟﺍ ﺡﻮﻟ ﻥﻮﻟ"
 
@@ -32245,10 +32233,6 @@ msgstr "ﻂﻤﻨﻟﺍ ءﺎﻀﻓ ﺕﺍﺩﺍﺪﻋﺇ"
 
 msgid "Text Highlight"
 msgstr "ﺺﻨﻟﺍ ﻥﺎﻌﻤﻟ"
-
-
-msgid "Theme settings for style sets"
-msgstr "ﻂﻤﻨﻟﺍ ﺕﺎﻋﻮﻤﺠﻤﻟ ﻂﻤﻨﻟﺍ ﺕﺍﺩﺍﺪﻋﺍ"
 
 
 msgid "Theme settings for the Text Editor"
@@ -32949,10 +32933,6 @@ msgstr "ﺍﻭﺪﻌﺘﺑﺍ ﺎﻤﻠﻛ ﻂﻴﺤﻤﻟﺍ ﻥﻮﻟ ﻊﻣ �
 
 msgid "Press"
 msgstr "ﻊﻓﺪﻟﺍ"
-
-
-msgid "Release"
-msgstr "ﻕﻼ﻿ﻃﻹ﻿ﺍ"
 
 
 msgid "Operator Properties"
@@ -33911,6 +33891,11 @@ msgstr "ﺪﻴﻟﻮﺘﻟﺍ ﻊﺿﻭ"
 
 
 msgctxt "Operator"
+msgid "Easing Type"
+msgstr "ﻞﻴﻬﺴﺘﻟﺍ ﻉﻮﻧ"
+
+
+msgctxt "Operator"
 msgid "Discontinuity (Euler) Filter"
 msgstr "(ﺮﻟﻮﻳ) ﻉﺎﻄﻘﻧﻻ﻿ﺍ ﻲﻔﺼﻣ"
 
@@ -33971,18 +33956,8 @@ msgstr "ﺓﺭﺎﺘﺨﻣ ﺮﻴﻐﻟﺍ ﺕﺎﻴﻨﺤﻨﻤﻟﺍ ﻒﺧﺇ
 
 
 msgctxt "Operator"
-msgid "Cleanup"
-msgstr "ﻒﻈّﻧ"
-
-
-msgctxt "Operator"
 msgid "Back"
 msgstr "ﻒﻠﺧ"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "ﻞﻴﻬﺴﺘﻟﺍ ﻉﻮﻧ"
 
 
 msgctxt "Operator"
@@ -34409,11 +34384,6 @@ msgstr "ﺭﺎﻴﺘﺧﻻ﻿ﺍ ﻂﻤﻧ"
 
 
 msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "ﺪﻴﻘﻟﺍ ﻑﺪﻫ"
-
-
-msgctxt "Operator"
 msgid "Roots"
 msgstr "ﺭﻭﺬﺟ"
 
@@ -34802,11 +34772,6 @@ msgstr "ﻞﻜﻟﺍ ﻦﻣ ﻑﺬﺣﺇ"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "ﺮﻄﻘﻟﺍ ﻒﺼﻧ ﺮﺒّﻛ"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "(ﻂﻘﺘﻟﺍ) ﻞﻘﺤﻟﺍ ﻖﻤﻋ ﺪﻌﺑ"
 
 
 msgid "Tile Offset"
@@ -35702,6 +35667,10 @@ msgid "Constructive modifier cannot be applied to multi-res data in sculpt mode"
 msgstr "ﺕﺎﻴﻨﺤﻨﻤﻟﺍ ﻂﻘﻧ ﻰﻠﻋ ﻂﻘﻓ ﻖﺒﻄﻳ ﻥﺃ ﻦﻜﻤﻳ ﺮﻴﻐﻤﻟﺍ ﺍﺬﻫ"
 
 
+msgid "No frames to bake"
+msgstr "ﻲﺷﻼ﻿ﺘﻠﻟ ﺍﺭﺎﻃﺇ ﻢﻛ"
+
+
 msgid "Set Parent To"
 msgstr "ـﻟ ﻞﺻﻻ﻿ﺍ ﻊﺿ"
 
@@ -35744,10 +35713,6 @@ msgstr "ﻞﻜﻴﻫ ﺊﺸﻧﺍ"
 
 msgid "Vertex group is locked"
 msgstr "ﺔﻠﻔﻘﻣ ﺙﺪﺤﻟﺍ ﺔﻋﻮﻤﺠﻣ"
-
-
-msgid "No frames to bake"
-msgstr "ﻲﺷﻼ﻿ﺘﻠﻟ ﺍﺭﺎﻃﺇ ﻢﻛ"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -36313,10 +36278,6 @@ msgstr "‬%s‪ ﻝﺪﺒﺘﺳﺇ"
 
 msgid "UV Vertex"
 msgstr "ﺔﻄﻘﻨﻟﺍ ﻡﺪﺨﺘﺳﺍ"
-
-
-msgid "Error writing frame"
-msgstr "ﺔﺌﻴﺑ ﺔﻄﻳﺮﺧ"
 
 
 msgid "No valid formats found"

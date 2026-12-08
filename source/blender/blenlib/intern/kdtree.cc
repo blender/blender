@@ -694,6 +694,7 @@ void KDTree<T>::build(const Span<T> points,
                       const int leaf_size,
                       LinearAllocator<> &allocator)
 {
+  PRF_scope(ProfileCategory::Core);
   const Span<VecT> vectors(reinterpret_cast<const VecT *>(points.data()), points.size());
   points_ = vectors.data();
   if (size == 0) {
@@ -720,6 +721,9 @@ void KDTree<T>::build(const Span<T> points,
    * number later. Everything the tree can return comes from here. */
   for (const int index : tree_indices) {
     BLI_assert(index >= 0 && index < points.size());
+  }
+  for (const int dim_i : IndexRange(dimensions)) {
+    BLI_assert(!std::isnan(bounds_.min[dim_i]) && !std::isnan(bounds_.max[dim_i]));
   }
 #endif
 }
@@ -841,6 +845,9 @@ static int calc_duplicates_impl(const KDTree<T> &tree,
                                 const ForeachFn foreach_index)
 {
   using value_type = typename KDTree<T>::value_type;
+  if (range < 0) {
+    return 0;
+  }
   const T *points = tree.points();
   int found = 0;
   foreach_index([&](const int index) {

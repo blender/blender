@@ -403,6 +403,7 @@ static void modifier_types_init(StripModifierTypeInfo *types[])
   INIT_TYPE(SoundEqualizer);
   INIT_TYPE(Pitch);
   INIT_TYPE(Echo);
+  INIT_TYPE(Compressor);
   INIT_TYPE(Tonemap);
   INIT_TYPE(WhiteBalance);
 #undef INIT_TYPE
@@ -481,11 +482,8 @@ bool modifier_remove(Strip *strip, StripModifierData *smd)
 
 void modifier_clear(Strip *strip)
 {
-  StripModifierData *smd, *smd_next;
-
-  for (smd = strip->modifiers.first(); smd; smd = smd_next) {
-    smd_next = smd->next;
-    modifier_free(smd);
+  for (StripModifierData &smd : strip->modifiers.items_mutable()) {
+    modifier_free(&smd);
   }
 
   strip->modifiers.clear_no_delete();
@@ -655,8 +653,9 @@ void modifier_set_active(Strip *strip, StripModifierData *smd)
 void modifier_type_panel_id(eStripModifierType type, char *r_idname)
 {
   const StripModifierTypeInfo *mti = modifier_type_info_get(type);
-  BLI_string_join(
-      r_idname, sizeof(PanelType::idname), STRIP_MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
+  BLI_string_join(MutableCStr(r_idname, sizeof(PanelType::idname)),
+                  STRIP_MODIFIER_TYPE_PANEL_PREFIX,
+                  mti->idname);
 }
 
 void foreach_strip_modifier_id(Strip *strip, const FunctionRef<void(ID *)> fn)
@@ -708,14 +707,18 @@ void modifier_blend_write(BlendWriter *writer, ListBaseT<StripModifierData> *mod
 
 void modifier_blend_read_data(BlendDataReader *reader, ListBaseT<StripModifierData> *lb)
 {
-  BLO_read_struct_list(reader, StripModifierData, lb);
+  BLO_read_struct_list_with_type_size<StripModifierData>(
+      reader, lb, [](const StripModifierData &smd) {
+        const StripModifierTypeInfo *smti = modifier_type_info_get(smd.type);
+        return smti ? size_t(smti->struct_size) : sizeof(StripModifierData);
+      });
 
   for (StripModifierData &smd : *lb) {
     BLO_read_struct(reader, IDProperty, &smd.system_properties);
     IDP_BlendDataRead(reader, &smd.system_properties);
 
     if (smd.mask_strip) {
-      BLO_read_struct(reader, Strip, &smd.mask_strip);
+      BLO_read_struct_multi_users(reader, Strip, &smd.mask_strip);
     }
 
     const StripModifierTypeInfo *smti = modifier_type_info_get(smd.type);

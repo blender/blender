@@ -50,7 +50,7 @@ static Array<Array<float4>> extract_tan_init_common(const MeshRenderData &mr,
       Array<float3> positions = BM_mesh_vert_coords_alloc(mr.bm);
       BKE_mesh_orco_verts_transform(const_cast<Mesh *>(mr.mesh), positions, false);
       tangents = BKE_editmesh_orco_tangents_calc(
-          mr.bm, mr.edit_bmesh->looptris, mr.bm_face_normals, mr.bm_loop_normals, positions);
+          mr.bm, mr.edit_mesh->looptris, mr.bm_face_normals, mr.bm_loop_normals, positions);
     }
     else {
       Span<float3> orco;
@@ -79,7 +79,7 @@ static Array<Array<float4>> extract_tan_init_common(const MeshRenderData &mr,
     }
 
     char attr_name[32], attr_safe_name[GPU_MAX_SAFE_ATTR_NAME];
-    GPU_vertformat_safe_attr_name("orco", attr_safe_name, GPU_MAX_SAFE_ATTR_NAME);
+    GPU_vertformat_safe_attr_name("orco", attr_safe_name);
     SNPRINTF(attr_name, "t%s", attr_safe_name);
     GPU_vertformat_attr_add(format, attr_name, gpu_attr_type);
     GPU_vertformat_alias_add(format, "t");
@@ -92,7 +92,7 @@ static Array<Array<float4>> extract_tan_init_common(const MeshRenderData &mr,
   for (const StringRef name : tan_layers.as_span().take_front(MAX_MTFACE)) {
     if (tan_layers.contains(name)) {
       char attr_name[32], attr_safe_name[GPU_MAX_SAFE_ATTR_NAME];
-      GPU_vertformat_safe_attr_name(name, attr_safe_name, GPU_MAX_SAFE_ATTR_NAME);
+      GPU_vertformat_safe_attr_name(name, attr_safe_name);
       /* Tangent layer name. */
       SNPRINTF(attr_name, "t%s", attr_safe_name);
       GPU_vertformat_attr_add(format, attr_name, gpu_attr_type);
@@ -117,7 +117,7 @@ static Array<Array<float4>> extract_tan_init_common(const MeshRenderData &mr,
   Array<Array<float4>> results;
   if (mr.extract_type == MeshExtractType::BMesh) {
     results = BKE_editmesh_uv_tangents_calc(
-        mr.bm, mr.edit_bmesh->looptris, mr.bm_face_normals, mr.bm_loop_normals, uv_names);
+        mr.bm, mr.edit_mesh->looptris, mr.bm_face_normals, mr.bm_loop_normals, uv_names);
   }
   else {
     Array<VArraySpan<float2>> uv_maps(uv_names.size());

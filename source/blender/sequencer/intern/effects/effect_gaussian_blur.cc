@@ -23,10 +23,7 @@ namespace blender::seq {
 
 static void init_gaussian_blur_effect(Strip *strip)
 {
-  GaussianBlurVars *data = MEM_new<GaussianBlurVars>("gaussianblurvars");
-  strip->effectdata = data;
-  data->size_x = 9.0f;
-  data->size_y = 9.0f;
+  strip->effectdata = MEM_new<GaussianBlurVars>("gaussianblurvars");
 }
 
 static void free_gaussian_blur_effect(Strip *strip, const bool /*do_id_user*/)
@@ -228,6 +225,7 @@ void gaussian_blur_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_gaussian_blur_effect;
   rval.free = free_gaussian_blur_effect;
+  rval.copy = copy_effect_data<GaussianBlurVars>;
   rval.early_out = early_out_gaussian_blur;
   rval.execute = do_gaussian_blur_effect;
 }

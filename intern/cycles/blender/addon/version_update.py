@@ -101,7 +101,7 @@ def do_versions(self):
         library_versions.setdefault(library.version, []).append(library)
 
     # Do versioning per library, since they might have different versions.
-    max_need_versioning = (5, 2, 8)
+    max_need_versioning = (5, 4, 12)
     for version, libraries in library_versions.items():
         if version > max_need_versioning:
             continue
@@ -133,6 +133,11 @@ def do_versions(self):
                 cscene = scene.cycles
                 if not cscene.is_property_set("volume_bounces"):
                     cscene.volume_bounces = 1
+            # Volume Bounces default changed
+            elif version <= (5, 4, 12):
+                cscene = scene.cycles
+                if not cscene.is_property_set("volume_bounces"):
+                    cscene.volume_bounces = 0
 
             # Caustics Reflective/Refractive separation in 272
             if version <= (2, 72, 0):

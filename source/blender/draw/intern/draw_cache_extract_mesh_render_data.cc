@@ -23,7 +23,9 @@
 #include "BKE_object.hh"
 #include "BKE_object_types.hh"
 
-#include "ED_mesh.hh"
+#include "DNA_meshdata_types.h"
+
+#include "DEG_depsgraph_query.hh"
 
 #include "DRW_render.hh"
 
@@ -85,7 +87,7 @@ void mesh_render_data_update_loose_geom(MeshRenderData &mr, MeshBufferCache &cac
  * Contains face indices sorted based on their material.
  * \{ */
 
-static void accumululate_material_counts_bm(
+static void accumululate_material_counts_bmesh(
     const BMesh &bm, threading::EnumerableThreadSpecific<Array<int>> &all_tri_counts)
 {
   threading::parallel_for(IndexRange(bm.totface), 1024, [&](const IndexRange range) {
@@ -156,7 +158,7 @@ static Array<int> mesh_render_data_mat_tri_len_build(const MeshRenderData &mr)
       [&]() { return Array<int>(mr.materials_num, 0); });
 
   if (mr.extract_type == MeshExtractType::BMesh) {
-    accumululate_material_counts_bm(*mr.bm, all_tri_counts);
+    accumululate_material_counts_bmesh(*mr.bm, all_tri_counts);
   }
   else {
     accumululate_material_counts_mesh(mr, all_tri_counts);
@@ -400,10 +402,37 @@ static const Mesh *mesh_get_original_mesh(const Object &object)
   BLI_assert(object.type == OB_MESH);
   if (const ID *data_orig = object.runtime->data_orig) {
     if (data_orig->id_type() == ID_ME) {
-      return id_cast<const Mesh *>(data_orig);
+      return id_cast<const Mesh *>(DEG_get_original(data_orig));
     }
   }
   return nullptr;
+}
+
+static void mesh_render_data_orig_state_from_mesh(MeshRenderData &mr, const Mesh &orig_mesh)
+{
+  const bke::AttributeAccessor attributes = orig_mesh.attributes();
+  mr.orig_mesh = &orig_mesh;
+  mr.orig_select_vert = *attributes.lookup<bool>(".select_vert", bke::AttrDomain::Point);
+  mr.orig_select_edge = *attributes.lookup<bool>(".select_edge", bke::AttrDomain::Edge);
+  mr.orig_select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
+  mr.orig_hide_edge = *attributes.lookup<bool>(".hide_edge", bke::AttrDomain::Edge);
+  mr.orig_hide_poly = *attributes.lookup<bool>(".hide_poly", bke::AttrDomain::Face);
+
+  if (orig_mesh.act_face >= 0 && orig_mesh.act_face < orig_mesh.faces_num) {
+    mr.orig_act_face = orig_mesh.act_face;
+  }
+
+  /* The active vertex and edge are the last entry of the selection history, matching
+   * #BM_mesh_active_vert_get and #BM_mesh_active_edge_get. */
+  if (orig_mesh.totselect > 0 && orig_mesh.mselect != nullptr) {
+    const MSelect &active = orig_mesh.mselect[orig_mesh.totselect - 1];
+    if (active.type == ME_VSEL && active.index < orig_mesh.verts_num) {
+      mr.orig_act_vert = active.index;
+    }
+    else if (active.type == ME_ESEL && active.index < orig_mesh.edges_num) {
+      mr.orig_act_edge = active.index;
+    }
+  }
 }
 
 MeshRenderData mesh_render_data_create(Object &object,
@@ -422,63 +451,85 @@ MeshRenderData mesh_render_data_create(Object &object,
   mr.use_hide = use_hide;
 
   const Mesh *orig_mesh = mesh_get_original_mesh(object);
-  if (BMEditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mesh.get() : nullptr) {
+  mr.orig_editflag = orig_mesh ? orig_mesh->editflag : mesh.editflag;
+  bool use_orig_mesh = false;
+  if (EditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mesh.get() : nullptr) {
     const Mesh *eval_cage = DRW_object_get_editmesh_cage_for_drawing(object);
 
-    mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));
-    mr.edit_bmesh = edit_mesh;
-    mr.mesh = (do_final) ? &mesh : eval_cage;
-    mr.edit_data = is_editmode ? mr.mesh->runtime->edit_data.get() : nullptr;
+    mr.edit_mesh = edit_mesh;
+    /* The UV editor doesn't support the cage mesh, so without a #BMesh to extract from, use the
+     * original mesh like the #BMesh case below does. */
+    use_orig_mesh = BKE_editmesh_bmesh_get(orig_mesh) == nullptr && do_uvedit && !do_final;
+    mr.mesh = use_orig_mesh ? orig_mesh : (do_final ? &mesh : eval_cage);
+    /* Only look up edit mode state when the extracted mesh corresponds to the original. Otherwise
+     * it is extracted like a mesh outside of edit mode. */
+    if (BKE_editmesh_eval_orig_map_available(*mr.mesh, orig_mesh)) {
+      mr.is_edit_mode = true;
+      mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));
+    }
+    mr.bmesh_wrapper_data = is_editmode ? mr.mesh->runtime->bmesh_wrapper_data.get() : nullptr;
 
     /* If there is no distinct cage, hide unmapped edges that can't be selected. */
     mr.hide_unmapped_edges = !do_final || &mesh == eval_cage;
 
-    mr.bm_free_normal_offset_vert = CustomData_get_offset_named(
-        &mr.bm->vdata, CD_PROP_FLOAT3, "custom_normal");
-    mr.bm_free_normal_offset_face = CustomData_get_offset_named(
-        &mr.bm->pdata, CD_PROP_FLOAT3, "custom_normal");
-    mr.bm_free_normal_offset_corner = CustomData_get_offset_named(
-        &mr.bm->ldata, CD_PROP_FLOAT3, "custom_normal");
+    if (mr.is_edit_mode && !mr.bm) {
+      /* Access selection from the original mesh, because selection changes are not propagated to
+       * the copy-on-eval mesh by object geometry evaluation as a performance optimization. */
+      mesh_render_data_orig_state_from_mesh(mr, *orig_mesh);
+    }
+    else if (mr.bm) {
+      mr.bm_free_normal_offset_vert = CustomData_get_offset_named(
+          &mr.bm->vdata, CD_PROP_FLOAT3, "custom_normal");
+      mr.bm_free_normal_offset_face = CustomData_get_offset_named(
+          &mr.bm->pdata, CD_PROP_FLOAT3, "custom_normal");
+      mr.bm_free_normal_offset_corner = CustomData_get_offset_named(
+          &mr.bm->ldata, CD_PROP_FLOAT3, "custom_normal");
 
-    if (bke::EditMeshData *emd = mr.edit_data) {
-      if (!emd->vert_positions.is_empty()) {
-        mr.bm_vert_coords = mr.edit_data->vert_positions;
-        if (mr.bm_free_normal_offset_vert == -1) {
-          mr.bm_vert_normals = BKE_editmesh_cache_ensure_vert_normals(*mr.bm, *emd);
-        }
-        if (mr.bm_free_normal_offset_face == -1) {
-          mr.bm_face_normals = BKE_editmesh_cache_ensure_face_normals(*mr.bm, *emd);
+      if (bke::MeshWrapperCacheData *emd = mr.bmesh_wrapper_data) {
+        if (!emd->vert_positions.is_empty()) {
+          mr.bm_vert_coords = mr.bmesh_wrapper_data->vert_positions;
+          if (mr.bm_free_normal_offset_vert == -1) {
+            mr.bm_vert_normals = BKE_editmesh_cache_ensure_vert_normals(*mr.bm, *emd);
+          }
+          if (mr.bm_free_normal_offset_face == -1) {
+            mr.bm_face_normals = BKE_editmesh_cache_ensure_face_normals(*mr.bm, *emd);
+          }
         }
       }
+
+      int bm_ensure_types = BM_VERT | BM_EDGE | BM_LOOP | BM_FACE;
+
+      BM_mesh_elem_index_ensure(mr.bm, bm_ensure_types);
+      BM_mesh_elem_table_ensure(mr.bm, bm_ensure_types & ~BM_LOOP);
+
+      mr.efa_act_uv = CustomData_has_layer(&mr.bm->ldata, CD_PROP_FLOAT2) ?
+                          BM_mesh_active_face_get(mr.bm, false, false) :
+                          nullptr;
+      mr.efa_act = BM_mesh_active_face_get(mr.bm, false, true);
+      mr.eed_act = BM_mesh_active_edge_get(mr.bm);
+      mr.eve_act = BM_mesh_active_vert_get(mr.bm);
+
+      mr.vert_crease_ofs = CustomData_get_offset_named(
+          &mr.bm->vdata, CD_PROP_FLOAT, "crease_vert");
+      mr.edge_crease_ofs = CustomData_get_offset_named(
+          &mr.bm->edata, CD_PROP_FLOAT, "crease_edge");
+      mr.bweight_ofs = CustomData_get_offset_named(
+          &mr.bm->edata, CD_PROP_FLOAT, "bevel_weight_edge");
+#ifdef WITH_FREESTYLE
+      mr.freestyle_edge_ofs = CustomData_get_offset_named(
+          &mr.bm->edata, CD_PROP_BOOL, "freestyle_edge");
+      mr.freestyle_face_ofs = CustomData_get_offset_named(
+          &mr.bm->pdata, CD_PROP_BOOL, "freestyle_face");
+#endif
     }
 
-    int bm_ensure_types = BM_VERT | BM_EDGE | BM_LOOP | BM_FACE;
-
-    BM_mesh_elem_index_ensure(mr.bm, bm_ensure_types);
-    BM_mesh_elem_table_ensure(mr.bm, bm_ensure_types & ~BM_LOOP);
-
-    mr.efa_act_uv = EDBM_uv_active_face_get(const_cast<Mesh *>(mr.mesh), false, false);
-    mr.efa_act = BM_mesh_active_face_get(mr.bm, false, true);
-    mr.eed_act = BM_mesh_active_edge_get(mr.bm);
-    mr.eve_act = BM_mesh_active_vert_get(mr.bm);
-
-    mr.vert_crease_ofs = CustomData_get_offset_named(&mr.bm->vdata, CD_PROP_FLOAT, "crease_vert");
-    mr.edge_crease_ofs = CustomData_get_offset_named(&mr.bm->edata, CD_PROP_FLOAT, "crease_edge");
-    mr.bweight_ofs = CustomData_get_offset_named(
-        &mr.bm->edata, CD_PROP_FLOAT, "bevel_weight_edge");
-#ifdef WITH_FREESTYLE
-    mr.freestyle_edge_ofs = CustomData_get_offset_named(
-        &mr.bm->edata, CD_PROP_BOOL, "freestyle_edge");
-    mr.freestyle_face_ofs = CustomData_get_offset_named(
-        &mr.bm->pdata, CD_PROP_BOOL, "freestyle_face");
-#endif
-
-    /* Use bmesh directly when the object is unchanged by any modifiers. For non-final UVs, always
-     * use original bmesh since the UV editor does not support using the cage mesh with deformed
-     * coordinates. */
-    if ((mr.mesh->runtime->is_original_bmesh &&
-         mr.mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) ||
-        (do_uvedit && !do_final))
+    /* Use bmesh directly when the object is unchanged by any modifiers. For non-final UVs, prefer
+     * the original bmesh since the UV editor does not support using the cage mesh with deformed
+     * coordinates. Both need a #BMesh to actually hold the data; when the #Mesh does, its
+     * extraction is the only option, and also the correct one. */
+    if (mr.bm && ((mr.mesh->runtime->is_original_bmesh &&
+                   mr.mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) ||
+                  (do_uvedit && !do_final)))
     {
       mr.extract_type = MeshExtractType::BMesh;
     }
@@ -503,7 +554,7 @@ MeshRenderData mesh_render_data_create(Object &object,
   }
   else {
     mr.mesh = &mesh;
-    mr.edit_bmesh = nullptr;
+    mr.edit_mesh = nullptr;
     mr.extract_type = MeshExtractType::Mesh;
     mr.hide_unmapped_edges = false;
 
@@ -529,7 +580,8 @@ MeshRenderData mesh_render_data_create(Object &object,
     mr.corners_num = mr.mesh->corners_num;
     mr.corner_tris_num = poly_to_tri_count(mr.faces_num, mr.corners_num);
 
-    mr.vert_positions = mr.mesh->vert_positions();
+    mr.vert_positions = use_orig_mesh ? bke::edit_mesh_positions(*mr.mesh) :
+                                        mr.mesh->vert_positions();
     mr.edges = mr.mesh->edges();
     mr.faces = mr.mesh->faces();
     mr.corner_verts = mr.mesh->corner_verts();

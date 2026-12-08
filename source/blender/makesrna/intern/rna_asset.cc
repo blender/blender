@@ -138,7 +138,7 @@ static std::optional<std::string> rna_AssetTag_path(const PointerRNA *ptr)
 {
   const AssetTag *asset_tag = static_cast<const AssetTag *>(ptr->data);
   char asset_tag_name_esc[sizeof(asset_tag->name) * 2];
-  BLI_str_escape(asset_tag_name_esc, asset_tag->name, sizeof(asset_tag_name_esc));
+  BLI_str_escape(asset_tag_name_esc, asset_tag->name);
   return fmt::format("asset_data.tags[\"{}\"]", asset_tag_name_esc);
 }
 
@@ -734,7 +734,7 @@ static void rna_def_asset_data(BlenderRNA *brna)
                            "Simple name of the asset's catalog, for debugging and "
                            "data recovery purposes");
 
-  prop = RNA_def_property(srna, "use_preferred_import_method", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "use_preferred_import_method", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", ASSETDATA_USE_OWN_IMPORT_METHOD);
   RNA_def_property_editable_func(prop, "rna_AssetMetaData_editable");
   RNA_def_property_ui_text(
@@ -829,7 +829,7 @@ static void rna_def_asset_representation(BlenderRNA *brna)
       "Absolute path to the .blend file containing this asset extended with the path "
       "of the asset inside the file");
 
-  prop = RNA_def_property(srna, "is_online", PROP_BOOLEAN, PROP_BOOLEAN);
+  prop = RNA_def_property(srna, "is_online", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_boolean_funcs(prop, "rna_AssetRepresentation_is_online_get", nullptr);
   RNA_def_property_ui_text(

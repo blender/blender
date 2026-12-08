@@ -119,8 +119,9 @@ static bke::curves::CurvePoint lookup_point_bezier(const Span<int> bezier_offset
 }
 
 static bke::curves::CurvePoint lookup_point_bezier(
-    const bke::CurvesGeometry &src_curves,
+    const OffsetIndices<int> points_by_curve,
     const OffsetIndices<int> evaluated_points_by_curve,
+    const Span<int> all_bezier_offsets,
     const int64_t curve_index,
     const Span<float> accumulated_lengths,
     const float sample_length,
@@ -131,7 +132,8 @@ static bke::curves::CurvePoint lookup_point_bezier(
   if (bke::curves::bezier::has_vector_handles(
           num_curve_points, evaluated_points_by_curve[curve_index].size(), cyclic, resolution))
   {
-    const Span<int> bezier_offsets = src_curves.bezier_evaluated_offsets_for_curve(curve_index);
+    const Span<int> bezier_offsets = bke::curves::bezier::evaluated_offsets_for_curve(
+        all_bezier_offsets, points_by_curve, curve_index);
     return lookup_point_bezier(
         bezier_offsets, accumulated_lengths, sample_length, cyclic, num_curve_points);
   }
@@ -140,8 +142,9 @@ static bke::curves::CurvePoint lookup_point_bezier(
 }
 
 static bke::curves::CurvePoint lookup_curve_point(
-    const bke::CurvesGeometry &src_curves,
+    const OffsetIndices<int> points_by_curve,
     const OffsetIndices<int> evaluated_points_by_curve,
+    const Span<int> all_bezier_offsets,
     const CurveType curve_type,
     const int64_t curve_index,
     const Span<float> accumulated_lengths,
@@ -159,8 +162,9 @@ static bke::curves::CurvePoint lookup_curve_point(
         accumulated_lengths, sample_length, cyclic, resolution, num_curve_points);
   }
   if (curve_type == CURVE_TYPE_BEZIER) {
-    return lookup_point_bezier(src_curves,
+    return lookup_point_bezier(points_by_curve,
                                evaluated_points_by_curve,
+                               all_bezier_offsets,
                                curve_index,
                                accumulated_lengths,
                                sample_length,
@@ -763,6 +767,14 @@ static void trim_evaluated_curves(const bke::CurvesGeometry &src_curves,
   const OffsetIndices src_evaluated_points_by_curve = src_curves.evaluated_points_by_curve();
   const OffsetIndices dst_points_by_curve = dst_curves.points_by_curve();
   const Span<float3> src_eval_positions = src_curves.evaluated_positions();
+  const Span<int> src_bezier_offsets = src_curves.bezier_evaluated_offsets();
+  const Span<bke::curves::nurbs::BasisCache> src_nurbs_basis_caches =
+      src_curves.nurbs_basis_caches();
+  const VArray<int8_t> src_curve_types = src_curves.curve_types();
+  const VArray<bool> src_cyclic = src_curves.cyclic();
+  const VArray<int> src_resolution = src_curves.resolution();
+  const VArray<int8_t> src_nurbs_orders = src_curves.nurbs_orders();
+  const std::optional<Span<float>> src_nurbs_weights = src_curves.nurbs_weights();
   MutableSpan<float3> dst_positions = dst_curves.positions_for_write();
 
   selection.foreach_index(
@@ -793,8 +805,17 @@ static void trim_evaluated_curves(const bke::CurvesGeometry &src_curves,
                 evaluated_buffer.reinitialize(sizeof(T) *
                                               src_evaluated_points_by_curve[curve_i].size());
                 MutableSpan<T> evaluated = evaluated_buffer.as_mutable_span().cast<T>();
-                src_curves.interpolate_to_evaluated(
-                    curve_i, attribute.src.slice(src_points), evaluated);
+                bke::curves::interpolate_to_evaluated(src_points_by_curve,
+                                                      src_curve_types,
+                                                      src_cyclic,
+                                                      src_resolution,
+                                                      src_bezier_offsets,
+                                                      src_nurbs_basis_caches,
+                                                      src_nurbs_orders,
+                                                      src_nurbs_weights,
+                                                      curve_i,
+                                                      attribute.src.slice(src_points),
+                                                      evaluated);
                 sample_interval_linear<T>(evaluated,
                                           attribute.dst.span.typed<T>(),
                                           src_ranges[curve_i],
@@ -844,7 +865,8 @@ static void compute_curve_trim_parameters(const bke::CurvesGeometry &curves,
   const VArray<bool> src_cyclic = curves.cyclic();
   const VArray<int> resolution = curves.resolution();
   const VArray<int8_t> curve_types = curves.curve_types();
-  curves.ensure_can_interpolate_to_evaluated();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
+  const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
 
   selection.foreach_index(
       [&](const int curve_i) {
@@ -868,7 +890,8 @@ static void compute_curve_trim_parameters(const bke::CurvesGeometry &curves,
         }
 
         const bool cyclic = src_cyclic[curve_i];
-        const Span<float> lengths = curves.evaluated_lengths_for_curve(curve_i, cyclic);
+        const Span<float> lengths = bke::curves::evaluated_lengths_for_curve(
+            evaluated_lengths, evaluated_points_by_curve, curve_i, cyclic);
         BLI_assert(lengths.size() > 0);
 
         const float start_length = trim_sample_length(lengths, starts[curve_i], mode);
@@ -888,8 +911,9 @@ static void compute_curve_trim_parameters(const bke::CurvesGeometry &curves,
           equal_sample_point = start_length == end_length;
         }
 
-        start_points[curve_i] = lookup_curve_point(curves,
+        start_points[curve_i] = lookup_curve_point(points_by_curve,
                                                    evaluated_points_by_curve,
+                                                   bezier_offsets,
                                                    curve_type,
                                                    curve_i,
                                                    lengths,
@@ -924,8 +948,9 @@ static void compute_curve_trim_parameters(const bke::CurvesGeometry &curves,
         }
         else {
           /* General case. */
-          end_points[curve_i] = lookup_curve_point(curves,
+          end_points[curve_i] = lookup_curve_point(points_by_curve,
                                                    evaluated_points_by_curve,
+                                                   bezier_offsets,
                                                    curve_type,
                                                    curve_i,
                                                    lengths,
@@ -968,7 +993,6 @@ bke::CurvesGeometry trim_curves(const bke::CurvesGeometry &src_curves,
   BLI_assert(selection.last() <= src_curves.curves_num());
   BLI_assert(starts.size() == src_curves.curves_num());
   BLI_assert(starts.size() == ends.size());
-  src_curves.ensure_evaluated_lengths();
 
   bke::CurvesGeometry dst_curves = bke::curves::copy_only_curve_domain(src_curves);
   MutableSpan<int> dst_curve_offsets = dst_curves.offsets_for_write();

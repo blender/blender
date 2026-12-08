@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include <atomic>
+
 #include "integrator/path_trace.h"
 
 #include "device/cpu/device.h"
@@ -518,20 +520,20 @@ void PathTrace::adaptive_sample(RenderWork &render_work)
 
     const double start_time = time_dt();
 
-    uint num_active_pixels = 0;
+    std::atomic<uint> num_active_pixels = 0;
     parallel_for_each(path_trace_works_, [&](unique_ptr<PathTraceWork> &path_trace_work) {
       const uint num_active_pixels_in_work =
           path_trace_work->adaptive_sampling_converge_filter_count_active(
               render_work.adaptive_sampling.threshold, render_work.adaptive_sampling.reset);
       if (num_active_pixels_in_work) {
-        atomic_add_and_fetch_u(&num_active_pixels, num_active_pixels_in_work);
+        num_active_pixels.fetch_add(num_active_pixels_in_work);
       }
     });
 
     render_scheduler_.report_adaptive_filter_time(
         render_work, time_dt() - start_time, is_cancel_requested());
 
-    if (num_active_pixels == 0) {
+    if (num_active_pixels.load() == 0) {
       LOG_DEBUG << "All pixels converged.";
       if (!render_scheduler_.render_work_reschedule_on_converge(render_work)) {
         break;
@@ -541,7 +543,7 @@ void PathTrace::adaptive_sample(RenderWork &render_work)
     else if (did_reschedule_on_idle) {
       break;
     }
-    else if (num_active_pixels < 128 * 128) {
+    else if (num_active_pixels.load() < 128 * 128) {
       /* NOTE: The hardcoded value of 128^2 is more of an empirical value to keep GPU busy so that
        * there is no performance loss from the progressive noise floor feature.
        *
@@ -802,6 +804,15 @@ void PathTrace::update_display(const RenderWork &render_work)
   }
 
   if (display_) {
+    Device *const device = (big_tile_denoise_work_ && render_state_.has_denoised_result) ?
+                               big_tile_denoise_work_->get_device() :
+                               device_;
+    if (device->have_error()) {
+      /* Don't attempt to update GPU display if the device has errors: the error state will make
+       * wrong decisions to happen about interop, causing more chained bugs. */
+      return;
+    }
+
     LOG_DEBUG << "Perform copy to GPUDisplay work.";
 
     const PassType pass_type = film_->get_display_pass();
@@ -1179,10 +1190,8 @@ void PathTrace::process_full_buffer_from_disk(string_view filename)
     set_denoiser_params(denoise_params);
 
     /* Number of samples doesn't matter too much, since the samples count pass will be used. */
-    denoiser_->denoise_buffer(
+    render_state_.has_denoised_result = denoiser_->denoise_buffer(
         full_frame_buffers.params, full_frame_buffers.params, &full_frame_buffers, 0, false);
-
-    render_state_.has_denoised_result = true;
   }
 
   full_frame_state_.render_buffers = &full_frame_buffers;

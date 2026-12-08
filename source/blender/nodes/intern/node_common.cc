@@ -92,13 +92,9 @@ bNodeSocket *node_group_find_output_socket(bNode *groupnode, const StringRef ide
   return find_matching_socket(groupnode->outputs, identifier);
 }
 
-void node_group_label(const bNodeTree * /*ntree*/,
-                      const bNode *node,
-                      char *label,
-                      int label_maxncpy)
+void node_group_label(const bNodeTree * /*ntree*/, const bNode *node, MutableCStr label)
 {
-  BLI_strncpy(
-      label, (node->id) ? node->id->name + 2 : IFACE_("Missing Data-Block"), label_maxncpy);
+  STRNCPY(label, (node->id) ? node->id->name + 2 : IFACE_("Missing Data-Block"));
 }
 
 int node_group_ui_class(const bNode *node)
@@ -260,9 +256,9 @@ get_init_socket_fn(const bNodeTreeInterface &tree_interface,
     }
     const bNodeTreeInterfaceSocket &io_socket =
         node_interface::get_item_as<bNodeTreeInterfaceSocket>(*io_item);
-    bke::bNodeSocketType *typeinfo = io_socket.socket_typeinfo();
-    if (typeinfo && typeinfo->interface_init_socket) {
-      typeinfo->interface_init_socket(&ntree.id, &io_socket, &node, &socket, data_path);
+    const bke::bNodeSocketType &typeinfo = io_socket.socket_typeinfo();
+    if (typeinfo.interface_init_socket) {
+      typeinfo.interface_init_socket(&ntree.id, &io_socket, &node, &socket, data_path);
     }
   };
 }
@@ -290,7 +286,9 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                     .subtype(PropertySubType(value.subtype))
                     .default_value(value.value)
                     .min(value.min)
-                    .max(value.max);
+                    .max(value.max)
+                    .step(value.step)
+                    .precision(value.precision);
         break;
       }
       case SOCK_VECTOR: {
@@ -426,15 +424,19 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
       }
       case SOCK_CUSTOM: {
         decl = &b.add_socket<decl::Custom>(name, identifier, in_out)
-                    .idname(io_socket.socket_type)
+                    .idname(UString(io_socket.socket_type))
                     .init_socket_fn(get_init_socket_fn(tree.tree_interface, io_socket));
+        break;
+      }
+      case SOCK_DYNAMIC: {
+        decl = &b.add_socket<decl::Dynamic>(name, identifier, in_out);
         break;
       }
     }
   }
   else {
     decl = &b.add_socket<decl::Custom>(name, identifier, in_out)
-                .idname(io_socket.socket_type)
+                .idname(UString(io_socket.socket_type))
                 .init_socket_fn(get_init_socket_fn(tree.tree_interface, io_socket));
   }
   decl->description(io_socket.description());
@@ -583,8 +585,10 @@ void register_node_type_frame()
   ntype->nclass = NODE_CLASS_LAYOUT;
   ntype->enum_name_legacy = "FRAME";
   ntype->initfunc = node_frame_init;
-  bke::node_type_storage(
-      *ntype, "NodeFrame", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(*ntype,
+                         "NodeFrame",
+                         node_free_standard_storage<NodeFrame>,
+                         node_copy_standard_storage<NodeFrame>);
   ntype->default_width = bke::NodeWidth::_160;
   ntype->minwidth = 100;
   ntype->maxwidth = FLT_MAX;
@@ -605,12 +609,12 @@ static void node_reroute_declare(nodes::NodeDeclarationBuilder &b)
     return;
   }
 
-  const StringRefNull socket_idname(static_cast<const NodeReroute *>(node->storage)->type_idname);
+  const UString socket_idname(static_cast<const NodeReroute *>(node->storage)->type_idname);
   b.add_input<nodes::decl::Custom>("Input"_ustr)
-      .idname(socket_idname.c_str())
+      .idname(socket_idname)
       .structure_type(nodes::StructureType::Dynamic);
   b.add_output<nodes::decl::Custom>("Output"_ustr)
-      .idname(socket_idname.c_str())
+      .idname(socket_idname)
       .structure_type(nodes::StructureType::Dynamic);
 }
 
@@ -657,7 +661,10 @@ void register_node_type_reroute()
   ntype->nclass = NODE_CLASS_LAYOUT;
   ntype->declare = node_reroute_declare;
   ntype->initfunc = node_reroute_init;
-  node_type_storage(*ntype, "NodeReroute", node_free_standard_storage, node_copy_standard_storage);
+  node_type_storage(*ntype,
+                    "NodeReroute",
+                    node_free_standard_storage<NodeReroute>,
+                    node_copy_standard_storage<NodeReroute>);
   ntype->poll_instance = node_reroute_poll_instance;
 
   bke::node_register_type(*ntype);
@@ -837,17 +844,17 @@ static void node_implicit_conversion_declare(nodes::NodeDeclarationBuilder &b)
     return;
   }
 
-  const StringRefNull socket_idname(
+  const UString socket_idname(
       static_cast<const NodeImplicitConversion *>(node->storage)->type_idname);
   b.use_custom_socket_order();
   b.allow_any_socket_order();
   b.add_default_layout();
   b.add_input<nodes::decl::Custom>("Value"_ustr)
-      .idname(socket_idname.c_str())
+      .idname(socket_idname)
       .structure_type(nodes::StructureType::Dynamic)
       .optional_label();
   b.add_output<nodes::decl::Custom>("Value"_ustr)
-      .idname(socket_idname.c_str())
+      .idname(socket_idname)
       .structure_type(nodes::StructureType::Dynamic)
       .propagate_all()
       .align_with_previous();
@@ -855,24 +862,23 @@ static void node_implicit_conversion_declare(nodes::NodeDeclarationBuilder &b)
 
 static void node_implicit_conversion_label(const bNodeTree * /*ntree*/,
                                            const bNode *node,
-                                           char *label,
-                                           int label_maxncpy)
+                                           MutableCStr label)
 {
   const auto &data = *static_cast<NodeImplicitConversion *>(node->storage);
   const bke::bNodeSocketType *socket_type = bke::node_socket_type_find(data.type_idname);
   if (!socket_type) {
-    BLI_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
+    STRNCPY(label, IFACE_(node->typeinfo->ui_name.c_str()));
     return;
   }
 
   const char *name;
   bool enum_label = RNA_enum_name(rna_enum_node_socket_data_type_items, socket_type->type, &name);
   if (!enum_label) {
-    BLI_strncpy(label, IFACE_(node->typeinfo->ui_name.c_str()), label_maxncpy);
+    STRNCPY(label, IFACE_(node->typeinfo->ui_name.c_str()));
     return;
   }
 
-  BLI_snprintf_utf8(label, label_maxncpy, IFACE_("To %s"), IFACE_(name));
+  SNPRINTF_UTF8(label, IFACE_("To %s"), IFACE_(name));
 }
 
 static void node_implicit_conversion_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -955,8 +961,10 @@ void register_node_type_implicit_conversion()
   ntype->labelfunc = node_implicit_conversion_label;
   ntype->draw_buttons = node_implicit_conversion_layout;
   ntype->initfunc = node_implicit_conversion_init;
-  node_type_storage(
-      *ntype, "NodeImplicitConversion", node_free_standard_storage, node_copy_standard_storage);
+  node_type_storage(*ntype,
+                    "NodeImplicitConversion",
+                    node_free_standard_storage<NodeImplicitConversion>,
+                    node_copy_standard_storage<NodeImplicitConversion>);
   ntype->poll_instance = node_implicit_conversion_poll_instance;
   ntype->geometry_node_execute = node_implicit_conversion_geo_exec;
   ntype->get_compositor_operation = node_implicit_conversion_compositor_operation;
@@ -1253,7 +1261,6 @@ static void node_comment_blend_read(bNodeTree & /*ntree*/, bNode &node, BlendDat
 {
   NodeComment *data = static_cast<NodeComment *>(node.storage);
   BLO_read_string(&reader, &data->text);
-  data->flag &= ~NodeCommentFlag::Edit;
 }
 
 void register_node_type_comment()

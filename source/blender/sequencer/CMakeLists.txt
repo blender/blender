@@ -38,6 +38,7 @@ set(SRC
   SEQ_relations.hh
   SEQ_render.hh
   SEQ_retiming.hh
+  SEQ_scene_strip.hh
   SEQ_select.hh
   SEQ_sequencer.hh
   SEQ_sound.hh
@@ -83,6 +84,7 @@ set(SRC
   intern/modifiers/MOD_hue_correct.cc
   intern/modifiers/MOD_mask.cc
   intern/modifiers/MOD_none.cc
+  intern/modifiers/MOD_sound_compressor.cc
   intern/modifiers/MOD_sound_echo.cc
   intern/modifiers/MOD_sound_equalizer.cc
   intern/modifiers/MOD_sound_pitch.cc
@@ -101,6 +103,7 @@ set(SRC
   intern/proxy_job.cc
   intern/render.cc
   intern/render.hh
+  intern/scene_strip.cc
   intern/sequencer.cc
   intern/sequencer.hh
   intern/sound.cc
@@ -131,7 +134,6 @@ set(LIB
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
-  PRIVATE bf::intern::atomic
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::intern::profile

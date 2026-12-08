@@ -128,10 +128,6 @@ source/blender/blenkernel/intern/grease_pencil.*        @filedescriptor
 # --------------------------------------------------
 # Geometry Nodes.
 source/blender/functions/.*                @JacquesLucke
-source/blender/nodes/NOD_geometry_nodes.*  @JacquesLucke
-source/blender/nodes/geometry/.*           @JacquesLucke
-
-source/blender/nodes/geometry/.*           @LukasTonne
 
 scripts/startup/bl_ui/node_add_menu_geometry.py     @zazizizou
 
@@ -210,17 +206,28 @@ intern/opensubdiv/internal/evaluator/gpu.*              @Jeroen-Bakker
 intern/opensubdiv/internal/evaluator/shaders/.*         @Jeroen-Bakker
 source/blender/gpu/vulkan/.*                            @Jeroen-Bakker
 source/blender/python/gpu/.*                            @Jeroen-Bakker
-source/blender/eevee/.*                                 @fclem
+source/blender/draw/engines/eevee/.*                    @fclem @not_mark @pragma37
+source/blender/draw/engines/overlay/.*                  @not_mark
+source/blender/draw/engines/workbench/.*                @pragma37
+source/blender/draw/intern/draw_context.*               @pragma37
+source/blender/draw/intern/draw_handle.*                @pragma37
+source/blender/draw/intern/draw_manager.*               @pragma37
+source/blender/draw/intern/draw_resource.*              @pragma37
 source/blender/gpu/opengl/.*                            @fclem
 source/blender/gpu/shader_tool/.*                       @fclem
 source/blender/gpu/shaders/.*                           @fclem
+source/blender/gpu/intern/gpu_codegen.*                 @pragma37
+source/blender/gpu/intern/gpu_material.*                @pragma37
+source/blender/gpu/intern/gpu_node_graph.*              @pragma37
+source/blender/gpu/intern/gpu_pass.*                    @pragma37
+source/blender/gpu/intern/gpu_shader.cc                 @pragma37
+source/blender/nodes/shader/node_shader_tree.cc         @pragma37
 
 # --------------------------------------------------
 # Editors
 source/blender/editors/space_console/.*   @ideasman42
 source/blender/editors/space_outliner/.*  @JulianEisel
 source/blender/editors/space_text/.*      @ideasman42
-source/blender/editors/space_node/.*      @LukasTonne
 
 # --------------------------------------------------
 # VSE.

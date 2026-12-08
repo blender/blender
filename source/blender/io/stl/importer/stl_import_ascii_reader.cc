@@ -96,12 +96,12 @@ class StringBuffer {
 
   void parse_float(float &out)
   {
-    drop_leading_control_chars();
-    /* Skip '+' */
-    if (start < end && *start == '+') {
-      start++;
-    }
-    fast_float::from_chars_result res = fast_float::from_chars(start, end, out);
+    fast_float::from_chars_result res = fast_float::from_chars(
+        start,
+        end,
+        out,
+        fast_float::chars_format::general | fast_float::chars_format::skip_white_space |
+            fast_float::chars_format::allow_leading_plus);
     if (ELEM(res.ec, std::errc::invalid_argument, std::errc::result_out_of_range)) {
       out = 0.0f;
     }
@@ -118,17 +118,15 @@ static inline void parse_float3(StringBuffer &buf, float3 &out)
 
 Mesh *read_stl_ascii(const char *filepath, const bool use_custom_normals)
 {
-  size_t buffer_len;
-  char *buffer = BLI_file_read_text_as_mem(filepath, 0, &buffer_len);
-  if (buffer == nullptr) {
+  std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(filepath);
+  if (!buffer) {
     CLOG_ERROR(&LOG, "STL Importer: cannot read from ASCII STL file: '%s'", filepath);
     return nullptr;
   }
-  BLI_SCOPED_DEFER([&]() { MEM_delete(buffer); });
 
   constexpr int num_reserved_tris = 1024;
 
-  StringBuffer str_buf(buffer, buffer_len);
+  StringBuffer str_buf(buffer->data(), buffer->size());
   STLMeshHelper stl_mesh(num_reserved_tris, use_custom_normals);
 
   PackedTriangle data{};

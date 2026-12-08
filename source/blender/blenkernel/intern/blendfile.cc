@@ -173,13 +173,12 @@ bool BKE_blendfile_is_readable(const char *path, ReportList *reports)
  * \{ */
 
 static bool foreach_path_clean_cb(BPathForeachPathData * /*bpath_data*/,
-                                  char *path_dst,
-                                  size_t path_dst_maxncpy,
+                                  MutableCStr path_dst,
                                   const char *path_src)
 {
-  BLI_strncpy(path_dst, path_src, path_dst_maxncpy);
-  BLI_path_slash_native(path_dst);
-  return !STREQ(path_dst, path_src);
+  STRNCPY(path_dst, path_src);
+  BLI_path_slash_native(path_dst.data());
+  return !STREQ(path_dst.data(), path_src);
 }
 
 /* make sure path names are correct for OS */
@@ -379,8 +378,9 @@ static bool reuse_bmain_move_id(ReuseOldBMainData *reuse_data,
     BKE_main_namemap_remove_id(*old_bmain, *id);
   }
 
-  id->lib = lib;
+  bke::id::id_lib_set(*id, lib);
   BLI_addtail(new_lb, id);
+  BKE_libblock_owner_bmain_set(*id, new_bmain);
   if (handle_name_map_updates) {
     BKE_id_new_name_validate(
         *new_bmain, *new_lb, *id, nullptr, IDNewNameMode::RenameExistingNever, true);
@@ -641,7 +641,13 @@ static void swap_old_bmain_data_for_blendfile(ReuseOldBMainData *reuse_data, con
     remapper.add(discarded_id_iter, nullptr);
   }
 
+  for (ID &old_id : *old_lb) {
+    BKE_libblock_owner_bmain_set(old_id, old_bmain);
+  }
+
   FOREACH_MAIN_LISTBASE_ID_BEGIN (new_lb, reused_id_iter) {
+    BKE_libblock_owner_bmain_set(*reused_id_iter, new_bmain);
+
     /* Necessary as all `session_uid` are renewed on blendfile loading. */
     BKE_lib_libblock_session_uid_renew(reused_id_iter);
 
@@ -696,9 +702,11 @@ static void swap_wm_data_for_blendfile(ReuseOldBMainData *reuse_data, const bool
     /* Not strictly necessary, but helps for readability. */
     std::swap<wmWindowManager *>(old_wm, new_wm);
     BLI_addhead(new_wm_list, new_wm);
+    BKE_libblock_owner_bmain_set(new_wm->id, new_bmain);
     /* Do not add old WM back to `old_bmain`, so that it does not get freed when `old_bmain` is
      * freed. Calling WM code will need this old WM to restore some windows etc. data into the
      * new WM, and is responsible to free it properly. */
+    BKE_libblock_owner_bmain_set(old_wm->id, nullptr);
     reuse_data->wm_setup_data->old_wm = old_wm;
 
     id::IDRemapper &remapper = reuse_bmain_data_remapper_ensure(reuse_data);
@@ -803,7 +811,7 @@ static int reuse_bmain_data_invalid_local_usages_fix_cb(LibraryIDLinkCallbackDat
 }
 
 /**
- * Detect and fix invalid usages of locale IDs by linked ones (or as reference of liboverrides).
+ * Detect and fix invalid usages of local IDs by linked ones (or as reference of liboverrides).
  */
 static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_data)
 {
@@ -814,19 +822,14 @@ static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_d
       continue;
     }
 
-    ID *liboverride_reference = ID_IS_OVERRIDE_LIBRARY_REAL(id_iter) ?
-                                    id_iter->override_library->reference :
-                                    nullptr;
-
     BKE_library_foreach_ID_link(
         new_bmain, id_iter, reuse_bmain_data_invalid_local_usages_fix_cb, reuse_data, IDWALK_NOP);
 
     /* Liboverrides who lost their reference should not be liboverrides anymore, but regular IDs.
      */
-    if (ID_IS_OVERRIDE_LIBRARY_REAL(id_iter) &&
-        id_iter->override_library->reference != liboverride_reference)
-    {
+    if (id_iter->override_library && id_iter->override_library->reference == nullptr) {
       BKE_lib_override_library_free(&id_iter->override_library, true);
+      id_iter->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
     }
   }
   FOREACH_MAIN_ID_END;
@@ -1478,6 +1481,19 @@ void BKE_blendfile_read_make_empty(bContext *C)
  * the app-template overrides.
  * \{ */
 
+/** Take ownership of the read preferences, or free them if the read was invalidated. */
+static UserDef *blendfile_userdef_take_valid(BlendFileData *bfd)
+{
+  UserDef *userdef = bfd->user;
+  bfd->user = nullptr;
+  if (bfd->main->is_read_invalid) {
+    BKE_blender_userdef_data_free(userdef, false);
+    MEM_delete(userdef);
+    return nullptr;
+  }
+  return userdef;
+}
+
 UserDef *BKE_blendfile_userdef_read(const char *filepath, ReportList *reports)
 {
   BlendFileData *bfd;
@@ -1490,7 +1506,7 @@ UserDef *BKE_blendfile_userdef_read(const char *filepath, ReportList *reports)
       filepath, BLO_READ_SKIP_ALL & ~BLO_READ_SKIP_USERDEF, &blend_file_read_reports);
   if (bfd) {
     if (bfd->user) {
-      userdef = bfd->user;
+      userdef = blendfile_userdef_take_valid(bfd);
     }
     BKE_main_free(bfd->main);
     MEM_delete(bfd);
@@ -1510,7 +1526,7 @@ UserDef *BKE_blendfile_userdef_read_from_memory(const void *file_buf,
       file_buf, file_buf_size, BLO_READ_SKIP_ALL & ~BLO_READ_SKIP_USERDEF, reports);
   if (bfd) {
     if (bfd->user) {
-      userdef = bfd->user;
+      userdef = blendfile_userdef_take_valid(bfd);
     }
     BKE_main_free(bfd->main);
     MEM_delete(bfd);
@@ -1566,10 +1582,10 @@ UserDef *BKE_blendfile_userdef_from_defaults()
 
   /* System-specific fonts directory.
    * NOTE: when not found, leaves as-is (`//` for the blend-file directory). */
-  if (BKE_appdir_font_folder_default(userdef->fontdir, sizeof(userdef->fontdir))) {
+  if (BKE_appdir_font_folder_default(userdef->fontdir)) {
     /* Not actually needed, just a convention that directory selection
      * adds a trailing slash. */
-    BLI_path_slash_ensure(userdef->fontdir, sizeof(userdef->fontdir));
+    BLI_path_slash_ensure(userdef->fontdir);
   }
 
   userdef->memcachelimit = min_ii(BLI_system_memory_max_in_megabytes_int() / 2,
@@ -1692,7 +1708,7 @@ bool BKE_blendfile_userdef_write_all(ReportList *reports)
 
   if (cfgdir) {
     bool ok_write;
-    BLI_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_USERPREF_FILE);
+    BLI_path_join(filepath, cfgdir->c_str(), BLENDER_USERPREF_FILE);
     CLOG_INFO_NOCHECK(&LOG_BLEND, "Writing user preferences: \"%s\" ", filepath);
     if (use_template_userpref) {
       ok_write = BKE_blendfile_userdef_write_app_template(filepath, reports);
@@ -1718,7 +1734,7 @@ bool BKE_blendfile_userdef_write_all(ReportList *reports)
     cfgdir = BKE_appdir_folder_id_create(BLENDER_USER_CONFIG, U.app_template);
     if (cfgdir) {
       /* Also save app-template preferences. */
-      BLI_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_USERPREF_FILE);
+      BLI_path_join(filepath, cfgdir->c_str(), BLENDER_USERPREF_FILE);
 
       CLOG_INFO_NOCHECK(&LOG_BLEND, "Writing user preferences app-template: \"%s\" ", filepath);
       if (BKE_blendfile_userdef_write(filepath, reports) != 0) {
@@ -1970,7 +1986,7 @@ Library *PartialWriteContext::ensure_library(ID *ctx_id)
     }
   }
 
-  ctx_id->lib = ctx_lib;
+  bke::id::id_lib_set(*ctx_id, ctx_lib);
   return ctx_lib;
 }
 Library *PartialWriteContext::ensure_library(StringRefNull library_absolute_path)

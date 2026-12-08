@@ -127,7 +127,7 @@ static void modify_stroke_random(const Object &ob,
 
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point);
   const MutableSpan<float3> positions = curves.positions_for_write();
   const VArray<float> vgroup_weights = modifier::greasepencil::get_influence_vertex_weights(
@@ -205,7 +205,7 @@ static void modify_stroke_by_index(const GreasePencilOffsetModifierData &omd,
 {
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point);
   const MutableSpan<float3> positions = curves.positions_for_write();
   const VArray<float> vgroup_weights = modifier::greasepencil::get_influence_vertex_weights(
@@ -240,7 +240,7 @@ static void modify_stroke_by_material(const Object &ob,
 
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point);
   const MutableSpan<float3> positions = curves.positions_for_write();
   const VArray<float> vgroup_weights = modifier::greasepencil::get_influence_vertex_weights(
@@ -275,7 +275,7 @@ static void modify_stroke_by_layer(const GreasePencilOffsetModifierData &omd,
 {
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point);
   const MutableSpan<float3> positions = curves.positions_for_write();
   const VArray<float> vgroup_weights = modifier::greasepencil::get_influence_vertex_weights(
@@ -397,7 +397,7 @@ static void panel_draw(const bContext *C, Panel *panel)
 
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
-  const auto offset_mode = GreasePencilOffsetModifierMode(RNA_enum_get(ptr, "offset_mode"));
+  const auto offset_mode = RNA_enum_get<GreasePencilOffsetModifierMode>(ptr, "offset_mode");
 
   layout.use_property_split_set(true);
   if (ui::Layout *general_panel = layout.panel_prop(

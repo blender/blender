@@ -81,7 +81,7 @@ class TranslateOperation : public NodeOperation {
 
     float x = this->get_input("X").get_single_value_default<float>();
     float y = this->get_input("Y").get_single_value_default<float>();
-    const float2 translation = float2(x, y);
+    const float2 translation = float2(x, y) * input.domain().pixel_size;
 
     Result &output = this->get_result("Image");
     output.set_type(input.type());
@@ -164,8 +164,10 @@ static void node_register()
   ntype.nclass = NODE_CLASS_DISTORT;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeTranslateData", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeTranslateData",
+                         node_free_standard_storage<NodeTranslateData>,
+                         node_copy_standard_storage<NodeTranslateData>);
   ntype.get_compositor_operation = get_compositor_operation;
 
   bke::node_register_type(ntype);

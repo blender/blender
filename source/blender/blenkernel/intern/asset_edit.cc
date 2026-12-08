@@ -62,7 +62,7 @@ static void asset_name_in_library_set(ID &id, const char *name)
 
   char id_name[MAX_ID_NAME];
   STRNCPY(id_name, id.name);
-  BLI_strncpy(id_name + 2, name, sizeof(id_name) - 2);
+  STRNCPY(MutableCStr(id_name).drop_front(2), name);
 
   BKE_main_library_weak_reference_add(&id, id.lib->filepath, id_name);
 }
@@ -120,12 +120,13 @@ static ID *asset_link_id(Main &global_main,
 static std::string asset_root_path_for_save(const bUserAssetLibrary &user_library,
                                             const ID_Type id_type)
 {
-  BLI_assert(user_library.dirpath[0] != '\0');
+  BLI_assert(user_library.resolved_dirpath[0] != '\0');
 
   char libpath[FILE_MAX];
-  STRNCPY(libpath, user_library.dirpath);
+  STRNCPY(libpath, user_library.resolved_dirpath);
   BLI_path_slash_native(libpath);
   BLI_path_normalize(libpath);
+  BLI_path_slash_rstrip(libpath);
 
   /* Capitalize folder name. Ideally this would already available in
    * the type info to work correctly with multiple words. */
@@ -256,8 +257,8 @@ static AssetWeakReference asset_weak_reference_for_user_library(
 
   /* BLI_path_rel requires a trailing slash. */
   char user_library_dirpath[FILE_MAX];
-  STRNCPY(user_library_dirpath, user_library.dirpath);
-  BLI_path_slash_ensure(user_library_dirpath, sizeof(user_library_dirpath));
+  STRNCPY(user_library_dirpath, user_library.resolved_dirpath);
+  BLI_path_slash_ensure(user_library_dirpath);
 
   char relative_filepath[FILE_MAX];
   STRNCPY(relative_filepath, filepath);
@@ -283,7 +284,7 @@ static AssetWeakReference asset_weak_reference_for_online_essentials(const short
   STRNCPY(relative_filepath, filepath);
   char online_essentials_path[FILE_MAXDIR];
   STRNCPY(online_essentials_path, asset_system::online_essentials_cache_directory_path().c_str());
-  BLI_path_slash_ensure(online_essentials_path, sizeof(online_essentials_path));
+  BLI_path_slash_ensure(online_essentials_path);
   BLI_path_rel(relative_filepath, online_essentials_path);
   const char *asset_blend_path = relative_filepath + 2; /* Strip out // prefix. */
 
@@ -543,7 +544,7 @@ std::optional<AssetWeakReference> asset_edit_weak_reference_from_id(const ID &id
   const short idcode = GS(id.name);
   const char *idname = asset_name_in_library(id);
 
-  if (user_library && user_library->dirpath[0]) {
+  if (user_library && user_library->resolved_dirpath[0]) {
     return asset_weak_reference_for_user_library(
         *user_library, idcode, idname, id.lib->runtime->filepath_abs);
   }

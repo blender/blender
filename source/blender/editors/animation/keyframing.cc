@@ -6,6 +6,7 @@
  * \ingroup edanimation
  */
 
+#include <algorithm>
 #include <cstdio>
 
 #include <fmt/format.h>
@@ -128,8 +129,12 @@ void ED_keyframes_add(FCurve *fcu, int num_keys_to_add)
     return;
   }
 
-  fcu->bezt = static_cast<BezTriple *>(
-      MEM_realloc_zeroed(fcu->bezt, sizeof(BezTriple) * (fcu->totvert + num_keys_to_add)));
+  BezTriple *new_bezt = MEM_new_array_uninitialized<BezTriple>(fcu->totvert + num_keys_to_add,
+                                                               __func__);
+  std::copy_n(fcu->bezt, fcu->totvert, new_bezt);
+  std::fill_n(new_bezt + fcu->totvert, num_keys_to_add, BezTriple{});
+  MEM_delete(fcu->bezt);
+  fcu->bezt = new_bezt;
   BezTriple *bezt = fcu->bezt + fcu->totvert; /* Pointer to the first new one. */
 
   fcu->totvert += num_keys_to_add;
@@ -738,7 +743,7 @@ static bool can_delete_fcurve(FCurve *fcu, Object *ob)
     /* Get bone-name, and check if this bone is selected. */
     bPoseChannel *pchan = nullptr;
     char bone_name[sizeof(pchan->name)];
-    if (BLI_str_quoted_substr(rna_path.c_str(), "pose.bones[", bone_name, sizeof(bone_name))) {
+    if (BLI_str_quoted_substr(rna_path.c_str(), "pose.bones[", bone_name)) {
       pchan = BKE_pose_channel_find_name(ob->pose, bone_name);
       /* Delete if bone is selected. */
       if ((pchan) && (pchan->bone_get(*ob))) {
@@ -986,9 +991,7 @@ static bool can_delete_key(FCurve *fcu, Object *ob, ReportList *reports)
 
     /* Get bone-name, and check if this bone is selected. */
     char bone_name[sizeof(pchan->name)];
-    if (!BLI_str_quoted_substr(
-            fcu->rna_path().c_str(), "pose.bones[", bone_name, sizeof(bone_name)))
-    {
+    if (!BLI_str_quoted_substr(fcu->rna_path().c_str(), "pose.bones[", bone_name)) {
       return false;
     }
     pchan = BKE_pose_channel_find_name(ob->pose, bone_name);

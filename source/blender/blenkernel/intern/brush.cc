@@ -76,6 +76,12 @@ static void brush_init_data(ID *id)
   brush->curve_hardness = BKE_paint_default_curve();
   brush->curve_auto_smooth = BKE_paint_default_curve_inverted();
   brush->curve_spacing = BKE_paint_default_curve();
+  brush->curve_plane_offset = BKE_paint_default_curve();
+  brush->curve_area_radius = BKE_paint_default_curve();
+  brush->curve_flow = BKE_paint_default_curve();
+  brush->curve_wet_mix = BKE_paint_default_curve();
+  brush->curve_wet_persistence = BKE_paint_default_curve();
+  brush->curve_density = BKE_paint_default_curve();
 }
 
 static void brush_copy_data(Main * /*bmain*/,
@@ -107,6 +113,14 @@ static void brush_copy_data(Main * /*bmain*/,
   brush_dst->curve_hardness = BKE_curvemapping_copy(brush_src->curve_hardness);
   brush_dst->curve_auto_smooth = BKE_curvemapping_copy(brush_src->curve_auto_smooth);
   brush_dst->curve_spacing = BKE_curvemapping_copy(brush_src->curve_spacing);
+  brush_dst->curve_plane_offset = BKE_curvemapping_copy(brush_src->curve_plane_offset);
+  brush_dst->curve_area_radius = BKE_curvemapping_copy(brush_src->curve_area_radius);
+  brush_dst->curve_flow = BKE_curvemapping_copy(brush_src->curve_flow);
+  brush_dst->curve_wet_mix = BKE_curvemapping_copy(brush_src->curve_wet_mix);
+  brush_dst->curve_wet_persistence = BKE_curvemapping_copy(brush_src->curve_wet_persistence);
+  brush_dst->curve_density = BKE_curvemapping_copy(brush_src->curve_density);
+
+  brush_dst->gradient = BKE_colorband_copy_or_null(brush_src->gradient);
 
   if (brush_src->gpencil_settings != nullptr) {
     brush_dst->gpencil_settings = MEM_new<BrushGpencilSettings>(
@@ -167,6 +181,12 @@ static void brush_free_data(ID *id)
   BKE_curvemapping_free(brush->curve_hardness);
   BKE_curvemapping_free(brush->curve_auto_smooth);
   BKE_curvemapping_free(brush->curve_spacing);
+  BKE_curvemapping_free(brush->curve_plane_offset);
+  BKE_curvemapping_free(brush->curve_area_radius);
+  BKE_curvemapping_free(brush->curve_flow);
+  BKE_curvemapping_free(brush->curve_wet_mix);
+  BKE_curvemapping_free(brush->curve_wet_persistence);
+  BKE_curvemapping_free(brush->curve_density);
 
   if (brush->gpencil_settings != nullptr) {
     BKE_curvemapping_free(brush->gpencil_settings->curve_sensitivity);
@@ -303,6 +323,24 @@ static void brush_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   if (brush->curve_spacing) {
     BKE_curvemapping_blend_write(writer, brush->curve_spacing);
   }
+  if (brush->curve_plane_offset) {
+    BKE_curvemapping_blend_write(writer, brush->curve_plane_offset);
+  }
+  if (brush->curve_area_radius) {
+    BKE_curvemapping_blend_write(writer, brush->curve_area_radius);
+  }
+  if (brush->curve_flow) {
+    BKE_curvemapping_blend_write(writer, brush->curve_flow);
+  }
+  if (brush->curve_wet_mix) {
+    BKE_curvemapping_blend_write(writer, brush->curve_wet_mix);
+  }
+  if (brush->curve_wet_persistence) {
+    BKE_curvemapping_blend_write(writer, brush->curve_wet_persistence);
+  }
+  if (brush->curve_density) {
+    BKE_curvemapping_blend_write(writer, brush->curve_density);
+  }
 
   if (brush->gpencil_settings) {
     writer->write_struct(brush->gpencil_settings);
@@ -363,88 +401,85 @@ static void brush_blend_read_data(BlendDataReader *reader, ID *id)
   if (brush->curve_distance_falloff) {
     BKE_curvemapping_blend_read(reader, brush->curve_distance_falloff);
   }
-  else {
-    BKE_brush_curve_preset(brush, CURVE_PRESET_SHARP);
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->automasking_cavity_curve);
   if (brush->automasking_cavity_curve) {
     BKE_curvemapping_blend_read(reader, brush->automasking_cavity_curve);
-  }
-  else {
-    brush->automasking_cavity_curve = BKE_sculpt_default_cavity_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_rand_hue);
   if (brush->curve_rand_hue) {
     BKE_curvemapping_blend_read(reader, brush->curve_rand_hue);
   }
-  else {
-    brush->curve_rand_hue = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_rand_saturation);
   if (brush->curve_rand_saturation) {
     BKE_curvemapping_blend_read(reader, brush->curve_rand_saturation);
-  }
-  else {
-    brush->curve_rand_saturation = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_rand_value);
   if (brush->curve_rand_value) {
     BKE_curvemapping_blend_read(reader, brush->curve_rand_value);
   }
-  else {
-    brush->curve_rand_value = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_size);
   if (brush->curve_size) {
     BKE_curvemapping_blend_read(reader, brush->curve_size);
-  }
-  else {
-    brush->curve_size = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_strength);
   if (brush->curve_strength) {
     BKE_curvemapping_blend_read(reader, brush->curve_strength);
   }
-  else {
-    brush->curve_strength = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_jitter);
   if (brush->curve_jitter) {
     BKE_curvemapping_blend_read(reader, brush->curve_jitter);
-  }
-  else {
-    brush->curve_jitter = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_hardness);
   if (brush->curve_hardness) {
     BKE_curvemapping_blend_read(reader, brush->curve_hardness);
   }
-  else {
-    brush->curve_hardness = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_auto_smooth);
   if (brush->curve_auto_smooth) {
     BKE_curvemapping_blend_read(reader, brush->curve_auto_smooth);
-  }
-  else {
-    brush->curve_auto_smooth = BKE_paint_default_curve_inverted();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_spacing);
   if (brush->curve_spacing) {
     BKE_curvemapping_blend_read(reader, brush->curve_spacing);
   }
-  else {
-    brush->curve_spacing = BKE_paint_default_curve();
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_plane_offset);
+  if (brush->curve_plane_offset) {
+    BKE_curvemapping_blend_read(reader, brush->curve_plane_offset);
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_area_radius);
+  if (brush->curve_area_radius) {
+    BKE_curvemapping_blend_read(reader, brush->curve_area_radius);
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_flow);
+  if (brush->curve_flow) {
+    BKE_curvemapping_blend_read(reader, brush->curve_flow);
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_wet_mix);
+  if (brush->curve_wet_mix) {
+    BKE_curvemapping_blend_read(reader, brush->curve_wet_mix);
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_wet_persistence);
+  if (brush->curve_wet_persistence) {
+    BKE_curvemapping_blend_read(reader, brush->curve_wet_persistence);
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_density);
+  if (brush->curve_density) {
+    BKE_curvemapping_blend_read(reader, brush->curve_density);
   }
 
   /* grease pencil */
@@ -603,6 +638,7 @@ IDTypeInfo IDType_ID_BR = {
     .init_data = brush_init_data,
     .copy_data = brush_copy_data,
     .free_data = brush_free_data,
+    .sanitize_data = nullptr,
     .make_local = brush_make_local,
     .foreach_id = brush_foreach_id,
     .foreach_cache = nullptr,
@@ -610,6 +646,7 @@ IDTypeInfo IDType_ID_BR = {
     .foreach_working_space_color = brush_foreach_working_space_color,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = brush_blend_write,
     .blend_read_data = brush_blend_read_data,
@@ -698,18 +735,17 @@ Brush *BKE_brush_add(Main *bmain, const char *name, const eObjectMode ob_mode)
 
   brush->ob_mode = ob_mode;
 
-  if (ob_mode == OB_MODE_SCULPT_CURVES) {
+  if (ob_mode & OB_MODE_SCULPT_CURVES) {
     BKE_brush_init_curves_sculpt_settings(brush);
   }
-  else if (ELEM(ob_mode,
-                OB_MODE_PAINT_GREASE_PENCIL,
-                OB_MODE_SCULPT_GREASE_PENCIL,
-                OB_MODE_WEIGHT_GREASE_PENCIL,
-                OB_MODE_VERTEX_GREASE_PENCIL))
+  if (ob_mode & (OB_MODE_PAINT_GREASE_PENCIL | OB_MODE_SCULPT_GREASE_PENCIL |
+                 OB_MODE_WEIGHT_GREASE_PENCIL | OB_MODE_VERTEX_GREASE_PENCIL))
   {
     BKE_brush_init_gpencil_settings(brush);
   }
-  else if (ELEM(ob_mode, OB_MODE_SCULPT, OB_MODE_WEIGHT_PAINT, OB_MODE_VERTEX_PAINT)) {
+  if (ob_mode &
+      (OB_MODE_SCULPT | OB_MODE_WEIGHT_PAINT | OB_MODE_VERTEX_PAINT | OB_MODE_TEXTURE_PAINT))
+  {
     BKE_brush_init_mesh_automasking_settings(brush);
   }
 
@@ -968,7 +1004,7 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
 
 const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  if (ELEM(paint_mode, PaintMode::Sculpt, PaintMode::Vertex)) {
+  if (ELEM(paint_mode, PaintMode::Sculpt)) {
     return &brush->mtex;
   }
   return &brush->mask_mtex;
@@ -976,235 +1012,208 @@ const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint
 
 const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  if (ELEM(paint_mode, PaintMode::Sculpt, PaintMode::Vertex)) {
+  if (ELEM(paint_mode, PaintMode::Sculpt)) {
     return &brush->mask_mtex;
   }
   return &brush->mtex;
+}
+
+/**
+ * @return Returns optional when the requested sample position is outside of the stencil,
+ * indicating that no further post-processing should happen.
+ */
+static std::optional<float> brush_sample_tex(const Paint *paint,
+                                             const Brush *br,
+                                             const MTex &mtex,
+                                             const float3 &point,
+                                             const float2 &stencil_pos,
+                                             const float2 &stencil_dimension,
+                                             const float2 &tex_mouse,
+                                             const int thread,
+                                             ImagePool *pool,
+                                             bool &r_hasrgb,
+                                             float4 &r_rgba)
+{
+  float intensity = 1.0f;
+  const bke::PaintRuntime &paint_runtime = *paint->runtime;
+  if (mtex.brush_map_mode == MTEX_MAP_MODE_3D) {
+    /* Get strength by feeding the vertex
+     * location directly into a texture */
+    r_hasrgb = RE_texture_evaluate(&mtex, point, thread, pool, false, false, &intensity, r_rgba);
+  }
+  else if (mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) {
+    float rotation = -mtex.stencil_angle;
+    const float2 point_2d = point.xy();
+    float x, y;
+
+    x = point_2d[0] - stencil_pos.x;
+    y = point_2d[1] - stencil_pos.y;
+
+    if (rotation > 0.001f || rotation < -0.001f) {
+      const float angle = atan2f(y, x) + rotation;
+      const float flen = sqrtf(x * x + y * y);
+
+      x = flen * cosf(angle);
+      y = flen * sinf(angle);
+    }
+
+    if (fabsf(x) > stencil_dimension.x || fabsf(y) > stencil_dimension.y) {
+      return std::nullopt;
+    }
+    x /= (stencil_dimension.x);
+    y /= (stencil_dimension.y);
+
+    float3 co(x, y, 0.0f);
+    r_hasrgb = RE_texture_evaluate(&mtex, co, thread, pool, false, false, &intensity, r_rgba);
+  }
+  else {
+    float rotation = -br->tip_settings.angle;
+    const float2 point_2d = point.xy();
+    float x = 0.0f, y = 0.0f; /* Quite warnings */
+    float invradius = 1.0f;   /* Quite warnings */
+
+    if (mtex.brush_map_mode == MTEX_MAP_MODE_VIEW) {
+      /* keep coordinates relative to mouse */
+
+      rotation -= paint_runtime.brush_rotation;
+
+      x = point_2d[0] - tex_mouse.x;
+      y = point_2d[1] - tex_mouse.y;
+
+      /* use pressure adjusted size for fixed mode */
+      invradius = 1.0f / paint_runtime.pixel_radius;
+    }
+    else if (mtex.brush_map_mode == MTEX_MAP_MODE_TILED) {
+      /* leave the coordinates relative to the screen */
+
+      /* use unadjusted size for tiled mode */
+      invradius = 1.0f / paint_runtime.start_pixel_radius;
+
+      x = point_2d[0];
+      y = point_2d[1];
+    }
+    else if (mtex.brush_map_mode == MTEX_MAP_MODE_RANDOM) {
+      rotation -= paint_runtime.brush_rotation;
+      /* these contain a random coordinate */
+      x = point_2d[0] - tex_mouse.x;
+      y = point_2d[1] - tex_mouse.y;
+
+      invradius = 1.0f / paint_runtime.pixel_radius;
+    }
+
+    x *= invradius;
+    y *= invradius;
+
+    /* it is probably worth optimizing for those cases where
+     * the texture is not rotated by skipping the calls to
+     * atan2, sqrtf, sin, and cos. */
+    if (rotation > 0.001f || rotation < -0.001f) {
+      const float angle = atan2f(y, x) + rotation;
+      const float flen = sqrtf(x * x + y * y);
+
+      x = flen * cosf(angle);
+      y = flen * sinf(angle);
+    }
+
+    float3 co(x, y, 0.0f);
+
+    r_hasrgb = RE_texture_evaluate(&mtex, co, thread, pool, false, false, &intensity, r_rgba);
+  }
+  return intensity;
 }
 
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
                               const MTex *mtex,
                               const float3 &point,
-                              float4 &rgba,
                               const int thread,
-                              ImagePool *pool)
+                              ImagePool *pool,
+                              float4 &r_rgba)
 {
   const bke::PaintRuntime *paint_runtime = paint->runtime;
-  float intensity = 1.0;
+  float intensity = 1.0f;
   bool hasrgb = false;
 
   if (mtex == nullptr || mtex->tex == nullptr) {
-    intensity = 1;
-  }
-  else if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
-    /* Get strength by feeding the vertex
-     * location directly into a texture */
-    hasrgb = RE_texture_evaluate(mtex, point, thread, pool, false, false, &intensity, rgba);
-  }
-  else if (mtex->brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -mtex->rot;
-    const float2 point_2d = point.xy();
-    float x, y;
-
-    x = point_2d[0] - br->stencil_pos[0];
-    y = point_2d[1] - br->stencil_pos[1];
-
-    if (rotation > 0.001f || rotation < -0.001f) {
-      const float angle = atan2f(y, x) + rotation;
-      const float flen = sqrtf(x * x + y * y);
-
-      x = flen * cosf(angle);
-      y = flen * sinf(angle);
-    }
-
-    if (fabsf(x) > br->stencil_dimension[0] || fabsf(y) > br->stencil_dimension[1]) {
-      zero_v4(rgba);
-      return 0.0f;
-    }
-    x /= (br->stencil_dimension[0]);
-    y /= (br->stencil_dimension[1]);
-
-    float3 co(x, y, 0.0f);
-    hasrgb = RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, rgba);
+    intensity = 1.0f;
   }
   else {
-    float rotation = -mtex->rot;
-    const float2 point_2d = point.xy();
-    float x = 0.0f, y = 0.0f; /* Quite warnings */
-    float invradius = 1.0f;   /* Quite warnings */
-
-    if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
-      /* keep coordinates relative to mouse */
-
-      rotation -= paint_runtime->brush_rotation;
-
-      x = point_2d[0] - paint_runtime->tex_mouse[0];
-      y = point_2d[1] - paint_runtime->tex_mouse[1];
-
-      /* use pressure adjusted size for fixed mode */
-      invradius = 1.0f / paint_runtime->pixel_radius;
+    std::optional<float> sample_intensity = brush_sample_tex(paint,
+                                                             br,
+                                                             *mtex,
+                                                             point,
+                                                             br->stencil_pos,
+                                                             br->stencil_dimension,
+                                                             paint_runtime->tex_mouse,
+                                                             thread,
+                                                             pool,
+                                                             hasrgb,
+                                                             r_rgba);
+    if (!sample_intensity) {
+      zero_v4(r_rgba);
+      return 0.0f;
     }
-    else if (mtex->brush_map_mode == MTEX_MAP_MODE_TILED) {
-      /* leave the coordinates relative to the screen */
-
-      /* use unadjusted size for tiled mode */
-      invradius = 1.0f / paint_runtime->start_pixel_radius;
-
-      x = point_2d[0];
-      y = point_2d[1];
-    }
-    else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= paint_runtime->brush_rotation;
-      /* these contain a random coordinate */
-      x = point_2d[0] - paint_runtime->tex_mouse[0];
-      y = point_2d[1] - paint_runtime->tex_mouse[1];
-
-      invradius = 1.0f / paint_runtime->pixel_radius;
-    }
-
-    x *= invradius;
-    y *= invradius;
-
-    /* it is probably worth optimizing for those cases where
-     * the texture is not rotated by skipping the calls to
-     * atan2, sqrtf, sin, and cos. */
-    if (rotation > 0.001f || rotation < -0.001f) {
-      const float angle = atan2f(y, x) + rotation;
-      const float flen = sqrtf(x * x + y * y);
-
-      x = flen * cosf(angle);
-      y = flen * sinf(angle);
-    }
-
-    float3 co(x, y, 0.0f);
-
-    hasrgb = RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, rgba);
+    intensity = *sample_intensity;
   }
 
   intensity += br->texture_sample_bias;
 
   if (!hasrgb) {
-    rgba[0] = intensity;
-    rgba[1] = intensity;
-    rgba[2] = intensity;
-    rgba[3] = 1.0f;
+    r_rgba[0] = intensity;
+    r_rgba[1] = intensity;
+    r_rgba[2] = intensity;
+    r_rgba[3] = 1.0f;
   }
   /* For consistency, sampling always returns color in linear space */
   else if (paint_runtime->do_linear_conversion) {
-    IMB_colormanagement_colorspace_to_scene_linear_v3(rgba, paint_runtime->colorspace);
+    IMB_colormanagement_colorspace_to_scene_linear_v3(r_rgba, paint_runtime->colorspace);
   }
 
   return intensity;
 }
 
-float BKE_brush_sample_masktex(
-    const Paint *paint, Brush *br, const float2 &point, const int thread, ImagePool *pool)
+float BKE_brush_sample_masktex(const Paint *paint,
+                               Brush *br,
+                               const MTex *mtex,
+                               const float2 &point,
+                               const float pressure,
+                               const int thread,
+                               ImagePool *pool)
 {
-  const bke::PaintRuntime *paint_runtime = paint->runtime;
-  MTex *mtex = &br->mask_mtex;
-  float intensity;
-  float4 dummy_rgba;
-
-  if (!mtex->tex) {
+  if (!mtex || !mtex->tex) {
     return 1.0f;
   }
-  if (mtex->brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -mtex->rot;
-    const float2 point_2d = point;
-    float x, y;
-    float co[3];
 
-    x = point_2d[0] - br->mask_stencil_pos[0];
-    y = point_2d[1] - br->mask_stencil_pos[1];
+  const bke::PaintRuntime *paint_runtime = paint->runtime;
+  /* TODO: This method needs to take in a `float3` rather than a `float2` to support 3D mapping */
+  BLI_assert(mtex->brush_map_mode != MTEX_MAP_MODE_3D);
+  bool dummy_hasrgb;
+  float4 dummy_rgba;
+  std::optional<float> sample_intensity = brush_sample_tex(paint,
+                                                           br,
+                                                           *mtex,
+                                                           float3(point.x, point.y, 0.0f),
+                                                           br->mask_stencil_pos,
+                                                           br->mask_stencil_dimension,
+                                                           paint_runtime->mask_tex_mouse,
+                                                           thread,
+                                                           pool,
+                                                           dummy_hasrgb,
+                                                           dummy_rgba);
 
-    if (rotation > 0.001f || rotation < -0.001f) {
-      const float angle = atan2f(y, x) + rotation;
-      const float flen = sqrtf(x * x + y * y);
-
-      x = flen * cosf(angle);
-      y = flen * sinf(angle);
-    }
-
-    if (fabsf(x) > br->mask_stencil_dimension[0] || fabsf(y) > br->mask_stencil_dimension[1]) {
-      zero_v4(dummy_rgba);
-      return 0.0f;
-    }
-    x /= (br->mask_stencil_dimension[0]);
-    y /= (br->mask_stencil_dimension[1]);
-
-    co[0] = x;
-    co[1] = y;
-    co[2] = 0.0f;
-
-    RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, dummy_rgba);
-  }
-  else {
-    float rotation = -mtex->rot;
-    const float2 point_2d = point;
-    float x = 0.0f, y = 0.0f; /* Quite warnings */
-    float invradius = 1.0f;   /* Quite warnings */
-    float co[3];
-
-    if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
-      /* keep coordinates relative to mouse */
-
-      rotation -= paint_runtime->brush_rotation_sec;
-
-      x = point_2d[0] - paint_runtime->mask_tex_mouse[0];
-      y = point_2d[1] - paint_runtime->mask_tex_mouse[1];
-
-      /* use pressure adjusted size for fixed mode */
-      invradius = 1.0f / paint_runtime->pixel_radius;
-    }
-    else if (mtex->brush_map_mode == MTEX_MAP_MODE_TILED) {
-      /* leave the coordinates relative to the screen */
-
-      /* use unadjusted size for tiled mode */
-      invradius = 1.0f / paint_runtime->start_pixel_radius;
-
-      x = point_2d[0];
-      y = point_2d[1];
-    }
-    else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= paint_runtime->brush_rotation_sec;
-      /* these contain a random coordinate */
-      x = point_2d[0] - paint_runtime->mask_tex_mouse[0];
-      y = point_2d[1] - paint_runtime->mask_tex_mouse[1];
-
-      invradius = 1.0f / paint_runtime->pixel_radius;
-    }
-
-    x *= invradius;
-    y *= invradius;
-
-    /* it is probably worth optimizing for those cases where
-     * the texture is not rotated by skipping the calls to
-     * atan2, sqrtf, sin, and cos. */
-    if (rotation > 0.001f || rotation < -0.001f) {
-      const float angle = atan2f(y, x) + rotation;
-      const float flen = sqrtf(x * x + y * y);
-
-      x = flen * cosf(angle);
-      y = flen * sinf(angle);
-    }
-
-    co[0] = x;
-    co[1] = y;
-    co[2] = 0.0f;
-
-    RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, dummy_rgba);
+  if (!sample_intensity) {
+    return 0.0f;
   }
 
+  float intensity = *sample_intensity;
   CLAMP(intensity, 0.0f, 1.0f);
 
   switch (br->mask_pressure) {
     case BRUSH_MASK_PRESSURE_CUTOFF:
-      intensity = ((1.0f - intensity) < paint_runtime->size_pressure_value) ? 1.0f : 0.0f;
+      intensity = ((1.0f - intensity) < pressure) ? 1.0f : 0.0f;
       break;
     case BRUSH_MASK_PRESSURE_RAMP:
-      intensity = paint_runtime->size_pressure_value +
-                  intensity * (1.0f - paint_runtime->size_pressure_value);
+      intensity = pressure + intensity * (1.0f - pressure);
       break;
     default:
       break;
@@ -1546,6 +1555,50 @@ void BKE_brush_randomize_texture_coords(Paint *paint, bool mask)
 }
 
 namespace bke::brush {
+static void pressure_curve_ensure(CurveMapping *&curve,
+                                  const bool enabled,
+                                  const bool inverted = false)
+{
+  if (enabled && (curve == nullptr)) {
+    curve = inverted ? BKE_paint_default_curve_inverted() : BKE_paint_default_curve();
+  }
+}
+
+void curves_ensure(Brush &brush)
+{
+  /* The distance falloff curve is always enabled. */
+  if (brush.curve_distance_falloff == nullptr) {
+    const bool has_unsaved_changes = brush.has_unsaved_changes;
+    BKE_brush_curve_preset(&brush, CURVE_PRESET_SMOOTH);
+    brush.has_unsaved_changes = has_unsaved_changes;
+  }
+
+  /* Curves are only allocated when they are needed, make sure that they exist when the
+   * corresponding pressure option is enabled. */
+  pressure_curve_ensure(brush.curve_size, brush.flag & BRUSH_SIZE_PRESSURE);
+  pressure_curve_ensure(brush.curve_strength, brush.flag & BRUSH_ALPHA_PRESSURE);
+  pressure_curve_ensure(brush.curve_jitter, brush.flag & BRUSH_JITTER_PRESSURE);
+  pressure_curve_ensure(brush.curve_hardness, brush.flag & BRUSH_HARDNESS_PRESSURE);
+  pressure_curve_ensure(brush.curve_auto_smooth, brush.flag & BRUSH_SMOOTH_PRESSURE, true);
+  pressure_curve_ensure(brush.curve_spacing, brush.flag & BRUSH_SPACING_PRESSURE);
+
+  pressure_curve_ensure(brush.curve_rand_hue,
+                        brush.color_jitter_flag & BRUSH_COLOR_JITTER_USE_HUE_RAND_PRESS);
+  pressure_curve_ensure(brush.curve_rand_saturation,
+                        brush.color_jitter_flag & BRUSH_COLOR_JITTER_USE_SAT_RAND_PRESS);
+  pressure_curve_ensure(brush.curve_rand_value,
+                        brush.color_jitter_flag & BRUSH_COLOR_JITTER_USE_VAL_RAND_PRESS);
+
+  pressure_curve_ensure(brush.curve_flow, brush.paint_flags & BRUSH_PAINT_FLOW_PRESSURE);
+  pressure_curve_ensure(brush.curve_wet_mix, brush.paint_flags & BRUSH_PAINT_WET_MIX_PRESSURE);
+  pressure_curve_ensure(brush.curve_wet_persistence,
+                        brush.paint_flags & BRUSH_PAINT_WET_PERSISTENCE_PRESSURE);
+  pressure_curve_ensure(brush.curve_density, brush.paint_flags & BRUSH_PAINT_DENSITY_PRESSURE);
+
+  pressure_curve_ensure(brush.curve_plane_offset, brush.flag & BRUSH_OFFSET_PRESSURE);
+  pressure_curve_ensure(brush.curve_area_radius, brush.flag2 & BRUSH_AREA_RADIUS_PRESSURE);
+}
+
 void common_pressure_curves_init(Brush &brush)
 {
   BKE_curvemapping_init(brush.curve_size);
@@ -1555,6 +1608,12 @@ void common_pressure_curves_init(Brush &brush)
   BKE_curvemapping_init(brush.curve_auto_smooth);
   BKE_curvemapping_init(brush.curve_distance_falloff);
   BKE_curvemapping_init(brush.curve_spacing);
+  BKE_curvemapping_init(brush.curve_plane_offset);
+  BKE_curvemapping_init(brush.curve_area_radius);
+  BKE_curvemapping_init(brush.curve_flow);
+  BKE_curvemapping_init(brush.curve_wet_mix);
+  BKE_curvemapping_init(brush.curve_wet_persistence);
+  BKE_curvemapping_init(brush.curve_density);
 }
 }  // namespace bke::brush
 
@@ -1852,6 +1911,7 @@ bool implements_3d_texture_paint(const Brush &brush)
   switch (brush.image_brush_type) {
     case IMAGE_PAINT_BRUSH_TYPE_DRAW:
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
+    case IMAGE_PAINT_BRUSH_TYPE_SMEAR:
       return true;
     default:
       return false;
@@ -1956,6 +2016,7 @@ bool supports_tip_roundness(const Brush &brush)
 {
   return ELEM(brush.sculpt_brush_type,
               SCULPT_BRUSH_TYPE_BLOB,
+              SCULPT_BRUSH_TYPE_BLUR,
               SCULPT_BRUSH_TYPE_CLAY,
               SCULPT_BRUSH_TYPE_CLAY_STRIPS,
               SCULPT_BRUSH_TYPE_CREASE,
@@ -1968,9 +2029,12 @@ bool supports_tip_roundness(const Brush &brush)
               SCULPT_BRUSH_TYPE_PAINT,
               SCULPT_BRUSH_TYPE_PINCH,
               SCULPT_BRUSH_TYPE_PLANE,
-              SCULPT_BRUSH_TYPE_SCENE_PROJECT,
-              SCULPT_BRUSH_TYPE_SLIDE_RELAX) ||
-         ELEM(brush.sculpt_brush_type, SCULPT_BRUSH_TYPE_SMOOTH, SCULPT_BRUSH_TYPE_THUMB);
+              SCULPT_BRUSH_TYPE_SCENE_PROJECT) ||
+         ELEM(brush.sculpt_brush_type,
+              SCULPT_BRUSH_TYPE_SLIDE_RELAX,
+              SCULPT_BRUSH_TYPE_SMEAR,
+              SCULPT_BRUSH_TYPE_SMOOTH,
+              SCULPT_BRUSH_TYPE_THUMB);
 }
 bool supports_hardness(const Brush &brush)
 {
@@ -2097,13 +2161,13 @@ bool supports_inverted_direction(const Brush &brush)
               SCULPT_BRUSH_TYPE_DRAW_SHARP,
               SCULPT_BRUSH_TYPE_CLAY,
               SCULPT_BRUSH_TYPE_CLAY_STRIPS,
+              SCULPT_BRUSH_TYPE_CLAY_THUMB,
               SCULPT_BRUSH_TYPE_SMOOTH,
               SCULPT_BRUSH_TYPE_LAYER,
               SCULPT_BRUSH_TYPE_INFLATE,
               SCULPT_BRUSH_TYPE_BLOB,
               SCULPT_BRUSH_TYPE_CREASE,
               SCULPT_BRUSH_TYPE_PLANE,
-              SCULPT_BRUSH_TYPE_CLAY,
               SCULPT_BRUSH_TYPE_PINCH,
               SCULPT_BRUSH_TYPE_MASK,
               SCULPT_BRUSH_TYPE_SCENE_PROJECT);
@@ -2130,7 +2194,8 @@ bool supports_tilt(const Brush &brush)
 }
 float tip_rotation_get(const Paint &paint, const Brush &brush)
 {
-  return supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
+  const float rake_rotation = supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
+  return brush.tip_settings.angle + rake_rotation;
 }
 }  // namespace bke::brush
 

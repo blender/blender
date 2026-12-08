@@ -18,6 +18,7 @@
 #include "BKE_compositor.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_node.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -33,6 +34,8 @@
 #include "COM_result.hh"
 #include "COM_scene_compositor_effects_operation.hh"
 #include "COM_utilities.hh"
+
+#include "NOD_eval_log.hh"
 
 #include "GPU_context.hh"
 #include "GPU_state.hh"
@@ -84,6 +87,15 @@ class Context : public compositor::Context {
     return true;
   }
 
+  nodes::eval_log::NodesEvalLog *nodes_evaluation_log() const override
+  {
+    /* Logging not supported during rendering. */
+    if (DRW_context_get()->is_viewport_image_render()) {
+      return nullptr;
+    }
+    return DRW_context_get()->rv3d->runtime->nodes_evaluation_log.get();
+  }
+
   compositor::SideEffectOutputTypes needed_side_effect_output_types() const override
   {
     return compositor::SideEffectOutputTypes::ViewerNode;
@@ -102,8 +114,20 @@ class Context : public compositor::Context {
   {
     const DRWContext *draw_ctx = DRW_context_get();
 
-    /* No camera region or is a viewport render, the domain is the entire viewport. */
-    if (draw_ctx->rv3d->persp != RV3D_CAMOB || draw_ctx->is_viewport_image_render()) {
+    /* A viewport render, the domain is the entire viewport, but we adapt the pixel size to the
+     * render size. */
+    if (draw_ctx->is_viewport_image_render()) {
+      compositor::Domain domain = compositor::Domain(int2(draw_ctx->viewport_size_get()));
+      if (flag_is_set(this->get_render_data().compositor_proxy_flags,
+                      CompositorProxyFlags::AdaptToRenderScale))
+      {
+        domain.pixel_size = float2(this->get_render_data().size / 100.0f);
+      }
+      return domain;
+    }
+
+    /* No camera region, the domain is the entire viewport. */
+    if (draw_ctx->rv3d->persp != RV3D_CAMOB) {
       return compositor::Domain(int2(draw_ctx->viewport_size_get()));
     }
 
@@ -126,6 +150,15 @@ class Context : public compositor::Context {
     compositor::Domain domain = compositor::Domain(camera_region.size());
     domain.data_size = border_region.size();
     domain.data_offset = border_region.min - camera_region.min;
+
+    if (flag_is_set(this->get_render_data().compositor_proxy_flags,
+                    CompositorProxyFlags::AdaptToRenderScale))
+    {
+      const int2 full_render_size = int2(this->get_render_data().xsch,
+                                         this->get_render_data().ysch);
+      domain.pixel_size = float2(domain.display_size) / float2(full_render_size);
+    }
+
     return domain;
   }
 
@@ -285,7 +318,7 @@ class Context : public compositor::Context {
 
     ViewLayer *view_layer = static_cast<ViewLayer *>(
         BLI_findlink(&original_scene->view_layers, view_layer_index));
-    if (StringRef(view_layer->name) != DRW_context_get()->view_layer->name) {
+    if (!view_layer || StringRef(view_layer->name) != DRW_context_get()->view_layer->name) {
       return this->get_invalid_pass();
     }
 
@@ -332,8 +365,11 @@ class Context : public compositor::Context {
     compositor::SceneCompositorEffectsOperation operation =
         compositor::SceneCompositorEffectsOperation(*this);
 
-    const int active_view_layer_index = BLI_findstringindex(
-        &scene_->view_layers, DRW_context_get()->view_layer->name, offsetof(ViewLayer, name));
+    /* Use original scene since it contains view layers that get_pass() relies on.*/
+    const Scene *original_scene = DEG_get_original(scene_);
+    const int active_view_layer_index = BLI_findstringindex(&original_scene->view_layers,
+                                                            DRW_context_get()->view_layer->name,
+                                                            offsetof(ViewLayer, name));
     compositor::Result combined_pass = this->get_pass(
         scene_, active_view_layer_index, RE_PASSNAME_COMBINED);
     operation.map_input_to_result(&combined_pass);
@@ -371,6 +407,12 @@ class Instance : public DrawEngine {
 
   void draw(Manager & /*manager*/) final
   {
+    /* Reset log before evaluation, but not for rendering since we do not log in those cases. */
+    if (!DRW_context_get()->is_viewport_image_render()) {
+      DRW_context_get()->rv3d->runtime->nodes_evaluation_log =
+          std::make_unique<nodes::eval_log::NodesEvalLog>();
+    }
+
     bke::ComputeContextCache compute_context_cache;
     Context context(cache_manager_,
                     compute_context_cache,

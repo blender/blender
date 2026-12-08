@@ -2,12 +2,13 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include <algorithm>
+
 #include "testing/testing.h"
 
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_store.hh"
-#include "BLI_array_utils_c.hh"
 #include "BLI_listbase.hh"
 #include "BLI_rand_c.hh"
 #include "BLI_resource_strings.h"
@@ -629,10 +630,13 @@ static void testbuffer_list_state_random_data(ListBaseT<TestBuffer> *lb,
         case MUTATE_ADD: {
           const uint offset = rand_range_i(rng, 0, data_len, stride);
           if (data_len < data_max_len) {
+            char *new_data = MEM_new_array_uninitialized<char>(data_len + stride, __func__);
+            memcpy(new_data, data, offset);
+            BLI_rng_get_char_n(rng, &new_data[offset], stride);
+            memcpy(&new_data[offset + stride], &data[offset], data_len - offset);
+            MEM_delete(data);
+            data = new_data;
             data_len += stride;
-            data = static_cast<char *>(MEM_realloc_uninitialized((void *)data, data_len));
-            memmove(&data[offset + stride], &data[offset], data_len - (offset + stride));
-            BLI_rng_get_char_n(rng, &data[offset], stride);
           }
           break;
         }
@@ -645,9 +649,11 @@ static void testbuffer_list_state_random_data(ListBaseT<TestBuffer> *lb,
           break;
         }
         case MUTATE_ROTATE: {
-          int items = data_len / stride;
+          const size_t items = data_len / stride;
           if (items > 1) {
-            _bli_array_wrap(data, items, stride, (BLI_rng_get_uint(rng) % 2) ? -1 : 1);
+            const size_t rotate_bytes = (BLI_rng_get_uint(rng) % 2) ? stride :
+                                                                      stride * (items - 1);
+            std::rotate(data, data + rotate_bytes, data + stride * items);
           }
           break;
         }

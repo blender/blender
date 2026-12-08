@@ -118,9 +118,9 @@ void GPU_shader_async_compilation_cancel(AsyncCompilationHandle &handle);
  */
 bool GPU_shader_compiler_has_pending_work();
 /**
- * Reset the per-frame tracking of on-demand pipeline compilation. Should be called once per frame
- * after the frame change handlers have run, so that `GPU_shader_compiler_has_pending_work` reports
- * the pipelines compiled during the last frame.
+ * Reset the tracking of on-demand pipeline compilation. Called at the start of each redraw (after
+ * the frame change handlers have run), so that `GPU_shader_compiler_has_pending_work` reports the
+ * pipelines compiled during the previous redraw.
  */
 void GPU_shader_compiler_reset_frame_pipeline_tracking();
 /**
@@ -180,6 +180,14 @@ gpu::Shader *GPU_shader_get_bound();
  * \{ */
 
 const char *GPU_shader_get_name(gpu::Shader *shader);
+
+/**
+ * Return true if the shader writes `gl_PointSize`.
+ *
+ * This is the same check for every backend. OpenGL can still draw points without it because it
+ * has a global point size, while Vulkan and Metal require the vertex stage to write it.
+ */
+bool GPU_shader_is_point_shader(const gpu::Shader *shader);
 
 /** \} */
 

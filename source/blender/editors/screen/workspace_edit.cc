@@ -20,6 +20,7 @@
 
 #include "BKE_appdir.hh"
 #include "BKE_blendfile.hh"
+#include "BKE_compositor.hh"
 #include "BKE_context.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
@@ -483,8 +484,7 @@ static WorkspaceConfigFileData *workspace_config_file_read(const char *app_templ
   char startup_file_path[FILE_MAX] = {0};
 
   if (cfgdir.has_value()) {
-    BLI_path_join(
-        startup_file_path, sizeof(startup_file_path), cfgdir->c_str(), BLENDER_STARTUP_FILE);
+    BLI_path_join(startup_file_path, cfgdir->c_str(), BLENDER_STARTUP_FILE);
   }
 
   bool has_path = BLI_exists(startup_file_path);
@@ -500,12 +500,12 @@ static WorkspaceConfigFileData *workspace_system_file_read(const char *app_templ
   }
 
   char template_dir[FILE_MAX];
-  if (!BKE_appdir_app_template_id_search(app_template, template_dir, sizeof(template_dir))) {
+  if (!BKE_appdir_app_template_id_search(app_template, template_dir)) {
     return nullptr;
   }
 
   char startup_file_path[FILE_MAX];
-  BLI_path_join(startup_file_path, sizeof(startup_file_path), template_dir, BLENDER_STARTUP_FILE);
+  BLI_path_join(startup_file_path, template_dir, BLENDER_STARTUP_FILE);
 
   bool has_path = BLI_exists(startup_file_path);
   return (has_path) ? BKE_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
@@ -605,7 +605,7 @@ static void workspace_add_menu_draw(ui::Layout &layout)
     char *app_template = static_cast<char *>(link.data);
     char display_name[FILE_MAX];
 
-    BLI_path_to_display_name(display_name, sizeof(display_name), IFACE_(app_template));
+    BLI_path_to_display_name(display_name, IFACE_(app_template));
 
     layout.menu_fn_argN_free(display_name,
                              ICON_NONE,
@@ -716,7 +716,7 @@ static wmOperatorStatus workspace_reorder_to_left_right_exec(bContext *C, wmOper
 {
   Main *bmain = CTX_data_main(C);
   WorkSpace *workspace = workspace_context_get(C);
-  const ReorderDirection direction = ReorderDirection(RNA_enum_get(op->ptr, "direction"));
+  const ReorderDirection direction = RNA_enum_get<ReorderDirection>(op->ptr, "direction");
 
   const Vector<ID *> ordered_workspaces = BKE_id_ordered_list(&bmain->workspaces.cast<ID>());
   const int active_index = ordered_workspaces.first_index_of(&workspace->id);
@@ -738,20 +738,31 @@ static wmOperatorStatus workspace_reorder_to_left_right_exec(bContext *C, wmOper
 
 static const EnumPropertyItem rna_enum_order_direction_items[] = {
     {ReorderDirection::LEFT, "LEFT", 0, "Left", ""},
-    {ReorderDirection::RIGHT, "RIGHT", 0, "Left", ""},
+    {ReorderDirection::RIGHT, "RIGHT", 0, "Right", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
+
+static std::string workspace_reorder_to_left_right_description(bContext * /*C*/,
+                                                               wmOperatorType * /*ot*/,
+                                                               PointerRNA *ptr)
+{
+  if (RNA_enum_get<ReorderDirection>(ptr, "direction") == ReorderDirection::RIGHT) {
+    return TIP_("Reorder workspace to the right in the list");
+  }
+  return TIP_("Reorder workspace to the left in the list");
+}
 
 static void WORKSPACE_OT_reorder_to_left_right(wmOperatorType *ot)
 {
   /* identifiers */
-  ot->name = "Workspace Reorder to Left";
-  ot->description = "Reorder workspace to be left in the list";
+  ot->name = "Workspace Reorder";
+  ot->description = "Reorder workspace to be left or right in the list";
   ot->idname = "WORKSPACE_OT_reorder_to_left_right";
 
   /* API callbacks. */
   ot->poll = workspace_context_poll;
   ot->exec = workspace_reorder_to_left_right_exec;
+  ot->get_description = workspace_reorder_to_left_right_description;
 
   ot->prop = RNA_def_enum(ot->srna,
                           "direction",

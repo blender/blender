@@ -10,6 +10,7 @@
 #include <string>
 
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_memory_utils.hh"
 #include "BLI_threads.hh"
@@ -41,6 +42,7 @@
 #include "COM_context.hh"
 #include "COM_conversion_operation.hh"
 #include "COM_domain.hh"
+#include "COM_meta_data.hh"
 #include "COM_node_group_operation.hh"
 #include "COM_realize_on_domain_operation.hh"
 #include "COM_render_context.hh"
@@ -77,6 +79,9 @@ class Context : public compositor::Context {
    * when destroying the context. */
   Vector<gpu::Texture *> cached_gpu_passes_;
   Vector<ImBuf *> cached_cpu_passes_;
+
+  /* Tracks if a viewer node was executed and a viewer was written. */
+  bool viewer_was_written_ = false;
 
   /* True if GPU compute is supported and can be used, if false, we fallback to CPU. */
   bool gpu_supported_ = true;
@@ -158,9 +163,35 @@ class Context : public compositor::Context {
     return size;
   }
 
+  float get_proxy_scale() const
+  {
+    /* Proxy is only for interactive preview, not final render. */
+    if (this->render_context()) {
+      return 1.0f;
+    }
+
+    /* Proxy disabled. */
+    if (!flag_is_set(this->get_render_data().compositor_proxy_flags,
+                     CompositorProxyFlags::UsePreviewScale))
+    {
+      return 1.0f;
+    }
+
+    return this->get_render_data().compositor_proxy_preview_scale / 100.0f;
+  }
+
   compositor::Domain get_compositing_domain() const override
   {
-    return compositor::Domain(this->get_render_size());
+    const float2 proxy_scale = float2(this->get_proxy_scale());
+    compositor::Domain domain = compositor::Domain(this->get_render_size(),
+                                                   math::from_scale<float3x3>(proxy_scale));
+    domain.pixel_size *= proxy_scale;
+    if (flag_is_set(this->get_render_data().compositor_proxy_flags,
+                    CompositorProxyFlags::AdaptToRenderScale))
+    {
+      domain.pixel_size *= float2(this->get_render_data().size / 100.0f);
+    }
+    return domain;
   }
 
   void write_output_image(const compositor::Result &result)
@@ -266,10 +297,10 @@ class Context : public compositor::Context {
   {
     Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
 
-    ImageUser image_user = {nullptr};
+    ImageUser image_user = {};
     const int view_identifier = BKE_scene_multiview_view_id_get(&input_data_.render_data,
                                                                 input_data_.view_name.c_str());
-    image_user.multi_index = view_identifier;
+    image_user.view = view_identifier;
 
     if (BKE_scene_multiview_is_render_view_first(&input_data_.render_data,
                                                  input_data_.view_name.c_str()))
@@ -357,7 +388,7 @@ class Context : public compositor::Context {
       image_buffer->flags &= ~ImBufFlags::HasDisplayWindow;
     }
 
-    if (viewer_result.meta_data.is_non_color_data) {
+    if (viewer_result.meta_data().is_non_color_data) {
       image->flag &= ~IMA_VIEW_AS_RENDER;
       image_buffer->float_buffer.colorspace = IMB_colormanagement_space_get_named(
           IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_DATA));
@@ -393,6 +424,7 @@ class Context : public compositor::Context {
     IMB_partial_update_mark_full(image_buffer);
     BKE_image_release_ibuf(image, image_buffer, lock);
     BLI_thread_unlock(LOCK_DRAW_IMAGE);
+    viewer_was_written_ = true;
   }
 
   void write_viewer(compositor::Result &viewer_result) override
@@ -557,6 +589,10 @@ class Context : public compositor::Context {
       pass_data.release();
     }
 
+    const compositor::Domain compositing_domain = this->get_compositing_domain();
+    pass.domain().pixel_size = compositing_domain.pixel_size;
+    pass.domain().transformation = compositing_domain.transformation;
+
     /* We assume the given pass is a Cryptomatte pass and retrieve its layer name. If it wasn't a
      * Cryptomatte pass, the checks below will fail anyway. */
     const std::string combined_pass_name = std::string(view_layer->name) + "." + pass_name;
@@ -565,36 +601,40 @@ class Context : public compositor::Context {
 
     struct StampCallbackData {
       std::string cryptomatte_layer_name;
-      compositor::MetaData *meta_data;
+      compositor::Result *pass;
     };
 
     /* Go over the stamp data and add any Cryptomatte related meta data. */
-    StampCallbackData callback_data = {cryptomatte_layer_name, &pass.meta_data};
+    StampCallbackData callback_data = {cryptomatte_layer_name, &pass};
     BKE_stamp_info_callback(
         &callback_data,
         render_result->stamp_data,
-        [](void *user_data, const char *key, char *value, int /*value_maxncpy*/) {
+        [](void *user_data, const char *key, MutableCStr value) {
           StampCallbackData *data = static_cast<StampCallbackData *>(user_data);
 
           const std::string manifest_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "manifest");
           if (key == manifest_key) {
-            data->meta_data->cryptomatte.manifest = value;
+            data->pass->meta_data_for_write().cryptomatte.manifest = value.data();
           }
 
           const std::string hash_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "hash");
           if (key == hash_key) {
-            data->meta_data->cryptomatte.hash = value;
+            data->pass->meta_data_for_write().cryptomatte.hash = value.data();
           }
 
           const std::string conversion_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "conversion");
           if (key == conversion_key) {
-            data->meta_data->cryptomatte.conversion = value;
+            data->pass->meta_data_for_write().cryptomatte.conversion = value.data();
           }
         },
         false);
+
+    if (pass.meta_data().is_cryptomatte_layer()) {
+      pass.domain().realization_options.interpolation = compositor::Interpolation::Nearest;
+    }
 
     return pass;
   }
@@ -660,7 +700,7 @@ class Context : public compositor::Context {
     Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
 
     ImageUser image_user = {nullptr};
-    image_user.multi_index = view_identifier;
+    image_user.view = view_identifier;
 
     if (BKE_scene_multiview_is_render_view_first(&input_data_.render_data,
                                                  input_data_.view_name.c_str()))
@@ -722,12 +762,30 @@ class Context : public compositor::Context {
     /* Reset log before evaluation. */
     this->get_scene().runtime->compositor.nodes_evaluation_log =
         std::make_unique<nodes::eval_log::NodesEvalLog>();
+    viewer_was_written_ = false;
 
     compositor::SceneCompositorEffectsOperation operation =
         compositor::SceneCompositorEffectsOperation(*this);
     compositor::Result combined_pass = this->get_pass(&this->get_scene(), 0, RE_PASSNAME_COMBINED);
     operation.map_input_to_result(&combined_pass);
     operation.evaluate();
+
+    const bool needs_viewer_output = flag_is_set(this->needed_side_effect_output_types(),
+                                                 compositor::SideEffectOutputTypes::ViewerNode);
+    BLI_SCOPED_DEFER([&]() {
+      /* If a viewer node exists, execution was not canceled, we need a viewer output, and no
+       * viewer was written, we free the stale viewer image data. This can happen for instance if
+       * the active viewer node is inside a repeat zone whose iterations is zero and thus didn't
+       * run. */
+      if (this->viewer_compute_context() && needs_viewer_output && !viewer_was_written_ &&
+          !this->is_canceled())
+      {
+        Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
+        BLI_thread_lock(LOCK_DRAW_IMAGE);
+        BKE_image_free_buffers_ex(image, true);
+        BLI_thread_unlock(LOCK_DRAW_IMAGE);
+      }
+    });
 
     if (!operation.has_output()) {
       operation.free_results();
@@ -738,8 +796,6 @@ class Context : public compositor::Context {
 
     /* If the operation does not have a viewer output but one is needed, write the output as a
      * viewer. */
-    const bool needs_viewer_output = flag_is_set(this->needed_side_effect_output_types(),
-                                                 compositor::SideEffectOutputTypes::ViewerNode);
     if (!this->viewer_compute_context() && needs_viewer_output) {
       this->write_viewer(output_result);
     }

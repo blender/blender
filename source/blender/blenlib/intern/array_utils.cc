@@ -9,20 +9,116 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <functional>
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_map.hh"
 #include "BLI_threads.hh"
 #include "BLI_vector_set.hh"
 
 #include "PRF_profile.hh"
 
-#include "atomic_ops.h"
-
 namespace blender::array_utils {
+
+namespace detail {
+
+/** Copy \a num values of \a type_size bytes, which must not overlap. */
+static void copy_values(const void *src, void *dst, const int64_t num, const int64_t type_size)
+{
+  if (num == 0) {
+    return;
+  }
+  const int64_t num_bytes = num * type_size;
+  BLI_assert(POINTER_OFFSET(src, num_bytes) <= dst || POINTER_OFFSET(dst, num_bytes) <= src);
+  std::memcpy(dst, src, size_t(num_bytes));
+}
+
+void copy_bytes(const void *src,
+                void *dst,
+                const int64_t size,
+                const int64_t type_size,
+                const exec_mode::Mode mode)
+{
+  if (!mode.is_parallel) {
+    copy_values(src, dst, size, type_size);
+    return;
+  }
+  const int64_t grain_size = calc_copy_grain_size(mode, type_size);
+  threading::parallel_for(IndexRange(size), grain_size, [&](const IndexRange range) {
+    copy_values(POINTER_OFFSET(src, range.start() * type_size),
+                POINTER_OFFSET(dst, range.start() * type_size),
+                range.size(),
+                type_size);
+  });
+}
+
+void gather_group_to_group_bytes(const OffsetIndices<int> src_offsets,
+                                 const OffsetIndices<int> dst_offsets,
+                                 const IndexMask &selection,
+                                 const void *src,
+                                 void *dst,
+                                 const int64_t type_size)
+{
+  selection.foreach_index(
+      [&](const int64_t src_i, const int64_t dst_i) {
+        const IndexRange src_range = src_offsets[src_i];
+        const IndexRange dst_range = dst_offsets[dst_i];
+        BLI_assert(src_range.size() == dst_range.size());
+        copy_values(POINTER_OFFSET(src, src_range.start() * type_size),
+                    POINTER_OFFSET(dst, dst_range.start() * type_size),
+                    dst_range.size(),
+                    type_size);
+      },
+      exec_mode::grain_size(512));
+}
+
+void gather_group_to_group_bytes(const OffsetIndices<int> src_offsets,
+                                 const OffsetIndices<int> dst_offsets,
+                                 const Span<int> selection,
+                                 const void *src,
+                                 void *dst,
+                                 const int64_t type_size)
+{
+  threading::parallel_for(selection.index_range(), 512, [&](const IndexRange range) {
+    for (const int dst_i : range) {
+      const IndexRange src_range = src_offsets[selection[dst_i]];
+      const IndexRange dst_range = dst_offsets[dst_i];
+      BLI_assert(src_range.size() == dst_range.size());
+      copy_values(POINTER_OFFSET(src, src_range.start() * type_size),
+                  POINTER_OFFSET(dst, dst_range.start() * type_size),
+                  dst_range.size(),
+                  type_size);
+    }
+  });
+}
+
+void copy_group_to_group_bytes(const OffsetIndices<int> src_offsets,
+                               const OffsetIndices<int> dst_offsets,
+                               const IndexMask &selection,
+                               const void *src,
+                               void *dst,
+                               const int64_t type_size)
+{
+  /* Each group might be large, so a threaded copy might make sense here too. */
+  selection.foreach_index(
+      [&](const int i) {
+        const IndexRange src_range = src_offsets[i];
+        const IndexRange dst_range = dst_offsets[i];
+        BLI_assert(src_range.size() == dst_range.size());
+        copy_values(POINTER_OFFSET(src, src_range.start() * type_size),
+                    POINTER_OFFSET(dst, dst_range.start() * type_size),
+                    dst_range.size(),
+                    type_size);
+      },
+      exec_mode::grain_size(512));
+}
+
+}  // namespace detail
 
 void copy(const GVArray &src, GMutableSpan dst, const exec_mode::Mode mode)
 {
@@ -87,12 +183,184 @@ void gather(const GSpan src,
   gather(GVArray::from_span(src), indices, dst, mode);
 }
 
+void gather(const GSpan src, const Span<int> indices, const IndexMask &dst_mask, GMutableSpan dst)
+{
+  BLI_assert(src.type() == dst.type());
+  BLI_assert(indices.size() >= dst_mask.min_array_size());
+  const CPPType &type = src.type();
+  const bool handled = bytes_type::to_common_bytes_type_try(type, [&]<typename T>() {
+    detail::gather_impl(bytes_type::typed<T>(src),
+                        indices,
+                        dst_mask,
+                        bytes_type::typed<T>(dst),
+                        exec_mode::parallel);
+  });
+  if (handled) {
+    return;
+  }
+  dst_mask.foreach_index([&](const int64_t i) { type.copy_assign(src[indices[i]], dst[i]); },
+                         exec_mode::grain_size(1024));
+}
+
+void gather(const GSpan src, const Span<int> indices, GMutableSpan dst)
+{
+  gather(src, indices, IndexRange(dst.size()), dst);
+}
+
+void gather(const GVArray &src,
+            const Span<int> indices,
+            const IndexMask &dst_mask,
+            GMutableSpan dst)
+{
+  BLI_assert(src.type() == dst.type());
+  BLI_assert(indices.size() >= dst_mask.min_array_size());
+  if (src.is_span()) {
+    gather(src.get_internal_span(), indices, dst_mask, dst);
+    return;
+  }
+  const CPPType &type = src.type();
+  if (src.is_single()) {
+    BUFFER_FOR_CPP_TYPE_VALUE(type, value);
+    src.get_internal_single_to_uninitialized(value);
+    type.fill_assign_indices(value, dst.data(), dst_mask);
+    type.destruct(value);
+    return;
+  }
+  dst_mask.foreach_index([&](const int64_t i) { src.get(indices[i], dst[i]); },
+                         exec_mode::grain_size(1024));
+}
+
+void gather(const GVArray &src, const Span<int> indices, GMutableSpan dst)
+{
+  gather(src, indices, IndexRange(dst.size()), dst);
+}
+
+void gather_group_to_group(const OffsetIndices<int> src_offsets,
+                           const OffsetIndices<int> dst_offsets,
+                           const IndexMask &selection,
+                           const GSpan src,
+                           GMutableSpan dst)
+{
+  BLI_assert(src.type() == dst.type());
+  const CPPType &type = src.type();
+  if (type.is_trivial) {
+    detail::gather_group_to_group_bytes(
+        src_offsets, dst_offsets, selection, src.data(), dst.data(), type.size);
+    return;
+  }
+  selection.foreach_index(
+      [&](const int64_t src_i, const int64_t dst_i) {
+        dst.slice(dst_offsets[dst_i]).copy_from(src.slice(src_offsets[src_i]));
+      },
+      exec_mode::grain_size(512));
+}
+
+void gather_to_groups(const OffsetIndices<int> dst_offsets,
+                      const IndexMask &src_selection,
+                      const GSpan src,
+                      GMutableSpan dst)
+{
+  BLI_assert(src.type() == dst.type());
+  const CPPType &type = src.type();
+  const bool handled = bytes_type::to_common_bytes_type_try(type, [&]<typename T>() {
+    detail::gather_to_groups_impl(
+        dst_offsets, src_selection, bytes_type::typed<T>(src), bytes_type::typed<T>(dst));
+  });
+  if (handled) {
+    return;
+  }
+  src_selection.foreach_index(
+      [&](const int src_i, const int dst_i) {
+        const IndexRange dst_range = dst_offsets[dst_i];
+        type.fill_assign_n(src[src_i], dst.slice(dst_range).data(), dst_range.size());
+      },
+      exec_mode::grain_size(1024));
+}
+
+void gather_ranges_to_groups(const Span<IndexRange> src_ranges,
+                             const OffsetIndices<int> dst_offsets,
+                             const GSpan src,
+                             GMutableSpan dst)
+{
+  BLI_assert(src.type() == dst.type());
+  const CPPType &type = src.type();
+  if (type.is_trivial) {
+    threading::parallel_for(src_ranges.index_range(), 512, [&](const IndexRange range) {
+      for (const int i : range) {
+        const IndexRange src_range = src_ranges[i];
+        const IndexRange dst_range = dst_offsets[i];
+        BLI_assert(src_range.size() == dst_range.size());
+        detail::copy_values(POINTER_OFFSET(src.data(), src_range.start() * type.size),
+                            POINTER_OFFSET(dst.data(), dst_range.start() * type.size),
+                            dst_range.size(),
+                            type.size);
+      }
+    });
+    return;
+  }
+  threading::parallel_for(src_ranges.index_range(), 512, [&](const IndexRange range) {
+    for (const int i : range) {
+      dst.slice(dst_offsets[i]).copy_from(src.slice(src_ranges[i]));
+    }
+  });
+}
+
+void shift_left(GMutableSpan data, int src_begin, int src_end, int dst_begin)
+{
+  BLI_assert(dst_begin <= src_begin);
+  if (ELEM(src_begin, dst_begin, src_end)) {
+    return;
+  }
+  const CPPType &type = data.type();
+  const int64_t num = src_end - src_begin;
+  if (type.is_trivial) {
+    std::memmove(data[dst_begin], data[src_begin], num * type.size);
+    return;
+  }
+  /* Move in chunks that are small enough that the source and destination don't overlap. Chunks at
+   * the start are moved first, so that their values are moved before they are overwritten. */
+  const int64_t offset = src_begin - dst_begin;
+  for (int64_t start = 0; start < num; start += offset) {
+    const int64_t chunk_size = std::min(offset, num - start);
+    type.move_assign_n(data[src_begin + start], data[dst_begin + start], chunk_size);
+  }
+}
+
+void shift_right(GMutableSpan data, int src_begin, int src_end, int dst_end)
+{
+  BLI_assert(dst_end >= src_end);
+  if (ELEM(src_end, dst_end, src_begin)) {
+    return;
+  }
+  const CPPType &type = data.type();
+  const int64_t num = src_end - src_begin;
+  const int64_t dst_begin = dst_end - num;
+  if (type.is_trivial) {
+    std::memmove(data[dst_begin], data[src_begin], num * type.size);
+    return;
+  }
+  /* Same as #shift_left, but the chunks at the end are moved first. */
+  const int64_t offset = dst_end - src_end;
+  for (int64_t end = num; end > 0; end -= offset) {
+    const int64_t chunk_size = std::min(offset, end);
+    const int64_t start = end - chunk_size;
+    type.move_assign_n(data[src_begin + start], data[dst_begin + start], chunk_size);
+  }
+}
+
 void copy_group_to_group(const OffsetIndices<int> src_offsets,
                          const OffsetIndices<int> dst_offsets,
                          const IndexMask &selection,
                          const GSpan src,
                          GMutableSpan dst)
 {
+  BLI_assert(src.type() == dst.type());
+  const CPPType &type = src.type();
+  if (type.is_trivial) {
+    detail::copy_group_to_group_bytes(
+        src_offsets, dst_offsets, selection, src.data(), dst.data(), type.size);
+    return;
+  }
   /* Each group might be large, so a threaded copy might make sense here too. */
   selection.foreach_index(
       [&](const int i) { dst.slice(dst_offsets[i]).copy_from(src.slice(src_offsets[i])); },
@@ -110,7 +378,7 @@ static void count_indices_atomics(const Span<int> indices, MutableSpan<int> coun
 {
   threading::parallel_for(indices.index_range(), 4096, [&](const IndexRange range) {
     for (const int i : indices.slice(range)) {
-      atomic_add_and_fetch_int32(&counts[i], 1);
+      std::atomic_ref(counts[i]).fetch_add(1);
     }
   });
 }
@@ -188,20 +456,16 @@ void count_indices(const Span<int> indices, MutableSpan<int> counts)
 }
 
 /**
- * A lookup table indexed by the IDs avoids hashing and can be filled in parallel, which makes
- * it much faster than a hash table, but the size of the table depends on the range of the IDs,
- * so still use a VectorSet instead of the lookup table would need to be too large.
+ * Build a table indexed by `(id - id_bounds.min)` containing the first element index in \a mask
+ * for each ID, or `INT_MAX` for IDs not present in \a ids.
  */
-static int count_indices_with_table(const Span<int> ids,
-                                    const IndexMask &mask,
-                                    const Bounds<int> &id_bounds,
-                                    MutableSpan<int> r_group_indices,
-                                    Vector<int> *r_first_indices)
+static Array<int, 64> build_first_index_table(const Span<int> ids,
+                                              const IndexMask &mask,
+                                              const Bounds<int> &id_bounds)
 {
   const int64_t id_min = id_bounds.min;
   const int64_t ids_range = int64_t(id_bounds.max) - int64_t(id_bounds.min) + 1;
 
-  /* Find the first element with each ID. */
   Array<int, 64> first_elem(ids_range, std::numeric_limits<int>::max());
   mask.foreach_index_optimized<int>(
       [&](const int i) {
@@ -211,6 +475,22 @@ static int count_indices_with_table(const Span<int> ids,
         }
       },
       exec_mode::grain_size(4096));
+  return first_elem;
+}
+
+/**
+ * A lookup table indexed by the IDs avoids hashing and can be filled in parallel, which makes
+ * it much faster than a hash table, but the size of the table depends on the range of the IDs,
+ * so still use a hash table instead if the lookup table would need to be too large.
+ */
+static int group_ids_to_indices_with_table(const Span<int> ids,
+                                           const IndexMask &mask,
+                                           const Bounds<int> &id_bounds,
+                                           MutableSpan<int> r_group_indices,
+                                           Vector<int> *r_first_indices)
+{
+  const int64_t id_min = id_bounds.min;
+  Array<int, 64> first_elem = build_first_index_table(ids, mask, id_bounds);
 
   /* Number the groups in the order of their first elements, replacing the first element index in
    * the table with the group index. */
@@ -247,7 +527,8 @@ int group_ids_to_indices(const Span<int> ids,
 
   const int64_t ids_range = int64_t(id_bounds->max) - int64_t(id_bounds->min) + 1;
   if (ids_range < mask.size() * 4) {
-    return count_indices_with_table(ids, mask, *id_bounds, r_group_indices, r_first_indices);
+    return group_ids_to_indices_with_table(
+        ids, mask, *id_bounds, r_group_indices, r_first_indices);
   }
 
   using IdSet = VectorSet<int,
@@ -265,6 +546,128 @@ int group_ids_to_indices(const Span<int> ids,
     r_group_indices[pos] = group;
   });
   return unique_ids.size();
+}
+
+/** Smaller map slot for integers that are not negative. */
+class NonNegativeValueMapSlot {
+ private:
+  static constexpr int s_is_empty = -1;
+  static constexpr int s_is_removed = -2;
+
+  int key_ = 0;
+  int value_ = s_is_empty;
+
+ public:
+  int *key()
+  {
+    return &key_;
+  }
+  const int *key() const
+  {
+    return &key_;
+  }
+  int *value()
+  {
+    return &value_;
+  }
+  const int *value() const
+  {
+    return &value_;
+  }
+  bool is_occupied() const
+  {
+    return value_ >= 0;
+  }
+  bool is_empty() const
+  {
+    return value_ == s_is_empty;
+  }
+  template<typename Hash> uint64_t get_hash(const Hash &hash) const
+  {
+    BLI_assert(this->is_occupied());
+    return hash(key_);
+  }
+  template<typename ForwardKey, typename IsEqual>
+  bool contains(const ForwardKey &key, const IsEqual &is_equal, uint64_t /*hash*/) const
+  {
+    return value_ >= 0 && is_equal(key, key_);
+  }
+  void occupy(const int key, uint64_t /*hash*/, const int value)
+  {
+    BLI_assert(!this->is_occupied());
+    BLI_assert(value >= 0);
+    key_ = key;
+    value_ = value;
+  }
+  void remove()
+  {
+    BLI_assert(this->is_occupied());
+    value_ = s_is_removed;
+  }
+};
+static_assert(sizeof(NonNegativeValueMapSlot) == 8);
+
+static void map_ids_to_indices_with_table(const Span<int> src_ids,
+                                          const Span<int> dst_ids,
+                                          const Bounds<int> &id_bounds,
+                                          MutableSpan<int> r_src_indices)
+{
+  const int64_t id_min = id_bounds.min;
+  const Array<int, 64> first_elem = build_first_index_table(
+      src_ids, IndexMask(src_ids.size()), id_bounds);
+
+  threading::parallel_for(dst_ids.index_range(), 4096, [&](const IndexRange range) {
+    for (const int i : range) {
+      const int id = dst_ids[i];
+      if (id >= id_bounds.min && id <= id_bounds.max) {
+        const int src_i = first_elem[int64_t(id) - id_min];
+        r_src_indices[i] = (src_i == std::numeric_limits<int>::max()) ? -1 : src_i;
+      }
+      else {
+        r_src_indices[i] = -1;
+      }
+    }
+  });
+}
+
+void map_ids_to_indices(const Span<int> src_ids,
+                        const Span<int> dst_ids,
+                        MutableSpan<int> r_src_by_dst_indices)
+{
+  PRF_scope(ProfileCategory::Default);
+  BLI_assert(r_src_by_dst_indices.size() == dst_ids.size());
+  if (dst_ids.is_empty()) {
+    return;
+  }
+  const std::optional<Bounds<int>> id_bounds = bounds::min_max(src_ids);
+  if (!id_bounds) {
+    r_src_by_dst_indices.fill(-1);
+    return;
+  }
+
+  const int64_t ids_range = int64_t(id_bounds->max) - int64_t(id_bounds->min) + 1;
+  if (ids_range < src_ids.size() * 4) {
+    map_ids_to_indices_with_table(src_ids, dst_ids, *id_bounds, r_src_by_dst_indices);
+    return;
+  }
+
+  Map<int,
+      int,
+      16,
+      DefaultProbingStrategy,
+      DefaultHash<int>,
+      DefaultEquality<int>,
+      NonNegativeValueMapSlot>
+      src_index_by_id;
+  src_index_by_id.reserve(src_ids.size());
+  for (const int i : src_ids.index_range()) {
+    src_index_by_id.add(src_ids[i], i);
+  }
+  threading::parallel_for(dst_ids.index_range(), 4096, [&](const IndexRange range) {
+    for (const int i : range) {
+      r_src_by_dst_indices[i] = src_index_by_id.lookup_default(dst_ids[i], -1);
+    }
+  });
 }
 
 void invert_booleans(MutableSpan<bool> span)

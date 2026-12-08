@@ -26,6 +26,8 @@
 
 #include <ft2build.h>
 
+#include FT_MULTIPLE_MASTERS_H /* Variable font support. */
+
 namespace blender {
 
 struct FontBLF;
@@ -42,8 +44,6 @@ namespace ocio {
 class ColorSpace;
 }  // namespace ocio
 using ColorSpace = ocio::ColorSpace;
-
-#include FT_MULTIPLE_MASTERS_H /* Variable font support. */
 
 /** Maximum variation axes per font. */
 #define BLF_VARIATIONS_MAX 16
@@ -150,17 +150,80 @@ struct GlyphCacheKey {
   }
 };
 
+/** Flags of #BLFStyle that affect glyph rendering. */
+constexpr FontFlags BLF_GLYPH_STYLE_FLAGS = BLF_BOLD | BLF_ITALIC | BLF_MONOCHROME |
+                                            BLF_HINTING_NONE | BLF_HINTING_SLIGHT |
+                                            BLF_HINTING_FULL | BLF_RENDER_SUBPIXELAA |
+                                            BLF_NO_FALLBACK;
+
+/** Properties of the font itself, set at creation and not modified afterwards. */
+enum FontPropertyFlagsBLF : int {
+  BLF_FONT_NONE = 0,
+  /** Intended use is monospaced, regardless of font type. */
+  BLF_MONOSPACED = 1 << 0,
+  /** A font within the default stack of fonts, see #global_fallback_font. */
+  BLF_DEFAULT = 1 << 1,
+  /** Must only be used as last font in the stack. */
+  BLF_LAST_RESORT = 1 << 2,
+};
+ENUM_OPERATORS(FontPropertyFlagsBLF);
+
+/** Drawing options resolved from #BLFDrawParams. */
+enum DrawFlagsBLF : int {
+  BLF_DRAW_NONE = 0,
+  BLF_ROTATION = 1 << 0,
+  BLF_CLIPPING = 1 << 1,
+  BLF_SHADOW = 1 << 2,
+  BLF_ASPECT = 1 << 3,
+};
+ENUM_OPERATORS(DrawFlagsBLF);
+
+/**
+ * Style properties that affect glyph rendering, identifying a glyph cache.
+ */
+struct GlyphStyleBLF {
+  /** Size in pixels, rounded to 64ths. */
+  float size = 0.0f;
+  /** Zero for the font default. */
+  int weight = 0;
+  /** Only #BLF_GLYPH_STYLE_FLAGS. */
+  FontFlags flags = BLF_NONE;
+
+  friend bool operator==(const GlyphStyleBLF &a, const GlyphStyleBLF &b)
+  {
+    return a.size == b.size && a.weight == b.weight && a.flags == b.flags;
+  }
+};
+
+/**
+ * Resolved parameters for drawing, from #BLFDrawParams.
+ */
+struct DrawBLF {
+  DrawFlagsBLF flags = BLF_DRAW_NONE;
+
+  int pos[3] = {0, 0, 0};
+  float aspect[3] = {1.0f, 1.0f, 1.0f};
+  /** Angle in radians. */
+  float angle = 0.0f;
+
+  /** Use an easily identifiable bright color (yellow) so it's clear when it's not set. */
+  uchar color[4] = {255, 255, 0, 255};
+
+  FontShadowType shadow = FontShadowType::None;
+  int shadow_x = 0;
+  int shadow_y = 0;
+  uchar shadow_color[4] = {0, 0, 0, 0};
+
+  rcti clip_rec = {0, 0, 0, 0};
+};
+
 struct GlyphCacheBLF {
-  /** Font size. */
-  float size;
+  GlyphStyleBLF style;
 
-  int char_weight;
-  float char_slant;
-  float char_width;
-  float char_spacing;
-
-  bool bold;
-  bool italic;
+  /** FreeType size metrics at this size. */
+  FT_Size_Metrics size_metrics;
+  /** Bounds enclosing all glyphs, from the font file. */
+  rctf bounds;
 
   /** Column width when printing monospaced. */
   int fixed_width;
@@ -338,7 +401,7 @@ struct FontBLF {
   /** Pointer to in-memory font, or NULL when from a file. */
   const void *mem;
   size_t mem_size;
-  /** Handle for in-memory fonts to avoid loading them multiple times. */
+  /** Name of in-memory fonts, for error messages. */
   char *mem_name;
 
   /**
@@ -351,61 +414,20 @@ struct FontBLF {
   /** Number of references to this font object. When it reaches zero, font is unloaded. */
   std::atomic<uint32_t> reference_count;
 
-  /** Aspect ratio or scale. */
-  float aspect[3];
-
-  /** Initial position for draw the text. */
-  int pos[3];
-
-  /** Angle in radians. */
-  float angle;
-
-  /** Shadow type. */
-  FontShadowType shadow;
-
-  /** And shadow offset. */
-  int shadow_x;
-  int shadow_y;
-
-  /** Shadow color. */
-  unsigned char shadow_color[4];
-
-  /** Main text color. */
-  unsigned char color[4];
-
-  /** Clipping rectangle. */
-  rcti clip_rec;
-
-  /** The width to wrap the text, see #BLF_WORD_WRAP. */
-  int wrap_width;
-  BLFWrapMode wrap_mode;
-
-  /** Font size. */
-  float size;
-
   /** Axes data for Adobe MM, TrueType GX, or OpenType variation fonts. */
   FT_MM_Var *variations;
-
-  /* Character variations. */
-
-  /** Wight in range: 100 - 900, 400 = normal. */
-  int char_weight;
-  /** Slant in clockwise degrees. 0.0 = upright. */
-  float char_slant;
-  /** Factor of normal character width. 1.0 = normal. */
-  float char_width;
-  /** Factor of normal character spacing. 0.0 = normal. */
-  float char_spacing;
 
   /** Max texture size. */
   int tex_size_max;
 
-  /** Font options. */
-  FontFlags flags;
+  FontPropertyFlagsBLF flags;
+
+  /** Failure to load the face of this font, don't try again. Requires #blf_ft_lock. */
+  bool bad_font;
 
   /**
-   * List of glyph caches (#GlyphCacheBLF) for this font for size, DPI, bold, italic.
-   * Use `blf_glyph_cache_acquire(font)` and `blf_glyph_cache_release(font)` to access cache!
+   * Glyph caches for each #GlyphStyleBLF.
+   * Use #blf_glyph_cache_acquire and #blf_glyph_cache_release to access.
    */
   Vector<std::unique_ptr<GlyphCacheBLF>> cache;
 
@@ -415,11 +437,11 @@ struct FontBLF {
   /** Freetype2 lib handle. */
   FT_Library ft_lib;
 
-  /** Freetype2 face. */
+  /**
+   * Freetype2 face. May be freed by the FreeType cache at any time,
+   * only access while holding #blf_ft_lock after #blf_ensure_face.
+   */
   FT_Face face;
-
-  /** Point to face->size or to cache's size. */
-  FT_Size ft_size;
 
   /** Copy of the font->face->face_flags, in case we don't have a face loaded. */
   FT_Long face_flags;
@@ -427,10 +449,13 @@ struct FontBLF {
   /** Details about the font's design and style and sizes (in un-sized font units). */
   FontMetrics metrics;
 
-  /** Data for buffer usage (drawing into a texture buffer) */
-  FontBufInfoBLF buf_info;
+  /**
+   * Design weight of the font, set at creation, so it can be read from any thread.
+   * Zero when the face is loaded later, see #FaceDetails.
+   */
+  int default_weight;
 
-  /** Mutex lock for glyph cache. */
+  /** Lock for #cache, glyph caches and #kerning_cache. Take before #blf_ft_lock. */
   Mutex glyph_cache_mutex;
 };
 

@@ -669,7 +669,7 @@ static std::pair<Layer *, Slot *> prep_action_layer_for_keying(Action &action, I
   BLI_assert_msg(
       slot,
       "The conditions that would cause this Slot assignment to fail (such as the ID not being "
-      "animatible) should have been caught and handled by higher-level functions.");
+      "animatable) should have been caught and handled by higher-level functions.");
 
   action.layer_keystrip_ensure();
 
@@ -739,6 +739,11 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
   ID *id = struct_pointer->owner_id;
   PointerRNA id_pointer = RNA_id_pointer_create(id);
   CombinedKeyingResult combined_result;
+
+  if (!BKE_id_is_editable(bmain, id)) {
+    combined_result.add(SingleKeyingResult::ID_NOT_EDITABLE, rna_paths.size());
+    return combined_result;
+  }
 
   /* Init animdata if none available yet. */
   AnimData *adt = BKE_animdata_ensure_id(id);

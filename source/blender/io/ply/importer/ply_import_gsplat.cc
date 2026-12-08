@@ -7,10 +7,13 @@
  */
 
 #include "ply_import_gsplat.hh"
+#include "ply_import_data.hh"
 
+#include "BLI_memory_utils.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
+#include "BKE_lib_id.hh"
 #include "BKE_pointcloud.hh"
 #include "BKE_report.hh"
 
@@ -23,8 +26,8 @@ static std::optional<Span<float>> find_custom_attribute(const PlyData &data,
                                                         const StringRefNull name)
 {
   for (const PlyCustomAttribute &attr : data.vertex_custom_attr) {
-    if (attr.name == name) {
-      return attr.data;
+    if (attr.name == name && attr.type().is<float>()) {
+      return attr.data().typed<float>();
     }
   }
   return std::nullopt;
@@ -118,6 +121,13 @@ PointCloud *convert_gsplat_ply_to_point_cloud(const PlyData &data, const PLYImpo
 
   PointCloud *point_cloud = BKE_pointcloud_new_nomain(PointCloudType::GSplat,
                                                       data.vertices.size());
+  /* Free the new point cloud if an exception like std::bad_alloc is thrown. */
+  bool success = false;
+  BLI_SCOPED_DEFER([&]() {
+    if (!success) {
+      BKE_id_free(nullptr, point_cloud);
+    }
+  });
 
   point_cloud->positions_for_write().copy_from(data.vertices);
 
@@ -200,12 +210,11 @@ PointCloud *convert_gsplat_ply_to_point_cloud(const PlyData &data, const PLYImpo
       if (is_builtin_gsplat_attribute(attr.name)) {
         continue;
       }
-      attributes.add<float>(attr.name,
-                            bke::AttrDomain::Point,
-                            bke::AttributeInitVArray(VArray<float>::from_span(attr.data)));
+      add_custom_attribute(attributes, attr);
     }
   }
 
+  success = true;
   return point_cloud;
 }
 

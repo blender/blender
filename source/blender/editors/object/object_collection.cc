@@ -539,6 +539,14 @@ static Collection *collection_importer_add_ensure(bContext *C,
     return nullptr;
   }
 
+  if (!fh->collection_import_enabled) {
+    BKE_reportf(op->reports,
+                RPT_ERROR,
+                "File handler '%s' does not support collection import",
+                name.c_str());
+    return nullptr;
+  }
+
   Collection *collection = CTX_data_collection(C);
   std::string reason;
   if (collection && collection->importer) {
@@ -763,6 +771,14 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
   bke::FileHandlerType *fh = bke::file_handler_find(data->fh_idname);
   if (!fh) {
     BKE_reportf(op->reports, RPT_ERROR, "File handler '%s' not found", data->fh_idname);
+    return OPERATOR_CANCELLED;
+  }
+
+  if (!fh->collection_import_enabled) {
+    BKE_reportf(op->reports,
+                RPT_ERROR,
+                "File handler '%s' does not support collection import",
+                data->fh_idname);
     return OPERATOR_CANCELLED;
   }
 
@@ -1218,8 +1234,7 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   char filepath[FILE_MAX];
   RNA_string_get(&properties, "filepath", filepath);
   if (!filepath[0]) {
-    BLI_path_join(
-        filepath, sizeof(filepath), "//", fh->get_default_filename(collection_name).c_str());
+    BLI_path_join(filepath, "//", fh->get_default_filename(collection_name).c_str());
   }
   else {
     const char *filename = BLI_path_basename(filepath);
@@ -1428,7 +1443,7 @@ static void collection_importer_menu_draw(const bContext * /*C*/, Menu *menu)
   /* Add all file handlers capable of being imported to the menu. */
   bool at_least_one = false;
   for (const auto &fh : bke::file_handlers()) {
-    if (STREQ(fh->idname, "IO_FH_usd") && WM_operatortype_find(fh->import_operator, true)) {
+    if (fh->collection_import_enabled && WM_operatortype_find(fh->import_operator, true)) {
       PointerRNA op_ptr = layout.op(
           "COLLECTION_OT_importer_add", fh->label_with_extensions(), ICON_NONE);
       RNA_string_set(&op_ptr, "name", fh->idname);

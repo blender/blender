@@ -10,54 +10,63 @@
 
 #include "DNA_userdef_types.h"
 
-#include "BLI_assert.hh"
-
 #include "BLF_api.hh"
+
+#include "blf_internal.hh"
 
 namespace blender {
 
-/* call BLF_default_set first! */
-#define ASSERT_DEFAULT_SET BLI_assert(global_font_default != -1)
-
-/* Default size and dpi, for BLF_draw_default. */
-static int global_font_default = -1;
-/* Keep in sync with `UI_DEFAULT_TEXT_POINTS` */
-static float global_font_size = 11.0f;
-
-void BLF_default_size(const float size)
+/* Default style for interface text, with size in points without interface scale. */
+static BLFStyle &default_style()
 {
-  global_font_size = size;
+  static BLFStyle style = []() {
+    BLFStyle style;
+    /* Keep in sync with `UI_DEFAULT_TEXT_POINTS`. */
+    style.size = 11.0f;
+    return style;
+  }();
+  return style;
 }
 
-void BLF_default_set(const int fontid)
+static int &default_mono_font()
 {
-  if ((fontid == -1) || BLF_is_loaded_id(fontid)) {
-    global_font_default = fontid;
+  static int font_id = -1;
+  return font_id;
+}
+
+void BLF_default_style_set(const BLFStyle &style, const int mono_fontid)
+{
+  /* Release references to the previous fonts. */
+  for (const int font_id : {default_style().fontid, default_mono_font()}) {
+    if (font_id != -1) {
+      BLF_unload(font_id);
+    }
   }
+  default_style() = style;
+  default_mono_font() = mono_fontid;
 }
 
-int BLF_default()
+void blf_default_style_exit()
 {
-  ASSERT_DEFAULT_SET;
-  return global_font_default;
+  /* All fonts are freed already. */
+  default_style().fontid = -1;
+  default_mono_font() = -1;
 }
 
-int BLF_set_default()
+BLFStyle BLF_default_style()
 {
-  ASSERT_DEFAULT_SET;
-
-  BLF_size(global_font_default, global_font_size * UI_SCALE_FAC);
-
-  return global_font_default;
+  BLFStyle style = default_style();
+  style.size *= UI_SCALE_FAC;
+  return style;
 }
 
-void BLF_draw_default(
-    const float x, const float y, const float z, const char *str, const size_t str_len)
+BLFStyle BLF_default_mono_style()
 {
-  ASSERT_DEFAULT_SET;
-  BLF_size(global_font_default, global_font_size * UI_SCALE_FAC);
-  BLF_position(global_font_default, x, y, z);
-  BLF_draw(global_font_default, str, str_len);
+  BLFStyle style = BLF_default_style();
+  style.fontid = default_mono_font();
+  /* The weight is for the proportional font, use the monospaced font's own design weight. */
+  style.weight = 0;
+  return style;
 }
 
 }  // namespace blender

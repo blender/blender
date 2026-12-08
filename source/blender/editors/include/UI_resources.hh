@@ -256,7 +256,6 @@ enum ThemeColorID {
   TH_DRAWEXTRA_FACEAREA,
   TH_DRAWEXTRA_FACEANG,
 
-  TH_NODE_CURVING,
   TH_NODE_GRID_LEVELS,
 
   TH_MARKER_OUTLINE,
@@ -489,12 +488,6 @@ void get_color_blend_shade_3ubv(const unsigned char cp1[3],
                                 unsigned char r_col[3]);
 
 /**
- * Sets the font color
- * (for anything fancy use GetThemeColor[Fancy] then BLF_color).
- */
-void font_theme_color_set(int fontid, int colorid);
-
-/**
  * Clear the frame-buffer using the input colorid.
  */
 void frame_buffer_clear(int colorid);
@@ -527,5 +520,6 @@ const unsigned char *get_color_ptr(const bTheme *btheme, int spacetype, int colo
 
 void make_axis_color(const unsigned char col[3], char axis, unsigned char r_col[3]);
 
+void color_blend_3ubv_3ubv(unsigned char col[3], const unsigned char col_state[3], float fac);
 }  // namespace ui::theme
 }  // namespace blender

@@ -34,9 +34,9 @@ enum eGPDbrush_Flag : int {
   GP_BRUSH_STABILIZE_MOUSE_TEMP = (1 << 9),
   /* deprecated, was default eraser brush for quick switch */
   GP_BRUSH_UNUSED_1 = (1 << 10),
-  /* settings group */
+  /* Post-Process settings group */
   GP_BRUSH_GROUP_SETTINGS = (1 << 11),
-  /* Random settings group */
+  /* Randomize settings group */
   GP_BRUSH_GROUP_RANDOM = (1 << 12),
   /* Keep material assigned to brush */
   GP_BRUSH_MATERIAL_PINNED = (1 << 13),
@@ -320,13 +320,17 @@ enum ePaintBrush_flag : int {
   /* DEPRECATED: replaced by pressure curves. */
   BRUSH_PAINT_UNUSED_2 = (1 << 1),
   BRUSH_PAINT_FLOW_PRESSURE = (1 << 2),
-  BRUSH_PAINT_FLOW_PRESSURE_INVERT = (1 << 3),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_3 = (1 << 3),
   BRUSH_PAINT_WET_MIX_PRESSURE = (1 << 4),
-  BRUSH_PAINT_WET_MIX_PRESSURE_INVERT = (1 << 5),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_4 = (1 << 5),
   BRUSH_PAINT_WET_PERSISTENCE_PRESSURE = (1 << 6),
-  BRUSH_PAINT_WET_PERSISTENCE_PRESSURE_INVERT = (1 << 7),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_5 = (1 << 7),
   BRUSH_PAINT_DENSITY_PRESSURE = (1 << 8),
-  BRUSH_PAINT_DENSITY_PRESSURE_INVERT = (1 << 9),
+  /* DEPRECATED: replaced by pressure curves. */
+  BRUSH_PAINT_UNUSED_6 = (1 << 9),
 };
 ENUM_OPERATORS(ePaintBrush_flag)
 
@@ -423,6 +427,13 @@ enum eBrushUnifiedPaintFlags : int {
   BRUSH_USE_UNIFIED_PAINT_INPUT_SAMPLES = (1 << 4),
 };
 ENUM_OPERATORS(eBrushUnifiedPaintFlags)
+
+/** #BrushTipSettings.flags */
+enum eBrushTipFlags : char {
+  BRUSH_TIP_RAKE = (1 << 0),
+  BRUSH_TIP_RANDOM_ANGLE = (1 << 1),
+};
+ENUM_OPERATORS(eBrushTipFlags)
 
 enum BrushMaskPressureFlags : int {
   BRUSH_MASK_PRESSURE_RAMP = (1 << 1),

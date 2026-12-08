@@ -88,6 +88,8 @@ BLOCKLIST = [
     "image_mipmap_working_space.blend",
     "image_mipmap_world.blend",
     "image_mipmap_world_sun.blend",
+    # Redundant test. Renders differently on different backends due to significant noise..
+    "mesh_light_textured_transparent.blend",
 
     ### Cycles only tests go here ###
     "gsplat.*.blend",
@@ -105,19 +107,11 @@ BLOCKLIST_METAL = [
 ]
 
 BLOCKLIST_VULKAN = [
-    # Blocked due to UB in the background pixels (to be fixed).
-    "lightprobe_planar.blend",
     # Blocked due to texture interpolation differences (to be investigated).
     "principled_blackbody.blend",
-    # Blocked due to difference in indirect light (AMD linux) (to be investigated).
-    "sss_concave_clamp.blend",
-    # Blocked due to difference in screen space tracing (to be investigated).
-    "image.blend",
 ]
 
 BLOCKLIST_OPENGL = [
-    # Fails on AMD.
-    "aov_consecutive_view_layers.blend",
 ]
 
 BLOCKLIST_INTEL = [
@@ -128,10 +122,9 @@ BLOCKLIST_AMD_WINDOWS_VK = [
     "implicit_volume.blend"
 ]
 
-# Block list for AMD official driver. On buildbot this driver can fail and the artifacts are likely
-# caused by incorrect index buffer synchronization or vertex shader execution.
-BLOCKLIST_AMD_VK = [
-    ".*"
+BLOCKLIST_AMD_GL = [
+    # Fails on the AMD buildbot (to be investigated).
+    "aov_consecutive_view_layers.blend",
 ]
 
 BLOCKLIST_INTEL_WINDOWS = [
@@ -148,23 +141,36 @@ BLOCKLIST_NVIDIA_GL = [
 def uses_any_lit_material(scene):
     import bpy
 
-    # Define what we consider a "lit" BSDF node type in Blender
+    # Node types that receive lighting, and so are affected by light probes.
     lit_node_types = {
-        "BSDF_PRINCIPLED",
         "BSDF_DIFFUSE",
-        "BSDF_GLOSSY",
         "BSDF_GLASS",
-        "BSDF_ANISOTROPIC",
-        "BSDF_VELVET",
+        "BSDF_GLOSSY",
         "BSDF_HAIR",
+        "BSDF_HAIR_PRINCIPLED",
+        "BSDF_METALLIC",
+        "BSDF_PRINCIPLED",
+        "BSDF_REFRACTION",
+        "BSDF_SHEEN",
         "BSDF_TOON",
         "BSDF_TRANSLUCENT",
-        "BSDF_HAIR_PRINCIPLED",
-        "SUBSURFACE_SCATTERING",
-        "BSDF_HAIR_PRINCIPLED",
-        "VOLUME_SCATTER",
+        "EEVEE_SPECULAR",
         "PRINCIPLED_VOLUME",
+        "SUBSURFACE_SCATTERING",
+        "VOLUME_COEFFICIENTS",
+        "VOLUME_SCATTER",
     }
+
+    def node_tree_is_lit(node_tree, visited):
+        if node_tree is None or node_tree in visited:
+            return False
+        visited.add(node_tree)
+        for node in node_tree.nodes:
+            if node.type in lit_node_types:
+                return True
+            if node.type == "GROUP" and node_tree_is_lit(node.node_tree, visited):
+                return True
+        return False
 
     scene_materials = set()
 
@@ -183,9 +189,8 @@ def uses_any_lit_material(scene):
     for mat in scene_materials:
         # Check if the material uses the node system
         if mat.node_tree:
-            for node in mat.node_tree.nodes:
-                if node.type in lit_node_types:
-                    return True  # We found one, no need to check the rest of the nodes
+            if node_tree_is_lit(mat.node_tree, set()):
+                return True
         else:
             return True  # If use_nodes is False, Blender defaults to a basic lit surface
 
@@ -380,10 +385,10 @@ def main():
             blocklist += BLOCKLIST_INTEL_WINDOWS
         if gpu_vendor == "NVIDIA" and args.gpu_backend == "opengl":
             blocklist += BLOCKLIST_NVIDIA_GL
+        if gpu_vendor == "AMD" and args.gpu_backend == "opengl":
+            blocklist += BLOCKLIST_AMD_GL
         if gpu_vendor == "AMD" and sys.platform == "win32" and args.gpu_backend == "vulkan":
             blocklist += BLOCKLIST_AMD_WINDOWS_VK
-        if gpu_vendor == "AMD" and args.gpu_backend == "vulkan":
-            blocklist += BLOCKLIST_AMD_VK
 
     report = EEVEEReport("EEVEE", args.outdir, args.oiiotool, variation=args.gpu_backend, blocklist=blocklist)
     if args.gpu_backend == "vulkan":
@@ -419,17 +424,10 @@ def main():
     elif test_dir_name.startswith('attributes') and gpu_vendor == "AMD":
         # attribute_pointcloud_color
         report.set_fail_percent(0.09)
-    elif test_dir_name.startswith('ray_portal') and gpu_vendor == "AMD":
-        # AMD PRO W7600
-        report.set_fail_percent(0.09)
     elif test_dir_name.startswith('camera'):
         # camera_stereo_panoramic have some platform specific small differences
-        # Fix back to 0.14 once eevee panorama has proper filtering.
-        report.set_fail_percent(1.5)
+        report.set_fail_percent(0.14)
         report.set_fail_threshold(6.0 / 255.0)
-        if gpu_vendor == "AMD" and args.gpu_backend == "opengl":
-            # camera_fisheye_polynomial
-            report.set_fail_percent(1.8)
     elif test_dir_name.startswith('image_colorspace'):
         # image_log has hot pixels that result in platform differences.
         report.set_fail_percent(0.15)
@@ -489,6 +487,9 @@ def main():
         # normal_mapping_light_leak fireflies.
         # fresnel_layer_weight high values are accumulated differently on different platform.
         report.set_fail_percent(0.221)
+        if gpu_vendor == "AMD":
+            # holdout has very different background SSR hit detection on AMD + Windows bot.
+            report.set_fail_percent(0.29)
         if gpu_vendor == "INTEL":
             # mix_color uses implementation dependent function.
             report.set_fail_percent(0.41)
@@ -502,8 +503,8 @@ def main():
         report.set_fail_threshold(6.0 / 255.0)
     elif test_dir_name.startswith('raycast') and gpu_vendor == "AMD":
         # Some slight contour differences on AMD
-        report.set_fail_percent(0.37)
-        report.set_fail_threshold(10.0 / 255.0)
+        report.set_fail_percent(0.42)
+        report.set_fail_threshold(12.0 / 255.0)
     elif test_dir_name.startswith('pointcloud'):
         # Only because of points_transparent
         report.set_fail_threshold(8.0 / 255.0)
@@ -537,6 +538,9 @@ def main():
         else:
             report.set_fail_percent(0.08)
         report.set_fail_threshold(8.0 / 255.0)
+    elif test_dir_name.startswith('openpbr'):
+        # Slight noise difference in volume
+        report.set_fail_percent(0.1)
 
     ok = report.run(args.testdir, args.blender, get_arguments, batch=args.batch)
     sys.exit(not ok)

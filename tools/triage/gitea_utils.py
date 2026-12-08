@@ -8,6 +8,7 @@
 __all__ = (
     "git_username_detect",
     "gitea_json_activities_get",
+    "gitea_json_compare_commits_get",
     "gitea_json_pull_request_by_base_and_head_get",
     "gitea_json_issue_events_filter",
     "gitea_json_issue_get",
@@ -126,6 +127,19 @@ def gitea_json_pull_request_by_base_and_head_get(repo_name: str, base: str, head
     result = url_json_get(url, quiet=True)
     assert result is None or isinstance(result, dict)
     return result
+
+
+def gitea_json_compare_commits_get(repo_name: str, compare: str) -> list[dict[str, Any]]:
+    """
+    Get the commits in a range, newest first (empty when the range can't be compared).
+    :param repo_name: Full name of the repository, e.g. "blender/blender".
+    :param compare: The range, e.g. "{base}...{head}".
+    """
+    # Skip the files of each commit, which aren't needed & make the request slower.
+    url = f"{BASE_API_URL}/repos/{repo_name}/compare/{compare}?files=false"
+    result = url_json_get(url, quiet=True)
+    assert result is None or isinstance(result, dict)
+    return (result or {}).get("commits") or []
 
 
 def gitea_json_issues_search(

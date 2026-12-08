@@ -20,46 +20,52 @@ VKStagingBuffer::VKStagingBuffer(const VKBuffer &device_buffer,
       region_size_(region_size == UINT64_MAX ? device_buffer.size_in_bytes() : region_size)
 {
   VkBufferUsageFlags usage;
+  VmaMemoryUsage vma_memory_usage;
+  VmaAllocationCreateFlags vma_allocation_flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
   switch (direction) {
     case Direction::HostToDevice:
       usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+      vma_memory_usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+      vma_allocation_flags |= VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
       break;
     case Direction::DeviceToHost:
       usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+      /* Prefer host cached memory for readback, as uncached memory can be very slow to read on the
+       * host. VMA falls back to compatible host visible memory when no cached type is available.
+       */
+      vma_memory_usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+      vma_allocation_flags |= VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+      break;
   }
 
-  host_buffer_.create(region_size_,
-                      usage,
-                      VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
-                      VMA_ALLOCATION_CREATE_MAPPED_BIT |
-                          VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-                      0.4f,
-                      false,
-                      "StagingBuffer");
+  host_buffer_.create(
+      region_size_, usage, vma_memory_usage, vma_allocation_flags, 0.4f, false, "StagingBuffer");
 }
 
 void VKStagingBuffer::copy_to_device(VKContext &context)
 {
   BLI_assert(host_buffer_.is_allocated() && host_buffer_.is_mapped());
-  render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {};
-  copy_buffer.src_buffer = host_buffer_.resource();
-  copy_buffer.dst_buffer = device_buffer_.resource();
-  copy_buffer.region.dstOffset = device_buffer_offset_;
-  copy_buffer.region.size = region_size_;
-
-  context.render_graph().add_node(copy_buffer);
+  render_graph::VKRenderGraph &render_graph = context.render_graph();
+  render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+      render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+  node.data.src_buffer = host_buffer_.resource();
+  node.data.dst_buffer = device_buffer_.resource();
+  node.data.regions.append(
+      VkBufferCopy{.srcOffset = 0, .dstOffset = device_buffer_offset_, .size = region_size_});
+  node.finalize(render_graph, node.data);
 }
 
 void VKStagingBuffer::copy_from_device(VKContext &context)
 {
   BLI_assert(host_buffer_.is_allocated() && host_buffer_.is_mapped());
-  render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {};
-  copy_buffer.src_buffer = device_buffer_.resource();
-  copy_buffer.dst_buffer = host_buffer_.resource();
-  copy_buffer.region.srcOffset = device_buffer_offset_;
-  copy_buffer.region.size = region_size_;
-
-  context.render_graph().add_node(copy_buffer);
+  render_graph::VKRenderGraph &render_graph = context.render_graph();
+  render_graph::VKNodeData<render_graph::VKCopyBufferNode> node =
+      render_graph.alloc_node<render_graph::VKCopyBufferNode>();
+  node.data.src_buffer = device_buffer_.resource();
+  node.data.dst_buffer = host_buffer_.resource();
+  node.data.regions.append(
+      VkBufferCopy{.srcOffset = device_buffer_offset_, .dstOffset = 0, .size = region_size_});
+  node.finalize(render_graph, node.data);
 }
 
 void VKStagingBuffer::free()

@@ -7,6 +7,7 @@
  */
 
 #include "BLI_array_utils.hh"
+#include "BLI_ranked_bit_span.hh"
 
 #include "GPU_index_buffer.hh"
 
@@ -111,50 +112,38 @@ static void extract_lines_mesh(const MeshRenderData &mr,
                     max_index);
   MutableSpan<uint2> data = GPU_indexbuf_get_data(&builder).cast<uint2>();
 
-  /* This code fills the index buffer in a non-deterministic way, with non-atomic access to `used`.
-   * This is okay because any of the possible face corner indices are correct, since they all
-   * correspond to the same #Mesh vertex. `used` exists here as a performance optimization to
-   * avoid writing to the VBO. */
+  /* This code fills the index buffer in a non-deterministic way, allowing multiple threads to
+   * write to the same edge index. This is okay because any of the possible face corner indices are
+   * correct, since they all correspond to the same #Mesh vertex. */
   const OffsetIndices faces = mr.faces;
   const Span<int> corner_edges = mr.corner_edges;
   if (visible_non_loose_edges.size() == mr.edges_num) {
-    /* All edges in the mesh are visible. The edges in the GPU buffer will have the same order as
-     * the mesh's edges, so any remapping is unnecessary. Use a boolean array to avoid writing to
-     * the same indices again multiple times from different threads. This is slightly beneficial
-     * because booleans are 8 times smaller than the `uint2` for each edge. */
-    Array<bool> used(mr.edges_num, false);
+    /* All edges in the mesh are visible, so the edges in the GPU buffer have the same order as
+     * the mesh's edges and no remapping is necessary. */
     threading::memory_bandwidth_bound_task(
-        used.as_span().size_in_bytes() + data.size_in_bytes() + corner_edges.size_in_bytes(),
-        [&]() {
+        data.size_in_bytes() + corner_edges.size_in_bytes(), [&]() {
           threading::parallel_for(faces.index_range(), 2048, [&](const IndexRange range) {
             for (const int face_index : range) {
               const IndexRange face = faces[face_index];
               for (const int corner : face) {
-                const int edge = corner_edges[corner];
-                if (!used[edge]) {
-                  used[edge] = true;
-                  data[edge] = edge_from_corners(face, corner);
-                }
+                data[corner_edges[corner]] = edge_from_corners(face, corner);
               }
             }
           });
         });
   }
-  else {
-    Array<int> map(mr.edges_num, -1);
+  else if (!visible_non_loose_edges.is_empty()) {
+    const RankedBitSpan edge_to_ibo = RankedBitSpan::from_mask(
+        visible_non_loose_edges, mr.edges_num, memory);
     threading::memory_bandwidth_bound_task(
-        map.as_span().size_in_bytes() + data.size_in_bytes() + corner_edges.size_in_bytes(),
-        [&]() {
-          index_mask::build_reverse_map(visible_non_loose_edges, map.as_mutable_span());
+        data.size_in_bytes() + corner_edges.size_in_bytes(), [&]() {
           threading::parallel_for(faces.index_range(), 2048, [&](const IndexRange range) {
             for (const int face_index : range) {
               const IndexRange face = faces[face_index];
               for (const int corner : face) {
-                const int edge = corner_edges[corner];
-                const int vbo_index = map[edge];
-                if (vbo_index != -1) {
-                  map[edge] = -1;
-                  data[vbo_index] = edge_from_corners(face, corner);
+                const int ibo_index = edge_to_ibo.index_of_try(corner_edges[corner]);
+                if (ibo_index != -1) {
+                  data[ibo_index] = edge_from_corners(face, corner);
                 }
               }
             }
@@ -171,10 +160,10 @@ static void extract_lines_mesh(const MeshRenderData &mr,
   }
 }
 
-static void extract_lines_bm(const MeshRenderData &mr,
-                             gpu::IndexBufPtr *lines,
-                             gpu::IndexBufPtr *lines_loose,
-                             bool &no_loose_wire)
+static void extract_lines_bmesh(const MeshRenderData &mr,
+                                gpu::IndexBufPtr *lines,
+                                gpu::IndexBufPtr *lines_loose,
+                                bool &no_loose_wire)
 {
   const BMesh &bm = *mr.bm;
   Array<int, 64> loose_edges(mr.loose_edges.size());
@@ -240,7 +229,70 @@ void extract_lines(const MeshRenderData &mr,
     extract_lines_mesh(mr, lines, lines_loose, no_loose_wire);
   }
   else {
-    extract_lines_bm(mr, lines, lines_loose, no_loose_wire);
+    extract_lines_bmesh(mr, lines, lines_loose, no_loose_wire);
+  }
+}
+
+static void fill_loose_edge_hide_flags_subdiv_bmesh(const MeshRenderData &mr,
+                                                    const Span<int> loose_edges,
+                                                    const int edges_per_edge,
+                                                    MutableSpan<uint> flags_data)
+{
+  BMesh *bm = mr.bm;
+  for (const int i : loose_edges.index_range()) {
+    const BMEdge *bm_edge = BM_edge_at_index(bm, loose_edges[i]);
+    const bool value = BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN);
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
+  }
+}
+
+/** Visibility from the original #BMesh edges, where edges without an original are hidden. */
+static void fill_loose_edge_hide_flags_subdiv_mapped_bmesh(const MeshRenderData &mr,
+                                                           const Span<int> loose_edges,
+                                                           const int edges_per_edge,
+                                                           MutableSpan<uint> flags_data)
+{
+  for (const int i : loose_edges.index_range()) {
+    const BMEdge *bm_edge = bm_original_edge_get(mr, loose_edges[i]);
+    const int value = (bm_edge) ? BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN) : true;
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
+  }
+}
+
+/**
+ * Visibility from the original mesh in edit mode without a #BMesh, where edges without an original
+ * are hidden.
+ */
+static void fill_loose_edge_hide_flags_subdiv_mapped_mesh(const MeshRenderData &mr,
+                                                          const Span<int> loose_edges,
+                                                          const int edges_per_edge,
+                                                          MutableSpan<uint> flags_data)
+{
+  const Span<bool> hide_edge = mr.orig_hide_edge;
+  for (const int i : loose_edges.index_range()) {
+    const int orig_edge = mr.orig_index_edge[loose_edges[i]];
+    const bool value = orig_edge == ORIGINDEX_NONE ||
+                       (!hide_edge.is_empty() && hide_edge[orig_edge]);
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
+  }
+}
+
+static void fill_loose_edge_hide_flags_subdiv_mesh(const MeshRenderData &mr,
+                                                   const Span<int> loose_edges,
+                                                   const int edges_per_edge,
+                                                   MutableSpan<uint> flags_data)
+{
+  const Span<bool> hide_edge = mr.hide_edge;
+  if (hide_edge.is_empty()) {
+    flags_data.fill(0);
+    return;
+  }
+  const int *orig_index_edge = (mr.hide_unmapped_edges) ? mr.orig_index_edge : nullptr;
+  for (const int i : loose_edges.index_range()) {
+    const bool value = (orig_index_edge && orig_index_edge[loose_edges[i]] == ORIGINDEX_NONE) ?
+                           false :
+                           hide_edge[loose_edges[i]];
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
   }
 }
 
@@ -268,55 +320,17 @@ static void extract_lines_loose_geom_subdiv(const DRWSubdivCache &subdiv_cache,
 
   MutableSpan<uint> flags_data = flags->data<uint>();
 
-  switch (mr.extract_type) {
-    case MeshExtractType::Mesh: {
-      const int *orig_index_edge = (mr.hide_unmapped_edges) ? mr.orig_index_edge : nullptr;
-      if (orig_index_edge == nullptr) {
-        const Span<bool> hide_edge = mr.hide_edge;
-        if (!hide_edge.is_empty()) {
-          for (const int i : loose_edges.index_range()) {
-            const bool value = hide_edge[loose_edges[i]];
-            flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-          }
-        }
-        else {
-          flags_data.fill(0);
-        }
-      }
-      else {
-        if (mr.bm) {
-          for (const int i : loose_edges.index_range()) {
-            const BMEdge *bm_edge = bm_original_edge_get(mr, loose_edges[i]);
-            const int value = (bm_edge) ? BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN) : true;
-            flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-          }
-        }
-        else {
-          const Span<bool> hide_edge = mr.hide_edge;
-          if (!hide_edge.is_empty()) {
-            for (const int i : loose_edges.index_range()) {
-              const bool value = (orig_index_edge[loose_edges[i]] == ORIGINDEX_NONE) ?
-                                     false :
-                                     hide_edge[loose_edges[i]];
-              flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-            }
-          }
-          else {
-            flags_data.fill(0);
-          }
-        }
-      }
-      break;
-    }
-    case MeshExtractType::BMesh: {
-      BMesh *bm = mr.bm;
-      for (const int i : loose_edges.index_range()) {
-        const BMEdge *bm_edge = BM_edge_at_index(bm, loose_edges[i]);
-        const bool value = BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN);
-        flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-      }
-      break;
-    }
+  if (mr.extract_type == MeshExtractType::BMesh) {
+    fill_loose_edge_hide_flags_subdiv_bmesh(mr, loose_edges, edges_per_edge, flags_data);
+  }
+  else if (mr.bm && mr.hide_unmapped_edges && mr.orig_index_edge) {
+    fill_loose_edge_hide_flags_subdiv_mapped_bmesh(mr, loose_edges, edges_per_edge, flags_data);
+  }
+  else if (mr.hide_unmapped_edges && mr.orig_index_edge) {
+    fill_loose_edge_hide_flags_subdiv_mapped_mesh(mr, loose_edges, edges_per_edge, flags_data);
+  }
+  else {
+    fill_loose_edge_hide_flags_subdiv_mesh(mr, loose_edges, edges_per_edge, flags_data);
   }
 
   draw_subdiv_build_lines_loose_buffer(

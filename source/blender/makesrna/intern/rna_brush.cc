@@ -516,6 +516,12 @@ static bool rna_BrushCapabilitiesSculpt_has_normal_weight_get(PointerRNA *ptr)
   return bke::brush::supports_normal_weight(*br);
 }
 
+static bool rna_BrushCapabilitiesSculpt_has_rake_get(PointerRNA *ptr)
+{
+  const Brush *br = static_cast<const Brush *>(ptr->data);
+  return bke::brush::supports_rake(*br);
+}
+
 static bool rna_BrushCapabilitiesSculpt_has_rake_factor_get(PointerRNA *ptr)
 {
   const Brush *br = static_cast<const Brush *>(ptr->data);
@@ -721,6 +727,12 @@ static void rna_Brush_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *pt
   // WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 }
 
+static void rna_Brush_curves_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  bke::brush::curves_ensure(*static_cast<Brush *>(ptr->data));
+  rna_Brush_update(bmain, scene, ptr);
+}
+
 static void rna_Brush_color_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Brush *br = static_cast<Brush *>(ptr->data);
@@ -754,6 +766,25 @@ static void rna_Brush_secondary_tex_update(bContext *C, PointerRNA *ptr)
   rna_Brush_update(bmain, scene, ptr);
 }
 
+static void rna_BrushTipSettings_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+{
+  Brush *br = reinterpret_cast<Brush *>(ptr->owner_id);
+  BKE_brush_tag_unsaved_changes(br);
+  WM_main_add_notifier(NC_BRUSH | NA_EDITED, br);
+}
+
+static void rna_BrushTipSettings_angle_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  Brush *br = reinterpret_cast<Brush *>(ptr->owner_id);
+  if (br->mtex.tex && br->mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
+    bke::paint::invalidate_overlay_tex(*scene, br->mtex.tex);
+  }
+  if (br->mask_mtex.tex && br->mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
+    bke::paint::invalidate_overlay_tex(*scene, br->mask_mtex.tex);
+  }
+  rna_BrushTipSettings_update(bmain, scene, ptr);
+}
+
 static void rna_Brush_size_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   bke::paint::invalidate_overlay_all(*scene);
@@ -764,18 +795,6 @@ static void rna_Brush_stroke_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   WM_main_add_notifier(NC_SCENE | ND_TOOLSETTINGS, scene);
   rna_Brush_update(bmain, scene, ptr);
-}
-
-static void rna_TextureSlot_brush_angle_update(bContext *C, PointerRNA *ptr)
-{
-  Scene *scene = CTX_data_scene(C);
-  MTex *mtex = static_cast<MTex *>(ptr->data);
-  /* skip invalidation of overlay for stencil mode */
-  if (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) {
-    bke::paint::invalidate_overlay_tex(*scene, mtex->tex);
-  }
-
-  rna_TextureSlot_update(C, ptr);
 }
 
 static void rna_Brush_set_size(PointerRNA *ptr, int value)
@@ -917,6 +936,7 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
         case SCULPT_BRUSH_TYPE_LAYER:
         case SCULPT_BRUSH_TYPE_CLAY:
         case SCULPT_BRUSH_TYPE_CLAY_STRIPS:
+        case SCULPT_BRUSH_TYPE_CLAY_THUMB:
         case SCULPT_BRUSH_TYPE_PLANE:
         case SCULPT_BRUSH_TYPE_SCENE_PROJECT:
           return prop_direction_items;
@@ -1172,11 +1192,12 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-#  define TEXTURE_CAPABILITY(prop_name_, ui_name_) \
+#  define TEXTURE_CAPABILITY(prop_name_, ui_name_, deprecated_msg_) \
     prop = RNA_def_property(srna, #prop_name_, PROP_BOOLEAN, PROP_NONE); \
     RNA_def_property_clear_flag(prop, PROP_EDITABLE); \
     RNA_def_property_boolean_funcs(prop, "rna_TextureCapabilities_" #prop_name_ "_get", nullptr); \
-    RNA_def_property_ui_text(prop, ui_name_, nullptr)
+    RNA_def_property_ui_text(prop, ui_name_, nullptr); \
+    RNA_def_property_deprecated(prop, deprecated_msg_, 504, 600)
 
   srna = RNA_def_struct(brna, "BrushTextureSlot", "TextureSlot");
   RNA_def_struct_sdna(srna, "MTex");
@@ -1184,11 +1205,19 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
       srna, "Brush Texture Slot", "Texture slot for textures in a Brush data-block");
 
   prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "rot");
+  RNA_def_property_float_sdna(prop, nullptr, "rot_legacy");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Angle", "Brush texture rotation");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_TextureSlot_brush_angle_update");
+  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.angle", 504, 600);
+
+  prop = RNA_def_property(srna, "stencil_angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "stencil_angle");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(prop, "Stencil Rotation", "Rotation of the stencil texture");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
+  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
 
   prop = RNA_def_property(srna, "map_mode", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "brush_map_mode");
@@ -1206,28 +1235,75 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
 
   prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RAKE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RAKE);
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.use_rake", 504, 600);
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RANDOM);
+  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RANDOM);
   RNA_def_property_ui_text(prop, "Random", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.use_random", 504, 600);
 
   prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "random_angle_legacy");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Random Angle", "Brush texture random angle");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.random_angle", 504, 600);
 
-  TEXTURE_CAPABILITY(has_texture_angle_source, "Has Texture Angle Source");
-  TEXTURE_CAPABILITY(has_random_texture_angle, "Has Random Texture Angle");
-  TEXTURE_CAPABILITY(has_texture_angle, "Has Texture Angle Source");
+  TEXTURE_CAPABILITY(has_texture_angle_source,
+                     "Has Texture Angle Source",
+                     "Deprecated, use brush.tip_settings.use_rake instead. For Sculpt mode, check "
+                     "brush.sculpt_capabilities.has_rake");
+  TEXTURE_CAPABILITY(
+      has_random_texture_angle,
+      "Has Random Texture Angle",
+      "Deprecated, use brush.tip_settings.use_random instead. For Sculpt mode, check "
+      "brush.sculpt_capabilities.has_rake");
+  TEXTURE_CAPABILITY(has_texture_angle,
+                     "Has Texture Angle Source",
+                     "Deprecated, use brush.tip_settings.angle instead.");
 
 #  undef TEXTURE_CAPABILITY
+}
+
+static void rna_def_brush_tip_settings(BlenderRNA *brna)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  srna = RNA_def_struct(brna, "BrushTipSettings", nullptr);
+  RNA_def_struct_sdna(srna, "BrushTipSettings");
+  RNA_def_struct_ui_text(srna, "Brush Tip Settings", "Settings for the brush tip orientation");
+
+  prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "angle");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(prop, "Angle", "Base rotation of the brush tip around its center");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_angle_update");
+
+  prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BRUSH_TIP_RAKE);
+  RNA_def_property_ui_text(
+      prop, "Rake", "Rotate the brush tip to follow the direction of the stroke");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
+
+  prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flags", BRUSH_TIP_RANDOM_ANGLE);
+  RNA_def_property_ui_text(prop, "Random", "Randomly rotate the brush tip while painting");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
+
+  prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "random_angle");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(
+      prop, "Random Angle", "Range of the random rotation applied to the brush tip");
+  RNA_def_property_update(prop, 0, "rna_BrushTipSettings_update");
 }
 
 static void rna_def_sculpt_capabilities(BlenderRNA *brna)
@@ -1261,6 +1337,7 @@ static void rna_def_sculpt_capabilities(BlenderRNA *brna)
   SCULPT_BRUSH_CAPABILITY(has_plane_height, "Has Plane Height");
   SCULPT_BRUSH_CAPABILITY(has_jitter, "Has Jitter");
   SCULPT_BRUSH_CAPABILITY(has_normal_weight, "Has Crease/Pinch Factor");
+  SCULPT_BRUSH_CAPABILITY(has_rake, "Has Rake");
   SCULPT_BRUSH_CAPABILITY(has_rake_factor, "Has Rake Factor");
   SCULPT_BRUSH_CAPABILITY(has_persistence, "Has Persistence");
   SCULPT_BRUSH_CAPABILITY(has_pinch_factor, "Has Pinch Factor");
@@ -2769,7 +2846,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Falloff Curve Preset", "");
   RNA_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "deform_target", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, brush_deformation_target_items);
@@ -2993,6 +3070,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_random_press_sat", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(
@@ -3000,6 +3078,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_random_press_val", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(
@@ -3007,6 +3086,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure", "Use pressure to modulate randomness");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "curve_random_hue", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "curve_rand_hue");
@@ -3074,6 +3154,54 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_struct_type(prop, "CurveMapping");
   RNA_def_property_ui_text(
       prop, "Pressure Spacing Mapping", "Curve used to map pressure to brush spacing");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "curve_plane_offset", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_plane_offset");
+  RNA_def_property_struct_type(prop, "CurveMapping");
+  RNA_def_property_ui_text(
+      prop, "Pressure Plane Offset Mapping", "Curve used to map pressure to plane offset");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "curve_area_radius", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_area_radius");
+  RNA_def_property_struct_type(prop, "CurveMapping");
+  RNA_def_property_ui_text(
+      prop, "Pressure Area Radius Mapping", "Curve used to map pressure to area radius");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "curve_flow", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_flow");
+  RNA_def_property_struct_type(prop, "CurveMapping");
+  RNA_def_property_ui_text(
+      prop, "Pressure Flow Mapping", "Curve used to map pressure to brush flow");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "curve_wet_mix", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_wet_mix");
+  RNA_def_property_struct_type(prop, "CurveMapping");
+  RNA_def_property_ui_text(
+      prop, "Pressure Wet Mix Mapping", "Curve used to map pressure to wet mix");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "curve_wet_persistence", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_wet_persistence");
+  RNA_def_property_struct_type(prop, "CurveMapping");
+  RNA_def_property_ui_text(
+      prop, "Pressure Wet Persistence Mapping", "Curve used to map pressure to wet persistence");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "curve_density", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_density");
+  RNA_def_property_struct_type(prop, "CurveMapping");
+  RNA_def_property_ui_text(
+      prop, "Pressure Density Mapping", "Curve used to map pressure to brush density");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
@@ -3166,7 +3294,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure for Hardness", "Use pressure to modulate hardness");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "invert_hardness_pressure", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_2);
@@ -3182,30 +3310,32 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure for Flow", "Use pressure to modulate flow");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "invert_flow_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_FLOW_PRESSURE_INVERT);
+  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_3);
   RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
   RNA_def_property_ui_text(
       prop, "Invert Pressure for Flow", "Invert the modulation of pressure in flow");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
 
   prop = RNA_def_property(srna, "use_wet_mix_pressure", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_WET_MIX_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure for Wet Mix", "Use pressure to modulate wet mix");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "invert_wet_mix_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_WET_MIX_PRESSURE_INVERT);
+  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_4);
   RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
   RNA_def_property_ui_text(
       prop, "Invert Pressure for Wet Mix", "Invert the modulation of pressure in wet mix");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
 
   prop = RNA_def_property(srna, "use_wet_persistence_pressure", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(
@@ -3214,32 +3344,33 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Use Pressure for Wet Persistence", "Use pressure to modulate wet persistence");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "invert_wet_persistence_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(
-      prop, nullptr, "paint_flags", BRUSH_PAINT_WET_PERSISTENCE_PRESSURE_INVERT);
+  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_5);
   RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
   RNA_def_property_ui_text(prop,
                            "Invert Pressure for Wet Persistence",
                            "Invert the modulation of pressure in wet persistence");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
 
   prop = RNA_def_property(srna, "use_density_pressure", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_DENSITY_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Use Pressure for Density", "Use pressure to modulate density");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "invert_density_pressure", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_DENSITY_PRESSURE_INVERT);
+  RNA_def_property_boolean_sdna(prop, nullptr, "paint_flags", BRUSH_PAINT_UNUSED_6);
   RNA_def_property_ui_icon(prop, ICON_ARROW_LEFTRIGHT, 0);
   RNA_def_property_ui_text(
       prop, "Invert Pressure for Density", "Invert the modulation of pressure in density");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_deprecated(prop, "Replaced by pressure curves.", 504, 600);
 
   prop = RNA_def_property(srna, "dash_ratio", PROP_FLOAT, PROP_FACTOR);
   RNA_def_property_float_sdna(prop, nullptr, "dash_ratio");
@@ -3731,41 +3862,41 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(
       prop, "Strength Pressure", "Enable tablet pressure sensitivity for strength");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_offset_pressure", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_OFFSET_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(
       prop, "Plane Offset Pressure", "Enable tablet pressure sensitivity for offset");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_pressure_area_radius", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag2", BRUSH_AREA_RADIUS_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(
       prop, "Area Radius Pressure", "Enable tablet pressure sensitivity for area radius");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_pressure_size", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SIZE_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Size Pressure", "Enable tablet pressure sensitivity for size");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_pressure_jitter", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_JITTER_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(
       prop, "Jitter Pressure", "Enable tablet pressure sensitivity for jitter");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_pressure_spacing", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SPACING_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(
       prop, "Spacing Pressure", "Enable tablet pressure sensitivity for spacing");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_pressure_masking", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "mask_pressure");
@@ -3778,7 +3909,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_SMOOTH_PRESSURE);
   RNA_def_property_ui_icon(prop, ICON_STYLUS_PRESSURE, 0);
   RNA_def_property_ui_text(prop, "Smooth Pressure", "Use pressure to modulate auto-smoothing.");
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_curves_update");
 
   prop = RNA_def_property(srna, "use_plane_trim", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", BRUSH_PLANE_TRIM);
@@ -3877,7 +4008,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Paint Curve", "Active paint curve");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
-  prop = RNA_def_property(srna, "gradient", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "gradient", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "gradient");
   RNA_def_property_struct_type(prop, "ColorRamp");
   RNA_def_property_ui_text(prop, "Gradient", "");
@@ -4006,6 +4137,12 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_range(prop, 0, 100);
   RNA_def_property_ui_text(prop, "Mask Texture Overlay Alpha", "");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
+
+  prop = RNA_def_property(srna, "tip_settings", PROP_POINTER, PROP_NONE);
+  RNA_def_property_struct_type(prop, "BrushTipSettings");
+  RNA_def_property_pointer_sdna(prop, nullptr, "tip_settings");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(prop, "Tip Settings", "Brush tip orientation settings");
 
   prop = RNA_def_property(srna, "cursor_overlay_alpha", PROP_INT, PROP_PERCENTAGE);
   RNA_def_property_int_sdna(prop, nullptr, "cursor_overlay_alpha");
@@ -4189,6 +4326,7 @@ void RNA_def_brush(BlenderRNA *brna)
   rna_def_gpencil_options(brna);
   rna_def_curves_sculpt_options(brna);
   rna_def_brush_texture_slot(brna);
+  rna_def_brush_tip_settings(brna);
   rna_def_operator_stroke_element(brna);
 }
 

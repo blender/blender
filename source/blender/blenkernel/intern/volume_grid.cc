@@ -24,14 +24,14 @@
 #ifdef WITH_OPENVDB
 #  include <openvdb/Grid.h>
 #  include <openvdb/tools/Prune.h>
-#  include <openvdb/tools/ValueTransformer.h>
+#  include <openvdb/tree/LeafManager.h>
 #endif
 
 namespace blender::bke::volume_grid {
 
 #ifdef WITH_OPENVDB
 
-VolumeGridData::VolumeGridData()
+VolumeGridData::VolumeGridData(PrivateTag /*tag*/)
 {
   tree_access_token_ = std::make_shared<AccessToken>(*this);
 }
@@ -75,7 +75,11 @@ VolumeGridData::VolumeGridData(std::function<LazyLoadedGrid()> lazy_load_grid,
   tree_access_token_ = std::make_shared<AccessToken>(*this);
 }
 
-VolumeGridData::~VolumeGridData() = default;
+VolumeGridData::~VolumeGridData()
+{
+  /* When destructed the grid data should not have any active access tokens. */
+  BLI_assert(tree_access_token_.use_count() == 1);
+}
 
 void VolumeGridData::delete_self()
 {
@@ -312,9 +316,7 @@ GVolumeGrid VolumeGridData::copy() const
 {
   std::lock_guard lock{mutex_};
   this->ensure_grid_loaded();
-  /* Can't use #MEM_new because the default constructor is private. */
-  VolumeGridData *new_copy = new (MEM_new_uninitialized(sizeof(VolumeGridData), __func__))
-      VolumeGridData();
+  VolumeGridData *new_copy = MEM_new<VolumeGridData>(__func__, PrivateTag());
   /* Makes a deep copy of the meta-data but shares the tree. */
   new_copy->grid_ = grid_->copyGrid();
   new_copy->tree_sharing_info_ = tree_sharing_info_;
@@ -957,9 +959,21 @@ void set_inactive_values(openvdb::GridBase &grid_base, const GPointer value)
     BLI_assert(value.type()->size == sizeof(ValueType));
     const ValueType &new_value = *static_cast<const ValueType *>(value.get());
 
-    openvdb::tools::foreach(tree.beginValueOff(), [&](const typename GridT::ValueOffIter &iter) {
-      iter.setValue(new_value);
+    using TreeT = typename GridT::TreeType;
+    /* Thread over whole leaf nodes: bool leaves store values as bits in shared words, so writing
+     * neighboring voxels from different threads would race. */
+    openvdb::tree::LeafManager<TreeT> leaf_manager(tree);
+    leaf_manager.foreach([&](typename TreeT::LeafNodeType &leaf, size_t /*index*/) {
+      for (auto iter = leaf.beginValueOff(); iter; ++iter) {
+        iter.setValue(new_value);
+      }
     });
+    /* Inactive tiles in internal and root nodes. */
+    auto tile_iter = tree.beginValueOff();
+    tile_iter.setMaxDepth(tile_iter.getLeafDepth() - 1);
+    for (; tile_iter; ++tile_iter) {
+      tile_iter.setValue(new_value);
+    }
   });
 }
 

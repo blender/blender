@@ -394,7 +394,7 @@ static void file_listener(const wmSpaceTypeListenerParams *listener_params)
   /* context changes */
   switch (wmn->category) {
     case NC_UI:
-      if (wmn->data == ND_UI_LANG && sfile) {
+      if (wmn->data == ND_UI_LANG && sfile && sfile->files) {
         filelist_tag_force_reset(sfile->files);
       }
       break;
@@ -1016,8 +1016,9 @@ static void file_space_blend_read_after_liblink(BlendLibReader * /*reader*/,
   sfile->tags |= FILE_TAG_REBUILD_MAIN_FILES;
 }
 
-static void file_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void file_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
+  BlendWriter *writer = screen_writer.writer;
   SpaceFile *sfile = reinterpret_cast<SpaceFile *>(sl);
 
   writer->write_struct_cast<SpaceFile>(sl, [](BlendStructWriter<SpaceFile> &struct_writer) {
@@ -1038,6 +1039,7 @@ void ED_spacetype_file()
 
   st->spaceid = SPACE_FILE;
   STRNCPY_UTF8(st->name, "File");
+  st->struct_size = sizeof(SpaceFile);
 
   st->create = file_create;
   st->free = file_free;
@@ -1159,7 +1161,7 @@ void ED_file_read_bookmarks()
   if (blendfile_path && blendfile_path[0]) {
     /* Folder containing the currently-loaded Blend file. */
     char dir[FILE_MAX];
-    BLI_path_split_dir_part(blendfile_path, dir, sizeof(dir));
+    BLI_path_split_dir_part(blendfile_path, dir);
     fsmenu_insert_entry(fsmenu,
                         FS_CATEGORY_SYSTEM_BOOKMARKS,
                         dir,
@@ -1173,7 +1175,7 @@ void ED_file_read_bookmarks()
 
   if (cfgdir.has_value()) {
     char filepath[FILE_MAX];
-    BLI_path_join(filepath, sizeof(filepath), cfgdir->c_str(), BLENDER_BOOKMARK_FILE);
+    BLI_path_join(filepath, cfgdir->c_str(), BLENDER_BOOKMARK_FILE);
     fsmenu_read_bookmarks(fsmenu, filepath);
   }
 }

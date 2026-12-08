@@ -6,8 +6,6 @@
  * \ingroup sequencer
  */
 
-#include "BLI_math_vector_c.hh"
-
 #include "BLT_translation.hh"
 
 #include "DNA_sequence_types.h"
@@ -28,7 +26,7 @@ namespace blender::seq {
 static void whiteBalance_init_data(StripModifierData *smd)
 {
   WhiteBalanceModifierData *cbmd = reinterpret_cast<WhiteBalanceModifierData *>(smd);
-  copy_v3_fl(cbmd->white_value, 1.0f);
+  INIT_DEFAULT_STRUCT_AFTER(cbmd, modifier);
 }
 
 struct WhiteBalanceApplyOp {
@@ -45,9 +43,6 @@ struct WhiteBalanceApplyOp {
 
         float4 result;
         result.w = input.w;
-#if 0
-        mul_v3_v3(result, multiplier);
-#else
         /* similar to division without the clipping */
         for (int i = 0; i < 3; i++) {
           /* Prevent pow argument from being negative. This whole math
@@ -56,7 +51,6 @@ struct WhiteBalanceApplyOp {
           float f = max_ff(1.0f - input[i], 0.0f);
           result[i] = 1.0f - powf(f, this->multiplier[i]);
         }
-#endif
 
         mask.apply_mask(input, result);
         store_pixel_premul(result, image);

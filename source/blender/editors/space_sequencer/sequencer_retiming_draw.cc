@@ -293,29 +293,26 @@ void sequencer_retiming_draw_segments(const TimelineDrawContext &ctx,
 
 static size_t speed_label_str_get(const Strip *strip,
                                   const SeqRetimingKey *key,
-                                  char *r_label_str,
-                                  const size_t label_str_maxncpy)
+                                  MutableCStr r_label_str)
 {
   const SeqRetimingKey *next_key = key + 1;
   if (seq::retiming_key_is_transition_start(key)) {
     const float prev_speed = seq::retiming_key_speed_get(strip, key);
     const float next_speed = seq::retiming_key_speed_get(strip, next_key + 1);
-    return BLI_snprintf_utf8_rlen(r_label_str,
-                                  label_str_maxncpy,
-                                  "%d%% - %d%%",
-                                  round_fl_to_int(prev_speed * 100.0f),
-                                  round_fl_to_int(next_speed * 100.0f));
+    return SNPRINTF_UTF8_RLEN(r_label_str,
+                              "%d%% - %d%%",
+                              round_fl_to_int(prev_speed * 100.0f),
+                              round_fl_to_int(next_speed * 100.0f));
   }
   const float speed = seq::retiming_key_speed_get(strip, next_key);
-  return BLI_snprintf_utf8_rlen(
-      r_label_str, label_str_maxncpy, "%d%%", round_fl_to_int(speed * 100.0f));
+  return SNPRINTF_UTF8_RLEN(r_label_str, "%d%%", round_fl_to_int(speed * 100.0f));
 }
 
-static std::optional<float2> speed_label_pos_get(const TimelineDrawContext &ctx,
-                                                 const StripDrawContext &strip_ctx,
-                                                 const SeqRetimingKey *key,
-                                                 const char *label_str,
-                                                 const size_t label_len)
+static std::optional<rctf> speed_label_rect_get(const TimelineDrawContext &ctx,
+                                                const StripDrawContext &strip_ctx,
+                                                const SeqRetimingKey *key,
+                                                const char *label_str,
+                                                const size_t label_len)
 {
   const Scene *scene = ctx.scene;
 
@@ -324,7 +321,8 @@ static std::optional<float2> speed_label_pos_get(const TimelineDrawContext &ctx,
   const float next_x = min_ff(strip_ctx.right_handle,
                               seq::retiming_key_frame_get(scene, strip_ctx.strip, key + 1));
 
-  const float label_width = ctx.pixelx * BLF_width(BLF_default(), label_str, label_len);
+  const BLFStyle font_style = BLF_default_style();
+  const float label_width = ctx.pixelx * BLF_width(font_style, StringRef(label_str, label_len));
 
   /* Available space for text is segment width minus two "half" keys (one key width in total). */
   const float available_width = (next_x - key_x) - (ctx.pixelx * retiming_key_size());
@@ -337,7 +335,8 @@ static std::optional<float2> speed_label_pos_get(const TimelineDrawContext &ctx,
 
   const float x = 0.5f * (key_x + next_x - label_width); /* Left edge of centered label. */
   const float y = (strip_ctx.strip->channel + STRIP_OFSBOTTOM) + bottom_pad;
-  return float2{x, y};
+  const float label_height = ctx.pixely * BLF_height(font_style, StringRef(label_str, label_len));
+  return rctf{x, x + label_width, y, y + label_height};
 }
 
 static void speed_label_draw(const TimelineDrawContext &ctx,
@@ -359,10 +358,10 @@ static void speed_label_draw(const TimelineDrawContext &ctx,
   }
 
   char label_str[40];
-  size_t label_len = speed_label_str_get(strip, key, label_str, sizeof(label_str));
+  size_t label_len = speed_label_str_get(strip, key, label_str);
 
-  const std::optional<float2> pos = speed_label_pos_get(ctx, strip_ctx, key, label_str, label_len);
-  if (!pos) {
+  const std::optional<rctf> rect = speed_label_rect_get(ctx, strip_ctx, key, label_str, label_len);
+  if (!rect) {
     return; /* Not enough space to draw the label. */
   }
 
@@ -370,7 +369,8 @@ static void speed_label_draw(const TimelineDrawContext &ctx,
    * legibility over bright waveforms and strip colors (#164310). */
   constexpr uchar col[4] = {0, 0, 0, 255};
 
-  ui::view2d_text_cache_add(ctx.v2d, pos->x, pos->y, label_str, label_len, col);
+  /* Pass the label bounds, so the label is clipped instead of hidden when it leaves the view. */
+  ui::view2d_text_cache_add_rectf(ctx.v2d, &*rect, label_str, label_len, col);
 }
 
 void sequencer_retiming_speed_labels_draw(const TimelineDrawContext &ctx,

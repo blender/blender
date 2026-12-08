@@ -26,6 +26,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_ordered_edge.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
@@ -7249,7 +7250,7 @@ static void merge_uvs(BevelState &state)
       }
 
       /* For each new corner, determine which bucket its face representative's source corner
-       * at origin_v belongs to.  Use a simple scan since bucket count is tiny (valence). */
+       * at origin_v belongs to.  Use a simple scan since bucket count is tiny (<= valence). */
       for (const UVVertBucket &bucket : *buckets) {
         /* Collect new corners in this bucket: their face rep has a source corner at origin_v
          * that is in this bucket. */
@@ -7425,11 +7426,11 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
   const IndexMask src_survive_faces = IndexMask::from_bools(emesh.kill_faces_array(), memory)
                                           .complement(IndexMask(src_mesh.faces_num), memory);
 
-  /* Build old->new index maps for surviving original elements; -1 for killed entries. */
-  Array<int> src_vert_map(src_mesh.verts_num, -1);
-  index_mask::build_reverse_map(src_survive_verts, src_vert_map.as_mutable_span());
-  Array<int> src_edge_map(src_mesh.edges_num, -1);
-  index_mask::build_reverse_map(src_survive_edges, src_edge_map.as_mutable_span());
+  /* Old->new index maps for surviving original elements. */
+  const RankedBitSpan src_vert_map = RankedBitSpan::from_mask(
+      src_survive_verts, src_mesh.verts_num, memory);
+  const RankedBitSpan src_edge_map = RankedBitSpan::from_mask(
+      src_survive_edges, src_mesh.edges_num, memory);
 
   /* Count surviving corners: only corners in surviving original faces are kept. */
   const Span<float3> src_positions = src_mesh.vert_positions();
@@ -7468,14 +7469,14 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
   /* Maps any combined (original + new) vertex index to the destination index. */
   auto mixed_vert_map = [&](const int v) -> int {
     if (v < src_mesh.verts_num) {
-      return src_vert_map[v];
+      return src_vert_map.index_of_try(v);
     }
     return n_surv_verts + (v - src_mesh.verts_num);
   };
   /* Maps any combined (original + new) edge index to the destination index. */
   auto mixed_edge_map = [&](const int e) -> int {
     if (e < src_mesh.edges_num) {
-      return src_edge_map[e];
+      return src_edge_map.index_of_try(e);
     }
     return n_surv_edges + (e - src_mesh.edges_num);
   };
@@ -7487,8 +7488,8 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
 
   /* Surviving original edges (vertex pairs remapped to destination indices) and new edges. */
   src_survive_edges.foreach_index([&](const int64_t src_e, const int64_t dst_e) {
-    dst_edges[dst_e][0] = src_vert_map[src_edges[src_e][0]];
-    dst_edges[dst_e][1] = src_vert_map[src_edges[src_e][1]];
+    dst_edges[dst_e][0] = src_vert_map.index_of(src_edges[src_e][0]);
+    dst_edges[dst_e][1] = src_vert_map.index_of(src_edges[src_e][1]);
   });
   for (const int ne : IndexRange(n_new_edges)) {
     dst_edges[n_surv_edges + ne][0] = mixed_vert_map(new_edge_data[ne][0]);
@@ -7514,8 +7515,8 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
         const IndexRange src_face = src_faces[src_f];
         const IndexRange dst_face = dst_faces[dst_f];
         for (const int i : src_face.index_range()) {
-          dst_corner_verts[dst_face[i]] = src_vert_map[src_corner_verts[src_face[i]]];
-          dst_corner_edges[dst_face[i]] = src_edge_map[src_corner_edges[src_face[i]]];
+          dst_corner_verts[dst_face[i]] = src_vert_map.index_of(src_corner_verts[src_face[i]]);
+          dst_corner_edges[dst_face[i]] = src_edge_map.index_of(src_corner_edges[src_face[i]]);
         }
       },
       exec_mode::grain_size(512));
@@ -7566,12 +7567,15 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
     }
     bke::GSpanAttributeWriter dst = dst_attrs.lookup_or_add_for_write_only_span(
         iter.name, iter.domain, iter.data_type);
+    if (!dst) {
+      return;
+    }
     switch (iter.domain) {
       case bke::AttrDomain::Point: {
         GMutableSpan surv_values = dst.span.take_front(n_surv_verts);
         GMutableSpan new_values = dst.span.take_back(n_new_verts);
         array_utils::gather(src, src_survive_verts, surv_values);
-        bke::attribute_math::gather(src, vert_src_by_dst, verts_new_with_src, new_values);
+        array_utils::gather(src, vert_src_by_dst, verts_new_with_src, new_values);
         type.fill_assign_indices(type.default_value(), new_values.data(), verts_new_no_src);
         break;
       }
@@ -7579,7 +7583,7 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
         GMutableSpan surv_values = dst.span.take_front(n_surv_edges);
         GMutableSpan new_values = dst.span.take_back(n_new_edges);
         array_utils::gather(src, src_survive_edges, surv_values);
-        bke::attribute_math::gather(src, edge_src_by_dst, edges_new_with_src, new_values);
+        array_utils::gather(src, edge_src_by_dst, edges_new_with_src, new_values);
         type.fill_assign_indices(type.default_value(), new_values.data(), edges_new_no_src);
         break;
       }
@@ -7587,7 +7591,7 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
         GMutableSpan surv_values = dst.span.take_front(n_surv_faces);
         GMutableSpan new_values = dst.span.take_back(n_new_faces);
         array_utils::gather(src, src_survive_faces, surv_values);
-        bke::attribute_math::gather(src, face_src_by_dst, faces_new_with_src, new_values);
+        array_utils::gather(src, face_src_by_dst, faces_new_with_src, new_values);
         type.fill_assign_indices(type.default_value(), new_values.data(), face_new_no_src);
         break;
       }
@@ -7596,7 +7600,7 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
         GMutableSpan surv_values = dst.span.take_front(n_surv_corners);
         GMutableSpan new_values = dst.span.take_back(n_new_corners);
 
-        bke::attribute_math::gather_group_to_group(
+        array_utils::gather_group_to_group(
             src_faces, dst_faces, src_survive_faces, src_span, surv_values);
 
         interpolate_new_corner_attribute_from_faces(interp_weights, src_span, new_values);
@@ -7650,8 +7654,11 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
     if (!dst_uvs) {
       continue;
     }
-    bke::attribute_math::gather_group_to_group(
-        src_faces, dst_faces, src_survive_faces, src_uvs, dst_uvs.span.take_front(n_surv_corners));
+    array_utils::gather_group_to_group(src_faces,
+                                       dst_faces,
+                                       src_survive_faces,
+                                       GSpan(src_uvs),
+                                       GMutableSpan(dst_uvs.span.take_front(n_surv_corners)));
     array_utils::copy(emesh.new_corner_uvs(i), dst_uvs.span.take_back(n_new_corners));
     dst_uvs.finish();
   }
@@ -7671,53 +7678,61 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
   if (ao.vertex_face_id || ao.edge_face_id) {
     const Span<NewFaceKind> face_kinds = emesh.new_face_kinds();
     if (ao.vertex_face_id) {
-      bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
-          *ao.vertex_face_id, bke::AttrDomain::Face);
-      for (const int nf : IndexRange(n_new_faces)) {
-        writer.span[n_surv_faces + nf] = (face_kinds[nf] == NewFaceKind::VertexFace);
+      if (bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
+              *ao.vertex_face_id, bke::AttrDomain::Face))
+      {
+        for (const int nf : IndexRange(n_new_faces)) {
+          writer.span[n_surv_faces + nf] = (face_kinds[nf] == NewFaceKind::VertexFace);
+        }
+        writer.finish();
       }
-      writer.finish();
     }
     if (ao.edge_face_id) {
-      bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
-          *ao.edge_face_id, bke::AttrDomain::Face);
-      for (const int nf : IndexRange(n_new_faces)) {
-        writer.span[n_surv_faces + nf] = (face_kinds[nf] == NewFaceKind::EdgeFace);
+      if (bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
+              *ao.edge_face_id, bke::AttrDomain::Face))
+      {
+        for (const int nf : IndexRange(n_new_faces)) {
+          writer.span[n_surv_faces + nf] = (face_kinds[nf] == NewFaceKind::EdgeFace);
+        }
+        writer.finish();
       }
-      writer.finish();
     }
   }
 
   if (ao.outer_edge_id) {
-    bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
-        *ao.outer_edge_id, bke::AttrDomain::Edge);
-    /* Outer edges are surviving original edges, identified via src_edge_map. */
-    for (const int se : state.outer_edge_src_indices) {
-      const int dst_e = src_edge_map[se];
-      if (dst_e >= 0) {
-        writer.span[dst_e] = true;
+    if (bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
+            *ao.outer_edge_id, bke::AttrDomain::Edge))
+    {
+      /* Outer edges are surviving original edges, identified via src_edge_map. */
+      for (const int se : state.outer_edge_src_indices) {
+        const int dst_e = src_edge_map.index_of_try(se);
+        if (dst_e >= 0) {
+          writer.span[dst_e] = true;
+        }
       }
-    }
-    /* Also check new edges tagged as OUTER_EDGE (can happen when the outer edge is new). */
-    const Span<NewEdgeKind> edge_kinds = emesh.new_edge_kinds();
-    for (const int ne : IndexRange(n_new_edges)) {
-      if (edge_kinds[ne] == NewEdgeKind::OuterEdge) {
-        writer.span[n_surv_edges + ne] = true;
+      /* Also check new edges tagged as OUTER_EDGE (can happen when the outer edge is new). */
+      const Span<NewEdgeKind> edge_kinds = emesh.new_edge_kinds();
+      for (const int ne : IndexRange(n_new_edges)) {
+        if (edge_kinds[ne] == NewEdgeKind::OuterEdge) {
+          writer.span[n_surv_edges + ne] = true;
+        }
       }
+      writer.finish();
     }
-    writer.finish();
   }
 
   if (ao.mid_edge_id) {
-    bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
-        *ao.mid_edge_id, bke::AttrDomain::Edge);
-    const Span<NewEdgeKind> edge_kinds = emesh.new_edge_kinds();
-    for (const int ne : IndexRange(n_new_edges)) {
-      if (edge_kinds[ne] == NewEdgeKind::MidEdge) {
-        writer.span[n_surv_edges + ne] = true;
+    if (bke::SpanAttributeWriter<bool> writer = dst_attrs.lookup_or_add_for_write_span<bool>(
+            *ao.mid_edge_id, bke::AttrDomain::Edge))
+    {
+      const Span<NewEdgeKind> edge_kinds = emesh.new_edge_kinds();
+      for (const int ne : IndexRange(n_new_edges)) {
+        if (edge_kinds[ne] == NewEdgeKind::MidEdge) {
+          writer.span[n_surv_edges + ne] = true;
+        }
       }
+      writer.finish();
     }
-    writer.finish();
   }
 
   BLI_assert(bke::mesh_is_valid(*dst));

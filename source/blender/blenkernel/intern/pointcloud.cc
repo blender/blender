@@ -17,6 +17,7 @@
 
 #include "BLI_bounds.hh"
 #include "BLI_index_range.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
@@ -179,6 +180,7 @@ IDTypeInfo IDType_ID_PT = {
     .init_data = pointcloud_init_data,
     .copy_data = pointcloud_copy_data,
     .free_data = pointcloud_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = pointcloud_foreach_id,
     .foreach_cache = nullptr,
@@ -186,6 +188,7 @@ IDTypeInfo IDType_ID_PT = {
     .foreach_working_space_color = pointcloud_foreach_working_space_color,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = pointcloud_blend_write,
     .blend_read_data = pointcloud_blend_read_data,
@@ -494,6 +497,30 @@ PointCloud *pointcloud_new_no_attributes(const PointCloudType type, const int to
   pointcloud->type = type;
   pointcloud->totpoint = totpoint;
   return pointcloud;
+}
+
+void pointcloud_translate(PointCloud &pointcloud, const float3 &translation)
+{
+  if (math::is_zero(translation)) {
+    return;
+  }
+
+  std::optional<Bounds<float3>> bounds;
+  if (pointcloud.runtime->bounds_cache.is_cached()) {
+    bounds = pointcloud.runtime->bounds_cache.data();
+  }
+
+  MutableAttributeAccessor attributes = pointcloud.attributes_for_write();
+  SpanAttributeWriter position = attributes.ensure_for_write_span<float3>("position",
+                                                                          AttrDomain::Point);
+  math::translate_points(position.span, translation);
+  position.finish();
+
+  if (bounds) {
+    bounds->min += translation;
+    bounds->max += translation;
+    pointcloud.runtime->bounds_cache.ensure([&](Bounds<float3> &r_data) { r_data = *bounds; });
+  }
 }
 
 }  // namespace bke

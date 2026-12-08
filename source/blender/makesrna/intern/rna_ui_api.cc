@@ -899,7 +899,8 @@ static void rna_uiTemplateFilePath(Layout *layout,
                                    const char *text,
                                    const char *text_ctxt,
                                    bool translate,
-                                   const char *placeholder)
+                                   const char *placeholder,
+                                   const bool split_name)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname);
 
@@ -918,8 +919,15 @@ static void rna_uiTemplateFilePath(Layout *layout,
     placeholder_final = rna_translate_ui_text(placeholder, text_ctxt, nullptr, prop, translate);
   }
 
-  template_filepath(
-      layout, C, ptr, propname, pathselect_op, filter_glob, text_final, placeholder_final);
+  template_filepath(layout,
+                    C,
+                    ptr,
+                    propname,
+                    pathselect_op,
+                    filter_glob,
+                    text_final,
+                    placeholder_final,
+                    split_name);
 }
 
 void rna_template_list(Layout *layout,
@@ -1011,6 +1019,27 @@ static void rna_template_uilist_flags(Layout *layout,
   }
 
   ui::template_uilist_flags(layout, C, &fileptr);
+}
+
+static void rna_uiTemplateCurveMapping(Layout *layout,
+                                       PointerRNA *ptr,
+                                       const char *propname,
+                                       const int type,
+                                       const bool levels,
+                                       const bool brush,
+                                       const bool neg_slope,
+                                       const bool tone,
+                                       const bool presets)
+{
+  template_curve_mapping(layout,
+                         ptr,
+                         propname,
+                         ui::CurveMappingLabels(type),
+                         levels,
+                         brush,
+                         neg_slope,
+                         tone,
+                         presets);
 }
 
 static void rna_uiTemplatePathBuilder(Layout *layout,
@@ -1321,7 +1350,7 @@ PointerRNA rna_uiTemplatePopupConfirm(Layout *layout,
   }
   else {
     std::optional<StringRefNull> text_str = rna_translate_ui_text(
-        text, text_ctxt, ot->srna, nullptr, translate);
+        text, text_ctxt, (ot ? ot->srna : nullptr), nullptr, translate);
     std::optional<StringRefNull> cancel_text_str = cancel_text ? std::make_optional<StringRefNull>(
                                                                      cancel_text) :
                                                                  std::nullopt;
@@ -1429,10 +1458,10 @@ void RNA_api_ui_layout(StructRNA *srna)
   PropertyRNA *parm;
 
   static const EnumPropertyItem curve_type_items[] = {
-      {0, "NONE", 0, "None", ""},
-      {'v', "VECTOR", 0, "Vector", ""},
-      {'c', "COLOR", 0, "Color", ""},
-      {'h', "HUE", 0, "Hue", ""},
+      {int(ui::CurveMappingLabels::None), "NONE", 0, "None", ""},
+      {int(ui::CurveMappingLabels::XYZ), "VECTOR", 0, "Vector", ""},
+      {int(ui::CurveMappingLabels::CRGB), "COLOR", 0, "Color", ""},
+      {int(ui::CurveMappingLabels::HSV), "HUE", 0, "Hue", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
@@ -1556,8 +1585,12 @@ void RNA_api_ui_layout(StructRNA *srna)
       "",
       "Identifier of the boolean property that determines whether the panel is open or closed");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "layout_header", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  parm = RNA_def_pointer(
+      func,
+      "layout_header",
+      "UILayout",
+      "",
+      "Sub-layout to put items in. Will be none if the property does not exists.");
   RNA_def_function_output(func, parm);
   parm = RNA_def_pointer(func,
                          "layout_body",
@@ -1851,7 +1884,7 @@ void RNA_api_ui_layout(StructRNA *srna)
                     -FLT_MAX,
                     FLT_MAX,
                     "Search Weight",
-                    "Influences the sorting when using menu-seach",
+                    "Influences the sorting when using menu-search",
                     -FLT_MAX,
                     FLT_MAX);
     }
@@ -2201,6 +2234,12 @@ void RNA_api_ui_layout(StructRNA *srna)
                         "",
                         "Placeholder text to display in the text widget when no path is set");
   RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
+  RNA_def_boolean(func,
+                  "split_name",
+                  false,
+                  "",
+                  "Edit the parent directory and the file or directory name in separate text "
+                  "widgets");
 
   func = RNA_def_function(srna, "template_path_builder", "rna_uiTemplatePathBuilder");
   parm = RNA_def_pointer(func, "data", "AnyType", "", "Data from which to take property");
@@ -2292,7 +2331,7 @@ void RNA_api_ui_layout(StructRNA *srna)
       "Identifier of this preview widget, if not set the ID type will be used "
       "(i.e. all previews of materials without explicit ID will have the same size...).");
 
-  func = RNA_def_function(srna, "template_curve_mapping", "template_curve_mapping");
+  func = RNA_def_function(srna, "template_curve_mapping", "rna_uiTemplateCurveMapping");
   RNA_def_function_ui_description(
       func, "Item. A curve mapping widget used for e.g falloff curves for lights.");
   api_ui_item_rna_common(func);
@@ -2481,15 +2520,18 @@ void RNA_api_ui_layout(StructRNA *srna)
                          "active_dataptr",
                          "AnyType",
                          "",
-                         "Data from which to take the integer property, index of the active item");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+                         "Data from which to take the integer property, index of the active item. "
+                         "None (with an empty active_propname) for the list to store the active "
+                         "item in the region, see Region.active_item_index_get");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
   parm = RNA_def_string(
       func,
       "active_propname",
       nullptr,
       0,
       "",
-      "Identifier of the integer property in active_data, index of the active item");
+      "Identifier of the integer property in active_data, index of the active item. "
+      "Empty when active_dataptr is None");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   RNA_def_string(func,
                  "item_dyntip_propname",
@@ -2734,6 +2776,11 @@ void RNA_api_ui_layout(StructRNA *srna)
 
   func = RNA_def_function(srna, "template_bone_collection_tree", "template_bone_collection_tree");
   RNA_def_function_ui_description(func, "Show bone collections tree");
+  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+
+  func = RNA_def_function(
+      srna, "template_project_asset_libraries_tree", "template_project_asset_libraries_tree");
+  RNA_def_function_ui_description(func, "Show current project's asset library tree");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
 
   func = RNA_def_function(

@@ -80,13 +80,18 @@ void AbstractViewItem::activate(bContext &C)
 
   /* Make sure active item is selected. */
   if (is_active()) {
-    set_selected(true);
+    set_selected(C, true);
   }
 }
 
 void AbstractViewItem::activate_for_context_menu(bContext &C)
 {
   if (activate_for_context_menu_) {
+    AbstractView &view = this->get_view();
+    /* Right click unselected item during multiselect triggers deselection of all items. */
+    if (!this->is_selected() && view.is_multiselect_supported()) {
+      view.foreach_view_item([&](AbstractViewItem &item) { item.set_selected(C, false); });
+    }
     this->activate(C);
   }
   else {
@@ -109,7 +114,7 @@ std::optional<bool> AbstractViewItem::should_be_selected() const
   return std::nullopt;
 }
 
-void AbstractViewItem::set_selected(const bool select)
+void AbstractViewItem::set_selected(const bContext & /*C*/, const bool select)
 {
   is_selected_ = select;
 }
@@ -120,7 +125,7 @@ void AbstractViewItem::set_selected(const bool select)
 /** \name General State Management
  * \{ */
 
-void AbstractViewItem::change_state_delayed()
+void AbstractViewItem::change_state_delayed(const bContext &C)
 {
   if (const std::optional<bool> should_be_active = this->should_be_active()) {
     if (*should_be_active) {
@@ -134,7 +139,7 @@ void AbstractViewItem::change_state_delayed()
     }
   }
   if (std::optional<bool> is_selected = should_be_selected()) {
-    set_selected(is_selected.value_or(false));
+    set_selected(C, is_selected.value_or(false));
   }
 }
 
@@ -229,6 +234,12 @@ void AbstractViewItem::add_rename_button(Block &block)
   if (button_active_only(evil_C, region, &block, rename_but) == false) {
     end_renaming();
   }
+}
+
+std::optional<uchar4> AbstractViewItem::get_background_color() const
+{
+  /* To override in specific implementations. */
+  return std::nullopt;
 }
 
 void AbstractViewItem::delete_item(bContext * /*C*/)

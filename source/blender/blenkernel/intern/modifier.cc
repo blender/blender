@@ -119,8 +119,9 @@ void BKE_modifier_init()
 
 const ModifierTypeInfo *BKE_modifier_get_info(ModifierType type)
 {
-  /* type unsigned, no need to check < 0 */
-  if (type < NUM_MODIFIER_TYPES && modifier_types[type] && modifier_types[type]->name[0] != '\0') {
+  if (type >= 0 && type < NUM_MODIFIER_TYPES && modifier_types[type] &&
+      modifier_types[type]->name[0] != '\0')
+  {
     return modifier_types[type];
   }
 
@@ -130,7 +131,8 @@ const ModifierTypeInfo *BKE_modifier_get_info(ModifierType type)
 void BKE_modifier_type_panel_id(ModifierType type, char *r_idname)
 {
   const ModifierTypeInfo *mti = BKE_modifier_get_info(type);
-  BLI_string_join(r_idname, sizeof(PanelType::idname), MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
+  BLI_string_join(
+      MutableCStr(r_idname, sizeof(PanelType::idname)), MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
 }
 
 void BKE_modifier_panel_expand(ModifierData *md)
@@ -923,30 +925,29 @@ const char *BKE_modifier_path_relbase_from_global(Object *ob)
   return BKE_modifier_path_relbase(G_MAIN, ob);
 }
 
-void BKE_modifier_path_init(char *path, int path_maxncpy, const char *name)
+void BKE_modifier_path_init(MutableCStr path, const char *name)
 {
   const char *blendfile_path = BKE_main_blendfile_path_from_global();
-  BLI_path_join(path, path_maxncpy, blendfile_path[0] ? "//" : BKE_tempdir_session(), name);
+  BLI_path_join(path, blendfile_path[0] ? "//" : BKE_tempdir_session(), name);
 }
 
 /**
  * Call when #ModifierTypeInfo.depends_on_normals callback requests normals.
- * Necessary for BMesh normals when there is no separate #EditMeshData positions array,
+ * Necessary for BMesh normals when there is no separate #MeshWrapperCacheData positions array,
  * since they cannot be calculated lazily.
  */
 static void ensure_non_lazy_normals(Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH: {
-      bke::EditMeshData &edit_data = *mesh->runtime->edit_data;
+      bke::MeshWrapperCacheData &edit_data = *mesh->runtime->bmesh_wrapper_data;
       if (!edit_data.vert_positions.is_empty()) {
-        /* Note that 'ensure' is acceptable here since these values aren't modified in-place.
-         * If that changes we'll need to recalculate. */
-        BKE_editmesh_cache_ensure_vert_normals(*BKE_editmesh_bmesh_get_for_write(mesh), edit_data);
+        BKE_editmesh_cache_ensure_vert_normals(const_cast<BMesh &>(*BKE_editmesh_bmesh_get(mesh)),
+                                               edit_data);
       }
       else {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
-        BM_mesh_normals_update(bm);
+        /* Normals are derived data, so updating them doesn't change the #BMesh's state. */
+        BM_mesh_normals_update(const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh)));
       }
       break;
     }
@@ -1046,8 +1047,8 @@ Mesh *BKE_modifier_get_evaluated_mesh_from_evaluated_object(Object *ob_eval)
   Mesh *mesh = nullptr;
 
   if ((ob_eval->type == OB_MESH) && (ob_eval->mode & OB_MODE_EDIT)) {
-    /* In EditMode, evaluated mesh is stored in BMEditMesh, not the object... */
-    const BMEditMesh *em = BKE_editmesh_from_object(DEG_get_original(ob_eval));
+    /* In EditMode, evaluated mesh is stored in EditMesh, not the object... */
+    const EditMesh *em = BKE_editmesh_from_object(DEG_get_original(ob_eval));
     /* 'em' might not exist yet in some cases, just after loading a .blend file, see #57878. */
     if (em != nullptr) {
       mesh = const_cast<Mesh *>(BKE_object_get_editmesh_eval_final(ob_eval));
@@ -1352,9 +1353,25 @@ static ModifierData *modifier_replace_with_fluid(BlendDataReader *reader,
   return new_modifier_data;
 }
 
+static size_t modifier_struct_size(const ModifierType type)
+{
+  switch (type) {
+    /* Deprecated modifier types without type-info, still needed for versioning. */
+    case eModifierType_Fluidsim:
+      return sizeof(FluidsimModifierData);
+    case eModifierType_Smoke:
+      return sizeof(SmokeModifierData);
+    default: {
+      const ModifierTypeInfo *mti = BKE_modifier_get_info(type);
+      return mti ? size_t(mti->struct_size) : sizeof(ModifierData);
+    }
+  }
+}
+
 void BKE_modifier_blend_read_data(BlendDataReader *reader, ListBaseT<ModifierData> *lb, Object *ob)
 {
-  BLO_read_struct_list(reader, ModifierData, lb);
+  BLO_read_struct_list_with_type_size<ModifierData>(
+      reader, lb, [](const ModifierData &md) { return modifier_struct_size(md.type); });
 
   for (ModifierData &md_iter : lb->items_mutable()) {
     ModifierData *md = &md_iter;
@@ -1493,7 +1510,7 @@ void BKE_modifier_blend_read_data(BlendDataReader *reader, ListBaseT<ModifierDat
           fmd->flow->mesh = nullptr;
           fmd->flow->verts_old = nullptr;
           fmd->flow->numverts = 0;
-          BLO_read_struct(reader, ParticleSystem, &fmd->flow->psys);
+          BLO_read_struct_multi_users(reader, ParticleSystem, &fmd->flow->psys);
 
           fmd->flow->flags &= ~FLUID_FLOW_NEEDS_UPDATE;
         }
@@ -1541,7 +1558,7 @@ void BKE_modifier_blend_read_data(BlendDataReader *reader, ListBaseT<ModifierDat
       }
       if (BLO_read_struct_nonnull(reader, DynamicPaintBrushSettings, &pmd->brush)) {
         pmd->brush->pmd = pmd;
-        BLO_read_struct(reader, ParticleSystem, &pmd->brush->psys);
+        BLO_read_struct_multi_users(reader, ParticleSystem, &pmd->brush->psys);
         BLO_read_struct(reader, ColorBand, &pmd->brush->paint_ramp);
         BLO_read_struct(reader, ColorBand, &pmd->brush->vel_ramp);
       }

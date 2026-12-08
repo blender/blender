@@ -433,7 +433,7 @@ TEST_F(CurvesGeometryTest, BezierGenericEvaluation)
 
   Array<float> radii{{0.0f, 1.0f, 2.0f}};
   Array<float> evaluated_radii(17);
-  curves.interpolate_to_evaluated(0, radii.as_span(), evaluated_radii.as_mutable_span());
+  curves.interpolate_to_evaluated(radii.as_span(), evaluated_radii.as_mutable_span());
   static const Array<float> result_2{{
       0.0f,
       0.125f,

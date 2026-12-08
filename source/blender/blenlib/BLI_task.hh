@@ -6,47 +6,49 @@
 
 /** \file
  * \ingroup bli
+ *
+ * Overall, these functions are thin wrappers around the TBB library, as thin as they be without
+ * significant binary size and compile time impacts. For the cost of a function call for each of
+ * these API functions, we avoid including TBB headers in the rest of Blender (which can give a few
+ * percent decrease in the CPU time cost of a Blender build), and avoid instantiating callback
+ * lambdas multiple times (every callback goes through a type-erased FunctionRef that is not
+ * instantiated inline). The largest downside of this approach is function call overhead for very
+ * small amounts of work, but paying a few nanoseconds for a task expensive enough to potentially
+ * spread over multiple threads is worth it; this overhead is barely visible even in
+ * microbenchmarks.
  */
 
-#ifdef WITH_TBB
-/* Quiet top level deprecation message, unrelated to API usage here. */
-#  include <tbb/blocked_range.h>
-#  include <tbb/parallel_for.h>
-#  include <tbb/parallel_for_each.h>
-#  include <tbb/parallel_invoke.h>
-#  include <tbb/parallel_reduce.h>
-#  include <tbb/task_arena.h>
-#endif
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <utility>
 
+#include "BLI_any.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_index_range.hh"
-#include "BLI_lazy_threading.hh"
+#include "BLI_span.hh"
 #include "BLI_task_size_hints.hh"
 
-namespace blender {
+namespace blender::threading {
 
-namespace threading {
+namespace detail {
+
+void parallel_for_each_index_impl(int64_t size, FunctionRef<void(int64_t)> function);
+
+}  // namespace detail
 
 template<typename Range, typename Function>
 inline void parallel_for_each(Range &&range, const Function &function)
-{
-#ifdef WITH_TBB
-  tbb::parallel_for_each(range, function);
-#else
-  for (auto &&value : range) {
-    function(value);
+  requires requires {
+    std::end(range) - std::begin(range);
+    *(std::begin(range) + int64_t(0));
   }
-#endif
+{
+  auto it_begin = std::begin(range);
+  const int64_t size = int64_t(std::end(range) - it_begin);
+  detail::parallel_for_each_index_impl(size, [&](const int64_t i) { function(*(it_begin + i)); });
 }
-
-namespace detail {
-void parallel_for_impl(IndexRange range,
-                       int64_t grain_size,
-                       FunctionRef<void(IndexRange)> function,
-                       const TaskSizeHints &size_hints);
-void memory_bandwidth_bound_task_impl(FunctionRef<void()> function);
-void max_threads_task_impl(int max_threads, FunctionRef<void()> function);
-}  // namespace detail
 
 /**
  * Executes the given function for sub-ranges of the given range, potentially in parallel.
@@ -65,22 +67,11 @@ void max_threads_task_impl(int max_threads, FunctionRef<void()> function);
  *   If the grain size is e.g. 200 and each task has the size 100, then only two tasks will be
  *   scheduled at once.
  */
-template<typename Function>
-inline void parallel_for(const IndexRange range,
-                         const int64_t grain_size,
-                         const Function &function,
-                         const TaskSizeHints &size_hints = detail::TaskSizeHints_Static(1))
-{
-  if (range.is_empty()) {
-    return;
-  }
-  /* Invoking tbb for small workloads has a large overhead. */
-  if (use_single_thread(size_hints, range, grain_size)) {
-    function(range);
-    return;
-  }
-  detail::parallel_for_impl(range, grain_size, function, size_hints);
-}
+void parallel_for(IndexRange range, int64_t grain_size, FunctionRef<void(IndexRange)> function);
+void parallel_for(IndexRange range,
+                  int64_t grain_size,
+                  FunctionRef<void(IndexRange)> function,
+                  const TaskSizeHints &size_hints);
 
 /**
  * Move the sub-range boundaries down to the next aligned index. The "global" begin and end
@@ -111,17 +102,49 @@ inline IndexRange align_sub_range(const IndexRange unaligned_range,
  * using this instead of #parallel_for is that the size differences between sub-ranges can be
  * larger, which means that work is distributed less evenly.
  */
-template<typename Function>
-inline void parallel_for_aligned(const IndexRange range,
-                                 const int64_t grain_size,
-                                 const int64_t alignment,
-                                 const Function &function)
+void parallel_for_aligned(IndexRange range,
+                          int64_t grain_size,
+                          int64_t alignment,
+                          FunctionRef<void(IndexRange)> function);
+
+namespace detail {
+
+/** Type erase the reduction type with an inline buffer to avoid allocations in most cases. */
+using ReduceValue = Any<void, 64, alignof(std::max_align_t)>;
+
+ReduceValue parallel_reduce_impl(IndexRange range,
+                                 int64_t grain_size,
+                                 const ReduceValue &identity,
+                                 FunctionRef<void(IndexRange, void *)> eval,
+                                 FunctionRef<void(void *, const void *)> join,
+                                 bool deterministic);
+
+template<typename Value, typename Function, typename Reduction>
+inline Value parallel_reduce_wrapper(const IndexRange range,
+                                     const int64_t grain_size,
+                                     const Value &identity,
+                                     const Function &function,
+                                     const Reduction &reduction,
+                                     const bool deterministic)
 {
-  parallel_for(range, grain_size, [&](const IndexRange unaligned_range) {
-    const IndexRange aligned_range = align_sub_range(unaligned_range, alignment, range);
-    function(aligned_range);
-  });
+  ReduceValue result = parallel_reduce_impl(
+      range,
+      grain_size,
+      ReduceValue(std::in_place_type<Value>, identity),
+      [&](const IndexRange subrange, void *value) {
+        Value &val = *static_cast<Value *>(value);
+        val = function(subrange, std::as_const(val));
+      },
+      [&](void *dst, const void *src) {
+        Value &dst_val = *static_cast<Value *>(dst);
+        const Value &src_val = *static_cast<const Value *>(src);
+        dst_val = reduction(std::as_const(dst_val), src_val);
+      },
+      deterministic);
+  return std::move(result.get<Value>());
 }
+
+}  // namespace detail
 
 template<typename Value, typename Function, typename Reduction>
 inline Value parallel_reduce(IndexRange range,
@@ -130,21 +153,7 @@ inline Value parallel_reduce(IndexRange range,
                              const Function &function,
                              const Reduction &reduction)
 {
-#ifdef WITH_TBB
-  if (range.size() >= grain_size) {
-    lazy_threading::send_hint();
-    return tbb::parallel_reduce(
-        tbb::blocked_range<int64_t>(range.first(), range.one_after_last(), grain_size),
-        identity,
-        [&](const tbb::blocked_range<int64_t> &subrange, const Value &ident) {
-          return function(IndexRange(subrange.begin(), subrange.size()), ident);
-        },
-        reduction);
-  }
-#else
-  UNUSED_VARS(grain_size, reduction);
-#endif
-  return function(range, identity);
+  return detail::parallel_reduce_wrapper(range, grain_size, identity, function, reduction, false);
 }
 
 template<typename Value, typename Function, typename Reduction>
@@ -155,13 +164,13 @@ inline Value parallel_reduce_aligned(const IndexRange range,
                                      const Function &function,
                                      const Reduction &reduction)
 {
-  parallel_reduce(
+  return parallel_reduce(
       range,
       grain_size,
       identity,
       [&](const IndexRange unaligned_range, const Value &ident) {
         const IndexRange aligned_range = align_sub_range(unaligned_range, alignment, range);
-        function(aligned_range, ident);
+        return function(aligned_range, ident);
       },
       reduction);
 }
@@ -173,22 +182,15 @@ inline Value parallel_deterministic_reduce(IndexRange range,
                                            const Function &function,
                                            const Reduction &reduction)
 {
-#ifdef WITH_TBB
-  if (range.size() >= grain_size) {
-    lazy_threading::send_hint();
-    return tbb::parallel_deterministic_reduce(
-        tbb::blocked_range<int64_t>(range.first(), range.one_after_last(), grain_size),
-        identity,
-        [&](const tbb::blocked_range<int64_t> &subrange, const Value &ident) {
-          return function(IndexRange(subrange.begin(), subrange.size()), ident);
-        },
-        reduction);
-  }
-#else
-  UNUSED_VARS(grain_size, reduction);
-#endif
-  return function(range, identity);
+  return detail::parallel_reduce_wrapper(range, grain_size, identity, function, reduction, true);
 }
+
+namespace detail {
+
+void parallel_invoke_impl(Span<FunctionRef<void()>> functions);
+void parallel_invoke_impl(bool use_threading, Span<FunctionRef<void()>> functions);
+
+}  // namespace detail
 
 /**
  * Execute all of the provided functions. The functions might be executed in parallel or in serial
@@ -196,11 +198,8 @@ inline Value parallel_deterministic_reduce(IndexRange range,
  */
 template<typename... Functions> inline void parallel_invoke(Functions &&...functions)
 {
-#ifdef WITH_TBB
-  tbb::parallel_invoke(std::forward<Functions>(functions)...);
-#else
-  (functions(), ...);
-#endif
+  const std::array<FunctionRef<void()>, sizeof...(Functions)> fns = {functions...};
+  detail::parallel_invoke_impl(fns);
 }
 
 /**
@@ -211,35 +210,40 @@ template<typename... Functions> inline void parallel_invoke(Functions &&...funct
 template<typename... Functions>
 inline void parallel_invoke(const bool use_threading, Functions &&...functions)
 {
-  if (use_threading) {
-    lazy_threading::send_hint();
-    parallel_invoke(std::forward<Functions>(functions)...);
-  }
-  else {
-    (functions(), ...);
-  }
+  const std::array<FunctionRef<void()>, sizeof...(Functions)> fns = {functions...};
+  detail::parallel_invoke_impl(use_threading, fns);
+}
+
+namespace detail {
+
+void isolate_task_impl(FunctionRef<void()> function);
+
 }
 
 /** See #BLI_task_isolate for a description of what isolating a task means. */
 template<typename Function> inline auto isolate_task(const Function &function)
 {
-#ifdef WITH_TBB
-  lazy_threading::ReceiverIsolation isolation;
-  return tbb::this_task_arena::isolate(function);
-#else
-  return function();
-#endif
+  using ReturnT = decltype(function());
+  if constexpr (std::is_void_v<ReturnT>) {
+    detail::isolate_task_impl(function);
+  }
+  else if constexpr (std::is_reference_v<ReturnT>) {
+    std::remove_reference_t<ReturnT> *result = nullptr;
+    detail::isolate_task_impl([&]() { result = &function(); });
+    return static_cast<ReturnT>(*result);
+  }
+  else {
+    std::optional<ReturnT> result;
+    detail::isolate_task_impl([&]() { result.emplace(function()); });
+    return std::move(*result);
+  }
 }
 
 /**
  * Runs the function with at most #max_threads threads participating in parallel work,
  * including the calling thread.
  */
-template<typename Function>
-inline void max_threads_task(const int max_threads, const Function &function)
-{
-  detail::max_threads_task_impl(max_threads, function);
-}
+void max_threads_task(int max_threads, FunctionRef<void()> function);
 
 /**
  * Should surround parallel code that is highly bandwidth intensive, e.g. it just fills a buffer
@@ -247,21 +251,6 @@ inline void max_threads_task(const int max_threads, const Function &function)
  * the number of threads doing the work because that just creates more overhead on the hardware
  * level and doesn't provide a notable performance benefit beyond a certain point.
  */
-template<typename Function>
-inline void memory_bandwidth_bound_task(const int64_t approximate_bytes_touched,
-                                        const Function &function)
-{
-  /* Don't limit threading when all touched memory can stay in the CPU cache, because there a much
-   * higher memory bandwidth is available compared to accessing RAM. This value is supposed to be
-   * on the order of the L3 cache size. Accessing that value is not quite straight forward and even
-   * if it was, it's not clear if using the exact cache size would be beneficial because there is
-   * often more stuff going on the CPU at the same time. */
-  if (approximate_bytes_touched <= 8 * 1024 * 1024) {
-    function();
-    return;
-  }
-  detail::memory_bandwidth_bound_task_impl(function);
-}
+void memory_bandwidth_bound_task(int64_t approximate_bytes_touched, FunctionRef<void()> function);
 
-}  // namespace threading
-}  // namespace blender
+}  // namespace blender::threading

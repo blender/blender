@@ -108,7 +108,9 @@ struct AlphaUnderEffectOp {
     }
 
     for (int64_t idx = 0; idx < size; idx++) {
-      if (src2[3] <= 0.0f && fac >= 1.0f) {
+      if (std::is_same_v<T, uchar> && src2[3] == 0 && fac >= 1.0f) {
+        /* Optimization for fully transparent pixels: copy src1. Only do this for byte images;
+         * in floats alpha=0 can still have pure emissive color. */
         memcpy(dst, src1, sizeof(T) * 4);
       }
       else if (alpha_opaque(src2[3])) {
@@ -353,10 +355,7 @@ static SeqResult do_blend_mode_effect(const RenderData *context,
 
 static void init_colormix_effect(Strip *strip)
 {
-  ColorMixVars *data = MEM_new<ColorMixVars>("colormixvars");
-  strip->effectdata = data;
-  data->blend_effect = STRIP_BLEND_OVERLAY;
-  data->factor = 1.0f;
+  strip->effectdata = MEM_new<ColorMixVars>("colormixvars");
 }
 
 static void free_colormix_effect(Strip *strip, const bool /*do_id_user*/)
@@ -395,6 +394,7 @@ void color_mix_effect_get_handle(EffectHandle &rval)
 {
   rval.init = init_colormix_effect;
   rval.free = free_colormix_effect;
+  rval.copy = copy_effect_data<ColorMixVars>;
   rval.execute = do_colormix_effect;
   rval.early_out = early_out_mul_input2;
 }

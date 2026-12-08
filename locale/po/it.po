@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-05-04 00:12+0000\n"
 "Last-Translator: Alessandro Vecchio <alessandrovecchio1907@gmail.com>\n"
 "Language-Team: Italian <https://translate.blender.org/projects/blender-ui/ui/it/>\n"
@@ -3549,14 +3549,6 @@ msgid "Collection of worlds"
 msgstr "Raccolta di mondi"
 
 
-msgid "Project"
-msgstr "Proiezione"
-
-
-msgid "Blender"
-msgstr "Blender"
-
-
 msgid "Imported ID"
 msgstr "ID importati"
 
@@ -3580,6 +3572,10 @@ msgstr "Libreria Sorgente"
 
 msgid "Dirty"
 msgstr "Non Salvata"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -5518,24 +5514,8 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Fattore utilizzato per miscelare il colore del vertice per ottenere il colore finale"
 
 
-msgid "Mode Type"
-msgstr "Tipo di Modalità"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "Definisce come il colore del vertice influenza i tratti"
-
-
-msgid "Stroke"
-msgstr "Tratto"
-
-
-msgid "Fill"
-msgstr "Riempi"
-
-
-msgid "Both"
-msgstr "Entrambi"
 
 
 msgid "Color value in geometry attribute"
@@ -8345,6 +8325,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "Stringe la posizione alla superficie obiettivo più vicina"
 
 
+msgid "Project"
+msgstr "Proiezione"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "Stringe la posizione alla superficie obiettivo più vicina lungo un dato asse"
 
@@ -10603,10 +10587,6 @@ msgstr "Gruppo di Azioni a cui appartiene questa Curva-F"
 
 msgid "F-Curve and its keyframes are hidden in the Graph Editor graphs"
 msgstr "La Curva Funzione ed i suoi keyframes sono nascosti nei grafici dell'Editor Grafi"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "Falso quando la Curva-F non può essere valutata nel passato, per cui dovrebbe essere saltata nella valutazione"
 
 
 msgid "Keyframes"
@@ -13079,6 +13059,10 @@ msgid "Sound"
 msgstr "Suono"
 
 
+msgid "Dynamic"
+msgstr "Dinamica"
+
+
 msgid "Freestyle Line Set"
 msgstr "Gruppi Linee Freestyle"
 
@@ -13373,10 +13357,6 @@ msgstr "Spessore del Tratto in Scala"
 
 msgid "Use Curve"
 msgstr "Utilizza Curva"
-
-
-msgid "Dynamic"
-msgstr "Dinamica"
 
 
 msgid "Single"
@@ -24470,32 +24450,64 @@ msgid "Material slot name"
 msgstr "Nome dello slot materiale"
 
 
+msgid "Metaball"
+msgstr "Metaball"
+
+
+msgid "Instances"
+msgstr "Istanze"
+
+
 msgid "Show/Hide"
 msgstr "Mostra/Nascondi"
 
 
-msgid "Clean Up"
-msgstr "Ripulisci"
+msgid "Read"
+msgstr "Lettura"
 
 
-msgid "Special Characters"
-msgstr "Caratteri Speciali"
-
-
-msgid "Kerning"
-msgstr "Crenatura"
-
-
-msgid "Metaball"
-msgstr "Metaball"
+msgid "Sample"
+msgstr "Campione"
 
 
 msgid "Names"
 msgstr "Nomi"
 
 
+msgid "Write"
+msgstr "Scrittura"
+
+
 msgid "Bone Roll"
 msgstr "Rollio Osso"
+
+
+msgid "Primitives"
+msgstr "Primitive"
+
+
+msgid "Import"
+msgstr "Importa"
+
+
+msgid "Clean Up"
+msgstr "Ripulisci"
+
+
+msgid "Stroke"
+msgstr "Tratto"
+
+
+msgid "Utilities"
+msgstr "Utilità"
+
+
+msgid "Math"
+msgstr "Matematica"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -24526,36 +24538,12 @@ msgid "Vertex Group Locks"
 msgstr "Blocchi del Gruppo di Vertici"
 
 
-msgid "Math"
-msgstr "Matematica"
-
-
-msgid "Utilities"
-msgstr "Utilità"
-
-
-msgid "Read"
-msgstr "Lettura"
-
-
-msgid "Sample"
-msgstr "Campione"
-
-
 msgid "Mirror"
 msgstr "Specchia"
 
 
-msgid "Write"
-msgstr "Scrittura"
-
-
 msgid "UV Mapping"
 msgstr "Mappatura UV"
-
-
-msgid "Primitives"
-msgstr "Primitive"
 
 
 msgid "Local View"
@@ -24594,10 +24582,6 @@ msgid "Select All by Trait"
 msgstr "Seleziona Tutto per Caratteristica"
 
 
-msgid "Instances"
-msgstr "Istanze"
-
-
 msgid "Select Linked"
 msgstr "Seleziona Collegati"
 
@@ -24606,16 +24590,28 @@ msgid "Select Loops"
 msgstr "Seleziona Anelli"
 
 
-msgid "Import"
-msgstr "Importa"
+msgid "Linked"
+msgstr "Collegato"
+
+
+msgid "Layout"
+msgstr "Layout"
 
 
 msgid "Assign Material"
 msgstr "Assegna Materiale"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Adjust"
+msgstr "Regola"
+
+
+msgid "Keying"
+msgstr "Keying"
+
+
+msgid "Tracking"
+msgstr "Tracciamento"
 
 
 msgid "Light"
@@ -24682,16 +24678,8 @@ msgid "Clear Transform"
 msgstr "Cancella Trasformazione"
 
 
-msgid "Linked"
-msgstr "Collegato"
-
-
 msgid "In-Betweens"
 msgstr "Intermedio"
-
-
-msgid "Layout"
-msgstr "Layout"
 
 
 msgid "Propagate"
@@ -24718,16 +24706,8 @@ msgid "Mesh Select Mode"
 msgstr "Modalità Selezione Mesh"
 
 
-msgid "Adjust"
-msgstr "Regola"
-
-
 msgid "Face Data"
 msgstr "Dati Faccia"
-
-
-msgid "Keying"
-msgstr "Keying"
 
 
 msgid "Select by Face Strength"
@@ -24738,12 +24718,16 @@ msgid "Set Face Strength"
 msgstr "Imposta Intensità Faccia"
 
 
-msgid "Tracking"
-msgstr "Tracciamento"
-
-
 msgid "Merge"
 msgstr "Unisci"
+
+
+msgid "Special Characters"
+msgstr "Caratteri Speciali"
+
+
+msgid "Kerning"
+msgstr "Crenatura"
 
 
 msgid "Keyframe Insert Pie"
@@ -27382,6 +27366,10 @@ msgstr "Modificatore Colore Grease Pencil"
 
 msgid "Stroke & Fill"
 msgstr "Tratto & Riempimento"
+
+
+msgid "Fill"
+msgstr "Riempi"
 
 
 msgid "Color saturation factor"
@@ -31794,6 +31782,10 @@ msgstr "Separa Geometria"
 
 msgid "Set Curve Radius"
 msgstr "Imposta Raggio Curva"
+
+
+msgid "Both"
+msgstr "Entrambi"
 
 
 msgid "Set ID"
@@ -38535,6 +38527,11 @@ msgid "(De)select All Strokes"
 msgstr "(De)Seleziona Tutti i Tratti"
 
 
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "Seleziona Collegate (prendi)"
+
+
 msgid "By Material"
 msgstr "Per Materiale"
 
@@ -43954,12 +43951,12 @@ msgid "New Collection"
 msgstr "Nuova Raccolta"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Aggiungi una nuova raccolta all'interno della raccolta selezionata"
-
-
 msgid "Nested"
 msgstr "Nidificato"
+
+
+msgid "Rename"
+msgstr "Rinomina"
 
 
 msgctxt "Operator"
@@ -44079,10 +44076,6 @@ msgstr "Garantisce che il blocco-dati viene salvato anche se non è in uso (es. 
 
 msgid "Clear Fake User"
 msgstr "Pulisci Utilizzatore Fittizio"
-
-
-msgid "Rename"
-msgstr "Rinomina"
 
 
 msgid "New ID"
@@ -44416,11 +44409,6 @@ msgstr "Nascondi le facce selezionate"
 
 msgid "Select linked faces"
 msgstr "Seleziona facce collegate"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "Seleziona Collegate (prendi)"
 
 
 msgid "Select linked faces under the cursor"
@@ -45218,10 +45206,6 @@ msgstr "Ripristina la scalatura delle ossa selezionate ai loro valori predefinit
 msgctxt "Operator"
 msgid "Select Constraint Target"
 msgstr "Sel. vincolo obiettivo"
-
-
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "Seleziona le ossa utilizzate come target per le ossa attualmente selezionate"
 
 
 msgid "Select all visible bones grouped by similar properties"
@@ -49035,14 +49019,6 @@ msgid "Link the objects or data-blocks rather than appending"
 msgstr "Collega gli oggetti o i blocchi dato piuttosto che aggiungerli"
 
 
-msgid "Localize All"
-msgstr "Localizza Tutto"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "Rende locali tutti i dati incorporati, includendo qualli indirettamente collegati da altre librerie"
-
-
 msgctxt "ID"
 msgid "Objects"
 msgstr "Oggetti"
@@ -50739,6 +50715,10 @@ msgid "Text Rendering"
 msgstr "Rendering Testi"
 
 
+msgid "Font Style"
+msgstr "Stile Font"
+
+
 msgid "Preferences Navigation"
 msgstr "Preferenze Navigazione"
 
@@ -50825,10 +50805,6 @@ msgstr "Barra Scorrimento"
 
 msgid "Tab"
 msgstr "Scheda"
-
-
-msgid "Text Style"
-msgstr "Stile Testo"
 
 
 msgid "User Interface"
@@ -57140,6 +57116,10 @@ msgid "Color balance modifier for sequence strip"
 msgstr "Modificatore bilanciamento colore di uno spezzone sequenza"
 
 
+msgid "Release"
+msgstr "Rilascio"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "Modificatore curve RGB di uno spzzone sequenza"
 
@@ -57577,6 +57557,10 @@ msgid "Active Theme Area"
 msgstr "Area Tema Attivo"
 
 
+msgid "Text Style"
+msgstr "Stile Testo"
+
+
 msgid "Theme Bone Color Set"
 msgstr "Impostazione Tema Colore Ossa"
 
@@ -57793,40 +57777,8 @@ msgid "Theme settings for the File Browser"
 msgstr "Impostazioni del tema per il File Browser"
 
 
-msgid "Font Style"
-msgstr "Stile Font"
-
-
 msgid "Theme settings for Font"
 msgstr "Impostazioni del tema per i Font"
-
-
-msgid "Shadow Size"
-msgstr "Dimensione Ombra"
-
-
-msgid "Shadow Alpha"
-msgstr "Trasparenza Ombra"
-
-
-msgid "Shadow X Offset"
-msgstr "Offset X dell'Ombra"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Offset dell'ombra in pixel"
-
-
-msgid "Shadow Y Offset"
-msgstr "Offset Y Ombra"
-
-
-msgid "Shadow Brightness"
-msgstr "Luminosità Ombra"
-
-
-msgid "Shadow color in gray value"
-msgstr "Colore ombra in valori di grigio"
 
 
 msgid "Theme Background Color"
@@ -57997,10 +57949,6 @@ msgid "Node Selected"
 msgstr "Nodo Selezionato"
 
 
-msgid "Curving of the noodle"
-msgstr "Curvatura dei collegamenti fra nodi"
-
-
 msgid "Script Node"
 msgstr "Nodo Script"
 
@@ -58097,10 +58045,6 @@ msgid "Text Highlight"
 msgstr "Testo Evidenziato"
 
 
-msgid "Theme settings for style sets"
-msgstr "Impostazioni tema per set stili"
-
-
 msgid "Panel Title Font"
 msgstr "Carattere Titolo Pannello"
 
@@ -58179,6 +58123,10 @@ msgstr "Saturazione Icona"
 
 msgid "Panel Title"
 msgstr "Titolo Pannello"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Offset dell'ombra in pixel"
 
 
 msgid "List Item Colors"
@@ -59349,10 +59297,6 @@ msgstr "Legature"
 
 msgid "Press"
 msgstr "Pressione"
-
-
-msgid "Release"
-msgstr "Rilascio"
 
 
 msgid "Operator Properties"
@@ -61628,6 +61572,11 @@ msgstr "Modo Interpolazione"
 
 
 msgctxt "Operator"
+msgid "Easing Type"
+msgstr "Tipo Curva di Raccordo"
+
+
+msgctxt "Operator"
 msgid "Discontinuity (Euler) Filter"
 msgstr "Filtro di Discontinuità (Eulero)"
 
@@ -61697,11 +61646,6 @@ msgstr "Ordina Per"
 
 msgid "Folders"
 msgstr "Cartelle"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Ripulisci"
 
 
 msgctxt "Operator"
@@ -61793,11 +61737,6 @@ msgstr "Spingere Tirare"
 msgctxt "Operator"
 msgid "Time Offset"
 msgstr "Offset Tempo"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "Tipo Curva di Raccordo"
 
 
 msgctxt "Operator"
@@ -62043,11 +61982,6 @@ msgstr "Suono"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Rinomina..."
-
-
-msgctxt "Operator"
 msgid "Track Ordering"
 msgstr "Ordinamento Traccia"
 
@@ -62177,6 +62111,11 @@ msgid "Show"
 msgstr "Mostra"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "Nuovo"
+
+
 msgid "Object Children"
 msgstr "Oggetto Figlio"
 
@@ -62184,11 +62123,6 @@ msgstr "Oggetto Figlio"
 msgctxt "Operator"
 msgid "Hide One Level"
 msgstr "Nascondi Un Livello"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "Nuovo"
 
 
 msgctxt "Operator"
@@ -62292,11 +62226,6 @@ msgstr "Specchio Interattivo"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "Cambia Percorso/Files"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "Scambia Dati"
 
@@ -62304,6 +62233,11 @@ msgstr "Scambia Dati"
 msgctxt "Operator"
 msgid "Copy to Selected Strips..."
 msgstr "Copia agli Spezzoni Selezionati..."
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Rinomina..."
 
 
 msgid "Storage"
@@ -62795,10 +62729,6 @@ msgid "B"
 msgstr "B"
 
 
-msgid "Shadow Offset X"
-msgstr "Offset X Ombra"
-
-
 msgid "Temporary Files"
 msgstr "File Temporanei"
 
@@ -62951,11 +62881,6 @@ msgstr "Seleziona Camera Attiva"
 
 msgid "More/Less"
 msgstr "Più/Meno"
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Obiettivo Vincolo"
 
 
 msgctxt "Operator"
@@ -63715,16 +63640,6 @@ msgstr "Vertici Netti"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Cancella Segmento"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Cancella Punto"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "Copyright ©"
 
@@ -64051,11 +63966,6 @@ msgstr "Scala Distanza Inviluppo"
 msgctxt "Operator"
 msgid "Scale Radius"
 msgstr "Scala Raggio"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "Distanza PdC (Prendi)"
 
 
 msgctxt "Operator"
@@ -65704,14 +65614,6 @@ msgid "Cannot remove loops in edit mode"
 msgstr "Impossibile rimuovere anelli in modalità modifica"
 
 
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s specchiati, %d falliti"
-
-
-msgid "%d %s mirrored"
-msgstr "%d %s specchiati"
-
-
 msgid "Cannot join while in edit mode"
 msgstr "Impossibile riunire in modalità modifica"
 
@@ -65969,6 +65871,10 @@ msgid "Modifier is disabled"
 msgstr "Il Modificatore è disabilitato"
 
 
+msgid "No frames to bake"
+msgstr "Nessun fotogramma da precalcolare"
+
+
 msgid "Modifiers cannot be added to object '%s'"
 msgstr "Non possono essere aggiunti modificatori all'oggetto '%s'"
 
@@ -66067,10 +65973,6 @@ msgstr "Il gruppo vertici è bloccato"
 
 msgid "%d vertex weights limited"
 msgstr "%d pesi vertice limitati"
-
-
-msgid "No frames to bake"
-msgstr "Nessun fotogramma da precalcolare"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -67344,14 +67246,6 @@ msgid " (Viewer)"
 msgstr " (Visualizzatore)"
 
 
-msgid "fps: %.2f"
-msgstr "fps: %.2f"
-
-
-msgid "fps: %i"
-msgstr "fps: %i"
-
-
 msgid "Depth too large"
 msgstr "Profondità troppo ampia"
 
@@ -67739,10 +67633,6 @@ msgstr "Freestyle: Creazione mappa vista"
 
 msgid "Freestyle: Stroke rendering"
 msgstr "Freestyle: Disegno tratti"
-
-
-msgid "Error writing frame"
-msgstr "Errore scrivendo il frame"
 
 
 msgid "No valid formats found"
@@ -68638,8 +68528,16 @@ msgid "Random Roughness"
 msgstr "Rugosità Casuale"
 
 
+msgid "Transmission Depth"
+msgstr "Profondità Trasmissione"
+
+
 msgid "Subsurface Radius"
 msgstr "Raggio Subsuperficie"
+
+
+msgid "Emission Color"
+msgstr "Colore Emissione"
 
 
 msgid "Anisotropic Rotation"
@@ -68652,10 +68550,6 @@ msgstr "Peso Lucentezza"
 
 msgid "Sheen Roughness"
 msgstr "Rugosità della lucentezza"
-
-
-msgid "Emission Color"
-msgstr "Colore Emissione"
 
 
 msgctxt "NodeTree"
@@ -68761,10 +68655,6 @@ msgstr "Profondità Lucido"
 
 msgid "Transparent Depth"
 msgstr "Profondità Trasparenza"
-
-
-msgid "Transmission Depth"
-msgstr "Profondità Trasmissione"
 
 
 msgid "From Min"

@@ -49,6 +49,7 @@ class ImplicitSharingInfo;
 struct BlendFileReadReport;
 struct BlendLibReader;
 struct ID;
+struct IDNameLib_Map;
 struct ListBase;
 struct Main;
 struct WriteData;
@@ -131,6 +132,8 @@ using BlendStructWriterTypedFn =
 
 struct BlendWriter {
   WriteData *wd = nullptr;
+
+  explicit BlendWriter(WriteData *wd);
 
   /**
    * Sometimes different data is written depending on whether the file is saved to disk or used for
@@ -232,6 +235,15 @@ struct BlendWriter {
    * AttributeStorage::dna_attributes.
    */
   void generated_pointer_tag(const void *data);
+
+  /**
+   * Return an IDNameLib_Map for the bmain that's written by this writer. It is constructed the
+   * first time this function is called. The map can be used to translate session_uid to an ID* for
+   * writing a pointer value to a blend file. Do not actually use ID pointers obtained this way for
+   * accessing actual data.
+   *
+   * \return the map, or nullptr if it could not be constructed (there may not be a bmain). */
+  IDNameLib_Map *idmap();
 
   template<typename T> void write_struct(const T *data, BlendStructWriterTypedFn<T> fn = nullptr)
   {
@@ -461,11 +473,24 @@ struct BLO_Write_IDBuffer {
  * Avoid using the generic #BLO_read_raw_address when possible, use the typed functions instead.
  * Only data written with #BlendWriter::write_raw should typically be read with
  * #BLO_read_raw_address.
+ *
+ * \note About the `_multi_users` variants of the API: By default, regular blocks of data read from
+ * the blendfile are expected to be only used once (in other words, `BLO_read_struct` or similar
+ * API should only be called once for a given address).
+ * This is not always true however, certain usages are valid multi-users of a same address/data,
+ * e.g. 'active item' pointers, certain types of hierarchical relationships (bone
+ * parents/children), etc.
+ * For these cases, the `_multi_users` variants of the API must be used.
  * \{ */
 
-void *blo_read_raw_address_impl(BlendDataReader *reader, const void *old_address);
+void *blo_read_raw_address_impl(BlendDataReader *reader,
+                                const void *old_address,
+                                bool increase_users);
 #define BLO_read_raw_address(reader, ptr_p) \
-  *((void **)ptr_p) = blo_read_raw_address_impl((reader), *(ptr_p))
+  *((void **)ptr_p) = blo_read_raw_address_impl((reader), *(ptr_p), true)
+
+#define BLO_read_raw_address_no_us(reader, ptr_p) \
+  *((void **)ptr_p) = blo_read_raw_address_impl((reader), *(ptr_p), false)
 
 /**
  * Read function for pointers to structs.
@@ -473,9 +498,14 @@ void *blo_read_raw_address_impl(BlendDataReader *reader, const void *old_address
  * NOTE: Currently the usage of the type info is very minimal/basic, it does a loose check on
  * the data size and marks the blend file as invalid when it's mismatched.
  */
-void *blo_read_struct_impl(BlendDataReader *reader, const void *old_address, size_t expected_size);
+void *blo_read_struct_impl(BlendDataReader *reader,
+                           const void *old_address,
+                           size_t expected_size,
+                           bool allow_multi_users);
 #define BLO_read_struct(reader, struct_name, ptr_p) \
-  (*((void **)ptr_p) = blo_read_struct_impl(reader, *((void **)ptr_p), sizeof(struct_name)))
+  (*((void **)ptr_p) = blo_read_struct_impl(reader, *((void **)ptr_p), sizeof(struct_name), false))
+#define BLO_read_struct_multi_users(reader, struct_name, ptr_p) \
+  (*((void **)ptr_p) = blo_read_struct_impl(reader, *((void **)ptr_p), sizeof(struct_name), true))
 
 /**
  * Like #BLO_read_struct, but mark the blend file as invalid (with an error report) when the
@@ -483,10 +513,14 @@ void *blo_read_struct_impl(BlendDataReader *reader, const void *old_address, siz
  */
 void *blo_read_struct_nonnull_impl(BlendDataReader *reader,
                                    const void *old_address,
-                                   size_t expected_size);
+                                   size_t expected_size,
+                                   bool allow_multi_users);
 #define BLO_read_struct_nonnull(reader, struct_name, ptr_p) \
   (*((void **)ptr_p) = blo_read_struct_nonnull_impl( \
-       reader, *((void **)ptr_p), sizeof(struct_name)))
+       reader, *((void **)ptr_p), sizeof(struct_name), false))
+#define BLO_read_struct_nonnull_multi_users(reader, struct_name, ptr_p) \
+  (*((void **)ptr_p) = blo_read_struct_nonnull_impl( \
+       reader, *((void **)ptr_p), sizeof(struct_name), true))
 
 /**
  * Like #BLO_read_struct, but does not consider the read data as 'used'. It will still be freed
@@ -543,6 +577,42 @@ void BLO_read_struct_list_with_size(BlendDataReader *reader,
   BLO_read_struct_list_with_size(reader, sizeof(struct_name), list)
 
 /**
+ * Read functions for base structs with a type member indicating a derived struct, like
+ * modifiers. `type_size_fn` returns the size of the derived struct for data read as base
+ * struct. Data too small for its type is freed and the blend file is marked as invalid.
+ */
+void BLO_read_struct_list_with_type_size(BlendDataReader *reader,
+                                         size_t base_size,
+                                         ListBase *list,
+                                         FunctionRef<size_t(const void *data)> type_size_fn);
+void *blo_read_struct_with_type_size_impl(BlendDataReader *reader,
+                                          const void *old_address,
+                                          size_t base_size,
+                                          FunctionRef<size_t(const void *data)> type_size_fn);
+
+template<typename T>
+void BLO_read_struct_list_with_type_size(BlendDataReader *reader,
+                                         ListBaseT<T> *list,
+                                         FunctionRef<size_t(const T &data)> type_size_fn)
+{
+  BLO_read_struct_list_with_type_size(
+      reader, sizeof(T), reinterpret_cast<ListBase *>(list), [&](const void *data) {
+        return type_size_fn(*static_cast<const T *>(data));
+      });
+}
+
+template<typename T>
+void BLO_read_struct_with_type_size(BlendDataReader *reader,
+                                    T **ptr_p,
+                                    FunctionRef<size_t(const T &data)> type_size_fn)
+{
+  *ptr_p = static_cast<T *>(
+      blo_read_struct_with_type_size_impl(reader, *ptr_p, sizeof(T), [&](const void *data) {
+        return type_size_fn(*static_cast<const T *>(data));
+      }));
+}
+
+/**
  * Read an array of typed elements (struct or primitive type) from the file.
  *
  * With corrupt blend files the size may not match the array memory allocation.
@@ -554,8 +624,12 @@ void BLO_read_struct_list_with_size(BlendDataReader *reader,
  * a size member is only for the array pointer, while a size member shared
  * between multiple array needs particular handling.
  */
-[[nodiscard]] bool blo_read_array_impl(
-    BlendDataReader *reader, int64_t array_size, int elems, size_t elem_size, void **ptr_p);
+[[nodiscard]] bool blo_read_array_impl(BlendDataReader *reader,
+                                       int64_t array_size,
+                                       int elems,
+                                       size_t elem_size,
+                                       bool allow_multi_users,
+                                       void **ptr_p);
 
 template<typename T, typename SizeT>
   requires(!std::is_void_v<T> && !std::is_pointer_v<T>)
@@ -565,7 +639,18 @@ template<typename T, typename SizeT>
                                   const int elems = 1)
 {
   return blo_read_array_impl(
-      reader, int64_t(array_size), elems, sizeof(T), reinterpret_cast<void **>(ptr_p));
+      reader, int64_t(array_size), elems, sizeof(T), false, reinterpret_cast<void **>(ptr_p));
+}
+
+template<typename T, typename SizeT>
+  requires(!std::is_void_v<T> && !std::is_pointer_v<T>)
+[[nodiscard]] bool BLO_read_array_multi_users(BlendDataReader *reader,
+                                              T **ptr_p,
+                                              const SizeT array_size,
+                                              const int elems = 1)
+{
+  return blo_read_array_impl(
+      reader, int64_t(array_size), elems, sizeof(T), true, reinterpret_cast<void **>(ptr_p));
 }
 
 template<typename T, typename SizeT>
@@ -576,7 +661,7 @@ void BLO_read_array_and_validate_size(BlendDataReader *reader,
                                       const int elems = 1)
 {
   if (!blo_read_array_impl(
-          reader, int64_t(*array_size), elems, sizeof(T), reinterpret_cast<void **>(ptr_p)))
+          reader, int64_t(*array_size), elems, sizeof(T), false, reinterpret_cast<void **>(ptr_p)))
   {
     *array_size = 0;
   }
@@ -643,8 +728,20 @@ const ImplicitSharingInfo *BLO_read_shared(BlendDataReader *reader,
 int BLO_read_fileversion_get(BlendDataReader *reader);
 bool BLO_read_data_is_undo(BlendDataReader *reader);
 void BLO_read_data_globmap_add(BlendDataReader *reader, void *oldaddr, void *newaddr);
-void BLO_read_glob_list(BlendDataReader *reader, ListBase *list);
+/** Like #BLO_read_struct_list, also mapping the elements in the global map. */
+void BLO_read_glob_list_with_size(BlendDataReader *reader,
+                                  size_t expected_elem_size,
+                                  ListBase *list);
+#define BLO_read_glob_list(reader, struct_name, list) \
+  BLO_read_glob_list_with_size(reader, sizeof(struct_name), list)
 BlendFileReadReport *BLO_read_data_reports(BlendDataReader *reader);
+/**
+ * Fully aborts loading the blendfile (and any of its dependencies), discard (free as best as
+ * possible) already read data in the new Main, and keep the old `Main` active.
+ *
+ * Relies mainly on the `Main::is_read_invalid` flag currently.
+ */
+void BLO_read_data_invalidate(BlendDataReader *reader, const char *message);
 struct Library *BLO_read_data_current_library(BlendDataReader *reader);
 void BLO_read_data_set_need_preview_render_restart(BlendDataReader *reader);
 

@@ -99,6 +99,17 @@ class TreeViewItemContainer {
    */
   AbstractTreeViewItem &add_tree_item(std::unique_ptr<AbstractTreeViewItem> item);
 
+  /**
+   * Whether the items in this container should be considered as sortable.
+   *
+   * Returning `false` will prevent sorting the immediate children of the container. it will not
+   * prevent sorting the content of these children, if they are themselves sortable.
+   */
+  virtual bool is_content_sortable() const
+  {
+    return true;
+  }
+
  protected:
   void foreach_item_recursive(ItemIterFn iter_fn, IterOptions options = IterOptions::None) const;
   void foreach_parent(ItemIterFn iter_fn) const;
@@ -131,6 +142,15 @@ class AbstractTreeView : public AbstractView, public TreeViewItemContainer {
   /** Scroll offset in items, also see #uiViewState.scroll_offset. Clamped before creating the
    * button layout. */
   std::shared_ptr<int> scroll_value_ = nullptr;
+
+  /* The base height of each row. This value doesn't include padding between items. */
+  int row_height_ = UI_UNIT_Y;
+  /* Factor to modify the height of each item. Does not modify padding. */
+  float height_scale_ = 1.0;
+  /* Defines the padding between items. */
+  int row_padding_ = style_get_dpi()->buttonspacey;
+  float indent_scale_ = 1.0;
+
   /**
    * The total number of items in the tree during the last redraw.
    */
@@ -182,6 +202,33 @@ class AbstractTreeView : public AbstractView, public TreeViewItemContainer {
    * \note Value should be greater than #MIN_ROWS. This is to prevent resizing below certain
    * height. */
   void set_default_rows(int default_rows);
+
+  /**
+   * Set the base row height. This will be scaled with row_scale_y() to give the final height.
+   */
+  void set_row_height(int height);
+  int row_height() const;
+  /**
+   * Set a scale factor for the height of each row. This scale will be applied on top of UI scale.
+   */
+  void set_row_scale_y(float scale);
+  /**
+   * Set a specific padding to add between rows. If not called, the DPI scaled uiStyle.buttonspacey
+   * will be used.
+   *
+   * Values should have scaling applied already.
+   */
+  void set_row_padding(int padding);
+  void set_indent_scale(float scale);
+  float indent_scale() const;
+  float row_scale_y() const;
+  /* The height for each row without padding between rows. */
+  int unpadded_item_height() const;
+  /**
+   * The height for each row with padding applied.
+   */
+  int padded_item_height() const;
+
   TreeViewSortOrder invert_sort_type_get() const;
   /**
    * Scroll the view so the active item is visible.
@@ -335,7 +382,7 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
    */
   void toggle_collapsed_from_view(bContext &C);
 
-  void change_state_delayed() override;
+  void change_state_delayed(const bContext &C) override;
 
   /** See #AbstractViewItem::matches(). */
   /* virtual */ bool matches(const AbstractViewItem &other) const override;
@@ -370,7 +417,7 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   void add_treerow_button(Block &block);
   int indent_width() const;
   void add_indent(Layout &row) const;
-  void add_collapse_chevron(Block &block) const;
+  void add_collapse_chevron(Block &block);
   void add_rename_button(Layout &row);
 
   bool has_active_child() const;

@@ -11,6 +11,7 @@
 #include "DNA_ID.h"
 #include "DNA_listBase.h"
 #include "DNA_vec_types.h"
+#include "IMB_imbuf_types.hh"
 
 class GHOST_IContext;
 
@@ -136,13 +137,12 @@ struct RenderResult {
   /* for render results in Image, verify validity for sequences */
   int framenr = 0;
 
-  /**
-   * Pixels per meter (for image output).
-   * - Typically initialized via #BKE_scene_ppm_get.
-   * - May be zero which indicates the PPM being "unset".
-   *   Although in most cases a scene is available.
-   */
-  double ppm[2];
+  /* Image output metadata, typically initialized from the render settings.
+   * - Pixel density is initialized via #BKE_scene_ppm_get.
+   *   Zero PPM values indicate that the pixel density is unset.
+   * - Frame rate is frs_sec / frs_sec_base.
+   *   A zero frs_sec indicates that the frame rate is unset. */
+  struct ImBufMetadata meta;
 
   /* for acquire image, to indicate if it there is a combined layer */
   bool have_combined = false;

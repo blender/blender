@@ -153,9 +153,10 @@ static void deform_verts(ModifierData *md,
     Mesh *mesh_original = nullptr;
 
     if (ctx->object->type == OB_MESH) {
-      if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(ctx->object)) {
+      if (const BMesh *bm = BKE_editmesh_bmesh_get(DEG_get_original(ctx->object))) {
         /* In edit mode get directly from the edit mesh. */
-        psmd->mesh_original = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+        psmd->mesh_original = BKE_mesh_from_bmesh_for_eval_nomain(
+            const_cast<BMesh *>(bm), nullptr, mesh);
       }
       else {
         /* Otherwise get regular mesh. */
@@ -249,7 +250,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
   psmd->mesh_final = nullptr;
   psmd->mesh_original = nullptr;
   /* This is written as part of ob->particlesystem. */
-  BLO_read_struct(reader, ParticleSystem, &psmd->psys);
+  BLO_read_struct_multi_users(reader, ParticleSystem, &psmd->psys);
   psmd->flag &= ~eParticleSystemFlag_psys_updated;
   psmd->flag |= eParticleSystemFlag_file_loaded;
 }

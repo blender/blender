@@ -1075,7 +1075,7 @@ static bool set_filepath_for_asset_lib(const Main *bmain, wmOperator *op)
   }
 
   char file_path[FILE_MAX];
-  BLI_path_join(file_path, sizeof(file_path), lib->resolved_dirpath, blend_filename);
+  BLI_path_join(file_path, lib->resolved_dirpath, blend_filename);
   RNA_string_set(op->ptr, "filepath", file_path);
 
   return true;
@@ -1087,8 +1087,7 @@ struct FileCheckCallbackInfo {
 };
 
 static bool external_file_check_callback(BPathForeachPathData *bpath_data,
-                                         char * /*path_dst*/,
-                                         size_t /*path_dst_maxncpy*/,
+                                         MutableCStr /*path_dst*/,
                                          const char *path_src)
 {
   FileCheckCallbackInfo *callback_info = static_cast<FileCheckCallbackInfo *>(
@@ -1396,7 +1395,11 @@ static wmOperatorStatus screenshot_preview_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   ID *id = bke::asset_edit_id_from_weak_reference(
       *bmain, asset_handle->get_id_type(), asset_reference);
-  BLI_assert(id != nullptr);
+  if (id == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "Failed to load asset");
+    IMB_freeImBuf(image_buffer);
+    return OPERATOR_CANCELLED;
+  }
 
   ED_preview_kill_jobs_for_id(CTX_wm_manager(C), id);
 
@@ -1793,10 +1796,30 @@ static void ASSET_OT_assets_download(wmOperatorType *ot)
 
 /* -------------------------------------------------------------------- */
 
+/**
+ * Prefer the asset passed via context (e.g. set by the Asset Browser's download button), since
+ * the global asset list may not contain it. It filters online assets based on the Preferences,
+ * while an Asset Browser has its own online/offline access setting. Only use the context asset if
+ * it matches the asset referenced in the operator properties though, since in the File Browser
+ * the "asset" context member otherwise falls back to the active asset.
+ */
+static const asset_system::AssetRepresentation *asset_download_asset_get(bContext *C,
+                                                                         wmOperator *op)
+{
+  if (const asset_system::AssetRepresentation *context_asset = CTX_wm_asset(C)) {
+    if (context_asset->make_weak_reference() ==
+        operator_asset_reference_props_get_weak_ref(*op->ptr))
+    {
+      return context_asset;
+    }
+  }
+
+  return operator_asset_reference_props_get_asset_from_all_library(*C, *op->ptr, op->reports);
+}
+
 static wmOperatorStatus asset_download_exec(bContext *C, wmOperator *op)
 {
-  const asset_system::AssetRepresentation *asset =
-      operator_asset_reference_props_get_asset_from_all_library(*C, *op->ptr, op->reports);
+  const asset_system::AssetRepresentation *asset = asset_download_asset_get(C, op);
 
   if (!asset) {
     const std::string asset_relpath = RNA_string_get(op->ptr, "relative_asset_identifier");
@@ -1867,7 +1890,10 @@ static wmOperatorStatus external_asset_rename_exec(bContext *C, wmOperator *op)
 
   ID *asset_id = bke::asset_edit_id_from_weak_reference(
       *bmain, asset->get_id_type(), asset_reference);
-  BLI_assert(asset_id);
+  if (asset_id == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "Failed to load asset");
+    return OPERATOR_CANCELLED;
+  }
 
   const bUserAssetLibrary *user_asset_lib = asset->owner_asset_library().user_asset_library();
   if (!user_asset_lib) {

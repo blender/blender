@@ -383,7 +383,7 @@ void RE_AcquireResultImageViews(Render *re, RenderResult *rr)
       rr->rectx = re->result->rectx;
       rr->recty = re->result->recty;
 
-      copy_v2_v2_db(rr->ppm, re->result->ppm);
+      rr->meta = re->result->meta;
 
       /* creates a temporary duplication of views */
       render_result_views_shallowcopy(rr, re->result);
@@ -435,7 +435,7 @@ void RE_AcquireResultImage(Render *re, RenderResult *rr, const int view_id)
       rr->rectx = re->result->rectx;
       rr->recty = re->result->recty;
 
-      copy_v2_v2_db(rr->ppm, re->result->ppm);
+      rr->meta = re->result->meta;
 
       /* `scene.rd.actview` view. */
       rv = RE_RenderViewGetById(re->result, view_id);
@@ -881,7 +881,7 @@ void RE_InitState(Render *re,
     re->result = MEM_new<RenderResult>("new render result");
     re->result->rectx = re->rectx;
     re->result->recty = re->recty;
-    BKE_scene_ppm_get(&re->r, re->result->ppm);
+    BKE_scene_image_metadata_get(&re->r, &re->result->meta);
     render_result_view_new(re->result, "");
   }
 
@@ -2041,6 +2041,7 @@ void RE_RenderFrame(Render *re,
     do_render_full_pipeline(re);
 
     const bool should_write = write_still && !(re->flag & R_SKIP_WRITE);
+    bool is_written = false;
     if (should_write && !G.is_break) {
       if (BKE_imtype_is_movie(rd.im_format.imtype)) {
         /* operator checks this but in case its called from elsewhere */
@@ -2067,7 +2068,8 @@ void RE_RenderFrame(Render *re,
             nullptr);
 
         if (errors.is_empty()) {
-          do_write_image_or_movie(re, bmain, scene, 0, filepath_override, write_still);
+          is_written = do_write_image_or_movie(
+              re, bmain, scene, 0, filepath_override, write_still);
         }
         else {
           BKE_report_path_template_errors(re->reports, RPT_ERROR, rd.pic, errors);
@@ -2075,9 +2077,9 @@ void RE_RenderFrame(Render *re,
       }
     }
 
-    /* keep after file save */
+    /* Keep after file save. */
     render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
-    if (should_write) {
+    if (is_written) {
       render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
     }
   }
@@ -2337,12 +2339,11 @@ static bool do_write_image_or_movie(Render *re,
   render_time = re->i.lastframetime;
   re->i.lastframetime = BLI_time_now_seconds() - re->i.starttime;
 
-  BLI_timecode_string_from_time_simple(filepath, sizeof(filepath), re->i.lastframetime);
+  BLI_timecode_string_from_time_simple(filepath, re->i.lastframetime);
   std::string message = fmt::format("Time: {}", filepath);
 
   if (do_write_file && ok) {
-    BLI_timecode_string_from_time_simple(
-        filepath, sizeof(filepath), re->i.lastframetime - render_time);
+    BLI_timecode_string_from_time_simple(filepath, re->i.lastframetime - render_time);
     message = fmt::format("{} (Saving: {})", message, filepath);
   }
 
@@ -2460,6 +2461,8 @@ void RE_RenderAnim(Render *re,
   const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
                               (re_type->flag & RE_USE_POSTPROCESS)) &&
                              write_anim;
+  const bool write_audio = is_movie && do_write_file &&
+                           rd.ffcodecdata.audio_codec_id_get() != FFMPEG_CODEC_ID_NONE;
 
   render_init_depsgraph(re);
 
@@ -2535,6 +2538,9 @@ void RE_RenderAnim(Render *re,
     }
 
     render_update_depsgraph(re);
+    if (write_audio) {
+      BKE_sound_record_scene_audio_animation(re->pipeline_depsgraph);
+    }
 
     /* Only border now, TODO(ton): camera lens. */
     render_init_from_main(re, &rd, bmain, scene, single_layer, camera_override, true, false);
@@ -2637,15 +2643,26 @@ void RE_RenderAnim(Render *re,
     totrendered++;
 
     const bool should_write = !(re->flag & R_SKIP_WRITE);
+    bool is_written = false;
     if (re->display->test_break() == 0) {
       if (!G.is_break && should_write) {
-        if (!do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim)) {
+        is_written = do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim);
+        if (!is_written) {
           G.is_break = true;
         }
       }
     }
     else {
       G.is_break = true;
+    }
+
+    /* A written frame is complete, even if cancelled during file save. */
+    if (is_written || !G.is_break) {
+      /* keep after file save */
+      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+      if (is_written) {
+        render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
+      }
     }
 
     if (G.is_break == true) {
@@ -2676,16 +2693,7 @@ void RE_RenderAnim(Render *re,
           }
         }
       }
-
       break;
-    }
-
-    if (G.is_break == false) {
-      /* keep after file save */
-      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
-      if (should_write) {
-        render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
-      }
     }
   }
 

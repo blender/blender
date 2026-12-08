@@ -32,6 +32,7 @@
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -59,7 +60,9 @@ static bool view3d_camera_user_poll(bContext *C)
 
   if (ED_view3d_context_user_region(C, &v3d, &region)) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-    if ((rv3d->persp == RV3D_CAMOB) && !(RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM)) {
+    if ((rv3d->persp == RV3D_CAMOB) &&
+        !(bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM))
+    {
       return true;
     }
   }
@@ -586,7 +589,7 @@ static wmOperatorStatus view3d_flip_view_exec(bContext *C, wmOperator *op)
   View3D *v3d;
   ARegion *region;
 
-  const FlipDirection direction = FlipDirection(RNA_enum_get(op->ptr, "direction"));
+  const FlipDirection direction = RNA_enum_get<FlipDirection>(op->ptr, "direction");
 
   ED_view3d_context_user_region(C, &v3d, &region);
   ED_view3d_smooth_view_force_finish(C, v3d, region);
@@ -641,7 +644,7 @@ static wmOperatorStatus viewpersportho_exec(bContext *C, wmOperator * /*op*/)
   rv3d = static_cast<RegionView3D *>(region->regiondata);
 
   /* Could add a separate lock flag for locking persp. */
-  if ((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0) {
+  if ((bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0) {
     if (rv3d->persp != RV3D_ORTHO) {
       rv3d->persp = RV3D_ORTHO;
     }
@@ -920,7 +923,7 @@ static void calc_local_clipping(float clip_local[6][4],
 void ED_view3d_clipping_local(RegionView3D *rv3d, const float mat[4][4])
 {
   if ((rv3d->rflag & RV3D_CLIPPING) && (rv3d->clipbb != nullptr)) {
-    calc_local_clipping(rv3d->clip_local, rv3d->clipbb, mat);
+    calc_local_clipping(rv3d->runtime->clip_local, rv3d->clipbb, mat);
   }
 }
 
@@ -1249,7 +1252,7 @@ static wmOperatorStatus view3d_cursor3d_invoke(bContext *C, wmOperator *op, cons
       RNA_property_boolean_set(op->ptr, prop, use_depth);
     }
   }
-  const enum eV3DCursorOrient orientation = eV3DCursorOrient(RNA_enum_get(op->ptr, "orientation"));
+  const enum eV3DCursorOrient orientation = RNA_enum_get<eV3DCursorOrient>(op->ptr, "orientation");
   ED_view3d_cursor3d_update(C, event->mval, use_depth, orientation);
 
   /* Use pass-through to allow click-drag to transform the cursor. */
@@ -1317,7 +1320,7 @@ static wmOperatorStatus toggle_shading_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   View3D *v3d = CTX_wm_view3d(C);
   ScrArea *area = CTX_wm_area(C);
-  const eDrawType type = eDrawType(RNA_enum_get(op->ptr, "type"));
+  const eDrawType type = RNA_enum_get<eDrawType>(op->ptr, "type");
 
   if (type == OB_SOLID) {
     if (v3d->shading.type != type) {

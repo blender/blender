@@ -11,6 +11,8 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_string.hh"
 
+#include "BKE_global.hh"
+
 #include "CLG_log.h"
 
 #include "GPU_capabilities.hh"
@@ -343,8 +345,11 @@ void GPU_shader_async_compilation_cancel(AsyncCompilationHandle &handle)
 
 bool GPU_shader_compiler_has_pending_work()
 {
-  return GPUBackend::get()->get_compiler()->is_compiling() ||
-         GPUBackend::get()->pipelines_compiled_since_last_reset();
+  if (GPUBackend::get()->get_compiler()->is_compiling()) {
+    return true;
+  }
+  /* Pipeline tracking is reset on window redraw, which doesn't happen in background mode. */
+  return !G.background && GPUBackend::get()->pipelines_compiled_since_last_reset();
 }
 
 void GPU_shader_compiler_reset_frame_pipeline_tracking()
@@ -453,6 +458,11 @@ gpu::Shader *GPU_shader_get_bound()
 const char *GPU_shader_get_name(gpu::Shader *shader)
 {
   return shader->name_get().c_str();
+}
+
+bool GPU_shader_is_point_shader(const gpu::Shader *shader)
+{
+  return shader->interface == nullptr || shader->interface->is_point_shader();
 }
 
 /** \} */
@@ -854,6 +864,27 @@ Shader *ShaderCompiler::compile(const shader::ShaderCreateInfo &orig_info, bool 
     specialized_info.push_constants_.remove_if(predicate);
   }
 
+  if (!specialized_info.fragment_outputs_.is_empty()) {
+    auto predicate = [&](const ShaderCreateInfo::FragOut &res) {
+      return !res.conditions.evaluate(specialized_info.compilation_constants_);
+    };
+    specialized_info.fragment_outputs_.remove_if(predicate);
+  }
+
+  if (!specialized_info.subpass_inputs_.is_empty()) {
+    auto predicate = [&](const ShaderCreateInfo::SubpassIn &res) {
+      return !res.conditions.evaluate(specialized_info.compilation_constants_);
+    };
+    specialized_info.subpass_inputs_.remove_if(predicate);
+  }
+
+  if (!specialized_info.geometry_out_interfaces_.is_empty()) {
+    auto predicate = [&](const ShaderCreateInfo::StageInterfaceInfoHandle &res) {
+      return !res.conditions.evaluate(specialized_info.compilation_constants_);
+    };
+    specialized_info.geometry_out_interfaces_.remove_if(predicate);
+  }
+
   if (!specialized_info.builtins_.is_empty()) {
     auto predicate = [&](const ShaderCreateInfo::BuiltinBit &res) {
       return !res.conditions.evaluate(specialized_info.compilation_constants_);
@@ -879,6 +910,10 @@ Shader *ShaderCompiler::compile(const shader::ShaderCreateInfo &orig_info, bool 
   cleanup_duplicates(specialized_info.batch_resources_);
   cleanup_duplicates(specialized_info.geometry_resources_);
   cleanup_duplicates(specialized_info.push_constants_);
+  cleanup_duplicates(specialized_info.vertex_inputs_);
+  cleanup_duplicates(specialized_info.fragment_outputs_);
+  cleanup_duplicates(specialized_info.subpass_inputs_);
+  cleanup_duplicates(specialized_info.geometry_out_interfaces_);
 
   const std::string error = specialized_info.check_error();
   if (!error.empty()) {
@@ -905,6 +940,7 @@ Shader *ShaderCompiler::compile(const shader::ShaderCreateInfo &orig_info, bool 
   std::string resources = shader->resources_declare(info);
 
   defines += info.resource_guard_defines(info.compilation_constants_);
+  defines += info.iface_guard_defines();
 
   if (!info.compute_entry_fn_.is_empty()) {
     defines += "#define ENTRY_POINT_" + info.compute_entry_fn_ + "\n";

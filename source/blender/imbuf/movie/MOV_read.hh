@@ -14,6 +14,7 @@
 
 #include "BLI_function_ref.hh"
 #include "BLI_set.hh"
+#include "BLI_span.hh"
 
 #include <string>
 
@@ -27,7 +28,7 @@ struct MovieProxyBuilder;
 
 /**
  * Opens a movie file for reading / playback.
- * From ib_flags only ImBufFlags::Deinterlace is taken into account.
+ * From ib_flags, ImBufFlags::Deinterlace and ImBufFlags::PoolPixels are taken into account.
  * streamindex is for multi-track movie files.
  *
  * Returned MovieReader object can be used in other playback related functions.
@@ -129,7 +130,7 @@ bool MOV_is_initialized_and_valid(const MovieReader *anim);
 /**
  * Gets filename (without the folder) part of the movie.
  */
-void MOV_get_filename(const MovieReader *anim, char *filename, int filename_maxncpy);
+void MOV_get_filename(const MovieReader *anim, MutableCStr filename);
 
 /**
  * Loads metadata of the movie.

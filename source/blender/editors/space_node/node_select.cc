@@ -863,7 +863,7 @@ static wmOperatorStatus node_box_select_exec(bContext *C, wmOperator *op)
   WM_operator_properties_border_to_rctf(op, &rectf);
   ui::view2d_region_to_view_rctf(&region.v2d, &rectf, &rectf);
 
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(op->ptr, "mode"));
+  const eSelectOp sel_op = RNA_enum_get<eSelectOp>(op->ptr, "mode");
   const bool select = (sel_op != SEL_OP_SUB);
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
     node_deselect_all(node_tree);
@@ -962,7 +962,7 @@ static wmOperatorStatus node_circleselect_exec(bContext *C, wmOperator *op)
   float zoom = float(BLI_rcti_size_x(&region->winrct)) / BLI_rctf_size_x(&region->v2d.cur);
 
   const eSelectOp sel_op = ED_select_op_modal(
-      eSelectOp(RNA_enum_get(op->ptr, "mode")),
+      RNA_enum_get<eSelectOp>(op->ptr, "mode"),
       WM_gesture_is_modal_first(static_cast<const wmGesture *>(op->customdata)));
   const bool select = (sel_op != SEL_OP_SUB);
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
@@ -1120,7 +1120,7 @@ static wmOperatorStatus node_lasso_select_exec(bContext *C, wmOperator *op)
     return OPERATOR_PASS_THROUGH;
   }
 
-  const eSelectOp sel_op = eSelectOp(RNA_enum_get(op->ptr, "mode"));
+  const eSelectOp sel_op = RNA_enum_get<eSelectOp>(op->ptr, "mode");
 
   do_lasso_select_node(C, mcoords, sel_op);
 
@@ -1454,7 +1454,7 @@ static void node_find_update_fn(const bContext *C,
   Main *bmain = CTX_data_main(C);
   SpaceNode *snode = CTX_wm_space_node(C);
   nodes::eval_log::ContextualNodeTreeLogs tree_logs =
-      nodes::eval_log::NodesEvalLog::get_contextual_tree_logs(*snode);
+      nodes::eval_log::NodesEvalLog::get_contextual_tree_logs(*C);
   tree_logs.foreach_tree_log(
       [&](nodes::eval_log::NodeTreeLog &log) { log.ensure_node_warnings(*bmain); });
 
@@ -1623,8 +1623,7 @@ static ui::Block *node_find_menu(bContext *C, ARegion *region, void *arg_optype)
 
   const int box_width = ui::searchbox_size_x_guess(C, node_find_update_fn, nullptr);
 
-  but = uiDefSearchBut(
-      block, search, ICON_VIEWZOOM, sizeof(search), 0, 0, box_width, UI_UNIT_Y, "");
+  but = uiDefSearchBut(block, search, ICON_VIEWZOOM, 0, 0, box_width, UI_UNIT_Y, "");
   button_func_search_set(
       but, nullptr, node_find_update_fn, optype, nullptr, nullptr, node_find_exec_fn, nullptr);
   button_flag_enable(but, ui::BUT_ACTIVATE_ON_INIT);

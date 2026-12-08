@@ -57,8 +57,6 @@ class VKShaderInterface : public ShaderInterface {
 
   VKPushConstants::Layout push_constants_layout_;
 
-  shader::BuiltinBits shader_builtins_;
-
  public:
   VKShaderInterface() = default;
 
@@ -85,11 +83,6 @@ class VKShaderInterface : public ShaderInterface {
     return static_cast<shader::Type>(attr_types_[location]);
   }
 
-  bool is_point_shader() const
-  {
-    return flag_is_set(shader_builtins_, shader::BuiltinBits::POINT_SIZE);
-  }
-
   const Span<VKResourceBinding> resource_bindings_get() const
   {
     return resource_bindings_;
@@ -103,8 +96,9 @@ class VKShaderInterface : public ShaderInterface {
     const shader::ShaderCreateInfo &info;
     ShaderInput *input_ptr = nullptr;
     uint32_t name_buffer_offset = 0;
-    VKPushConstants::StorageType push_constants_storage_type;
     bool supports_local_read = false;
+    /** All resources of the shader, in pass, batch, geometry order. */
+    Vector<shader::ShaderCreateInfo::Resource> all_resources;
   };
 
   /**
@@ -130,7 +124,7 @@ class VKShaderInterface : public ShaderInterface {
   void init_descriptor_set_layout_info(const shader::ShaderCreateInfo &info,
                                        int64_t resources_len,
                                        Span<shader::ShaderCreateInfo::Resource> resources,
-                                       VKPushConstants::StorageType push_constants_storage);
+                                       bool has_push_constants_buffer);
   /**
    * Retrieve the shader input for the given resource.
    *

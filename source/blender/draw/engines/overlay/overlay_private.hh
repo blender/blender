@@ -451,18 +451,15 @@ class ShaderModule {
   StaticShader attribute_viewer_pointcloud = shader_clippable(
       "overlay_viewer_attribute_pointcloud");
   StaticShader attribute_viewer_gsplat = shader_clippable("overlay_viewer_attribute_gsplat");
-  StaticShader attribute_viewer_curve = shader_clippable("overlay_viewer_attribute_curve");
   StaticShader attribute_viewer_curves = shader_clippable("overlay_viewer_attribute_curves");
   StaticShader background_fill = {"overlay_background"};
   StaticShader background_clip_bound = {"overlay_clipbound"};
-  StaticShader curve_edit_points = shader_clippable("overlay_edit_curves_point");
-  StaticShader curve_edit_line = shader_clippable("overlay_edit_particle_strand");
-  StaticShader curve_edit_handles = shader_clippable("overlay_edit_curves_handle");
+  StaticShader curves_edit_points = shader_clippable("overlay_edit_curves_point");
+  StaticShader curves_edit_line = shader_clippable("overlay_edit_curves_line");
+  StaticShader curves_edit_handles = shader_clippable("overlay_edit_curves_handle");
   StaticShader facing = shader_clippable("overlay_facing");
   StaticShader grid = {"overlay_grid_next"};
-  StaticShader grid_background = {"overlay_grid_background"};
   StaticShader grid_grease_pencil = shader_clippable("overlay_gpencil_canvas");
-  StaticShader grid_image = {"overlay_grid_image"};
   StaticShader lattice_points = shader_clippable("overlay_edit_lattice_point");
   StaticShader lattice_wire = shader_clippable("overlay_edit_lattice_wire");
   StaticShader legacy_curve_edit_handles = shader_clippable("overlay_edit_curve_handle");
@@ -477,12 +474,9 @@ class ShaderModule {
   StaticShader mesh_edit_facedot = shader_clippable("overlay_edit_mesh_facedot");
   StaticShader mesh_edit_vert = shader_clippable("overlay_edit_mesh_vert");
   StaticShader mesh_edit_skin_root = shader_clippable("overlay_edit_mesh_skin_root");
-  StaticShader mesh_face_normal = shader_clippable("overlay_mesh_face_normal");
-  StaticShader mesh_face_normal_subdiv = shader_clippable("overlay_mesh_face_normal_subdiv");
-  StaticShader mesh_loop_normal = shader_clippable("overlay_mesh_loop_normal");
-  StaticShader mesh_loop_normal_subdiv = shader_clippable("overlay_mesh_loop_normal_subdiv");
-  StaticShader mesh_vert_normal = shader_clippable("overlay_mesh_vert_normal");
-  StaticShader mesh_vert_normal_subdiv = shader_clippable("overlay_mesh_vert_normal_subdiv");
+  StaticShader mesh_face_normal = shader_clippable("overlay_edit_mesh_normals_face");
+  StaticShader mesh_loop_normal = shader_clippable("overlay_edit_mesh_normals_loop");
+  StaticShader mesh_vert_normal = shader_clippable("overlay_edit_mesh_normals_vert");
   StaticShader motion_path_line = shader_clippable("overlay_motion_path_line");
   StaticShader motion_path_vert = shader_clippable("overlay_motion_path_point");
   StaticShader outline_detect = {"overlay_outline_detect"};
@@ -497,10 +491,8 @@ class ShaderModule {
   StaticShader paint_region_vert = shader_clippable("overlay_paint_point");
   StaticShader paint_texture = shader_clippable("overlay_paint_texture");
   StaticShader paint_weight = shader_clippable("overlay_paint_weight");
-  /* TODO(fclem): Specialization constant. */
-  StaticShader paint_weight_fake_shading = shader_clippable("overlay_paint_weight_fake_shading");
-  StaticShader particle_edit_vert = shader_clippable("overlay_edit_particle_point");
-  StaticShader particle_edit_edge = shader_clippable("overlay_edit_particle_strand");
+  StaticShader particle_edit_vert = shader_clippable("overlay_edit_particle_legacy_point");
+  StaticShader particle_edit_edge = shader_clippable("overlay_edit_particle_legacy_strand");
   StaticShader gsplat_points = shader_clippable("overlay_edit_gsplat");
   StaticShader pointcloud_points = shader_clippable("overlay_edit_pointcloud");
   StaticShader sculpt_curves = shader_clippable("overlay_sculpt_curves_selection");
@@ -514,7 +506,7 @@ class ShaderModule {
   StaticShader uv_edit_face = {"overlay_edit_uv_faces"};
   StaticShader uv_edit_facedot = {"overlay_edit_uv_face_dots"};
   StaticShader uv_edit_vert = {"overlay_edit_uv_verts"};
-  StaticShader uv_image_borders = {"overlay_edit_uv_tiled_image_borders"};
+  StaticShader uv_image_borders = {"overlay_image_border"};
   StaticShader uv_paint_mask = {"overlay_edit_uv_mask_image"};
   StaticShader uv_wireframe = {"overlay_wireframe_uv"};
   StaticShader xray_fade = {"overlay_xray_fade_pipeline"};
@@ -531,24 +523,23 @@ class ShaderModule {
   StaticShader armature_stick = shader_selectable("overlay_armature_stick");
   StaticShader armature_wire = shader_selectable("overlay_armature_wire");
   StaticShader depth_curves = shader_selectable("overlay_depth_curves");
-  StaticShader depth_grease_pencil = shader_selectable("overlay_depth_gpencil");
+  StaticShader depth_grease_pencil = shader_selectable("overlay_depth_grease_pencil");
   StaticShader depth_mesh = shader_selectable("overlay_depth_mesh");
   StaticShader depth_mesh_conservative = shader_selectable("overlay_depth_mesh_conservative");
   StaticShader depth_pointcloud = shader_selectable("overlay_depth_pointcloud");
   StaticShader depth_gsplat = shader_selectable("overlay_depth_gsplat");
   StaticShader extra_shape = shader_selectable("overlay_extra");
-  StaticShader extra_point = shader_selectable("overlay_extra_point");
+  StaticShader extra_point_with_outline = shader_selectable("overlay_extra_point_outline");
   StaticShader extra_wire = shader_selectable("overlay_extra_wire");
-  StaticShader extra_wire_object = shader_selectable("overlay_extra_wire_object");
-  StaticShader extra_loose_points = shader_selectable("overlay_extra_loose_point");
+  StaticShader extra_points = shader_selectable("overlay_extra_point");
   StaticShader extra_grid = shader_selectable("overlay_extra_grid");
   StaticShader extra_ground_line = shader_selectable("overlay_extra_groundline");
-  StaticShader image_plane = shader_selectable("overlay_image");
-  StaticShader image_plane_depth_bias = shader_selectable("overlay_image_depth_bias");
-  StaticShader particle_dot = shader_selectable("overlay_particle_dot");
+  StaticShader image_plane = shader_selectable("overlay_image_plane");
+  StaticShader lattice = shader_selectable("overlay_lattice");
+  StaticShader particle_dot = shader_selectable("overlay_particle_point_dot");
   StaticShader particle_shape = shader_selectable("overlay_particle_shape");
-  StaticShader particle_hair = shader_selectable("overlay_particle_hair");
-  StaticShader wireframe_mesh = shader_selectable("overlay_wireframe");
+  StaticShader particle_hair = shader_selectable("overlay_particle_strand");
+  StaticShader wireframe_mesh = shader_selectable("overlay_wireframe_mesh");
   /* Draw objects without edges for the wireframe overlay. */
   StaticShader wireframe_points = shader_selectable("overlay_wireframe_points");
   StaticShader wireframe_points_with_radius = shader_selectable(
@@ -556,15 +547,12 @@ class ShaderModule {
   StaticShader wireframe_curve = shader_selectable("overlay_wireframe_curve");
   StaticShader wireframe_gsplat = shader_selectable("overlay_wireframe_gsplat");
 
-  StaticShader fluid_grid_lines_flags = shader_selectable_no_clip(
-      "overlay_volume_gridlines_flags");
-  StaticShader fluid_grid_lines_flat = shader_selectable_no_clip("overlay_volume_gridlines_flat");
-  StaticShader fluid_grid_lines_range = shader_selectable_no_clip(
-      "overlay_volume_gridlines_range");
-  StaticShader fluid_velocity_streamline = shader_selectable_no_clip(
-      "overlay_volume_velocity_streamline");
-  StaticShader fluid_velocity_mac = shader_selectable_no_clip("overlay_volume_velocity_mac");
-  StaticShader fluid_velocity_needle = shader_selectable_no_clip("overlay_volume_velocity_needle");
+  StaticShader fluid_grid_lines_flags = shader_selectable("overlay_volume_gridlines_flags");
+  StaticShader fluid_grid_lines_flat = shader_selectable("overlay_volume_gridlines_flat");
+  StaticShader fluid_grid_lines_range = shader_selectable("overlay_volume_gridlines_range");
+  StaticShader fluid_velocity_streamline = shader_selectable("overlay_volume_velocity_streamline");
+  StaticShader fluid_velocity_mac = shader_selectable("overlay_volume_velocity_mac");
+  StaticShader fluid_velocity_needle = shader_selectable("overlay_volume_velocity_needle");
 
   /** Module */
   /** Only to be used by Instance constructor. */
@@ -670,6 +658,7 @@ struct Resources : public select::SelectMap {
   ColorBand weight_ramp_copy = {};
   /** Baked color ramp texture from theme and user settings. Maps weight [0..1] to color. */
   Texture weight_ramp_tx = {"weight_ramp"};
+  Texture default_ramp_tx = {"default_ramp"};
 
   Vector<MovieClip *> bg_movie_clips;
 
@@ -701,14 +690,13 @@ struct Resources : public select::SelectMap {
     shaders->armature_sphere_outline.ensure_compile_async();
     shaders->armature_stick.ensure_compile_async();
     shaders->armature_wire.ensure_compile_async();
-    shaders->attribute_viewer_curve.ensure_compile_async();
     shaders->attribute_viewer_curves.ensure_compile_async();
     shaders->attribute_viewer_mesh.ensure_compile_async();
     shaders->attribute_viewer_pointcloud.ensure_compile_async();
     shaders->background_fill.ensure_compile_async();
-    shaders->curve_edit_handles.ensure_compile_async();
-    shaders->curve_edit_line.ensure_compile_async();
-    shaders->curve_edit_points.ensure_compile_async();
+    shaders->curves_edit_handles.ensure_compile_async();
+    shaders->curves_edit_line.ensure_compile_async();
+    shaders->curves_edit_points.ensure_compile_async();
     shaders->depth_curves.ensure_compile_async();
     shaders->depth_grease_pencil.ensure_compile_async();
     shaders->depth_mesh.ensure_compile_async();
@@ -716,10 +704,9 @@ struct Resources : public select::SelectMap {
     shaders->depth_pointcloud.ensure_compile_async();
     shaders->extra_grid.ensure_compile_async();
     shaders->extra_ground_line.ensure_compile_async();
-    shaders->extra_loose_points.ensure_compile_async();
-    shaders->extra_point.ensure_compile_async();
+    shaders->extra_points.ensure_compile_async();
+    shaders->extra_point_with_outline.ensure_compile_async();
     shaders->extra_shape.ensure_compile_async();
-    shaders->extra_wire_object.ensure_compile_async();
     shaders->extra_wire.ensure_compile_async();
     shaders->fluid_grid_lines_flags.ensure_compile_async();
     shaders->fluid_grid_lines_flat.ensure_compile_async();
@@ -729,7 +716,7 @@ struct Resources : public select::SelectMap {
     shaders->fluid_velocity_streamline.ensure_compile_async();
     shaders->grid.ensure_compile_async();
     shaders->gsplat_points.ensure_compile_async();
-    shaders->image_plane_depth_bias.ensure_compile_async();
+    shaders->lattice.ensure_compile_async();
     shaders->lattice_points.ensure_compile_async();
     shaders->lattice_wire.ensure_compile_async();
     shaders->legacy_curve_edit_handles.ensure_compile_async();
@@ -752,7 +739,6 @@ struct Resources : public select::SelectMap {
     shaders->outline_prepass_mesh.ensure_compile_async();
     shaders->outline_prepass_pointcloud.ensure_compile_async();
     shaders->outline_prepass_wire.ensure_compile_async();
-    shaders->paint_weight_fake_shading.ensure_compile_async();
     shaders->particle_dot.ensure_compile_async();
     shaders->particle_edit_edge.ensure_compile_async();
     shaders->particle_edit_vert.ensure_compile_async();

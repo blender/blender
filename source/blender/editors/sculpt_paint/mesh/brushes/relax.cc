@@ -15,6 +15,7 @@
 #include "BKE_subdiv_ccg.hh"
 
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 
 #include "editors/sculpt_paint/mesh/mesh_brush_common.hh"
@@ -35,16 +36,19 @@ inline namespace relax_cc {
  * \{ */
 
 struct MeshLocalData {
+  Vector<float3> local_positions;
   Vector<float> factors;
   Vector<float> distances;
 };
 
 struct GridLocalData {
+  Vector<float3> local_positions;
   Vector<float> factors;
   Vector<float> distances;
 };
 
 struct BMeshLocalData {
+  Vector<float3> local_positions;
   Vector<float> factors;
   Vector<float> distances;
 };
@@ -474,36 +478,44 @@ BLI_NOINLINE static void calc_topology_relax_factors_faces(const Depsgraph &deps
                                                            const Brush &brush,
                                                            const float strength,
                                                            const Object &object,
+                                                           const float4x4 &mat,
                                                            const MeshAttributeData &attribute_data,
                                                            const bke::pbvh::MeshNode &node,
                                                            MeshLocalData &tls,
                                                            const MutableSpan<float> factors)
 {
-  SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
-
   const OrigPositionData orig_data = orig_position_data_get_mesh(object, node);
-  const Span<int> verts = node.verts();
 
-  fill_factor_from_hide_and_mask(attribute_data.hide_vert, attribute_data.mask, verts, factors);
-  filter_region_clip_factors(ss, orig_data.positions, factors);
-  if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, orig_data.normals, factors);
+  tls.distances.resize(orig_data.positions.size());
+
+  if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
+    tls.local_positions.resize(orig_data.positions.size());
+    const MutableSpan<float3> local_positions = tls.local_positions;
+    calc_cube_tip_factors_common_from_orig_data_mesh(depsgraph,
+                                                     brush,
+                                                     object,
+                                                     mat,
+                                                     attribute_data,
+                                                     orig_data.positions,
+                                                     orig_data.normals,
+                                                     local_positions,
+                                                     node,
+                                                     factors,
+                                                     tls.distances);
+  }
+  else {
+    calc_factors_common_from_orig_data_mesh(depsgraph,
+                                            brush,
+                                            object,
+                                            attribute_data,
+                                            orig_data.positions,
+                                            orig_data.normals,
+                                            node,
+                                            factors,
+                                            tls.distances);
   }
 
-  tls.distances.resize(verts.size());
-  const MutableSpan<float> distances = tls.distances;
-  calc_brush_distances(
-      ss, orig_data.positions, eBrushFalloffShape(brush.falloff_shape), distances);
-  filter_distances_with_radius(cache.radius, distances, factors);
-  apply_hardness_to_distances(cache, distances);
-  calc_brush_strength_factors(cache, brush, distances, factors);
-
-  auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
-
   scale_factors(factors, strength);
-
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, orig_data.positions, factors);
 }
 
 static void do_topology_relax_brush_mesh(const Depsgraph &depsgraph,
@@ -511,6 +523,7 @@ static void do_topology_relax_brush_mesh(const Depsgraph &depsgraph,
                                          const Brush &brush,
                                          Object &object,
                                          const IndexMask &node_mask,
+                                         const float4x4 &mat,
                                          const float strength)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
@@ -539,6 +552,7 @@ static void do_topology_relax_brush_mesh(const Depsgraph &depsgraph,
                                           brush,
                                           strength,
                                           object,
+                                          mat,
                                           attribute_data,
                                           nodes[i],
                                           tls,
@@ -583,13 +597,13 @@ BLI_NOINLINE static void calc_topology_relax_factors_grids(const Depsgraph &deps
                                                            const Brush &brush,
                                                            const float strength,
                                                            const Object &object,
+                                                           const float4x4 &mat,
                                                            const bke::pbvh::GridsNode &node,
                                                            GridLocalData &tls,
                                                            const MutableSpan<float3> positions,
                                                            const MutableSpan<float> factors)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
   const SubdivCCG &subdiv_ccg = *ss.subdiv_ccg;
   const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
 
@@ -599,25 +613,34 @@ BLI_NOINLINE static void calc_topology_relax_factors_grids(const Depsgraph &deps
   gather_data_grids(subdiv_ccg, subdiv_ccg.positions.as_span(), grids, positions);
   const OrigPositionData orig_data = orig_position_data_get_grids(object, node);
 
-  fill_factor_from_hide_and_mask(subdiv_ccg, grids, factors);
-  filter_region_clip_factors(ss, orig_data.positions, factors);
-  if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, orig_data.normals, factors);
+  tls.distances.resize(grid_verts_num);
+
+  if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
+    tls.local_positions.resize(grid_verts_num);
+    const MutableSpan<float3> local_positions = tls.local_positions;
+    calc_cube_tip_factors_common_from_orig_data_grids(depsgraph,
+                                                      brush,
+                                                      object,
+                                                      mat,
+                                                      orig_data.positions,
+                                                      orig_data.normals,
+                                                      local_positions,
+                                                      node,
+                                                      factors,
+                                                      tls.distances);
+  }
+  else {
+    calc_factors_common_from_orig_data_grids(depsgraph,
+                                             brush,
+                                             object,
+                                             orig_data.positions,
+                                             orig_data.normals,
+                                             node,
+                                             factors,
+                                             tls.distances);
   }
 
-  tls.distances.resize(grid_verts_num);
-  const MutableSpan<float> distances = tls.distances;
-  calc_brush_distances(
-      ss, orig_data.positions, eBrushFalloffShape(brush.falloff_shape), distances);
-  filter_distances_with_radius(cache.radius, distances, factors);
-  apply_hardness_to_distances(cache, distances);
-  calc_brush_strength_factors(cache, brush, distances, factors);
-
-  auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
-
   scale_factors(factors, strength);
-
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, orig_data.positions, factors);
 }
 
 static void do_topology_relax_brush_grids(const Depsgraph &depsgraph,
@@ -625,6 +648,7 @@ static void do_topology_relax_brush_grids(const Depsgraph &depsgraph,
                                           const Brush &brush,
                                           Object &object,
                                           const IndexMask &node_mask,
+                                          const float4x4 &mat,
                                           const float strength)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
@@ -659,6 +683,7 @@ static void do_topology_relax_brush_grids(const Depsgraph &depsgraph,
             brush,
             strength,
             object,
+            mat,
             nodes[i],
             tls,
             current_positions.as_mutable_span().slice(node_vert_offsets[pos]),
@@ -700,6 +725,7 @@ static void do_topology_relax_brush_grids(const Depsgraph &depsgraph,
 static void calc_topology_relax_factors_bmesh(const Depsgraph &depsgraph,
                                               Object &object,
                                               const Brush &brush,
+                                              const float4x4 &mat,
                                               bke::pbvh::BMeshNode &node,
                                               const float strength,
                                               BMeshLocalData &tls,
@@ -707,7 +733,6 @@ static void calc_topology_relax_factors_bmesh(const Depsgraph &depsgraph,
                                               MutableSpan<float> factors)
 {
   SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
 
   const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
 
@@ -717,24 +742,28 @@ static void calc_topology_relax_factors_bmesh(const Depsgraph &depsgraph,
 
   gather_bmesh_positions(verts, positions);
 
-  fill_factor_from_hide_and_mask(*ss.bm, verts, factors);
-  filter_region_clip_factors(ss, orig_positions, factors);
-  if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, orig_normals, factors);
+  tls.distances.resize(verts.size());
+
+  if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
+    tls.local_positions.resize(verts.size());
+    const MutableSpan<float3> local_positions = tls.local_positions;
+    calc_cube_tip_factors_common_from_orig_data_bmesh(depsgraph,
+                                                      brush,
+                                                      object,
+                                                      mat,
+                                                      orig_positions,
+                                                      orig_normals,
+                                                      local_positions,
+                                                      node,
+                                                      factors,
+                                                      tls.distances);
+  }
+  else {
+    calc_factors_common_from_orig_data_bmesh(
+        depsgraph, brush, object, orig_positions, orig_normals, node, factors, tls.distances);
   }
 
-  tls.distances.resize(verts.size());
-  const MutableSpan<float> distances = tls.distances;
-  calc_brush_distances(ss, orig_positions, eBrushFalloffShape(brush.falloff_shape), distances);
-  filter_distances_with_radius(cache.radius, distances, factors);
-  apply_hardness_to_distances(cache, distances);
-  calc_brush_strength_factors(cache, brush, distances, factors);
-
-  auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
-
   scale_factors(factors, strength);
-
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, orig_positions, factors);
 }
 
 static void do_topology_relax_brush_bmesh(const Depsgraph &depsgraph,
@@ -742,6 +771,7 @@ static void do_topology_relax_brush_bmesh(const Depsgraph &depsgraph,
                                           const Brush &brush,
                                           Object &object,
                                           const IndexMask &node_mask,
+                                          const float4x4 &mat,
                                           const float strength)
 {
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
@@ -765,6 +795,7 @@ static void do_topology_relax_brush_bmesh(const Depsgraph &depsgraph,
             depsgraph,
             object,
             brush,
+            mat,
             nodes[i],
             strength,
             tls,
@@ -852,18 +883,20 @@ void do_topology_relax_brush(const Depsgraph &depsgraph,
 
   const float strength = ss.cache->bstrength;
 
+  const float4x4 mat = cube_tip_init(object, brush);
+
   boundary::ensure_boundary_info(object);
 
   for (int i = 0; i < 4; i++) {
     switch (bke::object::pbvh_get(object)->type()) {
       case bke::pbvh::Type::Mesh:
-        do_topology_relax_brush_mesh(depsgraph, sd, brush, object, node_mask, strength);
+        do_topology_relax_brush_mesh(depsgraph, sd, brush, object, node_mask, mat, strength);
         break;
       case bke::pbvh::Type::Grids:
-        do_topology_relax_brush_grids(depsgraph, sd, brush, object, node_mask, strength);
+        do_topology_relax_brush_grids(depsgraph, sd, brush, object, node_mask, mat, strength);
         break;
       case bke::pbvh::Type::BMesh:
-        do_topology_relax_brush_bmesh(depsgraph, sd, brush, object, node_mask, strength);
+        do_topology_relax_brush_bmesh(depsgraph, sd, brush, object, node_mask, mat, strength);
         break;
     }
   }

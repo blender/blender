@@ -380,6 +380,9 @@ class InfoPropertyRNA:
                 self.default_str = self.default_str[0]
         elif self.type == "enum" and self.is_enum_flag:
             self.default = getattr(rna_prop, "default_flag", set())
+        elif self.type == "string" and self.subtype == "BYTE_STRING":
+            # The `default` attribute is a `str` which fails for non UTF8 bytes, access as bytes instead.
+            self.default = rna_prop.path_resolve("default", False).as_bytes()
         else:
             self.default = getattr(rna_prop, "default", None)
 
@@ -389,7 +392,7 @@ class InfoPropertyRNA:
             self.default_str = "None"
         elif self.type == "string":
             if self.subtype == "BYTE_STRING":
-                self.default_str = "b\"{:s}\"".format(self.default)
+                self.default_str = repr(self.default)
             else:
                 self.default_str = "\"{:s}\"".format(self.default)
         elif self.type == "enum":

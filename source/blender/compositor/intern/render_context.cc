@@ -52,8 +52,8 @@ FileOutput::FileOutput(const std::string &path,
   /* NOTE: set dummy values which will won't be used unless overwritten.
    * When `save_as_render` is set, this is overwritten by the scenes PPM setting.
    * We *could* support setting the DPI in the file output node too. */
-  render_result_->ppm[0] = 0.0;
-  render_result_->ppm[1] = 0.0;
+  render_result_->meta.ppm[0] = 0.0;
+  render_result_->meta.ppm[1] = 0.0;
 
   /* File outputs are always single layer, as images are actually stored in passes on that single
    * layer. Create a single unnamed layer to add the passes to. A single unnamed layer is treated
@@ -152,7 +152,7 @@ void FileOutput::add_pass(const char *pass_name,
     std::memcpy(
         render_pass->ibuf->float_data_for_write(), data.cpu_data().data(), data.size_in_bytes());
   }
-  copy_v2_v2_db(render_pass->ibuf->ppm, render_result_->ppm);
+  render_pass->ibuf->meta = render_result_->meta;
 }
 
 void FileOutput::add_meta_data(std::string key, std::string value)
@@ -174,7 +174,7 @@ void FileOutput::save(Scene *scene)
   /* NOTE: without this the file will be written without any density information.
    * So always write this. */
   if (save_as_render_ || true) {
-    BKE_scene_ppm_get(&scene->r, render_result_->ppm);
+    BKE_scene_image_metadata_get(&scene->r, &render_result_->meta);
   }
 
   BKE_image_render_write(

@@ -18,10 +18,17 @@ static void tag_component_reference_index_changed(void *owner)
   instances.tag_reference_handles_changed();
 }
 
+static void tag_component_ids_changed(void *owner)
+{
+  Instances &instances = *static_cast<Instances *>(owner);
+  instances.tag_ids_changed();
+}
+
 static const auto &changed_tags()
 {
   static Map<StringRef, AttrUpdateOnChange> attributes{
       {".reference_index", tag_component_reference_index_changed},
+      {"id", tag_component_ids_changed},
   };
   return attributes;
 }

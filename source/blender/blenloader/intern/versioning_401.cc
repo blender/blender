@@ -587,7 +587,8 @@ static void versioning_replace_splitviewer(bNodeTree *ntree)
 
     STRNCPY_UTF8(node.idname, "CompositorNodeSplit");
     node.type_legacy = CMP_NODE_SPLIT;
-    MEM_delete_void(node.storage);
+    /* The split viewer stored an image user. */
+    MEM_delete(static_cast<ImageUser *>(node.storage));
     node.storage = nullptr;
 
     bNode *viewer_node = bke::node_add_static_node(nullptr, *ntree, CMP_NODE_VIEWER);
@@ -627,7 +628,7 @@ void version_socket_identifier_suffixes_for_dynamic_types(const ListBaseT<bNodeS
     else {
       /* Rename existing identifiers so that they don't conflict with the renamed one. Those will
        * be removed after versioning code. */
-      BLI_strncat(socket.identifier, "_deprecated", sizeof(socket.identifier));
+      BLI_strncat(socket.identifier, "_deprecated");
       socket.runtime->identifier_ustr = UString(socket.identifier);
     }
   }

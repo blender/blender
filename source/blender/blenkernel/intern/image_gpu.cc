@@ -61,14 +61,14 @@ static ImBuf *image_udim_gpu_cache_get(Image *image, ImageCacheKey key)
   return ibuf;
 }
 
-static ImBuf *image_udim_gpu_ibuf_get(Image *ima, const int udim_index)
+static ImBuf *image_udim_gpu_ibuf_get(Image *ima, const ImageUDIMTexture udim_type)
 {
-  return image_udim_gpu_cache_get(ima, ImageCacheKey{.index = udim_index});
+  return image_udim_gpu_cache_get(ima, ImageCacheKey{.udim_type = udim_type});
 }
 
-static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const int udim_index)
+static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const ImageUDIMTexture udim_type)
 {
-  ImageCacheKey key = {.index = udim_index};
+  ImageCacheKey key = {.udim_type = udim_type};
   ImBuf *ibuf = image_udim_gpu_cache_get(ima, key);
   if (ibuf == nullptr) {
     ibuf = IMB_allocImBuf(1, 1, ImBufFlags::Zero);
@@ -77,12 +77,12 @@ static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const int udim_index)
   return ibuf;
 }
 
-static void image_udim_gpu_ibuf_remove(Image *ima, const int udim_index)
+static void image_udim_gpu_ibuf_remove(Image *ima, const ImageUDIMTexture udim_type)
 {
   if (ima->runtime->cache == nullptr) {
     return;
   }
-  ImageCacheKey key{.index = udim_index};
+  ImageCacheKey key{.udim_type = udim_type};
   IMB_cache_remove(ima->runtime->cache, &key);
 }
 
@@ -460,11 +460,14 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
   if (image->source != IMA_SRC_TILED) {
     return;
   }
-  ImBuf *atlas_ibuf = image_udim_gpu_ibuf_get(image, IMA_INDEX_UDIM_ATLAS);
+  ImBuf *atlas_ibuf;
+  {
+    std::scoped_lock lock(image->runtime->cache_mutex);
+    atlas_ibuf = image_udim_gpu_ibuf_get(image, ImageUDIMTexture::Atlas);
+  }
   if (atlas_ibuf == nullptr) {
     return;
   }
-  gpu::Texture *atlas_tex = atlas_ibuf->gpu.texture;
 
   /* A resized tile invalidates the atlas packing and forces a rebuild of all tiles. */
   bool need_full_rebuild = false;
@@ -494,7 +497,10 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
         case Changes::Kind::Full:
           changes.set_all_chunks_modified();
           [[fallthrough]];
-        case Changes::Kind::Partial:
+        case Changes::Kind::Partial: {
+          std::scoped_lock gpu_lock(atlas_ibuf->gpu.mutex);
+          gpu::Texture *atlas_tex = atlas_ibuf->gpu.texture;
+
           if (atlas_tex != nullptr) {
             const bool store_premultiplied = BKE_image_has_gpu_texture_premultiplied_alpha(image,
                                                                                            ibuf);
@@ -507,6 +513,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
                                                  int2(tile.runtime.tilearray_size));
           }
           break;
+        }
         case Changes::Kind::None:
           break;
       }
@@ -537,8 +544,8 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
   ImBuf *atlas_ibuf, *mapping_ibuf;
   {
     std::scoped_lock lock(ima->runtime->cache_mutex);
-    atlas_ibuf = image_udim_gpu_ibuf_ensure(ima, IMA_INDEX_UDIM_ATLAS);
-    mapping_ibuf = image_udim_gpu_ibuf_ensure(ima, IMA_INDEX_UDIM_TILE_MAPPING);
+    atlas_ibuf = image_udim_gpu_ibuf_ensure(ima, ImageUDIMTexture::Atlas);
+    mapping_ibuf = image_udim_gpu_ibuf_ensure(ima, ImageUDIMTexture::TileMapping);
   }
 
   /* Update time for garbage collection. */
@@ -811,8 +818,8 @@ void BKE_image_ensure_gpu_material_texture(Image *image,
 
 void BKE_image_free_gpu_udim_textures(Image *ima)
 {
-  image_udim_gpu_ibuf_remove(ima, IMA_INDEX_UDIM_ATLAS);
-  image_udim_gpu_ibuf_remove(ima, IMA_INDEX_UDIM_TILE_MAPPING);
+  image_udim_gpu_ibuf_remove(ima, ImageUDIMTexture::Atlas);
+  image_udim_gpu_ibuf_remove(ima, ImageUDIMTexture::TileMapping);
 }
 
 void BKE_image_free_gpu_texture_caches(Image *ima)

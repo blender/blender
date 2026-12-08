@@ -98,6 +98,36 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
 
   switch (prop->type) {
     case IDP_STRING: {
+      if (prop->subtype == IDP_STRING_SUB_BYTE) {
+        STR_APPEND_STR("b'");
+        uint len = 0;
+        for (const uchar c : Span(IDP_string_get(prop), prop->len)) {
+          /* Flush the pending output if next byte's possible longest output
+           * ("\xHH") might not fit. */
+          if (len + 4 > sizeof(state->buf)) {
+            state->str_append_fn(state->user_data, state->buf, len);
+            len = 0;
+          }
+          if (c >= 32 && c < 127) {
+            if (ELEM(c, '\\', '\'')) {
+              state->buf[len++] = '\\';
+            }
+            state->buf[len++] = char(c);
+          }
+          else {
+            static constexpr char hex[] = "0123456789abcdef";
+            state->buf[len++] = '\\';
+            state->buf[len++] = 'x';
+            state->buf[len++] = hex[c >> 4];
+            state->buf[len++] = hex[c & 0xf];
+          }
+        }
+        if (len != 0) {
+          state->str_append_fn(state->user_data, state->buf, len);
+        }
+        STR_APPEND_STR("'");
+        break;
+      }
       STR_APPEND_STR_LEN_QUOTE(IDP_string_get(prop), uint(std::max(0, prop->len - 1)));
       break;
     }
@@ -120,7 +150,7 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
       break;
     }
     case IDP_BOOLEAN: {
-      STR_APPEND_FMT("%s", IDP_bool_get(prop) ? "True" : "False");
+      STR_APPEND_STR(IDP_bool_get(prop) ? "True" : "False");
       break;
     }
     case IDP_ARRAY: {
@@ -162,15 +192,12 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
           }
           break;
         case IDP_BOOLEAN:
-          for (const double *v = static_cast<const double *>(prop->data.pointer),
-                            *v_end = v + prop->len;
-               v != v_end;
-               v++)
+          for (const int8_t *v = IDP_array_bool_get(prop), *v_end = v + prop->len; v != v_end; v++)
           {
             if (v != prop->data.pointer) {
               STR_APPEND_STR(", ");
             }
-            STR_APPEND_FMT("%s", IDP_bool_get(prop) ? "True" : "False");
+            STR_APPEND_STR(*v ? "True" : "False");
           }
           break;
       }
@@ -217,6 +244,17 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
       else {
         STR_APPEND_STR("None");
       }
+      break;
+    }
+    IDP_ANY_STRUCT_TYPE_CASE: {
+      STR_APPEND_STR("<");
+      if (const IDPropertyStructTypeInfo *info = IDP_struct_type_info(prop->type)) {
+        STR_APPEND_STR(info->rna_identifier.c_str());
+      }
+      else {
+        STR_APPEND_STR("Unknown Struct");
+      }
+      STR_APPEND_STR(">");
       break;
     }
     default: {
@@ -305,6 +343,13 @@ const char *IDP_type_str(const eIDPropertyType type, const short sub_type)
       return "Array of Properties";
     case IDP_BOOLEAN:
       return "Boolean";
+    IDP_ANY_STRUCT_TYPE_CASE: {
+      const IDPropertyStructTypeInfo *info = IDP_struct_type_info(type);
+      if (info) {
+        return info->rna_identifier.c_str();
+      }
+      break;
+    }
   }
   BLI_assert_unreachable();
   return "Unknown";

@@ -18,7 +18,6 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
 #include "NOD_geometry_nodes_list.hh"
-#include "NOD_geometry_nodes_values.hh"
 #include "NOD_menu_value.hh"
 
 #include "DNA_meshdata_types.h"
@@ -62,7 +61,6 @@ void BKE_cpp_types_init()
 
   BLI_CPP_TYPE_REGISTER(bke::GeometryNodesReferenceSet, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(bke::SocketValueVariant, CPPTypeFlags::None);
-  BLI_CPP_TYPE_REGISTER(nodes::GeoNodesMultiInput<bke::SocketValueVariant>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(nodes::BundleItemValue, CPPTypeFlags::None);
 
   BLI_CPP_TYPE_REGISTER(fn::GField, CPPTypeFlags::None);
@@ -96,7 +94,21 @@ void BKE_cpp_types_init()
   BLI_CPP_TYPE_REGISTER(nodes::ListPtr<ColorGeometry4b>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(nodes::ListPtr<math::Quaternion>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(nodes::ListPtr<float4x4>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<nodes::MenuValue>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(nodes::ListPtr<std::string>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<nodes::BundlePtr>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<nodes::ClosurePtr>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bke::GeometrySet>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Object *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Material *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Image *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<VFont *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Scene *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bSound *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Collection *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Tex *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Text *>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<Mask *>, CPPTypeFlags::None);
 
 #ifdef WITH_OPENVDB
   BLI_CPP_TYPE_REGISTER(bke::volume_grid::GVolumeGrid, CPPTypeFlags::None);
@@ -108,6 +120,12 @@ void BKE_cpp_types_init()
   BLI_CPP_TYPE_REGISTER(bke::volume_grid::VolumeGrid<int64_t>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(bke::volume_grid::VolumeGrid<int3>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(bke::volume_grid::VolumeGrid<double3>, CPPTypeFlags::None);
+
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bke::volume_grid::GVolumeGrid>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bke::volume_grid::VolumeGrid<float>>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bke::volume_grid::VolumeGrid<int>>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bke::volume_grid::VolumeGrid<float3>>, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(nodes::ListPtr<bke::volume_grid::VolumeGrid<bool>>, CPPTypeFlags::None);
 #endif
 }
 

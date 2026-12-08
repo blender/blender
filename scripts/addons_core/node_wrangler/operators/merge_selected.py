@@ -22,6 +22,7 @@ from ..utils.nodes import (
     nw_check_selected,
     nw_check_space_type,
     get_first_enabled_output,
+    get_node_description,
 )
 
 
@@ -38,8 +39,6 @@ class NODE_OT_merge_selected(Operator, NWBase):
         [op for op in geo_combine_operations if op not in blend_types] +
         [op for op in operations if op not in blend_types]
     )
-
-    mode_tooltips = {item[0]: item[2] for item in mode_items}
 
     mode: EnumProperty(
         name="Mode",
@@ -61,19 +60,31 @@ class NODE_OT_merge_selected(Operator, NWBase):
         ),
     )
 
-    tooltip: StringProperty(
-        name="Description",
-        description="Custom description to use as a tooltip",
-    )
-
     @classmethod
     def description(cls, _context, properties):
-        if (properties.is_property_set("tooltip")):
-            return tip_(properties.tooltip)
-        elif (mode := properties.mode):
-            return tip_(cls.mode_tooltips[mode])
+        merge_type = properties.merge_type
+        mode = properties.mode
+
+        if merge_type == 'MIX':
+            items = blend_types
+        elif merge_type == 'MATH':
+            items = operations
+        elif merge_type == 'GEOMETRY':
+            items = geo_combine_operations
+        elif merge_type == 'SHADER':
+            return get_node_description(f"ShaderNode{mode.capitalize()}Shader")
+        elif merge_type == 'DEPTH_COMBINE':
+            return get_node_description("CompositorNodeZcombine")
+        elif merge_type == 'ALPHAOVER':
+            return get_node_description("CompositorNodeAlphaOver")
         else:
             return ""
+
+        for identifier, _name, description in items:
+            if identifier == mode:
+                return tip_(description)
+
+        return ""
 
     # Check if the link connects to a node that is in selected_nodes
     # If not, then check recursively for each link in the nodes outputs.
@@ -247,7 +258,7 @@ class NODE_OT_merge_selected(Operator, NWBase):
                             output_type = 'RGBA'
                             valid_mode = True
                         if output_type == type and valid_mode:
-                            dst.append([i, node.location.x, node.location.y, node.dimensions.x, node.hide])
+                            dst.append([i, node.location.x, node.location.y, node.width, node.hide])
                 else:
                     for (type, types_list, dst) in (
                             ('SHADER', ('MIX', 'ADD'), selected_shader),
@@ -260,7 +271,7 @@ class NODE_OT_merge_selected(Operator, NWBase):
                     ):
                         if (merge_type == type and mode in types_list):
                             dst.append(
-                                [i, node.location.x, node.location.y, node.dimensions.x, node.hide])
+                                [i, node.location.x, node.location.y, node.width, node.hide])
         # When nodes with output kinds 'RGBA' and 'VALUE' are selected at the same time
         # use only 'Mix' nodes for merging.
         # For that we add selected_math list to selected_mix list and clear selected_math.

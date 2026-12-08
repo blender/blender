@@ -56,6 +56,7 @@
 #include "BKE_anim_data.hh"
 #include "BKE_anim_visualization.h"
 #include "BKE_armature.hh"
+#include "BKE_brush.hh"
 #include "BKE_colortools.hh"
 #include "BKE_customdata.hh"
 #include "BKE_global.hh" /* for G */
@@ -437,10 +438,11 @@ static void versions_gpencil_add_main(Main *bmain,
                                       ID *id,
                                       const char *name)
 {
-  BLI_addtail(lb, id);
   id->us = 1;
   id->flag = ID_FLAG_FAKEUSER;
   *(reinterpret_cast<short *>(id->name)) = ID_GD_LEGACY;
+  BLI_addtail(lb, id);
+  BKE_libblock_owner_bmain_set(*id, bmain);
 
   BKE_id_new_name_validate(
       *bmain, lb->cast<ID>(), *id, name, IDNewNameMode::RenameExistingNever, false);
@@ -1399,7 +1401,12 @@ void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 252, 1)) {
     for (Brush &brush : bmain->brushes) {
-      if (brush.curve_distance_falloff) {
+      if (brush.curve_distance_falloff == nullptr) {
+        BKE_brush_curve_preset(&brush, CURVE_PRESET_SMOOTH);
+        /* The preset call marks unsaved changes. */
+        brush.has_unsaved_changes = false;
+      }
+      else {
         brush.curve_distance_falloff->preset = CURVE_PRESET_SMOOTH;
       }
     }

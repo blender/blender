@@ -611,7 +611,11 @@ endfunction()
 function(setup_platform_linker_libs
   target
   )
-  # TBB malloc must be early in the list, to be before PTHREAD (see #57998).
+  # jemalloc must be early in the list, to be before pthread (see #57998).
+  if(WITH_MEM_JEMALLOC)
+    target_link_libraries(${target} PRIVATE ${JEMALLOC_LIBRARIES})
+  endif()
+
   if(WITH_TBB_MALLOC_PROXY)
     target_link_libraries(${target}
       PRIVATE ${TBB_MALLOC_LIBRARIES}
@@ -659,6 +663,9 @@ function(get_compiler_simd_flags
       if(UNIX AND NOT APPLE)
         # Target ARMv8.2-A with dot product and half float.
         set(${_simd_flags} "-march=armv8.2-a+dotprod+fp16+lse" PARENT_SCOPE)
+      elseif(WIN32)
+        # Same baseline as Linux, checked at startup by `blender_cpu_check`.
+        set(${_simd_flags} "/clang:-march=armv8.2-a+dotprod+fp16+lse" PARENT_SCOPE)
       else()
         set(${_simd_flags} PARENT_SCOPE)
       endif()
@@ -692,43 +699,43 @@ endfunction()
 # needs to be removed for some external libs which we don't maintain.
 
 
-# NOTE: must be a macro, modifies `CMAKE_C_FLAGS` and per-config
-# variants in the caller's scope.
-macro(remove_c_flag
-  _flag)
-
-  foreach(f ${ARGV})
-    string(REGEX REPLACE ${f} "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
-    string(REGEX REPLACE ${f} "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
-    string(REGEX REPLACE ${f} "" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
-    string(REGEX REPLACE ${f} "" CMAKE_C_FLAGS_MINSIZEREL "${CMAKE_C_FLAGS_MINSIZEREL}")
-    string(REGEX REPLACE ${f} "" CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELWITHDEBINFO}")
-  endforeach()
-  unset(f)
-endmacro()
-
-# NOTE: must be a macro, modifies `CMAKE_CXX_FLAGS` and per-config
-# variants in the caller's scope.
-macro(remove_cxx_flag
-  _flag)
-
-  foreach(f ${ARGV})
-    string(REGEX REPLACE ${f} "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-    string(REGEX REPLACE ${f} "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
-    string(REGEX REPLACE ${f} "" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
-    string(REGEX REPLACE ${f} "" CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_CXX_FLAGS_MINSIZEREL}")
-    string(REGEX REPLACE ${f} "" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
-  endforeach()
-  unset(f)
-endmacro()
-
-# NOTE: must be a macro, calls `remove_c_flag`/`remove_cxx_flag`
-# which modify `CMAKE_*_FLAGS` in the caller's scope.
+# NOTE: must be a macro, modifies `CMAKE_*_FLAGS` in the caller's scope.
 macro(remove_c_and_cxx_flag
   _flag)
 
-  remove_c_flag(${ARGV})
-  remove_cxx_flag(${ARGV})
+  foreach(f ${ARGV})
+    string(REPLACE "${f}" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+    string(REPLACE "${f}" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+    string(REPLACE "${f}" "" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
+    string(REPLACE "${f}" "" CMAKE_C_FLAGS_MINSIZEREL "${CMAKE_C_FLAGS_MINSIZEREL}")
+    string(REPLACE "${f}" "" CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELWITHDEBINFO}")
+    string(REPLACE "${f}" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    string(REPLACE "${f}" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(REPLACE "${f}" "" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
+    string(REPLACE "${f}" "" CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_CXX_FLAGS_MINSIZEREL}")
+    string(REPLACE "${f}" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+  endforeach()
+  unset(f)
+endmacro()
+
+# Like `remove_c_and_cxx_flag`, but flags are regular expressions, e.g. `-Werror=[^ ]+`.
+# NOTE: must be a macro, modifies `CMAKE_*_FLAGS` in the caller's scope.
+macro(remove_c_and_cxx_flag_regex
+  _flag)
+
+  foreach(f ${ARGV})
+    string(REGEX REPLACE "${f}" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+    string(REGEX REPLACE "${f}" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+    string(REGEX REPLACE "${f}" "" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
+    string(REGEX REPLACE "${f}" "" CMAKE_C_FLAGS_MINSIZEREL "${CMAKE_C_FLAGS_MINSIZEREL}")
+    string(REGEX REPLACE "${f}" "" CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELWITHDEBINFO}")
+    string(REGEX REPLACE "${f}" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    string(REGEX REPLACE "${f}" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(REGEX REPLACE "${f}" "" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
+    string(REGEX REPLACE "${f}" "" CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_CXX_FLAGS_MINSIZEREL}")
+    string(REGEX REPLACE "${f}" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+  endforeach()
+  unset(f)
 endmacro()
 
 # NOTE: must be a macro, modifies `CMAKE_C_FLAGS` in the caller's scope.
@@ -784,6 +791,9 @@ endmacro()
 macro(remove_strict_flags)
 
   if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    remove_c_and_cxx_flag_regex(
+      "-Werror=[^ ]+"
+    )
     remove_c_and_cxx_flag(
       "-Wstrict-prototypes"
       "-Wsuggest-attribute=format"
@@ -800,7 +810,6 @@ macro(remove_strict_flags)
       "-Wdouble-promotion"
       "-Wold-style-definition"
       "-Wextra"
-      "-Werror=[^ ]+"
       "-Werror"
     )
 
@@ -811,10 +820,12 @@ macro(remove_strict_flags)
   endif()
 
   if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    remove_c_and_cxx_flag_regex(
+      "-Werror=[^ ]+"
+    )
     remove_c_and_cxx_flag(
       "-Wunused-parameter"
       "-Wunused-variable"
-      "-Werror=[^ ]+"
       "-Werror"
     )
 

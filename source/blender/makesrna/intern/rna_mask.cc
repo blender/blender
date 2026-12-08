@@ -6,6 +6,7 @@
  * \ingroup RNA
  */
 
+#include <algorithm>
 #include <cstdlib>
 
 #include "DNA_mask_types.h"
@@ -163,7 +164,7 @@ static std::optional<std::string> rna_MaskLayer_path(const PointerRNA *ptr)
 {
   const MaskLayer *masklay = static_cast<MaskLayer *>(ptr->data);
   char name_esc[sizeof(masklay->name) * 2];
-  BLI_str_escape(name_esc, masklay->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, masklay->name);
   return fmt::format("layers[\"{}\"]", name_esc);
 }
 
@@ -200,7 +201,7 @@ static void rna_MaskLayer_name_set(PointerRNA *ptr, const char *value)
   STRNCPY(oldname, masklay->name);
   STRNCPY_UTF8(newname, value);
 
-  BKE_mask_layer_rename(*G_MAIN, mask, masklay, oldname, newname);
+  BKE_mask_layer_rename(*mask->id.owner_bmain_for_write(), mask, masklay, oldname, newname);
 }
 
 static PointerRNA rna_MaskLayer_active_spline_get(PointerRNA *ptr)
@@ -510,8 +511,11 @@ static void rna_MaskSpline_points_add(ID *id, MaskSpline *spline, int count)
     active_point_index = layer->act_point - spline->points;
   }
 
-  spline->points = static_cast<MaskSplinePoint *>(
-      MEM_realloc_zeroed(spline->points, sizeof(MaskSplinePoint) * (spline->tot_point + count)));
+  MaskSplinePoint *new_points = MEM_new_array<MaskSplinePoint>(spline->tot_point + count,
+                                                               __func__);
+  std::copy_n(spline->points, spline->tot_point, new_points);
+  MEM_delete(spline->points);
+  spline->points = new_points;
   spline->tot_point += count;
 
   if (active_point_index >= 0) {
@@ -1019,6 +1023,7 @@ static void rna_def_mask_layer(BlenderRNA *brna)
   prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
   RNA_def_property_ui_text(prop, "Name", "Unique name of layer");
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_MaskLayer_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_string_maxlength(prop, MAX_ID_NAME - 2);
   RNA_def_property_update(prop, 0, "rna_Mask_update_data");
   RNA_def_struct_name_property(srna, prop);

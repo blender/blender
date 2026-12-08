@@ -251,7 +251,7 @@ static void strip_convert_transform_crop(const Scene *scene,
   t->yofs = old_image_center_y - scene->r.ysch / 2;
 
   char name_esc[(sizeof(strip->name) - 2) * 2], *path;
-  BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+  BLI_str_escape(name_esc, strip->name + 2);
 
   path = BLI_sprintfN("sequence_editor.sequences_all[\"%s\"].transform.offset_x", name_esc);
   strip_convert_transform_animation(strip, scene, path, image_size_x, scene->r.xsch);
@@ -329,7 +329,7 @@ static void strip_convert_transform_crop_2(const Scene *scene,
   c->right /= scale_to_fit_factor;
 
   char name_esc[(sizeof(strip->name) - 2) * 2], *path;
-  BLI_str_escape(name_esc, strip->name + 2, sizeof(name_esc));
+  BLI_str_escape(name_esc, strip->name + 2);
   path = BLI_sprintfN("sequence_editor.sequences_all[\"%s\"].transform.scale_x", name_esc);
   strip_convert_transform_animation_2(scene, path, scale_to_fit_factor);
   MEM_delete(path);
@@ -421,10 +421,10 @@ static void version_node_socket_duplicate(bNodeTree *ntree,
       bNodeSocket *source_socket = bke::node_find_socket(node, SOCK_IN, UString(old_name));
       bNodeSocket *dest_socket = bke::node_find_socket(node, SOCK_IN, UString(new_name));
       BLI_assert(source_socket && dest_socket);
-      if (dest_socket->default_value) {
-        MEM_delete_void(dest_socket->default_value);
-      }
-      dest_socket->default_value = MEM_dupalloc_void(source_socket->default_value);
+      bke::socket_value_free(
+          eNodeSocketDatatype(dest_socket->type), dest_socket->default_value, false);
+      dest_socket->default_value = bke::socket_value_copy(
+          eNodeSocketDatatype(source_socket->type), source_socket->default_value, false);
     }
   }
 }

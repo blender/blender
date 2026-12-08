@@ -23,12 +23,10 @@
 #include "DNA_screen_types.h"
 
 #include "BLI_array.hh"
-#include "BLI_array_utils_c.hh"
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_rect.hh"
-#include "BLI_sort_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_string_cursor_utf8.hh"
 #include "BLI_string_utf8.hh"
@@ -257,7 +255,9 @@ enum MenuScrollType {
 
 struct BlockInteraction_Handle {
   BlockInteraction_Params params;
-  void *user_data;
+  /** Owns the data referenced by #BlockInteraction_Params::unique_interaction_ids. */
+  Vector<int> unique_interaction_ids;
+  void *user_data = nullptr;
   /**
    * This is shared between #HandleButtonData and #uiAfterFunc,
    * the last user runs the end callback and frees the data.
@@ -265,7 +265,7 @@ struct BlockInteraction_Handle {
    * This is needed as the order of freeing changes depending on
    * accepting/canceling the operation.
    */
-  int user_count;
+  int user_count = 0;
 };
 
 #ifdef USE_ALLSELECT
@@ -420,7 +420,6 @@ struct HandleButtonData {
 
   /* overall state */
   HandleButtonState state = {};
-  int retval = 0;
   /* booleans (could be made into flags) */
   bool cancel = false;
   bool escapecancel = false;
@@ -541,7 +540,6 @@ struct AfterFunc {
 
   BlockHandleFunc handle_func;
   void *handle_func_arg;
-  int retval;
 
   wmOperator *popup_op;
   wmOperatorType *optype;
@@ -987,7 +985,6 @@ static void apply_but_func(bContext *C, Button *but)
 
   after->handle_func = block->handle_func;
   after->handle_func_arg = block->handle_func_arg;
-  after->retval = but->retval;
 
   if (block->handle) {
     after->popup_op = block->handle->popup_op;
@@ -1113,7 +1110,10 @@ static void apply_but_undo(Button *but, bool use_undo_grouped = false)
 
   /* Delayed, after all other functions run, popups are closed, etc. */
   AfterFunc *after = afterfunc_new();
-  str->copy_utf8_truncated(after->undostr, min_zz(str_len_clip + 1, sizeof(after->undostr)));
+  /* Account for buttons which aren't UTF8 (editing paths for example). */
+  str->copy_bytes_truncated(
+      MutableCStr(after->undostr, min_zz(str_len_clip + 1, sizeof(after->undostr))));
+  BLI_str_utf8_invalid_strip(after->undostr, strlen(after->undostr));
   after->use_undo_grouped = use_undo_grouped;
   after->undo_hints = undo_hints_or_none.value_or(UndoEncodeHints::None);
 }
@@ -1234,7 +1234,7 @@ static void apply_but_funcs_after(bContext *C)
     }
 
     if (after.handle_func) {
-      after.handle_func(C, after.handle_func_arg, after.retval);
+      after.handle_func(C, after.handle_func_arg);
     }
 
     if (after.rename_func) {
@@ -1276,16 +1276,14 @@ static void apply_but_BUT(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_BUTM(bContext *C, Button *but, HandleButtonData *data)
 {
-  button_value_set(but, double(but->retval));
+  button_value_set(but, double(but->enum_value));
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1297,7 +1295,6 @@ static void apply_but_BLOCK(bContext *C, Button *but, HandleButtonData *data)
 
   button_update_edited(but);
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1319,7 +1316,6 @@ static void apply_but_TOG(bContext *C, Button *but, HandleButtonData *data)
 
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1337,7 +1333,6 @@ static void apply_but_ROW(bContext *C, Block *block, Button *but, HandleButtonDa
     }
   }
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1364,9 +1359,9 @@ static void apply_but_TEX(bContext *C, Button *but, HandleButtonData *data)
                                                             nullptr;
   /* only if there are afterfuncs, otherwise 'rename_orig' isn't freed */
   if (text_button && afterfunc_check(but->block, but)) {
-    /* give butfunc a copy of the original text too.
+    /* give `butfunc` a copy of the original text too.
      * feature used for bone renaming, channels, etc.
-     * afterfunc frees rename_orig */
+     * `afterfunc` frees `rename_orig` */
     if (data->text_edit.original_string && (but->flag & BUT_TEXTEDIT_UPDATE)) {
       /* In this case, we need to keep `original_string` available,
        * to restore real org string in case we cancel after having typed something already. */
@@ -1393,7 +1388,6 @@ static void apply_but_TEX(bContext *C, Button *but, HandleButtonData *data)
 
   but->func_arg2 = orig_arg2;
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1408,7 +1402,6 @@ static void apply_but_TAB(bContext *C, Button *but, HandleButtonData *data)
     apply_but_func(C, but);
   }
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1447,7 +1440,6 @@ static void apply_but_NUM(bContext *C, Button *but, HandleButtonData *data)
   button_update_edited(but);
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -1457,28 +1449,24 @@ static void apply_but_VEC(bContext *C, Button *but, HandleButtonData *data)
   button_update_edited(but);
   apply_but_func(C, but);
 
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_COLORBAND(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_CURVE(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_CURVEPROFILE(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -2332,28 +2320,24 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
 static void apply_but_IMAGE(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_HISTOGRAM(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_WAVEFORM(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
 static void apply_but_TRACKPREVIEW(bContext *C, Button *but, HandleButtonData *data)
 {
   apply_but_func(C, but);
-  data->retval = but->retval;
   data->applied = true;
 }
 
@@ -2361,8 +2345,6 @@ static void apply_but(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const bool interactive)
 {
   const ButtonType but_type = but->type; /* Store as const to quiet maybe uninitialized warning. */
-
-  data->retval = 0;
 
   /* if we cancel and have not applied yet, there is nothing to do,
    * otherwise we have to restore the original value again */
@@ -2638,26 +2620,23 @@ static void but_set_float_array(
   button_activate_state(C, but, BUTTON_STATE_EXIT);
 }
 
-static void float_array_to_string(const float *values,
-                                  const int values_len,
-                                  char *output,
-                                  int output_maxncpy)
+static void float_array_to_string(const float *values, const int values_len, MutableCStr output)
 {
   const int values_end = values_len - 1;
   int ofs = 0;
   output[ofs++] = '[';
   for (int i = 0; i < values_len; i++) {
-    ofs += BLI_snprintf_utf8_rlen(
-        output + ofs, output_maxncpy - ofs, (i != values_end) ? "%f, " : "%f]", values[i]);
+    ofs += SNPRINTF_UTF8_RLEN(
+        output.drop_front(ofs), (i != values_end) ? "%f, " : "%f]", values[i]);
   }
 }
 
-static void but_copy_numeric_array(Button *but, char *output, int output_maxncpy)
+static void but_copy_numeric_array(Button *but, MutableCStr output)
 {
   const int values_len = get_but_property_array_length(but);
   Array<float, 16> values(values_len);
   RNA_property_float_get_array(&but->rnapoin, but->rnaprop, values.data());
-  float_array_to_string(values.data(), values_len, output, output_maxncpy);
+  float_array_to_string(values.data(), values_len, output);
 }
 
 static bool parse_float_array(char *text, float *values, int values_len_expected)
@@ -2697,12 +2676,12 @@ static void but_paste_numeric_array(bContext *C,
   }
 }
 
-static void but_copy_numeric_value(Button *but, char *output, int output_maxncpy)
+static void but_copy_numeric_value(Button *but, MutableCStr output)
 {
   /* Get many decimal places, then strip trailing zeros.
    * NOTE: too high values start to give strange results. */
-  button_string_get_ex(but, output, output_maxncpy, UI_PRECISION_FLOAT_MAX, false, nullptr);
-  BLI_str_rstrip_float_zero(output, '\0');
+  button_string_get_ex(but, output, UI_PRECISION_FLOAT_MAX, false, nullptr);
+  BLI_str_rstrip_float_zero(output.data(), '\0');
 }
 
 static void but_paste_numeric_value(bContext *C,
@@ -2740,7 +2719,7 @@ static void but_paste_normalized_vector(bContext *C,
   }
 }
 
-static void but_copy_color(Button *but, char *output, int output_maxncpy)
+static void but_copy_color(Button *but, MutableCStr output)
 {
   float rgba[4];
 
@@ -2758,7 +2737,7 @@ static void but_copy_color(Button *but, char *output, int output_maxncpy)
     srgb_to_linearrgb_v3_v3(rgba, rgba);
   }
 
-  float_array_to_string(rgba, 4, output, output_maxncpy);
+  float_array_to_string(rgba, 4, output);
 }
 
 static void but_paste_color(bContext *C, Button *but, char *buf_paste)
@@ -2791,9 +2770,9 @@ static void but_paste_color(bContext *C, Button *but, char *buf_paste)
   }
 }
 
-static void but_copy_text(Button *but, char *output, int output_maxncpy)
+static void but_copy_text(Button *but, MutableCStr output)
 {
-  button_string_get(but, output, output_maxncpy);
+  button_string_get(but, output);
 }
 
 static void but_paste_text(bContext *C, Button *but, HandleButtonData *data, char *buf_paste)
@@ -2806,7 +2785,7 @@ static void but_paste_text(bContext *C, Button *but, HandleButtonData *data, cha
 static void but_copy_colorband(Button *but)
 {
   if (but->poin != nullptr) {
-    memcpy(&but_copypaste_coba, but->poin, sizeof(ColorBand));
+    BKE_colorband_copy_data(&but_copypaste_coba, reinterpret_cast<const ColorBand *>(but->poin));
   }
 }
 
@@ -2814,7 +2793,7 @@ static void but_paste_colorband(bContext *C, Button *but, HandleButtonData *data
 {
   if (but_copypaste_coba.tot != 0 && but->poin != nullptr) {
     button_activate_state(C, but, BUTTON_STATE_NUM_EDITING);
-    memcpy(data->coba, &but_copypaste_coba, sizeof(ColorBand));
+    BKE_colorband_copy_data(data->coba, &but_copypaste_coba);
     button_activate_state(C, but, BUTTON_STATE_EXIT);
   }
 }
@@ -2873,19 +2852,19 @@ static void but_paste_CurveProfile(bContext *C, Button *but)
   }
 }
 
-static void but_copy_operator(bContext *C, Button *but, char *output, int output_maxncpy)
+static void but_copy_operator(bContext *C, Button *but, MutableCStr output)
 {
   PointerRNA *opptr = button_operator_ptr_ensure(but);
 
   std::string str = WM_operator_pystring_ex(C, nullptr, false, true, but->optype, opptr);
-  BLI_strncpy_utf8(output, str.c_str(), output_maxncpy);
+  STRNCPY_UTF8(output, str.c_str());
 }
 
-static bool but_copy_menu(bContext *C, Button *but, char *output, int output_maxncpy)
+static bool but_copy_menu(bContext *C, Button *but, MutableCStr output)
 {
   MenuType *mt = button_menutype_get(but);
   if (mt) {
-    BLI_snprintf_utf8(output, output_maxncpy, "bpy.ops.wm.call_menu(name=\"%s\")", mt->idname);
+    SNPRINTF_UTF8(output, "bpy.ops.wm.call_menu(name=\"%s\")", mt->idname);
     return true;
   }
 
@@ -2914,7 +2893,7 @@ static bool but_copy_menu(bContext *C, Button *but, char *output, int output_max
     return false;
   }
 
-  BLI_strncpy_utf8(output, item.identifier, output_maxncpy);
+  STRNCPY_UTF8(output, item.identifier);
   return true;
 }
 
@@ -2950,11 +2929,11 @@ static void but_paste_menu(bContext *C, Button *but, const StringRef value)
   RNA_property_update(C, &but->rnapoin, prop);
 }
 
-static bool but_copy_popover(Button *but, char *output, int output_maxncpy)
+static bool but_copy_popover(Button *but, MutableCStr output)
 {
   PanelType *pt = button_paneltype_get(but);
   if (pt) {
-    BLI_snprintf_utf8(output, output_maxncpy, "bpy.ops.wm.call_panel(name=\"%s\")", pt->idname);
+    SNPRINTF_UTF8(output, "bpy.ops.wm.call_panel(name=\"%s\")", pt->idname);
     return true;
   }
   return false;
@@ -2969,7 +2948,6 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
 
   /* Arbitrary large value (allow for paths: 'PATH_MAX') */
   char buf[4096] = {0};
-  const int buf_maxncpy = sizeof(buf);
 
   /* Left false for copying internal data (color-band for eg). */
   bool is_buf_set = false;
@@ -2983,10 +2961,10 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
         break;
       }
       if (copy_array && button_has_array_value(but)) {
-        but_copy_numeric_array(but, buf, buf_maxncpy);
+        but_copy_numeric_array(but, buf);
       }
       else {
-        but_copy_numeric_value(but, buf, buf_maxncpy);
+        but_copy_numeric_value(but, buf);
       }
       is_buf_set = true;
       break;
@@ -2995,7 +2973,7 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
       if (!has_required_data) {
         break;
       }
-      but_copy_numeric_array(but, buf, buf_maxncpy);
+      but_copy_numeric_array(but, buf);
       is_buf_set = true;
       break;
 
@@ -3003,7 +2981,7 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
       if (!has_required_data) {
         break;
       }
-      but_copy_color(but, buf, buf_maxncpy);
+      but_copy_color(but, buf);
       is_buf_set = true;
       break;
 
@@ -3013,7 +2991,7 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
       if (!has_required_data) {
         break;
       }
-      but_copy_text(but, buf, buf_maxncpy);
+      but_copy_text(but, buf);
       is_buf_set = true;
       break;
 
@@ -3033,19 +3011,19 @@ static bool but_copy(bContext *C, Button *but, const bool copy_array)
       if (!but->optype) {
         break;
       }
-      but_copy_operator(C, but, buf, buf_maxncpy);
+      but_copy_operator(C, but, buf);
       is_buf_set = true;
       break;
 
     case ButtonType::Row:
     case ButtonType::Menu:
     case ButtonType::Pulldown:
-      if (but_copy_menu(C, but, buf, buf_maxncpy)) {
+      if (but_copy_menu(C, but, buf)) {
         is_buf_set = true;
       }
       break;
     case ButtonType::Popover:
-      if (but_copy_popover(but, buf, buf_maxncpy)) {
+      if (but_copy_popover(but, buf)) {
         is_buf_set = true;
       }
       break;
@@ -3264,8 +3242,10 @@ static void textedit_string_ensure_max_length(Button *but, TextEdit &text_edit, 
   BLI_assert(text_edit.edit_string == but->editstr);
 
   if (str_maxncpy > text_edit.max_string_size) {
-    text_edit.edit_string = but->editstr = static_cast<char *>(
-        MEM_realloc_uninitialized(text_edit.edit_string, sizeof(char) * str_maxncpy));
+    char *new_string = MEM_new_array_uninitialized<char>(str_maxncpy, __func__);
+    std::copy_n(text_edit.edit_string, text_edit.max_string_size, new_string);
+    MEM_delete(text_edit.edit_string);
+    text_edit.edit_string = but->editstr = new_string;
     text_edit.max_string_size = str_maxncpy;
   }
 }
@@ -3358,13 +3338,13 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
 
   fontscale(&fstyle.points, aspect);
 
-  fontstyle_set(&fstyle);
+  const BLFStyle style = fontstyle_blf(&fstyle);
 
   button_text_password_hide(password_str, but, false);
 
   /* Compute shift due to right-alignment after password filter. */
   if (right_aligned) {
-    int width = BLF_width(fstyle.uifont_id, str + but->ofs, strlen(str + but->ofs));
+    int width = BLF_width(style, str + but->ofs);
     const float align_x_ofs = endx - startx - width;
     startx += max_ff(0.0f, align_x_ofs);
   }
@@ -3378,7 +3358,7 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
     while (i > 0) {
       if (BLI_str_cursor_step_prev_utf8(str, but->ofs, &i)) {
         /* 0.25 == scale factor for less sensitivity */
-        if (BLF_width(fstyle.uifont_id, str + i, (str_last - str) - i) > (startx - xy.x) * 0.25f) {
+        if (BLF_width(style, StringRef(str + i, (str_last - str) - i)) > (startx - xy.x) * 0.25f) {
           break;
         }
       }
@@ -3392,8 +3372,7 @@ static void textedit_set_cursor_pos(Button *but, const ARegion *region, const fl
   /* mouse inside the widget, mouse coords mapped in widget space */
   else {
     but->pos = but->ofs +
-               BLF_str_offset_from_cursor_position(
-                   fstyle.uifont_id, str + but->ofs, strlen(str + but->ofs), int(xy.x - startx));
+               BLF_str_offset_from_cursor_position(style, str + but->ofs, int(xy.x - startx));
   }
 
   button_text_password_hide(password_str, but, true);
@@ -3871,8 +3850,7 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
     /* We do not want to truncate precision to default here, it's nice to show value,
      * not to edit it - way too much precision is lost then. */
     button_string_get_ex(but,
-                         text_edit.edit_string,
-                         text_edit.max_string_size,
+                         MutableCStr(text_edit.edit_string, text_edit.max_string_size),
                          UI_PRECISION_FLOAT_MAX,
                          true,
                          &no_zero_strip);
@@ -3883,14 +3861,15 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
   }
 
   if (button_is_float(but) && !button_is_unit(but) &&
-      !button_anim_expression_get(but, nullptr, 0) && !no_zero_strip)
+      !button_anim_expression_get(but, std::nullopt) && !no_zero_strip)
   {
     BLI_str_rstrip_float_zero(text_edit.edit_string, '\0');
   }
 
   if (is_num_but) {
     BLI_assert(text_edit.is_str_dynamic == false);
-    button_convert_to_unit_alt_name(but, text_edit.edit_string, text_edit.max_string_size);
+    button_convert_to_unit_alt_name(but,
+                                    MutableCStr(text_edit.edit_string, text_edit.max_string_size));
 
     numedit_begin_set_values(but, data);
   }
@@ -4853,7 +4832,7 @@ static void but_extra_operator_icon_apply(bContext *C, Button *but, ButtonExtraO
 
 static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
 {
-  BlockCreateFunc func = nullptr;
+  PopupBlockCreateFunc func = nullptr;
   BlockHandleCreateFunc handlefunc = nullptr;
   MenuCreateFunc menufunc = nullptr;
   MenuCreateFunc popoverfunc = nullptr;
@@ -5370,7 +5349,7 @@ static int do_but_text_value_cycle(bContext *C,
   if (str_maxncpy != 0) {
     but_string = MEM_new_array_zeroed<char>(str_maxncpy, __func__);
     button_string_get_ex(
-        but, but_string, str_maxncpy, UI_PRECISION_FLOAT_MAX, true, &no_zero_strip);
+        but, MutableCStr(but_string, str_maxncpy), UI_PRECISION_FLOAT_MAX, true, &no_zero_strip);
   }
   else {
     but_string = button_string_get_dynamic(but, &str_maxncpy);
@@ -5389,7 +5368,8 @@ static int do_but_text_value_cycle(bContext *C,
   ushort digits;
 
   /* Decode the string, parsing head, digits, tail. */
-  int num = BLI_path_sequence_decode(but_string, head, str_maxncpy, tail, str_maxncpy, &digits);
+  int num = BLI_path_sequence_decode(
+      but_string, MutableCStr(head, str_maxncpy), MutableCStr(tail, str_maxncpy), &digits);
   MEM_delete(but_string);
   if (num == 0 && digits == 0) {
     BLI_str_rstrip_digits(head);
@@ -5400,7 +5380,7 @@ static int do_but_text_value_cycle(bContext *C,
 
   /* Encode the new string with the changed value. */
   char *string = MEM_new_array_zeroed<char>(str_maxncpy, __func__);
-  BLI_path_sequence_encode(string, str_maxncpy, head, tail, digits, num);
+  BLI_path_sequence_encode(MutableCStr(string, str_maxncpy), head, tail, digits, num);
 
   /* Save this new string to the button. */
   button_set_string_interactive(C, but, string);
@@ -7525,7 +7505,35 @@ static bool numedit_but_HSVCUBE(Button *but,
     const float fac = mouse_scale_warp_factor(shift);
     data->relative_drag.x += float(mx - data->draglastx) * fac;
     data->relative_drag.y += float(my - data->draglasty) * fac;
-    BLI_rctf_clamp_pt_v(&but->rect, data->relative_drag);
+
+    switch (hsv_but->gradient_type) {
+      case GRAD_HV:
+      case GRAD_HS:
+      case GRAD_H:
+        /* Disable hue wrapping when snapping. */
+        if (snap != SNAP_OFF) {
+          BLI_rctf_clamp_pt_v(&but->rect, data->relative_drag);
+        }
+        else {
+          /* Wrap the hue around. */
+          data->relative_drag[0] = math::mod_periodic(data->relative_drag[0] - but->rect.xmin,
+                                                      but->rect.xmax - but->rect.xmin) +
+                                   but->rect.xmin;
+          data->relative_drag[1] = math::clamp(
+              data->relative_drag[1], but->rect.ymin, but->rect.ymax);
+        }
+        break;
+      case GRAD_SV:
+      case GRAD_V:
+      case GRAD_S:
+      case GRAD_L_ALT:
+      case GRAD_V_ALT:
+        BLI_rctf_clamp_pt_v(&but->rect, data->relative_drag);
+        break;
+      default:
+        BLI_assert_unreachable();
+        break;
+    }
   }
   else {
     data->relative_drag.x = mx;
@@ -8080,7 +8088,8 @@ static int do_but_HSVCIRCLE(
   return WM_UI_HANDLER_CONTINUE;
 }
 
-static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx, bool shift)
+static bool numedit_but_COLORBAND(
+    Button *but, HandleButtonData *data, int mx, bool shift, const eSnapType snap)
 {
   bool changed = false;
 
@@ -8093,11 +8102,12 @@ static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx, b
   }
 
   const float dx = float(mx - data->draglastx) / BLI_rctf_size_x(&but->rect);
-  data->dragcbd->pos += dx * mouse_scale_warp_factor(shift);
+  data->value += dx * mouse_scale_warp_factor(shift);
+  data->dragcbd->pos = numedit_apply_snapf(but, data->value, 0.0f, 1.0f, snap);
   CLAMP(data->dragcbd->pos, 0.0f, 1.0f);
 
   BKE_colorband_update_sort(data->coba);
-  data->dragcbd = data->coba->data + data->coba->cur; /* because qsort */
+  data->dragcbd = data->coba->data + data->coba->cur; /* because `qsort` */
 
 #ifdef USE_CONT_MOUSE_CORRECT
   if (button_is_cursor_warp(but)) {
@@ -8113,6 +8123,27 @@ static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx, b
   return changed;
 }
 
+/** Return the index of the color stop closest to \a mx, or the active one if none is close. */
+static int colorband_stop_at(const Block *block, const Button *but, const ColorBand *coba, int mx)
+{
+  /* Ignore zoom-level for mindist. */
+  int mindist = (50 * UI_SCALE_FAC) * block->aspect;
+  int cur = coba->cur;
+  for (int a = 0; a < coba->tot; a++) {
+    int xco = but->rect.xmin + (coba->data[a].pos * BLI_rctf_size_x(&but->rect));
+    xco = abs(xco - mx);
+    if (a == coba->cur) {
+      /* Selected one disadvantage. */
+      xco += 5;
+    }
+    if (xco < mindist) {
+      cur = a;
+      mindist = xco;
+    }
+  }
+  return cur;
+}
+
 static int do_but_COLORBAND(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const wmEvent *event)
 {
@@ -8121,6 +8152,45 @@ static int do_but_COLORBAND(
   window_to_block(data->region, block, &mx, &my);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
+    /* Show hints in the status bar. */
+    if (!data->changed_wokspace_status) {
+      WorkspaceStatus status(C);
+      status.item(IFACE_("Edit Color"), ICON_MOUSE_LMB_2X);
+      status.item(IFACE_("Add Stop"), ICON_EVENT_CTRL, ICON_MOUSE_LMB);
+      data->changed_wokspace_status = true;
+    }
+    if (event->type == LEFTMOUSE && event->val == KM_DBL_CLICK) {
+      /* On double click, open the color picker for the color stop under the mouse.
+       * Also select the stop, since the first click may have been used to close another popup. */
+      ColorBand *coba = reinterpret_cast<ColorBand *>(but->poin);
+      coba->cur = colorband_stop_at(block, but, coba, mx);
+      for (Button &but_color : block->buttons() | std::views::drop(block->but_index(but) + 1)) {
+        if (but_color.type != ButtonType::Color ||
+            but_color.rnapoin.type != RNA_ColorRampElement || but_color.rnaindex != -1)
+        {
+          continue;
+        }
+        /* Only use the color button of this color ramp. */
+        const CBData *cbd = static_cast<const CBData *>(but_color.rnapoin.data);
+        if (cbd < coba->data || cbd >= coba->data + coba->tot) {
+          continue;
+        }
+        /* Make the color button edit the selected stop. */
+        but_color.rnapoin.data = coba->data + coba->cur;
+        /* Temporarily move the color button to the active stop so the popup opens here. */
+        const rctf rect_orig = but_color.rect;
+        but_color.rect = but->rect;
+        /* Center on the stop, using the popup width (contents plus padding). */
+        const float stop_x = but->rect.xmin +
+                             coba->data[coba->cur].pos * BLI_rctf_size_x(&but->rect);
+        const float half_width = (PICKER_TOTAL_W + UI_UNIT_X) / 2.0f;
+        but_color.rect.xmin = stop_x - half_width;
+        but_color.rect.xmax = stop_x + half_width;
+        handle_button_activate(C, data->region, &but_color, BUTTON_ACTIVATE_OPEN);
+        but_color.rect = rect_orig;
+        return WM_UI_HANDLER_BREAK;
+      }
+    }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {
       ColorBand *coba = reinterpret_cast<ColorBand *>(but->poin);
 
@@ -8131,32 +8201,17 @@ static int do_but_COLORBAND(
         button_activate_state(C, but, BUTTON_STATE_EXIT);
       }
       else {
-        CBData *cbd;
-        /* ignore zoom-level for mindist */
-        int mindist = (50 * UI_SCALE_FAC) * block->aspect;
-        int xco;
         data->dragstartx = mx;
         data->dragstarty = my;
         data->draglastx = mx;
         data->draglasty = my;
 
         /* activate new key when mouse is close */
-        int a;
-        for (a = 0, cbd = coba->data; a < coba->tot; a++, cbd++) {
-          xco = but->rect.xmin + (cbd->pos * BLI_rctf_size_x(&but->rect));
-          xco = abs(xco - mx);
-          if (a == coba->cur) {
-            /* Selected one disadvantage. */
-            xco += 5;
-          }
-          if (xco < mindist) {
-            coba->cur = a;
-            mindist = xco;
-          }
-        }
+        coba->cur = colorband_stop_at(block, but, coba, mx);
 
         data->dragcbd = coba->data + coba->cur;
         data->dragfstart = data->dragcbd->pos;
+        data->value = data->dragfstart;
         button_activate_state(C, but, BUTTON_STATE_NUM_EDITING);
       }
 
@@ -8166,7 +8221,9 @@ static int do_but_COLORBAND(
   else if (data->state == BUTTON_STATE_NUM_EDITING) {
     if (event->type == MOUSEMOVE) {
       if (mx != data->draglastx || my != data->draglasty) {
-        if (numedit_but_COLORBAND(but, data, mx, (event->modifier & KM_SHIFT))) {
+        if (numedit_but_COLORBAND(
+                but, data, mx, (event->modifier & KM_SHIFT), event_to_snap(event)))
+        {
           numedit_apply(C, block, but, data);
         }
       }
@@ -9449,6 +9506,7 @@ static void button_tooltip_timer_reset(bContext *C, Button *but)
 static bool button_modal_state(HandleButtonState state)
 {
   return ELEM(state,
+              BUTTON_STATE_WAIT_DRAG,
               BUTTON_STATE_WAIT_RELEASE,
               BUTTON_STATE_WAIT_KEY_EVENT,
               BUTTON_STATE_NUM_EDITING,
@@ -9558,12 +9616,8 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
       }
       WorkspaceStatus status(C);
       status.item(IFACE_("Cancel"), ICON_EVENT_ESC);
-#if defined(__APPLE__)
-      status.item(IFACE_("Snap"), ICON_KEY_COMMAND);
-#else
       status.item(IFACE_("Snap"), ICON_EVENT_CTRL);
-#endif
-      if (button_is_float(but)) {
+      if (button_is_float(but) || but->type == ButtonType::ColorBand) {
         status.item(IFACE_("Precision"), ICON_EVENT_SHIFT);
       }
     }
@@ -10106,7 +10160,7 @@ void context_active_but_prop_handle(bContext *C, const bool handle_undo)
       activebut->func(C, activebut->func_arg1, activebut->func_arg2);
     }
     if (block->handle_func) {
-      block->handle_func(C, block->handle_func_arg, activebut->retval);
+      block->handle_func(C, block->handle_func_arg);
     }
     if (handle_undo) {
       /* Update the button so the undo text uses the correct value. */
@@ -10835,8 +10889,9 @@ static int handle_uilist_event(bContext *C, const wmEvent *event, ARegion *regio
          (event->modifier == 0)) ||
         (ELEM(type, WHEELUPMOUSE, WHEELDOWNMOUSE) && (event->modifier == KM_CTRL)))
     {
-      const int value_orig = RNA_property_int_get(&listbox->rnapoin, listbox->rnaprop);
-      int value, min, max;
+      /* Via the button, as the list box may bind to the stored index instead of a property. */
+      const int value_orig = int(button_value_get(listbox));
+      int value;
 
       value = value_orig;
       const int inc = uilist_get_increment(ui_list, type);
@@ -10880,16 +10935,31 @@ static int handle_uilist_event(bContext *C, const wmEvent *event, ARegion *regio
 
       CLAMP(value, 0, dyn_data->items_len - 1);
 
-      RNA_property_int_range(&listbox->rnapoin, listbox->rnaprop, &min, &max);
-      CLAMP(value, min, max);
+      if (listbox->rnaprop) {
+        int min, max;
+        RNA_property_int_range(&listbox->rnapoin, listbox->rnaprop, &min, &max);
+        CLAMP(value, min, max);
+      }
+      else {
+        /* Empty lists clamp below zero, the stored index is never negative. */
+        value = std::max(value, 0);
+      }
 
       if (value != value_orig) {
-        RNA_property_int_set(&listbox->rnapoin, listbox->rnaprop, value);
-        RNA_property_update(C, &listbox->rnapoin, listbox->rnaprop);
+        if (listbox->rnaprop) {
+          /* Set the property directly as #button_value_set skips properties that aren't
+           * editable (linked data for example), which arrow keys have always been able to
+           * change. */
+          RNA_property_int_set(&listbox->rnapoin, listbox->rnaprop, value);
+          RNA_property_update(C, &listbox->rnapoin, listbox->rnaprop);
 
-        Button *but = button_first(listbox->block);
-        if (but && but->type == ButtonType::ListRow) {
-          apply_but_undo(but, true);
+          Button *but = button_first(listbox->block);
+          if (but && but->type == ButtonType::ListRow) {
+            apply_but_undo(but, true);
+          }
+        }
+        else {
+          button_value_set(listbox, value);
         }
 
         ui_list->flag |= UILST_SCROLL_TO_ACTIVE_ITEM;
@@ -11012,6 +11082,11 @@ static int handle_view_item_event(bContext *C,
 
         if (view_but) {
           if (view_item_supports_drag(*view_but->view_item)) {
+            if (event->val != KM_CLICK) {
+              break;
+            }
+          }
+          else if (view_but->view_item->is_select_on_click()) {
             if (event->val != KM_CLICK) {
               break;
             }
@@ -13666,34 +13741,21 @@ static BlockInteraction_Handle *block_interaction_begin(bContext *C,
                                                         const bool is_click)
 {
   BLI_assert(block->custom_interaction_callbacks.begin_fn != nullptr);
-  BlockInteraction_Handle *interaction = MEM_new_zeroed<BlockInteraction_Handle>(__func__);
+  BlockInteraction_Handle *interaction = MEM_new<BlockInteraction_Handle>(__func__);
 
-  int unique_retval_ids_len = 0;
+  Vector<int> &unique_interaction_ids = interaction->unique_interaction_ids;
   for (const Button &but : block->buttons()) {
     if (but.active || (but.flag & BUT_DRAG_MULTI)) {
-      unique_retval_ids_len++;
+      unique_interaction_ids.append(but.enum_value);
     }
   }
-
-  int *unique_retval_ids = MEM_new_array_uninitialized<int>(unique_retval_ids_len, __func__);
-  unique_retval_ids_len = 0;
-  for (const Button &but : block->buttons()) {
-    if (but.active || (but.flag & BUT_DRAG_MULTI)) {
-      unique_retval_ids[unique_retval_ids_len++] = but.retval;
-    }
-  }
-
-  if (unique_retval_ids_len > 1) {
-    qsort(unique_retval_ids, unique_retval_ids_len, sizeof(int), BLI_sortutil_cmp_int);
-    unique_retval_ids_len = BLI_array_deduplicate_ordered(unique_retval_ids,
-                                                          unique_retval_ids_len);
-    unique_retval_ids = static_cast<int *>(MEM_realloc_uninitialized(
-        unique_retval_ids, sizeof(*unique_retval_ids) * unique_retval_ids_len));
-  }
+  std::sort(unique_interaction_ids.begin(), unique_interaction_ids.end());
+  unique_interaction_ids.resize(
+      std::unique(unique_interaction_ids.begin(), unique_interaction_ids.end()) -
+      unique_interaction_ids.begin());
 
   interaction->params.is_click = is_click;
-  interaction->params.unique_retval_ids = unique_retval_ids;
-  interaction->params.unique_retval_ids_len = unique_retval_ids_len;
+  interaction->params.unique_interaction_ids = unique_interaction_ids;
 
   interaction->user_data = block->custom_interaction_callbacks.begin_fn(
       C, &interaction->params, block->custom_interaction_callbacks.arg1);
@@ -13706,7 +13768,6 @@ static void block_interaction_end(bContext *C,
 {
   BLI_assert(callbacks->end_fn != nullptr);
   callbacks->end_fn(C, &interaction->params, callbacks->arg1, interaction->user_data);
-  MEM_delete(interaction->params.unique_retval_ids);
   MEM_delete(interaction);
 }
 
@@ -13724,7 +13785,7 @@ static void block_interaction_update(bContext *C,
  *
  * - Other buttons may still be activated using #BUT_DRAG_MULTI
  *   which is necessary before gathering all the #Button.retval values to initialize
- *   #uiBlockInteraction_Params.unique_retval_ids.
+ *   #uiBlockInteraction_Params.unique_interaction_ids.
  * - When clicking on a number button it's not known if the event is a click or a drag.
  *
  * Instead, it must be called immediately before the drag action begins.

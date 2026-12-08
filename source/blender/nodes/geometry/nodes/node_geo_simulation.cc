@@ -333,12 +333,9 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   node->storage = data;
 }
 
-static void node_label(const bNodeTree * /*ntree*/,
-                       const bNode * /*node*/,
-                       char *label,
-                       const int label_maxncpy)
+static void node_label(const bNodeTree * /*ntree*/, const bNode * /*node*/, MutableCStr label)
 {
-  BLI_strncpy_utf8(label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "Simulation"), label_maxncpy);
+  STRNCPY_UTF8(label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "Simulation"));
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
@@ -368,8 +365,8 @@ static void node_register()
   ntype.draw_buttons_ex = node_layout_ex;
   bke::node_type_storage(ntype,
                          "NodeGeometrySimulationInput",
-                         node_free_standard_storage,
-                         node_copy_standard_storage);
+                         node_free_standard_storage<NodeGeometrySimulationInput>,
+                         node_copy_standard_storage<NodeGeometrySimulationInput>);
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)

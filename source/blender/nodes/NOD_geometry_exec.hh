@@ -114,38 +114,31 @@ class GeoNodeExecParams {
     this->check_input_access(identifier);
 #endif
     const int index = this->get_input_index(identifier);
-    if constexpr (is_GeoNodesMultiInput_v<T>) {
-      using ValueT = typename T::value_type;
-      BLI_assert(node_.input_by_identifier(identifier)->is_multi_input());
-      if constexpr (std::is_same_v<ValueT, SocketValueVariant>) {
-        return params_.extract_input<T>(index);
+    SocketValueVariant value_variant = params_.extract_input<SocketValueVariant>(index);
+    if constexpr (std::is_same_v<T, SocketValueVariant>) {
+      return value_variant;
+    }
+    else if constexpr (std::is_enum_v<T>) {
+      return T(value_variant.ensure_type<MenuValue>().value);
+    }
+    else if constexpr (is_List_v<T>) {
+      /* Unpack ListPtr to its value so a null check isn't necessary in the caller. */
+      using ValueT = typename T::base_type;
+      ListPtr<ValueT> list_ptr = std::move(value_variant.ensure_type<ListPtr<ValueT>>());
+      if (!list_ptr) {
+        return {};
       }
-      else {
-        auto values_variants = params_.extract_input<GeoNodesMultiInput<SocketValueVariant>>(
-            index);
-        GeoNodesMultiInput<ValueT> values;
-        values.values.reserve(values_variants.values.size());
-        for (const int i : values_variants.values.index_range()) {
-          values.values.append(std::move(values_variants.values[i].ensure_type<ValueT>()));
-        }
-        return values;
+      if (list_ptr.is_mutable()) {
+        return std::move(list_ptr.get_for_write());
       }
+      return *list_ptr;
     }
     else {
-      SocketValueVariant value_variant = params_.extract_input<SocketValueVariant>(index);
-      if constexpr (std::is_same_v<T, SocketValueVariant>) {
-        return value_variant;
+      T value = std::move(value_variant.ensure_type<T>());
+      if constexpr (std::is_same_v<T, GeometrySet>) {
+        this->check_input_geometry_set(identifier, value);
       }
-      else if constexpr (std::is_enum_v<T>) {
-        return T(value_variant.ensure_type<MenuValue>().value);
-      }
-      else {
-        T value = std::move(value_variant.ensure_type<T>());
-        if constexpr (std::is_same_v<T, GeometrySet>) {
-          this->check_input_geometry_set(identifier, value);
-        }
-        return value;
-      }
+      return value;
     }
   }
 
@@ -161,36 +154,31 @@ class GeoNodeExecParams {
     this->check_input_access(identifier);
 #endif
     const int index = this->get_input_index(identifier);
-    if constexpr (is_GeoNodesMultiInput_v<T>) {
-      using ValueT = typename T::value_type;
-      BLI_assert(node_.input_by_identifier(identifier)->is_multi_input());
-      if constexpr (std::is_same_v<ValueT, SocketValueVariant>) {
-        return params_.get_input<T>(index);
+    SocketValueVariant value_variant = params_.get_input<SocketValueVariant>(index);
+    if constexpr (std::is_same_v<T, SocketValueVariant>) {
+      return value_variant;
+    }
+    else if constexpr (std::is_enum_v<T>) {
+      return T(value_variant.ensure_type<MenuValue>().value);
+    }
+    else if constexpr (is_List_v<T>) {
+      /* Unpack ListPtr to its value so a null check isn't necessary in the caller. */
+      using ValueT = typename T::base_type;
+      ListPtr<ValueT> &list_ptr = value_variant.ensure_type<ListPtr<ValueT>>();
+      if (!list_ptr) {
+        return {};
       }
-      else {
-        auto values_variants = params_.get_input<GeoNodesMultiInput<SocketValueVariant>>(index);
-        Vector<ValueT> values(values_variants.values.size());
-        for (const int i : values_variants.values.index_range()) {
-          values[i] = values_variants.values[i].ensure_type<ValueT>();
-        }
-        return values;
+      if (list_ptr.is_mutable()) {
+        return std::move(list_ptr.get_for_write());
       }
+      return *list_ptr;
     }
     else {
-      SocketValueVariant value_variant = params_.get_input<SocketValueVariant>(index);
-      if constexpr (std::is_same_v<T, SocketValueVariant>) {
-        return value_variant;
+      T value = value_variant.ensure_type<T>();
+      if constexpr (std::is_same_v<T, GeometrySet>) {
+        this->check_input_geometry_set(identifier, value);
       }
-      else if constexpr (std::is_enum_v<T>) {
-        return T(value_variant.ensure_type<MenuValue>().value);
-      }
-      else {
-        T value = value_variant.ensure_type<T>();
-        if constexpr (std::is_same_v<T, GeometrySet>) {
-          this->check_input_geometry_set(identifier, value);
-        }
-        return value;
-      }
+      return value;
     }
   }
 

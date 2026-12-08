@@ -325,9 +325,9 @@ class EvaluateClosureOperation : public NodeOperation {
     this->add_missing_inputs_outputs_warnings(closure);
   }
 
-  /* Write a default value for each of the needed outputs, if an input with the same name and type
-   * as the output exists, the output shares the value of that input, otherwise, the output is
-   * default initialized. */
+  /* Write a default value for each of the needed outputs, if an input with the same name as an
+   * output exists, the output shares the value of that input, otherwise, the output is default
+   * initialized. */
   void write_default_outputs()
   {
     for (const bNodeSocket *output : this->node().output_sockets()) {
@@ -346,12 +346,24 @@ class EvaluateClosureOperation : public NodeOperation {
         continue;
       }
 
-      Result &input = this->get_input(matching_input->identifier);
-      if (input.type() != result.type()) {
+      const Result &input = this->get_input(matching_input->identifier);
+      if (input.type() == result.type()) {
+        result.share_data(input);
         continue;
       }
 
-      result.share_data(input);
+      const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
+      if (!conversions.is_convertible(input.get_cpp_type(), result.get_cpp_type())) {
+        continue;
+      }
+
+      ConversionOperation conversion_operation(this->context(), input.type(), result.type());
+      Result conversion_input = this->context().create_result(input.type(), input.precision());
+      conversion_input.share_data(input);
+      conversion_operation.map_input_to_result(&conversion_input);
+      conversion_operation.evaluate();
+      result.share_data(conversion_operation.get_result());
+      conversion_operation.get_result().release();
     }
 
     this->allocate_default_remaining_outputs();

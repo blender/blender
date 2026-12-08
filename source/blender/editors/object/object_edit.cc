@@ -300,11 +300,16 @@ static wmOperatorStatus object_hide_view_clear_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
+  const View3D *v3d = CTX_wm_view3d(C);
   const bool select = RNA_boolean_get(op->ptr, "select");
   bool changed = false;
 
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    if (v3d && v3d->localvd && (base.local_view_bits & v3d->local_view_uid) == 0) {
+      continue;
+    }
+
     if (base.flag & BASE_HIDDEN) {
       base.flag &= ~BASE_HIDDEN;
       changed = true;
@@ -894,9 +899,9 @@ bool editmode_enter_ex(Main *bmain, Scene *scene, Object *ob, int flag)
 
     EDBM_mesh_make(ob, scene->toolsettings->selectmode, use_key_index);
 
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
+    EditMesh *em = BKE_editmesh_from_object(ob);
     if (em) [[likely]] {
-      BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_get_for_write(ob));
+      BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_ensure(ob));
     }
 
     WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_MESH, nullptr);
@@ -1334,8 +1339,8 @@ static wmOperatorStatus object_calculate_paths_invoke(bContext *C,
 static wmOperatorStatus object_calculate_paths_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
-  eMotionPaths_Types path_type = eMotionPaths_Types(RNA_enum_get(op->ptr, "display_type"));
-  eMotionPath_Ranges path_range = eMotionPath_Ranges(RNA_enum_get(op->ptr, "range"));
+  eMotionPaths_Types path_type = RNA_enum_get<eMotionPaths_Types>(op->ptr, "display_type");
+  eMotionPath_Ranges path_range = RNA_enum_get<eMotionPath_Ranges>(op->ptr, "range");
 
   Vector<Object *> selected_objects;
   /* set up path data for objects being calculated */
@@ -2045,7 +2050,7 @@ static wmOperatorStatus object_mode_set_exec(bContext *C, wmOperator *op)
 {
   const bool use_submode = STREQ(op->idname, "OBJECT_OT_mode_set_with_submode");
   Object *ob = CTX_data_active_object(C);
-  eObjectMode mode = eObjectMode(RNA_enum_get(op->ptr, "mode"));
+  eObjectMode mode = RNA_enum_get<eObjectMode>(op->ptr, "mode");
   const bool toggle = RNA_boolean_get(op->ptr, "toggle");
 
   if (!mode_compat_test(ob, mode)) {

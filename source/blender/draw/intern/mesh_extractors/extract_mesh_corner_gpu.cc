@@ -117,6 +117,13 @@ static void gather_to_corner_gpu(const MeshRenderData &mr,
 {
   BLI_assert(GPU_vertbuf_get_vertex_len(&dst) >= mr.corners_num);
   gpu::Shader *shader = DRW_shader_mesh_gather_get(element_size(src, dst));
+
+  /* Shader concurent usage is not thread-safe. */
+  /* TODO(fclem): Lock on the specific shader instead of have a global lock or duplicate shaders
+   * for every thread needing it. */
+  static std::mutex mutex;
+  std::scoped_lock lock(mutex);
+
   GPU_shader_bind(shader);
   GPU_vertbuf_bind_as_ssbo(&src, 0);
   GPU_vertbuf_bind_as_ssbo(&indices, 1);
@@ -161,6 +168,13 @@ void scatter_face_to_corner_gpu(const MeshRenderData &mr,
   BLI_assert(GPU_vertbuf_get_vertex_len(&src) == mr.faces_num);
   BLI_assert(GPU_vertbuf_get_vertex_len(&dst) >= mr.corners_num);
   gpu::Shader *shader = DRW_shader_mesh_scatter_faces_get(element_size(src, dst));
+
+  /* Shader concurent usage is not thread-safe. */
+  /* TODO(fclem): Lock on the specific shader instead of have a global lock or duplicate shaders
+   * for every thread needing it. */
+  static std::mutex mutex;
+  std::scoped_lock lock(mutex);
+
   GPU_shader_bind(shader);
   GPU_vertbuf_bind_as_ssbo(&src, 0);
   GPU_vertbuf_bind_as_ssbo(&face_offsets_ensure(mr, cache), 1);

@@ -8,6 +8,8 @@
  * \ingroup sequencer
  */
 
+#include "MEM_guardedalloc.h"
+
 #include "BLI_array.hh"
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_types.hh"
@@ -57,6 +59,11 @@ struct EffectHandle {
                        const SeqResult &input1,
                        const SeqResult &input2);
 };
+
+template<typename T> void copy_effect_data(Strip *dst, const Strip *src, const int /*flag*/)
+{
+  dst->effectdata = MEM_dupalloc(static_cast<const T *>(src->effectdata));
+}
 
 /**
  * Get the effect handle for a given strip.
@@ -132,7 +139,6 @@ void solid_color_effect_get_handle(EffectHandle &rval);
 void speed_effect_get_handle(EffectHandle &rval);
 void sub_effect_get_handle(EffectHandle &rval);
 void text_effect_get_handle(EffectHandle &rval);
-void transform_effect_get_handle(EffectHandle &rval);
 void wipe_effect_get_handle(EffectHandle &rval);
 
 /* Given `OpT` that implements an `apply` function:

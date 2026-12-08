@@ -1036,11 +1036,13 @@ void GHOST_SystemX11::processEvent(XEvent *xe)
       /* `utf8_array[]` is initial buffer used for #Xutf8LookupString().
        * if the length of the UTF8 string exceeds this array, allocate
        * another memory area and call #Xutf8LookupString() again.
-       * the last 5 bytes are used to avoid segfault that might happen
-       * at the end of this buffer when the constructor of #GHOST_EventKey
-       * reads 6 bytes regardless of the effective data length. */
-      char utf8_array[16 * 6 + 5]; /* 16 UTF8 characters. */
-      int len = 1;                 /* At least one null character will be stored. */
+       * The padding holds the null terminator and avoids reading past the end of this buffer
+       * when the constructor of #GHOST_EventKey reads `sizeof(GHOST_TEventKeyData::utf8_buf)`
+       * bytes regardless of the effective data length. */
+      constexpr size_t utf8_array_padding = sizeof(GHOST_TEventKeyData::utf8_buf) - 1;
+      /* 16 UTF8 characters. */
+      char utf8_array[(16 * sizeof(GHOST_TEventKeyData::utf8_buf)) + utf8_array_padding];
+      int len = 0;
 #else
       char utf8_array[sizeof(GHOST_TEventKeyData::utf8_buf)] = {'\0'};
 #endif
@@ -1180,17 +1182,16 @@ void GHOST_SystemX11::processEvent(XEvent *xe)
         if (xic) {
           Status status;
 
-          /* Use UTF8 because its not locale repentant, from XORG docs. */
-          if (!(len = Xutf8LookupString(
-                    xic, xke, utf8_buf, sizeof(utf8_array) - 5, &key_sym, &status)))
-          {
-            utf8_buf[0] = '\0';
-          }
+          /* Use UTF8 because it's not locale dependent, from XORG docs. */
+          len = Xutf8LookupString(
+              xic, xke, utf8_buf, sizeof(utf8_array) - utf8_array_padding, &key_sym, &status);
 
           if (status == XBufferOverflow) {
-            utf8_buf = (char *)malloc(len + 5);
+            utf8_buf = (char *)malloc(len + utf8_array_padding);
             len = Xutf8LookupString(xic, xke, utf8_buf, len, &key_sym, &status);
           }
+          /* The text isn't null terminated, the padding leaves room for this. */
+          utf8_buf[len] = '\0';
 
           if (ELEM(status, XLookupChars, XLookupBoth)) {
             /* Check for ASCII control characters.

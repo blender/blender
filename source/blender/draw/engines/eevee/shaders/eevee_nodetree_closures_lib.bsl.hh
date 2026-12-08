@@ -8,7 +8,10 @@
 
 /* The Closure type is never used. Use float as dummy type. */
 #define Closure float
-#define CLOSURE_DEFAULT 0.0f
+Closure closure_default()
+{
+  return 0.0f;
+}
 
 template<typename T> struct Reservoir {
   T data;
@@ -59,6 +62,11 @@ ClosureType closure_type_get(ClosureDiffuse /*cl*/)
   return CLOSURE_BSDF_DIFFUSE_ID;
 }
 
+ClosureType closure_type_get(ClosureOrenNayar /*cl*/)
+{
+  return CLOSURE_BSDF_OREN_NAYAR_ID;
+}
+
 ClosureType closure_type_get(ClosureTranslucent /*cl*/)
 {
   return CLOSURE_BSDF_TRANSLUCENT_ID;
@@ -82,6 +90,10 @@ ClosureType closure_type_get(ClosureSubsurface /*cl*/)
 ClosureType closure_type_get(ClosureThinRefraction /*cl*/)
 {
   return CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID;
+}
+ClosureType closure_type_get(ClosureSheen /*cl*/)
+{
+  return CLOSURE_BSDF_SHEEN_ID;
 }
 
 /**

@@ -69,6 +69,7 @@
 #include "BKE_paint_types.hh"
 #include "BKE_scene.hh"
 #include "BKE_subdiv_ccg.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -82,6 +83,8 @@
 #include "BLO_read_write.hh"
 
 #include "IMB_colormanagement.hh"
+
+#include "WM_api.hh"
 
 #include "bmesh.hh"
 
@@ -171,6 +174,7 @@ IDTypeInfo IDType_ID_PAL = {
     .init_data = palette_init_data,
     .copy_data = palette_copy_data,
     .free_data = palette_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = nullptr,
     .foreach_cache = nullptr,
@@ -178,6 +182,7 @@ IDTypeInfo IDType_ID_PAL = {
     .foreach_working_space_color = palette_foreach_working_space_color,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = palette_blend_write,
     .blend_read_data = palette_blend_read_data,
@@ -242,6 +247,7 @@ IDTypeInfo IDType_ID_PC = {
     .init_data = nullptr,
     .copy_data = paint_curve_copy_data,
     .free_data = paint_curve_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = nullptr,
     .foreach_cache = nullptr,
@@ -249,6 +255,7 @@ IDTypeInfo IDType_ID_PC = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = paint_curve_blend_write,
     .blend_read_data = paint_curve_blend_read_data,
@@ -725,6 +732,7 @@ bool BKE_paint_brush_set(Main *bmain,
     if (brush != nullptr) {
       BLI_assert(bke::asset_edit_weak_reference_from_id(brush->id) == brush_asset_reference);
       paint->brush_asset_reference = MEM_new<AssetWeakReference>(__func__, brush_asset_reference);
+      WM_main_add_notifier(NC_BRUSH | NA_SELECTED, nullptr);
     }
   }
 
@@ -998,7 +1006,7 @@ static void paint_brush_default_essentials_name_get(const bke::paint::AssetCateg
       }
       break;
     case bke::paint::AssetCategory::GPencilSculpt:
-      name = "Smooth";
+      name = "Pull";
       if (brush_type) {
         switch (eBrushGPSculptType(*brush_type)) {
           case GPSCULPT_BRUSH_TYPE_CLONE:
@@ -1554,7 +1562,7 @@ void BKE_paint_init(Main *bmain, Scene *sce, PaintMode mode, const bool ensure_b
     BKE_paint_cavity_curve_preset(paint, CURVE_PRESET_LINE);
   }
 
-  if (ELEM(mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Weight)) {
+  if (ELEM(mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Weight, PaintMode::Texture3D)) {
     BKE_paint_mesh_automasking_settings_ensure(*paint);
   }
 }
@@ -1993,41 +2001,39 @@ static float paint_rake_rotation_spacing(const Paint & /*paint*/,
   }
 }
 
-void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
+static bool paint_rake_rotation_active(const PaintMode mode, const Brush &brush)
+{
+  if (!ELEM(
+          mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Texture2D, PaintMode::Texture3D))
+  {
+    return false;
+  }
+  const bool feature_needs_rake_rotation = BKE_brush_has_cube_tip(&brush, mode) ||
+                                           brush.mtex.tex || brush.mask_mtex.tex;
+  return feature_needs_rake_rotation && bke::brush::supports_rake(brush) &&
+         (brush.tip_settings.flags & BRUSH_TIP_RAKE);
+}
+
+void BKE_paint_update_brush_rake_rotation(Paint &paint,
+                                          const PaintMode mode,
+                                          const Brush &brush,
+                                          float rotation)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.brush_rotation = rotation;
-
-  if (brush.mask_mtex.brush_angle_mode & MTEX_ANGLE_RAKE) {
-    paint_runtime.brush_rotation_sec = rotation;
-  }
-  else {
-    paint_runtime.brush_rotation_sec = 0.0f;
-  }
-}
-
-static bool paint_rake_rotation_active(const MTex &mtex)
-{
-  return mtex.tex && mtex.brush_angle_mode & MTEX_ANGLE_RAKE;
-}
-
-static bool paint_rake_rotation_active(const Brush &brush, PaintMode paint_mode)
-{
-  return paint_rake_rotation_active(brush.mtex) || paint_rake_rotation_active(brush.mask_mtex) ||
-         BKE_brush_has_cube_tip(&brush, paint_mode);
+  paint_runtime.brush_rotation = paint_rake_rotation_active(mode, brush) ? rotation : 0.0f;
 }
 
 bool BKE_paint_calculate_rake_rotation(Paint &paint,
+                                       const PaintMode mode,
                                        const Brush &brush,
                                        const float mouse_pos[2],
-                                       const PaintMode paint_mode,
                                        bool in_stroke,
                                        bool is_first_dab)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
 
   bool ok = false;
-  if (paint_rake_rotation_active(brush, paint_mode)) {
+  if (paint_rake_rotation_active(mode, brush)) {
     const float r = paint_rake_rotation_spacing(paint, brush, in_stroke, is_first_dab);
     float rotation;
 
@@ -2042,18 +2048,18 @@ bool BKE_paint_calculate_rake_rotation(Paint &paint,
 
       paint_runtime.last_rake_angle = rotation;
 
-      BKE_paint_update_brush_rake_rotation(paint, brush, rotation);
+      BKE_paint_update_brush_rake_rotation(paint, mode, brush, rotation);
       ok = true;
     }
     /* Make sure we reset here to the last rotation to avoid accumulating
      * values in case a random rotation is also added. */
     else {
-      BKE_paint_update_brush_rake_rotation(paint, brush, paint_runtime.last_rake_angle);
+      BKE_paint_update_brush_rake_rotation(paint, mode, brush, paint_runtime.last_rake_angle);
       ok = false;
     }
   }
   else {
-    paint_runtime.brush_rotation = paint_runtime.brush_rotation_sec = 0.0f;
+    paint_runtime.brush_rotation = 0.0f;
     ok = true;
   }
   return ok;
@@ -2761,7 +2767,7 @@ bool BKE_sculptsession_use_pbvh_draw(const Object *ob, const RegionView3D *rv3d)
 
   /* External render engines like Cycles do not have access to the pbvh::Tree
    * like Eevee does, and need evaluated mesh geometry to render from. */
-  const bool external_engine = rv3d && rv3d->view_render != nullptr;
+  const bool external_engine = rv3d && rv3d->runtime->view_render != nullptr;
 
   if (pbvh->type() == bke::pbvh::Type::Mesh) {
     /* Regular mesh only draws from pbvh::Tree without modifiers and shape keys,

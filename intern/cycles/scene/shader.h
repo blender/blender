@@ -25,6 +25,8 @@
 #include "util/types.h"
 #include "util/unique_ptr.h"
 
+#include <atomic>
+
 CCL_NAMESPACE_BEGIN
 
 class Device;
@@ -236,7 +238,8 @@ class ShaderManager {
  protected:
   ShaderManager();
 
-  uint32_t update_flags;
+  /* Parallel sync can set this from multiple threads. */
+  std::atomic<uint32_t> update_flags;
 
   using AttributeIDMap = unordered_map<ustring, uint64_t>;
   AttributeIDMap unique_attribute_id;

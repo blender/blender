@@ -11,9 +11,9 @@
 #include "GHOST_Context.hh"
 #include "GHOST_Types.hh"
 
-#include <Cocoa/Cocoa.h>
-#include <Metal/Metal.h>
-#include <QuartzCore/QuartzCore.h>
+#import <Cocoa/Cocoa.h>
+#import <Metal/Metal.h>
+#import <QuartzCore/QuartzCore.h>
 
 @class CAMetalLayer;
 @class MTLCommandQueue;
@@ -129,6 +129,11 @@ class GHOST_ContextMTL : public GHOST_Context {
    * Return a pointer to the Metal device associated with this context.
    */
   MTLDevice *metalDevice();
+
+  /**
+   * Create the Metal Layer, static function also used by the WindowCocoa constructor.
+   */
+  static CAMetalLayer *createMetalLayer(id<MTLDevice> metalDevice, GHOST_TVSyncModes vsync);
 
   /**
    * Callback registration.

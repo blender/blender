@@ -67,6 +67,11 @@ set(DEFSRC
   rna_nla.cc
   rna_node_socket.cc
   rna_node_tree_interface.cc
+  rna_nodes_compositor.cc
+  rna_nodes_function.cc
+  rna_nodes_geometry.cc
+  rna_nodes_shader.cc
+  rna_nodes_texture.cc
   rna_nodetree.cc
   rna_object.cc
   rna_object_force.cc
@@ -410,8 +415,8 @@ blender_target_include_dirs(makesrna ${INC})
 blender_target_include_dirs_sys(makesrna ${INC_SYS})
 
 target_link_libraries(makesrna PRIVATE bf_dna)
-target_link_libraries(makesrna PRIVATE bf::intern::atomic)
 target_link_libraries(makesrna PRIVATE bf::intern::guardedalloc)
+target_link_libraries(makesrna PRIVATE bf::intern::profile)
 target_link_libraries(makesrna PRIVATE bf_dna_blenlib)
 target_link_libraries(makesrna PRIVATE bf_dna_defaults)
 target_link_libraries(makesrna PRIVATE bf::dependencies::optional::openvdb)
@@ -447,6 +452,7 @@ set(SRC
   rna_defaults.hh
   rna_internal.hh
   rna_internal_types.hh
+  rna_nodetree_common.hh
   rna_screen_utils.hh
 )
 

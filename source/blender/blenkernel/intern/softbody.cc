@@ -46,7 +46,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
-#include "BLI_threads.hh"
+#include "BLI_task.hh"
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
@@ -113,21 +113,6 @@ struct SBScratch {
   int bodyface_num;
   float aabbmin[3], aabbmax[3];
   ReferenceState Ref;
-};
-
-struct SB_thread_context {
-  Scene *scene;
-  Object *ob;
-  float forcetime;
-  float timenow;
-  int ifirst;
-  int ilast;
-  ListBaseT<EffectorCache> *effectors;
-  int do_deflector;
-  float fieldfactor;
-  float windfactor;
-  int nr;
-  int tot;
 };
 
 #define MID_PRESERVE 1
@@ -595,8 +580,13 @@ static void add_mesh_quad_diag_springs(Object *ob)
       BodySpring *bs;
 
       /* resize spring-array to hold additional quad springs */
-      ob->soft->bspring = static_cast<BodySpring *>(MEM_realloc_zeroed(
-          ob->soft->bspring, sizeof(BodySpring) * (ob->soft->totspring + nofquads * 2)));
+      const int springs_num_old = ob->soft->totspring;
+      const int springs_num_new = springs_num_old + nofquads * 2;
+      BodySpring *springs = MEM_new_array_uninitialized<BodySpring>(springs_num_new, __func__);
+      std::copy_n(ob->soft->bspring, springs_num_old, springs);
+      std::fill_n(springs + springs_num_old, springs_num_new - springs_num_old, BodySpring{});
+      MEM_delete(ob->soft->bspring);
+      ob->soft->bspring = springs;
 
       /* fill the tail */
       bs = &ob->soft->bspring[ob->soft->totspring];
@@ -943,7 +933,7 @@ static void free_softbody_intern(SoftBody *sb)
  * flaw of this: 'fast' particles as well as 'fast' colliding faces
  * give a 'tunnel' effect such that the particle passes through the force field
  * without ever 'seeing' it
- * this is fully compliant to heisenberg: h >= fuzzy(location) * fuzzy(time)
+ * this is fully compliant to Heisenberg: h >= fuzzy(location) * fuzzy(time)
  * besides our h is way larger than in QM because forces propagate way slower here
  * we have to deal with fuzzy(time) in the range of 1/25 seconds (typical frame rate)
  * yup collision targets are not known here any better
@@ -1389,12 +1379,12 @@ static int sb_detect_edge_collisionCached(const float edge_v1[3],
   return deflected;
 }
 
-static void _scan_for_ext_spring_forces(Scene *scene,
-                                        Object *ob,
-                                        float timenow,
-                                        int ifirst,
-                                        int ilast,
-                                        ListBaseT<EffectorCache> *effectors)
+static void scan_for_ext_spring_forces(Scene *scene,
+                                       Object *ob,
+                                       float timenow,
+                                       int ifirst,
+                                       int ilast,
+                                       ListBaseT<EffectorCache> *effectors)
 {
   SoftBody *sb = ob->soft;
   int a;
@@ -1468,14 +1458,6 @@ static void _scan_for_ext_spring_forces(Scene *scene,
   }
 }
 
-static void *exec_scan_for_ext_spring_forces(void *data)
-{
-  SB_thread_context *pctx = static_cast<SB_thread_context *>(data);
-  _scan_for_ext_spring_forces(
-      pctx->scene, pctx->ob, pctx->timenow, pctx->ifirst, pctx->ilast, pctx->effectors);
-  return nullptr;
-}
-
 static void sb_sfesf_threads_run(Depsgraph *depsgraph,
                                  Scene *scene,
                                  Object *ob,
@@ -1484,61 +1466,14 @@ static void sb_sfesf_threads_run(Depsgraph *depsgraph,
                                  int *ptr_to_break_func(void))
 {
   UNUSED_VARS(ptr_to_break_func);
-  ListBaseT<ThreadSlot> threads;
-  SB_thread_context *sb_threads;
-  int i, totthread, left, dec;
-
-  /* wild guess .. may increase with better thread management 'above'
-   * or even be UI option sb->spawn_cf_threads_nopts */
-  int lowsprings = 100;
 
   ListBaseT<EffectorCache> *effectors = BKE_effectors_create(
       depsgraph, ob, nullptr, ob->soft->effector_weights, false);
 
-  /* figure the number of threads while preventing pretty pointless threading overhead */
-  totthread = BKE_scene_num_threads(scene);
-  /* What if we got zillions of CPUs running but less to spread. */
-  while ((totsprings / totthread < lowsprings) && (totthread > 1)) {
-    totthread--;
-  }
-
-  sb_threads = MEM_new_array_zeroed<SB_thread_context>(totthread, "SBSpringsThread");
-  left = totsprings;
-  dec = totsprings / totthread + 1;
-  for (i = 0; i < totthread; i++) {
-    sb_threads[i].scene = scene;
-    sb_threads[i].ob = ob;
-    sb_threads[i].forcetime = 0.0; /* not used here */
-    sb_threads[i].timenow = timenow;
-    sb_threads[i].ilast = left;
-    left = left - dec;
-    if (left > 0) {
-      sb_threads[i].ifirst = left;
-    }
-    else {
-      sb_threads[i].ifirst = 0;
-    }
-    sb_threads[i].effectors = effectors;
-    sb_threads[i].do_deflector = false; /* not used here */
-    sb_threads[i].fieldfactor = 0.0f;   /* not used here */
-    sb_threads[i].windfactor = 0.0f;    /* not used here */
-    sb_threads[i].nr = i;
-    sb_threads[i].tot = totthread;
-  }
-  if (totthread > 1) {
-    BLI_threadpool_init(&threads, exec_scan_for_ext_spring_forces, totthread);
-
-    for (i = 0; i < totthread; i++) {
-      BLI_threadpool_insert(&threads, &sb_threads[i]);
-    }
-
-    BLI_threadpool_end(&threads);
-  }
-  else {
-    exec_scan_for_ext_spring_forces(&sb_threads[0]);
-  }
-  /* clean up */
-  MEM_delete(sb_threads);
+  threading::parallel_for(IndexRange(totsprings), 64, [&](const IndexRange range) {
+    scan_for_ext_spring_forces(
+        scene, ob, timenow, range.start(), range.one_after_last(), effectors);
+  });
 
   BKE_effectors_free(effectors);
 }
@@ -1901,19 +1836,19 @@ static void sb_spring_force(Object *ob, int bpi, BodySpring *bs, float iks, floa
 }
 
 /* since this is definitely the most CPU consuming task here .. try to spread it */
-/* core function _softbody_calc_forces_slice_in_a_thread */
+/* core function softbody_calc_forces_slice_in_a_thread */
 /* result is int to be able to flag user break */
-static int _softbody_calc_forces_slice_in_a_thread(Scene *scene,
-                                                   Object *ob,
-                                                   float forcetime,
-                                                   float timenow,
-                                                   int ifirst,
-                                                   int ilast,
-                                                   int *ptr_to_break_func(void),
-                                                   ListBaseT<EffectorCache> *effectors,
-                                                   int do_deflector,
-                                                   float fieldfactor,
-                                                   float windfactor)
+static int softbody_calc_forces_slice_in_a_thread(Scene *scene,
+                                                  Object *ob,
+                                                  float forcetime,
+                                                  float timenow,
+                                                  int ifirst,
+                                                  int ilast,
+                                                  int *ptr_to_break_func(void),
+                                                  ListBaseT<EffectorCache> *effectors,
+                                                  int do_deflector,
+                                                  float fieldfactor,
+                                                  float windfactor)
 {
   UNUSED_VARS(ptr_to_break_func);
   float iks;
@@ -2127,23 +2062,6 @@ static int _softbody_calc_forces_slice_in_a_thread(Scene *scene,
   return 0; /* Done fine. */
 }
 
-static void *exec_softbody_calc_forces(void *data)
-{
-  SB_thread_context *pctx = static_cast<SB_thread_context *>(data);
-  _softbody_calc_forces_slice_in_a_thread(pctx->scene,
-                                          pctx->ob,
-                                          pctx->forcetime,
-                                          pctx->timenow,
-                                          pctx->ifirst,
-                                          pctx->ilast,
-                                          nullptr,
-                                          pctx->effectors,
-                                          pctx->do_deflector,
-                                          pctx->fieldfactor,
-                                          pctx->windfactor);
-  return nullptr;
-}
-
 static void sb_cf_threads_run(Scene *scene,
                               Object *ob,
                               float forcetime,
@@ -2156,61 +2074,19 @@ static void sb_cf_threads_run(Scene *scene,
                               float windfactor)
 {
   UNUSED_VARS(ptr_to_break_func);
-  ListBaseT<ThreadSlot> threads;
-  SB_thread_context *sb_threads;
-  int i, totthread, left, dec;
-
-  /* wild guess .. may increase with better thread management 'above'
-   * or even be UI option sb->spawn_cf_threads_nopts. */
-  int lowpoints = 100;
-
-  /* figure the number of threads while preventing pretty pointless threading overhead */
-  totthread = BKE_scene_num_threads(scene);
-  /* What if we got zillions of CPUs running but less to spread. */
-  while ((totpoint / totthread < lowpoints) && (totthread > 1)) {
-    totthread--;
-  }
-
-  // printf("sb_cf_threads_run spawning %d threads\n", totthread);
-
-  sb_threads = MEM_new_array_zeroed<SB_thread_context>(totthread, "SBThread");
-  left = totpoint;
-  dec = totpoint / totthread + 1;
-  for (i = 0; i < totthread; i++) {
-    sb_threads[i].scene = scene;
-    sb_threads[i].ob = ob;
-    sb_threads[i].forcetime = forcetime;
-    sb_threads[i].timenow = timenow;
-    sb_threads[i].ilast = left;
-    left = left - dec;
-    if (left > 0) {
-      sb_threads[i].ifirst = left;
-    }
-    else {
-      sb_threads[i].ifirst = 0;
-    }
-    sb_threads[i].effectors = effectors;
-    sb_threads[i].do_deflector = do_deflector;
-    sb_threads[i].fieldfactor = fieldfactor;
-    sb_threads[i].windfactor = windfactor;
-    sb_threads[i].nr = i;
-    sb_threads[i].tot = totthread;
-  }
-
-  if (totthread > 1) {
-    BLI_threadpool_init(&threads, exec_softbody_calc_forces, totthread);
-
-    for (i = 0; i < totthread; i++) {
-      BLI_threadpool_insert(&threads, &sb_threads[i]);
-    }
-
-    BLI_threadpool_end(&threads);
-  }
-  else {
-    exec_softbody_calc_forces(&sb_threads[0]);
-  }
-  /* clean up */
-  MEM_delete(sb_threads);
+  threading::parallel_for(IndexRange(totpoint), 64, [&](const IndexRange range) {
+    softbody_calc_forces_slice_in_a_thread(scene,
+                                           ob,
+                                           forcetime,
+                                           timenow,
+                                           range.start(),
+                                           range.one_after_last(),
+                                           nullptr,
+                                           effectors,
+                                           do_deflector,
+                                           fieldfactor,
+                                           windfactor);
+  });
 }
 
 static void softbody_calc_forces(
@@ -2661,7 +2537,7 @@ static void mesh_to_softbody(Object *ob)
     /* get scalar values needed  *per vertex* from vertex group functions,
      * so we can *paint* them nicely ..
      * they are normalized [0.0..1.0] so may be we need amplitude for scale
-     * which can be done by caller but still .. i'd like it to go this way
+     * which can be done by caller but still .. I'd like it to go this way
      */
 
     if (ob->softflag & OB_SB_GOAL) {

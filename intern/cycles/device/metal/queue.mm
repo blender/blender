@@ -111,10 +111,10 @@ void MetalDeviceQueue::setup_capture()
       captureDescriptor.destination = MTLCaptureDestinationGPUTraceDocument;
       captureDescriptor.outputURL = [NSURL fileURLWithPath:@(capture_url)];
 
-      NSError *error;
+      NSError *error = nil;
       if (![captureManager startCaptureWithDescriptor:captureDescriptor error:&error]) {
         NSString *err = [error localizedDescription];
-        printf("Start capture failed: %s\n", [err UTF8String]);
+        printf("Start capture failed: %s\n", err ? [err UTF8String] : "unknown");
       }
       else {
         printf("Capture started (URL: %s)\n", capture_url);
@@ -284,7 +284,7 @@ ConcurrentStatesParams MetalDeviceQueue::concurrent_states_params() const
 void MetalDeviceQueue::get_memory_info(size_t &total, size_t &free) const
 {
   total = [metal_device_->mtlDevice recommendedMaxWorkingSetSize];
-  free = total - std::min(stats_.mem_used, total);
+  free = total - std::min(stats_.mem_used.load(), total);
 }
 
 int MetalDeviceQueue::num_sort_partitions(int max_num_paths, uint max_scene_shaders) const
@@ -359,11 +359,32 @@ void MetalDeviceQueue::init_execution()
 
 void MetalDeviceQueue::load_image_info()
 {
-  /* TODO: Can this be optimized to only update info ids that changed? Why is this done delayed
-   * instead of immediately when allocating the image? */
+  /* TODO: Can this be optimized to only update info ids that changed? */
+
+  /* Buffers below are modified and possibly reallocated, so pending kernels must finish first.
+   * This is why it's done here rather than in image_alloc(). */
+  synchronize();
+
+  /* CPU render threads may allocate images on this device concurrently, which can grow
+   * image_info and image_info_id_map on the host. */
+  std::lock_guard<std::recursive_mutex> lock(metal_device_->metal_mem_map_mutex);
+
   device_vector<KernelImageInfo> &image_info = metal_device_->image_info;
   id<MTLBuffer> &image_bindings = metal_device_->image_bindings;
   std::vector<id<MTLResource>> &image_info_id_map = metal_device_->image_info_id_map;
+
+  /* Reallocate device buffer if image_info was grown with host_only_resize(). */
+  if (image_info.device_pointer && image_info.host_pointer != image_info.shared_pointer) {
+    metal_device_->generic_free(image_info);
+  }
+
+  const size_t min_bindings_length = sizeof(void *) * image_info.size();
+  if (image_bindings.length < min_bindings_length) {
+    metal_device_->metal_mem_free(image_bindings);
+    image_bindings = [metal_device_->mtlDevice newBufferWithLength:min_bindings_length
+                                                           options:MTLResourceStorageModeShared];
+    metal_device_->metal_mem_alloc(image_bindings);
+  }
 
   /* Ensure image_info is allocated before populating. */
   image_info.copy_to_device();
@@ -448,6 +469,7 @@ bool MetalDeviceQueue::enqueue(DeviceKernel kernel,
     /* Encode ancillaries */
     int ancillary_index = 0;
     write_resource(ancillary_args, metal_device_->image_bindings, ancillary_index++);
+    write_resource(ancillary_args, metal_device_->sampler_bindings, ancillary_index++);
 
     if (metal_device_->use_metalrt) {
       write_resource(ancillary_args, metal_device_->accel_struct, ancillary_index++);
@@ -763,6 +785,7 @@ void MetalDeviceQueue::prepare_resources()
 
   /* ancillaries */
   [mtlComputeEncoder_ useResource:metal_device_->image_bindings usage:MTLResourceUsageRead];
+  [mtlComputeEncoder_ useResource:metal_device_->sampler_bindings usage:MTLResourceUsageRead];
 }
 
 id<MTLComputeCommandEncoder> MetalDeviceQueue::get_compute_encoder(DeviceKernel kernel)

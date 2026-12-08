@@ -98,18 +98,7 @@ MTLStorageBuf::~MTLStorageBuf()
     gpu_write_fence_ = nil;
   }
 
-  /* Ensure SSBO is not bound to active CTX.
-   * SSBO bindings are reset upon Context-switch so we do not need
-   * to check deactivated context's. */
-  MTLContext *ctx = MTLContext::get();
-  if (ctx) {
-    for (MTLStorageBufferBinding &slot : ctx->pipeline_state.ssbo_bindings) {
-      if (slot.bound && slot.ssbo == this) {
-        slot.bound = false;
-        slot.ssbo = nullptr;
-      }
-    }
-  }
+  this->unbind();
 }
 
 /** \} */
@@ -223,13 +212,13 @@ void MTLStorageBuf::update(const void *data)
 
 void MTLStorageBuf::bind(int slot)
 {
-  if (slot >= MTL_MAX_BUFFER_BINDINGS) {
+  if (slot >= MTL_MAX_SSBO) {
     CLOG_ERROR(&LOG,
                "Error: Trying to bind \"%s\" ssbo to slot %d which is above the reported limit of "
                "%d.",
                name_,
                slot,
-               MTL_MAX_BUFFER_BINDINGS);
+               MTL_MAX_SSBO);
     BLI_assert(false);
     return;
   }
@@ -250,35 +239,22 @@ void MTLStorageBuf::bind(int slot)
   MTLStorageBufferBinding &ctx_ssbo_bind_slot = ctx->pipeline_state.ssbo_bindings[slot];
   ctx_ssbo_bind_slot.ssbo = this;
   ctx_ssbo_bind_slot.bound = true;
-
-  bind_slot_ = slot;
-  bound_ctx_ = ctx;
 }
 
 void MTLStorageBuf::unbind()
 {
-  /* Unbind in debug mode to validate missing binds.
-   * Otherwise, only perform a full unbind upon destruction
-   * to ensure no lingering references. */
-#ifndef NDEBUG
-  if (true)
-#else
-  if (G.debug & G_DEBUG_GPU)
-#endif
-  {
-    if (bound_ctx_ != nullptr && bind_slot_ > -1) {
-      MTLStorageBufferBinding &ctx_ssbo_bind_slot =
-          bound_ctx_->pipeline_state.ssbo_bindings[bind_slot_];
-      if (ctx_ssbo_bind_slot.bound && ctx_ssbo_bind_slot.ssbo == this) {
-        ctx_ssbo_bind_slot.bound = false;
-        ctx_ssbo_bind_slot.ssbo = nullptr;
+  /* Only remove the bindings from the context active on this thread. Other contexts must not be
+   * accessed, as they may be in use on another thread or already be destroyed. Their bindings are
+   * reset when they are activated or destroyed. */
+  MTLContext *ctx = MTLContext::get();
+  if (ctx) {
+    for (MTLStorageBufferBinding &slot : ctx->pipeline_state.ssbo_bindings) {
+      if (slot.bound && slot.ssbo == this) {
+        slot.bound = false;
+        slot.ssbo = nullptr;
       }
     }
   }
-
-  /* Reset bind index. */
-  bind_slot_ = -1;
-  bound_ctx_ = nullptr;
 }
 
 void MTLStorageBuf::clear(uint32_t clear_value)
@@ -366,23 +342,26 @@ void MTLStorageBuf::async_flush_to_host()
   MTLContext *ctx = MTLContext::get();
   BLI_assert(ctx);
 
-  if (gpu_write_fence_ == nil) {
-    gpu_write_fence_ = [ctx->device newSharedEvent];
-  }
-
   if (metal_buffer_ == nullptr) {
     this->init();
   }
 
-  /* For discrete memory systems, explicitly flush GPU-resident memory back to host. */
+  /* Unified memory: GPU writes are host-visible after command-buffer completion, so the
+   * sync blit and signal event are unnecessary; read() falls back to GPU_finish() when
+   * gpu_write_fence_ is nil. Skipping the signal event also avoids a crash in AGXMetalG17X
+   * (M5 family) where encodeSignalEvent: aborts inside the driver. */
   id<MTLBuffer> storage_buf_mtl = this->metal_buffer_->get_metal_buffer();
-  if (storage_buf_mtl.storageMode == MTLStorageModeManaged) {
-    id<MTLBlitCommandEncoder> blit_encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
-    [blit_encoder synchronizeResource:storage_buf_mtl];
+  if (storage_buf_mtl.storageMode != MTLStorageModeManaged) {
+    return;
   }
 
-  /* Encode event signal and flush command buffer to ensure GPU work is in the pipeline for future
-   * reads. */
+  if (gpu_write_fence_ == nil) {
+    gpu_write_fence_ = [ctx->device newSharedEvent];
+  }
+
+  id<MTLBlitCommandEncoder> blit_encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
+  [blit_encoder synchronizeResource:storage_buf_mtl];
+
   ctx->main_command_buffer.encode_signal_event(gpu_write_fence_, ++host_read_signal_value_);
   ctx->flush();
 }

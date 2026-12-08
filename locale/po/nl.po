@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-07-08 11:12+0000\n"
 "Last-Translator: Timo Hoetmer <timo@timohoetmer.nl>\n"
 "Language-Team: Dutch <https://translate.blender.org/projects/blender-ui/ui/nl/>\n"
@@ -2621,10 +2621,6 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "Er was geen kleurruimte, beeld of weergave gevonden, wat waarschijnlijk betekent dat de OpenColorIO config gebruikt om dit blend bestand te creëren mist"
 
 
-msgid "Blender"
-msgstr "Blender"
-
-
 msgid "Only link data, instead of appending it"
 msgstr "Alleen data linken, in plaats van het bij te voegen"
 
@@ -2764,6 +2760,10 @@ msgstr "Blendbestand Importeer Context Bibliotheken"
 
 msgid "Collection of source libraries, i.e. blendfile paths"
 msgstr "Collectie van bron bibliotheken, d.w.z. blendbestand paden"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -3517,14 +3517,6 @@ msgstr "Actieve Laag"
 
 msgid "Random Settings"
 msgstr "Willekeurige Instellingen"
-
-
-msgid "Mode Type"
-msgstr "Type Modus"
-
-
-msgid "Fill"
-msgstr "Vul"
 
 
 msgid "Object Path"
@@ -4705,6 +4697,10 @@ msgid "Sound"
 msgstr "Geluid"
 
 
+msgid "Dynamic"
+msgstr "Dynamisch"
+
+
 msgid "Inclusive"
 msgstr "Inclusief"
 
@@ -4767,10 +4763,6 @@ msgstr "Zijkant (Y-Z)"
 
 msgid "Top (X-Y)"
 msgstr "Bovenkant (X-Y)"
-
-
-msgid "Dynamic"
-msgstr "Dynamisch"
 
 
 msgid "Show Value"
@@ -5776,6 +5768,10 @@ msgid "Names"
 msgstr "Namen"
 
 
+msgid "Import"
+msgstr "Importeren"
+
+
 msgid "Mirror"
 msgstr "Spiegel"
 
@@ -5796,8 +5792,12 @@ msgid "Select Linked"
 msgstr "Selecteer Aaneengesloten"
 
 
-msgid "Import"
-msgstr "Importeren"
+msgid "Linked"
+msgstr "Gekoppeld"
+
+
+msgid "Layout"
+msgstr "Indeling"
 
 
 msgid "Light"
@@ -5830,14 +5830,6 @@ msgstr "Haken"
 
 msgid "Clear Transform"
 msgstr "Maak Transformatie Leeg"
-
-
-msgid "Linked"
-msgstr "Gekoppeld"
-
-
-msgid "Layout"
-msgstr "Indeling"
 
 
 msgctxt "MovieClip"
@@ -6027,6 +6019,10 @@ msgstr "Knip Randen"
 
 msgid "Grow"
 msgstr "Groeien"
+
+
+msgid "Fill"
+msgstr "Vul"
 
 
 msgctxt "Curve"
@@ -8316,6 +8312,10 @@ msgid "Delete Hierarchy"
 msgstr "Verwijder Hiërarchie"
 
 
+msgid "Rename"
+msgstr "Hernoemen"
+
+
 msgid "Delete selected objects and collections"
 msgstr "Verwijder geselecteerde objecten en collecties"
 
@@ -8335,10 +8335,6 @@ msgstr "Maak Lokaal"
 
 msgid "Paste"
 msgstr "Plakken"
-
-
-msgid "Rename"
-msgstr "Hernoemen"
 
 
 msgid "Reload"
@@ -9222,10 +9218,6 @@ msgstr "Link de objecten of data-blokken in plaats van bij te voegen"
 
 msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "Stel \"Neppe Gebruiker\" in voor bijgevoegde items (behalve objecten en collecties)"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "Lokaliseer alle bijgevoegde data, inclusief data direct gelinkt van andere bibliotheken"
 
 
 msgctxt "ID"
@@ -10423,6 +10415,10 @@ msgid "Animation Channels"
 msgstr "Animatie Kanalen"
 
 
+msgid "Close"
+msgstr "Sluit"
+
+
 msgctxt "Operator"
 msgid "All"
 msgstr "Alles"
@@ -10936,11 +10932,6 @@ msgstr "Verberg Niet Geselecteerde Curven"
 
 
 msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Maak Schoon"
-
-
-msgctxt "Operator"
 msgid "Back"
 msgstr "Terug"
 
@@ -11068,11 +11059,6 @@ msgstr "Geluid"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "Hernoem..."
-
-
-msgctxt "Operator"
 msgid "Fit"
 msgstr "Passend"
 
@@ -11124,6 +11110,11 @@ msgstr "Maak Sleutelframes Leeg..."
 msgctxt "Operator"
 msgid "Interactive Mirror"
 msgstr "Interactieve Spiegel"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "Hernoem..."
 
 
 msgctxt "Operator"
@@ -11653,16 +11644,6 @@ msgstr "Spiegel Punten"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "Verwijder Segment"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "Verwijder Punt"
-
-
-msgctxt "Operator"
 msgid "Hide Active Layer"
 msgstr "Verberg Actieve Laag"
 
@@ -12110,10 +12091,6 @@ msgstr "Icosphere"
 
 msgid "Seams"
 msgstr "Naden"
-
-
-msgid "Close"
-msgstr "Sluit"
 
 
 msgid "No edges selected"

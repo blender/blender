@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-03-19 12:41+0000\n"
 "Last-Translator: Banditer1483 <pleum.wongvarit@gmail.com>\n"
 "Language-Team: Thai <https://translate.blender.org/projects/blender-ui/ui/th/>\n"
@@ -3610,10 +3610,6 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "ไม่พบพื้นที่สี มุมมอง หรือการแสดงผล ซึ่งอาจหมายความว่าไฟล์การกำหนดค่า OpenColorIO ที่ใช้สร้างไฟล์ Blend นี้หายไป"
 
 
-msgid "Blender"
-msgstr "Blender"
-
-
 msgid "Color space used for all scene linear colors in this file, and for compositing, shader and geometry nodes processing"
 msgstr "พื้นที่สีที่ใช้สำหรับสีเชิงเส้นทั้งหมดในฉากในไฟล์นี้ รวมถึงการประมวลผลโหนดการจัดองค์ประกอบภาพ เชเดอร์ และเรขาคณิต"
 
@@ -3652,6 +3648,10 @@ msgstr "ตัวเลือกสำหรับการนำเข้าไ
 
 msgid "Only link data, instead of appending it"
 msgstr "เพียงแค่เชื่อมโยงข้อมูล ไม่ใช่เพิ่มข้อมูลต่อท้าย"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -4901,6 +4901,18 @@ msgid "Names"
 msgstr "ชื่อ"
 
 
+msgid "Import"
+msgstr "นำเข้า"
+
+
+msgid "Math"
+msgstr "คณิตศาสตร์"
+
+
+msgid "UV"
+msgstr "UV"
+
+
 msgid "Pivot Point"
 msgstr "จุดหมุน"
 
@@ -4915,10 +4927,6 @@ msgstr "แก้ไข"
 
 msgid "Mask Edit"
 msgstr "การแก้ไขหน้ากาก"
-
-
-msgid "Math"
-msgstr "คณิตศาสตร์"
 
 
 msgid "Mirror"
@@ -4949,12 +4957,12 @@ msgid "View Regions"
 msgstr "ขอบเขตมุมมอง"
 
 
-msgid "Import"
-msgstr "นำเข้า"
+msgid "Layout"
+msgstr "เค้าโครง"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Keying"
+msgstr "คีย์"
 
 
 msgid "Light"
@@ -4977,16 +4985,8 @@ msgid "Hooks"
 msgstr "ตะขอ"
 
 
-msgid "Layout"
-msgstr "เค้าโครง"
-
-
 msgid "Face Data"
 msgstr "ข้อมูลด้าน"
-
-
-msgid "Keying"
-msgstr "คีย์"
 
 
 msgid "Merge"
@@ -6335,10 +6335,6 @@ msgid "Editor"
 msgstr "ตัวแก้ไข"
 
 
-msgid "Text Style"
-msgstr "สไตล์ข้อความ"
-
-
 msgid "User Interface"
 msgstr "อินเตอร์เฟสผู้ใช้"
 
@@ -6675,6 +6671,14 @@ msgid "Text color"
 msgstr "สีข้อความ"
 
 
+msgid "Release"
+msgstr "ปล่อย"
+
+
+msgid "Text Style"
+msgstr "สไตล์ข้อความ"
+
+
 msgid "Selected Text"
 msgstr "ข้อความที่ถูกเลือก"
 
@@ -6789,10 +6793,6 @@ msgstr "วิธีที่จะแสดง/แรเงาวัตถุ�
 
 msgid "Error Message"
 msgstr "ข้อความแสดงข้อผิดพลาด"
-
-
-msgid "Release"
-msgstr "ปล่อย"
 
 
 msgid "Cancel"
@@ -7046,11 +7046,6 @@ msgstr "ขยาย"
 
 
 msgctxt "Operator"
-msgid "Cleanup"
-msgstr "ล้าง"
-
-
-msgctxt "Operator"
 msgid "Back"
 msgstr "หลัง"
 
@@ -7163,11 +7158,6 @@ msgstr "เสียง"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "เปลี่ยนชื่อ..."
-
-
-msgctxt "Operator"
 msgid "Fit"
 msgstr "พอดี"
 
@@ -7195,6 +7185,11 @@ msgstr "ลบคีย์เฟรม..."
 msgctxt "Operator"
 msgid "Clear Keyframes..."
 msgstr "ล้างคีย์เฟรม..."
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "เปลี่ยนชื่อ..."
 
 
 msgid "Storage"
@@ -7690,11 +7685,6 @@ msgstr "แผ่นผิวใหม่จากขอบ"
 msgctxt "Operator"
 msgid "Delete Edges"
 msgstr "ลบขอบ"
-
-
-msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "ต่อแผ่นผิว"
 
 
 msgctxt "Operator"

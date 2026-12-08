@@ -18,6 +18,8 @@
 #include "util/math.h"
 #include "util/vector.h"
 
+#include "BKE_view3d_runtime.hh"
+
 CCL_NAMESPACE_BEGIN
 
 /* --------------------------------------------------------------------
@@ -417,9 +419,8 @@ bool BlenderDisplayDriver::update_begin(const Params &params,
   /* Note that it's the responsibility of BlenderDisplayDriver to ensure updating and drawing
    * the texture does not happen at the same time. This is achieved indirectly.
    *
-   * When enabling the OpenGL/GPU context, it uses an internal mutex lock DST.gpu_context_lock.
-   * This same lock is also held when do_draw() is called, which together ensure mutual
-   * exclusion.
+   * Enabling the GPU context holds a render engine mutex until disabled. The same mutex is
+   * locked by gpu_context_lock() in draw(), which together ensure mutual exclusion.
    *
    * This locking is not performed on the Cycles side, because that would cause lock inversion. */
   if (!gpu_context_enable()) {
@@ -757,7 +758,9 @@ void BlenderDisplayDriver::flush()
 
 void BlenderDisplayDriver::draw(const Params &params)
 {
-  if (b_rv3d_ && (b_rv3d_->rflag & (blender::RV3D_NAVIGATING | blender::RV3D_PAINTING))) {
+  if (b_rv3d_ && (b_rv3d_->runtime->tags &
+                  (blender::bke::RV3D_TAG_NAVIGATING | blender::bke::RV3D_TAG_PAINTING)))
+  {
     /* Before drawing, wait that an update to the texture has actually occurred, to synchronize
      * rendering of Cycles with Blender. Only do this after a reset, e.g. due to the camera
      * changing while navigating. Redraws that did not trigger a reset can reuse the current

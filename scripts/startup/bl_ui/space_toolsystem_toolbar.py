@@ -2393,6 +2393,9 @@ class _defs_grease_pencil_paint:
 
     @staticmethod
     def grease_pencil_primitive_toolbar(context, layout, _tool, props):
+        if context.region.type != 'TOOL_HEADER':
+            return False
+
         paint = context.tool_settings.gpencil_paint
         brush = paint.brush
 
@@ -3379,7 +3382,7 @@ class _defs_sequencer_generic:
                 panel.prop(props, "all_channels")
                 panel.prop(props, "only_selected")
                 row = panel.row()
-                row.active = not (props.all_channels or props.only_selected)
+                row.active = not props.all_channels
                 row.prop(props, "ignore_connections")
 
             # Box Blade properties.
@@ -3390,9 +3393,7 @@ class _defs_sequencer_generic:
                 panel.row().prop(props, "type", expand=True)
                 panel.prop(props, "remove_gaps")
                 panel.prop(props, "only_selected")
-                row = panel.row()
-                row.active = not props.only_selected
-                row.prop(props, "ignore_connections")
+                panel.prop(props, "ignore_connections")
         return dict(
             idname="builtin.blade",
             label="Blade",
@@ -3898,12 +3899,13 @@ class VIEW3D_PT_tools_active(ToolSelectPanelHelper, Panel):
         ),
     )
 
+    # Keep the tool order in sync with `_tools_select`.
     _tools_grease_pencil_select = (
         (
             _defs_grease_pencil_paint.select,
-            _defs_grease_pencil_paint.lasso_select,
             _defs_grease_pencil_paint.box_select,
             _defs_grease_pencil_paint.circle_select,
+            _defs_grease_pencil_paint.lasso_select,
         ),
     )
 

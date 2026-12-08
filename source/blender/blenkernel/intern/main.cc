@@ -25,7 +25,6 @@
 #include "BLI_vector.hh"
 
 #include "DNA_ID.h"
-#include "DNA_collection_types.h"
 
 #include "BKE_bpath.hh"
 #include "BKE_global.hh"
@@ -37,7 +36,6 @@
 #include "BKE_main.hh"
 #include "BKE_main_idmap.hh"
 #include "BKE_main_namemap.hh"
-#include "BKE_node.hh"
 #include "BKE_report.hh"
 
 #include "IMB_colormanagement.hh"
@@ -487,12 +485,12 @@ void BKE_main_merge(Main *bmain_dst,
    * absolute if destination bmain has no filepath. */
   if (bmain_src->filepath[0] != '\0') {
     char dir_src[FILE_MAXDIR];
-    BLI_path_split_dir_part(bmain_src->filepath, dir_src, sizeof(dir_src));
+    BLI_path_split_dir_part(bmain_src->filepath, dir_src);
     BLI_path_normalize_native(dir_src);
 
     if (bmain_dst->filepath[0] != '\0') {
       char dir_dst[FILE_MAXDIR];
-      BLI_path_split_dir_part(bmain_dst->filepath, dir_dst, sizeof(dir_dst));
+      BLI_path_split_dir_part(bmain_dst->filepath, dir_dst);
       BLI_path_normalize_native(dir_dst);
       BKE_bpath_relative_rebase(bmain_src, dir_src, dir_dst, reports.reports);
     }
@@ -507,7 +505,7 @@ void BKE_main_merge(Main *bmain_dst,
       /* Set the packed ID's library back to the regular library, so that the call to
        * #BKE_libblock_management_main_add() later in that function can select or create a suitable
        * archive library for it in `bmain_dst`. */
-      id_iter_src->lib = id_iter_src->lib->archive_parent_library;
+      bke::id::id_lib_set(*id_iter_src, id_iter_src->lib->archive_parent_library);
     }
     /* Libraries need to be remapped:
      *  - _After_ removing IDs from the old source Main, to ensure that they get properly removed
@@ -599,24 +597,14 @@ void BKE_main_merge_as_archive_library(Main &bmain_dst,
   /* Remove IDs from the source Main and assign them to the external library namespace. */
   for (ID *id : ids_to_move) {
     BKE_libblock_management_main_remove(&bmain_src, id);
-    id->lib = &dst_external_library;
+    bke::id::id_lib_set(*id, &dst_external_library);
 
     /* Consider these IDs as directly linked and packed. */
     id->flag |= ID_FLAG_LINKED_AND_PACKED;
 
     /* Need to tag embedded IDs as well. */
-    bNodeTree *ntree = bke::node_tree_from_id(id);
-    if (ntree != nullptr) {
-      ntree->id.lib = &dst_external_library;
-      ntree->id.flag |= ID_FLAG_LINKED_AND_PACKED;
-    }
-    if (id->id_type() == ID_SCE) {
-      Collection *master_collection = (id_cast<Scene *>(id))->master_collection;
-      if (master_collection != nullptr) {
-        master_collection->id.lib = &dst_external_library;
-        master_collection->id.flag |= ID_FLAG_LINKED_AND_PACKED;
-      }
-    }
+    BKE_idtype_id_foreach_embedded_id(
+        id, [](ID &embedded_id) { embedded_id.flag |= ID_FLAG_LINKED_AND_PACKED; });
 
     /* Needs to be done after setting library for embedded IDs above too. */
     id_lib_extern(id, true);

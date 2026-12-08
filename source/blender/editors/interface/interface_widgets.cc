@@ -153,15 +153,6 @@ static const WidgetStateInfo STATE_INFO_NULL = {0};
 /** \name Internal Color Utilities
  * \{ */
 
-static void color_blend_v3_v3(uchar cp[3], const uchar cpstate[3], const float fac)
-{
-  if (fac != 0.0f) {
-    cp[0] = int((1.0f - fac) * cp[0] + fac * cpstate[0]);
-    cp[1] = int((1.0f - fac) * cp[1] + fac * cpstate[1]);
-    cp[2] = int((1.0f - fac) * cp[2] + fac * cpstate[2]);
-  }
-}
-
 static void color_blend_v4_v4v4(uchar r_col[4],
                                 const uchar col1[4],
                                 const uchar col2[4],
@@ -1603,14 +1594,19 @@ static size_t avoid_non_split_patterns(StringRef str,
   return split_offset;
 }
 
+/** Null-terminated string in a buffer. */
+static StringRef text_clip_str_ref(const MutableCStr str)
+{
+  return StringRef(str.data(), BLI_strnlen(str.data(), str.size()));
+}
+
 /**
  * Helper.
  * This func assumes things like kerning handling have already been handled!
  * Return the length of modified (right-clipped + ellipsis) string.
  */
-static void text_clip_right_ex(const uiFontStyle *fstyle,
-                               char *str,
-                               const size_t str_maxncpy,
+static void text_clip_right_ex(const BLFStyle &style,
+                               MutableCStr str,
                                const float okwidth,
                                const char *sep,
                                const int sep_len,
@@ -1620,21 +1616,20 @@ static void text_clip_right_ex(const uiFontStyle *fstyle,
   BLI_assert(str[0]);
 
   /* How many BYTES (not characters) of this UTF8 string can fit, along with appended ellipsis. */
-  int l_end = BLF_width_to_strlen(
-      fstyle->uifont_id, str, str_maxncpy, okwidth - sep_strwidth, nullptr);
-  l_end = avoid_non_split_patterns(str, l_end, true);
+  int l_end = BLF_width_to_strlen(style, text_clip_str_ref(str), okwidth - sep_strwidth, nullptr);
+  l_end = avoid_non_split_patterns(str.data(), l_end, true);
 
   if (l_end > 0) {
-    StringRef trimmed_str = StringRef(str, l_end).trim_right();
+    StringRef trimmed_str = StringRef(str.data(), l_end).trim_right();
     /* At least one character, so clip and add the ellipsis. */
-    memcpy(str + trimmed_str.size(), sep, sep_len + 1); /* +1 for trailing '\0'. */
+    memcpy(str.data() + trimmed_str.size(), sep, sep_len + 1); /* +1 for trailing '\0'. */
     if (r_final_len) {
       *r_final_len = trimmed_str.size() + sep_len;
     }
   }
   else {
     /* Otherwise fit as much as we can without adding an ellipsis. */
-    l_end = BLF_width_to_strlen(fstyle->uifont_id, str, str_maxncpy, okwidth, nullptr);
+    l_end = BLF_width_to_strlen(style, text_clip_str_ref(str), okwidth, nullptr);
     str[l_end] = '\0';
     if (r_final_len) {
       *r_final_len = size_t(l_end);
@@ -1643,10 +1638,9 @@ static void text_clip_right_ex(const uiFontStyle *fstyle,
 }
 
 float text_clip_middle_ex(const uiFontStyle *fstyle,
-                          char *str,
+                          MutableCStr str,
                           float okwidth,
                           const float minwidth,
-                          const size_t str_maxncpy,
                           const char rpart_sep,
                           const bool clip_right_if_tight,
                           const bool shorten_template_variables)
@@ -1654,16 +1648,16 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
   BLI_assert(str[0]);
 
   /* need to set this first */
-  fontstyle_set(fstyle);
+  const BLFStyle style = fontstyle_blf(fstyle);
 
-  float strwidth = BLF_width(fstyle->uifont_id, str, str_maxncpy);
+  float strwidth = BLF_width(style, text_clip_str_ref(str));
 
   /* Shorten template variables. */
   if (shorten_template_variables) {
     size_t byte_position = 0;
     while ((okwidth > 0.0f) && (strwidth > okwidth)) {
-      byte_position = text_shorten_next_template_var(str, byte_position);
-      strwidth = BLF_width(fstyle->uifont_id, str, str_maxncpy);
+      byte_position = text_shorten_next_template_var(str.data(), byte_position);
+      strwidth = BLF_width(style, text_clip_str_ref(str));
       if (byte_position == -1) {
         break;
       }
@@ -1673,7 +1667,7 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
   if ((okwidth > 0.0f) && (strwidth > okwidth)) {
     const char sep[] = BLI_STR_UTF8_HORIZONTAL_ELLIPSIS;
     const int sep_len = sizeof(sep) - 1;
-    const float sep_strwidth = BLF_width(fstyle->uifont_id, sep, sep_len + 1);
+    const float sep_strwidth = BLF_width(style, StringRef(sep, sep_len));
 
     char *rpart = nullptr, rpart_buf[UI_MAX_DRAW_STR];
     float rpart_width = 0.0f;
@@ -1681,19 +1675,20 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
     size_t final_lpart_len;
 
     if (rpart_sep) {
-      rpart = strrchr(str, rpart_sep);
+      rpart = strrchr(str.data(), rpart_sep);
 
       if (rpart) {
-        rpart = str + avoid_non_split_patterns(str, size_t(rpart - str), false);
+        rpart = str.data() +
+                avoid_non_split_patterns(str.data(), size_t(rpart - str.data()), false);
         rpart_len = strlen(rpart);
-        rpart_width = BLF_width(fstyle->uifont_id, rpart, rpart_len);
+        rpart_width = BLF_width(style, StringRef(rpart, rpart_len));
         okwidth -= rpart_width;
         strwidth -= rpart_width;
 
         if (okwidth < 0.0f) {
           /* Not enough place for actual label, just display protected right part.
            * Here just for safety, should never happen in real life! */
-          memmove(str, rpart, rpart_len + 1);
+          memmove(str.data(), rpart, rpart_len + 1);
           rpart = nullptr;
           okwidth += rpart_width;
           strwidth = rpart_width;
@@ -1704,45 +1699,41 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
     const float parts_strwidth = (okwidth - sep_strwidth) / 2.0f;
 
     if (rpart) {
-      STRNCPY(rpart_buf, rpart);
+      STRNCPY_UTF8(rpart_buf, rpart);
       *rpart = '\0';
       rpart = rpart_buf;
     }
 
-    size_t l_end = BLF_width_to_strlen(
-        fstyle->uifont_id, str, str_maxncpy, parts_strwidth, nullptr);
-    l_end = avoid_non_split_patterns(str, l_end, true);
+    size_t l_end = BLF_width_to_strlen(style, text_clip_str_ref(str), parts_strwidth, nullptr);
+    l_end = avoid_non_split_patterns(str.data(), l_end, true);
     if (clip_right_if_tight &&
         (l_end < 10 || min_ff(parts_strwidth, strwidth - okwidth) < minwidth))
     {
       /* If we really have no place, or we would clip a very small piece of string in the middle,
        * only show start of string.
        */
-      text_clip_right_ex(
-          fstyle, str, str_maxncpy, okwidth, sep, sep_len, sep_strwidth, &final_lpart_len);
+      text_clip_right_ex(style, str, okwidth, sep, sep_len, sep_strwidth, &final_lpart_len);
     }
     else {
-      l_end = StringRef(str, l_end).trim_right().size();
+      l_end = StringRef(str.data(), l_end).trim_right().size();
       size_t r_offset, r_len;
-      r_offset = BLF_width_to_rstrlen(
-          fstyle->uifont_id, str, str_maxncpy, parts_strwidth, nullptr);
-      r_offset = avoid_non_split_patterns(str, r_offset, false);
-      const StringRef r_trimmed = StringRef(str + r_offset).trim_left();
+      r_offset = BLF_width_to_rstrlen(style, text_clip_str_ref(str), parts_strwidth, nullptr);
+      r_offset = avoid_non_split_patterns(str.data(), r_offset, false);
+      const StringRef r_trimmed = StringRef(str.data() + r_offset).trim_left();
       r_len = r_trimmed.size();
 
-      if (l_end + sep_len + r_len + 1 + rpart_len > str_maxncpy) {
+      if (l_end + sep_len + r_len + 1 + rpart_len > str.size()) {
         /* Corner case, the str already takes all available mem,
          * and the ellipsis chars would actually add more chars.
          * Better to just trim one or two letters to the right in this case...
          * NOTE: with a single-char ellipsis, this should never happen! But better be safe
          * here...
          */
-        text_clip_right_ex(
-            fstyle, str, str_maxncpy, okwidth, sep, sep_len, sep_strwidth, &final_lpart_len);
+        text_clip_right_ex(style, str, okwidth, sep, sep_len, sep_strwidth, &final_lpart_len);
       }
       else {
-        memmove(str + l_end + sep_len, r_trimmed.begin(), r_len);
-        memcpy(str + l_end, sep, sep_len);
+        memmove(str.data() + l_end + sep_len, r_trimmed.begin(), r_len);
+        memcpy(str.data() + l_end, sep, sep_len);
         final_lpart_len = size_t(l_end + sep_len + r_len);
         /* Set string null terminator. */
         str[final_lpart_len] = '\0';
@@ -1750,13 +1741,13 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
 /* Seems like this was only needed because of an error in #BLF_width_to_rstrlen(), not because of
  * integer imprecision. See PR #135239. */
 #if 0
-        while (BLF_width(fstyle->uifont_id, str, str_maxncpy) > okwidth) {
+        while (BLF_width(style, text_clip_str_ref(str)) > okwidth) {
           /* This will happen because a lot of string width processing is done in integer pixels,
            * which can introduce a rather high error in the end (about 2 pixels or so).
            * Only one char removal shall ever be needed in real-life situation... */
           r_len--;
           final_lpart_len--;
-          char *c = str + l_end + sep_len;
+          char *c = str.data() + l_end + sep_len;
           memmove(c, c + 1, r_len);
         }
 #endif
@@ -1765,11 +1756,11 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
 
     if (rpart) {
       /* Add back preserved right part to our shorten str. */
-      memcpy(str + final_lpart_len, rpart, rpart_len + 1); /* +1 for trailing '\0'. */
+      memcpy(str.data() + final_lpart_len, rpart, rpart_len + 1); /* +1 for trailing '\0'. */
       okwidth += rpart_width;
     }
 
-    strwidth = BLF_width(fstyle->uifont_id, str, str_maxncpy);
+    strwidth = BLF_width(style, text_clip_str_ref(str));
   }
 
   /* The following assert is meant to catch code changes that break this function's result, but
@@ -1780,7 +1771,7 @@ float text_clip_middle_ex(const uiFontStyle *fstyle,
    * can be longer by that amount and still fit visibly in the required space. */
   BLI_assert((strwidth <= (okwidth + 2)) || (okwidth <= 0.0f) ||
              /* TODO: proper handling of non UTF8 strings. */
-             (BLI_str_utf8_invalid_byte(str, strlen(str)) != -1));
+             (BLI_str_utf8_invalid_byte(str.data(), strlen(str.data())) != -1));
   UNUSED_VARS_NDEBUG(okwidth);
 
   return strwidth;
@@ -1810,13 +1801,11 @@ static void text_clip_middle(const uiFontStyle *fstyle, Button *but, const rcti 
 
   but->ofs = 0;
   char new_drawstr[UI_MAX_DRAW_STR];
-  STRNCPY(new_drawstr, but->drawstr.c_str());
-  const size_t new_drawstr_maxncpy = sizeof(new_drawstr);
+  STRNCPY_UTF8(new_drawstr, but->drawstr.c_str());
   but->strwidth = text_clip_middle_ex(fstyle,
                                       new_drawstr,
                                       okwidth,
                                       minwidth,
-                                      new_drawstr_maxncpy,
                                       '\0',
                                       clip_right_if_tight,
                                       shorten_template_variables);
@@ -1844,24 +1833,22 @@ static void text_clip_middle_protect_right(const uiFontStyle *fstyle,
 
   but->ofs = 0;
   char new_drawstr[UI_MAX_DRAW_STR];
-  STRNCPY(new_drawstr, but->drawstr.c_str());
-  const size_t new_drawstr_maxncpy = sizeof(new_drawstr);
-  but->strwidth = text_clip_middle_ex(
-      fstyle, new_drawstr, okwidth, minwidth, new_drawstr_maxncpy, rsep);
+  STRNCPY_UTF8(new_drawstr, but->drawstr.c_str());
+  but->strwidth = text_clip_middle_ex(fstyle, new_drawstr, okwidth, minwidth, rsep);
   but->drawstr = new_drawstr;
 }
 
 Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
                                              const char *str,
-                                             char *clipped_str_buf,
-                                             const size_t clipped_str_buf_maxncpy,
+                                             MutableCStr clipped_str_buf,
                                              const float max_line_width,
                                              const int max_lines)
 {
   BLI_assert(max_lines > 0);
 
+  const BLFStyle style = fontstyle_blf(fstyle);
   const Vector<StringRef> lines = BLF_string_wrap(
-      fstyle->uifont_id, str, max_line_width, BLFWrapMode::Typographical | BLFWrapMode::HardLimit);
+      style, str, max_line_width, BLFWrapMode::Typographical | BLFWrapMode::HardLimit);
 
   if (lines.size() <= max_lines) {
     return lines;
@@ -1871,24 +1858,17 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
   clipped_lines.reserve(max_lines);
 
   if (max_lines == 1) {
-    BLI_strncpy(clipped_str_buf, str, clipped_str_buf_maxncpy);
+    STRNCPY_UTF8(clipped_str_buf, str);
 
-    text_clip_middle_ex(
-        fstyle, clipped_str_buf, max_line_width, UI_ICON_SIZE, clipped_str_buf_maxncpy, '\0');
-    clipped_lines.append(clipped_str_buf);
+    text_clip_middle_ex(fstyle, clipped_str_buf, max_line_width, UI_ICON_SIZE, '\0');
+    clipped_lines.append(clipped_str_buf.data());
     return clipped_lines;
   }
   if (max_lines == 2) {
     clipped_lines.append(lines[0]);
-    BLI_strncpy(clipped_str_buf, str + lines[0].size(), clipped_str_buf_maxncpy);
-    text_clip_middle_ex(fstyle,
-                        clipped_str_buf,
-                        max_line_width,
-                        UI_ICON_SIZE,
-                        clipped_str_buf_maxncpy,
-                        '\0',
-                        false);
-    clipped_lines.append(clipped_str_buf);
+    STRNCPY_UTF8(clipped_str_buf, str + lines[0].size());
+    text_clip_middle_ex(fstyle, clipped_str_buf, max_line_width, UI_ICON_SIZE, '\0', false);
+    clipped_lines.append(clipped_str_buf.data());
     return clipped_lines;
   }
 
@@ -1903,15 +1883,9 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
 
   /* Clip the middle of the middle line. */
   {
-    BLI_strncpy(clipped_str_buf, lines[middle_index].data(), clipped_str_buf_maxncpy);
-    text_clip_middle_ex(fstyle,
-                        clipped_str_buf,
-                        max_line_width,
-                        UI_ICON_SIZE,
-                        clipped_str_buf_maxncpy,
-                        '\0',
-                        false);
-    clipped_lines.append(clipped_str_buf);
+    STRNCPY_UTF8(clipped_str_buf, lines[middle_index].data());
+    text_clip_middle_ex(fstyle, clipped_str_buf, max_line_width, UI_ICON_SIZE, '\0', false);
+    clipped_lines.append(clipped_str_buf.data());
   }
 
   /* All remaining lines should be completely filled, including the last one. So fill lines
@@ -1922,7 +1896,7 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
     std::list<StringRef> last_lines;
     for (int i = 0; i < max_lines - (middle_index + 1) && remaining_len; i++) {
       size_t offset = BLF_width_to_rstrlen(
-          fstyle->uifont_id, remaining, remaining_len, max_line_width, nullptr);
+          style, StringRef(remaining, remaining_len), max_line_width, nullptr);
       size_t line_len = remaining_len - offset;
       last_lines.emplace_front(remaining + offset, int64_t(line_len));
       remaining_len = offset;
@@ -1947,19 +1921,19 @@ static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti 
   BLI_assert(but->editstr && but->pos >= 0);
 
   /* need to set this first */
-  fontstyle_set(fstyle);
+  const BLFStyle style = fontstyle_blf(fstyle);
 
   /* Shift text left until caret is visible. */
   but->ofs = std::min(but->ofs, but->pos);
 
   /* String is small enough to not require clipping. */
-  if (BLF_width(fstyle->uifont_id, but->editstr, INT_MAX) <= okwidth) {
+  if (BLF_width(style, but->editstr) <= okwidth) {
     but->ofs = 0;
     return;
   }
 
   /* Pixel width of visible string fragment. */
-  but->strwidth = BLF_width(fstyle->uifont_id, but->editstr + but->ofs, INT_MAX);
+  but->strwidth = BLF_width(style, but->editstr + but->ofs);
 
   const int editstr_len = strlen(but->editstr);
   int len = editstr_len;
@@ -1967,7 +1941,7 @@ static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti 
   /* Shift text right to fill available space. */
   while (but->strwidth < okwidth && but->ofs > 0) {
     text_clip_give_prev_off(but, but->editstr);
-    but->strwidth = BLF_width(fstyle->uifont_id, but->editstr + but->ofs, len - but->ofs);
+    but->strwidth = BLF_width(style, StringRef(but->editstr + but->ofs, len - but->ofs));
   }
 
   /* Shift text left until caret is visible. */
@@ -1976,7 +1950,7 @@ static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti 
       float caret_x;
 
       /* Cursor position relative to text start. */
-      caret_x = BLF_width(fstyle->uifont_id, but->editstr + but->ofs, (but->pos - but->ofs));
+      caret_x = BLF_width(style, StringRef(but->editstr + but->ofs, (but->pos - but->ofs)));
 
       /* Caret is too far right, shift text left. */
       if (caret_x > okwidth - 20) {
@@ -1992,7 +1966,7 @@ static void text_clip_cursor(const uiFontStyle *fstyle, Button *but, const rcti 
             BLI_str_find_prev_char_utf8(but->editstr + len, but->editstr));
       }
 
-      but->strwidth = BLF_width(fstyle->uifont_id, but->editstr + but->ofs, len - but->ofs);
+      but->strwidth = BLF_width(style, StringRef(but->editstr + but->ofs, len - but->ofs));
 
       if (but->strwidth < 10) {
         break;
@@ -2011,18 +1985,17 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
   const int border = UI_TEXT_CLIP_MARGIN + 1;
   const int okwidth = max_ii(BLI_rcti_size_x(rect) - border, 0);
 
-  int drawstr_len = but->drawstr.size();
   char new_drawstr[UI_MAX_DRAW_STR];
-  STRNCPY(new_drawstr, but->drawstr.c_str());
+  int drawstr_len = STRNCPY_UTF8_RLEN(new_drawstr, but->drawstr.c_str());
 
   const char *cpend = new_drawstr + drawstr_len;
 
   /* need to set this first */
-  fontstyle_set(fstyle);
+  const BLFStyle style = fontstyle_blf(fstyle);
 
   /* Clear stale edit scroll offset so numeric text is not scrolled. See #157999. */
   but->ofs = 0;
-  but->strwidth = BLF_width(fstyle->uifont_id, new_drawstr, drawstr_len);
+  but->strwidth = BLF_width(style, StringRef(new_drawstr, drawstr_len));
 
   /* The string already fits, so do nothing. */
   if (but->strwidth <= okwidth) {
@@ -2031,7 +2004,7 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
 
   const char sep[] = BLI_STR_UTF8_HORIZONTAL_ELLIPSIS;
   const int sep_len = sizeof(sep) - 1;
-  const float sep_strwidth = BLF_width(fstyle->uifont_id, sep, sep_len + 1);
+  const float sep_strwidth = BLF_width(style, StringRef(sep, sep_len));
 
   /* Assume the string will have an ellipsis for initial tests. */
   but->strwidth += sep_strwidth;
@@ -2055,15 +2028,12 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
 
       /* shift the text after and including cp2 back by 1 char,
        * +1 to include null terminator */
-      memmove(cp2 - bytes, cp2, drawstr_len + 1);
+      memmove(cp2 - bytes, cp2, (new_drawstr + drawstr_len + 1) - cp2);
       cp2 -= bytes;
 
       drawstr_len -= bytes;
 
-      but->strwidth = BLF_width(fstyle->uifont_id,
-                                new_drawstr + but->ofs,
-                                sizeof(new_drawstr) - but->ofs) +
-                      sep_strwidth;
+      but->strwidth = BLF_width(style, new_drawstr + but->ofs) + sep_strwidth;
       if (but->strwidth < sep_strwidth) {
         break;
       }
@@ -2072,8 +2042,7 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
     /* after the leading text is gone, chop off the : and following space, with ofs */
     while ((but->strwidth > okwidth) && (but->ofs < 2)) {
       text_clip_give_next_off(but, new_drawstr, new_drawstr + drawstr_len);
-      but->strwidth = BLF_width(
-          fstyle->uifont_id, new_drawstr + but->ofs, sizeof(new_drawstr) - but->ofs);
+      but->strwidth = BLF_width(style, new_drawstr + but->ofs);
       if (but->strwidth < 10) {
         break;
       }
@@ -2084,9 +2053,8 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
   /* once the label's gone, chop off the least significant digits */
   if (but->strwidth > okwidth) {
     float strwidth;
-    drawstr_len = BLF_width_to_strlen(fstyle->uifont_id,
-                                      new_drawstr + but->ofs,
-                                      drawstr_len - but->ofs,
+    drawstr_len = BLF_width_to_strlen(style,
+                                      StringRef(new_drawstr + but->ofs, drawstr_len - but->ofs),
                                       okwidth,
                                       &strwidth) +
                   but->ofs;
@@ -2097,10 +2065,9 @@ static void text_clip_right_label(const uiFontStyle *fstyle, Button *but, const 
   cpoin = strrchr(new_drawstr, ':');
   if (cpoin && (cpoin - new_drawstr > 0) && (drawstr_len < (sizeof(new_drawstr) - sep_len))) {
     /* We shortened the string and still have a colon, so insert ellipsis. */
-    memmove(cpoin + sep_len, cpoin, cpend - cpoin);
+    memmove(cpoin + sep_len, cpoin, (new_drawstr + drawstr_len + 1) - cpoin);
     memcpy(cpoin, sep, sep_len);
-    but->strwidth = BLF_width(
-        fstyle->uifont_id, new_drawstr + but->ofs, sizeof(new_drawstr) - but->ofs);
+    but->strwidth = BLF_width(style, new_drawstr + but->ofs);
   }
 
   but->drawstr = new_drawstr;
@@ -2119,17 +2086,20 @@ static void widget_draw_text_ime_underline(const uiFontStyle *fstyle,
   int rect_x = BLI_rcti_size_x(rect);
   int sel_start = ime_data->sel_start, sel_end = ime_data->sel_end;
   float fcol[4];
+  const BLFStyle style = fontstyle_blf(fstyle);
 
   if (drawstr[0] != 0) {
     if (but->pos >= but->ofs) {
-      ofs_x = BLF_width(fstyle->uifont_id, drawstr + but->ofs, but->pos - but->ofs);
+      ofs_x = BLF_width(style, StringRef(drawstr + but->ofs, but->pos - but->ofs));
     }
     else {
       ofs_x = 0;
     }
 
-    width = BLF_width(
-        fstyle->uifont_id, drawstr + but->ofs, ime_data->composite.size() + but->pos - but->ofs);
+    width = BLF_width(style,
+                      StringRef(drawstr + but->ofs,
+                                BLI_strnlen(drawstr + but->ofs,
+                                            ime_data->composite.size() + but->pos - but->ofs)));
 
     rgba_uchar_to_float(fcol, wcol->text);
     draw_text_underline(rect->xmin + ofs_x + align_x_ofs,
@@ -2144,13 +2114,18 @@ static void widget_draw_text_ime_underline(const uiFontStyle *fstyle,
       sel_start += but->pos;
 
       if (sel_start >= but->ofs) {
-        ofs_x = BLF_width(fstyle->uifont_id, drawstr + but->ofs, sel_start - but->ofs);
+        ofs_x = BLF_width(
+            style,
+            StringRef(drawstr + but->ofs, BLI_strnlen(drawstr + but->ofs, sel_start - but->ofs)));
       }
       else {
         ofs_x = 0;
       }
 
-      width = BLF_width(fstyle->uifont_id, drawstr + but->ofs, sel_end + sel_start - but->ofs);
+      width = BLF_width(
+          style,
+          StringRef(drawstr + but->ofs,
+                    BLI_strnlen(drawstr + but->ofs, sel_end + sel_start - but->ofs)));
 
       draw_text_underline(rect->xmin + ofs_x + align_x_ofs,
                           rect->ymin + 6 * U.pixelsize,
@@ -2161,14 +2136,6 @@ static void widget_draw_text_ime_underline(const uiFontStyle *fstyle,
   }
 }
 #endif /* WITH_INPUT_IME */
-
-/* Text selection uses a lower opacity than the item color.
- * See #163741 for details. */
-static void widget_text_selection_color(const uiWidgetColors *wcol, uchar color[4])
-{
-  copy_v4_v4_uchar(color, wcol->item);
-  color[3] = 51;
-}
 
 static void widget_draw_textbox(const uiFontStyle *fstyle,
                                 const uiWidgetColors *wcol,
@@ -2194,7 +2161,7 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
   ButtonTextBox *textbox = static_cast<ButtonTextBox *>(but);
   const Vector<StringRef> lines = textbox_wrap_lines(textbox);
   const int visible_lines = textbox->visible_lines();
-  fontstyle_set(fstyle);
+  const BLFStyle style = fontstyle_blf(fstyle);
 
   const float line_height = BLI_rcti_size_y(&rect) / float(visible_lines);
 
@@ -2321,14 +2288,11 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
       const uint pos = GPU_vertformat_attr_add(
           immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
       immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
-      uchar selection_color[4];
-      widget_text_selection_color(wcol, selection_color);
-      immUniformColor4ubv(selection_color);
+      immUniformColor4ubv(wcol->item);
       const StringRef line = lines[selection.line];
       const Vector<Bounds<int>> boxes = BLF_str_selection_boxes(
-          fstyle->uifont_id,
-          line.begin(),
-          line.size(),
+          style,
+          line,
           std::max<int>(0, selection.start - line.begin()),
           selection.end - selection.start);
       for (const Bounds<int> &bounds : boxes) {
@@ -2372,9 +2336,8 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
       }
       const StringRef line = lines[underlying.line];
       const Vector<Bounds<int>> boxes = BLF_str_selection_boxes(
-          fstyle->uifont_id,
-          line.begin(),
-          line.size(),
+          style,
+          line,
           std::max<int>(0, underlying.start - line.begin()),
           underlying.end - underlying.start);
       for (const Bounds<int> &bounds : boxes) {
@@ -2391,11 +2354,8 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
 
     /* Draw text cursor (caret). */
     if (scroll <= line_cursor && line_cursor < scroll + visible_lines) {
-      const int t = BLF_str_offset_to_cursor(fstyle->uifont_id,
-                                             lines[line_cursor].begin(),
-                                             lines[line_cursor].size(),
-                                             but_pos - (lines[line_cursor].begin() - str),
-                                             caret_width);
+      const int t = BLF_str_offset_to_cursor(
+          style, lines[line_cursor], but_pos - (lines[line_cursor].begin() - str), caret_width);
 
       /* We are drawing on top of widget bases. Flush cache. */
       GPU_blend(GPU_BLEND_ALPHA);
@@ -2440,11 +2400,10 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
 
   uchar col[4];
   copy_v4_v4_uchar(col, wcol->text);
-  uiFontStyle style = *fstyle;
   Vector<blender::StringRef> draw_lines = lines;
   if (textbox->wrap_cache->text.empty() && textbox->placeholder) {
     draw_lines = textbox_wrap_placeholder(textbox);
-    style.shadow = 0;
+    params.use_shadow = false;
     col[3] *= UI_INPUT_HINT_ALPHA;
   }
   for (const StringRef line : draw_lines.as_span().slice_safe(scroll, visible_lines)) {
@@ -2455,7 +2414,7 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
     ymax -= line_height;
     rect.ymin = ymax;
     fontstyle_draw_ex(
-        &style, &rect, line.begin(), line.size(), col, &params, nullptr, nullptr, nullptr);
+        fstyle, &rect, line.begin(), line.size(), col, &params, nullptr, nullptr, nullptr);
   }
 
   BLF_batch_draw_flush();
@@ -2510,22 +2469,18 @@ static void widget_draw_vertical_text(const uiFontStyle *fstyle,
                                       const Button *but,
                                       const rcti *rect)
 {
-  fontstyle_set(fstyle);
-  BLF_enable(fstyle->uifont_id, BLF_ROTATION);
+  const BLFStyle style = fontstyle_blf(fstyle);
+  BLFDrawParams params;
   const bool down = but->text_direction == TextDirection::Down;
-  BLF_rotation(fstyle->uifont_id, !down ? M_PI_2 : -M_PI_2);
-  BLF_color4ubv(fstyle->uifont_id, wcol->text);
-  const float width = BLF_width(fstyle->uifont_id, but->drawstr.c_str(), but->drawstr.size());
-  const float height = BLF_ascender(fstyle->uifont_id) + BLF_descender(fstyle->uifont_id);
+  params.angle = !down ? M_PI_2 : -M_PI_2;
+  rgba_uchar_to_float(params.color, wcol->text);
+  const float width = BLF_width(style, but->drawstr);
+  const float height = BLF_metrics(style).ascender + BLF_metrics(style).descender;
   const int xofs = ceil(0.5f * (BLI_rcti_size_x(rect) - height)) * (down ? 1 : -1);
   const int yofs = (BLI_rcti_size_y(rect) - width) / 2 * (down ? 1 : -1);
-  BLF_position(fstyle->uifont_id,
-               (down ? rect->xmin : rect->xmax) + xofs,
-               (down ? rect->ymax : rect->ymin) - yofs,
-               0.0f);
-  BLF_draw(fstyle->uifont_id, but->drawstr.c_str(), but->drawstr.size());
-
-  BLF_disable(fstyle->uifont_id, BLF_ROTATION);
+  params.position = float3(
+      (down ? rect->xmin : rect->xmax) + xofs, (down ? rect->ymax : rect->ymin) - yofs, 0.0f);
+  BLF_draw(style, params, but->drawstr);
 }
 
 static void widget_draw_text(const uiFontStyle *fstyle,
@@ -2545,7 +2500,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
   std::string ime_drawstr;
 #endif
 
-  fontstyle_set(fstyle);
+  const BLFStyle style = fontstyle_blf(fstyle);
 
   FontStyleAlign align;
   if (but->drawflag & BUT_TEXT_RIGHT) {
@@ -2580,14 +2535,12 @@ static void widget_draw_text(const uiFontStyle *fstyle,
       if (ime_data && !ime_data->composite.empty()) {
         /* insert composite string into cursor pos */
         char tmp_drawstr[UI_MAX_DRAW_STR];
-        STRNCPY(tmp_drawstr, drawstr);
-        BLI_snprintf(tmp_drawstr,
-                     sizeof(tmp_drawstr),
-                     "%.*s%s%s",
-                     but->pos,
-                     but->editstr,
-                     ime_data->composite.c_str(),
-                     but->editstr + but->pos);
+        SNPRINTF_UTF8(tmp_drawstr,
+                      "%.*s%s%s",
+                      but->pos,
+                      but->editstr,
+                      ime_data->composite.c_str(),
+                      but->editstr + but->pos);
         ime_drawstr = tmp_drawstr;
         drawstr = ime_drawstr.c_str();
       }
@@ -2617,7 +2570,10 @@ static void widget_draw_text(const uiFontStyle *fstyle,
   if (but->editstr && but->pos != -1) {
     int align_x_ofs = 0;
     if (align == UI_STYLE_TEXT_RIGHT) {
-      int width = BLF_width(fstyle->uifont_id, drawstr + but->ofs, drawstr_left_len - but->ofs);
+      int width = BLF_width(
+          style,
+          StringRef(drawstr + but->ofs,
+                    BLI_strnlen(drawstr + but->ofs, drawstr_left_len - but->ofs)));
       const int rect_width = BLI_rcti_size_x(rect);
       align_x_ofs = max_ii(0, rect_width - width);
     }
@@ -2636,13 +2592,10 @@ static void widget_draw_text(const uiFontStyle *fstyle,
       uint pos = GPU_vertformat_attr_add(
           immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
       immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
-      uchar selection_color[4];
-      widget_text_selection_color(wcol, selection_color);
-      immUniformColor4ubv(selection_color);
+      immUniformColor4ubv(wcol->item);
       const auto boxes = BLF_str_selection_boxes(
-          fstyle->uifont_id,
+          style,
           drawstr + but->ofs,
-          strlen(drawstr + but->ofs),
           (but->selsta >= but->ofs) ? but->selsta - but->ofs : 0,
           but->selend - std::max(but->ofs, but->selsta));
       for (auto bounds : boxes) {
@@ -2678,11 +2631,8 @@ static void widget_draw_text(const uiFontStyle *fstyle,
     /* Draw text cursor (caret). */
     if (but->pos >= but->ofs) {
 
-      int t = BLF_str_offset_to_cursor(fstyle->uifont_id,
-                                       drawstr + but->ofs,
-                                       UI_MAX_DRAW_STR,
-                                       but_pos_ofs - but->ofs,
-                                       max_ii(1, int(U.pixelsize * 2)));
+      int t = BLF_str_offset_to_cursor(
+          style, drawstr + but->ofs, but_pos_ofs - but->ofs, max_ii(1, int(U.pixelsize * 2)));
 
       /* We are drawing on top of widget bases. Flush cache. */
       GPU_blend(GPU_BLEND_ALPHA);
@@ -2769,7 +2719,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
   if (button_draw_as_link(but) && but->active) {
     float4 color;
     rgba_uchar_to_float(color, wcol->text);
-    int width = BLF_width(fstyle->uifont_id, drawstr, drawstr_left_len);
+    int width = BLF_width(style, StringRef(drawstr, BLI_strnlen(drawstr, drawstr_left_len)));
     int xmin = rect->xmin;
     if (align == UI_STYLE_TEXT_RIGHT) {
       xmin = rect->xmax - width;
@@ -2819,28 +2769,30 @@ static void widget_draw_text(const uiFontStyle *fstyle,
 
         if (ul_index != -1) {
           rcti bounds;
-          if (BLF_str_offset_to_glyph_bounds(fstyle->uifont_id, drawstr_ofs, ul_index, &bounds) &&
+          if (BLF_str_offset_to_glyph_bounds(style, drawstr_ofs, ul_index, &bounds) &&
               !BLI_rcti_is_empty(&bounds))
           {
-            int ul_width = round_fl_to_int(BLF_width(fstyle->uifont_id, "_", 2));
+            int ul_width = round_fl_to_int(BLF_width(style, "_"));
             int pos_x = rect->xmin + font_xofs + bounds.xmin +
                         (bounds.xmax - bounds.xmin - ul_width) / 2;
             int pos_y = rect->ymin + font_yofs + bounds.ymin - U.pixelsize;
             /* Use text output because direct drawing doesn't always work. See #89246. */
-            BLF_position(fstyle->uifont_id, float(pos_x), pos_y, 0.0f);
-            BLF_color4ubv(fstyle->uifont_id, wcol->text);
-            BLF_draw(fstyle->uifont_id, "_", 2);
+            BLFDrawParams ul_params;
+            ul_params.position = float3(float(pos_x), pos_y, 0.0f);
+            rgba_uchar_to_float(ul_params.color, wcol->text);
+            BLF_draw(style, ul_params, "_");
           }
         }
       }
 
       if (unit_hint && drawstr[0] != '\0') {
         rcti text_bounds;
-        BLF_boundbox(fstyle->uifont_id, drawstr + but->ofs, drawlen, &text_bounds);
+        BLF_boundbox(style,
+                     StringRef(drawstr + but->ofs, BLI_strnlen(drawstr + but->ofs, drawlen)),
+                     &text_bounds);
 
         /* Draw unit hint with 33% opacity. */
-        uiFontStyle style = *fstyle;
-        style.shadow = 0;
+        params.use_shadow = false;
         uchar col[4];
         copy_v4_v4_uchar(col, wcol->text);
         col[3] *= UI_INPUT_HINT_ALPHA;
@@ -2850,7 +2802,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
         unit_hint_rect.ymin = rect->ymin;
         unit_hint_rect.xmax = rect->xmax;
         unit_hint_rect.ymax = rect->ymax;
-        fontstyle_draw_ex(&style,
+        fontstyle_draw_ex(fstyle,
                           &unit_hint_rect,
                           unit_hint->data(),
                           unit_hint->size(),
@@ -2869,13 +2821,12 @@ static void widget_draw_text(const uiFontStyle *fstyle,
     if (placeholder && placeholder[0]) {
       FontStyleDrawParams params{};
       params.align = align;
-      uiFontStyle style = *fstyle;
-      style.shadow = 0;
+      params.use_shadow = false;
       uchar col[4];
       copy_v4_v4_uchar(col, wcol->text);
       col[3] *= UI_INPUT_HINT_ALPHA;
       fontstyle_draw_ex(
-          &style, rect, placeholder, strlen(placeholder), col, &params, nullptr, nullptr, nullptr);
+          fstyle, rect, placeholder, strlen(placeholder), col, &params, nullptr, nullptr, nullptr);
     }
   }
 
@@ -2912,6 +2863,7 @@ static void widget_draw_multiline_text(const uiFontStyle *fstyle,
   FontStyleDrawParams params{};
   params.align = multiline_label->text_align;
   params.word_clip = false;
+  const BLFStyle style = fontstyle_blf(fstyle);
 
   float ymax = rect->ymax - padding;
   rcti line_rect = *rect;
@@ -2946,14 +2898,13 @@ static void widget_draw_multiline_text(const uiFontStyle *fstyle,
       continue;
     }
     /* Add ellipsis when not all lines are drawn.  */
-    float strwidth = BLF_width(fstyle->uifont_id, line.begin(), line.size(), nullptr);
+    float strwidth = BLF_width(style, line);
 
     const int border = UI_TEXT_CLIP_MARGIN + 1;
     const int okwidth = max_ii(BLI_rcti_size_x(&line_rect) - border, 0);
     std::string str = line;
     if (strwidth > okwidth) {
-      int drawstr_len = BLF_width_to_strlen(
-          fstyle->uifont_id, line.begin(), line.size(), okwidth, &strwidth);
+      int drawstr_len = BLF_width_to_strlen(style, line, okwidth, &strwidth);
       str = str.substr(0, drawstr_len);
     }
     /* Trim trailing white-space. */
@@ -3254,9 +3205,6 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
   }
 
   button_text_password_hide(password_str, but, true);
-
-  /* if a widget uses font shadow it has to be deactivated now */
-  BLF_disable(fstyle->uifont_id, BLF_SHADOW);
 }
 
 #undef UI_TEXT_CLIP_MARGIN
@@ -3359,7 +3307,7 @@ static void widget_state(WidgetType *wt, const WidgetStateInfo *state, EmbossTyp
     copy_v4_v4_uchar(wt->wcol.inner, wt->wcol.inner_sel);
     copy_v4_v4_uchar(wt->wcol.outline, wt->wcol.outline_sel);
     if (color_blend != nullptr) {
-      color_blend_v3_v3(wt->wcol.inner, color_blend, wcol_state->blend);
+      theme::color_blend_3ubv_3ubv(wt->wcol.inner, color_blend, wcol_state->blend);
     }
 
     copy_v3_v3_uchar(wt->wcol.text, wt->wcol.text_sel);
@@ -3373,7 +3321,7 @@ static void widget_state(WidgetType *wt, const WidgetStateInfo *state, EmbossTyp
       copy_v4_v4_uchar(wt->wcol.text, wt->wcol.text_sel);
     }
     if (color_blend != nullptr) {
-      color_blend_v3_v3(wt->wcol.inner, color_blend, wcol_state->blend);
+      theme::color_blend_3ubv_3ubv(wt->wcol.inner, color_blend, wcol_state->blend);
     }
 
     /* Add "hover" highlight. Ideally this could apply in all cases,
@@ -3393,12 +3341,12 @@ static void widget_state(WidgetType *wt, const WidgetStateInfo *state, EmbossTyp
 
     /* In regular widgets, tint the background and outline. */
     if (wt->draw && emboss != EmbossType::None) {
-      color_blend_v3_v3(wt->wcol.outline, red, red_alpha);
-      color_blend_v3_v3(wt->wcol.inner, red, red_alpha);
+      theme::color_blend_3ubv_3ubv(wt->wcol.outline, red, red_alpha);
+      theme::color_blend_3ubv_3ubv(wt->wcol.inner, red, red_alpha);
     }
     /* Text such as labels or widgets without emboss. Tint the text only. */
     else {
-      color_blend_v3_v3(wt->wcol.text, red, red_alpha);
+      theme::color_blend_3ubv_3ubv(wt->wcol.text, red, red_alpha);
     }
   }
 
@@ -3407,12 +3355,12 @@ static void widget_state(WidgetType *wt, const WidgetStateInfo *state, EmbossTyp
     copy_v4_v4_uchar(wt->wcol.inner, wt->wcol.inner_sel);
     copy_v4_v4_uchar(wt->wcol.outline, wt->wcol.outline_sel);
     std::swap(wt->wcol.shadetop, wt->wcol.shadedown);
-    color_blend_v3_v3(wt->wcol.text, wt->wcol.text_sel, 0.85f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.text, wt->wcol.text_sel, 0.85f);
   }
 
   if (state->but_flag & BUT_NODE_ACTIVE) {
     const uchar blue[4] = {86, 128, 194};
-    color_blend_v3_v3(wt->wcol.inner, blue, 0.3f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.inner, blue, 0.3f);
   }
 }
 
@@ -3483,7 +3431,7 @@ static void widget_state_numslider(WidgetType *wt, const WidgetStateInfo *state,
      * De-saturate so the color of the slider doesn't conflict with the blend color,
      * which can make the color hard to see when the slider is set to full (see #66102). */
     wt->wcol.item[0] = wt->wcol.item[1] = wt->wcol.item[2] = srgb_to_grayscale_byte(wt->wcol.item);
-    color_blend_v3_v3(wt->wcol.item, color_blend, wcol_state->blend);
+    theme::color_blend_3ubv_3ubv(wt->wcol.item, color_blend, wcol_state->blend);
     color_ensure_contrast_v3(wt->wcol.item, wt->wcol.inner, 30);
   }
 
@@ -3535,8 +3483,8 @@ static void widget_state_pie_menu_item(WidgetType *wt,
   wt->wcol = *(wt->wcol_theme);
 
   if ((state->but_flag & BUT_DISABLED) && (state->but_flag & UI_HOVER)) {
-    color_blend_v3_v3(wt->wcol.text, wt->wcol.text_sel, 0.5f);
-    color_blend_v3_v3(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.text, wt->wcol.text_sel, 0.5f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
     /* draw the backdrop at low alpha, helps navigating with keys
      * when disabled items are active */
     copy_v4_v4_uchar(wt->wcol.inner, wt->wcol.item);
@@ -3550,7 +3498,7 @@ static void widget_state_pie_menu_item(WidgetType *wt,
     }
     else if (state->but_flag & (BUT_DISABLED | BUT_INACTIVE)) {
       /* regular disabled */
-      color_blend_v3_v3(wt->wcol.text, wt->wcol.inner, 0.5f);
+      theme::color_blend_3ubv_3ubv(wt->wcol.text, wt->wcol.inner, 0.5f);
     }
 
     if (state->but_flag & UI_SELECT) {
@@ -3559,7 +3507,7 @@ static void widget_state_pie_menu_item(WidgetType *wt,
     }
     else if (state->but_flag & UI_HOVER) {
       copy_v4_v4_uchar(wt->wcol.inner, wt->wcol.item);
-      color_blend_v3_v3(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
+      theme::color_blend_3ubv_3ubv(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
     }
   }
 }
@@ -3574,7 +3522,7 @@ static void widget_state_menu_item(WidgetType *wt,
   if ((state->but_flag & BUT_DISABLED) && (state->but_flag & UI_HOVER)) {
     /* Hovering over disabled item. */
     wt->wcol.text[3] = 128;
-    color_blend_v3_v3(wt->wcol.inner, wt->wcol.text, 0.5f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.inner, wt->wcol.text, 0.5f);
     wt->wcol.inner[3] = 64;
   }
   else if (state->but_flag & BUT_DISABLED) {
@@ -3584,11 +3532,11 @@ static void widget_state_menu_item(WidgetType *wt,
   else if (state->but_flag & BUT_INACTIVE) {
     /* Inactive. */
     if (state->but_flag & UI_HOVER) {
-      color_blend_v3_v3(wt->wcol.inner, wt->wcol.text, 0.2f);
+      theme::color_blend_3ubv_3ubv(wt->wcol.inner, wt->wcol.text, 0.2f);
       copy_v3_v3_uchar(wt->wcol.text, wt->wcol.text_sel);
       wt->wcol.inner[3] = 255;
     }
-    color_blend_v3_v3(wt->wcol.text, wt->wcol.inner, 0.5f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.text, wt->wcol.inner, 0.5f);
   }
   else if (state->but_flag & (BUT_ACTIVE_DEFAULT | UI_SELECT_DRAW)) {
     /* Currently-selected item. */
@@ -3604,8 +3552,8 @@ static void widget_state_menu_item(WidgetType *wt,
   }
   else if (state->but_flag & UI_HOVER) {
     /* Regular hover. */
-    color_blend_v3_v3(wt->wcol.inner, wt->wcol.text, 0.2f);
-    color_blend_v3_v3(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.inner, wt->wcol.text, 0.2f);
+    theme::color_blend_3ubv_3ubv(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
     copy_v3_v3_uchar(wt->wcol.text, wt->wcol.text_sel);
     wt->wcol.inner[3] = 255;
     wt->wcol.text[3] = 255;
@@ -5125,14 +5073,24 @@ static void widget_list_itembut(Button *but,
 {
   rcti draw_rect = *rect;
   bool is_selected = state->but_flag & UI_SELECT;
+  bool modify_hover_alpha = true;
 
   if (but->type == ButtonType::ViewItem) {
     ButtonViewItem *item_but = static_cast<ButtonViewItem *>(but);
     AbstractViewItem &view_item = *item_but->view_item;
-
+    std::optional<uchar4> custom_color = view_item.get_background_color();
+    if (custom_color.has_value()) {
+      modify_hover_alpha = false;
+      is_selected = view_item.is_selected();
+      /* The custom color is only applied when the object is not active or selected. For those
+       * cases we always use the regular selection color. */
+      if (!view_item.is_active() && !is_selected) {
+        copy_v4_v4_uchar(wcol->inner, custom_color.value());
+      }
+    }
     if (!view_item.is_active() && view_item.is_selected()) {
       copy_v4_v4_uchar(wcol->inner, wcol->inner_sel);
-      color_blend_v3_v3(wcol->inner, wcol->outline, 0.5);
+      theme::color_blend_3ubv_3ubv(wcol->inner, wcol->outline, 0.5);
       is_selected = true;
     }
     if (item_but->draw_width > 0) {
@@ -5150,8 +5108,12 @@ static void widget_list_itembut(Button *but,
   round_box_edges(&wtb, CNR_ALL, &draw_rect, rad);
 
   if (state->but_flag & UI_HOVER) {
-    color_blend_v3_v3(wcol->inner, wcol->text, 0.2);
-    wcol->inner[3] = is_selected ? 255 : 20;
+    theme::color_blend_3ubv_3ubv(wcol->inner, wcol->text, 0.2);
+    /* This alpha logic only works because the color is very contrasty with the background. In
+     * the case of a custom color, this could make the color disappear completely. */
+    if (modify_hover_alpha) {
+      wcol->inner[3] = is_selected ? 255 : 20;
+    }
   }
 
   widgetbase_draw(&wtb, wcol);
@@ -5263,7 +5225,7 @@ static void widget_state_label(WidgetType *wt, const WidgetStateInfo *state, Emb
     /* Alert color's alpha is used to blend between the text and alert tint.
      * This ensures the text be always readable, lighter or darker depending on the theme. */
     float red_alpha = float(red[3]) / 255.0f;
-    color_blend_v3_v3(wt->wcol.text, red, red_alpha);
+    theme::color_blend_3ubv_3ubv(wt->wcol.text, red, red_alpha);
   }
 }
 
@@ -6544,8 +6506,6 @@ void draw_menu_item(const uiFontStyle *fstyle,
     wt->draw(&wt->wcol, back_rect, &STATE_INFO_NULL, 0, zoom);
   }
 
-  fontstyle_set(fstyle);
-
   /* text location offset */
   rect->xmin += padding;
   if (iconid) {
@@ -6559,19 +6519,19 @@ void draw_menu_item(const uiFontStyle *fstyle,
       *cpoin = 0;
 
       /* need to set this first */
-      fontstyle_set(fstyle);
+      const BLFStyle style = fontstyle_blf(fstyle);
 
       if (separator_type == UI_MENU_ITEM_SEPARATOR_SHORTCUT) {
         /* Shrink rect to exclude the shortcut string. */
-        rect->xmax -= BLF_width(fstyle->uifont_id, cpoin + 1, INT_MAX) + UI_ICON_SIZE;
+        rect->xmax -= BLF_width(style, cpoin + 1) + UI_ICON_SIZE;
       }
       else if (separator_type == UI_MENU_ITEM_SEPARATOR_HINT) {
         /* Determine max-width for the hint string to leave the name string un-clipped (if there's
          * enough space to display it). */
 
         const int available_width = BLI_rcti_size_x(rect) - padding;
-        const int name_width = BLF_width(fstyle->uifont_id, name, INT_MAX);
-        const int hint_width = BLF_width(fstyle->uifont_id, cpoin + 1, INT_MAX) + padding;
+        const int name_width = BLF_width(style, name);
+        const int hint_width = BLF_width(style, cpoin + 1) + padding;
 
         if ((name_width + hint_width) > available_width) {
           /* Clipping width for hint string. */
@@ -6591,12 +6551,11 @@ void draw_menu_item(const uiFontStyle *fstyle,
   {
     char drawstr[UI_MAX_DRAW_STR];
     const float okwidth = float(BLI_rcti_size_x(rect));
-    const size_t drawstr_maxncpy = sizeof(drawstr);
     const float minwidth = UI_ICON_SIZE;
 
     STRNCPY_UTF8(drawstr, name);
     if (drawstr[0]) {
-      text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, drawstr_maxncpy, '\0');
+      text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, '\0');
     }
 
     int xofs = 0, yofs = 0;
@@ -6637,13 +6596,11 @@ void draw_menu_item(const uiFontStyle *fstyle,
 
       char hint_drawstr[UI_MAX_DRAW_STR];
       {
-        const size_t hint_drawstr_maxncpy = sizeof(hint_drawstr);
         const float minwidth = UI_ICON_SIZE;
 
         STRNCPY_UTF8(hint_drawstr, cpoin + 1);
         if (hint_drawstr[0] && (max_hint_width < INT_MAX)) {
-          text_clip_middle_ex(
-              fstyle, hint_drawstr, max_hint_width, minwidth, hint_drawstr_maxncpy, '\0');
+          text_clip_middle_ex(fstyle, hint_drawstr, max_hint_width, minwidth, '\0');
         }
       }
 
@@ -6693,12 +6650,10 @@ void draw_preview_item_stateless(const uiFontStyle *fstyle,
   {
     char drawstr[UI_MAX_DRAW_STR];
     const float okwidth = float(BLI_rcti_size_x(&trect));
-    const size_t drawstr_maxncpy = sizeof(drawstr);
     const float minwidth = UI_ICON_SIZE;
 
-    memcpy(drawstr, name.data(), name.size());
-    drawstr[name.size()] = '\0';
-    text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, drawstr_maxncpy, '\0');
+    name.copy_utf8_truncated(drawstr);
+    text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, '\0');
 
     FontStyleDrawParams params{};
     params.align = text_align;

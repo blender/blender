@@ -31,6 +31,7 @@ set(SRC
   nodes/node_shader_bsdf_hair.cc
   nodes/node_shader_bsdf_hair_principled.cc
   nodes/node_shader_bsdf_metallic.cc
+  nodes/node_shader_bsdf_open_pbr.cc
   nodes/node_shader_bsdf_principled.cc
   nodes/node_shader_bsdf_ray_portal.cc
   nodes/node_shader_bsdf_refraction.cc
@@ -146,10 +147,11 @@ set(LIB
   bf_nodes
   PRIVATE bf::render
   PRIVATE bf::windowmanager
+  PRIVATE bf::dependencies::optional::usd
+  PRIVATE bf::dependencies::optional::materialx
 )
 
 if(WITH_MATERIALX)
-  add_definitions(-DWITH_MATERIALX)
   list(APPEND SRC
     materialx/group_nodes.cc
     materialx/material.cc
@@ -163,17 +165,6 @@ if(WITH_MATERIALX)
     materialx/node_item.h
     materialx/node_parser.h
   )
-  list(APPEND LIB
-    MaterialXCore
-    MaterialXFormat
-  )
-
-  if(WITH_USD)
-    add_definitions(-DWITH_USD)
-    list(APPEND LIB
-      PRIVATE bf::dependencies::optional::usd
-    )
-  endif()
 endif()
 
 if(WITH_FREESTYLE)

@@ -25,6 +25,7 @@ static Array<float3> curve_tangent_point_domain(const bke::CurvesGeometry &curve
   const Span<float3> positions = curves.positions();
 
   const Span<float3> evaluated_tangents = curves.evaluated_tangents();
+  const Span<int> bezier_offsets = curves.bezier_evaluated_offsets();
 
   Array<float3> results(curves.points_num());
 
@@ -50,7 +51,8 @@ static Array<float3> curve_tangent_point_domain(const bke::CurvesGeometry &curve
         case CURVE_TYPE_BEZIER: {
           Span<float3> tangents = evaluated_tangents.slice(evaluated_points);
           curve_tangents.first() = tangents.first();
-          const Span<int> offsets = curves.bezier_evaluated_offsets_for_curve(i_curve);
+          const Span<int> offsets = bke::curves::bezier::evaluated_offsets_for_curve(
+              bezier_offsets, points_by_curve, i_curve);
           for (const int i : IndexRange(points.size()).drop_front(1)) {
             curve_tangents[i] = tangents[offsets[i]];
           }

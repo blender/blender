@@ -75,9 +75,7 @@ static void shapekey_copy_data(Main * /*bmain*/,
   for (kb_src = key_src->block.first(), kb_dst = key_dst->block.first(); kb_dst;
        kb_src = kb_src->next, kb_dst = kb_dst->next)
   {
-    if (kb_dst->data) {
-      kb_dst->data = MEM_dupalloc_void(kb_dst->data);
-    }
+    kb_dst->data = BKE_keyblock_data_copy(*kb_src);
     if (kb_src == key_src->refkey) {
       key_dst->refkey = kb_dst;
     }
@@ -88,9 +86,7 @@ static void shapekey_free_data(ID *id)
 {
   Key *key = id_cast<Key *>(id);
   while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
-    if (kb->data) {
-      MEM_delete_void(kb->data);
-    }
+    MEM_delete(static_cast<float3 *>(kb->data));
     MEM_delete(kb);
   }
 }
@@ -150,7 +146,7 @@ static void shapekey_blend_read_data(BlendDataReader *reader, ID *id)
   Key *key = id_cast<Key *>(id);
   BLO_read_struct_list(reader, KeyBlock, &(key->block));
 
-  BLO_read_struct(reader, KeyBlock, &key->refkey);
+  BLO_read_struct_multi_users(reader, KeyBlock, &key->refkey);
 
   for (KeyBlock &kb : key->block) {
     BLO_read_array_and_validate_size(
@@ -186,6 +182,7 @@ IDTypeInfo IDType_ID_KE = {
     .init_data = nullptr,
     .copy_data = shapekey_copy_data,
     .free_data = shapekey_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = shapekey_foreach_id,
     .foreach_cache = nullptr,
@@ -195,6 +192,7 @@ IDTypeInfo IDType_ID_KE = {
     /* A bit weird, due to shape-keys not being strictly speaking embedded data... But they also
      * share a lot with those (non linkable, only ever used by one owner ID, etc.). */
     .owner_pointer_get = shapekey_owner_pointer_get,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = shapekey_blend_write,
     .blend_read_data = shapekey_blend_read_data,
@@ -218,9 +216,7 @@ struct WeightsArrayCache {
 void BKE_key_free_nolib(Key *key)
 {
   while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
-    if (kb->data) {
-      MEM_delete_void(kb->data);
-    }
+    MEM_delete(static_cast<float3 *>(kb->data));
     MEM_delete(kb);
   }
 }
@@ -538,7 +534,7 @@ static char *key_block_get_data(Key *key, KeyBlock *actkb, KeyBlock *kb, char **
       Mesh *mesh = id_cast<Mesh *>(key->from);
       const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
 
-      if (mesh->runtime->edit_mesh && bm->totvert == kb->totelem) {
+      if (bm && bm->totvert == kb->totelem) {
         int a = 0;
         float (*co)[3];
         co = MEM_new_array_uninitialized<float[3]>(size_t(bm->totvert), "key_block_get_data");
@@ -1369,12 +1365,22 @@ KeyBlock *BKE_keyblock_duplicate(Key *key, KeyBlock *kb_src)
   BLI_assert(BLI_findindex(&key->block, kb_src) != -1);
   KeyBlock *kb_dst = BKE_keyblock_add(key, kb_src->name);
   kb_dst->totelem = kb_src->totelem;
-  kb_dst->data = MEM_dupalloc_void(kb_src->data);
+  kb_dst->data = BKE_keyblock_data_copy(*kb_src);
   BLI_remlink(&key->block, kb_dst);
   BLI_insertlinkafter(&key->block, kb_src, kb_dst);
   BKE_keyblock_copy_settings(kb_dst, kb_src);
   kb_dst->flag = kb_src->flag;
   return kb_dst;
+}
+
+float3 *BKE_keyblock_data_copy(const KeyBlock &kb)
+{
+  if (!kb.data) {
+    return nullptr;
+  }
+  float3 *data = MEM_new_array_uninitialized<float3>(size_t(kb.totelem), __func__);
+  std::copy_n(static_cast<const float3 *>(kb.data), kb.totelem, data);
+  return data;
 }
 
 KeyBlock *BKE_keyblock_add_ctime(Key *key, const char *name, const bool do_force)
@@ -1497,7 +1503,7 @@ void BKE_keyblock_convert_from_lattice(const Lattice *lt, KeyBlock *kb)
     return;
   }
 
-  MEM_SAFE_DELETE_VOID(kb->data);
+  MEM_delete(static_cast<float3 *>(kb->data));
 
   kb->data = MEM_new_array_uninitialized(size_t(tot), size_t(lt->key->elemsize), __func__);
   kb->totelem = tot;
@@ -1619,7 +1625,7 @@ void BKE_keyblock_convert_from_curve(const Curve *cu, KeyBlock *kb, const ListBa
     return;
   }
 
-  MEM_SAFE_DELETE_VOID(kb->data);
+  MEM_delete(static_cast<float3 *>(kb->data));
 
   kb->data = MEM_new_array_uninitialized(size_t(tot), size_t(cu->key->elemsize), __func__);
   kb->totelem = tot;
@@ -1686,7 +1692,7 @@ void BKE_keyblock_convert_from_mesh(const Mesh *mesh, const Key *key, KeyBlock *
     return;
   }
 
-  MEM_SAFE_DELETE_VOID(kb->data);
+  MEM_delete(static_cast<float3 *>(kb->data));
 
   kb->data = MEM_new_array_uninitialized(size_t(len), size_t(key->elemsize), __func__);
   kb->totelem = len;

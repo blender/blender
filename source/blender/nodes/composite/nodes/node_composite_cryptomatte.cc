@@ -11,6 +11,7 @@
 
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_ref.hh"
@@ -44,7 +45,9 @@
 
 #include "NOD_node_extra_info.hh"
 
+#include "COM_meta_data.hh"
 #include "COM_node_operation.hh"
+#include "COM_realize_on_domain_operation.hh"
 #include "COM_result.hh"
 #include "COM_utilities.hh"
 
@@ -137,7 +140,7 @@ static void cryptomatte_add(bNode &node, NodeCryptomatte &node_cryptomatte, floa
   entry->encoded_hash = encoded_hash;
   bke::cryptomatte::CryptomatteSessionPtr session = cryptomatte_init_from_node(node, true);
   if (session) {
-    BKE_cryptomatte_find_name(session.get(), encoded_hash, entry->name, sizeof(entry->name));
+    BKE_cryptomatte_find_name(session.get(), encoded_hash, entry->name);
   }
 
   BLI_addtail(&node_cryptomatte.entries, entry);
@@ -190,7 +193,7 @@ void ntreeCompositCryptomatteUpdateLayerNames(bNode *node)
   }
 }
 
-void ntreeCompositCryptomatteLayerPrefix(const bNode *node, char *r_prefix, size_t prefix_maxncpy)
+void ntreeCompositCryptomatteLayerPrefix(const bNode *node, MutableCStr r_prefix)
 {
   BLI_assert(node->type_legacy == CMP_NODE_CRYPTOMATTE);
   NodeCryptomatte *node_cryptomatte = static_cast<NodeCryptomatte *>(node->storage);
@@ -204,14 +207,14 @@ void ntreeCompositCryptomatteLayerPrefix(const bNode *node, char *r_prefix, size
       }
 
       if (layer_name == node_cryptomatte->layer_name) {
-        BLI_strncpy_utf8(r_prefix, node_cryptomatte->layer_name, prefix_maxncpy);
+        STRNCPY_UTF8(r_prefix, node_cryptomatte->layer_name);
         return;
       }
     }
   }
 
   const char *cstr = first_layer_name.c_str();
-  BLI_strncpy_utf8(r_prefix, cstr, prefix_maxncpy);
+  STRNCPY_UTF8(r_prefix, cstr);
 }
 
 CryptomatteSession *ntreeCompositCryptomatteSession(bNode *node)
@@ -310,7 +313,7 @@ class BaseCryptoMatteOperation : public NodeOperation {
      * which is a 32-bit float. See the shader for more information. */
     output_pick.set_precision(ResultPrecision::Full);
     /* Inform viewers that the pick result should not be color managed. */
-    output_pick.meta_data.is_non_color_data = true;
+    output_pick.meta_data_for_write().is_non_color_data = true;
 
     if (this->context().use_gpu()) {
       this->compute_pick_gpu(layers);
@@ -718,7 +721,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
           pass_result.release();
           return layers;
         }
-        layers.append(std::move(pass_result));
+        layers.append(this->realize_layer_transformation(pass_result));
       }
 
       /* The target view later was processed already, no need to check other view layers. */
@@ -797,14 +800,40 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
 
       /* The layers will be released by the caller, so return a wrapper around the cached image
        * instead. */
-      Result layer_result = this->context().create_result(pass_result.type(),
-                                                          pass_result.precision());
-      layer_result.share_data(pass_result);
+      Result layer = this->context().create_result(pass_result.type(), pass_result.precision());
+      layer.share_data(pass_result);
 
-      layers.append(std::move(layer_result));
+      const float2 pixel_size = this->context().get_compositing_domain().pixel_size;
+      layer.domain().transformation = math::from_scale<float3x3>(pixel_size) *
+                                      layer.domain().transformation;
+      layer.domain().pixel_size = pixel_size;
+
+      layers.append(this->realize_layer_transformation(layer));
     }
 
     return layers;
+  }
+
+  Result realize_layer_transformation(Result &layer)
+  {
+    const InputDescriptor input_descriptor = {layer.type(), InputRealizationMode::OperationDomain};
+    std::unique_ptr<SimpleOperation> realization_operation(
+        RealizeOnDomainOperation::construct_if_needed(
+            this->context(), layer, input_descriptor, this->compute_domain()));
+
+    if (!realization_operation) {
+      return layer;
+    }
+
+    realization_operation->map_input_to_result(&layer);
+    realization_operation->evaluate();
+
+    Result &realized_result = realization_operation->get_result();
+    Result realized_layer = this->context().create_result(layer.type(), layer.precision());
+    realized_layer.share_data(realized_result);
+    realized_result.release();
+
+    return realized_layer;
   }
 
   /* Returns the combined name of the render layer and pass using the EXR convention of a period
@@ -824,7 +853,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
   std::string get_type_name()
   {
     char type_name[MAX_NAME];
-    ntreeCompositCryptomatteLayerPrefix(&node(), type_name, sizeof(type_name));
+    ntreeCompositCryptomatteLayerPrefix(&node(), type_name);
     return std::string(type_name);
   }
 
@@ -834,7 +863,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
   {
     switch (get_source()) {
       case CMP_NODE_CRYPTOMATTE_SOURCE_RENDER:
-        return context().get_compositing_domain();
+        return this->context().get_compositing_domain().realize_transformation();
       case CMP_NODE_CRYPTOMATTE_SOURCE_IMAGE:
         return compute_image_domain();
     }
@@ -843,8 +872,8 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
     return Domain::identity();
   }
 
-  /* In case of an image source, the domain should be centered with the same size as the source
-   * image. In case of an invalid image, fall back to the domain inferred from the input. */
+  /* In case of an image source, the domain should match that of the one returned by CacheImage. In
+   * case of an invalid image, fall back to the domain inferred from the input. */
   Domain compute_image_domain()
   {
     BLI_assert(get_source() == CMP_NODE_CRYPTOMATTE_SOURCE_IMAGE);
@@ -860,9 +889,18 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
       return NodeOperation::compute_domain();
     }
 
-    const int2 image_size = int2(image_buffer->x, image_buffer->y);
+    Domain domain = Domain(int2(image_buffer->x, image_buffer->y));
+    if (flag_is_set(image_buffer->flags, ImBufFlags::HasDisplayWindow)) {
+      domain.display_size = int2(image_buffer->display_size);
+      domain.data_offset = int2(image_buffer->data_offset);
+      domain.transform(math::from_location<float3x3>(float2(int2(image_buffer->display_offset))));
+    }
     BKE_image_release_ibuf(image, image_buffer, nullptr);
-    return Domain(image_size);
+
+    const float2 pixel_size = this->context().get_compositing_domain().pixel_size;
+    domain.transform(math::from_scale<float3x3>(pixel_size));
+    domain.pixel_size = pixel_size;
+    return domain.realize_transformation();
   }
 
   ImageUser get_image_user()

@@ -89,8 +89,9 @@ struct TextVarsRuntime {
   int line_height;
   int font_descender;
   int character_count;
+  /** Font ID and size in pixels, see #text_effect_font_style. */
   int font;
-  bool editing_is_active; /* UI uses this to differentiate behavior. */
+  float font_size;
 };
 
 }  // namespace seq

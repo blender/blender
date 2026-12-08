@@ -9,6 +9,7 @@
 /* global includes */
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
@@ -61,8 +62,6 @@
 
 #include "UI_interface_icons.hh"
 #include "UI_resources.hh"
-
-#include "atomic_ops.h"
 
 #include "../file_indexer.hh"
 #include "../file_intern.hh"
@@ -255,7 +254,7 @@ void filelist_file_get_full_path(const FileList *filelist,
   }
 
   const char *root = filelist_dir(filelist);
-  BLI_path_join(r_filepath, FILE_MAX_LIBEXTRA, root, file->relpath);
+  BLI_path_join(MutableCStr(r_filepath, FILE_MAX_LIBEXTRA), root, file->relpath);
 }
 
 bool filelist_file_is_preview_pending(const FileList *filelist, const FileDirEntry *file)
@@ -364,7 +363,7 @@ static int filelist_geticon_file_type_ex(const FileList *filelist,
       }
       else if (filelist) {
         filelist_file_get_full_path(filelist, file, fullpath);
-        BLI_path_slash_ensure(fullpath, sizeof(fullpath));
+        BLI_path_slash_ensure(fullpath);
       }
       for (; tfsm; tfsm = tfsm->next) {
         if (STREQ(tfsm->path, target)) {
@@ -821,12 +820,10 @@ static bool filelist_cache_previews_push(FileList *filelist, FileDirEntry *entry
 
 FileListEntryCache::FileListEntryCache() : size(FILELIST_ENTRYCACHESIZE_DEFAULT)
 {
-  block_entries = static_cast<FileDirEntry **>(
-      MEM_new_uninitialized(sizeof(*this->block_entries) * this->size, __func__));
+  this->block_entries.reinitialize(this->size);
 
   this->misc_entries.reserve(this->size);
-  this->misc_entries_indices = MEM_new_array_uninitialized<int>(this->size, __func__);
-  std::fill_n(this->misc_entries_indices, this->size, -1);
+  this->misc_entries_indices = Array<int>(this->size, -1);
 
   this->uids.reserve(this->size * 2);
 }
@@ -834,9 +831,6 @@ FileListEntryCache::FileListEntryCache() : size(FILELIST_ENTRYCACHESIZE_DEFAULT)
 FileListEntryCache::~FileListEntryCache()
 {
   filelist_cache_previews_free(this);
-
-  MEM_delete(this->block_entries);
-  MEM_delete(this->misc_entries_indices);
 
   for (FileDirEntry &entry : this->cached_entries.items_mutable()) {
     filelist_entry_free(&entry);
@@ -850,17 +844,15 @@ void filelist_cache_clear(FileListEntryCache *cache, size_t new_size)
   cache->block_cursor = cache->block_start_index = cache->block_center_index =
       cache->block_end_index = 0;
   if (new_size != cache->size) {
-    cache->block_entries = static_cast<FileDirEntry **>(
-        MEM_realloc_uninitialized(cache->block_entries, sizeof(*cache->block_entries) * new_size));
+    cache->block_entries.reinitialize(new_size);
   }
 
   cache->misc_entries.clear();
   cache->misc_entries.reserve(new_size);
   if (new_size != cache->size) {
-    cache->misc_entries_indices = static_cast<int *>(MEM_realloc_uninitialized(
-        cache->misc_entries_indices, sizeof(*cache->misc_entries_indices) * new_size));
+    cache->misc_entries_indices.reinitialize(new_size);
   }
-  std::fill_n(cache->misc_entries_indices, new_size, -1);
+  cache->misc_entries_indices.fill(-1);
 
   cache->uids.clear();
   cache->uids.reserve(new_size * 2);
@@ -1087,7 +1079,7 @@ const char *fileentry_uiname(const char *root, FileListInternEntry *entry, char 
     }
     else {
       char abspath[FILE_MAX_LIBEXTRA];
-      BLI_path_join(abspath, sizeof(abspath), root, relpath);
+      BLI_path_join(abspath, root, relpath);
       name = BLF_display_name_from_file(abspath);
     }
     if (name) {
@@ -1100,7 +1092,7 @@ const char *fileentry_uiname(const char *root, FileListInternEntry *entry, char 
     char abspath[FILE_MAX_LIBEXTRA];
     char *group;
 
-    BLI_path_join(abspath, sizeof(abspath), root, relpath);
+    BLI_path_join(abspath, root, relpath);
     BKE_blendfile_library_path_explode(abspath, buff, &group, &name);
     if (!name) {
       name = group;
@@ -1136,7 +1128,7 @@ void filelist_setdir(FileList *filelist, char dirpath[FILE_MAX_LIBEXTRA])
   BLI_assert(strlen(dirpath) < FILE_MAX_LIBEXTRA);
 
   BLI_path_abs(dirpath, BKE_main_blendfile_path_from_global());
-  BLI_path_normalize_dir(dirpath, FILE_MAX_LIBEXTRA);
+  BLI_path_normalize_dir(MutableCStr(dirpath, FILE_MAX_LIBEXTRA));
   const bool is_valid_path = filelist->check_dir_fn(filelist, dirpath, !allow_invalid);
   BLI_assert(is_valid_path || allow_invalid);
   UNUSED_VARS_NDEBUG(is_valid_path);
@@ -1424,7 +1416,7 @@ FileUID filelist_uid_generate(FileList *filelist)
   /* Using an atomic operation to avoid having to lock thread...
    * Note that we do not really need this here currently, since there is a single listing thread,
    * but better remain consistent about threading! */
-  return atomic_add_and_fetch_uint32(&filelist->filelist_intern.curr_uid, 1);
+  return ++std::atomic_ref(filelist->filelist_intern.curr_uid);
 }
 
 bool filelist_uid_is_set(const FileUID uid)

@@ -392,7 +392,7 @@ static void rna_BoneCollection_name_set(PointerRNA *ptr, const char *name)
   bArmature *arm = id_cast<bArmature *>(ptr->owner_id);
   BoneCollection *bcoll = static_cast<BoneCollection *>(ptr->data);
 
-  ANIM_armature_bonecoll_name_set(*G_MAIN, arm, bcoll, name);
+  ANIM_armature_bonecoll_name_set(*arm->id.owner_bmain_for_write(), arm, bcoll, name);
 }
 
 static void rna_BoneCollection_is_visible_set(PointerRNA *ptr, const bool is_visible)
@@ -428,7 +428,7 @@ static std::optional<std::string> rna_BoneCollection_path(const PointerRNA *ptr)
 {
   const BoneCollection *bcoll = static_cast<const BoneCollection *>(ptr->data);
   char name_esc[sizeof(bcoll->name) * 2];
-  BLI_str_escape(name_esc, bcoll->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, bcoll->name);
   return fmt::format("collections_all[\"{}\"]", name_esc);
 }
 
@@ -566,7 +566,9 @@ static bool rna_Armature_collections_override_apply(Main *bmain,
     bcoll->flags |= BONE_COLLECTION_OVERRIDE_LIBRARY_LOCAL;
   }
 
-  RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  if (bmain) {
+    RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  }
   return true;
 }
 
@@ -594,7 +596,7 @@ static std::optional<std::string> rna_BoneColor_path_posebone(const PointerRNA *
 #  endif
 
   char name_esc[sizeof(bone->name) * 2];
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, bone->name);
   return fmt::format("pose.bones[\"{}\"].color", name_esc);
 }
 
@@ -622,7 +624,7 @@ static std::optional<std::string> rna_BoneColor_path_bone(const PointerRNA *ptr)
 #  endif
 
   char name_esc[sizeof(bone->name) * 2];
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, bone->name);
   return fmt::format("bones[\"{}\"].color", name_esc);
 }
 
@@ -651,7 +653,7 @@ static std::optional<std::string> rna_BoneColor_path_editbone(const PointerRNA *
 #  endif
 
   char name_esc[sizeof(bone->name) * 2];
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, bone->name);
   return fmt::format("bones[\"{}\"].color", name_esc);
 }
 
@@ -762,7 +764,7 @@ static std::optional<std::string> rna_Bone_path(const PointerRNA *ptr)
   const Bone *bone = static_cast<const Bone *>(ptr->data);
   char name_esc[sizeof(bone->name) * 2];
 
-  BLI_str_escape(name_esc, bone->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, bone->name);
 
   /* special exception for trying to get the path where ID-block is Object
    * - this will be assumed to be from a Pose Bone...
@@ -794,7 +796,7 @@ static std::optional<std::string> rna_EditBone_path(const PointerRNA *ptr)
   EditBone *ebone = static_cast<EditBone *>(ptr->data);
   char name_esc[sizeof(ebone->name) * 2];
 
-  BLI_str_escape(name_esc, ebone->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, ebone->name);
   return fmt::format("edit_bones[\"{}\"]", name_esc);
 }
 
@@ -820,8 +822,7 @@ static void rna_EditBone_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, ebone->name);
 
-  BLI_assert(BKE_id_is_in_global_main(&arm->id));
-  ED_armature_bone_rename(G_MAIN, arm, oldname, newname);
+  ED_armature_bone_rename(arm->id.owner_bmain_for_write(), arm, oldname, newname);
 }
 
 static void rna_Bone_name_set(PointerRNA *ptr, const char *value)
@@ -834,8 +835,7 @@ static void rna_Bone_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, bone->name);
 
-  BLI_assert(BKE_id_is_in_global_main(&arm->id));
-  ED_armature_bone_rename(G_MAIN, arm, oldname, newname);
+  ED_armature_bone_rename(arm->id.owner_bmain_for_write(), arm, oldname, newname);
 }
 
 static void rna_EditBone_connected_check(EditBone *ebone)
@@ -1403,6 +1403,7 @@ static void rna_def_bone_common(StructRNA *srna, int editbone)
   RNA_def_property_string_sdna(prop, nullptr, "name");
   RNA_def_property_ui_text(prop, "Name", "");
   RNA_def_struct_name_property(srna, prop);
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   if (editbone) {
     RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_EditBone_name_set");
   }
@@ -2364,6 +2365,7 @@ static void rna_def_bonecollection(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Name", "Unique within the Armature");
   RNA_def_struct_name_property(srna, prop);
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_BoneCollection_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_update(prop, NC_OBJECT | ND_BONE_COLLECTION, nullptr);
 
   prop = RNA_def_property(srna, "is_expanded", PROP_BOOLEAN, PROP_NONE);

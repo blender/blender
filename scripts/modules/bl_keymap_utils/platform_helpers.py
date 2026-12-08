@@ -16,7 +16,7 @@ def keyconfig_data_oskey_from_ctrl(keyconfig_data_src, *, filter_fn=None):
         km_items_data_dst["items"] = items_dst
         for item_src in km_items_data_src["items"]:
             item_op, item_event, item_prop = item_src
-            if "ctrl" in item_event:
+            if "ctrl" in item_event and (item_event["ctrl"] != item_event.get("oskey")):
                 if filter_fn is None or filter_fn(item_event):
                     item_event = item_event.copy()
                     item_event["oskey"] = item_event["ctrl"]

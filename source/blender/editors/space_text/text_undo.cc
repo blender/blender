@@ -14,7 +14,7 @@
 #include "DNA_text_types.h"
 
 #include "BLI_array_store.hh"
-#include "BLI_array_utils_c.hh" /* For `BLI_array_is_zeroed`. */
+#include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
 #include "BKE_main.hh"
@@ -111,7 +111,7 @@ static struct {
 
 static size_t text_undosys_step_encode_to_state(TextState *state, Text *text)
 {
-  BLI_assert(BLI_array_is_zeroed(state, 1));
+  BLI_assert(memory_is_zero(state, sizeof(*state)));
   if (g_text_buffers.buffer_store == nullptr) {
     g_text_buffers.buffer_store = BLI_array_store_create(1, ARRAY_CHUNK_SIZE);
   }
@@ -134,7 +134,7 @@ static bool text_undosys_poll(bContext * /*C*/)
 static void text_undosys_step_encode_init(bContext *C, UndoStep *us_p)
 {
   TextUndoStep *us = reinterpret_cast<TextUndoStep *>(us_p);
-  BLI_assert(BLI_array_is_zeroed(us->states, ARRAY_SIZE(us->states)));
+  BLI_assert(memory_is_zero(us->states, sizeof(us->states)));
 
   Text *text = CTX_data_edit_text(C);
 

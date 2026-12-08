@@ -647,6 +647,7 @@ ImBuf *IMB_stereo3d_ImBuf(const ImageFormatData *im_format, ImBuf *ibuf_left, Im
   }
 
   ibuf_stereo->flags = ibuf_left->flags;
+  ibuf_stereo->meta = ibuf_left->meta;
 
   imb_stereo3d_data_init(&s3d_data,
                          is_float,

@@ -8,6 +8,9 @@ from math import hypot, inf
 from bpy.app.translations import pgettext_tip as tip_
 
 
+collapsed_node_offset = 10
+
+
 def force_update(context):
     context.space_data.node_tree.update_tag()
 
@@ -22,14 +25,60 @@ def prefs_line_width():
     return prefs.pixel_size
 
 
-def node_mid_pt(node, axis):
-    if axis == 'x':
-        d = node.location.x + (node.dimensions.x / 2)
-    elif axis == 'y':
-        d = node.location.y - (node.dimensions.y / 2)
+def get_width(node):
+    return node.width
+
+
+def get_height(node):
+    if node.type == "FRAME":
+        return node.height
     else:
-        d = 0
-    return d
+        return node.dimensions.y / dpi_fac()
+
+
+def get_left(node):
+    return node.location_absolute.x
+
+
+def get_center(node):
+    if node.type == "REROUTE":
+        return node.location_absolute.x
+    else:
+        return node.location_absolute.x + (0.5 * node.width)
+
+
+def get_right(node):
+    if node.type == "REROUTE":
+        return node.location_absolute.x
+    else:
+        return node.location_absolute.x + node.width
+
+
+def get_top(node):
+    if node.type == "REROUTE":
+        return node.location_absolute.y
+    elif node.hide:
+        return node.location_absolute.y + (0.5 * get_height(node)) - collapsed_node_offset
+    else:
+        return node.location_absolute.y
+
+
+def get_middle(node):
+    if node.type == "REROUTE":
+        return node.location_absolute.y
+    elif node.hide:
+        return node.location_absolute.y - collapsed_node_offset
+    else:
+        return node.location_absolute.y - (0.5 * get_height(node))
+
+
+def get_bottom(node):
+    if node.type == "REROUTE":
+        return node.location_absolute.y
+    elif node.hide:
+        return node.location_absolute.y - (0.5 * get_height(node)) - collapsed_node_offset
+    else:
+        return node.location_absolute.y - get_height(node)
 
 
 def autolink(node1, node2, links):
@@ -284,7 +333,7 @@ def transfer_links(tree, old_node, new_node):
             is_muted = link.is_muted
 
             try:
-                new_socket = new_node.inputs[inp.identifier]
+                new_socket = new_node.inputs[inp.name]
             except KeyError:
                 continue
 
@@ -297,7 +346,7 @@ def transfer_links(tree, old_node, new_node):
             is_muted = link.is_muted
 
             try:
-                new_socket = new_node.outputs[outp.identifier]
+                new_socket = new_node.outputs[outp.name]
             except KeyError:
                 continue
 
@@ -307,6 +356,26 @@ def transfer_links(tree, old_node, new_node):
                 if is_multi_input:
                     new_link.swap_multi_input_sort_id(link)
                 new_link.is_muted = is_muted
+
+
+def is_valid_socket(socket, socket_types=None):
+    if not socket.enabled or not socket.is_icon_visible:
+        return False
+
+    if (socket_types is None):
+        return True
+
+    return (socket.type in socket_types)
+
+
+def get_input_by_name(node, name, socket_types=None):
+    if (socket := node.inputs.get(name)):
+        if is_valid_socket(socket, socket_types):
+            return socket
+
+    for socket in node.inputs:
+        if (socket.name == name) and is_valid_socket(socket, socket_types):
+            return socket
 
 
 class NWBase:

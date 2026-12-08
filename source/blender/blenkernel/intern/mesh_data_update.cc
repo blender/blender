@@ -90,7 +90,7 @@ static void mesh_set_only_copy(Mesh *mesh, const CustomData_MeshMasks *mask)
 
 /* orco custom data layer */
 static Span<float3> get_orco_coords(const Object &ob,
-                                    BMesh *bm,
+                                    const BMesh *bm,
                                     eCustomDataType layer_type,
                                     Array<float3> &storage)
 {
@@ -125,11 +125,14 @@ static Span<float3> get_orco_coords(const Object &ob,
   return {};
 }
 
-static Mesh *create_orco_mesh(const Object &ob, const Mesh &mesh, BMesh *bm, eCustomDataType layer)
+static Mesh *create_orco_mesh(const Object &ob,
+                              const Mesh &mesh,
+                              const BMesh *bm,
+                              eCustomDataType layer)
 {
   Mesh *orco_mesh;
   if (bm) {
-    orco_mesh = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, &mesh);
+    orco_mesh = BKE_mesh_from_bmesh_for_eval_nomain(const_cast<BMesh *>(bm), nullptr, &mesh);
     BKE_mesh_ensure_default_orig_index_customdata(orco_mesh);
   }
   else {
@@ -157,7 +160,7 @@ static MutableSpan<float3> orco_coord_layer_ensure(Mesh &mesh, const eCustomData
 }
 
 static void add_orco_mesh(
-    Object &ob, BMesh *bm, Mesh &mesh, const Mesh *mesh_orco, const eCustomDataType layer)
+    Object &ob, const BMesh *bm, Mesh &mesh, const Mesh *mesh_orco, const eCustomDataType layer)
 {
   const int totvert = mesh.verts_num;
 
@@ -187,6 +190,31 @@ static void add_orco_mesh(
     if (layer == CD_ORCO) {
       BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob.data), layer_orco, false);
     }
+  }
+}
+
+/**
+ * Modifiers that create new topology without original indices, like Ocean, Remesh, and Boolean,
+ * still copy the #EditMesh pointer along with the other parameters of their input mesh. However,
+ * keeping that pointer means the elements can be mapped back to the edit mesh (see
+ * #BKE_editmesh_eval_orig_map_available), so make sure it's cleared when there is no mapping.
+ * Alternatively these modifiers could avoid copying the pointer in the first place, but clearing
+ * it here is a more foolproof solution.
+ */
+static void clear_edit_mesh_if_unmapped(GeometrySet &geometry_set)
+{
+  const Mesh *mesh = geometry_set.get_mesh();
+  if (!mesh || !mesh->runtime->edit_mesh || mesh->runtime->wrapper_type != ME_WRAPPER_TYPE_MDATA) {
+    return;
+  }
+  const auto is_unmapped = [](const CustomData &data, const int size) {
+    return size > 0 && !CustomData_has_layer(&data, CD_ORIGINDEX);
+  };
+  if (is_unmapped(mesh->vert_data, mesh->verts_num) ||
+      is_unmapped(mesh->edge_data, mesh->edges_num) ||
+      is_unmapped(mesh->face_data, mesh->faces_num))
+  {
+    geometry_set.get_mesh_for_write()->runtime->edit_mesh.reset();
   }
 }
 
@@ -233,6 +261,8 @@ static void modifier_modify_mesh_and_geometry_set(ModifierData *md,
     BKE_mesh_copy_parameters_for_eval(mesh, &input_mesh);
     geometry_set.replace_mesh(mesh);
   }
+
+  clear_edit_mesh_if_unmapped(geometry_set);
 }
 
 static void set_rest_position(Mesh &mesh)
@@ -663,11 +693,11 @@ static MutableSpan<float3> mesh_wrapper_vert_coords_ensure_for_write(Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      if (mesh->runtime->edit_data->vert_positions.is_empty()) {
-        mesh->runtime->edit_data->vert_positions = BM_mesh_vert_coords_alloc(
+      if (mesh->runtime->bmesh_wrapper_data->vert_positions.is_empty()) {
+        mesh->runtime->bmesh_wrapper_data->vert_positions = BM_mesh_vert_coords_alloc(
             BKE_editmesh_bmesh_get(mesh));
       }
-      return mesh->runtime->edit_data->vert_positions;
+      return mesh->runtime->bmesh_wrapper_data->vert_positions;
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->vert_positions_for_write();
@@ -707,7 +737,7 @@ static GeometryComponentPtr cage_mesh_or_fallback(Object &ob,
      * Otherwise crazy-space calculation crashes, see: #160540. */
     const BMesh *bm = BKE_editmesh_bmesh_get(&mesh_input);
     if (bm->totvert) {
-      mesh_cage->runtime->edit_data->vert_positions = BM_mesh_vert_coords_alloc(bm);
+      mesh_cage->runtime->bmesh_wrapper_data->vert_positions = BM_mesh_vert_coords_alloc(bm);
     }
     return GeometryComponentPtr(new MeshComponent(mesh_cage));
   }
@@ -720,7 +750,7 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
                                             const CustomData_MeshMasks &dataMask)
 {
   const Mesh &mesh_input = *id_cast<const Mesh *>(ob.data);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(&ob);
+  BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(&mesh_input));
 
   /* Mesh with constructive modifiers but no deformation applied. Tracked
    * along with final mesh if undeformed / orco coordinates are requested
@@ -880,11 +910,26 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
 
   /* Add orco coordinates to final and deformed mesh if requested. */
   if (final_datamask.vmask & CD_MASK_ORCO) {
+    /* If the cage is the final mesh, the writable access below would copy it, which breaks the
+     * identity that the overlay and draw code rely on. See #167568. */
+    bool cage_was_final = false;
+    if (cage_mesh.get() == geometry_set.get_component(GeometryComponent::Type::Mesh)) {
+      const Mesh *mesh_final = geometry_set.get_mesh();
+      /* Subdivision wrappers can't be converted to mesh data in-place,
+       * keep the cage reference so the final mesh is copied instead. */
+      if (mesh_final && (mesh_final->runtime->wrapper_type != ME_WRAPPER_TYPE_SUBD)) {
+        cage_was_final = true;
+        cage_mesh.reset();
+      }
+    }
     /* FIXME(@ideasman42): avoid the need to convert to mesh data just to add an orco layer. */
     if (Mesh *mesh = geometry_set.get_mesh_for_write()) {
       BKE_mesh_wrapper_ensure_mdata(mesh);
 
       add_orco_mesh(ob, bm, *mesh, mesh_orco, CD_ORCO);
+    }
+    if (cage_was_final) {
+      cage_mesh = geometry_set.get_component_ptr(GeometryComponent::Type::Mesh);
     }
   }
 
@@ -1067,7 +1112,7 @@ const Mesh *mesh_get_eval_deform(Depsgraph *depsgraph,
                                  Object *ob,
                                  const CustomData_MeshMasks *dataMask)
 {
-  BMEditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
+  EditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
   if (em != nullptr) {
     /* There is no such a concept as deformed mesh in edit mode.
      * Explicitly disallow this request so that the evaluated result is not modified with evaluated

@@ -48,7 +48,7 @@ class GHOST_EventKey : public GHOST_Event {
                  GHOST_IWindow *window,
                  GHOST_TKey key,
                  bool is_repeat,
-                 const char utf8_buf[6])
+                 const char utf8_buf[sizeof(GHOST_TEventKeyData::utf8_buf)])
       : GHOST_Event(msec, type, window)
   {
     key_event_data_.key = key;

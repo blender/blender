@@ -1319,7 +1319,7 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
   const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
   for (bNode &node : node_tree->nodes.items_mutable()) {
     char escaped_node_name[sizeof(node.name) * 2 + 1];
-    BLI_str_escape(escaped_node_name, node.name, sizeof(escaped_node_name));
+    BLI_str_escape(escaped_node_name, node.name);
     const std::string rna_path_prefix = fmt::format("nodes[\"{}\"].inputs", escaped_node_name);
 
     switch (node.type_legacy) {
@@ -1626,7 +1626,7 @@ static void do_version_file_output_node(bNode &node)
   /* The directory previously stored both the directory and the file name. */
   char directory[FILE_MAX] = "";
   char file_name[FILE_MAX] = "";
-  BLI_path_split_dir_file(data->directory, directory, FILE_MAX, file_name, FILE_MAX);
+  BLI_path_split_dir_file(data->directory, directory, file_name);
   STRNCPY(data->directory, directory);
   data->file_name = BLI_strdup_null(file_name);
 
@@ -3645,6 +3645,15 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 40)) {
     for (Brush &brush : bmain->brushes) {
+      if (brush.curve_rand_hue == nullptr) {
+        brush.curve_rand_hue = BKE_paint_default_curve();
+      }
+      if (brush.curve_rand_saturation == nullptr) {
+        brush.curve_rand_saturation = BKE_paint_default_curve();
+      }
+      if (brush.curve_rand_value == nullptr) {
+        brush.curve_rand_value = BKE_paint_default_curve();
+      }
       if (brush.gpencil_settings) {
         do_version_convert_gp_jitter_values(&brush);
       }

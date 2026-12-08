@@ -70,7 +70,6 @@
 - Cam 'Camera' PERSP lens:35.0 MILLIMETERS near:0.100 far:100.0 orthosize:7.3
   - fov 0.858 (h 0.858 v 0.503)
   - sensor 32.0x18.0 shift 0.000,0.000
-  - anim act:Root|SkeletonAnimation slot:CACamera blend:REPLACE drivers:0
 
 ==== Materials: 1
 - Mat 'Cylinder'
@@ -88,14 +87,7 @@
 ==== Actions: 1
 - Action 'Root|SkeletonAnimation' curverange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
- - Keyframe strip channelbags:2
- - Channelbag slot 'CACamera' curves:2
-  - fcu 'dof.focus_distance[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)
-    - (121.000, 0.000) lh:(81.000, 0.000 AUTO_CLAMPED) rh:(161.000, 0.000 AUTO_CLAMPED)
-  - fcu 'lens[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2
-    - (1.000, 35.000) lh:(-39.000, 35.000 AUTO_CLAMPED) rh:(41.000, 35.000 AUTO_CLAMPED)
-    - (121.000, 35.000) lh:(81.000, 35.000 AUTO_CLAMPED) rh:(161.000, 35.000 AUTO_CLAMPED)
+ - Keyframe strip channelbags:1
  - Channelbag slot 'OBRoot' curves:49
   - fcu 'location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Root'
     - (1.000, 0.000) lh:(-39.000, 0.000 AUTO_CLAMPED) rh:(41.000, 0.000 AUTO_CLAMPED)

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-02-24 05:12+0000\n"
 "Last-Translator: தமிழ்நேரம் <anishprabu.t@gmail.com>\n"
 "Language-Team: Tamil <https://translate.blender.org/projects/blender-ui/ui/ta/>\n"
@@ -3848,18 +3848,6 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "ஒரு வண்ண இடம், காட்சி அல்லது காட்சி கிடைக்கவில்லை, அதாவது இந்த கலவை கோப்பை உருவாக்க பயன்படுத்தப்படும் OpenColorIO கட்டமைப்பு காணவில்லை."
 
 
-msgid "Project"
-msgstr "திட்டம்"
-
-
-msgid "Blender"
-msgstr "கலப்பான்"
-
-
-msgid "Fallback"
-msgstr "தவறா"
-
-
 msgid "Color space used for all scene linear colors in this file, and for compositing, shader and geometry nodes processing"
 msgstr "இந்தக் கோப்பில் உள்ள அனைத்து காட்சி நேரியல் வண்ணங்களுக்கும், தொகுத்தல், சேடர் மற்றும் வடிவியல் முனைகள் செயலாக்கத்திற்கும் வண்ண இடைவெளி பயன்படுத்தப்படுகிறது."
 
@@ -4083,6 +4071,10 @@ msgstr "மூல நூலகங்களின் சேகரிப்பு,
 
 msgid "Dirty"
 msgstr "அழுக்கு"
+
+
+msgid "Blender"
+msgstr "கலப்பான்"
 
 
 msgid "Path"
@@ -6280,24 +6272,8 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "இறுதி நிறத்தைப் பெற வெர்டெக்ச் வண்ணத்தை கலக்கப் பயன்படும் காரணி"
 
 
-msgid "Mode Type"
-msgstr "பயன்முறை வகை"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "வெர்டெக்ச் நிறம் வீச்சுகள் எவ்வாறு பாதிக்கிறது என்பதை வரையறுக்கிறது"
-
-
-msgid "Stroke"
-msgstr "வீச்சு"
-
-
-msgid "Fill"
-msgstr "நிரப்பவும்"
-
-
-msgid "Both"
-msgstr "இரண்டும்"
 
 
 msgid "Byte Color Attribute Value"
@@ -9929,6 +9905,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "இருப்பிடத்தை அருகிலுள்ள இலக்கு மேற்பரப்பில் சுருக்கவும்"
 
 
+msgid "Project"
+msgstr "திட்டம்"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "கொடுக்கப்பட்ட அச்சில் இருப்பிடத்தை அருகிலுள்ள இலக்கு மேற்பரப்பில் சுருக்கவும்"
 
@@ -11718,6 +11698,10 @@ msgid "RNA Path (from ID-block) to property used"
 msgstr "ஆர்என்ஏ பாதை (ஐடி-பிளாக் முதல்) பயன்படுத்தப்படும் சொத்துக்கு"
 
 
+msgid "Fallback"
+msgstr "தவறா"
+
+
 msgid "The value to use if the data path cannot be resolved"
 msgstr "தரவு பாதையைத் தீர்க்க முடியாவிட்டால் பயன்படுத்த வேண்டிய மதிப்பு"
 
@@ -12870,10 +12854,6 @@ msgstr "எஃப்-வளைவு மற்றும் அதன் கீ�
 
 msgid "True if the curve contributes no animation due to lack of keyframes or useful modifiers, and should be deleted"
 msgstr "கீஃப்ரேம்கள் அல்லது பயனுள்ள மாற்றியமைப்பாளர்கள் இல்லாததால் வளைவு எந்த அனிமேசனையும் பங்களிக்கவில்லை என்றால் உண்மை, நீக்கப்பட வேண்டும்"
-
-
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "கடந்த காலங்களில் எஃப்-வளைவை மதிப்பீடு செய்ய முடியாதபோது தவறு, எனவே மதிப்பீடு செய்யும் போது தவிர்க்கப்பட வேண்டும்"
 
 
 msgid "Keyframes"
@@ -16696,6 +16676,10 @@ msgid "Integer Vector"
 msgstr "முழு எண் திசையன்"
 
 
+msgid "Dynamic"
+msgstr "மாறும்"
+
+
 msgid "Freestyle Line Set"
 msgstr "ஃப்ரீபாணி வரி தொகுப்பு"
 
@@ -17390,10 +17374,6 @@ msgstr "பழமையான வீச்சு தடிமன் வரைய
 
 msgid "Automatically detect a good structure type based on how the socket is used"
 msgstr "சாக்கெட் எவ்வாறு பயன்படுத்தப்படுகிறது என்பதை அடிப்படையாகக் கொண்டு ஒரு நல்ல கட்டமைப்பு வகையை தானாகவே கண்டறியவும்"
-
-
-msgid "Dynamic"
-msgstr "மாறும்"
 
 
 msgid "Socket can work with different kinds of structures"
@@ -28367,6 +28347,10 @@ msgid "Sample rate of the audio in Hz"
 msgstr "hz இல் ஆடியோவின் மாதிரி வீதம்"
 
 
+msgid "Track Index"
+msgstr "டிராக் இன்டெக்ச்"
+
+
 msgid "Caching"
 msgstr "கேச்சிங்"
 
@@ -34800,36 +34784,72 @@ msgid "Editor menu containing buttons"
 msgstr "பொத்தான்களைக் கொண்ட திருத்தி பட்டியல்"
 
 
-msgid "Show/Hide"
-msgstr "காட்டு/மறைக்க"
-
-
-msgid "Creative"
-msgstr "படைப்பாற்றல்"
-
-
-msgid "Clean Up"
-msgstr "தூய்மை செய்"
-
-
-msgid "Special Characters"
-msgstr "சிறப்பு எழுத்துக்கள்"
-
-
-msgid "Kerning"
-msgstr "கெர்னிங்"
+msgid "Gizmo"
+msgstr "கிச்மோ"
 
 
 msgid "Metaball"
 msgstr "வளர்சிதை மாற்ற"
 
 
+msgid "Instances"
+msgstr "நிகழ்வுகள்"
+
+
+msgid "Show/Hide"
+msgstr "காட்டு/மறைக்க"
+
+
+msgid "Read"
+msgstr "படி"
+
+
+msgid "Sample"
+msgstr "மாதிரி"
+
+
 msgid "Names"
 msgstr "பெயர்கள்"
 
 
+msgid "Write"
+msgstr "எழுதுங்கள்"
+
+
 msgid "Bone Roll"
 msgstr "எலும்பு ரோல்"
+
+
+msgid "Primitives"
+msgstr "ப்ரைமிடிவ்ச்"
+
+
+msgid "Import"
+msgstr "இறக்குமதி"
+
+
+msgid "Clean Up"
+msgstr "தூய்மை செய்"
+
+
+msgid "Stroke"
+msgstr "வீச்சு"
+
+
+msgid "Utilities"
+msgstr "பயன்பாடுகள்"
+
+
+msgid "Deprecated"
+msgstr "மதிப்பிடப்பட்டது"
+
+
+msgid "Math"
+msgstr "கணிதம்"
+
+
+msgid "UV"
+msgstr "புறஊதா"
 
 
 msgid "Pivot Point"
@@ -34848,6 +34868,10 @@ msgid "Mask Edit"
 msgstr "முகமூடி திருத்து"
 
 
+msgid "Render Preview"
+msgstr "வழங்குதல் முன்னோட்டம்"
+
+
 msgid "Automasking"
 msgstr "ஆட்டோமேச்கிங்"
 
@@ -34860,36 +34884,12 @@ msgid "Vertex Group Locks"
 msgstr "வெர்டெக்ச் குழு பூட்டுகள்"
 
 
-msgid "Math"
-msgstr "கணிதம்"
-
-
-msgid "Utilities"
-msgstr "பயன்பாடுகள்"
-
-
-msgid "Read"
-msgstr "படி"
-
-
-msgid "Sample"
-msgstr "மாதிரி"
-
-
 msgid "Mirror"
 msgstr "கண்ணாடி"
 
 
-msgid "Write"
-msgstr "எழுதுங்கள்"
-
-
 msgid "UV Mapping"
 msgstr "புறஊதா மேப்பிங்"
-
-
-msgid "Primitives"
-msgstr "ப்ரைமிடிவ்ச்"
 
 
 msgid "Local View"
@@ -34928,14 +34928,6 @@ msgid "Select All by Trait"
 msgstr "அனைத்தையும் பண்பின் மூலம் தேர்ந்தெடுக்கவும்"
 
 
-msgid "Gizmo"
-msgstr "கிச்மோ"
-
-
-msgid "Instances"
-msgstr "நிகழ்வுகள்"
-
-
 msgid "Select Linked"
 msgstr "இணைக்கப்பட்டதைத் தேர்ந்தெடுக்கவும்"
 
@@ -34944,24 +34936,28 @@ msgid "Select Loops"
 msgstr "சுழல்களைத் தேர்ந்தெடுக்கவும்"
 
 
-msgid "Import"
-msgstr "இறக்குமதி"
+msgid "Linked"
+msgstr "இணைக்கப்பட்ட"
+
+
+msgid "Layout"
+msgstr "தளவமைப்பு"
 
 
 msgid "Assign Material"
 msgstr "மூலப்பொருள் ஒதுக்க"
 
 
-msgid "Deprecated"
-msgstr "மதிப்பிடப்பட்டது"
+msgid "Adjust"
+msgstr "சரிசெய்யவும்"
 
 
-msgid "Render Preview"
-msgstr "வழங்குதல் முன்னோட்டம்"
+msgid "Keying"
+msgstr "கீயிங்"
 
 
-msgid "UV"
-msgstr "புறஊதா"
+msgid "Tracking"
+msgstr "கண்காணிப்பு"
 
 
 msgid "Light"
@@ -34970,6 +34966,10 @@ msgstr "ஒளி"
 
 msgid "Light Probe"
 msgstr "ஒளி ஆய்வு"
+
+
+msgid "Creative"
+msgstr "படைப்பாற்றல்"
 
 
 msgid "Add Image"
@@ -35036,16 +35036,8 @@ msgid "Clear Transform"
 msgstr "தெளிவான உருமாற்றம்"
 
 
-msgid "Linked"
-msgstr "இணைக்கப்பட்ட"
-
-
 msgid "In-Betweens"
 msgstr "இன்-பெட்வீன்ச்"
-
-
-msgid "Layout"
-msgstr "தளவமைப்பு"
 
 
 msgid "Propagate"
@@ -35072,16 +35064,8 @@ msgid "Mesh Select Mode"
 msgstr "கண்ணி தேர்ந்தெடுக்கப்பட்ட பயன்முறையைத் தேர்ந்தெடுக்கவும்"
 
 
-msgid "Adjust"
-msgstr "சரிசெய்யவும்"
-
-
 msgid "Face Data"
 msgstr "முகத்தை முகம்"
-
-
-msgid "Keying"
-msgstr "கீயிங்"
 
 
 msgid "Select by Face Strength"
@@ -35092,12 +35076,16 @@ msgid "Set Face Strength"
 msgstr "முக வலிமையை அமைக்கவும்"
 
 
-msgid "Tracking"
-msgstr "கண்காணிப்பு"
-
-
 msgid "Merge"
 msgstr "ஒன்றிணைக்கவும்"
+
+
+msgid "Special Characters"
+msgstr "சிறப்பு எழுத்துக்கள்"
+
+
+msgid "Kerning"
+msgstr "கெர்னிங்"
 
 
 msgid "Keyframe Insert Pie"
@@ -38986,6 +38974,10 @@ msgstr "நிரப்பு மற்றும் வீச்சு வண்
 
 msgid "Modify stroke color only"
 msgstr "வீச்சு நிறத்தை மட்டும் மாற்றவும்"
+
+
+msgid "Fill"
+msgstr "நிரப்பவும்"
 
 
 msgid "Modify fill color only"
@@ -48766,6 +48758,10 @@ msgid "Set color and opacity attributes on Grease Pencil geometry"
 msgstr "கிரீச் பென்சில் வடிவவியலில் வண்ணம் மற்றும் ஒளிபுகா பண்புகளை அமைக்கவும்"
 
 
+msgid "Both"
+msgstr "இரண்டும்"
+
+
 msgid "Set Grease Pencil Depth"
 msgstr "கிரீச் பென்சில் ஆழத்தை அமைக்கவும்"
 
@@ -53152,15 +53148,6 @@ msgstr ""
 ">>> layout.context_pointer_set(\"nla_strip\", nla_strip)"
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "உருமாற்றக் கட்டுப்பாடுகளை பாதிக்கும் எஃப்-வளைவுகள்/இயக்கிகளைப் புதுப்பிக்கவும் (2.70 மற்றும் அதற்கு முந்தைய கோப்புகளுடன் இதைப் பயன்படுத்தவும்)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "அனிமேசன் உருமாற்றக் கட்டுப்பாடுகளைப் புதுப்பிக்கவும்"
-
-
 msgctxt "Operator"
 msgid "Version Bone Hide Property"
 msgstr "பதிப்பு எலும்பு மறை சொத்து"
@@ -54972,11 +54959,6 @@ msgstr "கலப்பான் எக்ச்எம்எல் கருப�
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "கருப்பொருள் நிறுவவும் ..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "சொத்து நூலகத்தைச் சேர்க்கவும்"
 
 
 msgid "Add or remove a white balance preset"
@@ -57363,18 +57345,6 @@ msgstr "தொடக்க சட்டகத்தை அமைக்கவு�
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "தற்போதைய சட்டத்தை முன்னோட்டம் அல்லது காட்சி தொடக்க சட்டமாக அமைக்கவும்"
-
-
-msgid "Convert to Radians"
-msgstr "ரேடியன்களாக மாற்றவும்"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"சுழற்சிகளை பாதிக்கும் எஃப்-வளைவுகள்/ஓட்டுநர்களை ரேடியன்களாக மாற்றவும். \n"
-" எச்சரிக்கை: இதை ஒரு முறை மட்டுமே பயன்படுத்தவும்"
 
 
 msgid "Moves any F-Curves for the `hide` property of selected armatures into the action of the object. This will only operate on the first layer and strip of the action"
@@ -66248,6 +66218,11 @@ msgid "Select all curves in a fill"
 msgstr "நிரப்பப்பட்ட அனைத்து வளைவுகளையும் தேர்ந்தெடுக்கவும்"
 
 
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "இணைக்கப்பட்ட தேர்வைத் தேர்ந்தெடுக்கவும்"
+
+
 msgid "Selects random points from the current strokes selection"
 msgstr "தற்போதைய வீச்சுகள் தேர்விலிருந்து சீரற்ற புள்ளிகளைத் தேர்ந்தெடுக்கிறது"
 
@@ -71508,10 +71483,6 @@ msgid "Push action down onto the top of the NLA stack as a new strip"
 msgstr "ஒரு புதிய துண்டாக என்எல்ஏ அடுக்கின் மேற்புறத்தில் நடவடிக்கையை கீழே தள்ளுங்கள்"
 
 
-msgid "Track Index"
-msgstr "டிராக் இன்டெக்ச்"
-
-
 msgid "Index of NLA action track to perform pushdown operation on"
 msgstr "புச் பேரூர் செயல்பாட்டைச் செய்ய என்எல்ஏ அதிரடி பாதையின் அட்டவணை"
 
@@ -73037,30 +73008,14 @@ msgid "Join Geometry"
 msgstr "வடிவவியலில் சேரவும்"
 
 
-msgid "Join Geometry Mode"
-msgstr "வடிவியல் பயன்முறையில் சேரவும்"
-
-
 msgctxt "NodeTree"
 msgid "Intersect"
 msgstr "வெட்டுகிறது"
 
 
-msgid "Intersect Mode"
-msgstr "குறுக்குவெட்டு பயன்முறை"
-
-
 msgctxt "NodeTree"
 msgid "Union"
 msgstr "தொழிற்சங்கம்"
-
-
-msgid "Union Mode"
-msgstr "தொழிற்சங்க முறை"
-
-
-msgid "Difference Mode"
-msgstr "வேறுபாடு பயன்முறை"
 
 
 msgid "Add to End"
@@ -77196,16 +77151,12 @@ msgid "New Collection"
 msgstr "புதிய தொகுப்பு"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "தேர்ந்தெடுக்கப்பட்ட சேகரிப்புக்குள் புதிய தொகுப்பைச் சேர்க்கவும்"
-
-
 msgid "Nested"
 msgstr "கூடு"
 
 
-msgid "Add as child of selected collection"
-msgstr "தேர்ந்தெடுக்கப்பட்ட சேகரிப்பின் குழந்தையாக சேர்க்கவும்"
+msgid "Rename"
+msgstr "மறுபெயரிடுங்கள்"
 
 
 msgctxt "Operator"
@@ -77398,10 +77349,6 @@ msgstr "பயன்பாட்டில் இல்லாவிட்டா�
 
 msgid "Clear Fake User"
 msgstr "போலி பயனரை அழிக்கவும்"
-
-
-msgid "Rename"
-msgstr "மறுபெயரிடுங்கள்"
 
 
 msgctxt "Operator"
@@ -78016,11 +77963,6 @@ msgstr "ஒரு மூலையில் மட்டுமே தொடும
 
 msgid "Select linked faces"
 msgstr "இணைக்கப்பட்ட முகங்களைத் தேர்ந்தெடுக்கவும்"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "இணைக்கப்பட்ட தேர்வைத் தேர்ந்தெடுக்கவும்"
 
 
 msgid "Select linked faces under the cursor"
@@ -79578,10 +79520,6 @@ msgid "Select Constraint Target"
 msgstr "கட்டுப்பாட்டு இலக்கைத் தேர்ந்தெடுக்கவும்"
 
 
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "தற்போது தேர்ந்தெடுக்கப்பட்ட எலும்புகளுக்கான இலக்குகளாகப் பயன்படுத்தப்படும் எலும்புகளைத் தேர்ந்தெடுக்கவும்"
-
-
 msgid "Select all visible bones grouped by similar properties"
 msgstr "ஒத்த பண்புகளால் தொகுக்கப்பட்ட அனைத்து புலப்படும் எலும்புகளையும் தேர்ந்தெடுக்கவும்"
 
@@ -79757,6 +79695,11 @@ msgstr "அகற்றுவதற்கு கூடுதல் பகுத�
 
 msgid "Remove existing template with the same ID"
 msgstr "அதே ஐடியுடன் இருக்கும் வார்ப்புருவை அகற்றவும்"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "சொத்து நூலகத்தைச் சேர்க்கவும்"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -88219,14 +88162,6 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "சேர்க்கப்பட்ட உருப்படிகளுக்கு \"போலி பயனர்\" அமைக்கவும் (பொருள்கள் மற்றும் சேகரிப்புகள் தவிர)"
 
 
-msgid "Localize All"
-msgstr "அனைத்தையும் உள்ளூர்மயமாக்கவும்"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "பிற நூலகங்களிலிருந்து மறைமுகமாக இணைக்கப்பட்டவை உட்பட அனைத்து சேர்க்கப்பட்ட தரவுகளையும் உள்ளூர்மயமாக்கவும்"
-
-
 msgid "Type of data to rename"
 msgstr "மறுபெயரிட தரவு வகை"
 
@@ -88535,6 +88470,30 @@ msgid "Offset to apply to animation timestamps, in frames"
 msgstr "அனிமேசன் நேர முத்திரைகளுக்கு, பிரேம்களில் விண்ணப்பிக்க ஆஃப்செட்"
 
 
+msgid "Positive X axis"
+msgstr "நேர்மறை ஃச் அச்சு"
+
+
+msgid "Positive Y axis"
+msgstr "நேர்மறை ஒய் அச்சு"
+
+
+msgid "Positive Z axis"
+msgstr "நேர்மறை சட் அச்சு"
+
+
+msgid "Negative X axis"
+msgstr "எதிர்மறை ஃச் அச்சு"
+
+
+msgid "Negative Y axis"
+msgstr "எதிர்மறை ஒய் அச்சு"
+
+
+msgid "Negative Z axis"
+msgstr "எதிர்மறை சட் அச்சு"
+
+
 msgid "Vertex colors in the file are in sRGB color space"
 msgstr "கோப்பில் உள்ள வெர்டெக்ச் வண்ணங்கள் srgb வண்ண இடத்தில் உள்ளன"
 
@@ -88840,30 +88799,6 @@ msgstr "வெர்டெக்ச் குழுக்களை ஏற்ற�
 
 msgid "Export the name of the vertex group of a face. It is approximated by choosing the vertex group with the most members among the vertices of a face"
 msgstr "ஒரு முகத்தின் வெர்டெக்ச் குழுவின் பெயரை ஏற்றுமதி செய்யுங்கள். இது ஒரு முகத்தின் செங்குத்துகளில் அதிக உறுப்பினர்களைக் கொண்ட வெர்டெக்ச் குழுவைத் தேர்ந்தெடுப்பதன் மூலம் தோராயமாக மதிப்பிடப்படுகிறது"
-
-
-msgid "Positive X axis"
-msgstr "நேர்மறை ஃச் அச்சு"
-
-
-msgid "Positive Y axis"
-msgstr "நேர்மறை ஒய் அச்சு"
-
-
-msgid "Positive Z axis"
-msgstr "நேர்மறை சட் அச்சு"
-
-
-msgid "Negative X axis"
-msgstr "எதிர்மறை ஃச் அச்சு"
-
-
-msgid "Negative Y axis"
-msgstr "எதிர்மறை ஒய் அச்சு"
-
-
-msgid "Negative Z axis"
-msgstr "எதிர்மறை சட் அச்சு"
 
 
 msgid "Write filename only"
@@ -90087,10 +90022,6 @@ msgstr "திட்டம் = எதுவுமில்லை. ஏற்ற�
 
 msgid "Best Match"
 msgstr "சிறந்த போட்டி"
-
-
-msgid "Scheme = Catmull-Clark, when possible. Reverts to exporting the subdivided mesh for the Simple subdivision type"
-msgstr "திட்டம் = கேட்மல்-கிளார்க், முடிந்தவரை. எளிய துணைப்பிரிவு வகைக்கு உட்பட்ட கண்ணி ஏற்றுமதி செய்வதற்கு மாற்றுகிறது"
 
 
 msgid "Export Textures"
@@ -91583,6 +91514,18 @@ msgid "Panel containing UI elements"
 msgstr "இடைமுகம் கூறுகளைக் கொண்ட குழு"
 
 
+msgid "glTF Material Variants"
+msgstr "GLTF பொருள் மாறுபாடுகள்"
+
+
+msgid "glTF"
+msgstr "gltf"
+
+
+msgid "glTF Animations"
+msgstr "GLTF அனிமேசன்கள்"
+
+
 msgid "Active Tool"
 msgstr "செயலில் உள்ள கருவி"
 
@@ -91643,14 +91586,6 @@ msgid "Curves Edit Mode"
 msgstr "வளைவுகள் திருத்து பயன்முறை"
 
 
-msgid "glTF Variants"
-msgstr "gltf வகைகள்"
-
-
-msgid "glTF Material Variants"
-msgstr "GLTF பொருள் மாறுபாடுகள்"
-
-
 msgid "Transform Orientations"
 msgstr "உருமாறும் நோக்குநிலைகள்"
 
@@ -91683,14 +91618,6 @@ msgid "Multi Frame"
 msgstr "பல சட்டகம்"
 
 
-msgid "glTF"
-msgstr "gltf"
-
-
-msgid "glTF Animations"
-msgstr "GLTF அனிமேசன்கள்"
-
-
 msgid "Auto-Masking"
 msgstr "ஆட்டோ-மாசிங்"
 
@@ -91717,6 +91644,10 @@ msgstr "வி.ஆர்"
 
 msgid "VR Info"
 msgstr "வி.ஆர் செய்தி"
+
+
+msgid "glTF Variants"
+msgstr "gltf வகைகள்"
 
 
 msgid "Import Settings"
@@ -92815,6 +92746,10 @@ msgid "Text Rendering"
 msgstr "உரை வழங்குதல்"
 
 
+msgid "Font Style"
+msgstr "எழுத்துரு வகை"
+
+
 msgctxt "WindowManager"
 msgid "Language"
 msgstr "மொழி"
@@ -92978,10 +92913,6 @@ msgstr "ச்க்ரப்பிங் / குறிப்பான்கள
 
 msgid "Toolbar / Sidebar"
 msgstr "கருவிப்பட்டி / பக்கப்பட்டி"
-
-
-msgid "Text Style"
-msgstr "உரை நடை"
 
 
 msgid "User Interface"
@@ -94875,6 +94806,10 @@ msgstr "ஆட்டோ-ஆஃப்செட்"
 
 msgid "Automatically offset the following or previous nodes in a chain when inserting a new node"
 msgstr "புதிய முனையைச் செருகும்போது ஒரு சங்கிலியில் பின்வரும் அல்லது முந்தைய முனைகளை தானாக ஈடுசெய்யவும்"
+
+
+msgid "Noodle Curving"
+msgstr "நூடுல் வளைவு"
 
 
 msgid "Align Object To"
@@ -96915,10 +96850,6 @@ msgid "Greek - Ελληνικά"
 msgstr "கிரேக்கம் - கிரேக்கம்"
 
 
-msgid "Locale code: el_GR. Translation progress: 1%"
-msgstr "மொழி குறியீடு: el_GR. மொழிபெயர்ப்பு முன்னேற்றம்: 1%"
-
-
 msgid "Hebrew - תירִבְעִ"
 msgstr "எபிரேய - சரி"
 
@@ -96989,10 +96920,6 @@ msgstr "மொழி குறியீடு: nb. மொழிபெயர்�
 
 msgid "Persian - ﯽﺳﺭﺎﻓ"
 msgstr "பாரசீக - முன்னேற்றம்"
-
-
-msgid "Locale code: fa_IR. Translation progress: 3%"
-msgstr "மொழி குறியீடு: fa_IR. மொழிபெயர்ப்பு முன்னேற்றம்: 3%"
 
 
 msgid "Polish - Polski"
@@ -107794,10 +107721,6 @@ msgid "Content Duration"
 msgstr "உள்ளடக்க காலம்"
 
 
-msgid "Length of the underlying strip source in frames, excluding handles"
-msgstr "கைப்பிடிகளைத் தவிர்த்து ஃப்ரேம்களில் உள்ள அடிப்படை உரி மூலத்தின் நீளம்"
-
-
 msgid "Content End"
 msgstr "உள்ளடக்க முடிவு"
 
@@ -108920,6 +108843,10 @@ msgid "Multiply the intensity of each pixel"
 msgstr "ஒவ்வொரு பிக்சலின் தீவிரத்தையும் பெருக்கவும்"
 
 
+msgid "Release"
+msgstr "வெளியீடு"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "வரிசை துண்டுக்கான rgb வளைவுகள் மாற்றியமைப்பாளர்"
 
@@ -109775,6 +109702,10 @@ msgid "Active Theme Area"
 msgstr "செயலில் உள்ள கருப்பொருள் பரப்பு"
 
 
+msgid "Text Style"
+msgstr "உரை நடை"
+
+
 msgid "Theme Bone Color Set"
 msgstr "கருப்பொருள் எலும்பு வண்ண தொகுப்பு"
 
@@ -110207,10 +110138,6 @@ msgid "Overlay color on every other row"
 msgstr "ஒவ்வொரு வரிசையிலும் மேலடுக்கு வண்ணம்"
 
 
-msgid "Font Style"
-msgstr "எழுத்துரு வகை"
-
-
 msgid "Theme settings for Font"
 msgstr "எழுத்துருவுக்கான கருப்பொருள் அமைப்புகள்"
 
@@ -110225,38 +110152,6 @@ msgstr "எழுத்துக்களின் எடை. 100-900, 400 ச�
 
 msgid "Font size in points"
 msgstr "புள்ளிகளில் எழுத்துரு அளவு"
-
-
-msgid "Shadow Size"
-msgstr "நிழல் அளவு"
-
-
-msgid "Shadow type (0 none, 3, 5 blur, 6 outline)"
-msgstr "நிழல் வகை (0 எதுவுமில்லை, 3, 5 மங்கலான, 6 அவுட்லைன்)"
-
-
-msgid "Shadow Alpha"
-msgstr "நிழல் ஆல்பா"
-
-
-msgid "Shadow X Offset"
-msgstr "நிழல் ஃச் ஆஃப்செட்"
-
-
-msgid "Shadow offset in pixels"
-msgstr "பிக்சல்களில் நிழல் ஆஃப்செட்"
-
-
-msgid "Shadow Y Offset"
-msgstr "நிழல் ஒய் ஆஃப்செட்"
-
-
-msgid "Shadow Brightness"
-msgstr "நிழல் ஒளி"
-
-
-msgid "Shadow color in gray value"
-msgstr "சாம்பல் மதிப்பில் நிழல் நிறம்"
 
 
 msgid "Theme Background Color"
@@ -110663,14 +110558,6 @@ msgid "Node Selected"
 msgstr "முனை தேர்ந்தெடுக்கப்பட்டது"
 
 
-msgid "Noodle Curving"
-msgstr "நூடுல் வளைவு"
-
-
-msgid "Curving of the noodle"
-msgstr "நூடுல் வளைவு"
-
-
 msgid "Repeat Zone"
 msgstr "மீண்டும் மண்டலம்"
 
@@ -110865,10 +110752,6 @@ msgstr "கருப்பொருள் துண்டு நிறம்"
 
 msgid "Theme settings for strip colors"
 msgstr "துண்டு வண்ணங்களுக்கான கருப்பொருள் அமைப்புகள்"
-
-
-msgid "Theme settings for style sets"
-msgstr "பாணி தொகுப்புகளுக்கான கருப்பொருள் அமைப்புகள்"
 
 
 msgid "Panel Title Font"
@@ -111097,6 +110980,10 @@ msgstr "குழு உரை"
 
 msgid "Panel Title"
 msgstr "குழு தலைப்பு"
+
+
+msgid "Shadow offset in pixels"
+msgstr "பிக்சல்களில் நிழல் ஆஃப்செட்"
 
 
 msgid "Primary Color"
@@ -114853,10 +114740,6 @@ msgid "Apply haptics on button press"
 msgstr "பொத்தானை அழுத்தவும்"
 
 
-msgid "Release"
-msgstr "வெளியீடு"
-
-
 msgid "Apply haptics on button release"
 msgstr "பொத்தான் வெளியீட்டில் ஆப்டிக்சைப் பயன்படுத்துங்கள்"
 
@@ -118338,6 +118221,10 @@ msgid "Legacy Add-on"
 msgstr "மரபு சேர்க்கை"
 
 
+msgid "Close"
+msgstr "மூடு"
+
+
 msgid "The dropped extension comes from an unknown repository."
 msgstr "கைவிடப்பட்ட நீட்டிப்பு அறியப்படாத களஞ்சியத்திலிருந்து வருகிறது."
 
@@ -120911,10 +120798,6 @@ msgstr "{:d} ஆர்மேச்சர்களின் அனிமேசன
 
 msgid "Nothing to bake"
 msgstr "சுட எதுவும் இல்லை"
-
-
-msgid "Complete report available on '{:s}' text data-block"
-msgstr "'{:s}' உரை data-block இல் முழுமையான அறிக்கை கிடைக்கிறது"
 
 
 msgid "No active bone to copy from"
@@ -124639,8 +124522,8 @@ msgstr "இடைக்கணிப்பு முறை"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "தளர்த்தும் பயன்முறை"
+msgid "Easing Type"
+msgstr "தளர்த்தும் வகை"
 
 
 msgctxt "Operator"
@@ -124777,11 +124660,6 @@ msgstr "மூலம் வரிசைப்படுத்து"
 
 msgid "Folders"
 msgstr "கோப்புறைகள்"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "துடைப்பு"
 
 
 msgctxt "Operator"
@@ -124969,11 +124847,6 @@ msgstr "மென்மையான (காசியன்)"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "மென்மையான (மரபு)"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "தளர்த்தும் வகை"
 
 
 msgctxt "Operator"
@@ -125381,11 +125254,6 @@ msgstr "கீழே நகர்த்தவும்"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "மறுபெயரிட..."
-
-
-msgctxt "Operator"
 msgid "Track Ordering"
 msgstr "ட்ராக் ஆர்டர்"
 
@@ -125393,11 +125261,6 @@ msgstr "ட்ராக் ஆர்டர்"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "மேலே சேர்க்கவும் தேர்ந்தெடுக்கப்பட்டது"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "இணைக்கப்பட்ட நகல்"
 
 
 msgctxt "Operator"
@@ -125667,6 +125530,11 @@ msgid "Disable in Render"
 msgstr "ரெண்டரில் முடக்கு"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "புதிய"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "காட்சிக்கு நிகழ்வு"
@@ -125701,11 +125569,6 @@ msgstr "ஒரு நிலையை மறை"
 msgctxt "Operator"
 msgid "Relocate"
 msgstr "இடமாற்றம்"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "புதிய"
 
 
 msgctxt "Operator"
@@ -125896,11 +125759,6 @@ msgstr "ஊடாடும் கண்ணாடி"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "பாதை / கோப்புகளை மாற்று"
-
-
-msgctxt "Operator"
 msgid "Swap Data"
 msgstr "இடமாற்று தரவு"
 
@@ -125913,6 +125771,11 @@ msgstr "தேர்ந்தெடுக்கப்பட்ட கீற்�
 msgctxt "Operator"
 msgid "Show Retiming Keys"
 msgstr "ரெடைமிங் கீகளைக் காட்டு"
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "மறுபெயரிட..."
 
 
 msgid "Raw"
@@ -126167,17 +126030,17 @@ msgstr "இடைவெளிகளை அகற்று (அனைத்து
 
 
 msgctxt "Operator"
+msgid "Toggle Meta"
+msgstr "மேவுவை மாற்று"
+
+
+msgctxt "Operator"
 msgid "Delete Strip & Data"
 msgstr "துண்டு & தரவை நீக்கு"
 
 
 msgid "Add Transition"
 msgstr "மாற்றத்தைச் சேர்க்கவும்"
-
-
-msgctxt "Operator"
-msgid "Toggle Meta"
-msgstr "மேவுவை மாற்று"
 
 
 msgid "Custom Proxy"
@@ -126693,6 +126556,11 @@ msgid "Hinting"
 msgstr "குறிப்பு"
 
 
+msgctxt "Text"
+msgid "Weight"
+msgstr "எடை"
+
+
 msgctxt "Preferences"
 msgid "Translate"
 msgstr "மொழிபெயர்த்திடு"
@@ -126901,15 +126769,6 @@ msgstr "b"
 
 msgid "View Align"
 msgstr "சீரமை காண்க"
-
-
-msgctxt "Text"
-msgid "Weight"
-msgstr "எடை"
-
-
-msgid "Shadow Offset X"
-msgstr "நிழல் ஆஃப்செட் ஃச்"
 
 
 msgid "Temporary Files"
@@ -127255,11 +127114,6 @@ msgstr "வடிவத்தைத் தேர்ந்தெடுக்க�
 
 msgid "Bone Selection Set"
 msgstr "எலும்பு தேர்வு தொகுப்பு"
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "தடை இலக்கு"
 
 
 msgctxt "Operator"
@@ -128720,16 +128574,6 @@ msgstr "நிரப்புகிறது மட்டுமே"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "பிரிவு நீக்கு"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "புள்ளியை நீக்கு"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "பதிப்புரிமை ©"
 
@@ -129097,11 +128941,6 @@ msgstr "விளிம்புகளை நீக்கு"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "பாலம் முகங்கள்"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "முகங்களை நீக்கு"
 
@@ -129211,11 +129050,6 @@ msgstr "கேமரா குவிய நீளம்: %.1fmm"
 
 msgid "Camera Focal Length: %.1f°"
 msgstr "கேமரா குவிய நீளம்: %.1f °"
-
-
-msgctxt "Operator"
-msgid "DOF Distance (Pick)"
-msgstr "dof தூரம் (தேர்வு)"
 
 
 msgctxt "Operator"
@@ -129458,13 +129292,13 @@ msgstr "நகல் சொத்து ..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "சொத்தை நீக்கு"
+msgid "Save As Asset..."
+msgstr "சொத்தாக சேமிக்கவும் ..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "சொத்தாக சேமிக்கவும் ..."
+msgid "Delete Asset"
+msgstr "சொத்தை நீக்கு"
 
 
 msgid "UV Map Needed"
@@ -130959,14 +130793,6 @@ msgstr "படிக்க முடியவில்லை"
 
 msgid "Unable to open"
 msgstr "திறக்க முடியவில்லை"
-
-
-msgid "Data-block '%s' had an invalid embedded node group, which has not been read"
-msgstr "தரவுத் தொகுதி '%s' ஆனது தவறான உட்பொதிக்கப்பட்ட முனைக் குழுவைக் கொண்டிருந்தது, அது படிக்கப்படவில்லை"
-
-
-msgid "Scene '%s' had an invalid root collection, which has not been read"
-msgstr "காட்சி '%s' இல் தவறான ரூட் சேகரிப்பு இருந்தது, அது படிக்கப்படவில்லை"
 
 
 msgid "Library '%s', '%s' had multiple instances, save and reload!"
@@ -132745,10 +132571,6 @@ msgid "There is no layer '%s'"
 msgstr "'%s' அடுக்கு இல்லை"
 
 
-msgid "'%s' Layer is locked"
-msgstr "'%s' அடுக்கு பூட்டப்பட்டுள்ளது"
-
-
 msgid "Copied %d selected curve(s)"
 msgstr "நகலெடுக்கப்பட்ட %d தேர்ந்தெடுக்கப்பட்ட வளைவு (கள்)"
 
@@ -134523,10 +134345,6 @@ msgid "No intersections found"
 msgstr "குறுக்குவெட்டுகள் எதுவும் கிடைக்கவில்லை"
 
 
-msgid "Close"
-msgstr "மூடு"
-
-
 msgid "Stop"
 msgstr "நிறுத்து"
 
@@ -134813,14 +134631,6 @@ msgstr "கண்ணி இருப்பதை விட அதிகமான
 
 msgid "Cannot add more than %i UV maps"
 msgstr "%i uv வரைபடங்களுக்கு மேல் சேர்க்க முடியாது"
-
-
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s பிரதிபலித்தது, %d தோல்வியுற்றது"
-
-
-msgid "%d %s mirrored"
-msgstr "%d %s பிரதிபலித்தது"
 
 
 msgid "Cannot join while in edit mode"
@@ -135424,6 +135234,10 @@ msgid "Could not find constraint data for ObjectSolver Set Inverse"
 msgstr "ஆப்செக்ட்சால்வர் செட் தலைகீழான கட்டுப்பாட்டு தரவைக் கண்டுபிடிக்க முடியவில்லை"
 
 
+msgid "Indices must be in range"
+msgstr "குறியீடுகள் வரம்பில் இருக்க வேண்டும்"
+
+
 msgid "Applied constraint was not first, result may not be as expected"
 msgstr "பயன்பாட்டு கட்டுப்பாடு முதலில் இல்லை, முடிவு எதிர்பார்த்தபடி இருக்காது"
 
@@ -135743,6 +135557,10 @@ msgstr "பயன்பாட்டு மாற்றியமைப்பா�
 
 msgid "Modifier is disabled"
 msgstr "மாற்றியமைப்பாளர் முடக்கப்பட்டுள்ளது"
+
+
+msgid "No frames to bake"
+msgstr "சுட பிரேம்கள் இல்லை"
 
 
 msgid "Modifiers cannot be added to object '%s'"
@@ -136291,10 +136109,6 @@ msgstr "தொகுதி \" %s\" ஏற்றுவதில் தோல்�
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "\"%s\" தொகுதி புள்ளிகளைக் கொண்டுள்ளது, வோக்சல் கட்டங்கள் மட்டுமே ஆதரிக்கப்படுகின்றன"
-
-
-msgid "No frames to bake"
-msgstr "சுட பிரேம்கள் இல்லை"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -139605,10 +139419,6 @@ msgid "No active item to rename"
 msgstr "மறுபெயரிட செயலில் உள்ள உருப்படி இல்லை"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "நகலெடுக்க தேர்ந்தெடுக்கப்பட்ட தரவு-தொகுதிகள் இல்லை"
-
-
 msgid "There is no active data-block"
 msgstr "செயலில் தரவு-தொகுதி இல்லை"
 
@@ -139982,6 +139792,10 @@ msgstr "(காலியாக)"
 
 msgid "Strip None"
 msgstr "எதுவும் இல்லை"
+
+
+msgid "There is no asset library to remove"
+msgstr "அகற்ற சொத்து நூலகம் இல்லை"
 
 
 msgid "Cannot reload with running modal operators"
@@ -140524,10 +140338,6 @@ msgid "Extension operator not found \"%s\""
 msgstr "நீட்டிப்பு ஆபரேட்டர் \"%s\" காணப்படவில்லை"
 
 
-msgid "There is no asset library to remove"
-msgstr "அகற்ற சொத்து நூலகம் இல்லை"
-
-
 msgid "There is no extension repository to remove"
 msgstr "அகற்ற நீட்டிப்பு களஞ்சியம் இல்லை"
 
@@ -140829,14 +140639,6 @@ msgid "Synchronization"
 msgstr "ஒத்தியக்கம்"
 
 
-msgid "fps: %.2f"
-msgstr "பஒநொ: %.2f"
-
-
-msgid "fps: %i"
-msgstr "பஒநொ: %i"
-
-
 msgid "Create object instance from object-data"
 msgstr "பொருள்-தரவுகளிலிருந்து பொருள் உதாரணத்தை உருவாக்கவும்"
 
@@ -140892,10 +140694,6 @@ msgstr "பார்வை ஆஃப்செட் பூட்டப்பட�
 
 msgid "Depth too large"
 msgstr "ஆழம் மிகப் பெரியது"
-
-
-msgid "No objects selected to copy"
-msgstr "நகலெடுக்க பொருள்கள் எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
 
 
 msgid "No objects to paste"
@@ -141618,10 +141416,6 @@ msgid "Realized grease pencil has too many layers."
 msgstr "உணரப்பட்ட கிரீச் பென்சில் பல அடுக்குகளைக் கொண்டுள்ளது."
 
 
-msgid "Error writing frame"
-msgstr "பிழை எழுதும் சட்டகம்"
-
-
 msgid "No valid formats found"
 msgstr "சரியான வடிவங்கள் எதுவும் கிடைக்கவில்லை"
 
@@ -142196,10 +141990,6 @@ msgid "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD
 msgstr "கண்ணி ' %s', ' %s' (டொமைன் %d, வகை %d) ஐ அமெரிக்க டாலராக மாற்ற முடியாது"
 
 
-msgid "USD export: Simple subdivision not supported, exporting subdivided mesh"
-msgstr "யு.எச்.டி ஏற்றுமதி: எளிய உட்பிரிவு ஆதரிக்கப்படவில்லை, துணைப்பிரிவு மெச் ஏற்றுமதி செய்கிறது"
-
-
 msgid "Instances number '%d' does not match transforms size '%d'"
 msgstr "நேர்வுகள் எண் '%d' ஆனது உருமாற்ற அளவு '%d' உடன் பொருந்தவில்லை"
 
@@ -142242,10 +142032,6 @@ msgstr "இணைக்கப்பட்ட தரவு-தொகுதிக�
 
 msgid "Built-in fonts cannot be renamed"
 msgstr "உள்ளமைக்கப்பட்ட எழுத்துருக்களை மறுபெயரிட முடியாது"
-
-
-msgid "Data-blocks not in global Main data-base cannot be renamed"
-msgstr "உலகளாவிய முதன்மை தரவுத்தளத்தில் இல்லாத தரவுத் தொகுதிகளை மறுபெயரிட முடியாது"
 
 
 msgid "Cannot edit 'runtime' status of non-blendfile data-blocks, as they are by definition always runtime"
@@ -142750,10 +142536,6 @@ msgstr "சேமிக்கப்பட்ட தனிப்பயன் இ�
 
 msgid "Curve sizes must be greater than zero"
 msgstr "வளைவு அளவுகள் பூச்சியத்தை விட அதிகமாக இருக்க வேண்டும்"
-
-
-msgid "Indices must be in range"
-msgstr "குறியீடுகள் வரம்பில் இருக்க வேண்டும்"
 
 
 msgid "Indices must be sorted in ascending order"
@@ -143305,14 +143087,6 @@ msgid "Unable to move sockets in built-in node"
 msgstr "உள்ளமைக்கப்பட்ட முனையில் சாக்கெட்டுகளை நகர்த்த முடியவில்லை"
 
 
-msgid "Unable to locate item in node"
-msgstr "முனையில் உருப்படியைக் கண்டுபிடிக்க முடியவில்லை"
-
-
-msgid "Unable to create item with this socket type"
-msgstr "இந்த சாக்கெட் வகையுடன் உருப்படியை உருவாக்க முடியவில்லை"
-
-
 msgid "Registering node tree class: '%s' is too long, maximum length is %d"
 msgstr "முனை மரம் வகுப்பைப் பதிவுசெய்தல்: ' %s' மிக நீளமானது, அதிகபட்ச நீளம் %d"
 
@@ -143375,6 +143149,14 @@ msgstr "மண்டல உள்ளீட்டு முனை %s ஐ %s உ�
 
 msgid "The output node %s is already paired with %s"
 msgstr "வெளியீட்டு முனை %s ஏற்கனவே %s உடன் இணைக்கப்பட்டுள்ளது"
+
+
+msgid "Unable to locate item in node"
+msgstr "முனையில் உருப்படியைக் கண்டுபிடிக்க முடியவில்லை"
+
+
+msgid "Unable to create item with this socket type"
+msgstr "இந்த சாக்கெட் வகையுடன் உருப்படியை உருவாக்க முடியவில்லை"
 
 
 msgid "Unable to locate item '%s' in node"
@@ -145777,10 +145559,6 @@ msgid "Adjusts the saturation of the glare"
 msgstr "கண்ணை கூசும் செறிவூட்டலை சரிசெய்கிறது"
 
 
-msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
-msgstr "கண்ணை கூசும். கண்ணை கூசுவதை மிகவும் துல்லியமான சாயலுக்காகக் கருதுங்கள்"
-
-
 msgid "The size of the glare relative to the image. 1 means the glare covers the entire image, 0.5 means the glare covers half the image, and so on"
 msgstr "படத்துடன் தொடர்புடைய கண்ணை கூசும் அளவு. 1 என்றால் கண்ணை கூசும் முழு படத்தையும் உள்ளடக்கியது, 0.5 என்றால் கண்ணை கூசும் பாதி படத்தை உள்ளடக்கியது, மற்றும் பல"
 
@@ -147613,6 +147391,14 @@ msgstr "மூடலை மதிப்பிடும்போது மாற�
 
 msgid "Implicit type conversion when evaluating closure"
 msgstr "மூடலை மதிப்பிடும்போது மறைமுக வகை மாற்றம்"
+
+
+msgid "Closure does not have output: \"{}\""
+msgstr "மூடலுக்கு வெளியீடு இல்லை: \"{}\""
+
+
+msgid "Closure does not have input: \"{}\""
+msgstr "மூடலுக்கு உள்ளீடு இல்லை: \"{}\""
 
 
 msgid "Offset Scale"
@@ -149771,14 +149557,6 @@ msgid "No named attributes used"
 msgstr "பெயரிடப்பட்ட பண்புக்கூறுகள் எதுவும் பயன்படுத்தப்படவில்லை"
 
 
-msgid "Closure does not have input: \"{}\""
-msgstr "மூடலுக்கு உள்ளீடு இல்லை: \"{}\""
-
-
-msgid "Closure does not have output: \"{}\""
-msgstr "மூடலுக்கு வெளியீடு இல்லை: \"{}\""
-
-
 msgid "Input geometry has no elements in the iteration domain."
 msgstr "உள்ளீட்டு வடிவவியலுக்கு மறு செய்கை களத்தில் எந்த கூறுகளும் இல்லை."
 
@@ -150148,8 +149926,12 @@ msgid "Amount of anisotropy for reflection. Higher values give elongated highlig
 msgstr "பிரதிபலிப்புக்கான அனிசோட்ரோபியின் அளவு. உயர் மதிப்புகள் தொடுகோடு திசையில் நீளமான சிறப்பம்சங்களை அளிக்கின்றன"
 
 
-msgid "Diffuse Roughness"
-msgstr "பரவாயில்லை கடினத்தன்மை"
+msgid "Transmission Weight"
+msgstr "பரிமாற்ற எடை"
+
+
+msgid "Transmission Depth"
+msgstr "பரிமாற்ற ஆழம்"
 
 
 msgid "Subsurface Weight"
@@ -150158,6 +149940,34 @@ msgstr "மேற்பரப்பு எடை"
 
 msgid "Subsurface Radius"
 msgstr "மேற்பரப்பு ஆரம்"
+
+
+msgid "Coat Weight"
+msgstr "கோட் எடை"
+
+
+msgid "Coat Roughness"
+msgstr "கோட் கடினத்தன்மை"
+
+
+msgid "Coat IOR"
+msgstr "கோட் ior"
+
+
+msgid "Emission Color"
+msgstr "உமிழ்வு நிறம்"
+
+
+msgid "Color of light emission from the surface"
+msgstr "மேற்பரப்பில் இருந்து ஒளி உமிழ்வின் நிறம்"
+
+
+msgid "Subsurface"
+msgstr "மேற்பரப்பு"
+
+
+msgid "Diffuse Roughness"
+msgstr "பரவாயில்லை கடினத்தன்மை"
 
 
 msgid "Subsurface Scale"
@@ -150176,22 +149986,6 @@ msgid "Anisotropic Rotation"
 msgstr "அனிசோட்ரோபிக் சுழற்சி"
 
 
-msgid "Transmission Weight"
-msgstr "பரிமாற்ற எடை"
-
-
-msgid "Coat Weight"
-msgstr "கோட் எடை"
-
-
-msgid "Coat Roughness"
-msgstr "கோட் கடினத்தன்மை"
-
-
-msgid "Coat IOR"
-msgstr "கோட் ior"
-
-
 msgid "Coat Normal"
 msgstr "கோட் இயல்பானது"
 
@@ -150202,10 +149996,6 @@ msgstr "சீன் எடை"
 
 msgid "Sheen Roughness"
 msgstr "சீன் கடினத்தன்மை"
-
-
-msgid "Emission Color"
-msgstr "உமிழ்வு நிறம்"
 
 
 msgctxt "NodeTree"
@@ -150316,20 +150106,12 @@ msgid "Color of the sheen reflection"
 msgstr "சீன் பிரதிபலிப்பின் நிறம்"
 
 
-msgid "Color of light emission from the surface"
-msgstr "மேற்பரப்பில் இருந்து ஒளி உமிழ்வின் நிறம்"
-
-
 msgid "Strength of the emitted light. A value of 1.0 ensures that the object in the image has the exact same color as the Emission Color"
 msgstr "உமிழும் ஒளியின் வலிமை. 1.0 இன் மதிப்பு படத்தில் உள்ள பொருள் உமிழ்வு நிறத்தின் அதே நிறத்தைக் கொண்டிருப்பதை உறுதி செய்கிறது"
 
 
 msgid "IOR Level"
 msgstr "ior நிலை"
-
-
-msgid "Subsurface"
-msgstr "மேற்பரப்பு"
 
 
 msgid "Sheen"
@@ -150547,10 +150329,6 @@ msgstr "பளபளப்பான ஆழம்"
 
 msgid "Transparent Depth"
 msgstr "வெளிப்படையான ஆழம்"
-
-
-msgid "Transmission Depth"
-msgstr "பரிமாற்ற ஆழம்"
 
 
 msgid "Portal Depth"
@@ -151539,18 +151317,6 @@ msgstr "நகல் \"%s\" என சேமிக்கப்பட்டது
 
 msgid "Saved as \"%s\""
 msgstr "\"%s\" என சேமிக்கப்பட்டது"
-
-
-msgid ""
-"To match renders with the previous working space as closely as possible,\n"
-"colors in all materials, lights and geometry must be converted.\n"
-"\n"
-"Some nodes graphs cannot be converted accurately and may need manual fix-ups."
-msgstr ""
-"ரெண்டர்களை முந்தைய பணியிடத்துடன் முடிந்தவரை நெருக்கமாகப் பொருத்த, \n"
-"அனைத்து பொருட்கள், விளக்குகள் மற்றும் வடிவவியலில் உள்ள வண்ணங்கள் மாற்றப்பட வேண்டும். \n"
-"\n"
-"சில கணு வரைபடங்களை துல்லியமாக மாற்ற முடியாது மற்றும் கைமுறையாக சரிசெய்தல் தேவைப்படலாம்."
 
 
 msgid "Can't change working space while jobs are running"
@@ -152795,6 +152561,10 @@ msgstr "படப்புள்ளி கலை"
 
 msgid "Utility"
 msgstr "பயன்பாடு"
+
+
+msgid "Tints the glare. Consider desaturating the glare to more accurate tinting"
+msgstr "கண்ணை கூசும். கண்ணை கூசுவதை மிகவும் துல்லியமான சாயலுக்காகக் கருதுங்கள்"
 
 
 msgid "Chromatic Aberration"

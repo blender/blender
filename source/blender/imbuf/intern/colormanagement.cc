@@ -437,7 +437,7 @@ static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Ma
                                                                     "colormanagement");
   if (configdir.has_value()) {
     char configfile[FILE_MAX];
-    BLI_path_join(configfile, sizeof(configfile), configdir->c_str(), BCM_CONFIG_FILE);
+    BLI_path_join(configfile, configdir->c_str(), BCM_CONFIG_FILE);
     candidates.append({configfile, configfile, ColorManagedConfigSource::Blender});
   }
 
@@ -1424,7 +1424,7 @@ Vector<char> IMB_colormanagement_space_to_icc_profile(const ColorSpace *colorspa
   BLI_path_make_safe_filename(icc_filename);
 
   char icc_filepath[FILE_MAX];
-  BLI_path_join(icc_filepath, sizeof(icc_filepath), dir->c_str(), "icc", icc_filename);
+  BLI_path_join(icc_filepath, dir->c_str(), "icc", icc_filename);
 
   icc_profile = imb_icc_profile_from_filepath(icc_filepath);
   if (icc_profile.is_empty()) {
@@ -1831,7 +1831,7 @@ static void display_buffer_apply_threaded(ImBuf *ibuf,
       }
     }
 
-    /* Byte input has straight alpha; float input may need predivision. */
+    /* Byte input has straight alpha; float input may need pre-division. */
     const bool output_predivide = predivide && use_display_buffer;
     const char *from_colorspace = use_display_buffer ? float_colorspace : byte_colorspace;
     if (from_colorspace && !is_data && !is_data_display) {
@@ -1957,9 +1957,7 @@ static void colormanage_display_buffer_process(ImBuf *ibuf,
       (processor || flatten_alpha))
   {
     source_buffer = ibuf->float_buffer;
-    float *output = MEM_new_array_uninitialized<float>(size_t(ibuf->x) * ibuf->y * ibuf->channels,
-                                                       __func__);
-    ibuf->assign_float_data(output);
+    IMB_alloc_float_pixels(ibuf, ibuf->channels, false);
     ibuf->float_buffer.colorspace = source_buffer.colorspace;
   }
   float *display_buffer = ibuf->float_data_for_write();
@@ -2360,42 +2358,44 @@ void IMB_colormanagement_imbuf_to_float_texture(float *out_buffer,
     const int in_channels = ibuf->channels;
     const bool use_unpremultiply = IMB_alpha_affects_rgb(ibuf) && !store_premultiplied;
 
-    for (int y = 0; y < height; y++) {
-      const size_t in_offset = (offset_y + y) * ibuf->x + offset_x;
-      const size_t out_offset = y * width;
-      const float *in = in_buffer + in_offset * in_channels;
-      float *out = out_buffer + out_offset * 4;
+    threading::parallel_for(IndexRange(height), 128, [&](IndexRange y_range) {
+      for (const int y : y_range) {
+        const size_t in_offset = (offset_y + y) * ibuf->x + offset_x;
+        const size_t out_offset = y * width;
+        const float *in = in_buffer + in_offset * in_channels;
+        float *out = out_buffer + out_offset * 4;
 
-      if (in_channels == 1) {
-        /* Copy single channel. */
-        for (int x = 0; x < width; x++, in += 1, out += 4) {
-          out[0] = in[0];
-          out[1] = in[0];
-          out[2] = in[0];
-          out[3] = in[0];
-        }
-      }
-      else if (in_channels == 3) {
-        /* Copy RGB. */
-        for (int x = 0; x < width; x++, in += 3, out += 4) {
-          out[0] = in[0];
-          out[1] = in[1];
-          out[2] = in[2];
-          out[3] = 1.0f;
-        }
-      }
-      else if (in_channels == 4) {
-        /* Copy or convert RGBA. */
-        if (use_unpremultiply) {
-          for (int x = 0; x < width; x++, in += 4, out += 4) {
-            premul_to_straight_v4_v4(out, in);
+        if (in_channels == 1) {
+          /* Copy single channel. */
+          for (int x = 0; x < width; x++, in += 1, out += 4) {
+            out[0] = in[0];
+            out[1] = in[0];
+            out[2] = in[0];
+            out[3] = in[0];
           }
         }
-        else {
-          memcpy(out, in, sizeof(float[4]) * width);
+        else if (in_channels == 3) {
+          /* Copy RGB. */
+          for (int x = 0; x < width; x++, in += 3, out += 4) {
+            out[0] = in[0];
+            out[1] = in[1];
+            out[2] = in[2];
+            out[3] = 1.0f;
+          }
+        }
+        else if (in_channels == 4) {
+          /* Copy or convert RGBA. */
+          if (use_unpremultiply) {
+            for (int x = 0; x < width; x++, in += 4, out += 4) {
+              premul_to_straight_v4_v4(out, in);
+            }
+          }
+          else {
+            memcpy(out, in, sizeof(float[4]) * width);
+          }
         }
       }
-    }
+    });
   }
   else {
     /* Byte source buffer. */

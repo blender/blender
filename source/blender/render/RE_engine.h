@@ -125,8 +125,6 @@ struct RenderEngineType {
                                struct ViewLayer *view_layer);
   void (*update_custom_camera)(struct RenderEngine *engine, struct Camera *cam);
 
-  struct DrawEngineType *draw_engine;
-
   /* RNA integration */
   ExtensionRNA rna_ext;
 };
@@ -156,7 +154,8 @@ struct RenderEngine {
   struct ReportList *reports;
 
   struct {
-    const struct BakeTargets *targets;
+    /** Not const because the render layer names of the images are set while baking. */
+    struct BakeTargets *targets;
     const struct BakePixel *pixels;
     float *result;
     int image_id;
@@ -278,6 +277,7 @@ void RE_engine_gpu_context_destroy(struct RenderEngine *engine);
 bool RE_engine_gpu_context_enable(struct RenderEngine *engine);
 void RE_engine_gpu_context_disable(struct RenderEngine *engine);
 
+/** Lock for drawing engine GPU resources in another thread, exclusive with context enable. */
 void RE_engine_gpu_context_lock(struct RenderEngine *engine);
 void RE_engine_gpu_context_unlock(struct RenderEngine *engine);
 

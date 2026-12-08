@@ -476,6 +476,9 @@ class MTLCommandBufferManager {
   id<MTLCommandBuffer> active_command_buffer_ = nil;
   id<MTLCommandBuffer> last_submitted_command_buffer_ = nil;
   volatile std::atomic<int> num_active_cmd_bufs = 0;
+  /* Safe free list referenced by the active command buffer from its creation until it has
+   * completed, so that buffers freed while it is encoded aren't reused before it is executed. */
+  MTLSafeFreeList *active_safe_free_list_ = nullptr;
 
   /* Active MTLCommandEncoders. */
   enum {
@@ -689,7 +692,7 @@ class MTLContext : public Context {
 
   /* Null buffers for empty/uninitialized bindings.
    * Null attribute buffer follows default attribute format of OpenGL Backend. */
-  id<MTLBuffer> null_buffer_;           /* All zero's. */
+  id<MTLBuffer> null_buffer_;           /* All zeros. */
   id<MTLBuffer> null_attribute_buffer_; /* Value float4(0.0,0.0,0.0,1.0). */
 
   /** Dummy Resources */

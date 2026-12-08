@@ -6,6 +6,8 @@
 
 #include "BKE_sound_types.hh"
 
+#include "BLI_bounds_types.hh"
+
 #include "DNA_listBase.h"
 
 namespace blender {
@@ -42,6 +44,12 @@ struct SoundModifierWorkerInfo {
 
 void sound_update_bounds_all(Scene *scene);
 void sound_update_bounds(Scene *scene, Strip *strip);
+/**
+ * Frames during which the audio of a sound or Scene strip plays, as set by
+ * #sound_update_bounds_all. Audio of strips inside Meta strips ends with their content, which
+ * ignores retiming, so it can play after their right handle.
+ */
+Bounds<int> sound_bounds_get(const Scene *scene, const Strip *strip);
 void sound_update(Scene *scene, bSound *sound);
 void sound_update_length(Main *bmain, Scene *scene);
 float sound_pitch_get(const Scene *scene, const Strip *strip);
@@ -66,8 +74,6 @@ const SoundModifierWorkerInfo *sound_modifier_worker_info_get(int type);
 EQCurveMappingData *sound_equalizermodifier_add_graph(SoundEqualizerModifierData *semd,
                                                       float min_freq,
                                                       float max_freq);
-void sound_equalizermodifier_remove_graph(SoundEqualizerModifierData *semd,
-                                          EQCurveMappingData *eqcmd);
 
 AUD_Sound pitchmodifier_recreator(Strip * /*strip*/,
                                   StripModifierData *smd,
@@ -77,6 +83,9 @@ AUD_Sound echomodifier_recreator(Strip * /*strip*/,
                                  StripModifierData *smd,
                                  AUD_Sound sound,
                                  bool &needs_update);
-
+AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
+                                       StripModifierData *smd,
+                                       AUD_Sound sound,
+                                       bool &needs_update);
 }  // namespace seq
 }  // namespace blender

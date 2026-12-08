@@ -73,7 +73,7 @@ class AbstractView {
    * This fixed-size buffer is needed because that's what the rename button requires. In future we
    * may be able to bind the button to a `std::string` or similar.
    */
-  std::unique_ptr<std::array<char, MAX_NAME>> rename_buffer_;
+  std::unique_ptr<std::array<char, MAX_ID_NAME>> rename_buffer_;
   /* Search/filter string from the previous redraw, stored to detect changes. */
   std::string prev_filter_string_;
 
@@ -134,6 +134,19 @@ class AbstractView {
    * files, and potentially loaded from a file.
    */
   virtual void persistent_state_apply(const uiViewState &state);
+  /**
+   * Return true to preserve the active item over UI changes and file loading, for views that
+   * have no active item in the data they display. Views whose items implement
+   * #AbstractViewItem::should_be_active must not return true, so there is one source of truth.
+   *
+   * The active item is identified by its position in the order items were added, so items must
+   * be added in the order of the data they display (nested items aren't supported, asserted for
+   * tree views). The first item is active until one is activated and removing the active item
+   * activates the item that takes its place.
+   *
+   * Return false if there's no active item to preserve (default implementation).
+   */
+  virtual bool use_persistent_active_item() const;
 
   /**
    * Makes \a item valid for display in this view. Behavior is undefined for items not registered
@@ -184,7 +197,7 @@ class AbstractView {
    *
    * Overrides should call the base class implementation.
    */
-  virtual void change_state_delayed();
+  virtual void change_state_delayed(const bContext &C);
 
   virtual void update_children_from_old(const AbstractView &old_view) = 0;
 
@@ -276,7 +289,7 @@ class AbstractViewItem {
   virtual std::optional<bool> should_be_active() const;
 
   virtual std::optional<bool> should_be_selected() const;
-  virtual void set_selected(const bool select);
+  virtual void set_selected(const bContext &C, const bool select);
   /**
    * Queries if the view item supports renaming in principle. Renaming may still fail, e.g. if
    * another item is already being renamed.
@@ -390,6 +403,10 @@ class AbstractViewItem {
   void end_renaming();
   void rename_apply(const bContext &C);
 
+  /**
+   * Can return a background color for this view item.
+   */
+  virtual std::optional<uchar4> get_background_color() const;
   virtual void delete_item(bContext *C);
   virtual void on_filter();
 
@@ -418,7 +435,7 @@ class AbstractViewItem {
    * See #AbstractView::change_state_delayed(). Overrides should call the base class
    * implementation.
    */
-  virtual void change_state_delayed();
+  virtual void change_state_delayed(const bContext &C);
 
   /**
    * \note Do not call this directly to avoid constantly rechecking the filter state. Instead use

@@ -9,10 +9,14 @@
 
 #pragma once
 
+#include <climits>
+
 #include "DNA_listBase.h"
 #include "DNA_scene_types.h"
 
 #include "BLI_index_mask.hh"
+#include "BLI_math_matrix_types.hh"
+#include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
 #include "ED_grease_pencil.hh"
@@ -26,7 +30,7 @@ struct TransDataCurveHandleFlags;
 struct TransInfo;
 namespace blender {
 
-struct BMEditMesh;
+struct EditMesh;
 struct BMesh;
 struct bConstraint;
 struct BezTriple;
@@ -166,6 +170,9 @@ void transform_convert_mesh_customdatacorrect_init(TransInfo *t);
 /* `transform_convert_sequencer.cc` */
 
 bool transform_convert_sequencer_clamp(const TransInfo *t, float r_val[2]);
+int transform_convert_sequencer_time_extend_flag(const Scene *scene,
+                                                 const Strip *strip,
+                                                 char frame_side);
 
 /********************* intern **********************/
 
@@ -307,10 +314,12 @@ extern TransConvertTypeInfo TransConvertType_MBall;
 extern TransConvertTypeInfo TransConvertType_Mesh;
 
 struct TransIslandData {
-  float (*center)[3];
-  float (*axismtx)[3][3];
-  int island_tot;
-  int *island_vert_map;
+  /** Optional, empty when not calculated. */
+  Vector<float3> center;
+  /** Optional, empty when not calculated. */
+  Vector<float3x3> axismtx;
+  int island_tot = 0;
+  int *island_vert_map = nullptr;
 };
 
 struct MirrorDataVert {
@@ -328,7 +337,7 @@ struct TransMeshDataCrazySpace {
   Array<float3x3, 0> defmats;
 };
 
-void transform_convert_mesh_islands_calc(BMEditMesh *em,
+void transform_convert_mesh_islands_calc(EditMesh *em,
                                          BMesh *bm,
                                          bool calc_single_islands,
                                          bool calc_island_center,
@@ -344,7 +353,7 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
                                                   const float mtx[3][3],
                                                   float *dists,
                                                   int *index);
-void transform_convert_mesh_mirrordata_calc(BMEditMesh *em,
+void transform_convert_mesh_mirrordata_calc(EditMesh *em,
                                             BMesh *bm,
                                             bool use_select,
                                             bool use_topology,
@@ -364,6 +373,8 @@ void transform_convert_mesh_crazyspace_transdata_set(const float mtx[3][3],
                                                      const float quat[4],
                                                      TransData *r_td);
 void transform_convert_mesh_crazyspace_free(TransMeshDataCrazySpace *r_crazyspace_data);
+
+float *transform_convert_mesh_shell_factor_calc(const TransDataContainer *tc);
 
 Array<TransDataVertSlideVert> transform_mesh_vert_slide_data_create(
     const TransDataContainer *tc, Vector<float3> &r_loc_dst_buffer);

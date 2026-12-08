@@ -7,20 +7,27 @@
 
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
+#include "BKE_collection.hh"
+#include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_idtype.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 #include "BKE_object.hh"
+#include "BKE_scene.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
 #include "DNA_space_types.h"
 
 #include "ED_anim_api.hh"
+#include "ED_anim_filter.hh"
+#include "ED_anim_filter_debug.hh"
 
 #include "BLI_listbase.hh"
+
+#include "anim_filter_collect_intern.hh"
 
 #include "testing/testing.h"
 
@@ -273,6 +280,81 @@ TEST_F(ActionFilterTest, layered_action_active_fcurves)
 
     ANIM_animdata_freelist(&anim_data);
   }
+}
+
+class AnimChannelTest : public ActionFilterTest {};
+
+TEST_F(AnimChannelTest, group_channels)
+{
+  using namespace blender::ed::animfilter;
+
+  Slot &slot_cube = action->slot_add_for_id(cube->id);
+  Slot &slot_suzanne = action->slot_add_for_id(suzanne->id);
+  ASSERT_TRUE(assign_action(action, cube->id));
+  ASSERT_TRUE(assign_action(action, suzanne->id));
+
+  Layer &action_layer = action->layer_add("Kübus layer");
+  Strip &key_strip = action_layer.strip_add(*action, Strip::Type::Keyframe);
+  StripKeyframeData &strip_data = key_strip.data<StripKeyframeData>(*action);
+
+  /* Create multiple FCurves on both objects. */
+  const KeyframeSettings settings = get_keyframe_settings(false);
+
+  ASSERT_EQ(SingleKeyingResult::SUCCESS,
+            strip_data.keyframe_insert(bmain,
+                                       slot_cube,
+                                       {"location", 0, {}, {}, "Object Transforms"},
+                                       {1.0f, 0.25f},
+                                       settings));
+  ASSERT_EQ(SingleKeyingResult::SUCCESS,
+            strip_data.keyframe_insert(bmain,
+                                       slot_cube,
+                                       {"location", 1, {}, {}, "Object Transforms"},
+                                       {1.0f, 0.25f},
+                                       settings));
+  ASSERT_EQ(SingleKeyingResult::SUCCESS,
+            strip_data.keyframe_insert(bmain,
+                                       slot_suzanne,
+                                       {"location", 0, {}, {}, "Object Transforms"},
+                                       {1.0f, 0.25f},
+                                       settings));
+  ASSERT_EQ(SingleKeyingResult::SUCCESS,
+            strip_data.keyframe_insert(bmain,
+                                       slot_suzanne,
+                                       {"location", 1, {}, {}, "Object Transforms"},
+                                       {1.0f, 0.25f},
+                                       settings));
+
+  /* Collect & group the channels. */
+  ChannelArena arena;
+  ChannelSourcingContext ctx(arena);
+  collect_channels_for_object(*this->cube, ctx);
+  collect_channels_for_object(*this->suzanne, ctx);
+  arena.grouping_params.tag_order = {
+      ChannelTagType::ACTION,
+      ChannelTagType::ACTION_LAYER,
+      ChannelTagType::ACTION_SLOT,
+      ChannelTagType::FCURVE_GROUP,
+      ChannelTagType::BONE,
+  };
+  arena.grouping_params.use_minimal_grouping = false;
+  group_channels(arena);
+
+  /* (2 F-Curves, in 1 group, in 1 slot) * 2 objects, 1 layer, 1 action, 1 root summary. */
+  EXPECT_EQ(11, arena.num_channels());
+
+  const SummaryChannel *root = arena.root();
+  /* debug_stream_hierarchy(std::cerr, *root); */
+
+  /* All F-Curves are on the same Action & Layer, so these tags should bubble all the way to the
+   * root summary channel. */
+  EXPECT_EQ(root->tags().first_by_type(ChannelTagType::ACTION)->source_data().data_as<Action>(),
+            this->action)
+      << root->tags();
+  EXPECT_EQ(
+      root->tags().first_by_type(ChannelTagType::ACTION_LAYER)->source_data().data_as<Layer>(),
+      &action_layer)
+      << root->tags();
 }
 
 }  // namespace blender::animrig::tests

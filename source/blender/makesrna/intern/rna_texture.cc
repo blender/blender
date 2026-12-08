@@ -321,7 +321,7 @@ std::optional<std::string> rna_TextureSlot_path(const PointerRNA *ptr)
   if (mtex->tex) {
     char name_esc[(sizeof(mtex->tex->id.name) - 2) * 2];
 
-    BLI_str_escape(name_esc, mtex->tex->id.name + 2, sizeof(name_esc));
+    BLI_str_escape(name_esc, mtex->tex->id.name + 2);
     return fmt::format("texture_slots[\"{}\"]", name_esc);
   }
 
@@ -557,7 +557,7 @@ static void rna_def_colormapping(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Use Color Ramp", "Toggle color ramp operations");
   RNA_def_property_update(prop, 0, "rna_Color_mapping_update");
 
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "coba");
   RNA_def_property_struct_type(prop, "ColorRamp");
   RNA_def_property_ui_text(prop, "Color Ramp", "");
@@ -1227,7 +1227,8 @@ static void rna_def_texture_image(BlenderRNA *brna)
   RNA_def_property_pointer_funcs(
       prop, nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 
-  prop = RNA_def_property(srna, "image_user", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "image_user", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_pointer_sdna(prop, nullptr, "iuser");
   RNA_def_property_ui_text(
       prop,
@@ -1526,7 +1527,7 @@ static void rna_def_texture(BlenderRNA *brna)
                            "enable \"Calculate Alpha\" for images without an alpha channel.");
   RNA_def_property_update(prop, 0, "rna_Texture_update");
 
-  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NEVER_NULL);
+  prop = RNA_def_property(srna, "color_ramp", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "coba");
   RNA_def_property_struct_type(prop, "ColorRamp");
   RNA_def_property_ui_text(prop, "Color Ramp", "");

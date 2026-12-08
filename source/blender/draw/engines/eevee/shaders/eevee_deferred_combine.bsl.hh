@@ -121,7 +121,7 @@ void combine_frag([[resource_table]] Combine &srt,
   /* Unroll needed for gbuf.layer access. */
   for (int i = 0; i < 3 /* GBUFFER_LAYER_MAX */; i++) [[unroll]] {
     if (i < closure_count) {
-      ClosureUndetermined cl = gbuf.layer[i];
+      BsdfClosure cl = gbuf.layer[i];
       if (cl.type != CLOSURE_NONE_ID) {
 
         uchar layer_index = bin_indices[i];
@@ -143,14 +143,14 @@ void combine_frag([[resource_table]] Combine &srt,
         {
           /* These two values are equivalent between Cycles and EEVEE:
            * - Cycles: sqrtf(bsdf_get_specular_roughness_squared(sc))
-           * - EEVEE: square(closure_apparent_roughness_get(cl)) */
-          float closure_roughness = closure_apparent_roughness_get(cl);
+           * - EEVEE: square(cl.perceived_roughness()) */
+          float closure_roughness = cl.perceived_roughness();
           average_roughness += closure_roughness * closure_weight;
           if (srt.use_albedo_roughness_weighting) {
             float roughness_sq = square(closure_roughness);
             float diffuse_weight = smoothstep(0.0f, 0.15f, roughness_sq);
             diffuse_albedo += diffuse_weight * cl.color;
-            specular_albedo += (1.0 - diffuse_weight) * cl.color;
+            specular_albedo += (1.0f - diffuse_weight) * cl.color;
           }
         }
 
@@ -158,6 +158,8 @@ void combine_frag([[resource_table]] Combine &srt,
           case CLOSURE_BSDF_TRANSLUCENT_ID:
           case CLOSURE_BSSRDF_BURLEY_ID:
           case CLOSURE_BSDF_DIFFUSE_ID:
+          case CLOSURE_BSDF_OREN_NAYAR_ID:
+          case CLOSURE_BSDF_SHEEN_ID:
             diffuse_color += cl.color;
             diffuse_direct += closure_direct_light * cl.color;
             diffuse_indirect += closure_indirect_light * cl.color;

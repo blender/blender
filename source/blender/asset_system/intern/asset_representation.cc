@@ -122,6 +122,16 @@ void AssetRepresentation::ensure_previewable(const bContext &C, ReportList *repo
   BKE_icon_preview_ensure(nullptr, extern_asset.preview_);
 }
 
+void AssetRepresentation::set_hidden()
+{
+  this->is_hidden_ = true;
+}
+
+bool AssetRepresentation::is_hidden() const
+{
+  return this->is_hidden_;
+}
+
 PreviewImage *AssetRepresentation::get_preview() const
 {
   if (const ID *id = this->local_id()) {
@@ -171,10 +181,8 @@ StringRefNull AssetRepresentation::library_relative_identifier() const
 std::string AssetRepresentation::full_path() const
 {
   char filepath[FILE_MAX];
-  BLI_path_join(filepath,
-                sizeof(filepath),
-                owner_asset_library_.root_path().c_str(),
-                library_relative_identifier().c_str());
+  BLI_path_join(
+      filepath, owner_asset_library_.root_path().c_str(), library_relative_identifier().c_str());
   return filepath;
 }
 

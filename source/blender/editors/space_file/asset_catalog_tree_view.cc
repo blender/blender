@@ -59,6 +59,7 @@ class AssetCatalogTreeView : public ui::AbstractTreeView {
   SpaceFile &space_file_;
 
   friend class AssetCatalogTreeViewItem;
+  friend class AssetCatalogDragController;
   friend class AssetCatalogDropTarget;
   friend class AssetCatalogTreeViewAllItem;
 
@@ -399,6 +400,10 @@ bool AssetCatalogDropTarget::can_drop(const wmDrag &drag, const char **r_disable
     }
 
     const AssetCatalog *drag_catalog = get_drag_catalog(drag, library);
+    if (!drag_catalog) {
+      *r_disabled_hint = RPT_("Catalogs cannot be moved between asset libraries");
+      return false;
+    }
     /* NOTE: Technically it's not an issue to allow this (the catalog will just receive a new
      * path and the catalog system will generate missing parents from the path). But it does
      * appear broken to users, so disabling entirely. */
@@ -516,6 +521,9 @@ bool AssetCatalogDropTarget::drop_assets_into_catalog(bContext *C,
       const AssetWeakReference asset_reference = asset->make_weak_reference();
       asset_id = bke::asset_edit_id_from_weak_reference(
           *bmain, asset->get_id_type(), asset_reference);
+      if (asset_id == nullptr) {
+        continue;
+      }
 
       if (ID_IS_LINKED(asset_id) && (!bke::asset_edit_id_is_editable(*asset_id) ||
                                      !bke::asset_edit_id_is_writable(*asset_id)))
@@ -571,8 +579,13 @@ AssetCatalog *AssetCatalogDropTarget::get_drag_catalog(
   if (drag.type != WM_DRAG_ASSET_CATALOG) {
     return nullptr;
   }
-  const AssetCatalogService &catalog_service = asset_library.catalog_service();
   const wmDragAssetCatalog *catalog_drag = WM_drag_get_asset_catalog_data(&drag);
+  /* The catalog may come from another asset library, which could even contain a catalog with the
+   * same ID. */
+  if (catalog_drag->drag_library != &asset_library) {
+    return nullptr;
+  }
+  const AssetCatalogService &catalog_service = asset_library.catalog_service();
 
   return catalog_service.find_catalog(catalog_drag->drag_catalog_id);
 }
@@ -631,6 +644,7 @@ void *AssetCatalogDragController::create_drag_data() const
 {
   wmDragAssetCatalog *drag_catalog = MEM_new<wmDragAssetCatalog>(__func__);
   drag_catalog->drag_catalog_id = catalog_item_.get_catalog_id();
+  drag_catalog->drag_library = this->get_view<AssetCatalogTreeView>().asset_library_;
   return drag_catalog;
 }
 
@@ -677,12 +691,21 @@ bool AssetCatalogTreeViewAllItem::DropTarget::can_drop(const wmDrag &drag,
   if (drag.type != WM_DRAG_ASSET_CATALOG) {
     return false;
   }
-  asset_system::AssetLibrary &library = *this->get_view<AssetCatalogTreeView>().asset_library_;
-  if (!AssetCatalogDropTarget::can_modify_catalogs(library, r_disabled_hint)) {
+  const asset_system::AssetLibrary *library =
+      this->get_view<AssetCatalogTreeView>().asset_library_;
+  /* The asset library may still be loading. */
+  if (!library) {
+    return false;
+  }
+  if (!AssetCatalogDropTarget::can_modify_catalogs(*library, r_disabled_hint)) {
     return false;
   }
 
-  const AssetCatalog *drag_catalog = AssetCatalogDropTarget::get_drag_catalog(drag, library);
+  const AssetCatalog *drag_catalog = AssetCatalogDropTarget::get_drag_catalog(drag, *library);
+  if (!drag_catalog) {
+    *r_disabled_hint = RPT_("Catalogs cannot be moved between asset libraries");
+    return false;
+  }
   if (drag_catalog->path.parent() == "") {
     *r_disabled_hint = RPT_("Catalog is already placed at the highest level");
     return false;

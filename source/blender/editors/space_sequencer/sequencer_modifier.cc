@@ -89,7 +89,7 @@ static wmOperatorStatus strip_modifier_add_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
   Strip *strip = seq::select_active_get(scene);
-  eStripModifierType type = eStripModifierType(RNA_enum_get(op->ptr, "type"));
+  eStripModifierType type = RNA_enum_get<eStripModifierType>(op->ptr, "type");
 
   StripModifierData *smd = seq::modifier_new(strip, nullptr, type);
   seq::modifier_persistent_uid_init(*strip, *smd);
@@ -153,11 +153,10 @@ static wmOperatorStatus strip_modifier_remove_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_sequencer_scene(C);
   Strip *strip = seq::select_active_get(scene);
   char name[MAX_NAME];
-  StripModifierData *smd;
 
   RNA_string_get(op->ptr, "name", name);
 
-  smd = seq::modifier_find_by_name(strip, name);
+  StripModifierData *smd = seq::modifier_find_by_name(strip, name);
   if (!smd) {
     return OPERATOR_CANCELLED;
   }

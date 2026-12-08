@@ -155,7 +155,7 @@ static void test_ray_tracing_inside_cube()
 
   TopLevelASPtr tlas(GPU_ray_tracing_tlas_alloc(__func__));
   float4x4 identity = float4x4::identity();
-  tlas->add_instance(*blas, identity);
+  tlas->add_instance(*blas, identity, 0);
   tlas->build();
 
   Vector<Ray> rays;
@@ -196,12 +196,12 @@ static void test_ray_tracing_instance_mask()
   float4x4 mat_y_pos = math::from_location<float4x4>(float3(0.0f, 2.0f, 0.0f));
   float4x4 mat_z_neg = math::from_location<float4x4>(float3(0.0f, 0.0f, -2.0f));
   float4x4 mat_z_pos = math::from_location<float4x4>(float3(0.0f, 0.0f, 2.0f));
-  tlas->add_instance(*blas, mat_x_neg, 0x01);
-  tlas->add_instance(*blas, mat_x_pos, 0x02);
-  tlas->add_instance(*blas, mat_y_neg, 0x04);
-  tlas->add_instance(*blas, mat_y_pos, 0x08);
-  tlas->add_instance(*blas, mat_z_neg, 0x10);
-  tlas->add_instance(*blas, mat_z_pos, 0x20);
+  tlas->add_instance(*blas, mat_x_neg, 0, 0x01);
+  tlas->add_instance(*blas, mat_x_pos, 0, 0x02);
+  tlas->add_instance(*blas, mat_y_neg, 0, 0x04);
+  tlas->add_instance(*blas, mat_y_pos, 0, 0x08);
+  tlas->add_instance(*blas, mat_z_neg, 0, 0x10);
+  tlas->add_instance(*blas, mat_z_pos, 0, 0x20);
   tlas->build();
 
   Vector<Ray> rays;
@@ -296,7 +296,7 @@ static void test_ray_tracing_instance_update()
   float4x4 mat_y_pos = math::from_location<float4x4>(float3(0.0f, 2.0f, 0.0f));
   float4x4 mat_z_neg = math::from_location<float4x4>(float3(0.0f, 0.0f, -2.0f));
   float4x4 mat_z_pos = math::from_location<float4x4>(float3(0.0f, 0.0f, 2.0f));
-  InstanceID instance_id = tlas->add_instance(*blas, mat_x_neg);
+  InstanceID instance_id = tlas->add_instance(*blas, mat_x_neg, 0);
   tlas->build();
 
   Vector<Ray> rays;
@@ -382,7 +382,7 @@ static void test_ray_tracing_fragment()
   blas->build();
 
   TopLevelASPtr tlas(GPU_ray_tracing_tlas_alloc(__func__));
-  tlas->add_instance(*blas, float4x4::identity());
+  tlas->add_instance(*blas, float4x4::identity(), 0);
   tlas->build();
 
   /* Rays from the cube center hit; rays outside pointing away miss. */
@@ -452,10 +452,12 @@ static void test_ray_tracing_fragment()
 }
 GPU_TEST(ray_tracing_fragment)
 
-/* Verify the per-instance custom index (Metal userID) is readable and 0 for a default instance. */
+/* Verify the per-instance custom index (Metal userID) is returned by ray queries. */
 static void test_ray_tracing_instance_custom_index()
 {
   SUPPORTS_RAY_QUERY()
+
+  const uint32_t custom_index = 1234;
 
   VertBufPtr vertex_buf = build_vertices();
   IndexBufPtr index_buf = build_indices();
@@ -465,7 +467,7 @@ static void test_ray_tracing_instance_custom_index()
   blas->build();
 
   TopLevelASPtr tlas(GPU_ray_tracing_tlas_alloc(__func__));
-  tlas->add_instance(*blas, float4x4::identity());
+  tlas->add_instance(*blas, float4x4::identity(), custom_index);
   tlas->build();
 
   /* All rays start at the cube center and hit it. */
@@ -491,7 +493,7 @@ static void test_ray_tracing_instance_custom_index()
   GPU_storagebuf_update(ray_pos_buf, ray_pos.data());
   GPU_storagebuf_update(ray_dir_buf, ray_dir.data());
 
-  /* Sentinel so an unwritten entry can't masquerade as the expected 0. */
+  /* Sentinel so an unwritten entry can't masquerade as the expected value. */
   Array<uint32_t> sentinel(ray_count, 0xFFFFFFFFu);
   GPU_storagebuf_update(custom_index_buf, sentinel.data());
 
@@ -514,8 +516,8 @@ static void test_ray_tracing_instance_custom_index()
   GPU_storagebuf_free(custom_index_buf);
   GPU_shader_free(shader);
 
-  /* Each hit returns the instance userID, hardcoded to 0. */
-  Array<uint32_t> expected(ray_count, 0);
+  /* Each hit returns the instance custom index. */
+  Array<uint32_t> expected(ray_count, custom_index);
   EXPECT_EQ_SPAN(expected.as_span(), result.as_span());
 }
 GPU_TEST(ray_tracing_instance_custom_index)

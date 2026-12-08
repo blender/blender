@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_kdtree_new.hh"
+#include "BLI_lazy_threading.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_quaternion.hh"
 #include "BLI_math_rotation_c.hh"
@@ -447,7 +448,7 @@ BLI_NOINLINE static void compute_attribute_outputs(const Mesh &mesh,
 {
   MutableAttributeAccessor point_attributes = points.attributes_for_write();
 
-  SpanAttributeWriter<int> ids = point_attributes.lookup_or_add_for_write_only_span<int>(
+  SpanAttributeWriter<int> ids = point_attributes.ensure_for_write_only_span<int>(
       "id", AttrDomain::Point);
 
   SpanAttributeWriter<float3> normals;
@@ -669,9 +670,9 @@ static void node_geo_exec(GeoNodeExecParams params)
                                                               attribute_filter,
                                                               use_legacy_normal);
           geometry_set.replace_pointcloud(pointcloud);
-          geometry_set.keep_only(
-              {GeometryComponent::Type::PointCloud, GeometryComponent::Type::Edit});
         }
+        geometry_set.keep_only(
+            {GeometryComponent::Type::PointCloud, GeometryComponent::Type::Edit});
       });
       break;
     }

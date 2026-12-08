@@ -194,13 +194,9 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   node->storage = data;
 }
 
-static void node_label(const bNodeTree * /*ntree*/,
-                       const bNode * /*node*/,
-                       char *label,
-                       const int label_maxncpy)
+static void node_label(const bNodeTree * /*ntree*/, const bNode * /*node*/, MutableCStr label)
 {
-  BLI_strncpy_utf8(
-      label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "For Each Element"), label_maxncpy);
+  STRNCPY_UTF8(label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "For Each Element"));
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
@@ -234,8 +230,8 @@ static void node_register()
   ntype.no_muting = true;
   bke::node_type_storage(ntype,
                          "NodeGeometryForeachGeometryElementInput",
-                         node_free_standard_storage,
-                         node_copy_standard_storage);
+                         node_free_standard_storage<NodeGeometryForeachGeometryElementInput>,
+                         node_copy_standard_storage<NodeGeometryForeachGeometryElementInput>);
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)

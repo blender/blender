@@ -31,12 +31,14 @@ set(SRC
   intern/mesh_boolean.cc
   intern/mesh_boolean_manifold.cc
   intern/mesh_copy_selection.cc
+  intern/mesh_from_bmesh_operator.cc
   intern/mesh_merge_verts.cc
   intern/mesh_primitive_cuboid.cc
   intern/mesh_primitive_cylinder_cone.cc
   intern/mesh_primitive_grid.cc
   intern/mesh_primitive_line.cc
   intern/mesh_primitive_uv_sphere.cc
+  intern/mesh_primitive_ico_sphere.cc
   intern/mesh_selection.cc
   intern/mesh_split_edges.cc
   intern/mesh_to_curve_convert.cc
@@ -79,11 +81,13 @@ set(SRC
   GEO_mesh_bevel.hh
   GEO_mesh_boolean.hh
   GEO_mesh_copy_selection.hh
+  GEO_mesh_from_bmesh_operator.hh
   GEO_mesh_merge_verts.hh
   GEO_mesh_primitive_cuboid.hh
   GEO_mesh_primitive_cylinder_cone.hh
   GEO_mesh_primitive_grid.hh
   GEO_mesh_primitive_line.hh
+  GEO_mesh_primitive_ico_sphere.hh
   GEO_mesh_primitive_uv_sphere.hh
   GEO_mesh_selection.hh
   GEO_mesh_split_edges.hh
@@ -143,7 +147,6 @@ set(LIB
   PRIVATE bf::dna
   PRIVATE bf::functions
   PRIVATE bf::nodes
-  PRIVATE bf::intern::atomic
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::intern::profile
   PRIVATE bf::extern::curve_fit_nd

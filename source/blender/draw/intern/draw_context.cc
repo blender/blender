@@ -7,6 +7,7 @@
  */
 
 #include <cstdio>
+#include <optional>
 
 #include "CLG_log.h"
 
@@ -18,6 +19,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
+#include "BLI_set.hh"
 #include "BLI_string.hh"
 #include "BLI_sys_types.hh"
 #include "BLI_task_c.hh"
@@ -53,6 +55,7 @@
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
 #include "BKE_subdiv_modifier.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_volume.hh"
 
 #include "DNA_camera_types.h"
@@ -831,6 +834,12 @@ enum class DrawFilter {
    */
   Draw,
   /**
+   * Draw this object, but skip its duplis, #object_duplilist is never called for them.
+   *
+   * Equivalent to #Draw when there are no duplis to cull (a dupli or an object without instances).
+   */
+  DrawNonRecursive,
+  /**
    * Skip drawing this object, but still generate and iterate its duplis (if any).
    * A dupli may be visible when its instancer is not.
    */
@@ -986,6 +995,7 @@ static void foreach_obref_in_scene(
 {
   DupliList duplilist;
   Map<InstancesKey, VectorList<DupliObject *>> dupli_map;
+  Set<InstancesKey> dupli_set_2d;
 
   Object tmp_object;
   bke::ObjectRuntime tmp_runtime;
@@ -993,6 +1003,8 @@ static void foreach_obref_in_scene(
   Depsgraph *depsgraph = draw_ctx.depsgraph;
   eEvaluationMode eval_mode = DEG_get_mode(depsgraph);
   View3D *v3d = draw_ctx.v3d;
+
+  const bool is_2d_view = draw_ctx.space_data && draw_ctx.space_data->spacetype == SPACE_IMAGE;
 
   DEGObjectIterSettings deg_iter_settings = {nullptr};
   deg_iter_settings.depsgraph = depsgraph;
@@ -1025,7 +1037,7 @@ static void foreach_obref_in_scene(
     /* Decide drawability for the top-level object, then fall through to the dupli path. */
     const DrawFilter parent_filter = should_draw_object_cb(*ob, data_.dupli_object_current);
 
-    if (parent_filter == DrawFilter::Draw && ob_visible) {
+    if (ELEM(parent_filter, DrawFilter::Draw, DrawFilter::DrawNonRecursive) && ob_visible) {
       /* NOTE: object_duplilist_preview is still handled by DEG_OBJECT_ITER,
        * dupli_parent and dupli_object_current won't be null for these. */
       ObjectRef ob_ref(ob, data_.dupli_parent, data_.dupli_object_current);
@@ -1036,8 +1048,8 @@ static void foreach_obref_in_scene(
       continue;
     }
 
-    if (parent_filter == DrawFilter::SkipRecursive) {
-      /* Filter rejected this instancer; skip its duplis entirely. */
+    if (ELEM(parent_filter, DrawFilter::SkipRecursive, DrawFilter::DrawNonRecursive)) {
+      /* Filter rejected this instancer's duplis; skip them entirely. */
       continue;
     }
 
@@ -1050,6 +1062,7 @@ static void foreach_obref_in_scene(
     }
 
     dupli_map.clear();
+    dupli_set_2d.clear();
     for (DupliObject &dupli : duplilist) {
 
       if (!DEG_iterator_dupli_is_visible(&dupli, eval_mode)) {
@@ -1065,52 +1078,64 @@ static void foreach_obref_in_scene(
       }
 #endif
 
-      if (!supports_handle_ranges(&dupli, ob, draw_ctx)) {
-        /* Sync the dupli as a single object. */
-        if (!evil::DEG_iterator_temp_object_from_dupli(
-                ob, &dupli, eval_mode, false, &tmp_object, &tmp_runtime) ||
-            should_draw_object_cb(tmp_object, &dupli) != DrawFilter::Draw)
-        {
-          evil::DEG_iterator_temp_object_free_properties(&dupli, &tmp_object);
-          continue;
+      const bool is_negative_scale = is_negative_m4(dupli.mat);
+      std::optional<InstancesKey> key;
+      auto get_key = [&]() -> const InstancesKey & {
+        if (!key) {
+          key.emplace(dupli.ob,
+                      dupli.ob_data,
+                      is_negative_scale ? InstancesFlags::IsNegativeScale : InstancesFlags(0),
+                      dupli.preview_base_geometry,
+                      dupli.preview_instance_index);
         }
+        return *key;
+      };
 
-        tmp_object.light_linking = ob->light_linking;
-        SET_FLAG_FROM_TEST(tmp_object.transflag, is_negative_m4(dupli.mat), OB_NEG_SCALE);
-        tmp_object.runtime->object_to_world = float4x4(dupli.mat);
-        tmp_object.runtime->world_to_object = invert(tmp_object.runtime->object_to_world);
+      if (is_2d_view && !dupli_set_2d.add(get_key())) {
+        /* For 2d views (UVs), draw each instanced object only once. */
+        continue;
+      }
 
-        draw::ObjectRef ob_ref(&tmp_object, ob, &dupli);
-        draw_object_cb(ob_ref);
+      if (supports_handle_ranges(&dupli, ob, draw_ctx)) {
+        dupli_map.lookup_or_add_default(get_key()).append(&dupli);
+        continue;
+      }
 
+      /* Otherwise, sync the dupli as a single object. */
+      if (!evil::DEG_iterator_temp_object_from_dupli(
+              ob, &dupli, eval_mode, false, &tmp_object, &tmp_runtime) ||
+          !ELEM(should_draw_object_cb(tmp_object, &dupli),
+                DrawFilter::Draw,
+                DrawFilter::DrawNonRecursive))
+      {
         evil::DEG_iterator_temp_object_free_properties(&dupli, &tmp_object);
         continue;
       }
 
-      InstancesFlags flags = InstancesFlags(0);
-      {
-        SET_FLAG_FROM_TEST(flags, is_negative_m4(dupli.mat), InstancesFlags::IsNegativeScale);
-      }
-      InstancesKey key(dupli.ob,
-                       dupli.ob_data,
-                       flags,
-                       dupli.preview_base_geometry,
-                       dupli.preview_instance_index);
+      tmp_object.light_linking = dupli.ob->light_linking;
+      SET_FLAG_FROM_TEST(tmp_object.transflag, is_negative_scale, OB_NEG_SCALE);
+      tmp_object.runtime->object_to_world = float4x4(dupli.mat);
+      tmp_object.runtime->world_to_object = invert(tmp_object.runtime->object_to_world);
 
-      dupli_map.lookup_or_add_default(key).append(&dupli);
+      draw::ObjectRef ob_ref(&tmp_object, ob, &dupli);
+      draw_object_cb(ob_ref);
+
+      evil::DEG_iterator_temp_object_free_properties(&dupli, &tmp_object);
     }
 
     for (const auto &[key, instances] : dupli_map.items()) {
       DupliObject *first_dupli = instances.first();
       if (!evil::DEG_iterator_temp_object_from_dupli(
               ob, first_dupli, eval_mode, false, &tmp_object, &tmp_runtime) ||
-          should_draw_object_cb(tmp_object, first_dupli) != DrawFilter::Draw)
+          !ELEM(should_draw_object_cb(tmp_object, first_dupli),
+                DrawFilter::Draw,
+                DrawFilter::DrawNonRecursive))
       {
         evil::DEG_iterator_temp_object_free_properties(first_dupli, &tmp_object);
         continue;
       }
 
-      tmp_object.light_linking = ob->light_linking;
+      tmp_object.light_linking = first_dupli->ob->light_linking;
       SET_FLAG_FROM_TEST(tmp_object.transflag,
                          flag_is_set(key.flags, InstancesFlags::IsNegativeScale),
                          OB_NEG_SCALE);
@@ -1158,8 +1183,9 @@ void DRW_cache_free_old_batches(Main *bmain)
         continue;
       }
       /* Skip depsgraphs that may still hold dangling IDs from before their last rebuild
-       * (e.g. an inactive view layer), to avoid dereferencing freed data below. */
-      if (!DEG_is_fully_evaluated(depsgraph)) {
+       * (e.g. an inactive view layer), to avoid dereferencing freed data below. Pending ID
+       * updates are fine, the evaluated copies stay valid until the next evaluation. */
+      if (DEG_relations_need_update(depsgraph)) {
         continue;
       }
 
@@ -1409,8 +1435,13 @@ void DRWContext::engines_draw_scene()
   last_submission_time_ = float(BLI_time_now_seconds() - start_time);
 }
 
-void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
+void DRW_draw_region_engine_info(const BLFStyle &font_style,
+                                 const BLFDrawParams &draw_params,
+                                 int xoffset,
+                                 int *yoffset,
+                                 int line_height)
 {
+  BLFDrawParams params = draw_params;
   DRWContext &ctx = drw_get();
   ctx.view_data_active->foreach_enabled_engine([&](DrawEngine &instance) {
     if (instance.info[0] != '\0') {
@@ -1420,7 +1451,8 @@ void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
         buf_step = BLI_strchr_or_end(buf, '\n');
         const int buf_len = buf_step - buf;
         *yoffset -= line_height;
-        BLF_draw_default(xoffset, *yoffset, 0.0f, buf, buf_len);
+        params.position = float3(xoffset, *yoffset, 0.0f);
+        BLF_draw(font_style, params, StringRef(buf, buf_len));
       } while (*buf_step ? ((void)buf_step++, true) : false);
     }
   });
@@ -1864,27 +1896,43 @@ static void drw_draw_render_loop_3d(DRWContext &draw_ctx, RenderEngineType *engi
 
 static void drw_draw_render_loop_2d(DRWContext &draw_ctx)
 {
-  Depsgraph *depsgraph = draw_ctx.depsgraph;
+  using namespace blender::draw;
+
   ARegion *region = draw_ctx.region;
 
-  /* TODO(jbakker): Only populate when editor needs to draw object.
-   * for the image editor this is when showing UVs. */
-  const bool do_populate_loop = (draw_ctx.space_data->spacetype == SPACE_IMAGE);
+  bool do_populate_loop = false;
+  if (draw_ctx.space_data->spacetype == SPACE_IMAGE) {
+    const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(draw_ctx.space_data);
+    const bool show_overlays = space_image->overlay.flag & SI_OVERLAY_SHOW_OVERLAYS;
+    const bool space_mode_is_uv = space_image->mode == SI_MODE_UV;
+    const bool space_mode_is_paint = space_image->mode == SI_MODE_PAINT;
+    const bool show_paint_uv_guide = space_mode_is_paint &&
+                                     !(space_image->flag & SI_NO_DRAW_UV_GUIDE);
+    do_populate_loop = show_overlays && (space_mode_is_uv || show_paint_uv_guide);
+  }
 
   draw_ctx.enable_engines();
   draw_ctx.engines_data_validate();
   draw_ctx.engines_init_and_sync([&](DupliCacheManager &duplis, ExtractionGraph &extraction) {
     /* Only iterate over objects when overlay uses object data. */
-    if (do_populate_loop) {
-      DEGObjectIterSettings deg_iter_settings = {nullptr};
-      deg_iter_settings.depsgraph = depsgraph;
-      deg_iter_settings.flags = DEG_OBJECT_ITER_FOR_RENDER_ENGINE_FLAGS;
-      DEG_OBJECT_ITER_BEGIN (&deg_iter_settings, ob) {
-        draw::ObjectRef ob_ref(ob);
-        drw_engines_cache_populate(ob_ref, duplis, extraction);
-      }
-      DEG_OBJECT_ITER_END;
+    if (!do_populate_loop) {
+      return;
     }
+
+    /* Only selected and/or active objects can ever be drawn to 2D editors. */
+    auto should_draw_object = [&](Object &ob, const DupliObject * /*dupli*/) -> DrawFilter {
+      if (ob.base_flag & BASE_SELECTED) {
+        return DrawFilter::Draw;
+      }
+      if (&ob == draw_ctx.obact) {
+        return DrawFilter::DrawNonRecursive;
+      }
+      return DrawFilter::SkipRecursive;
+    };
+
+    foreach_obref_in_scene(draw_ctx, should_draw_object, [&](ObjectRef &ob_ref) {
+      drw_engines_cache_populate(ob_ref, duplis, extraction);
+    });
   });
 
   /* No frame-buffer allowed before drawing. */
@@ -2004,7 +2052,8 @@ void DRW_draw_render_loop_offscreen(Depsgraph *depsgraph,
   }
 }
 
-static bool depsgraph_contains_visible_grease_pencil_geometry(Depsgraph *depsgraph)
+static bool depsgraph_contains_visible_grease_pencil_geometry(
+    Depsgraph *depsgraph, const bool skip_grease_pencil_objects)
 {
   using namespace blender::bke;
   bool found = false;
@@ -2015,6 +2064,9 @@ static bool depsgraph_contains_visible_grease_pencil_geometry(Depsgraph *depsgra
     }
     if (id_eval->id_type() == ID_OB) {
       const Object *ob = reinterpret_cast<const Object *>(id_eval);
+      if (skip_grease_pencil_objects && ob->type == OB_GREASE_PENCIL) {
+        return;
+      }
       const bool is_self_visible = BKE_object_visibility(ob, DAG_EVAL_RENDER) & OB_VISIBLE_SELF;
       const bool contains_grease_pencil_geometry =
           ob->runtime->contained_geometry_types &
@@ -2030,14 +2082,16 @@ static bool depsgraph_contains_visible_grease_pencil_geometry(Depsgraph *depsgra
 bool DRW_render_check_grease_pencil(Depsgraph *depsgraph, View3D *v3d)
 {
   if (v3d && gpencil_object_is_excluded(v3d)) {
-    return false;
+    /* Grease pencil generated by other object types follows the visibility of their type,
+     * the grease pencil objects themselves are hidden by the per object filter. */
+    return depsgraph_contains_visible_grease_pencil_geometry(depsgraph, true);
   }
 
   if (gpencil_any_exists(depsgraph)) {
     return true;
   }
 
-  return depsgraph_contains_visible_grease_pencil_geometry(depsgraph);
+  return depsgraph_contains_visible_grease_pencil_geometry(depsgraph, false);
 }
 
 void DRW_render_gpencil(RenderEngine *engine, Depsgraph *depsgraph)
@@ -2481,12 +2535,12 @@ bool DRWContext::is_playback() const
 
 bool DRWContext::is_navigating() const
 {
-  return (rv3d) && (rv3d->rflag & (RV3D_NAVIGATING | RV3D_PAINTING));
+  return (rv3d) && (rv3d->runtime->tags & (bke::RV3D_TAG_NAVIGATING | bke::RV3D_TAG_PAINTING));
 }
 
 bool DRWContext::is_painting() const
 {
-  return (rv3d) && (rv3d->rflag & (RV3D_PAINTING));
+  return (rv3d) && (rv3d->runtime->tags & (bke::RV3D_TAG_PAINTING));
 }
 
 bool DRWContext::is_transforming() const

@@ -559,7 +559,7 @@ TEST_F(BKE_FCurveTest, BKE_fcurve_calc_bounds)
   EXPECT_FLOAT_EQ(fcu->bezt[4].vec[1][1], bounds.ymin);
   EXPECT_FLOAT_EQ(fcu->bezt[2].vec[1][1], bounds.ymax);
 
-  /* Range. */
+  /* Range (frame_range on get_bounding_bezt_indices is treated as inclusive on both ends). */
   float range[2];
 
   range[0] = 25;
@@ -574,8 +574,8 @@ TEST_F(BKE_FCurveTest, BKE_fcurve_calc_bounds)
       fcu, false /* select only */, false /* include handles */, range /* frame range */, &bounds);
   EXPECT_TRUE(success) << "A frame range within the range of keyframes should find bounds.";
   EXPECT_FLOAT_EQ(fcu->bezt[0].vec[1][0], bounds.xmin);
-  EXPECT_FLOAT_EQ(fcu->bezt[3].vec[1][0], bounds.xmax);
-  EXPECT_FLOAT_EQ(fcu->bezt[1].vec[1][1], bounds.ymin);
+  EXPECT_FLOAT_EQ(fcu->bezt[4].vec[1][0], bounds.xmax);
+  EXPECT_FLOAT_EQ(fcu->bezt[4].vec[1][1], bounds.ymin);
   EXPECT_FLOAT_EQ(fcu->bezt[2].vec[1][1], bounds.ymax);
 
   /* Range and handles. */
@@ -584,8 +584,8 @@ TEST_F(BKE_FCurveTest, BKE_fcurve_calc_bounds)
   EXPECT_TRUE(success)
       << "A frame range within the range of keyframes should find bounds with handles.";
   EXPECT_FLOAT_EQ(fcu->bezt[0].vec[0][0], bounds.xmin);
-  EXPECT_FLOAT_EQ(fcu->bezt[3].vec[2][0], bounds.xmax);
-  EXPECT_FLOAT_EQ(fcu->bezt[1].vec[1][1], bounds.ymin);
+  EXPECT_FLOAT_EQ(fcu->bezt[4].vec[2][0], bounds.xmax);
+  EXPECT_FLOAT_EQ(fcu->bezt[4].vec[1][1], bounds.ymin);
   EXPECT_FLOAT_EQ(fcu->bezt[2].vec[1][1], bounds.ymax);
 
   /* Range, handles and only selection. */

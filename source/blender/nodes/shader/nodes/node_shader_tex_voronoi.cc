@@ -847,8 +847,10 @@ void register_node_type_sh_tex_voronoi()
   ntype.declare = file_ns::sh_node_tex_voronoi_declare;
   ntype.draw_buttons = file_ns::node_shader_buts_tex_voronoi;
   ntype.initfunc = file_ns::node_shader_init_tex_voronoi;
-  bke::node_type_storage(
-      ntype, "NodeTexVoronoi", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeTexVoronoi",
+                         node_free_standard_storage<NodeTexVoronoi>,
+                         node_copy_standard_storage<NodeTexVoronoi>);
   ntype.gpu_fn = file_ns::node_shader_gpu_tex_voronoi;
   ntype.build_multi_function = file_ns::sh_node_voronoi_build_multi_function;
   ntype.default_width = bke::NodeWidth::_160;

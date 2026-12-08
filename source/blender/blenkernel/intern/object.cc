@@ -514,7 +514,7 @@ static void object_foreach_path_pointcache(ListBaseT<PointCache> *ptcache_list,
 {
   for (PointCache *cache = ptcache_list->first(); cache != nullptr; cache = cache->next) {
     if (cache->flag & PTCACHE_DISK_CACHE) {
-      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path, sizeof(cache->path));
+      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path);
     }
   }
 }
@@ -542,7 +542,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
     for (PointCache &cache : psys.ptcaches) {
       /* When the 'External' checkbox is checked, the regular pointcache path is used. */
       if (cache.flag & PTCACHE_EXTERNAL) {
-        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path, sizeof(cache.path));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path);
       }
       else {
         all_caches_external = false;
@@ -571,7 +571,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
      * And because it's always in the same directory, it makes sense to convert the path to a
      * blendfile-relative path. */
     BLI_path_rel(ptcache_path, blendfile_path);
-    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path, sizeof(ptcache_path));
+    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path);
   }
 }
 
@@ -585,16 +585,14 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       case eModifierType_Fluidsim: {
         FluidsimModifierData *fluidmd = reinterpret_cast<FluidsimModifierData *>(&md);
         if (fluidmd->fss) {
-          BKE_bpath_foreach_path_fixed_process(
-              bpath_data, fluidmd->fss->surfdataPath, sizeof(fluidmd->fss->surfdataPath));
+          BKE_bpath_foreach_path_fixed_process(bpath_data, fluidmd->fss->surfdataPath);
         }
         break;
       }
       case eModifierType_Fluid: {
         FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(&md);
         if (fmd->type & MOD_FLUID_TYPE_DOMAIN && fmd->domain) {
-          BKE_bpath_foreach_path_fixed_process(
-              bpath_data, fmd->domain->cache_directory, sizeof(fmd->domain->cache_directory));
+          BKE_bpath_foreach_path_fixed_process(bpath_data, fmd->domain->cache_directory);
         }
         break;
       }
@@ -605,12 +603,12 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       }
       case eModifierType_Ocean: {
         OceanModifierData *omd = reinterpret_cast<OceanModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath, sizeof(omd->cachepath));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath);
         break;
       }
       case eModifierType_MeshCache: {
         MeshCacheModifierData *mcmd = reinterpret_cast<MeshCacheModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath, sizeof(mcmd->filepath));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath);
         break;
       }
       case eModifierType_Nodes: {
@@ -1092,17 +1090,11 @@ static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
      * empty placeholder is created for it by readfile code. Only some serious corruption of data
      * should be able to trigger this code nowadays. */
 
-    ob->type = OB_EMPTY;
-
-    if (ob->pose) {
-      /* This code is now executed after _all_ ID pointers have been lib-linked,so it's safe to do
-       * a proper cleanup. Further more, since user count of IDs is not done in read-code anymore,
-       * `BKE_pose_free_ex(ob->pose, false)` can be called (instead of
-       * `BKE_pose_free_ex(ob->pose)`), avoiding any access to other IDs altogether. */
-      BKE_pose_free_ex(ob->pose, false);
-      ob->pose = nullptr;
-      ob->mode &= ~OB_MODE_POSE;
-    }
+    /* This code is now executed after _all_ ID pointers have been lib-linked, so it's safe to do
+     * a proper cleanup. Further more, since user count of IDs is not done in read-code anymore,
+     * `BKE_pose_free_ex(ob->pose, false)` can be called (instead of
+     * `BKE_pose_free_ex(ob->pose)`), avoiding any access to other IDs altogether. */
+    BKE_object_missing_data_as_empty(ob, false);
 
     if (ob->id.lib) {
       BLO_reportf_wrap(reports,
@@ -1281,6 +1273,7 @@ IDTypeInfo IDType_ID_OB = {
     .init_data = object_init_data,
     .copy_data = object_copy_data,
     .free_data = object_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = object_foreach_id,
     .foreach_cache = object_foreach_cache,
@@ -1288,6 +1281,7 @@ IDTypeInfo IDType_ID_OB = {
     .foreach_working_space_color = object_foreach_working_space_color,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = object_blend_write,
     .blend_read_data = object_blend_read_data,
@@ -1957,12 +1951,24 @@ bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
   }
 }
 
+void BKE_object_missing_data_as_empty(Object *ob, const bool do_id_user)
+{
+  BLI_assert(ob->type != OB_EMPTY && !ob->data);
+  ob->type = OB_EMPTY;
+  ob->mode = OB_MODE_OBJECT;
+
+  if (ob->pose) {
+    BKE_pose_free_ex(ob->pose, do_id_user);
+    ob->pose = nullptr;
+  }
+}
+
 char *BKE_object_data_editmode_flush_ptr_get(ID *id)
 {
   const short type = id->id_type();
   switch (type) {
     case ID_ME: {
-      if (BMEditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
+      if (EditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
         return &em->needs_flush_to_id;
       }
       break;
@@ -3276,16 +3282,16 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
   zero_v3(vec);
 
   if (par->type == OB_MESH) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(par);
-    const Mesh *mesh_eval = (bm) ? BKE_object_get_editmesh_eval_final(par) :
-                                   BKE_object_get_evaluated_mesh(par);
+    const Mesh *mesh_eval = BKE_editmesh_bmesh_get(DEG_get_original(par)) ?
+                                BKE_object_get_editmesh_eval_final(par) :
+                                BKE_object_get_evaluated_mesh(par);
 
     if (mesh_eval) {
       const Span<float3> positions = mesh_eval->vert_positions();
       int count = 0;
       int numVerts = mesh_eval->verts_num;
 
-      if (bm && mesh_eval->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
+      if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh_eval)) {
         numVerts = bm->totvert;
         if (bm->elem_table_dirty & BM_VERT) {
 #ifdef VPARENT_THREADING_HACK
@@ -3299,10 +3305,10 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
 #endif
         }
         if (nr < numVerts) {
-          if (mesh_eval && mesh_eval->runtime->edit_data &&
-              !mesh_eval->runtime->edit_data->vert_positions.is_empty())
+          if (mesh_eval && mesh_eval->runtime->bmesh_wrapper_data &&
+              !mesh_eval->runtime->bmesh_wrapper_data->vert_positions.is_empty())
           {
-            add_v3_v3(vec, mesh_eval->runtime->edit_data->vert_positions[nr]);
+            add_v3_v3(vec, mesh_eval->runtime->bmesh_wrapper_data->vert_positions[nr]);
           }
           else {
             const BMVert *v = BM_vert_at_index(const_cast<BMesh *>(bm), nr);
@@ -4699,7 +4705,7 @@ static KeyBlock *insert_lattkey(Main *bmain, Object *ob, const char *name, const
     kb = BKE_keyblock_add_ctime(key, name, false);
     if (!newkey) {
       KeyBlock *basekb = key->block.first();
-      kb->data = MEM_dupalloc_void(basekb->data);
+      kb->data = BKE_keyblock_data_copy(*basekb);
       kb->totelem = basekb->totelem;
     }
     else {
@@ -4739,7 +4745,7 @@ static KeyBlock *insert_curvekey(Main *bmain, Object *ob, const char *name, cons
     kb = BKE_keyblock_add_ctime(key, name, false);
     if (!newkey) {
       KeyBlock *basekb = key->block.first();
-      kb->data = MEM_dupalloc_void(basekb->data);
+      kb->data = BKE_keyblock_data_copy(*basekb);
       kb->totelem = basekb->totelem;
     }
     else {
@@ -4825,6 +4831,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
   }
 
   BKE_animdata_drivers_remove_for_rna_struct(key->id, *RNA_ShapeKey, kb);
+  DEG_relations_tag_update(bmain);
 
   kb_index = BLI_findindex(&key->block, kb);
   BLI_assert(kb_index != -1);
@@ -4868,9 +4875,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
     }
   }
 
-  if (kb->data) {
-    MEM_delete_void(kb->data);
-  }
+  MEM_delete(static_cast<float3 *>(kb->data));
   MEM_delete(kb);
 
   /* Unset active when all are freed. */

@@ -16,4 +16,10 @@ class GListPtr;
 template<typename T> class List;
 template<typename T> class ListPtr;
 
+template<typename T> constexpr bool is_List_v = false;
+template<typename T> constexpr bool is_List_v<List<T>> = true;
+
+template<typename T> constexpr bool is_ListPtr_v = false;
+template<typename T> constexpr bool is_ListPtr_v<ListPtr<T>> = true;
+
 }  // namespace blender::bke

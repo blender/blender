@@ -17,6 +17,7 @@
 #include "BKE_mesh_types.hh"
 #include "BKE_paint.hh"
 #include "BKE_paint_bvh.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -147,7 +148,7 @@ void SceneState::init(const DRWContext *context,
   }
   clip_planes.clear();
   if (new_clip_state & DRW_STATE_CLIP_PLANES) {
-    int plane_len = (RV3D_LOCK_FLAGS(rv3d) & RV3D_BOXCLIP) ? 4 : 6;
+    int plane_len = (bke::region_view3d_lock_flags_get(rv3d) & RV3D_BOXCLIP) ? 4 : 6;
     for (auto i : IndexRange(plane_len)) {
       clip_planes.append(rv3d->clip[i]);
     }
@@ -190,11 +191,11 @@ void SceneState::init(const DRWContext *context,
     }
   }
 
-  if (rv3d && rv3d->rflag & RV3D_GPULIGHT_UPDATE) {
+  if (rv3d && rv3d->runtime->tags & bke::RV3D_TAG_GPULIGHT_UPDATE) {
     reset_taa = true;
     /* FIXME: This reproduce old behavior when workbench was separated in 2 engines.
      * But this is a workaround for a missing update tagging. */
-    rv3d->rflag &= ~RV3D_GPULIGHT_UPDATE;
+    rv3d->runtime->tags &= ~bke::RV3D_TAG_GPULIGHT_UPDATE;
   }
 
   float4x4 matrix = View::default_get().persmat();
@@ -281,9 +282,8 @@ static bool mesh_has_color_attribute(const Mesh &mesh)
   if (name.is_empty()) {
     return false;
   }
-  if (mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
-    const BMesh &bm = *BKE_editmesh_bmesh_get(&mesh);
-    const BMDataLayerLookup attr = BM_data_layer_lookup(bm, name);
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name);
     return attr && bke::mesh::is_color_attribute(bke::AttributeMetaData{attr.domain, attr.type});
   }
   const bke::AttributeAccessor attributes = mesh.attributes();
@@ -293,9 +293,8 @@ static bool mesh_has_color_attribute(const Mesh &mesh)
 static bool mesh_has_uv_map_attribute(const Mesh &mesh)
 {
   StringRef active_uv_map = mesh.active_or_default_uv_map_name();
-  if (mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
-    const BMesh &bm = *BKE_editmesh_bmesh_get(&mesh);
-    const BMDataLayerLookup attr = BM_data_layer_lookup(bm, active_uv_map);
+  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, active_uv_map);
     return attr && bke::mesh::is_uv_map(bke::AttributeMetaData{attr.domain, attr.type});
   }
   const bke::AttributeAccessor attributes = mesh.attributes();

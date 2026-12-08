@@ -49,20 +49,18 @@ static std::shared_ptr<const LoadTextCache> get_cached_text(const StringRefNull 
   auto load_fn = [path]() {
     auto cached_value = std::make_unique<LoadTextCache>();
 
-    size_t buffer_len;
-    char *buffer = BLI_file_read_text_as_mem(path.c_str(), 0, &buffer_len);
+    const std::optional<Vector<char>> buffer = BLI_file_read_text_as_mem(path.c_str());
     if (!buffer) {
       const std::string message = fmt::format(fmt::runtime(TIP_("Cannot open file: {}")), path);
       cached_value->warnings.append({NodeWarningType::Error, message});
       return cached_value;
     }
-    BLI_SCOPED_DEFER([&]() { MEM_delete(buffer); });
-    if (BLI_str_utf8_invalid_byte(buffer, buffer_len) != -1) {
+    if (BLI_str_utf8_invalid_byte(buffer->data(), buffer->size()) != -1) {
       cached_value->warnings.append(
           {NodeWarningType::Error, TIP_("File contains invalid UTF-8 characters")});
       return cached_value;
     }
-    cached_value->text = std::string(buffer, buffer_len);
+    cached_value->text = std::string(buffer->data(), buffer->size());
     return cached_value;
   };
 

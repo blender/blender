@@ -12,6 +12,7 @@
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
+#include "BLI_task_c.hh"
 
 #include "WM_api.hh"
 
@@ -34,7 +35,7 @@ WindowManagerRuntime::~WindowManagerRuntime()
     WM_operator_free(op);
   }
 
-  this->paintcursors.free_no_destruct();
+  this->cursor_overlays.free_no_destruct();
 
   /* NOTE(@ideasman42): typically timers are associated with windows and timers will have been
    * freed when the windows are removed. However timers can be created which don't have windows
@@ -56,6 +57,11 @@ WindowManagerRuntime::~WindowManagerRuntime()
 
   if (this->message_bus != nullptr) {
     WM_msgbus_destroy(this->message_bus);
+  }
+
+  for (TaskPool *task_pool : this->job_task_pools.values()) {
+    BLI_task_pool_work_and_wait(task_pool);
+    BLI_task_pool_free(task_pool);
   }
 }
 

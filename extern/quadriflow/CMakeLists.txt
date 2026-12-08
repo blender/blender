@@ -7,7 +7,7 @@ if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang")
   add_cxx_flag(
     "-Wno-unused-result"
   )
-  remove_cxx_flag(
+  remove_c_and_cxx_flag(
     "-Wmissing-declarations"
   )
 endif()

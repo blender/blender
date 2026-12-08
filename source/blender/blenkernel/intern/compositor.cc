@@ -26,6 +26,7 @@
 #include "DNA_node_types.h"
 #include "DNA_object_enums.h"
 #include "DNA_scene_types.h"
+#include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 #include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
@@ -261,12 +262,14 @@ void rename_effect(Scene &scene,
   }
 
   /* Fix all the animation data which may link to this. */
-  BKE_animdata_fix_paths(scene.id,
-                         "compositor_effects",
-                         RNA_path_name_to_infix(old_name.c_str()),
-                         RNA_path_name_to_infix(effect.name),
-                         true,
-                         *G_MAIN);
+  if (Main *bmain = scene.id.owner_bmain_for_write()) {
+    BKE_animdata_fix_paths(scene.id,
+                           "compositor_effects",
+                           RNA_path_name_to_infix(old_name.c_str()),
+                           RNA_path_name_to_infix(effect.name),
+                           true,
+                           *bmain);
+  }
 }
 
 SceneCompositorEffect &new_effect(Scene &scene, StringRef name)
@@ -390,7 +393,7 @@ const SceneCompositorEffect *get_effect_from_property(const PointerRNA &property
   const Scene *scene = id_cast<const Scene *>(property_ptr.owner_id);
   for (SceneCompositorEffect &effect : scene->compositor_effects) {
     bool found = false;
-    IDP_foreach_property(effect.system_properties, 0, [&](IDProperty *id_property) {
+    IDP_foreach_property(effect.system_properties, {}, [&](IDProperty *id_property) {
       if (id_property == property_ptr.data) {
         found = true;
       }
@@ -635,6 +638,79 @@ bool is_viewport_compositor_used(const bContext &context)
   }
 
   return false;
+}
+
+bool is_compositor_viewer_visible(const ScrArea &area)
+{
+  const SpaceLink *space_link = area.spacedata.first();
+  if (!space_link || !ELEM(space_link->spacetype, SPACE_NODE, SPACE_IMAGE)) {
+    return false;
+  }
+
+  if (space_link->spacetype == SPACE_NODE) {
+    const SpaceNode *space_node = reinterpret_cast<const SpaceNode *>(space_link);
+    if (space_node->tree_idname != "CompositorNodeTree"_ustr) {
+      return false;
+    }
+    if (space_node->node_tree_sub_type != SNODE_COMPOSITOR_SCENE) {
+      return false;
+    }
+    return space_node->flag & SNODE_BACKDRAW;
+  }
+
+  if (space_link->spacetype == SPACE_IMAGE) {
+    const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(space_link);
+    Image *image = space_image->image;
+    return image && image->source == IMA_SRC_VIEWER && image->type == IMA_TYPE_COMPOSITE;
+  }
+
+  return false;
+}
+
+bool are_compositor_node_previews_visible(const ScrArea &area)
+{
+  const SpaceLink *space_link = area.spacedata.first();
+  if (!space_link || space_link->spacetype != SPACE_NODE) {
+    return false;
+  }
+
+  const SpaceNode *space_node = reinterpret_cast<const SpaceNode *>(space_link);
+  if (space_node->tree_idname != "CompositorNodeTree"_ustr) {
+    return false;
+  }
+  return space_node->overlay.flag & SN_OVERLAY_SHOW_PREVIEWS;
+}
+
+const SpaceNode *get_active_compositor_node_editor(const bContext &C)
+{
+  const SpaceNode *space_node = CTX_wm_space_node(&C);
+  if (space_node && space_node->tree_idname == "CompositorNodeTree"_ustr) {
+    return space_node;
+  }
+
+  wmWindowManager *window_manager = CTX_wm_manager(&C);
+  for (wmWindow &window : window_manager->windows) {
+    bScreen *screen = WM_window_get_active_screen(&window);
+    for (ScrArea &area : screen->areabase) {
+      SpaceLink *space_link = area.spacedata.first();
+      if (!space_link || space_link->spacetype != SPACE_NODE) {
+        continue;
+      }
+      SpaceNode *area_space_node = reinterpret_cast<SpaceNode *>(space_link);
+      if (area_space_node->tree_idname != "CompositorNodeTree"_ustr) {
+        continue;
+      }
+      bNodeTreePath *path = area_space_node->treepath.last();
+      if (!area_space_node->nodetree) {
+        continue;
+      }
+      if (area_space_node->nodetree->active_viewer_key == path->parent_key) {
+        return area_space_node;
+      }
+    }
+  }
+
+  return nullptr;
 }
 
 /* --------------------------------------------------------------------

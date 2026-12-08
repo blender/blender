@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
-"PO-Revision-Date: 2026-10-18 21:12+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
+"PO-Revision-Date: 2026-12-06 08:29+0000\n"
 "Last-Translator: 游博凱 <augustus85918@gmail.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.blender.org/projects/blender-ui/ui/zh_Hant/>\n"
 "Language: zh_HANT\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.6.1"
+"X-Generator: Weblate 2026.12"
 
 
 msgid "Shader AOV"
@@ -3811,24 +3811,27 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "找不到色域、視圖或顯示，這可能意味著遺失了當初建立此 .blend 檔案時所使用的 OpenColorIO 配置"
 
 
-msgid "Project"
-msgstr "投影"
-
-
+msgctxt "Preferences"
 msgid "Blender"
 msgstr "Blender"
-
-
-msgid "Fallback"
-msgstr "後備值"
 
 
 msgid "Color space used for all scene linear colors in this file, and for compositing, shader and geometry nodes processing"
 msgstr "此檔案中所有場景線性顏色，以及合成、著色器與幾何節點處理時所使用的色域"
 
 
+msgctxt "Color Management"
+msgid "Linear Rec.709"
+msgstr "線性 Rec.709"
+
+
 msgid "Linear BT.709 with illuminant D65 white point"
 msgstr "線性 BT.709，搭配 D65 標準光源白點"
+
+
+msgctxt "Color Management"
+msgid "Linear Rec.2020"
+msgstr "線性 Rec.2020"
 
 
 msgid "Linear BT.2020 with illuminant D65 white point"
@@ -3895,6 +3898,10 @@ msgstr "來源庫"
 
 msgid "Dirty"
 msgstr "髒亂"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -5151,6 +5158,11 @@ msgstr "用於強度的曲線"
 
 
 msgctxt "Operator"
+msgid "Curve Type"
+msgstr "曲線類型"
+
+
+msgctxt "Operator"
 msgid "Poly"
 msgstr "多角形"
 
@@ -5602,24 +5614,13 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "這個係數用於混合頂點色彩以獲得最終色彩"
 
 
+msgctxt "GPencil"
 msgid "Mode Type"
 msgstr "模式類型"
 
 
 msgid "Defines how vertex color affect to the strokes"
 msgstr "定義頂點色彩如何影響筆觸"
-
-
-msgid "Stroke"
-msgstr "筆觸"
-
-
-msgid "Fill"
-msgstr "填入"
-
-
-msgid "Both"
-msgstr "兩者"
 
 
 msgid "Byte Color Attribute Value"
@@ -6711,12 +6712,94 @@ msgid "Input color space settings"
 msgstr "輸入色彩空間設定"
 
 
+msgid "AgX Log"
+msgstr "AgX Log"
+
+
+msgid "Filmic Log"
+msgstr "Filmic Log"
+
+
+msgid "Rec.2020"
+msgstr "Rec.2020"
+
+
+msgid "Linear CIE-XYZ E"
+msgstr "線性 CIE-XYZ E"
+
+
+msgid "Rec.1886"
+msgstr "Rec.1886"
+
+
+msgid "Rec.2100-HLG"
+msgstr "Rec.2100-HLG"
+
+
+msgid "ACES2065-1"
+msgstr "ACES2065-1"
+
+
+msgid "ACEScg"
+msgstr "ACEScg"
+
+
+msgid "Linear CIE-XYZ D65"
+msgstr "線性 CIE-XYZ D65"
+
+
+msgid "Linear DCI-P3 D65"
+msgstr "線性 DCI-P3 D65"
+
+
+msgid "Linear Rec.2020"
+msgstr "線性 Rec.2020"
+
+
+msgid "Linear Rec.709"
+msgstr "線性 Rec.709"
+
+
+msgid "ACEScc"
+msgstr "ACEScc"
+
+
+msgid "ACEScct"
+msgstr "ACEScct"
+
+
+msgid "ADX10"
+msgstr "ADX10"
+
+
+msgid "ADX16"
+msgstr "ADX16"
+
+
+msgid "Rec.2100-PQ"
+msgstr "Rec.2100-PQ"
+
+
+msgid "Display P3"
+msgstr "Display P3"
+
+
 msgid "sRGB"
 msgstr "sRGB"
 
 
 msgid "Is Data"
 msgstr "有資料"
+
+
+msgctxt "Color Management"
+msgid "ACES 1.3 sRGB"
+msgstr "ACES 1.3 sRGB"
+
+
+msgctxt "Color Management"
+msgid "ACES 2.0 sRGB"
+msgstr "ACES 2.0 sRGB"
 
 
 msgctxt "Color Management"
@@ -6744,8 +6827,48 @@ msgid "ADX16"
 msgstr "ADX16"
 
 
+msgctxt "Color Management"
+msgid "AgX Base sRGB"
+msgstr "AgX Base sRGB"
+
+
+msgctxt "Color Management"
+msgid "AgX Log"
+msgstr "AgX Log"
+
+
+msgctxt "Color Management"
+msgid "Display P3"
+msgstr "Display P3"
+
+
 msgid "Apple's Display P3 with sRGB compound (piece-wise) encoding transfer function, common on Mac devices"
 msgstr "Apple 的 Display P3 搭配 sRGB 複合 (分段函數) 編碼轉換函式，常見於 Mac 裝置"
+
+
+msgctxt "Color Management"
+msgid "Filmic Log"
+msgstr "Filmic Log"
+
+
+msgctxt "Color Management"
+msgid "Filmic sRGB"
+msgstr "Filmic sRGB"
+
+
+msgctxt "Color Management"
+msgid "Linear CIE-XYZ D65"
+msgstr "線性 CIE-XYZ D65"
+
+
+msgctxt "Color Management"
+msgid "Linear CIE-XYZ E"
+msgstr "線性 CIE-XYZ E"
+
+
+msgctxt "Color Management"
+msgid "Linear DCI-P3 D65"
+msgstr "線性 DCI-P3 D65"
 
 
 msgctxt "Color Management"
@@ -8576,6 +8699,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "將位置收縮至最近的目標表面"
 
 
+msgid "Project"
+msgstr "投影"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "將位置沿給定的軸收縮至最近的目標表面"
 
@@ -9840,6 +9967,10 @@ msgid "RNA Path (from ID-block) to property used"
 msgstr "RNA 路徑 (從 ID 塊) 至使用的屬性"
 
 
+msgid "Fallback"
+msgstr "後備值"
+
+
 msgid "ID-block that the specific property used can be found from (id_type property must be set first)"
 msgstr "使用的指定屬性可找從該 ID 塊找到 (必須先設定 id_type 屬性)"
 
@@ -10906,10 +11037,6 @@ msgid "F-Curve and its keyframes are hidden in the Graph Editor graphs"
 msgstr "F 曲線與其關鍵影格在圖表編輯器的圖表中為隱藏"
 
 
-msgid "False when F-Curve could not be evaluated in past, so should be skipped when evaluating"
-msgstr "當 F 曲線無法於過去評估時為假，因此評估時應略過"
-
-
 msgid "Keyframes"
 msgstr "關鍵影格"
 
@@ -11482,6 +11609,11 @@ msgstr "步進插補法"
 
 msgid "Snap values to nearest grid step, e.g. for a stop-motion look"
 msgstr "將值吸附至最近的格線上 - 即：看起來會像定格動畫"
+
+
+msgctxt "Action"
+msgid "Smooth (Gaussian)"
+msgstr "平滑（高斯）"
 
 
 msgid "Use Influence"
@@ -13608,6 +13740,10 @@ msgid "Integer Vector"
 msgstr "整數向量"
 
 
+msgid "Dynamic"
+msgstr "動態"
+
+
 msgid "Freestyle Line Set"
 msgstr "Freestyle 線條集"
 
@@ -14166,10 +14302,6 @@ msgstr "使用衰減"
 
 msgid "Use Curve"
 msgstr "使用曲線"
-
-
-msgid "Dynamic"
-msgstr "動態"
 
 
 msgid "List"
@@ -14917,6 +15049,86 @@ msgstr "Rigify 目標綁定"
 
 msgid "Theme"
 msgstr "主題"
+
+
+msgid "Theme 01"
+msgstr "主題 01"
+
+
+msgid "Theme 02"
+msgstr "主題 02"
+
+
+msgid "Theme 03"
+msgstr "主題 03"
+
+
+msgid "Theme 04"
+msgstr "主題 04"
+
+
+msgid "Theme 05"
+msgstr "主題 05"
+
+
+msgid "Theme 06"
+msgstr "主題 06"
+
+
+msgid "Theme 07"
+msgstr "主題 07"
+
+
+msgid "Theme 08"
+msgstr "主題 08"
+
+
+msgid "Theme 09"
+msgstr "主題 09"
+
+
+msgid "Theme 10"
+msgstr "主題 10"
+
+
+msgid "Theme 11"
+msgstr "主題 11"
+
+
+msgid "Theme 12"
+msgstr "主題 12"
+
+
+msgid "Theme 13"
+msgstr "主題 13"
+
+
+msgid "Theme 14"
+msgstr "主題 14"
+
+
+msgid "Theme 15"
+msgstr "主題 15"
+
+
+msgid "Theme 16"
+msgstr "主題 16"
+
+
+msgid "Theme 17"
+msgstr "主題 17"
+
+
+msgid "Theme 18"
+msgstr "主題 18"
+
+
+msgid "Theme 19"
+msgstr "主題 19"
+
+
+msgid "Theme 20"
+msgstr "主題 20"
 
 
 msgid "Display Axes"
@@ -17798,7 +18010,7 @@ msgstr "Targa (.tga)"
 
 
 msgid "Output image in Targa format"
-msgstr "以 TARGA 格式輸出影像"
+msgstr "以 Targa 格式輸出影像"
 
 
 msgid "Targa Raw (.tga)"
@@ -19068,6 +19280,10 @@ msgstr "剪輯來自何處"
 
 msgid "Movie File"
 msgstr "影片檔"
+
+
+msgid "Use Proxy"
+msgstr "使用代理"
 
 
 msgid "Proxy Custom Directory"
@@ -21289,6 +21505,10 @@ msgstr "5 聲道"
 
 msgid "6.1 Surround"
 msgstr "6.1 環繞聲"
+
+
+msgid "Track Index"
+msgstr "軌道索引"
 
 
 msgid "Caching"
@@ -26356,36 +26576,72 @@ msgid "Material slot name"
 msgstr "材質槽名稱"
 
 
-msgid "Show/Hide"
-msgstr "顯示/隱藏"
-
-
-msgid "Creative"
-msgstr "創意"
-
-
-msgid "Clean Up"
-msgstr "清理"
-
-
-msgid "Special Characters"
-msgstr "特殊字元"
-
-
-msgid "Kerning"
-msgstr "字間微調"
+msgid "Gizmo"
+msgstr "操縱器"
 
 
 msgid "Metaball"
 msgstr "變幻球"
 
 
+msgid "Instances"
+msgstr "實例化"
+
+
+msgid "Show/Hide"
+msgstr "顯示/隱藏"
+
+
+msgid "Read"
+msgstr "讀取"
+
+
+msgid "Sample"
+msgstr "取樣"
+
+
 msgid "Names"
 msgstr "名稱"
 
 
+msgid "Write"
+msgstr "寫入"
+
+
 msgid "Bone Roll"
 msgstr "骨骼滾動"
+
+
+msgid "Primitives"
+msgstr "原形"
+
+
+msgid "Import"
+msgstr "匯入"
+
+
+msgid "Clean Up"
+msgstr "清理"
+
+
+msgid "Stroke"
+msgstr "筆觸"
+
+
+msgid "Utilities"
+msgstr "效用"
+
+
+msgid "Deprecated"
+msgstr "已棄用"
+
+
+msgid "Math"
+msgstr "數學公式"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Pivot Point"
@@ -26404,6 +26660,10 @@ msgid "Mask Edit"
 msgstr "遮罩編輯"
 
 
+msgid "Render Preview"
+msgstr "算繪預覽"
+
+
 msgid "Automasking"
 msgstr "自動遮罩"
 
@@ -26416,36 +26676,12 @@ msgid "Vertex Group Locks"
 msgstr "頂點群組鎖定"
 
 
-msgid "Math"
-msgstr "數學公式"
-
-
-msgid "Utilities"
-msgstr "效用"
-
-
-msgid "Read"
-msgstr "讀取"
-
-
-msgid "Sample"
-msgstr "取樣"
-
-
 msgid "Mirror"
 msgstr "鏡像"
 
 
-msgid "Write"
-msgstr "寫入"
-
-
 msgid "UV Mapping"
 msgstr "UV 映射處理"
-
-
-msgid "Primitives"
-msgstr "原形"
 
 
 msgid "Local View"
@@ -26484,14 +26720,6 @@ msgid "Select All by Trait"
 msgstr "依特徵全選"
 
 
-msgid "Gizmo"
-msgstr "操縱器"
-
-
-msgid "Instances"
-msgstr "實例化"
-
-
 msgid "Select Linked"
 msgstr "選取連結項"
 
@@ -26500,24 +26728,28 @@ msgid "Select Loops"
 msgstr "選取迴圈"
 
 
-msgid "Import"
-msgstr "匯入"
+msgid "Linked"
+msgstr "已連結"
+
+
+msgid "Layout"
+msgstr "配置"
 
 
 msgid "Assign Material"
 msgstr "指派材質"
 
 
-msgid "Deprecated"
-msgstr "已棄用"
+msgid "Adjust"
+msgstr "調整"
 
 
-msgid "Render Preview"
-msgstr "算繪預覽"
+msgid "Keying"
+msgstr "鍵處理"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Tracking"
+msgstr "跟蹤"
 
 
 msgid "Light"
@@ -26526,6 +26758,10 @@ msgstr "燈光"
 
 msgid "Light Probe"
 msgstr "燈光採樣器"
+
+
+msgid "Creative"
+msgstr "創意"
 
 
 msgid "Add Image"
@@ -26592,16 +26828,8 @@ msgid "Clear Transform"
 msgstr "清除變換"
 
 
-msgid "Linked"
-msgstr "已連結"
-
-
 msgid "In-Betweens"
 msgstr "內部之間"
-
-
-msgid "Layout"
-msgstr "配置"
 
 
 msgid "Propagate"
@@ -26628,28 +26856,24 @@ msgid "Mesh Select Mode"
 msgstr "網格選取模式"
 
 
-msgid "Adjust"
-msgstr "調整"
-
-
 msgid "Face Data"
 msgstr "面資料"
-
-
-msgid "Keying"
-msgstr "鍵處理"
 
 
 msgid "Set Face Strength"
 msgstr "設定面強度"
 
 
-msgid "Tracking"
-msgstr "跟蹤"
-
-
 msgid "Merge"
 msgstr "合併"
+
+
+msgid "Special Characters"
+msgstr "特殊字元"
+
+
+msgid "Kerning"
+msgstr "字間微調"
 
 
 msgid "Keyframe Insert Pie"
@@ -29197,6 +29421,10 @@ msgstr "蠟筆色彩修改器"
 
 msgid "Stroke & Fill"
 msgstr "筆觸 & 填充"
+
+
+msgid "Fill"
+msgstr "填入"
 
 
 msgid "Color hue offset"
@@ -34707,6 +34935,10 @@ msgid "Set Geometry Name"
 msgstr "設定幾何名稱"
 
 
+msgid "Both"
+msgstr "兩者"
+
+
 msgid "Depth Order"
 msgstr "深度順序"
 
@@ -37107,11 +37339,6 @@ msgstr "取消指派槽"
 
 
 msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "更新動畫化變換約束"
-
-
-msgctxt "Operator"
 msgid "Remove Unused Bone Collections"
 msgstr "移除未使用的骨骼集盒"
 
@@ -38186,11 +38413,6 @@ msgstr "載入並套用 Blender XML 主題檔案"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "安裝主題..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "加入素材庫"
 
 
 msgid "Add or remove a white balance preset"
@@ -39813,10 +40035,6 @@ msgid "Set Start Frame"
 msgstr "設定起始影格"
 
 
-msgid "Convert to Radians"
-msgstr "轉換為弧度"
-
-
 msgid "Show All"
 msgstr "顯示全部"
 
@@ -40336,7 +40554,7 @@ msgstr "過濾 .blend 檔案"
 
 
 msgid "Filter btx files"
-msgstr "過濾 BTX 檔案"
+msgstr "過濾 btx 檔案"
 
 
 msgid "Filter font files"
@@ -45250,6 +45468,11 @@ msgid "Amount Start"
 msgstr "起始數量"
 
 
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "選取連結的挑選"
+
+
 msgid "By Material"
 msgstr "依材質"
 
@@ -48729,10 +48952,6 @@ msgid "Remove original faces"
 msgstr "移除原始面"
 
 
-msgid "Track Index"
-msgstr "軌道索引"
-
-
 msgctxt "Operator"
 msgid "Sync Action Length"
 msgstr "同步動作長度"
@@ -49735,26 +49954,14 @@ msgid "Value"
 msgstr "明度"
 
 
-msgid "Join Geometry Mode"
-msgstr "結合幾何模式"
-
-
 msgctxt "NodeTree"
 msgid "Intersect"
 msgstr "交集"
 
 
-msgid "Intersect Mode"
-msgstr "交集模式"
-
-
 msgctxt "NodeTree"
 msgid "Union"
 msgstr "聯集"
-
-
-msgid "Union Mode"
-msgstr "聯集模式"
 
 
 msgid "Add to End"
@@ -52228,6 +52435,10 @@ msgid "Nested"
 msgstr "巢狀"
 
 
+msgid "Rename"
+msgstr "重新命名"
+
+
 msgctxt "Operator"
 msgid "Deselect Objects"
 msgstr "取消選取物件"
@@ -52347,10 +52558,6 @@ msgstr "新增偽使用者"
 
 msgid "Clear Fake User"
 msgstr "清除偽使用者"
-
-
-msgid "Rename"
-msgstr "重新命名"
 
 
 msgid "New ID"
@@ -52692,11 +52899,6 @@ msgstr "隱藏所選面"
 
 msgid "Select linked faces"
 msgstr "選取連結的面"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "選取連結的挑選"
 
 
 msgid "Select linked faces under the cursor"
@@ -53745,10 +53947,6 @@ msgid "Select Constraint Target"
 msgstr "選取約束目標"
 
 
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "選取要作為目前所選骨骼目標的骨骼"
-
-
 msgid "Select all visible bones grouped by similar properties"
 msgstr "選取所有以類似屬性為群組的可見骨骼"
 
@@ -53832,6 +54030,11 @@ msgstr "要刪除的附加元件模組名稱"
 
 msgid "Remove existing template with the same ID"
 msgstr "移除具有相同 ID 的既有範本"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "加入素材庫"
 
 
 msgctxt "Operator"
@@ -59308,14 +59511,6 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "讓附加項目（物體和集盒除外）設定 “ 偽使用者 ”"
 
 
-msgid "Localize All"
-msgstr "全部翻譯"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "翻譯所有附加的資料，包含那些間接從其他藏庫連結來的資料"
-
-
 msgid "Type of data to rename"
 msgstr "要重新命名的資料類型"
 
@@ -59567,6 +59762,30 @@ msgid "Drop to Import File"
 msgstr "拖放以匯入檔案"
 
 
+msgid "Positive X axis"
+msgstr "正 X 軸"
+
+
+msgid "Positive Y axis"
+msgstr "正 Y 軸"
+
+
+msgid "Positive Z axis"
+msgstr "正 Z 軸"
+
+
+msgid "Negative X axis"
+msgstr "負 X 軸"
+
+
+msgid "Negative Y axis"
+msgstr "負 Y 軸"
+
+
+msgid "Negative Z axis"
+msgstr "負 Z 軸"
+
+
 msgid "Enums As Strings"
 msgstr "枚舉作為字串"
 
@@ -59673,30 +59892,6 @@ msgid "Export Vertex Groups"
 msgstr "匯出頂點群組"
 
 
-msgid "Positive X axis"
-msgstr "正 X 軸"
-
-
-msgid "Positive Y axis"
-msgstr "正 Y 軸"
-
-
-msgid "Positive Z axis"
-msgstr "正 Z 軸"
-
-
-msgid "Negative X axis"
-msgstr "負 X 軸"
-
-
-msgid "Negative Y axis"
-msgstr "負 Y 軸"
-
-
-msgid "Negative Z axis"
-msgstr "負 Z 軸"
-
-
 msgid "Write filename only"
 msgstr "僅寫入檔名"
 
@@ -59757,6 +59952,16 @@ msgstr "將作用中操作器設回其預設值"
 
 msgid "Property name (as a string)"
 msgstr "屬性名稱 (為字串)"
+
+
+msgctxt "Operator"
+msgid "Export OTIO"
+msgstr "匯出 OTIO"
+
+
+msgctxt "Operator"
+msgid "Import OTIO"
+msgstr "匯入 OTIO"
 
 
 msgid "UI Tag"
@@ -61177,6 +61382,18 @@ msgid "Palette Splines"
 msgstr "調色盤雲型線"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF 材質變體"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF 動畫"
+
+
 msgid "Active Tool"
 msgstr "作用中工具"
 
@@ -61233,14 +61450,6 @@ msgid "Curves Edit Mode"
 msgstr "曲線編輯模式"
 
 
-msgid "glTF Variants"
-msgstr "glTF 變體"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF 材質變體"
-
-
 msgid "Transform Orientations"
 msgstr "變換方向"
 
@@ -61273,14 +61482,6 @@ msgid "Multi Frame"
 msgstr "多重畫框"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF 動畫"
-
-
 msgid "Auto-Masking"
 msgstr "自動遮罩"
 
@@ -61295,6 +61496,10 @@ msgstr "VR"
 
 msgid "VR Info"
 msgstr "VR 資訊"
+
+
+msgid "glTF Variants"
+msgstr "glTF 變體"
 
 
 msgid "Import Settings"
@@ -62320,6 +62525,10 @@ msgid "Text Rendering"
 msgstr "文字算繪"
 
 
+msgid "Font Style"
+msgstr "字型樣式"
+
+
 msgctxt "WindowManager"
 msgid "Language"
 msgstr "語言"
@@ -62483,10 +62692,6 @@ msgstr "刷動 / 標記"
 
 msgid "Toolbar / Sidebar"
 msgstr "工具列 / 側欄"
-
-
-msgid "Text Style"
-msgstr "文字樣式"
 
 
 msgid "User Interface"
@@ -64056,6 +64261,10 @@ msgstr "自動偏移間距"
 
 msgid "Auto-offset"
 msgstr "自動偏移"
+
+
+msgid "Noodle Curving"
+msgstr "連線彎曲度"
 
 
 msgid "Align Object To"
@@ -72890,6 +73099,10 @@ msgid "Color balance modifier for sequence strip"
 msgstr "序段片段的色彩平衡修改器"
 
 
+msgid "Release"
+msgstr "放開"
+
+
 msgid "RGB curves modifier for sequence strip"
 msgstr "序段片段的 RGB 曲線修改器"
 
@@ -73525,6 +73738,10 @@ msgid "Active Theme Area"
 msgstr "作用中主題區域"
 
 
+msgid "Text Style"
+msgstr "文字樣式"
+
+
 msgid "Theme Bone Color Set"
 msgstr "主題骨骼色彩集"
 
@@ -73833,10 +74050,6 @@ msgid "Alternate Rows"
 msgstr "交替列"
 
 
-msgid "Font Style"
-msgstr "字型樣式"
-
-
 msgid "Theme settings for Font"
 msgstr "主題設定中的字型選項"
 
@@ -73847,34 +74060,6 @@ msgstr "字元權重"
 
 msgid "Font size in points"
 msgstr "字型大小 (點)"
-
-
-msgid "Shadow Size"
-msgstr "陰影大小"
-
-
-msgid "Shadow Alpha"
-msgstr "陰影 Alpha"
-
-
-msgid "Shadow X Offset"
-msgstr "陰影 X 偏移"
-
-
-msgid "Shadow offset in pixels"
-msgstr "陰影偏移，單位為像素"
-
-
-msgid "Shadow Y Offset"
-msgstr "陰影 Y 偏移"
-
-
-msgid "Shadow Brightness"
-msgstr "陰影亮度"
-
-
-msgid "Shadow color in gray value"
-msgstr "陰影色彩，灰階值"
 
 
 msgid "Theme Background Color"
@@ -74109,14 +74294,6 @@ msgid "Node Selected"
 msgstr "選取的節點"
 
 
-msgid "Noodle Curving"
-msgstr "連線彎曲度"
-
-
-msgid "Curving of the noodle"
-msgstr "麵條的彎曲"
-
-
 msgid "Repeat Zone"
 msgstr "重複區域"
 
@@ -74263,10 +74440,6 @@ msgstr "主題狀態列"
 
 msgid "Theme Strip Color"
 msgstr "片段色彩主題"
-
-
-msgid "Theme settings for style sets"
-msgstr "主題設定中的樣式設定"
 
 
 msgid "Panel Title Font"
@@ -74419,6 +74592,10 @@ msgstr "面板文字"
 
 msgid "Panel Title"
 msgstr "面板標題"
+
+
+msgid "Shadow offset in pixels"
+msgstr "陰影偏移，單位為像素"
 
 
 msgid "Primary Color"
@@ -76601,10 +76778,6 @@ msgid "Press"
 msgstr "按壓"
 
 
-msgid "Release"
-msgstr "放開"
-
-
 msgid "Press Release"
 msgstr "按壓釋放"
 
@@ -78333,6 +78506,10 @@ msgid "Legacy Add-on"
 msgstr "舊式附加元件"
 
 
+msgid "Close"
+msgstr "關閉"
+
+
 msgid "The dropped extension comes from an unknown repository."
 msgstr "拖曳的擴充套件來自未知的軟體庫。"
 
@@ -78419,6 +78596,11 @@ msgstr "舊版 (使用者)"
 msgctxt "Preferences"
 msgid "Legacy (Other)"
 msgstr "舊版 (其他)"
+
+
+msgctxt "Preferences"
+msgid "Theme"
+msgstr "主題"
 
 
 msgid "Missing Built-in Add-ons"
@@ -78922,8 +79104,18 @@ msgid "Invalid context"
 msgstr "無效情境"
 
 
+msgctxt "Operator"
+msgid "IO_FH_svg_as_curves"
+msgstr "IO_FH_svg_as_curves"
+
+
 msgid "Unable to parse XML, %s:%s for file %r"
 msgstr "無法解析 XML，%s:%s 檔案 %r"
+
+
+msgctxt "Operator"
+msgid "IO_FH_fbx"
+msgstr "IO_FH_fbx"
 
 
 msgid "Limit to"
@@ -78968,6 +79160,11 @@ msgstr "額外動畫"
 
 msgid "gltfpack"
 msgstr "gltfpack"
+
+
+msgctxt "Operator"
+msgid "IO_FH_gltf2"
+msgstr "IO_FH_gltf2"
 
 
 msgid "Bones & Skin"
@@ -82365,8 +82562,8 @@ msgstr "插補模式"
 
 
 msgctxt "Operator"
-msgid "Easing Mode"
-msgstr "緩動模式"
+msgid "Easing Type"
+msgstr "緩動類型"
 
 
 msgctxt "Operator"
@@ -82478,11 +82675,6 @@ msgstr "排序依據"
 
 msgid "Folders"
 msgstr "資料夾"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "清理"
 
 
 msgctxt "Operator"
@@ -82655,11 +82847,6 @@ msgstr "平滑（高斯）"
 msgctxt "Operator"
 msgid "Smooth (Legacy)"
 msgstr "平滑（舊式）"
-
-
-msgctxt "Operator"
-msgid "Easing Type"
-msgstr "緩動類型"
 
 
 msgid "Drivers:"
@@ -83013,11 +83200,6 @@ msgstr "下移"
 
 
 msgctxt "Operator"
-msgid "Rename..."
-msgstr "重新命名..."
-
-
-msgctxt "Operator"
 msgid "Track Ordering"
 msgstr "軌道排序"
 
@@ -83025,11 +83207,6 @@ msgstr "軌道排序"
 msgctxt "Operator"
 msgid "Add Above Selected"
 msgstr "新增至所選之上"
-
-
-msgctxt "Operator"
-msgid "Linked Duplicate"
-msgstr "連結複本"
 
 
 msgctxt "Operator"
@@ -83223,6 +83400,11 @@ msgid "Disable in Render"
 msgstr "在算繪中停用"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "新增"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "實例至場景"
@@ -83257,11 +83439,6 @@ msgstr "隱藏一層"
 msgctxt "Operator"
 msgid "Relocate"
 msgstr "重新定位"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "新增"
 
 
 msgctxt "Operator"
@@ -83420,8 +83597,8 @@ msgstr "互動式鏡像"
 
 
 msgctxt "Operator"
-msgid "Change Path/Files"
-msgstr "更改路徑/檔案"
+msgid "Change Path/Files..."
+msgstr "更改路徑/檔案..."
 
 
 msgctxt "Operator"
@@ -83432,6 +83609,11 @@ msgstr "交換資料"
 msgctxt "Operator"
 msgid "Copy to Selected Strips..."
 msgstr "複製至所選片段..."
+
+
+msgctxt "Operator"
+msgid "Rename..."
+msgstr "重新命名..."
 
 
 msgid "Raw"
@@ -83590,13 +83772,13 @@ msgid "Remove Gaps (All)"
 msgstr "移除間隙 (全部)"
 
 
-msgid "Add Transition"
-msgstr "新增過渡"
-
-
 msgctxt "Operator"
 msgid "Toggle Meta"
 msgstr "切換 Meta"
+
+
+msgid "Add Transition"
+msgstr "新增過渡"
 
 
 msgid "Custom Proxy"
@@ -83848,6 +84030,11 @@ msgstr "自動儲存..."
 
 
 msgctxt "Operator"
+msgid "New..."
+msgstr "新增..."
+
+
+msgctxt "Operator"
 msgid "Find Missing Files..."
 msgstr "尋找遺失的檔案..."
 
@@ -83915,6 +84102,11 @@ msgstr "批次重新命名..."
 msgctxt "Operator"
 msgid "Preferences..."
 msgstr "偏好設定..."
+
+
+msgctxt "Operator"
+msgid "Settings..."
+msgstr "設定..."
 
 
 msgctxt "Operator"
@@ -84045,6 +84237,11 @@ msgid "Hinting"
 msgstr "字繪提示"
 
 
+msgctxt "Text"
+msgid "Weight"
+msgstr "權重"
+
+
 msgctxt "Preferences"
 msgid "Translate"
 msgstr "翻譯"
@@ -84052,6 +84249,11 @@ msgstr "翻譯"
 
 msgid "New Data"
 msgstr "新資料"
+
+
+msgctxt "Preferences"
+msgid "Time"
+msgstr "時間"
 
 
 msgid "Numeric Input Arrows"
@@ -84241,15 +84443,6 @@ msgstr "B"
 
 msgid "View Align"
 msgstr "檢視對齊"
-
-
-msgctxt "Text"
-msgid "Weight"
-msgstr "權重"
-
-
-msgid "Shadow Offset X"
-msgstr "陰影 X 偏移"
 
 
 msgid "Temporary Files"
@@ -84522,11 +84715,6 @@ msgstr "骨骼選取集"
 
 
 msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "約束目標"
-
-
-msgctxt "Operator"
 msgid "Roots"
 msgstr "根級"
 
@@ -84788,6 +84976,11 @@ msgstr "烘焙物體變換為蠟筆…"
 msgctxt "Operator"
 msgid "Change Shape"
 msgstr "更改形狀"
+
+
+msgctxt "Operator"
+msgid "Calculate Mass..."
+msgstr "計算質量..."
 
 
 msgctxt "Operator"
@@ -85217,6 +85410,11 @@ msgstr "更新骨架運動路徑"
 msgctxt "Operator"
 msgid "Update All Motion Paths"
 msgstr "更新所有運動路徑"
+
+
+msgctxt "Operator"
+msgid "Set Attribute..."
+msgstr "設定屬性..."
 
 
 msgctxt "Operator"
@@ -85730,16 +85928,6 @@ msgstr "點"
 
 
 msgctxt "Operator"
-msgid "Delete Segment"
-msgstr "刪除分段"
-
-
-msgctxt "Operator"
-msgid "Delete Point"
-msgstr "刪除點"
-
-
-msgctxt "Operator"
 msgid "Copyright ©"
 msgstr "版權所有 ©"
 
@@ -86034,11 +86222,6 @@ msgstr "刪除邊線"
 
 
 msgctxt "Operator"
-msgid "Bridge Faces"
-msgstr "橋接面"
-
-
-msgctxt "Operator"
 msgid "Delete Faces"
 msgstr "刪除面"
 
@@ -86281,6 +86464,11 @@ msgstr "多繪製"
 
 
 msgctxt "Operator"
+msgid "Quick Edit..."
+msgstr "快速編輯..."
+
+
+msgctxt "Operator"
 msgid "Apply"
 msgstr "套用"
 
@@ -86321,13 +86509,13 @@ msgstr "複製素材..."
 
 
 msgctxt "Operator"
-msgid "Delete Asset"
-msgstr "刪除素材"
+msgid "Save As Asset..."
+msgstr "另存為素材..."
 
 
 msgctxt "Operator"
-msgid "Save As Asset..."
-msgstr "另存為素材..."
+msgid "Delete Asset"
+msgstr "刪除素材"
 
 
 msgid "UV Map Needed"
@@ -88110,10 +88298,6 @@ msgid "Non-Keyboard Shortcut"
 msgstr "無快捷鍵"
 
 
-msgid "Search..."
-msgstr "搜尋..."
-
-
 msgid "Shift Left Mouse"
 msgstr "Shift+滑鼠左鍵"
 
@@ -88964,6 +89148,10 @@ msgid "Operator cannot redo"
 msgstr "操作器不能重做"
 
 
+msgid "Built-In"
+msgstr "內建"
+
+
 msgid "Size: {}"
 msgstr "大小：{}"
 
@@ -89101,6 +89289,11 @@ msgid "Name Collision"
 msgstr "名稱衝突"
 
 
+msgctxt "Operator"
+msgid "Wavefront OBJ"
+msgstr "Wavefront OBJ"
+
+
 msgid "ASCII"
 msgstr "ASCII"
 
@@ -89111,6 +89304,11 @@ msgstr "批次"
 
 msgid "No filename given"
 msgstr "未給予檔名"
+
+
+msgctxt "Operator"
+msgid "STL"
+msgstr "STL"
 
 
 msgid "Blender Data"
@@ -89232,10 +89430,6 @@ msgstr "您必須也選取連接的頂點的字串"
 
 msgid "No intersections found"
 msgstr "找不到交錯"
-
-
-msgid "Close"
-msgstr "關閉"
 
 
 msgid "Stop"
@@ -89388,14 +89582,6 @@ msgstr "無法在編輯模式中移除邊線"
 
 msgid "Cannot remove more edges than the mesh contains"
 msgstr "無法移除超過該網格所含的邊線數"
-
-
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s 已鏡射，%d 失敗"
-
-
-msgid "%d %s mirrored"
-msgstr "%d %s 已鏡射"
 
 
 msgid "Cannot join while in edit mode"
@@ -89742,6 +89928,10 @@ msgid "Modifier is disabled"
 msgstr "修改器已停用"
 
 
+msgid "No frames to bake"
+msgstr "無影格可烘焙"
+
+
 msgid "Applied modifier: %s"
 msgstr "已套用修改器：%s"
 
@@ -89852,10 +90042,6 @@ msgstr "%d 頂點權重受到限制"
 
 msgid "Volume \"%s\" contains points, only voxel grids are supported"
 msgstr "容體「%s」包含點，只支援體素格線"
-
-
-msgid "No frames to bake"
-msgstr "無影格可烘焙"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
@@ -91633,10 +91819,6 @@ msgid "No active item to rename"
 msgstr "沒有作用中項目可重新命名"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "沒有已選資料組塊可複製"
-
-
 msgid "Operation requires an active keying set"
 msgstr "操作需要一個作用中的鍵處理集"
 
@@ -91798,10 +91980,6 @@ msgstr "(空)"
 
 msgid "Strip None"
 msgstr "片段無"
-
-
-msgid "Built-In"
-msgstr "內建"
 
 
 msgid "Add a color strip to the sequencer"
@@ -92293,14 +92471,6 @@ msgstr "評估"
 
 msgid "Synchronization"
 msgstr "同步"
-
-
-msgid "fps: %.2f"
-msgstr "fps：%.2f"
-
-
-msgid "fps: %i"
-msgstr "fps：%i"
 
 
 msgid "Create object instance from object-data"
@@ -92837,10 +93007,6 @@ msgstr "Freestyle：製作檢視映射"
 
 msgid "Freestyle: Stroke rendering"
 msgstr "Freestyle：算繪筆觸"
-
-
-msgid "Error writing frame"
-msgstr "寫入影格時發生錯誤"
 
 
 msgid "No valid formats found"
@@ -95116,6 +95282,14 @@ msgid "Length of the arc"
 msgstr "圓弧長度"
 
 
+msgid "The center of the circle described by the three points"
+msgstr "由這三點所構成的圓的圓心"
+
+
+msgid "The radius of the circle described by the three points"
+msgstr "這三點所構成的圓的半徑"
+
+
 msgid "Position of the start control point of the curve"
 msgstr "曲線開頭控制點的位置"
 
@@ -96008,8 +96182,8 @@ msgid "Color of the material"
 msgstr "材質色彩"
 
 
-msgid "Diffuse Roughness"
-msgstr "漫射粗糙度"
+msgid "Transmission Depth"
+msgstr "穿透深度"
 
 
 msgid "Subsurface Weight"
@@ -96018,6 +96192,30 @@ msgstr "次表面權重"
 
 msgid "Subsurface Radius"
 msgstr "次表面半徑"
+
+
+msgid "Coat Weight"
+msgstr "塗層權重"
+
+
+msgid "Coat Roughness"
+msgstr "塗層粗糙度"
+
+
+msgid "Coat IOR"
+msgstr "塗層 IOR"
+
+
+msgid "Emission Color"
+msgstr "發光色"
+
+
+msgid "Subsurface"
+msgstr "次表面"
+
+
+msgid "Diffuse Roughness"
+msgstr "漫射粗糙度"
 
 
 msgid "Subsurface Scale"
@@ -96036,28 +96234,12 @@ msgid "Anisotropic Rotation"
 msgstr "各向異性旋轉"
 
 
-msgid "Coat Weight"
-msgstr "塗層權重"
-
-
-msgid "Coat Roughness"
-msgstr "塗層粗糙度"
-
-
-msgid "Coat IOR"
-msgstr "塗層 IOR"
-
-
 msgid "Coat Normal"
 msgstr "塗層法線"
 
 
 msgid "Sheen Weight"
 msgstr "光澤權重"
-
-
-msgid "Emission Color"
-msgstr "發光色"
 
 
 msgctxt "NodeTree"
@@ -96082,10 +96264,6 @@ msgstr "發光強度"
 
 msgid "IOR Level"
 msgstr "IOR 等級"
-
-
-msgid "Subsurface"
-msgstr "次表面"
 
 
 msgid "Sheen"
@@ -96203,10 +96381,6 @@ msgstr "光澤深度"
 
 msgid "Transparent Depth"
 msgstr "透明深度"
-
-
-msgid "Transmission Depth"
-msgstr "穿透深度"
 
 
 msgid "Portal Depth"
@@ -97635,6 +97809,16 @@ msgstr "標準"
 
 
 msgctxt "Color Management"
+msgid "ACES 1.3"
+msgstr "ACES 1.3"
+
+
+msgctxt "Color Management"
+msgid "ACES 2.0"
+msgstr "ACES 2.0"
+
+
+msgctxt "Color Management"
 msgid "AgX"
 msgstr "AgX"
 
@@ -97650,6 +97834,21 @@ msgstr "Raw"
 
 
 msgctxt "Color Management"
+msgid "ACES 1.3 - SDR"
+msgstr "ACES 1.3 - SDR"
+
+
+msgctxt "Color Management"
+msgid "ACES 2.0 - SDR"
+msgstr "ACES 2.0 - SDR"
+
+
+msgctxt "Color Management"
+msgid "AgX - SDR"
+msgstr "AgX - SDR"
+
+
+msgctxt "Color Management"
 msgid "Linear"
 msgstr "線性"
 
@@ -97657,6 +97856,11 @@ msgstr "線性"
 msgctxt "Color Management"
 msgid "Input"
 msgstr "輸入"
+
+
+msgctxt "Color Management"
+msgid "ARRI"
+msgstr "ARRI"
 
 
 msgctxt "Color Management"

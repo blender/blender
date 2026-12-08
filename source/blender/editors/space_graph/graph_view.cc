@@ -116,13 +116,9 @@ static bool calculate_keyframe_bounds(const ListBaseT<bAnimListElem> &anim_data,
     fcu_bounds.xmax = ANIM_nla_tweakedit_remap(&ale, fcu_bounds.xmax, NLATIME_CONVERT_MAP);
 
     /* Apply unit corrections. */
-    float offset;
-    const float unitFac = ANIM_unit_mapping_get_factor(
-        ac.scene, ale.id, fcu, mapping_flag, &offset);
-    fcu_bounds.ymin += offset;
-    fcu_bounds.ymax += offset;
-    fcu_bounds.ymin *= unitFac;
-    fcu_bounds.ymax *= unitFac;
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(ac.scene, ale.id, fcu, mapping_flag);
+    fcu_bounds.ymin = unit_mapping.map(fcu_bounds.ymin);
+    fcu_bounds.ymax = unit_mapping.map(fcu_bounds.ymax);
     BLI_rctf_sanitize(&fcu_bounds);
     BLI_rctf_union(&r_bounds, &fcu_bounds);
   }
@@ -186,20 +182,18 @@ static void add_contextual_padding(bAnimContext &ac,
     if (!fcu->bezt || fcu->totvert == 0) {
       continue;
     }
-    float offset;
-    const float unit_factor = ANIM_unit_mapping_get_factor(
-        ac.scene, ale.id, fcu, mapping_flag, &offset);
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(ac.scene, ale.id, fcu, mapping_flag);
     for (int i : IndexRange(fcu->totvert)) {
       BezTriple *bezt = &fcu->bezt[i];
       if (!BEZT_ISSEL_ANY(bezt)) {
         continue;
       }
-      const float2 key(bezt->vec[1][0], (bezt->vec[1][1] + offset) * unit_factor);
+      const float2 key(bezt->vec[1][0], unit_mapping.map(bezt->vec[1][1]));
       /* Check the previous/next key if they exist and add half the distance to them as padding to
        * the bounds. */
       if (i - 1 >= 0) {
         const float2 prev_key(fcu->bezt[i - 1].vec[1][0],
-                              (fcu->bezt[i - 1].vec[1][1] + offset) * unit_factor);
+                              unit_mapping.map(fcu->bezt[i - 1].vec[1][1]));
         if (pad_x) {
           const float pad = (key.x - prev_key.x) / 2.0;
           BLI_rctf_union_x(&r_bounds, key.x - pad);
@@ -213,7 +207,7 @@ static void add_contextual_padding(bAnimContext &ac,
       }
       if (i + 1 < fcu->totvert) {
         const float2 next_key(fcu->bezt[i + 1].vec[1][0],
-                              (fcu->bezt[i + 1].vec[1][1] + offset) * unit_factor);
+                              unit_mapping.map(fcu->bezt[i + 1].vec[1][1]));
         if (pad_x) {
           const float pad = (next_key.x - key.x) / 2.0;
           BLI_rctf_union_x(&r_bounds, key.x + pad);
@@ -487,7 +481,7 @@ static void create_ghost_curves(bAnimContext *ac, int start, int end)
   int filter;
 
   /* Free existing ghost curves. */
-  BKE_fcurves_free(&sipo->runtime.ghost_curves);
+  BKE_fcurves_free(&sipo->runtime->ghost_curves);
 
   /* Sanity check. */
   if (start >= end) {
@@ -507,7 +501,6 @@ static void create_ghost_curves(bAnimContext *ac, int start, int end)
     FCurve *gcu = BKE_fcurve_create();
     ChannelDriver *driver = fcu->driver;
     FPoint *fpt;
-    float unitFac, offset;
     int cfra;
     short mapping_flag = ANIM_get_normalization_flags(ac->sl);
 
@@ -515,7 +508,7 @@ static void create_ghost_curves(bAnimContext *ac, int start, int end)
     fcu->driver = nullptr;
 
     /* Calculate unit-mapping factor. */
-    unitFac = ANIM_unit_mapping_get_factor(ac->scene, ale.id, fcu, mapping_flag, &offset);
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(ac->scene, ale.id, fcu, mapping_flag);
 
     /* Create samples, but store them in a new curve
      * - we cannot use fcurve_store_samples() as that will only overwrite the original curve.
@@ -528,7 +521,7 @@ static void create_ghost_curves(bAnimContext *ac, int start, int end)
       const float cfrae = ANIM_nla_tweakedit_remap(&ale, cfra, NLATIME_CONVERT_UNMAP);
 
       fpt->vec[0] = cfrae;
-      fpt->vec[1] = (fcurve_samplingcb_evalcurve(fcu, nullptr, cfrae) + offset) * unitFac;
+      fpt->vec[1] = unit_mapping.map(fcurve_samplingcb_evalcurve(fcu, nullptr, cfrae));
     }
 
     /* Set color of ghost curve
@@ -539,7 +532,7 @@ static void create_ghost_curves(bAnimContext *ac, int start, int end)
     gcu->color[2] = fcu->color[2] - 0.07f;
 
     /* Store new ghost curve. */
-    BLI_addtail(&sipo->runtime.ghost_curves, gcu);
+    BLI_addtail(&sipo->runtime->ghost_curves, gcu);
 
     /* Restore driver. */
     fcu->driver = driver;
@@ -615,11 +608,11 @@ static wmOperatorStatus graphkeys_clear_ghostcurves_exec(bContext *C, wmOperator
   sipo = reinterpret_cast<SpaceGraph *>(ac.sl);
 
   /* If no ghost curves, don't do anything. */
-  if (sipo->runtime.ghost_curves.is_empty()) {
+  if (sipo->runtime->ghost_curves.is_empty()) {
     return OPERATOR_CANCELLED;
   }
   /* Free ghost curves. */
-  BKE_fcurves_free(&sipo->runtime.ghost_curves);
+  BKE_fcurves_free(&sipo->runtime->ghost_curves);
 
   /* Update this editor only. */
   ED_area_tag_redraw(CTX_wm_area(C));
@@ -675,19 +668,15 @@ static uint16_t find_free_localview_bit(const Main *bmain)
 static bool local_view_enter(bContext *C,
                              SpaceGraph &sipo,
                              const ARegion &region,
-                             const ListBaseT<bAnimListElem> &anim_data,
+                             const Span<FCurve *> fcurves,
                              const bool frame_selected)
 {
   bool is_selected = false;
   /* Find a free bit and set local view for graph editor in current context. */
   const uint16_t free_bit = find_free_localview_bit(CTX_data_main(C));
 
-  for (bAnimListElem &ale : anim_data) {
-    FCurve *fcu = static_cast<FCurve *>(ale.key_data);
-    if (ale.type != ANIMTYPE_FCURVE) {
-      continue;
-    }
-    if (ale.flag & FCURVE_SELECTED) {
+  for (FCurve *fcu : fcurves) {
+    if (fcu->flag & FCURVE_SELECTED) {
       /* Set bit for selected Fcurves to draw them in local view. */
       fcu->local_view_bits |= free_bit;
       is_selected = true;
@@ -714,15 +703,11 @@ static bool local_view_enter(bContext *C,
 static bool local_view_exit(bContext *C,
                             SpaceGraph &sipo,
                             ARegion &region,
-                            const ListBaseT<bAnimListElem> &anim_data,
+                            const Span<FCurve *> fcurves,
                             const bool frame_selected)
 {
   bool changed = false;
-  for (bAnimListElem &ale : anim_data) {
-    FCurve *fcu = static_cast<FCurve *>(ale.key_data);
-    if (ale.type != ANIMTYPE_FCURVE) {
-      continue;
-    }
+  for (FCurve *fcu : fcurves) {
     fcu->local_view_bits &= ~sipo.local_view_bit;
     changed = true;
   }
@@ -738,36 +723,63 @@ static bool local_view_exit(bContext *C,
 
 static wmOperatorStatus graph_local_view_exec(bContext *C, wmOperator *op)
 {
-  bAnimContext ac;
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   SpaceGraph *sipo = CTX_wm_space_graph(C);
   const bool frame_selected = RNA_boolean_get(op->ptr, "frame_selected");
   const bool enter_local_view = (sipo->local_view_bit == 0);
 
-  if (ANIM_animdata_get_context(C, &ac) == 0) {
-    return OPERATOR_CANCELLED;
-  }
-
-  if (ac.regiontype != RGN_TYPE_WINDOW) {
+  ARegion *window_region = CTX_wm_region(C);
+  if (window_region->regiontype != RGN_TYPE_WINDOW) {
+    ScrArea *area = CTX_wm_area(C);
     /* It is possible that operator is invoked from other regions like the Graph Editor's channel
      * list. Main region is required here for current bounds and smooth view function. */
-    for (ARegion &region : ac.area->regionbase) {
+    for (ARegion &region : area->regionbase) {
       if (region.regiontype == RGN_TYPE_WINDOW) {
-        ac.region = &region;
+        window_region = &region;
         break;
       }
     }
   }
+  if (window_region->regiontype != RGN_TYPE_WINDOW) {
+    return OPERATOR_CANCELLED;
+  }
 
-  const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_CHANNELS |
-                                    ANIMFILTER_NODUPLIS | ANIMFILTER_FCURVESONLY);
-  ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
+  Vector<FCurve *> fcurves;
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    ChannelArena &arena = ed::graph::get_summary_tree(*C);
+    for (DataChannel *channel : arena.data_channels) {
+      if (channel->data_type() != DataChannelType::FCURVE) {
+        continue;
+      }
+      /* Ignore selection when exiting local view. */
+      if (enter_local_view && !channel->is_selected()) {
+        continue;
+      }
+      fcurves.append(channel->get_source<FCurve>());
+    }
+  }
+  else {
+    bAnimContext ac;
+    if (ANIM_animdata_get_context(C, &ac) == 0) {
+      return OPERATOR_CANCELLED;
+    }
+    ac.region = window_region;
+
+    const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_CHANNELS |
+                                      ANIMFILTER_NODUPLIS | ANIMFILTER_FCURVESONLY);
+    ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
+    for (bAnimListElem &ale : anim_data) {
+      if (ale.type == ANIMTYPE_FCURVE) {
+        fcurves.append(static_cast<FCurve *>(ale.key_data));
+      }
+    }
+    ANIM_animdata_freelist(&anim_data);
+  }
 
   const bool changed = enter_local_view ?
-                           local_view_enter(C, *sipo, *ac.region, anim_data, frame_selected) :
-                           local_view_exit(C, *sipo, *ac.region, anim_data, frame_selected);
-
-  ANIM_animdata_freelist(&anim_data);
+                           local_view_enter(C, *sipo, *window_region, fcurves, frame_selected) :
+                           local_view_exit(C, *sipo, *window_region, fcurves, frame_selected);
 
   if (!changed) {
     return OPERATOR_CANCELLED;

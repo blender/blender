@@ -138,6 +138,8 @@ if(WITH_FFTW3)
   find_package(Fftw3)
 endif()
 
+find_package(ThorVG REQUIRED)
+
 # FreeType compiled with Brotli compression for woff2.
 find_package(Freetype REQUIRED)
 set(BROTLI_LIBRARIES

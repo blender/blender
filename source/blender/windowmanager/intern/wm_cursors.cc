@@ -23,6 +23,8 @@
 #include "GHOST_IWindow.hh"
 #include "GHOST_Types.hh"
 
+#include "BLI_array.hh"
+#include "BLI_math_vector_types.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
@@ -36,7 +38,7 @@
 #include "BLF_api.hh"
 
 #ifndef WITH_HEADLESS
-#  include "nanosvgrast.h"
+#  include "IMB_svg.hh"
 #  include "svg_cursors.h"
 #endif
 
@@ -223,39 +225,34 @@ static uint8_t *cursor_bitmap_from_svg(const char *svg,
   UNUSED_VARS(svg, cursor_size, alloc_fn, r_bitmap_size);
   return nullptr;
 #else
-  /* #nsvgParse alters the source string. */
-  std::string svg_source = svg;
-
-  NSVGimage *image = nsvgParse(svg_source.data(), "px", 96.0f);
-  if (image == nullptr) {
+  std::optional<SVGImage> image = SVGImage::from_memory(svg);
+  if (!image) {
     return nullptr;
   }
-  if (image->width == 0 || image->height == 0) {
-    nsvgDelete(image);
-    return nullptr;
-  }
-  NSVGrasterizer *rast = nsvgCreateRasterizer();
-  if (rast == nullptr) {
-    nsvgDelete(image);
+  const float2 image_size = image->size();
+  if (image_size.x == 0.0f || image_size.y == 0.0f) {
     return nullptr;
   }
 
   const float scale = float(cursor_size) / 1600.0f;
   const size_t dest_size[2] = {
-      std::min(size_t(ceil(image->width * scale)), size_t(cursor_size)),
-      std::min(size_t(ceil(image->height * scale)), size_t(cursor_size)),
+      std::min(size_t(ceil(image_size.x * scale)), size_t(cursor_size)),
+      std::min(size_t(ceil(image_size.y * scale)), size_t(cursor_size)),
   };
 
-  uint8_t *bitmap_rgba = alloc_fn(sizeof(uint8_t[4]) * dest_size[0] * dest_size[1]);
-  if (bitmap_rgba == nullptr) {
+  /* Rasterize into a temporary buffer first: there is no "free" counterpart to `alloc_fn`, so it
+   * must only be allocated once the result is known to be good. */
+  const int64_t buffer_size = int64_t(sizeof(uint8_t[4]) * dest_size[0] * dest_size[1]);
+  Array<uint8_t> render_bmp(buffer_size);
+  if (!image->rasterize(render_bmp, int2(dest_size[0], dest_size[1]), scale, float2(0.0f))) {
     return nullptr;
   }
 
-  nsvgRasterize(
-      rast, image, 0.0f, 0.0f, scale, bitmap_rgba, dest_size[0], dest_size[1], dest_size[0] * 4);
-
-  nsvgDeleteRasterizer(rast);
-  nsvgDelete(image);
+  uint8_t *bitmap_rgba = alloc_fn(size_t(buffer_size));
+  if (bitmap_rgba == nullptr) {
+    return nullptr;
+  }
+  memcpy(bitmap_rgba, render_bmp.data(), size_t(buffer_size));
 
   r_bitmap_size[0] = dest_size[0];
   r_bitmap_size[1] = dest_size[1];
@@ -758,14 +755,20 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
   const int text_units = std::max(1, BLI_str_utf8_column_count(text, text_len));
   const bool text_to_draw = text_len != 0;
 
+  BLFStyle font_style = BLF_default_style();
+  font_style.fontid = font_id;
+  /* The weight is for the interface font, use the font's own design weight. */
+  font_style.weight = 0;
+
   for (int pass = 0; pass < 2; pass++) {
-    BLF_size(font_id, font_size);
+    font_style.size = font_size;
 
     /* Use fixed sizes instead of calculating the bounds of the text
      * because the text can jitter based on differences in the glyphs. */
-    font_dims[0] = BLF_fixed_width(font_id) * text_units;
-    font_dims[1] = BLF_height_max(font_id);
-    font_descender = -BLF_descender(font_id);
+    const BLFMetrics metrics = BLF_metrics(font_style);
+    font_dims[0] = metrics.fixed_width * text_units;
+    font_dims[1] = metrics.line_height;
+    font_descender = -metrics.descender;
 
     font_padding = font_size / 6;
     font_dims[0] += font_padding * 2;
@@ -796,12 +799,15 @@ static uint8_t *cursor_bitmap_from_text(const char *text,
   std::fill_n(reinterpret_cast<uint32_t *>(bitmap_rgba), dest_size[0] * dest_size[1], 0xA0000000);
 
   if (text_to_draw) {
-    const float color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    BLF_buffer_col(font_id, color);
-    BLF_buffer(font_id, nullptr, bitmap_rgba, dest_size[0], dest_size[1], 4, nullptr);
-    BLF_position(font_id, font_padding, font_padding + font_descender, 0.0f);
-    BLF_draw_buffer(font_id, text, text_len);
-    BLF_buffer(font_id, nullptr, nullptr, 0, 0, 4, nullptr);
+    BLFBuffer buffer;
+    buffer.byte_data = bitmap_rgba;
+    buffer.size = int2(dest_size[0], dest_size[1]);
+    buffer.channels = 4;
+
+    BLFDrawParams params;
+    params.color = float4(1.0f, 1.0f, 1.0f, 1.0f);
+    params.position = float3(font_padding, font_padding + font_descender, 0.0f);
+    BLF_draw_buffer(font_style, params, buffer, StringRef(text, text_len));
 
     cursor_bitmap_rgba_flip_y(bitmap_rgba, dest_size);
   }
@@ -942,7 +948,7 @@ static void wm_cursor_number_impl(wmWindow *win, int nr, bool is_percentage)
     else {
       SNPRINTF_UTF8(text, "%u", nr_abs);
     }
-    wm_cursor_text(win, text, blf_mono_font);
+    wm_cursor_text(win, text, BLF_default_mono_style().fontid);
   }
   else if (wm_cursor_size(win) < 24 || !wm_cursor_time_large(win, nr_abs)) {
     wm_cursor_time_small(win, nr_abs);
@@ -1017,7 +1023,7 @@ void wm_init_cursor_data()
   wm_add_cursor(WM_CURSOR_ZOOM_IN, datatoc_cursor_zoom_in_svg, {0.32f, 0.32f});
   wm_add_cursor(WM_CURSOR_ZOOM_OUT, datatoc_cursor_zoom_out_svg, {0.32f, 0.32f});
   wm_add_cursor(WM_CURSOR_MUTE, datatoc_cursor_mute_svg, {0.59f, 0.59f});
-  wm_add_cursor(WM_CURSOR_PICK_AREA, datatoc_cursor_pick_area_svg, {0.5f, 0.5f});
+  wm_add_cursor(WM_CURSOR_PICK_AREA, datatoc_cursor_pick_area_svg, {0.22f, 0.22f});
   wm_add_cursor(WM_CURSOR_BOTH_HANDLES, datatoc_cursor_both_handles_svg, {0.5f, 0.5f});
   wm_add_cursor(WM_CURSOR_RIGHT_HANDLE, datatoc_cursor_right_handle_svg, {0.5f, 0.5f});
   wm_add_cursor(WM_CURSOR_LEFT_HANDLE, datatoc_cursor_left_handle_svg, {0.5f, 0.5f});

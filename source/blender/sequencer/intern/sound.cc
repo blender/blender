@@ -21,6 +21,7 @@
 #include "DNA_sequence_types.h"
 #include "DNA_sound_types.h"
 
+#include "BLI_array.hh"
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
@@ -34,10 +35,12 @@
 #include "strip_time.hh"
 
 #ifdef WITH_AUDASPACE
+#  include <fx/Compressor.h>
 #  include <fx/Echo.h>
 #  ifdef WITH_CONVOLUTION
 #    include <fx/Equalizer.h>
 #  endif
+#  include <fx/PeakDetector.h>
 #  include <fx/TimeStretchPitchScale.h>
 #  include <util/Buffer.h>
 #endif
@@ -50,6 +53,7 @@ const SoundModifierWorkerInfo workersSoundModifiers[] = {
     {eSeqModifierType_SoundEqualizer, sound_equalizermodifier_recreator},
     {eSeqModifierType_Pitch, pitchmodifier_recreator},
     {eSeqModifierType_Echo, echomodifier_recreator},
+    {eSeqModifierType_Compressor, compressormodifier_recreator},
     {0, nullptr}};
 
 #ifdef WITH_CONVOLUTION
@@ -71,12 +75,12 @@ static bool sequencer_refresh_sound_length_recursive(Main *bmain,
         continue;
       }
 
-      int old = strip.content_length();
+      int old = strip.source_duration();
       float fac;
 
-      strip.content_length_set(std::max(
+      strip.source_duration_set(std::max(
           1, int(round((info.length - strip.sound->offset_time) * scene->frames_per_second()))));
-      fac = float(strip.content_length()) / float(old);
+      fac = float(strip.source_duration()) / float(old);
       old = strip.startofs;
       strip.startofs *= fac;
       strip.endofs = strip.end_offset() * fac;
@@ -146,7 +150,7 @@ static void strip_update_sound_recursive(Scene *scene, ListBaseT<Strip> *seqbase
     }
     else if (strip.type == STRIP_TYPE_SOUND) {
       if (strip.runtime->scene_sound && sound == strip.sound) {
-        BKE_sound_update_scene_sound(strip.runtime->scene_sound, sound);
+        BKE_sound_update_scene_sound(scene, strip.runtime->scene_sound, sound);
       }
     }
   }
@@ -239,13 +243,6 @@ EQCurveMappingData *sound_equalizermodifier_add_graph(SoundEqualizerModifierData
   return sound_equalizer_add(semd, min_freq, max_freq);
 }
 
-void sound_equalizermodifier_remove_graph(SoundEqualizerModifierData *semd,
-                                          EQCurveMappingData *eqcmd)
-{
-  BLI_remlink_safe(&semd->graphics, eqcmd);
-  MEM_delete(eqcmd);
-}
-
 void sound_equalizermodifier_init_data(StripModifierData *smd)
 {
   SoundEqualizerModifierData *semd = reinterpret_cast<SoundEqualizerModifierData *>(smd);
@@ -302,21 +299,16 @@ AUD_Sound sound_equalizermodifier_recreator(Strip *strip,
     return sound_in;
   }
 
-  float *buf = MEM_new_array_zeroed<float>(SOUND_EQUALIZER_SIZE_DEFINITION, "eqrecreator");
-
-  CurveMapping *eq_mapping;
-  CurveMap *cm;
-  float minX;
-  float maxX;
+  Array<float> buf(SOUND_EQUALIZER_SIZE_DEFINITION, 0.0f);
   float interval = SOUND_EQUALIZER_DEFAULT_MAX_FREQ / float(SOUND_EQUALIZER_SIZE_DEFINITION);
 
   /* Visit all equalizer definitions. */
   for (EQCurveMappingData &mapping : semd->graphics) {
-    eq_mapping = &mapping.curve_mapping;
+    CurveMapping *eq_mapping = &mapping.curve_mapping;
     BKE_curvemapping_init(eq_mapping);
-    cm = eq_mapping->cm;
-    minX = eq_mapping->curr.xmin;
-    maxX = eq_mapping->curr.xmax;
+    CurveMap *cm = eq_mapping->cm;
+    const float minX = eq_mapping->curr.xmin;
+    const float maxX = eq_mapping->curr.xmax;
     int idx = int(ceil(minX / interval));
     int i = idx;
     for (; i * interval <= maxX && i < SOUND_EQUALIZER_SIZE_DEFINITION; i++) {
@@ -337,18 +329,17 @@ AUD_Sound sound_equalizermodifier_recreator(Strip *strip,
     }
   }
 
-  const uint64_t curr_params_hash = sound_equalizermodifier_get_params_hash(buf);
+  const uint64_t curr_params_hash = sound_equalizermodifier_get_params_hash(buf.data());
   /* Only make new sound when necessary. It is faster and it prevents audio glitches. */
   if (!needs_update && smd->runtime->last_sound_in == sound_in &&
       curr_params_hash == smd->runtime->params_hash)
   {
-    MEM_delete(buf);
     return smd->runtime->last_sound_out;
   }
 
   std::shared_ptr<aud::Buffer> aud_buf = std::make_shared<aud::Buffer>(
       sizeof(float) * SOUND_EQUALIZER_SIZE_DEFINITION);
-  std::memcpy(aud_buf->getBuffer(), buf, sizeof(float) * SOUND_EQUALIZER_SIZE_DEFINITION);
+  std::memcpy(aud_buf->getBuffer(), buf.data(), sizeof(float) * SOUND_EQUALIZER_SIZE_DEFINITION);
   AUD_Sound sound_out = AUD_Sound(new aud::Equalizer(sound_in,
                                                      aud_buf,
                                                      SOUND_EQUALIZER_SIZE_DEFINITION,
@@ -359,12 +350,11 @@ AUD_Sound sound_equalizermodifier_recreator(Strip *strip,
   smd->runtime->last_sound_in = sound_in;
   smd->runtime->last_sound_out = sound_out;
   smd->runtime->params_hash = curr_params_hash;
-  MEM_delete(buf);
 
   return sound_out;
 #else
   UNUSED_VARS(strip, smd, sound_in, needs_update);
-  return nullptr;
+  return sound_in;
 #endif
 }
 
@@ -493,7 +483,65 @@ AUD_Sound echomodifier_recreator(Strip * /*strip*/,
   return sound_out;
 #else
   UNUSED_VARS(smd, sound_in, needs_update);
-  return nullptr;
+  return sound_in;
+#endif
+}
+
+#ifdef WITH_AUDASPACE
+static uint64_t compressormodifier_get_params_hash(CompressorModifierData *cmd)
+{
+  XXH3_state_t *state = XXH3_createState();
+  XXH3_64bits_reset(state);
+
+  XXH3_64bits_update(state, &cmd->threshold, sizeof(cmd->threshold));
+  XXH3_64bits_update(state, &cmd->ratio, sizeof(cmd->ratio));
+  XXH3_64bits_update(state, &cmd->knee, sizeof(cmd->knee));
+  XXH3_64bits_update(state, &cmd->attack, sizeof(cmd->attack));
+  XXH3_64bits_update(state, &cmd->release, sizeof(cmd->release));
+  XXH3_64bits_update(state, &cmd->makeup_gain, sizeof(cmd->makeup_gain));
+
+  uint64_t hash = XXH3_64bits_digest(state);
+  XXH3_freeState(state);
+  return hash;
+}
+#endif
+
+AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
+                                       StripModifierData *smd,
+                                       AUD_Sound sound_in,
+                                       bool &needs_update)
+{
+#if defined(WITH_AUDASPACE)
+  const uint64_t curr_params_hash = compressormodifier_get_params_hash(
+      (CompressorModifierData *)smd);
+  if (!needs_update && smd->runtime->last_sound_in == sound_in &&
+      curr_params_hash == smd->runtime->params_hash)
+  {
+    return smd->runtime->last_sound_out;
+  }
+  CompressorModifierData *cmd = (CompressorModifierData *)smd;
+
+  const float threshold_ratio = std::pow(10.0f, cmd->threshold / 20.0f);
+  const float makeup_gain_ratio = std::pow(10.0f, cmd->makeup_gain / 20.0f);
+  const float knee_ratio = std::pow(10.0f, cmd->knee / 20.0f);
+
+  AUD_Sound sidechain = AUD_Sound(new aud::PeakDetector(sound_in));
+  AUD_Sound sound_out = AUD_Sound(new aud::Compressor(sound_in,
+                                                      sidechain,
+                                                      threshold_ratio,
+                                                      cmd->ratio,
+                                                      cmd->attack,
+                                                      cmd->release,
+                                                      makeup_gain_ratio,
+                                                      knee_ratio));
+  needs_update = true;
+  smd->runtime->last_sound_in = sound_in;
+  smd->runtime->last_sound_out = sound_out;
+  smd->runtime->params_hash = curr_params_hash;
+  return sound_out;
+#else
+  UNUSED_VARS(smd, sound_in, needs_update);
+  return sound_in;
 #endif
 }
 

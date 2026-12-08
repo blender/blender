@@ -29,6 +29,9 @@ TempLibraryContext *BLO_library_temp_load_id(Main *real_main,
   BKE_main_init_from_reference(*temp_lib_ctx->bmain_base, *real_main);
 
   BlendHandle *blendhandle = BLO_blendhandle_from_file(blend_file_path, &temp_lib_ctx->bf_reports);
+  if (blendhandle == nullptr) {
+    return temp_lib_ctx;
+  }
 
   LibraryLink_Params lib_link_params;
   BLO_library_link_params_init(&lib_link_params, temp_lib_ctx->bmain_base, 0, ID_TAG_TEMP_MAIN);

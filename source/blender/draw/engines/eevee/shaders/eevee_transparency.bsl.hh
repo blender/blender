@@ -18,8 +18,8 @@
 
 #pragma once
 
-#include "eevee_sampling_lib.bsl.hh"
 #include "gpu_shader_compat.hh"
+#include "gpu_shader_sampling.bsl.hh"
 
 namespace eevee::hashed_transparency {
 

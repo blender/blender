@@ -362,12 +362,6 @@ class CurvesGeometry : public blender::CurvesGeometry {
    */
   std::optional<int> material_index_max() const;
 
- private:
-  /* --------------------------------------------------------------------
-   * Evaluation.
-   */
-
- public:
   /**
    * The total number of points in the evaluated poly curve.
    * This can depend on the resolution attribute if it exists.
@@ -380,11 +374,18 @@ class CurvesGeometry : public blender::CurvesGeometry {
   OffsetIndices<int> evaluated_points_by_curve() const;
 
   /**
-   * Retrieve offsets into a Bezier curve's evaluated points for each control point. Stored in the
-   * same format as #OffsetIndices. Call #evaluated_points_by_curve() first to ensure that the
-   * evaluated offsets cache is current.
+   * Offsets into each Bezier curve's evaluated points for every control point, with one extra
+   * value per curve, so every curve's offsets are stored in the same format as #OffsetIndices.
+   * Empty when there are no Bezier curves. Use #curves::bezier::evaluated_offsets_for_curve to
+   * retrieve the offsets for a single curve.
    */
-  Span<int> bezier_evaluated_offsets_for_curve(int curve_index) const;
+  Span<int> bezier_evaluated_offsets() const;
+
+  /**
+   * The basis weights for every NURBS curve's evaluated points, for every curve.
+   * Empty when there are no NURBS curves.
+   */
+  Span<curves::nurbs::BasisCache> nurbs_basis_caches() const;
 
   bool has_cyclic_curve() const;
 
@@ -393,49 +394,27 @@ class CurvesGeometry : public blender::CurvesGeometry {
   Span<float3> evaluated_normals() const;
 
   /**
-   * Return a cache of accumulated lengths along the curve. Each item is the length of the
-   * subsequent segment (the first value is the length of the first segment rather than 0).
-   * This calculation is rather trivial, and only depends on the evaluated positions, but
-   * the results are used often, and it is necessarily single threaded per curve, so it is cached.
+   * Accumulated lengths along every curve. Each item is the length of the subsequent segment (the
+   * first value is the length of the first segment rather than 0). This calculation is rather
+   * trivial, and only depends on the evaluated positions, but the results are used often, and it
+   * is necessarily single threaded per curve, so it is cached.
    *
-   * \param cyclic: This argument is redundant with the data stored for the curve,
-   * but is passed for performance reasons to avoid looking up the attribute.
+   * Every curve has one more value than it has evaluated points, so that the lengths for a
+   * cyclic curve can include the final segment. Use #curves::evaluated_lengths_for_curve to
+   * retrieve the lengths for a single curve.
    */
-  Span<float> evaluated_lengths_for_curve(int curve_index, bool cyclic) const;
-  float evaluated_length_total_for_curve(int curve_index, bool cyclic) const;
+  Span<float> evaluated_lengths() const;
 
-  /** Calculates the data described by #evaluated_lengths_for_curve if necessary. */
-  void ensure_evaluated_lengths() const;
-
-  void ensure_can_interpolate_to_evaluated() const;
-
-  /**
-   * Evaluate a generic data to the standard evaluated points of a specific curve,
-   * defined by the resolution attribute or other factors, depending on the curve type.
-   *
-   * \warning This function expects offsets to the evaluated points for each curve to be
-   * calculated. That can be ensured with #ensure_can_interpolate_to_evaluated.
-   */
-  void interpolate_to_evaluated(int curve_index, GSpan src, GMutableSpan dst) const;
   /**
    * Evaluate generic data for curve control points to the standard evaluated points of the curves.
+   * See #curves::interpolate_to_evaluated to interpolate a single curve.
    */
   void interpolate_to_evaluated(GSpan src, GMutableSpan dst) const;
-
- private:
-  /**
-   * Make sure the basis weights for NURBS curve's evaluated points are calculated.
-   */
-  void ensure_nurbs_basis_cache() const;
-
-  /** Return the slice of #evaluated_length_cache that corresponds to this curve index. */
-  IndexRange lengths_range_for_curve(int curve_index, bool cyclic) const;
 
   /* --------------------------------------------------------------------
    * Operations.
    */
 
- public:
   /**
    * Change the number of curves and/or points.
    *
@@ -597,6 +576,31 @@ inline float3 decode_surface_bary_coord(const float2 &v)
 inline IndexRange per_curve_point_offsets_range(const IndexRange points, const int curve_index)
 {
   return {curve_index + points.start(), points.size() + 1};
+}
+
+/** The slice of #CurvesGeometry::evaluated_lengths that corresponds to a single curve. */
+inline Span<float> evaluated_lengths_for_curve(const Span<float> evaluated_lengths,
+                                               const OffsetIndices<int> evaluated_points_by_curve,
+                                               const int curve_index,
+                                               const bool cyclic)
+{
+  const IndexRange points = evaluated_points_by_curve[curve_index];
+  return evaluated_lengths.slice(points.start() + curve_index,
+                                 segments_num(points.size(), cyclic));
+}
+
+/** The total length of a single curve, based on #CurvesGeometry::evaluated_lengths. */
+inline float evaluated_length_total_for_curve(const Span<float> evaluated_lengths,
+                                              const OffsetIndices<int> evaluated_points_by_curve,
+                                              const int curve_index,
+                                              const bool cyclic)
+{
+  const Span<float> lengths = evaluated_lengths_for_curve(
+      evaluated_lengths, evaluated_points_by_curve, curve_index, cyclic);
+  if (lengths.is_empty()) {
+    return 0.0f;
+  }
+  return lengths.last();
 }
 
 /** \} */
@@ -962,6 +966,29 @@ void interpolate_to_evaluated(const BasisCache &basis_cache,
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Generic Curve Methods
+ * \{ */
+
+/**
+ * Evaluate generic data to the standard evaluated points of a single curve of any type, defined
+ * by the resolution attribute or other factors, depending on the curve type. Arguments are the
+ * corresponding #CurvesGeometry attributes and evaluated data.
+ */
+void interpolate_to_evaluated(OffsetIndices<int> points_by_curve,
+                              const VArray<int8_t> &types,
+                              const VArray<bool> &cyclic,
+                              const VArray<int> &resolution,
+                              Span<int> bezier_evaluated_offsets,
+                              Span<nurbs::BasisCache> nurbs_basis_caches,
+                              const VArray<int8_t> &nurbs_orders,
+                              std::optional<Span<float>> nurbs_weights,
+                              int curve_index,
+                              GSpan src,
+                              GMutableSpan dst);
+
+/** \} */
+
 }  // namespace curves
 
 Curves *curves_new_nomain(int points_num, int curves_num);
@@ -1067,41 +1094,6 @@ inline int CurvesGeometry::evaluated_points_num() const
   return this->evaluated_points_by_curve().total_size();
 }
 
-inline Span<int> CurvesGeometry::bezier_evaluated_offsets_for_curve(const int curve_index) const
-{
-  const OffsetIndices points_by_curve = this->points_by_curve();
-  const IndexRange points = points_by_curve[curve_index];
-  const IndexRange range = curves::per_curve_point_offsets_range(points, curve_index);
-  const Span<int> offsets = this->runtime->evaluated_offsets_cache.data().all_bezier_offsets;
-  return offsets.slice(range);
-}
-
-inline IndexRange CurvesGeometry::lengths_range_for_curve(const int curve_index,
-                                                          const bool cyclic) const
-{
-  BLI_assert(cyclic == this->cyclic()[curve_index]);
-  const IndexRange points = this->evaluated_points_by_curve()[curve_index];
-  const int start = points.start() + curve_index;
-  return {start, curves::segments_num(points.size(), cyclic)};
-}
-
-inline Span<float> CurvesGeometry::evaluated_lengths_for_curve(const int curve_index,
-                                                               const bool cyclic) const
-{
-  const IndexRange range = this->lengths_range_for_curve(curve_index, cyclic);
-  return this->runtime->evaluated_length_cache.data().as_span().slice(range);
-}
-
-inline float CurvesGeometry::evaluated_length_total_for_curve(const int curve_index,
-                                                              const bool cyclic) const
-{
-  const Span<float> lengths = this->evaluated_lengths_for_curve(curve_index, cyclic);
-  if (lengths.is_empty()) {
-    return 0.0f;
-  }
-  return lengths.last();
-}
-
 /** \} */
 
 namespace curves {
@@ -1111,6 +1103,15 @@ namespace curves {
  * \{ */
 
 namespace bezier {
+
+/** The slice of #CurvesGeometry::bezier_evaluated_offsets that corresponds to a single curve. */
+inline Span<int> evaluated_offsets_for_curve(const Span<int> bezier_evaluated_offsets,
+                                             const OffsetIndices<int> points_by_curve,
+                                             const int curve_index)
+{
+  return bezier_evaluated_offsets.slice(
+      per_curve_point_offsets_range(points_by_curve[curve_index], curve_index));
+}
 
 inline bool point_is_sharp(const Span<int8_t> handle_types_left,
                            const Span<int8_t> handle_types_right,

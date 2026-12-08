@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2026-03-19 19:12+0000\n"
 "Last-Translator: Tamás Máté <royalpython132@gmail.com>\n"
 "Language-Team: Hungarian <https://translate.blender.org/projects/blender-ui/ui/hu/>\n"
@@ -1124,10 +1124,6 @@ msgid "Collection of window managers"
 msgstr "Ablakkezelők gyűjteménye"
 
 
-msgid "Project"
-msgstr "Vetítés"
-
-
 msgid "Path"
 msgstr "Útvonal"
 
@@ -1293,10 +1289,6 @@ msgstr "Az ecsethez rendelt anyag megtartása"
 
 msgid "Outline"
 msgstr "Körvonal"
-
-
-msgid "Both"
-msgstr "Mindkettő"
 
 
 msgid "Stretch"
@@ -2636,6 +2628,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "A helyzet simítása a legközelebbi célfelülethez"
 
 
+msgid "Project"
+msgstr "Vetítés"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "A helyzet simítása a legközelebbi célfelülethez egy megadott tengely mentén"
 
@@ -3646,6 +3642,10 @@ msgid "Sound"
 msgstr "Hang"
 
 
+msgid "Dynamic"
+msgstr "Dinamikus"
+
+
 msgid "Freestyle Line Set"
 msgstr "Freestyle vonalkészlet"
 
@@ -3988,10 +3988,6 @@ msgstr "Rács"
 
 msgid "General properties for Grease Pencil stroke sculpting tools"
 msgstr "A zsírkréta vonású szobrászeszközök általános tulajdonságai"
-
-
-msgid "Dynamic"
-msgstr "Dinamikus"
 
 
 msgid "Window"
@@ -6586,16 +6582,24 @@ msgid "Use Material Mask"
 msgstr "Anyagmaszk használata"
 
 
+msgid "Metaball"
+msgstr "Meta test"
+
+
 msgid "Show/Hide"
 msgstr "Mutat/Rejt"
+
+
+msgid "Import"
+msgstr "Importálás"
 
 
 msgid "Clean Up"
 msgstr "Tisztítás"
 
 
-msgid "Metaball"
-msgstr "Meta test"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Mirror"
@@ -6614,12 +6618,12 @@ msgid "Align View"
 msgstr "Nézet igazítása"
 
 
-msgid "Import"
-msgstr "Importálás"
+msgid "Keying"
+msgstr "Kulcsozás"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Tracking"
+msgstr "Követés"
 
 
 msgid "Light"
@@ -6640,14 +6644,6 @@ msgstr "Elfogadás"
 
 msgid "Track"
 msgstr "Nyom"
-
-
-msgid "Keying"
-msgstr "Kulcsozás"
-
-
-msgid "Tracking"
-msgstr "Követés"
 
 
 msgid "Merge"
@@ -9270,6 +9266,10 @@ msgstr "Objektum infó"
 
 msgid "Repeat Output"
 msgstr "Kimenet ismétlése"
+
+
+msgid "Both"
+msgstr "Mindkettő"
 
 
 msgid "Set Material"
@@ -12899,10 +12899,6 @@ msgid "Scroll Bar"
 msgstr "Görgetősáv"
 
 
-msgid "Text Style"
-msgstr "Szöveg stílus"
-
-
 msgid "User Interface"
 msgstr "Felhasználói felület"
 
@@ -14370,6 +14366,10 @@ msgid "Curves"
 msgstr "Görbék"
 
 
+msgid "Release"
+msgstr "Felengedés"
+
+
 msgid "Translate X"
 msgstr "Áthelyezés X (irányba)"
 
@@ -14380,6 +14380,10 @@ msgstr "Áthelyezés Y (irányba)"
 
 msgid "Force Field"
 msgstr "Erőtér"
+
+
+msgid "Text Style"
+msgstr "Szöveg stílus"
 
 
 msgid "Color used for the surface of bones"
@@ -14498,34 +14502,6 @@ msgid "Summary"
 msgstr "Összegzés"
 
 
-msgid "Shadow Size"
-msgstr "Árnyék méret"
-
-
-msgid "Shadow Alpha"
-msgstr "Árnyék alfa"
-
-
-msgid "Shadow X Offset"
-msgstr "Árnyék X eltolása"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Árnyék eltolása pixelben"
-
-
-msgid "Shadow Y Offset"
-msgstr "Árnyék Y eltolása"
-
-
-msgid "Shadow Brightness"
-msgstr "Árnyék fényerő"
-
-
-msgid "Shadow color in gray value"
-msgstr "Árnyék színe szürkeértékben"
-
-
 msgid "Theme Background Color"
 msgstr "Ablak háttere"
 
@@ -14592,6 +14568,10 @@ msgstr "Ikonok átlátszósága a kezelőfelületen, a kontraszt csökkentéséh
 
 msgid "Panel Title"
 msgstr "Panel cím"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Árnyék eltolása pixelben"
 
 
 msgid "Tooltip Colors"
@@ -14844,10 +14824,6 @@ msgstr "Objektumok elnyelése a környezeti szín által, minnél távolabb vann
 
 msgid "Press"
 msgstr "Lenyomás"
-
-
-msgid "Release"
-msgstr "Felengedés"
 
 
 msgid "XR Data for Window Manager Event"
@@ -15445,11 +15421,6 @@ msgstr "Interpolációs mód"
 msgctxt "Operator"
 msgid "Slide"
 msgstr "Csúszás"
-
-
-msgctxt "Operator"
-msgid "Cleanup"
-msgstr "Tisztítás"
 
 
 msgid "Source List"

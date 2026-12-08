@@ -14,6 +14,7 @@
 #include "DNA_windowmanager_types.h"
 
 #include "BLI_index_range.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_rect.hh"
 
@@ -126,33 +127,31 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
     else {
       ARRAY_SET_ITEMS(color, UNPACK3(text_color), uchar(255 * alpha));
     }
-    BLF_color4ubv(font_id, color);
+    BLFDrawParams params;
+    rgba_uchar_to_float(params.color, color);
     if (border_color == nullptr) {
-      const float shadow_color[4] = {0.0f, 0.0f, 0.0f, alpha};
-      BLF_enable(font_id, BLF_SHADOW);
-      BLF_shadow(font_id, FontShadowType::Outline, shadow_color);
-      BLF_shadow_offset(font_id, 0, 0);
+      params.shadow = FontShadowType::Outline;
+      params.shadow_color = float4(0.0f, 0.0f, 0.0f, alpha);
+      params.shadow_offset = int2(0, 0);
     }
-    BLF_enable(font_id, BLF_BOLD);
-    BLF_size(font_id, WM_window_csd_fractional_scale_apply(int(font_size), fractional_scale));
+    BLFStyle font_style;
+    font_style.fontid = font_id;
+    font_style.flags = BLF_default_style().flags | BLF_BOLD;
+    font_style.size = WM_window_csd_fractional_scale_apply(int(font_size), fractional_scale);
 
-    const int title_width = BLF_width(font_id, title, title_len);
-    const int title_decender = -BLF_descender(font_id);
+    const int title_width = BLF_width(font_style, StringRef(title, title_len));
+    const BLFMetrics metrics = BLF_metrics(font_style);
+    const int title_decender = -metrics.descender;
 
-    const int title_height_max = BLF_height_max(font_id);
+    const int title_height_max = metrics.line_height;
     const int offset_y = rect_size_y > title_height_max ? (rect_size_y - title_height_max) / 2 : 0;
 
-    BLF_position(font_id,
-                 float(title_rect.xmin + (BLI_rcti_cent_x(&title_rect) - (title_width / 2))) +
-                     px_offset,
-                 float(title_decender + offset_y) + px_offset,
-                 0);
+    params.position = float3(
+        float(title_rect.xmin + (BLI_rcti_cent_x(&title_rect) - (title_width / 2))) + px_offset,
+        float(title_decender + offset_y) + px_offset,
+        0);
 
-    BLF_draw(font_id, title, title_len);
-    BLF_disable(font_id, BLF_BOLD);
-    if (border_color == nullptr) {
-      BLF_disable(font_id, BLF_SHADOW);
-    }
+    BLF_draw(font_style, params, StringRef(title, title_len));
   }
 
   /* Draw buttons (starting at the title region offset). */
@@ -260,7 +259,7 @@ void WM_window_csd_draw_titlebar(const wmWindow *win)
   const uiStyle *style = ui::style_get_dpi();
   const uiFontStyle &fstyle = style->paneltitle;
 
-  const int font_id = fstyle.uifont_id;
+  const int font_id = ui::fontstyle_blf(&fstyle).fontid;
   const int font_size = fstyle.points;
 
   const float alpha = 1.0f;

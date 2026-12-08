@@ -5,6 +5,7 @@
 #include "BLI_array_utils.hh"
 #include "BLI_generic_array.hh"
 #include "BLI_listbase.hh"
+#include "BLI_ranked_bit_span.hh"
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
@@ -95,10 +96,12 @@ static void save_selection_as_attribute(MutableAttributeAccessor attributes,
 {
   BLI_assert(!attributes.contains(name));
 
-  SpanAttributeWriter<bool> attribute = attributes.lookup_or_add_for_write_span<bool>(name,
-                                                                                      domain);
-  selection.to_bools(attribute.span);
-  attribute.finish();
+  if (SpanAttributeWriter<bool> attribute = attributes.lookup_or_add_for_write_span<bool>(name,
+                                                                                          domain))
+  {
+    selection.to_bools(attribute.span);
+    attribute.finish();
+  }
 }
 
 static void remove_non_propagated_attributes(MutableAttributeAccessor attributes,
@@ -269,7 +272,7 @@ static IDsByDomain get_transfer_attribute_names(const AttributeAccessor attribut
 {
   IDsByDomain names_by_domain;
   attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
-    if (iter.storage_type == bke::AttrStorageType::Single) {
+    if (iter.storage_type == bke::GList::StorageType::Single) {
       return;
     }
     if (iter.data_type == bke::AttrType::String) {
@@ -311,7 +314,7 @@ static void gather_attributes(MutableAttributeAccessor attributes,
 {
   for (const StringRef name : names) {
     GSpanAttributeWriter attribute = attributes.lookup_for_write_span(name);
-    bke::attribute_math::gather(attribute.span, indices, attribute.span.slice(new_range));
+    array_utils::gather(attribute.span, indices, attribute.span.slice(new_range));
     attribute.finish();
   }
 }
@@ -347,7 +350,7 @@ static void gather_vert_attributes(Mesh &mesh,
   for (const StringRef name : names) {
     if (!vertex_group_names.contains(name)) {
       GSpanAttributeWriter attribute = attributes.lookup_for_write_span(name);
-      bke::attribute_math::gather(attribute.span, indices, attribute.span.slice(new_range));
+      array_utils::gather(attribute.span, indices, attribute.span.slice(new_range));
       attribute.finish();
     }
   }
@@ -655,16 +658,15 @@ static void extrude_mesh_edges(Mesh &mesh,
       [&](const int src, const int dst) { connect_edges[dst] = int2(src, new_vert_range[dst]); },
       exec_mode::grain_size(4096));
 
-  {
-    Array<int> vert_to_new_vert(orig_vert_size);
-    index_mask::build_reverse_map<int>(new_verts, vert_to_new_vert);
-    for (const int i : duplicate_edges.index_range()) {
-      const int2 orig_edge = edges[edge_selection[i]];
-      const int i_new_vert_1 = vert_to_new_vert[orig_edge[0]];
-      const int i_new_vert_2 = vert_to_new_vert[orig_edge[1]];
-      duplicate_edges[i] = int2(new_vert_range[i_new_vert_1], new_vert_range[i_new_vert_2]);
-    }
-  }
+  const RankedBitSpan vert_to_new_vert = RankedBitSpan::from_mask(
+      new_verts, orig_vert_size, memory);
+  edge_selection.foreach_index_optimized<int>(
+      [&](const int orig_edge_index, const int i) {
+        const int2 orig_edge = edges[orig_edge_index];
+        duplicate_edges[i] = int2(new_vert_range[vert_to_new_vert.index_of(orig_edge[0])],
+                                  new_vert_range[vert_to_new_vert.index_of(orig_edge[1])]);
+      },
+      exec_mode::grain_size(4096));
 
   edge_selection.foreach_index([&](const int64_t orig_edge_index, const int64_t i) {
     const int2 duplicate_edge = duplicate_edges[i];
@@ -791,7 +793,7 @@ static void extrude_mesh_edges(Mesh &mesh,
       const CPPType &type = attribute.span.type();
       mix_groups_or_default(
           attribute.span, vert_group_corners_map, GPointer(type, type.default_value()), values);
-      bke::attribute_math::gather(
+      array_utils::gather(
           values.as_span(), new_corner_values, attribute.span.slice(new_loop_range));
       attribute.finish();
     }
@@ -1124,7 +1126,7 @@ static void extrude_mesh_face_regions(Mesh &mesh,
 
       /* Edges inside of face regions also just duplicate their source data. */
       GMutableSpan new_inner_data = attribute.span.slice(new_inner_edge_range);
-      bke::attribute_math::gather(attribute.span, new_inner_edge_indices, new_inner_data);
+      array_utils::gather(attribute.span, new_inner_edge_indices, new_inner_data);
 
       /* Edges connected to original vertices mix values of selected connected edges. */
       mix_groups_or_default(
@@ -1408,7 +1410,7 @@ static void extrude_individual_mesh_faces(Mesh &mesh,
   /* Each side face gets the values from the corresponding new face. */
   for (const StringRef name : names_by_domain[int(AttrDomain::Face)]) {
     GSpanAttributeWriter attribute = attributes.lookup_for_write_span(name);
-    bke::attribute_math::gather_to_groups(
+    array_utils::gather_to_groups(
         group_per_face, face_selection, attribute.span, attribute.span.slice(side_face_range));
     attribute.finish();
   }
@@ -1563,8 +1565,10 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
   ntype.geometry_node_execute = node_geo_exec;
-  bke::node_type_storage(
-      ntype, "NodeGeometryExtrudeMesh", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGeometryExtrudeMesh",
+                         node_free_standard_storage<NodeGeometryExtrudeMesh>,
+                         node_copy_standard_storage<NodeGeometryExtrudeMesh>);
   ntype.draw_buttons = node_layout;
   bke::node_register_type(ntype);
 

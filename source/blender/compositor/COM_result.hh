@@ -33,7 +33,6 @@
 
 #include "COM_closure.hh"
 #include "COM_domain.hh"
-#include "COM_meta_data.hh"
 
 namespace blender {
 struct Object;
@@ -48,6 +47,7 @@ namespace blender::compositor {
 
 class Context;
 class DerivedResources;
+struct MetaData;
 
 /* Make sure to update the format related static methods in the Result class. */
 enum class ResultType : uint8_t {
@@ -190,12 +190,11 @@ class Result {
   /* Stores resources that are derived from this result. Lazily allocated if needed. See the class
    * description for more information. */
   DerivedResources *derived_resources_ = nullptr;
+  /* Stores extra information about the result such as image meta data that can eventually be
+   * written to file. Lazily allocated if needed. */
+  MetaData *meta_data_ = nullptr;
 
  public:
-  /* Stores extra information about the result such as image meta data that can eventually be
-   * written to file. */
-  MetaData meta_data;
-
   /* Construct a result within the given context. */
   Result(Context &context);
 
@@ -370,6 +369,13 @@ class Result {
   /* Returns a reference to the derived resources of the result, which is allocated if it was not
    * allocated already. */
   DerivedResources &derived_resources();
+
+  /* Returns a reference to the meta data of the result to write to. Allocated if it was not
+   * allocated already. */
+  MetaData &meta_data_for_write();
+
+  /* Returns a reference to the meta data of the result. */
+  const MetaData &meta_data() const;
 
   /* Returns the type of the result. */
   ResultType type() const;

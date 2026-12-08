@@ -372,8 +372,10 @@ void register_node_type_sh_tex_wave()
   ntype.draw_buttons = file_ns::node_shader_buts_tex_wave;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.initfunc = file_ns::node_shader_init_tex_wave;
-  bke::node_type_storage(
-      ntype, "NodeTexWave", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeTexWave",
+                         node_free_standard_storage<NodeTexWave>,
+                         node_copy_standard_storage<NodeTexWave>);
   ntype.gpu_fn = file_ns::node_shader_gpu_tex_wave;
   ntype.build_multi_function = file_ns::sh_node_wave_tex_build_multi_function;
   ntype.materialx_fn = file_ns::node_shader_materialx;

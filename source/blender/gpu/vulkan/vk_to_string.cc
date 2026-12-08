@@ -20,6 +20,44 @@ static std::string to_string_handle(uint64_t vk_handle)
   return ss.str();
 }
 
+const char *to_string(const shader::Type type)
+{
+  switch (type) {
+    case shader::Type::float_t:
+      return "float";
+    case shader::Type::float2_t:
+      return "vec2";
+    case shader::Type::float3_t:
+      return "vec3";
+    case shader::Type::float4_t:
+      return "vec4";
+    case shader::Type::float3x3_t:
+      return "mat3";
+    case shader::Type::float4x4_t:
+      return "mat4";
+    case shader::Type::uint_t:
+      return "uint";
+    case shader::Type::uint2_t:
+      return "uvec2";
+    case shader::Type::uint3_t:
+      return "uvec3";
+    case shader::Type::uint4_t:
+      return "uvec4";
+    case shader::Type::int_t:
+      return "int";
+    case shader::Type::int2_t:
+      return "ivec2";
+    case shader::Type::int3_t:
+      return "ivec3";
+    case shader::Type::int4_t:
+      return "ivec4";
+    case shader::Type::bool_t:
+      return "bool";
+    default:
+      return "unknown";
+  }
+}
+
 const char *to_string(VkResult result)
 {
 #define FORMAT_ERROR(X) \

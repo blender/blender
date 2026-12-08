@@ -260,6 +260,7 @@ PyDoc_STRVAR(
     "relative=False, "
     "set_fake=False, "
     "recursive=False, "
+    "allow_local_references=False, "
     "reuse_local_id=False, "
     "assets_only=False, "
     "clear_asset_data=False, "
@@ -284,17 +285,44 @@ PyDoc_STRVAR(
     "      - A ``version`` attribute, representing the version of the loaded library blend-file\n"
     "        (for the input) or the version of the current Blender (for the output).\n"
     "\n"
-    "   Notes:\n"
+    "   .. note::\n"
+    "\n"
     "      - Not all data-block types are linkable (e.g. WindowManager, Library, ...).\n"
     "      - Packed linked data-blocks are not linkable and are not listed in the input\n"
     "        ``libraries`` attribute.\n"
+    "\n"
+    "   .. important::\n"
+    "\n"
+    "      **Beware Of Circular Dependencies**\n"
+    "\n"
+    "      Blender does not allow linked data to reference local data. This can become an issue\n"
+    "      when there are circular dependencies between libraries::\n"
+    "\n"
+    "              ---------------------------------------------\n"
+    "             ↓                      ↑                      ↑\n"
+    "         LibA.blend ----------→ LibB.blend ----------→ LibC.blend\n"
+    "\n"
+    "      In this example, both ``LibB.blend`` and ``LibC.blend`` are linking data from\n"
+    "      ``LibA.blend``. When opening ``LibA``, linked data from ``LibB`` and (indirectly)\n"
+    "      ``LibC`` will get their references to data from ``LibA`` set to ``None``.\n"
+    "\n"
+    "      The same will happen if data from ``LibB`` is appended in ``LibA``, by default (this\n"
+    "      is the historic behavior).\n"
+    "\n"
+    "      If ``allow_local_references`` is set to ``True``, the references to ``LibA`` data\n"
+    "      from ``LibB`` will be preserved in the appended (localized) data. However, data from\n"
+    "      ``LibC`` remains linked, and its references to ``LibA`` data are set to ``None``.\n"
+    "\n"
+    "      If both ``recursive`` and ``allow_local_references`` are set to ``True``, the\n"
+    "      references to ``LibA`` data from ``LibB`` and ``LibC`` will be preserved in the\n"
+    "      appended (localized) data.\n"
     "\n"
     "   :param filepath: The path to a blend file.\n"
     "   :type filepath: str | bytes\n"
     "   :param link: When False reference to the original file is lost.\n"
     "   :type link: bool\n"
-    "   :param pack: If True, and ``link`` is also True, pack linked data-blocks into the current "
-    "blend-file.\n"
+    "   :param pack: If True, and ``link`` is also True,\n"
+    "      pack linked data-blocks into the current blend-file.\n"
     "   :type pack: bool\n"
     "   :param relative: When True the path is stored relative to the open blend file.\n"
     "   :type relative: bool\n"
@@ -302,13 +330,17 @@ PyDoc_STRVAR(
     "   :type set_fake: bool\n"
     "   :param recursive: If True, also make indirect dependencies of appended libraries local.\n"
     "   :type recursive: bool\n"
-    "   :param reuse_local_id: If True,"
-    "try to re-use previously appended matching ID on new append.\n"
+    "   :param allow_local_references: If True,\n"
+    "      allow newly linked data to temporarily reference current loaded blendfile data.\n"
+    "      Only for append usages (will error if used with ``link`` parameter set to True).\n"
+    "   :type allow_local_references: bool\n"
+    "   :param reuse_local_id: If True,\n"
+    "      try to re-use previously appended matching ID on new append.\n"
     "   :type reuse_local_id: bool\n"
     "   :param assets_only: If True, only list data-blocks marked as assets.\n"
     "   :type assets_only: bool\n"
-    "   :param clear_asset_data: If True, "
-    "clear the asset data on append (it is always kept for linked data).\n"
+    "   :param clear_asset_data: If True, clear the asset data on append (it is always kept for\n"
+    "      linked data).\n"
     "   :type clear_asset_data: bool\n"
     "   :param create_liboverrides: If True and ``link`` is True, liboverrides will\n"
     "      be created for linked data.\n"
@@ -337,6 +369,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
     BoolFlagPair is_relative = {false, FILE_RELPATH};
     BoolFlagPair set_fake = {false, BLO_LIBLINK_APPEND_SET_FAKEUSER};
     BoolFlagPair recursive = {false, BLO_LIBLINK_APPEND_RECURSIVE};
+    BoolFlagPair allow_local_references = {false, BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES};
     BoolFlagPair reuse_local_id = {false, BLO_LIBLINK_APPEND_LOCAL_ID_REUSE};
     BoolFlagPair assets_only = {false, FILE_ASSETS_ONLY};
     BoolFlagPair clear_asset_data = {false, BLO_LIBLINK_APPEND_ASSET_DATA_CLEAR};
@@ -357,6 +390,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
       "relative",
       "set_fake",
       "recursive",
+      "allow_local_references",
       "reuse_local_id",
       "assets_only",
       "clear_asset_data",
@@ -374,6 +408,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
       "O&" /* `relative` */
       "O&" /* `set_fake` */
       "O&" /* `recursive` */
+      "O&" /* `allow_local_references` */
       "O&" /* `reuse_local_id` */
       "O&" /* `assets_only` */
       "O&" /* `clear_asset_data` */
@@ -399,6 +434,8 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
                                         &flag_vars.set_fake,
                                         PyC_ParseBool,
                                         &flag_vars.recursive,
+                                        PyC_ParseBool,
+                                        &flag_vars.allow_local_references,
                                         PyC_ParseBool,
                                         &flag_vars.reuse_local_id,
                                         PyC_ParseBool,
@@ -449,6 +486,11 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
     }
     if (flag_vars.recursive.value) {
       PyErr_SetString(PyExc_ValueError, "`link` must be False if `recursive` is True");
+      return nullptr;
+    }
+    if (flag_vars.allow_local_references.value) {
+      PyErr_SetString(PyExc_ValueError,
+                      "`link` must be False if `allow_local_references` is True");
       return nullptr;
     }
     if (flag_vars.reuse_local_id.value) {

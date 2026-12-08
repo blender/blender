@@ -617,7 +617,7 @@
   - roughness 0.500 tex:'checkerboard_roughness.png' (../blend_scene/textures/checkerboard_roughness.png) a:False Non-Color
   - metallic 0.000 tex:'checkerboard_metallic.png' (../blend_scene/textures/checkerboard_metallic.png) a:False Non-Color
   - ior 1.500
-  - alpha 1.000 tex:'alpha.png' (../blend_scene/textures/alpha.png) a:True Non-Color
+  - alpha 1.000 tex:'alpha.png' (../blend_scene/textures/alpha.png) a:False Non-Color
   - emission color (1.000, 1.000, 1.000) tex:'checkerboard_emissive.png' (../blend_scene/textures/checkerboard_emissive.png) a:False scl:(2.000, 1.000, 1.000)
   - emission strength 0.200
   - normalmap 3.000 tex:'checkerboard_normal.png' (../blend_scene/textures/checkerboard_normal.png) a:False data

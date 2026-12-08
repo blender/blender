@@ -210,6 +210,9 @@ static wmOperatorStatus weight_sample_invoke(bContext *C, wmOperator *op, const 
     if (v_idx_best != -1) { /* should always be valid */
       ToolSettings *ts = vc.scene->toolsettings;
       Brush *brush = BKE_paint_brush(&ts->wpaint->paint);
+      if (brush == nullptr) {
+        return OPERATOR_CANCELLED;
+      }
       const int vgroup_active = mesh->vertex_group_active_index - 1;
       float vgroup_weight = BKE_defvert_find_weight(&dvert[v_idx_best], vgroup_active);
       const int defbase_tot = mesh->vertex_group_names.count();
@@ -778,7 +781,6 @@ static wmOperatorStatus paint_weight_gradient_exec(bContext *C, wmOperator *op)
       gesture->user_data.data = MEM_new_uninitialized(
           sizeof(WPGradient_vertStoreBase) + (sizeof(WPGradient_vertStore) * mesh->verts_num),
           __func__);
-      gesture->user_data.use_free = false;
       data.is_init = true;
 
       wpaint_prev_create(&(static_cast<WPGradient_vertStoreBase *>(gesture->user_data.data))->wpp,

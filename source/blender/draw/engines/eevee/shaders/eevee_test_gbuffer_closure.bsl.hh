@@ -56,7 +56,7 @@ void eevee_test_gbuffer_closure_main(
     out_refraction.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_refraction.N = gbuffer::normal_unpack(data_out.normal[0]);
 
-    EXPECT_EQ(out_refraction.type, CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID);
+    EXPECT_EQ(uint(out_refraction.type), uint(CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID));
     EXPECT_NEAR(out_refraction.color, data_in.closure[0].color, 1e-5f);
     EXPECT_NEAR(out_refraction.N, data_in.closure[0].N, 1e-5f);
   }
@@ -80,7 +80,7 @@ void eevee_test_gbuffer_closure_main(
     out_diffuse.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_diffuse.N = gbuffer::normal_unpack(data_out.normal[0]);
 
-    EXPECT_EQ(out_diffuse.type, CLOSURE_BSDF_DIFFUSE_ID);
+    EXPECT_EQ(uint(out_diffuse.type), uint(CLOSURE_BSDF_DIFFUSE_ID));
     EXPECT_NEAR(out_diffuse.color, data_in.closure[1].color, 1e-5f);
     EXPECT_NEAR(out_diffuse.N, data_in.closure[1].N, 1e-5f);
   }
@@ -100,13 +100,13 @@ void eevee_test_gbuffer_closure_main(
     EXPECT_NEAR(float3(header.empty_bins()), float3(0, 1, 1), 0.5f);
     EXPECT_EQ(header.closure_len(), uchar(1));
 
-    ClosureUndetermined out_sss_burley;
+    BsdfClosure out_sss_burley;
     out_sss_burley.type = gbuffer::mode_to_closure_type(header.bin_type(0));
     out_sss_burley.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_sss_burley.N = gbuffer::normal_unpack(data_out.normal[0]);
     gbuffer::Subsurface::unpack_additional(out_sss_burley, data_out.closure[1]);
 
-    EXPECT_EQ(out_sss_burley.type, CLOSURE_BSSRDF_BURLEY_ID);
+    EXPECT_EQ(uint(out_sss_burley.type), uint(CLOSURE_BSSRDF_BURLEY_ID));
     EXPECT_NEAR(out_sss_burley.color, data_in.closure[0].color, 1e-5f);
     EXPECT_NEAR(out_sss_burley.N, data_in.closure[0].N, 1e-5f);
     EXPECT_NEAR(out_sss_burley.data.rgb, data_in.closure[0].data.rgb, 1e-5f);
@@ -131,7 +131,7 @@ void eevee_test_gbuffer_closure_main(
     out_translucent.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_translucent.N = gbuffer::normal_unpack(data_out.normal[0]);
 
-    EXPECT_EQ(out_translucent.type, CLOSURE_BSDF_TRANSLUCENT_ID);
+    EXPECT_EQ(uint(out_translucent.type), uint(CLOSURE_BSDF_TRANSLUCENT_ID));
     EXPECT_NEAR(out_translucent.color, data_in.closure[0].color, 1e-5f);
     EXPECT_NEAR(out_translucent.N, data_in.closure[0].N, 1e-5f);
   }
@@ -151,13 +151,13 @@ void eevee_test_gbuffer_closure_main(
     EXPECT_NEAR(float3(header.empty_bins()), float3(0, 1, 1), 0.5f);
     EXPECT_EQ(header.closure_len(), uchar(1));
 
-    ClosureUndetermined out_reflection;
+    BsdfClosure out_reflection;
     out_reflection.type = gbuffer::mode_to_closure_type(header.bin_type(0));
     out_reflection.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_reflection.N = gbuffer::normal_unpack(data_out.normal[0]);
     gbuffer::Reflection::unpack_additional(out_reflection, data_out.closure[1]);
 
-    EXPECT_EQ(out_reflection.type, CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID);
+    EXPECT_EQ(uint(out_reflection.type), uint(CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID));
     EXPECT_NEAR(out_reflection.color, data_in.closure[0].color, 1e-5f);
     EXPECT_NEAR(out_reflection.N, data_in.closure[0].N, 1e-5f);
     EXPECT_NEAR(out_reflection.data.r, data_in.closure[0].data.r, 1e-5f);
@@ -179,13 +179,13 @@ void eevee_test_gbuffer_closure_main(
     EXPECT_NEAR(float3(header.empty_bins()), float3(0, 1, 1), 0.5f);
     EXPECT_EQ(header.closure_len(), uchar(1));
 
-    ClosureUndetermined out_refraction;
+    BsdfClosure out_refraction;
     out_refraction.type = gbuffer::mode_to_closure_type(header.bin_type(0));
     out_refraction.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_refraction.N = gbuffer::normal_unpack(data_out.normal[0]);
     gbuffer::Refraction::unpack_additional(out_refraction, data_out.closure[1]);
 
-    EXPECT_EQ(out_refraction.type, CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID);
+    EXPECT_EQ(uint(out_refraction.type), uint(CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID));
     EXPECT_NEAR(out_refraction.color, data_in.closure[0].color, 1e-5f);
     EXPECT_NEAR(out_refraction.N, data_in.closure[0].N, 1e-5f);
     EXPECT_NEAR(out_refraction.data.r, data_in.closure[0].data.r, 1e-5f);
@@ -217,25 +217,25 @@ void eevee_test_gbuffer_closure_main(
     EXPECT_NEAR(float3(header.empty_bins()), float3(0, 1, 0), 0.5f);
     EXPECT_EQ(header.closure_len(), uchar(2));
 
-    ClosureUndetermined out_cl0;
+    BsdfClosure out_cl0;
     out_cl0.type = gbuffer::mode_to_closure_type(header.bin_type(0));
     out_cl0.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_cl0.N = gbuffer::normal_unpack(data_out.normal[0]);
     gbuffer::Refraction::unpack_additional(out_cl0, data_out.closure[2]);
 
-    ClosureUndetermined out_cl1;
+    BsdfClosure out_cl1;
     out_cl1.type = gbuffer::mode_to_closure_type(header.bin_type(2));
     out_cl1.color = gbuffer::closure_color_unpack(data_out.closure[1]);
     out_cl1.N = gbuffer::normal_unpack(data_out.normal[1]);
     gbuffer::Reflection::unpack_additional(out_cl1, data_out.closure[3]);
 
-    EXPECT_EQ(out_cl0.type, CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID);
+    EXPECT_EQ(uint(out_cl0.type), uint(CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID));
     EXPECT_NEAR(out_cl0.color, in_cl0.color, 1e-5f);
     EXPECT_NEAR(out_cl0.N, in_cl0.N, 1e-5f);
     EXPECT_NEAR(out_cl0.data.r, in_cl0.data.r, 1e-5f);
     EXPECT_NEAR(out_cl0.data.g, in_cl0.data.g, 1e-5f);
 
-    EXPECT_EQ(out_cl1.type, CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID);
+    EXPECT_EQ(uint(out_cl1.type), uint(CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID));
     EXPECT_NEAR(out_cl1.color, in_cl1.color, 1e-5f);
     EXPECT_NEAR(out_cl1.N, in_cl1.N, 1e-5f);
     EXPECT_NEAR(out_cl1.data.r, in_cl1.data.r, 1e-5f);
@@ -262,25 +262,25 @@ void eevee_test_gbuffer_closure_main(
     EXPECT_NEAR(float3(header.empty_bins()), float3(0, 0, 1), 0.5f);
     EXPECT_EQ(header.closure_len(), uchar(2));
 
-    ClosureUndetermined out_refraction;
+    BsdfClosure out_refraction;
     out_refraction.type = gbuffer::mode_to_closure_type(header.bin_type(0));
     out_refraction.color = gbuffer::closure_color_unpack(data_out.closure[0]);
     out_refraction.N = gbuffer::normal_unpack(data_out.normal[0]);
     gbuffer::RefractionColorless::unpack_additional(out_refraction, data_out.closure[0]);
 
-    ClosureUndetermined out_reflection;
+    BsdfClosure out_reflection;
     out_reflection.type = gbuffer::mode_to_closure_type(header.bin_type(1));
     out_reflection.color = gbuffer::closure_color_unpack(data_out.closure[1]);
     out_reflection.N = gbuffer::normal_unpack(data_out.normal[1]);
     gbuffer::ReflectionColorless::unpack_additional(out_reflection, data_out.closure[1]);
 
-    EXPECT_EQ(out_refraction.type, CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID);
+    EXPECT_EQ(uint(out_refraction.type), uint(CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID));
     EXPECT_NEAR(out_refraction.color, data_in.closure[0].color, 1e-5f);
     EXPECT_NEAR(out_refraction.N, data_in.closure[0].N, 1e-5f);
     EXPECT_NEAR(out_refraction.data.r, data_in.closure[0].data.r, 1e-5f);
     EXPECT_NEAR(out_refraction.data.g, data_in.closure[0].data.g, 1e-5f);
 
-    EXPECT_EQ(out_reflection.type, CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID);
+    EXPECT_EQ(uint(out_reflection.type), uint(CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID));
     EXPECT_NEAR(out_reflection.color, data_in.closure[1].color, 1e-5f);
     EXPECT_NEAR(out_reflection.N, data_in.closure[1].N, 1e-5f);
     EXPECT_NEAR(out_reflection.data.r, data_in.closure[1].data.r, 1e-5f);

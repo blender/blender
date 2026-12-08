@@ -7,6 +7,7 @@
  */
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
@@ -74,8 +75,6 @@
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 #include "RNA_types.hh"
-
-#include "atomic_ops.h"
 
 #include "lib_intern.hh"
 
@@ -190,6 +189,7 @@ IDOverrideLibrary *BKE_lib_override_library_init(ID *local_id, ID *reference_id)
   if (reference_id) {
     id_us_plus(local_id->override_library->reference);
   }
+  local_id->flag |= ID_FLAG_LIB_OVERRIDE_REAL;
   local_id->tag &= ~ID_TAG_LIBOVERRIDE_REFOK;
   /* By default initialized liboverrides are 'system overrides', higher-level code is responsible
    * to unset this flag for specific IDs. */
@@ -202,6 +202,11 @@ void BKE_lib_override_library_copy(ID *dst_id, const ID *src_id, const bool do_f
 {
   BLI_assert(ID_IS_OVERRIDE_LIBRARY(src_id));
 
+  SET_FLAG_FROM_TEST(
+      dst_id->flag, src_id->flag & ID_FLAG_LIB_OVERRIDE_REAL, ID_FLAG_LIB_OVERRIDE_REAL);
+  SET_FLAG_FROM_TEST(dst_id->flag,
+                     src_id->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE,
+                     ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
   if (dst_id->override_library != nullptr) {
     if (src_id->override_library == nullptr) {
       BKE_lib_override_library_free(&dst_id->override_library, true);
@@ -678,13 +683,14 @@ bool BKE_lib_override_library_create_from_tag(Main *bmain,
       /* In case we created new overrides as 'no main', they are not accessible directly in this
        * loop, but we can get to them through their reference's `newid` pointer. */
       if (do_no_main && id->lib == id_root_reference->lib && id->newid != nullptr) {
+        BLI_assert(id != id->newid);
         other_id = id->newid;
         /* Otherwise we cannot properly distinguish between IDs that are actually from the
          * linked library (and should not be remapped), and IDs that are overrides re-generated
          * from the reference from the linked library, and must therefore be remapped.
          *
          * This is reset afterwards at the end of this loop. */
-        other_id->lib = nullptr;
+        bke::id::id_lib_set(*other_id, nullptr);
       }
       else {
         other_id = id;
@@ -716,7 +722,7 @@ bool BKE_lib_override_library_create_from_tag(Main *bmain,
         }
       }
       if (other_id != id) {
-        other_id->lib = id_root_reference->lib;
+        bke::id::id_lib_set(*other_id, id_root_reference->lib);
       }
     }
     FOREACH_MAIN_ID_END;
@@ -2552,7 +2558,7 @@ static bool lib_override_library_resync(Main *bmain,
       BLI_assert(/* `!ID_IS_LINKED(id_override_new) ||` */ id_override_new->lib ==
                  id_reference_iter->lib);
       BLI_assert(id_override_old == nullptr || id_override_old->lib == id_root->lib);
-      id_override_new->lib = id_root->lib;
+      bke::id::id_lib_set(*id_override_new, id_root->lib);
 
       /* The old override may have been created as linked data and then referenced by local data
        * during a previous Blender session, in which case it became directly linked and a reference
@@ -2595,6 +2601,8 @@ static bool lib_override_library_resync(Main *bmain,
         BLI_insertlinkreplace(lb, id_override_old, id_override_new);
         id_override_old->tag |= ID_TAG_NO_MAIN;
         id_override_new->tag &= ~ID_TAG_NO_MAIN;
+        BKE_libblock_owner_bmain_set(*id_override_old, nullptr);
+        BKE_libblock_owner_bmain_set(*id_override_new, bmain);
 
         lib_override_object_posemode_transfer(id_override_new, id_override_old);
 
@@ -2882,8 +2890,7 @@ static bool lib_override_library_resync(Main *bmain,
    * #lib_override_cleanup_after_resync will ensure that this is called properly at the end of the
    * whole resync process. */
   BKE_id_multi_tagged_delete(
-      bmain,
-      {.prevent_liboverride_hierarchy_root_ensure = true, .prevent_invariants_update = true});
+      bmain, {.prevent_liboverride_revalidation = true, .prevent_invariants_update = true});
 
   /* At this point, `id_root` may have been resynced, therefore deleted. In that case we need to
    * update it to its new version.
@@ -2992,7 +2999,7 @@ static void lib_override_cleanup_after_resync(Main *bmain)
                parameters.num_local[INDEX_ID_NULL]);
   }
   /* Do ensure invariants after deletion here, as this is a final cleanup call. */
-  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_hierarchy_root_ensure = true});
+  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_revalidation = true});
 }
 
 bool BKE_lib_override_library_resync(Main *bmain,
@@ -3791,8 +3798,7 @@ static bool lib_override_library_main_resync_on_library_indirect_level(
    * #lib_override_cleanup_after_resync will ensure that this is called properly at the end of the
    * whole resync process. */
   BKE_id_multi_tagged_delete(
-      bmain,
-      {.prevent_liboverride_hierarchy_root_ensure = true, .prevent_invariants_update = true});
+      bmain, {.prevent_liboverride_revalidation = true, .prevent_invariants_update = true});
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
 
   for (LinkNodePair *pair : id_roots.values()) {
@@ -4170,7 +4176,7 @@ void BKE_lib_override_library_delete(Main *bmain, ID *id_root)
   FOREACH_MAIN_ID_END;
 
   /* Delete the override IDs. */
-  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_hierarchy_root_ensure = true});
+  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_revalidation = true});
 
   /* Should not actually be needed here. */
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
@@ -4243,23 +4249,15 @@ void BKE_lib_override_library_make_local(Main *bmain, ID *id)
   if (id->override_library) {
     BKE_lib_override_library_free(&id->override_library, true);
   }
+  id->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
 
   Key *shape_key = BKE_key_from_id(id);
   if (shape_key != nullptr) {
     shape_key->id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
   }
 
-  bNodeTree *node_tree = bke::node_tree_from_id(id);
-  if (node_tree != nullptr) {
-    node_tree->id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
-  }
-
-  if (id->id_type() == ID_SCE) {
-    Collection *master_collection = reinterpret_cast<Scene *>(id)->master_collection;
-    if (master_collection != nullptr) {
-      master_collection->id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
-    }
-  }
+  BKE_idtype_id_foreach_embedded_id(
+      id, [](ID &embedded_id) { embedded_id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE; });
 
   /* Need to mark all types of sub-data that can be mixed (from linked data/local to the override)
    * as local now. */
@@ -4741,6 +4739,7 @@ bool BKE_lib_override_library_property_operation_operands_validate(
 
 static bool override_library_is_valid(const ID &id,
                                       const IDOverrideLibrary &liboverride,
+                                      const bool local_reference_is_possible,
                                       ReportList *reports)
 {
   if (liboverride.reference == nullptr) {
@@ -4763,14 +4762,25 @@ static bool override_library_is_valid(const ID &id,
     return false;
   }
   if (!ID_IS_LINKED(liboverride.reference)) {
-    /* Very serious data corruption, cannot do much about it besides removing the liboverride data.
-     */
-    BKE_reportf(reports,
-                RPT_ERROR,
-                "Data corruption: data-block '%s' is using another local data-block ('%s') as "
-                "library override reference, removing all override data",
-                id.name,
-                liboverride.reference->name);
+    if (local_reference_is_possible) {
+      /* Might happen when using `BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES` (i.e. copy/paste context
+       * currently). */
+      BKE_reportf(reports,
+                  RPT_WARNING,
+                  "Library override '%s' referencing data in current Blendfile, removing all "
+                  "override data",
+                  id.name);
+    }
+    else {
+      /* Very serious data corruption, cannot do much about it besides removing the liboverride
+       * data. */
+      BKE_reportf(reports,
+                  RPT_ERROR,
+                  "Data corruption: data-block '%s' is using another local data-block ('%s') as "
+                  "library override reference, removing all override data",
+                  id.name,
+                  liboverride.reference->name);
+    }
     return false;
   }
   return true;
@@ -4796,7 +4806,10 @@ static void override_library_properties_validate(const ID &id,
   }
 }
 
-void BKE_lib_override_library_validate(Main *bmain, ID *id, ReportList *reports)
+void BKE_lib_override_library_validate(Main *bmain,
+                                       ID *id,
+                                       const bool local_reference_is_possible,
+                                       ReportList *reports)
 {
   /* Do NOT use `ID_IS_OVERRIDE_LIBRARY` here, since this code also needs to fix broken cases (like
    * null reference pointer), which would be skipped by that macro. */
@@ -4808,7 +4821,9 @@ void BKE_lib_override_library_validate(Main *bmain, ID *id, ReportList *reports)
   IDOverrideLibrary *liboverride = id->override_library;
   if (ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
     liboverride = BKE_lib_override_library_get(bmain, id, nullptr, &liboverride_id);
-    if (!liboverride || !override_library_is_valid(*liboverride_id, *liboverride, reports)) {
+    if (!liboverride || !override_library_is_valid(
+                            *liboverride_id, *liboverride, local_reference_is_possible, reports))
+    {
       /* Happens in case the given ID is a liboverride-embedded one (actual embedded ID like
        * NodeTree or master collection, or shape-keys), used by a totally not-liboverride owner ID.
        * Just clear the relevant ID flag.
@@ -4822,7 +4837,9 @@ void BKE_lib_override_library_validate(Main *bmain, ID *id, ReportList *reports)
   /* NOTE: In code deleting liboverride data below, #BKE_lib_override_library_make_local is used
    * instead of directly calling #BKE_lib_override_library_free, because the former also handles
    * properly 'liboverride embedded' IDs, like root node-trees, or shape-keys. */
-  if (!override_library_is_valid(*liboverride_id, *liboverride, reports)) {
+  if (!override_library_is_valid(
+          *liboverride_id, *liboverride, local_reference_is_possible, reports))
+  {
     BKE_lib_override_library_make_local(nullptr, liboverride_id);
     return;
   }
@@ -4830,12 +4847,14 @@ void BKE_lib_override_library_validate(Main *bmain, ID *id, ReportList *reports)
   override_library_properties_validate(*liboverride_id, *liboverride, reports);
 }
 
-void BKE_lib_override_library_main_validate(Main *bmain, ReportList *reports)
+void BKE_lib_override_library_main_validate(Main *bmain,
+                                            const bool local_reference_is_possible,
+                                            ReportList *reports)
 {
   ID *id;
 
   FOREACH_MAIN_ID_BEGIN (bmain, id) {
-    BKE_lib_override_library_validate(bmain, id, reports);
+    BKE_lib_override_library_validate(bmain, id, local_reference_is_possible, reports);
   }
   FOREACH_MAIN_ID_END;
 }
@@ -5065,8 +5084,7 @@ static void lib_override_library_operations_create_cb(TaskPool *__restrict pool,
       id,
       (RNA_OVERRIDE_COMPARE_CREATE | RNA_OVERRIDE_COMPARE_TAG_FOR_RESTORE),
       &report_flags);
-  atomic_fetch_and_or_uint32(reinterpret_cast<uint32_t *>(&create_data->report_flags),
-                             report_flags);
+  std::atomic_ref(reinterpret_cast<uint32_t &>(create_data->report_flags)).fetch_or(report_flags);
 }
 
 void BKE_lib_override_library_main_operations_create(Main *bmain,
@@ -5129,20 +5147,12 @@ void BKE_lib_override_library_main_operations_create(Main *bmain,
         id->tag |= ID_TAG_LIBOVERRIDE_AUTOREFRESH;
       }
     }
-    if (bNodeTree *ntree = bke::node_tree_from_id(id)) {
-      if (ntree->id.tag & ID_TAG_LIBOVERRIDE_AUTOREFRESH) {
-        ntree->id.tag &= ~ID_TAG_LIBOVERRIDE_AUTOREFRESH;
+    BKE_idtype_id_foreach_embedded_id(id, [&](ID &embedded_id) {
+      if (embedded_id.tag & ID_TAG_LIBOVERRIDE_AUTOREFRESH) {
+        embedded_id.tag &= ~ID_TAG_LIBOVERRIDE_AUTOREFRESH;
         id->tag |= ID_TAG_LIBOVERRIDE_AUTOREFRESH;
       }
-    }
-    if (id->id_type() == ID_SCE) {
-      if (Collection *scene_collection = reinterpret_cast<Scene *>(id)->master_collection) {
-        if (scene_collection->id.tag & ID_TAG_LIBOVERRIDE_AUTOREFRESH) {
-          scene_collection->id.tag &= ~ID_TAG_LIBOVERRIDE_AUTOREFRESH;
-          id->tag |= ID_TAG_LIBOVERRIDE_AUTOREFRESH;
-        }
-      }
-    }
+    });
 
     if (force_auto || (id->tag & ID_TAG_LIBOVERRIDE_AUTOREFRESH)) {
       /* Usual issue with pose, it's quiet rare but sometimes they may not be up to date when this
@@ -5524,7 +5534,7 @@ void BKE_lib_override_library_update(Main *bmain, ID *local)
   /* Remove the pair (idname, lib) of this temp id from the name map. */
   BKE_main_namemap_remove_id(*bmain, *tmp_id);
 
-  tmp_id->lib = local->lib;
+  bke::id::id_lib_set(*tmp_id, local->lib);
 
   /* This ID name is problematic, since it is an 'rna name property' it should not be editable or
    * different from reference linked ID. But local ID names need to be unique in a given type
@@ -5539,7 +5549,7 @@ void BKE_lib_override_library_update(Main *bmain, ID *local)
   if (local_key != nullptr && tmp_key != nullptr) {
     tmp_key->id.flag |= (local_key->id.flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
     BKE_main_namemap_remove_id(*bmain, tmp_key->id);
-    tmp_key->id.lib = local_key->id.lib;
+    bke::id::id_lib_set(tmp_key->id, local_key->id.lib);
     STRNCPY(tmp_key->id.name, local_key->id.name);
   }
 

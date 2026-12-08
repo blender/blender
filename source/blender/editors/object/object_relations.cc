@@ -135,9 +135,9 @@ static wmOperatorStatus vertex_parent_set_exec(bContext *C, wmOperator *op)
 
     DEG_id_tag_update(obedit->data, 0);
 
-    BMEditMesh *em = mesh->runtime->edit_mesh.get();
+    EditMesh *em = mesh->runtime->edit_mesh.get();
 
-    BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_get_for_write(mesh));
+    BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_ensure(mesh));
 
     /* Make sure the evaluated mesh is updated.
      *
@@ -149,7 +149,7 @@ static wmOperatorStatus vertex_parent_set_exec(bContext *C, wmOperator *op)
     BMVert *eve;
     BMIter iter;
     int curr_index;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, curr_index) {
       if (BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
         if (par1 == INDEX_UNSET) {
@@ -555,7 +555,7 @@ static bool parent_set_with_depsgraph(ReportList *reports,
         cu_eval->flag |= CU_FOLLOW;
       }
 
-      /* if follow, add F-Curve for ctime (i.e. "eval_time") so that path-follow works */
+      /* if follow, add F-Curve for `ctime` (i.e. "eval_time") so that path-follow works */
       if (partype == PAR_FOLLOW) {
         /* get or create F-Curve */
         bAction *act = animrig::id_action_ensure(bmain, &cu->id);
@@ -827,7 +827,7 @@ static void parent_set_vert_find(const KDTree<float3> &tree,
   const float3 co_find = child->object_to_world().location();
   if (is_tri) {
     std::array<KDTree<float3>::Nearest, 3> nearest;
-    const int tot = tree.find_nearest_n(co_find, nearest);
+    const int tot = tree.find_nearest_n(co_find, std::numeric_limits<float>::max(), nearest);
     BLI_assert(tot == 3);
     UNUSED_VARS_NDEBUG(tot);
 
@@ -1196,7 +1196,9 @@ void OBJECT_OT_parent_no_inverse_set(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = parent_noinv_set_exec;
-  ot->poll = ED_operator_object_active_editable;
+  /* The active object [which will become the parent] does not need to be editable, only other
+   * selected object(s) [which will become the child(ren)] do. */
+  ot->poll = ED_operator_object_active;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -1525,7 +1527,10 @@ static bool allow_make_links_data(const int type, Object *ob_src, Object *ob_dst
 {
   switch (type) {
     case MAKE_LINKS_OBDATA:
-      if (ob_src->type == ob_dst->type && ob_src->type != OB_EMPTY) {
+      /* Replacing data of an object in edit-mode is not supported, see #160956. */
+      if (ob_src->type == ob_dst->type && ob_src->type != OB_EMPTY &&
+          (ob_dst->mode & OB_MODE_EDIT) == 0)
+      {
         return true;
       }
       break;
@@ -3146,9 +3151,7 @@ static bool check_geometry_node_group_sockets(wmOperator *op, const bNodeTree *t
       BKE_report(op->reports, RPT_ERROR, "The node group must have a geometry output socket");
       return false;
     }
-    const bke::bNodeSocketType *typeinfo = first_output->socket_typeinfo();
-    const eNodeSocketDatatype type = typeinfo ? typeinfo->type : SOCK_CUSTOM;
-    if (type != SOCK_GEOMETRY) {
+    if (first_output->socket_typeinfo().type != SOCK_GEOMETRY) {
       BKE_report(op->reports, RPT_ERROR, "The first output must be a geometry socket");
       return false;
     }

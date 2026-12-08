@@ -12,6 +12,7 @@
 
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_length_parameterize.hh"
 #include "BLI_listbase.hh"
@@ -22,6 +23,8 @@
 #include "BLI_task.hh"
 
 #include "BLO_read_write.hh"
+
+#include "BLT_translation.hh"
 
 #include "DNA_curves_types.h"
 #include "DNA_material_types.h"
@@ -37,6 +40,7 @@
 #include "BKE_curves_utils.hh"
 #include "BKE_customdata.hh"
 #include "BKE_deform.hh"
+#include "BKE_report.hh"
 
 #include "attribute_storage_access.hh"
 
@@ -279,6 +283,46 @@ void CurvesGeometry::fill_curve_types(const IndexMask &selection, const CurveTyp
   index_mask::masked_fill<int8_t>(this->curve_types_for_write(), type, selection);
   this->update_curve_types();
   this->tag_topology_changed();
+}
+
+static bool is_valid_curve_type(const int8_t type)
+{
+  return type >= 0 && type < CURVE_TYPES_NUM;
+}
+
+/** Read-only, to avoid changing the storage or sharing of valid data. */
+static bool curve_types_are_valid(const VArray<int8_t> &types)
+{
+  if (const std::optional<int8_t> single = types.get_if_single()) {
+    return is_valid_curve_type(*single);
+  }
+  const Span<int8_t> types_span = types.get_internal_span();
+  return threading::parallel_reduce(
+      types_span.index_range(),
+      2048,
+      true,
+      [&](const IndexRange curves_range, const bool &init) {
+        if (!init) {
+          return false;
+        }
+        for (const int64_t curve_index : curves_range) {
+          if (!is_valid_curve_type(types_span[curve_index])) {
+            return false;
+          }
+        }
+        return true;
+      },
+      [](const bool &a, const bool &b) { return a && b; });
+}
+
+/** Replace invalid curve types by poly curves. */
+static void sanitize_curve_types(MutableSpan<int8_t> types)
+{
+  for (int8_t &type : types) {
+    if (!is_valid_curve_type(type)) {
+      type = CURVE_TYPE_POLY;
+    }
+  }
 }
 
 std::array<int, CURVE_TYPES_NUM> calculate_type_counts(const VArray<int8_t> &types)
@@ -760,11 +804,17 @@ Array<int> CurvesGeometry::point_to_curve_map() const
   return map;
 }
 
-void CurvesGeometry::ensure_nurbs_basis_cache() const
+Span<int> CurvesGeometry::bezier_evaluated_offsets() const
+{
+  this->evaluated_points_by_curve();
+  return this->runtime->evaluated_offsets_cache.data().all_bezier_offsets;
+}
+
+Span<curves::nurbs::BasisCache> CurvesGeometry::nurbs_basis_caches() const
 {
   const CurvesGeometryRuntime &runtime = *this->runtime;
   runtime.nurbs_basis_cache.ensure([&](Vector<curves::nurbs::BasisCache> &r_data) {
-    PRF_scope_with_name("CurvesGeometry::ensure_nurbs_basis_cache", ProfileCategory::Default);
+    PRF_scope_with_name("CurvesGeometry::nurbs_basis_caches", ProfileCategory::Default);
     IndexMaskMemory memory;
     const IndexMask nurbs_mask = this->indices_for_curve_type(CURVE_TYPE_NURBS, memory);
     if (nurbs_mask.is_empty()) {
@@ -823,6 +873,7 @@ void CurvesGeometry::ensure_nurbs_basis_cache() const
         },
         exec_mode::grain_size(64));
   });
+  return runtime.nurbs_basis_cache.data();
 }
 
 Span<float3> CurvesGeometry::evaluated_positions() const
@@ -833,7 +884,6 @@ Span<float3> CurvesGeometry::evaluated_positions() const
         [&](Vector<float3> &r_data) { r_data.clear_and_shrink(); });
     return this->positions();
   }
-  this->ensure_nurbs_basis_cache();
   runtime.evaluated_position_cache.ensure([&](Vector<float3> &r_data) {
     PRF_scope_with_name("CurvesGeometry::evaluated_positions", ProfileCategory::Default);
     r_data.resize(this->evaluated_points_num());
@@ -869,8 +919,7 @@ Span<float3> CurvesGeometry::evaluated_positions() const
         curves::fill_points(evaluated_points_by_curve, selection, float3(0), evaluated_positions);
         return;
       }
-      const Span<int> all_bezier_offsets =
-          runtime.evaluated_offsets_cache.data().all_bezier_offsets;
+      const Span<int> all_bezier_offsets = this->bezier_evaluated_offsets();
       selection.foreach_index(
           [&](const int curve_index) {
             const IndexRange points = points_by_curve[curve_index];
@@ -886,10 +935,9 @@ Span<float3> CurvesGeometry::evaluated_positions() const
           exec_mode::grain_size(128));
     };
     auto evaluate_nurbs = [&](const IndexMask &selection) {
-      this->ensure_nurbs_basis_cache();
       const VArray<int8_t> nurbs_orders = this->nurbs_orders();
       const std::optional<Span<float>> nurbs_weights = this->nurbs_weights();
-      const Span<curves::nurbs::BasisCache> nurbs_basis_cache = runtime.nurbs_basis_cache.data();
+      const Span<curves::nurbs::BasisCache> nurbs_basis_cache = this->nurbs_basis_caches();
       selection.foreach_index(
           [&](const int curve_index) {
             const IndexRange points = points_by_curve[curve_index];
@@ -1040,7 +1088,6 @@ static void evaluate_generic_data_for_curve(const EvalData &eval_data,
 Span<float3> CurvesGeometry::evaluated_normals() const
 {
   const CurvesGeometryRuntime &runtime = *this->runtime;
-  this->ensure_nurbs_basis_cache();
   runtime.evaluated_normal_cache.ensure([&](Vector<float3> &r_data) {
     const OffsetIndices<int> points_by_curve = this->points_by_curve();
     const OffsetIndices<int> evaluated_points_by_curve = this->evaluated_points_by_curve();
@@ -1054,8 +1101,8 @@ Span<float3> CurvesGeometry::evaluated_normals() const
         types,
         cyclic,
         this->resolution(),
-        runtime.evaluated_offsets_cache.data().all_bezier_offsets,
-        runtime.nurbs_basis_cache.data(),
+        this->bezier_evaluated_offsets(),
+        this->nurbs_basis_caches(),
         this->nurbs_orders(),
         this->nurbs_weights(),
     };
@@ -1132,37 +1179,46 @@ Span<float3> CurvesGeometry::evaluated_normals() const
   return this->runtime->evaluated_normal_cache.data();
 }
 
-void CurvesGeometry::interpolate_to_evaluated(const int curve_index,
-                                              const GSpan src,
-                                              GMutableSpan dst) const
+namespace curves {
+
+void interpolate_to_evaluated(const OffsetIndices<int> points_by_curve,
+                              const VArray<int8_t> &types,
+                              const VArray<bool> &cyclic,
+                              const VArray<int> &resolution,
+                              const Span<int> bezier_evaluated_offsets,
+                              const Span<nurbs::BasisCache> nurbs_basis_caches,
+                              const VArray<int8_t> &nurbs_orders,
+                              const std::optional<Span<float>> nurbs_weights,
+                              const int curve_index,
+                              const GSpan src,
+                              GMutableSpan dst)
 {
-  const CurvesGeometryRuntime &runtime = *this->runtime;
   const EvalData eval_data{
-      this->points_by_curve(),
-      this->curve_types(),
-      this->cyclic(),
-      this->resolution(),
-      runtime.evaluated_offsets_cache.data().all_bezier_offsets,
-      runtime.nurbs_basis_cache.data(),
-      this->nurbs_orders(),
-      this->nurbs_weights(),
+      points_by_curve,
+      types,
+      cyclic,
+      resolution,
+      bezier_evaluated_offsets,
+      nurbs_basis_caches,
+      nurbs_orders,
+      nurbs_weights,
   };
-  BLI_assert(src.size() == this->points_by_curve()[curve_index].size());
-  BLI_assert(dst.size() == this->evaluated_points_by_curve()[curve_index].size());
+  BLI_assert(src.size() == points_by_curve[curve_index].size());
   evaluate_generic_data_for_curve(eval_data, curve_index, src, dst);
 }
 
+}  // namespace curves
+
 void CurvesGeometry::interpolate_to_evaluated(const GSpan src, GMutableSpan dst) const
 {
-  const CurvesGeometryRuntime &runtime = *this->runtime;
   const OffsetIndices points_by_curve = this->points_by_curve();
   const EvalData eval_data{
       points_by_curve,
       this->curve_types(),
       this->cyclic(),
       this->resolution(),
-      runtime.evaluated_offsets_cache.data().all_bezier_offsets,
-      runtime.nurbs_basis_cache.data(),
+      this->bezier_evaluated_offsets(),
+      this->nurbs_basis_caches(),
       this->nurbs_orders(),
       this->nurbs_weights(),
   };
@@ -1179,11 +1235,11 @@ void CurvesGeometry::interpolate_to_evaluated(const GSpan src, GMutableSpan dst)
   });
 }
 
-void CurvesGeometry::ensure_evaluated_lengths() const
+Span<float> CurvesGeometry::evaluated_lengths() const
 {
   const CurvesGeometryRuntime &runtime = *this->runtime;
   runtime.evaluated_length_cache.ensure([&](Vector<float> &r_data) {
-    PRF_scope_with_name("CurvesGeometry::ensure_evaluated_lengths", ProfileCategory::Default);
+    PRF_scope_with_name("CurvesGeometry::evaluated_lengths", ProfileCategory::Default);
     /* Use an extra length value for the final cyclic segment for a consistent size
      * (see comment on #evaluated_length_cache). */
     const int total_num = this->evaluated_points_num() + this->curves_num();
@@ -1198,19 +1254,15 @@ void CurvesGeometry::ensure_evaluated_lengths() const
       for (const int curve_index : curves_range) {
         const bool cyclic = curves_cyclic[curve_index];
         const IndexRange evaluated_points = evaluated_points_by_curve[curve_index];
-        const IndexRange lengths_range = this->lengths_range_for_curve(curve_index, cyclic);
+        const IndexRange lengths_range(evaluated_points.start() + curve_index,
+                                       curves::segments_num(evaluated_points.size(), cyclic));
         length_parameterize::accumulate_lengths(evaluated_positions.slice(evaluated_points),
                                                 cyclic,
                                                 evaluated_lengths.slice(lengths_range));
       }
     });
   });
-}
-
-void CurvesGeometry::ensure_can_interpolate_to_evaluated() const
-{
-  this->evaluated_points_by_curve();
-  this->ensure_nurbs_basis_cache();
+  return runtime.evaluated_length_cache.data();
 }
 
 /** \} */
@@ -1393,7 +1445,6 @@ std::optional<Bounds<float3>> CurvesGeometry::bounds_min_max(const bool use_radi
         return;
       }
       Array<float> radii_eval(this->evaluated_points_num());
-      this->ensure_can_interpolate_to_evaluated();
       this->interpolate_to_evaluated(radius_span, radii_eval.as_mutable_span());
       r_bounds = *bounds::min_max_with_radii(this->evaluated_positions(), radii_eval.as_span());
     });
@@ -1700,7 +1751,7 @@ void CurvesGeometry::reverse_curves(const IndexMask &curves_to_reverse)
     if (iter.data_type == bke::AttrType::String) {
       return;
     }
-    if (iter.storage_type == bke::AttrStorageType::Single) {
+    if (iter.storage_type == bke::GList::StorageType::Single) {
       return;
     }
     if (bezier_handle_names.contains(iter.name)) {
@@ -1708,8 +1759,8 @@ void CurvesGeometry::reverse_curves(const IndexMask &curves_to_reverse)
     }
 
     GSpanAttributeWriter attribute = attributes.lookup_for_write_span(iter.name);
-    attribute_math::to_static_type(attribute.span.type(), [&]<typename T>() {
-      reverse_curve_point_data<T>(*this, curves_to_reverse, attribute.span.typed<T>());
+    attribute_math::to_static_bytes_type(attribute.span.type(), [&]<typename T>() {
+      reverse_curve_point_data<T>(*this, curves_to_reverse, bytes_type::typed<T>(attribute.span));
     });
     attribute.finish();
     return;
@@ -1860,7 +1911,7 @@ static GVArray adapt_curve_domain_curve_to_point(const CurvesGeometry &curves,
 {
   PRF_scope(ProfileCategory::Default);
   GArray<> values(varray.type(), curves.points_num());
-  attribute_math::gather_to_groups(
+  array_utils::gather_to_groups(
       curves.points_by_curve(), curves.curves_range(), GVArraySpan(varray), values);
   return GVArray::from_garray(std::move(values));
 }
@@ -1941,6 +1992,45 @@ void CurvesGeometry::blend_read(BlendDataReader &reader)
           return this->custom_knots ? implicit_sharing::info_for_mem_free(this->custom_knots) :
                                       nullptr;
         });
+  }
+
+  /* Curve types are used as array indices when counting them below. There is always one value per
+   * curve when writing, so a different size means the file is corrupt. */
+  const VArray<int8_t> types = this->curve_types();
+  if (types.size() != this->curve_num) {
+    BLO_read_data_invalidate(&reader, "Invalid curve types");
+    return;
+  }
+
+  /* Out of range values can be written, since the attribute validator used to allow
+   * #CURVE_TYPES_NUM. Replace them so such files can still be loaded. */
+  bool any_invalid = false;
+  if (!curve_types_are_valid(types)) {
+    any_invalid = true;
+    if (this->curve_num > 0) {
+      sanitize_curve_types(this->curve_types_for_write());
+    }
+    else {
+      this->attribute_storage.wrap().remove(ATTR_CURVE_TYPE);
+    }
+  }
+
+  /* Older files store curve types in legacy custom data, converted during versioning. */
+  if (const void *legacy_types = CustomData_get_layer_named(
+          &this->curve_data_legacy, CD_PROP_INT8, ATTR_CURVE_TYPE))
+  {
+    const Span<int8_t> legacy_span(static_cast<const int8_t *>(legacy_types), this->curve_num);
+    if (!curve_types_are_valid(VArray<int8_t>::from_span(legacy_span))) {
+      any_invalid = true;
+      void *legacy_types_for_write = CustomData_get_layer_named_for_write(
+          &this->curve_data_legacy, CD_PROP_INT8, ATTR_CURVE_TYPE, this->curve_num);
+      sanitize_curve_types({static_cast<int8_t *>(legacy_types_for_write), this->curve_num});
+    }
+  }
+
+  if (any_invalid) {
+    BLO_reportf_wrap(
+        BLO_read_data_reports(&reader), RPT_ERROR, "%s", RPT_("Invalid curve type identifiers"));
   }
 
   /* Recalculate curve type count cache that isn't saved in files. */

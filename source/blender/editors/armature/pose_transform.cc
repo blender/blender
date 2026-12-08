@@ -74,9 +74,9 @@ namespace blender {
 /** \name Local Utilities
  * \{ */
 
-static void pose_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
+static void pose_copybuffer_filepath_get(MutableCStr filepath)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BKE_tempdir_base(), "copybuffer_pose.blend");
+  BLI_path_join(filepath, BKE_tempdir_base(), "copybuffer_pose.blend");
 }
 
 /** \} */
@@ -718,7 +718,7 @@ static void blend_id_property(IDProperty &prop, const IDProperty &target, const 
  */
 static void blend_properties(IDProperty *copy_props, IDProperty *paste_props, const float factor)
 {
-  IDP_foreach_property(copy_props, 0, [&](IDProperty *copy_prop) {
+  IDP_foreach_property(copy_props, {}, [&](IDProperty *copy_prop) {
     IDProperty *paste_prop = IDP_GetPropertyFromGroup(paste_props, copy_prop->name);
     if (!paste_prop || copy_prop->type != paste_prop->type ||
         copy_prop->subtype != paste_prop->subtype)
@@ -752,7 +752,7 @@ static bPoseChannel *pose_bone_blend_to(Object &paste_ob,
 
   /* Get the name of the bone to paste to - if flipping, we must flip this first. */
   if (flip) {
-    BLI_string_flip_side_name(name, copy_transformable.name().c_str(), false, sizeof(name));
+    BLI_string_flip_side_name(name, copy_transformable.name().c_str(), false);
   }
   else {
     STRNCPY_UTF8(name, copy_transformable.name().c_str());
@@ -837,6 +837,7 @@ static wmOperatorStatus pose_copy_exec(bContext *C, wmOperator *op)
   if (ID_IS_PACKED(&ob->id)) {
     /* Direct link/append of packed IDs is not supported currently, so neither is their
      * copy/pasting. */
+    /* TODO: Think that this is not necessary in fact, since we 'make local' the copied object? */
     BKE_report(op->reports, RPT_ERROR, "Cannot copy/paste packed data");
     return OPERATOR_CANCELLED;
   }
@@ -869,7 +870,7 @@ static wmOperatorStatus pose_copy_exec(bContext *C, wmOperator *op)
       });
 
   char filepath[FILE_MAX];
-  pose_copybuffer_filepath_get(filepath, sizeof(filepath));
+  pose_copybuffer_filepath_get(filepath);
   copybuffer.write_as_copypaste_buffer(filepath, *op->reports);
 
   /* We are all done! */
@@ -915,7 +916,7 @@ static wmOperatorStatus pose_paste_exec(bContext *C, wmOperator *op)
 
   /* Read copy buffer .blend file. */
   char filepath[FILE_MAX];
-  pose_copybuffer_filepath_get(filepath, sizeof(filepath));
+  pose_copybuffer_filepath_get(filepath);
 
   Main *bmain = CTX_data_main(C);
   Main *temp_bmain = BKE_copybuffer_read(*bmain, filepath, op->reports, FILTER_ID_OB);
@@ -1317,7 +1318,6 @@ static wmOperatorStatus pose_clear_transform_generic_exec(bContext *C,
                                                                              bPoseChannel *),
                                                           const char default_ksName[])
 {
-  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   bool changed_multi = false;
@@ -1335,8 +1335,6 @@ static wmOperatorStatus pose_clear_transform_generic_exec(bContext *C,
   View3D *v3d = CTX_wm_view3d(C);
   FOREACH_OBJECT_IN_MODE_BEGIN (bmain, scene, view_layer, v3d, OB_ARMATURE, OB_MODE_POSE, ob_iter)
   {
-    /* XXX: UGLY HACK (for auto-key + clear transforms). */
-    Object *ob_eval = DEG_get_evaluated(depsgraph, ob_iter);
     Vector<PointerRNA> sources;
     bool changed = false;
 
@@ -1349,11 +1347,6 @@ static wmOperatorStatus pose_clear_transform_generic_exec(bContext *C,
       if (animrig::autokeyframe_cfra_can_key(scene, &ob_iter->id)) {
         /* tag for autokeying later */
         animrig::relative_keyingset_add_source(sources, &ob_iter->id, RNA_PoseBone, pchan);
-
-#if 1 /* XXX: Ugly Hack - Run clearing function on evaluated copy of pchan */
-        bPoseChannel *pchan_eval = BKE_pose_channel_find_name(ob_eval->pose, pchan->name);
-        clear_func(ob_iter->pose, pchan_eval);
-#endif
       }
     }
     FOREACH_PCHAN_SELECTED_IN_OBJECT_END;
@@ -1361,8 +1354,14 @@ static wmOperatorStatus pose_clear_transform_generic_exec(bContext *C,
     if (changed) {
       changed_multi = true;
 
-      /* perform autokeying on the bones if needed */
+      /* Tag _before_ autokeying (see below). */
+      DEG_id_tag_update(&ob_iter->id, ID_RECALC_GEOMETRY);
+
+      /* Perform autokeying on the bones if needed */
       if (!sources.is_empty()) {
+        /* Needed to ensure #bPoseChannel.pose_mat are up to date. */
+        CTX_data_ensure_evaluated_depsgraph(C);
+
         /* get KeyingSet to use */
         KeyingSet *ks = animrig::get_keyingset_for_autokeying(scene, default_ksName);
 
@@ -1375,8 +1374,6 @@ static wmOperatorStatus pose_clear_transform_generic_exec(bContext *C,
           ED_pose_recalculate_paths(C, scene, ob_iter);
         }
       }
-
-      DEG_id_tag_update(&ob_iter->id, ID_RECALC_GEOMETRY);
 
       /* NOTE: notifier might evolve. */
       WM_event_add_notifier(C, NC_OBJECT | ND_TRANSFORM, ob_iter);

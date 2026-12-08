@@ -4,9 +4,11 @@
 
 # Suppress noisy warnings.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-  remove_c_and_cxx_flag(
+  remove_c_and_cxx_flag_regex(
     "-Warray-bounds=[^ ]+"
     "-Wunused-[^ ]+"
+  )
+  remove_c_and_cxx_flag(
     "-Wunused"
     "-Wextra"
     "-Wall"
@@ -422,7 +424,7 @@ if(MSVC)
   # bullet is responsible for quite a few silly warnings
   # suppress all of them. Not great, but they really needed
   # to sort that out themselves.
-  remove_cxx_flag("/W3")
+  remove_c_and_cxx_flag("/W3")
   add_cxx_flag("/W0")
 endif()
 

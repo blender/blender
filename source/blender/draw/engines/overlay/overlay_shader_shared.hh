@@ -490,3 +490,6 @@ struct [[host_shared]] BoneStickData {
 #define LINE_SMOOTH_END (0.5f + DISC_RADIUS)
 /* Returns 0 before LINE_SMOOTH_START and 1 after LINE_SMOOTH_END. */
 #define LINE_STEP(dist) smoothstep(LINE_SMOOTH_START, LINE_SMOOTH_END, dist)
+
+/* Overlay outline and depth prepasses discard fragments beyond a fixed threshold for gsplats. */
+[[maybe_unused]] static constexpr float OVERLAY_GSPLAT_OUTLINE_THRESHOLD = 0.1f;

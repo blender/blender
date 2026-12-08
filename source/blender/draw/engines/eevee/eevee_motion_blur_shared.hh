@@ -18,15 +18,17 @@ namespace blender::eevee {
 
 #define MOTION_BLUR_TILE_SIZE 32
 #define MOTION_BLUR_MAX_TILE 512 /* 16384 / MOTION_BLUR_TILE_SIZE */
-struct [[host_shared]] MotionBlurData {
+struct MotionBlurData {
   /** As the name suggests. Used to avoid a division in the sampling. */
   float2 target_size_inv;
   /** Viewport motion scaling factor. Make blur relative to frame time not render time. */
   float2 motion_scale;
   /** Depth scaling factor. Avoid blurring background behind moving objects. */
   float depth_scale;
+  /** Max motion blur sampling radius in pixels. Clamped to the cubeface's overscan margin for
+   * panoramic cameras, to the render extent's diagonal otherwise. */
+  float motion_max_offset_px;
 
-  float _pad0;
   float _pad1;
   float _pad2;
 };

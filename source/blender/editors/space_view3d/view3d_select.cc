@@ -236,7 +236,6 @@ static void editselect_buf_cache_init_with_generic_userdata(wmGenericUserData *w
   EditSelectBuf_Cache *esel = MEM_new_zeroed<EditSelectBuf_Cache>(__func__);
   wm_userdata->data = esel;
   wm_userdata->free_fn = editselect_buf_cache_free_voidp;
-  wm_userdata->use_free = true;
   editselect_buf_cache_init(vc, select_mode);
 }
 
@@ -367,7 +366,7 @@ static bool edbm_backbuf_check_and_select_verts_obmode(Mesh *mesh,
   const BLI_bitmap *select_bitmap = esel->select_bitmap;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  bke::SpanAttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_span<bool>(
       ".select_vert", bke::AttrDomain::Point);
   const VArray<bool> hide_vert = *attributes.lookup_or_default<bool>(
       ".hide_vert", bke::AttrDomain::Point, false);
@@ -397,7 +396,7 @@ static bool edbm_backbuf_check_and_select_faces_obmode(Mesh *mesh,
   const BLI_bitmap *select_bitmap = esel->select_bitmap;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  bke::SpanAttributeWriter<bool> select_poly = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> select_poly = attributes.ensure_for_write_span<bool>(
       ".select_poly", bke::AttrDomain::Face);
   const VArray<bool> hide_poly = *attributes.lookup_or_default<bool>(
       ".hide_poly", bke::AttrDomain::Face, false);
@@ -824,17 +823,15 @@ static void do_lasso_select_mesh__doSelectFace(void *user_data,
   }
 }
 
-static bool do_lasso_select_mesh(const ViewContext *vc,
-                                 wmGenericUserData *wm_userdata,
-                                 const Span<int2> mcoords,
-                                 const eSelectOp sel_op)
+static bool do_lasso_select_mesh_bmesh(const ViewContext *vc,
+                                       wmGenericUserData *wm_userdata,
+                                       const Span<int2> mcoords,
+                                       const eSelectOp sel_op,
+                                       BMesh *bm)
 {
   LassoSelectUserData data;
   ToolSettings *ts = vc->scene->toolsettings;
   rcti rect;
-
-  BLI_assert(vc->em == BKE_editmesh_from_object(vc->obedit));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
 
   BLI_lasso_boundbox(&rect, mcoords);
 
@@ -923,6 +920,16 @@ static bool do_lasso_select_mesh(const ViewContext *vc,
   }
 
   return data.is_changed;
+}
+
+static bool do_lasso_select_mesh(const ViewContext *vc,
+                                 wmGenericUserData *wm_userdata,
+                                 const Span<int2> mcoords,
+                                 const eSelectOp sel_op)
+{
+  BLI_assert(vc->em == BKE_editmesh_from_object(vc->obedit));
+  BMesh *bm = BKE_editmesh_bmesh_ensure(vc->obedit);
+  return do_lasso_select_mesh_bmesh(vc, wm_userdata, mcoords, sel_op, bm);
 }
 
 static void do_lasso_select_curve__doSelect(void *user_data,
@@ -1329,7 +1336,7 @@ static bool do_lasso_select_paintvert(const ViewContext *vc,
   }
   else {
     bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-    bke::SpanAttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write_span<bool>(
+    bke::SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_span<bool>(
         ".select_vert", bke::AttrDomain::Point);
 
     LassoSelectUserData_ForMeshObjectVert data;
@@ -1372,7 +1379,7 @@ static bool do_lasso_select_paintface(const ViewContext *vc,
   bool changed = false;
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
     /* flush selection at the end */
-    changed |= paintface_deselect_all_visible(ob, SEL_DESELECT, false);
+    changed |= paintface_deselect_all_visible(*vc->depsgraph, ob, SEL_DESELECT, false);
   }
 
   BLI_lasso_boundbox(&rect, mcoords);
@@ -1390,7 +1397,7 @@ static bool do_lasso_select_paintface(const ViewContext *vc,
   }
 
   if (changed) {
-    paintface_flush_flags(ob, true, false);
+    paintface_flush_flags(*vc->depsgraph, ob, true, false);
   }
   return changed;
 }
@@ -1403,7 +1410,7 @@ static bool view3d_lasso_select(bContext *C,
   Object *ob = CTX_data_active_object(C);
   bool changed_multi = false;
 
-  wmGenericUserData wm_userdata_buf = {nullptr, nullptr, false};
+  wmGenericUserData wm_userdata_buf;
   wmGenericUserData *wm_userdata = &wm_userdata_buf;
 
   if (vc->obedit == nullptr) { /* Object Mode */
@@ -1541,7 +1548,7 @@ static wmOperatorStatus view3d_lasso_select_exec(bContext *C, wmOperator *op)
   /* setup view context for argument to callbacks */
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
-  eSelectOp sel_op = static_cast<eSelectOp>(RNA_enum_get(op->ptr, "mode"));
+  eSelectOp sel_op = RNA_enum_get<eSelectOp>(op->ptr, "mode");
   bool changed_multi = view3d_lasso_select(C, &vc, mcoords, sel_op);
 
   if (changed_multi) {
@@ -3067,7 +3074,7 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
   bool found = ED_mesh_pick_vert(C, obact, mval, ED_MESH_PICK_DEFAULT_VERT_DIST, use_zbuf, &index);
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  bke::AttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write<bool>(
+  bke::AttributeWriter<bool> select_vert = attributes.ensure_for_write<bool>(
       ".select_vert", bke::AttrDomain::Point);
 
   if (params.sel_op == SEL_OP_SET) {
@@ -3076,7 +3083,8 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
     }
     else if (found || params.deselect_all) {
       /* Deselect everything. */
-      changed |= paintface_deselect_all_visible(obact, SEL_DESELECT, false);
+      changed |= paintface_deselect_all_visible(
+          *CTX_data_ensure_evaluated_depsgraph(C), obact, SEL_DESELECT, false);
     }
   }
 
@@ -3293,10 +3301,7 @@ static bool ed_curves_select_pick(bContext &C, const int mval[2], const SelectPi
           }
           else if (selection_domain == bke::AttrDomain::Curve) {
             ed::curves::foreach_selectable_curve_range(
-                curves,
-                deformation,
-                eHandleDisplay(vc.v3d->overlay.handle_display),
-                range_consumer);
+                curves, deformation, eHandleDisplay::CURVE_HANDLE_NONE, range_consumer);
           };
         }
         return new_closest;
@@ -3465,10 +3470,7 @@ static bool ed_grease_pencil_select_pick(bContext *C,
           }
           else if (selection_domain == bke::AttrDomain::Curve) {
             ed::curves::foreach_selectable_curve_range(
-                curves,
-                deformation,
-                eHandleDisplay(vc.v3d->overlay.handle_display),
-                range_consumer);
+                curves, deformation, eHandleDisplay::CURVE_HANDLE_NONE, range_consumer);
           };
         }
         return new_closest;
@@ -3631,7 +3633,7 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
     changed = PE_mouse_particles(C, mval, params);
   }
   else if (obact && BKE_paint_select_face_test(obact)) {
-    changed = paintface_mouse_select(C, mval, params, obact);
+    changed = paintface_mouse_select(C, *depsgraph, mval, params, obact);
   }
   else if (BKE_paint_select_vert_test(obact)) {
     changed = ed_wpaint_vertex_select_pick(C, mval, params, obact);
@@ -3820,7 +3822,7 @@ static bool do_paintvert_box_select(const ViewContext *vc,
   }
   else {
     bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-    bke::SpanAttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write_span<bool>(
+    bke::SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_span<bool>(
         ".select_vert", bke::AttrDomain::Point);
 
     BoxSelectUserData_ForMeshObjectVert data;
@@ -3861,7 +3863,7 @@ static bool do_paintface_box_select(const ViewContext *vc,
 
   bool changed = false;
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
-    changed |= paintface_deselect_all_visible(vc->obact, SEL_DESELECT, false);
+    changed |= paintface_deselect_all_visible(*vc->depsgraph, vc->obact, SEL_DESELECT, false);
   }
 
   if (BLI_rcti_is_empty(rect)) {
@@ -3881,7 +3883,7 @@ static bool do_paintface_box_select(const ViewContext *vc,
   }
 
   if (changed) {
-    paintface_flush_flags(vc->obact, true, false);
+    paintface_flush_flags(*vc->depsgraph, vc->obact, true, false);
   }
   return changed;
 }
@@ -4088,14 +4090,14 @@ static void do_mesh_box_select__doSelectFace(void *user_data,
     data->is_changed = true;
   }
 }
-static bool do_mesh_box_select(const ViewContext *vc,
-                               wmGenericUserData *wm_userdata,
-                               const rcti *rect,
-                               const eSelectOp sel_op)
+static bool do_mesh_box_select_bmesh(const ViewContext *vc,
+                                     wmGenericUserData *wm_userdata,
+                                     const rcti *rect,
+                                     const eSelectOp sel_op,
+                                     BMesh *bm)
 {
   BoxSelectUserData data;
   ToolSettings *ts = vc->scene->toolsettings;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
 
   view3d_userdata_boxselect_init(&data, vc, rect, sel_op);
   data.bm = bm;
@@ -4182,6 +4184,15 @@ static bool do_mesh_box_select(const ViewContext *vc,
   }
 
   return data.is_changed;
+}
+
+static bool do_mesh_box_select(const ViewContext *vc,
+                               wmGenericUserData *wm_userdata,
+                               const rcti *rect,
+                               const eSelectOp sel_op)
+{
+  BMesh *bm = BKE_editmesh_bmesh_ensure(vc->obedit);
+  return do_mesh_box_select_bmesh(vc, wm_userdata, rect, sel_op, bm);
 }
 
 static bool do_meta_box_select(const ViewContext *vc, const rcti *rect, const eSelectOp sel_op)
@@ -4573,7 +4584,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
   rcti rect;
   bool changed_multi = false;
 
-  wmGenericUserData wm_userdata_buf = {nullptr, nullptr, false};
+  wmGenericUserData wm_userdata_buf;
   wmGenericUserData *wm_userdata = &wm_userdata_buf;
 
   view3d_operator_needs_gpu(C);
@@ -4582,7 +4593,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
   /* setup view context for argument to callbacks */
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
-  eSelectOp sel_op = static_cast<eSelectOp>(RNA_enum_get(op->ptr, "mode"));
+  eSelectOp sel_op = RNA_enum_get<eSelectOp>(op->ptr, "mode");
   WM_operator_properties_border_to_rcti(op, &rect);
 
   if (vc.obedit) {
@@ -4826,16 +4837,15 @@ static void mesh_circle_doSelectFace(void *user_data,
   }
 }
 
-static bool mesh_circle_select(const ViewContext *vc,
-                               wmGenericUserData *wm_userdata,
-                               eSelectOp sel_op,
-                               const int mval[2],
-                               float rad)
+static bool mesh_circle_select_bmesh(const ViewContext *vc,
+                                     wmGenericUserData *wm_userdata,
+                                     eSelectOp sel_op,
+                                     const int mval[2],
+                                     float rad,
+                                     BMesh *bm)
 {
   ToolSettings *ts = vc->scene->toolsettings;
   CircleSelectUserData data;
-  BLI_assert(vc->em == BKE_editmesh_from_object(vc->obedit));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
 
   bool changed = false;
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
@@ -4928,6 +4938,17 @@ static bool mesh_circle_select(const ViewContext *vc,
   return changed;
 }
 
+static bool mesh_circle_select(const ViewContext *vc,
+                               wmGenericUserData *wm_userdata,
+                               const eSelectOp sel_op,
+                               const int mval[2],
+                               const float rad)
+{
+  BLI_assert(vc->em == BKE_editmesh_from_object(vc->obedit));
+  BMesh *bm = BKE_editmesh_bmesh_ensure(vc->obedit);
+  return mesh_circle_select_bmesh(vc, wm_userdata, sel_op, mval, rad, bm);
+}
+
 static bool paint_facesel_circle_select(const ViewContext *vc,
                                         wmGenericUserData *wm_userdata,
                                         const eSelectOp sel_op,
@@ -4941,7 +4962,7 @@ static bool paint_facesel_circle_select(const ViewContext *vc,
   bool changed = false;
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
     /* flush selection at the end */
-    changed |= paintface_deselect_all_visible(ob, SEL_DESELECT, false);
+    changed |= paintface_deselect_all_visible(*vc->depsgraph, ob, SEL_DESELECT, false);
   }
 
   if (wm_userdata->data == nullptr) {
@@ -4960,7 +4981,7 @@ static bool paint_facesel_circle_select(const ViewContext *vc,
   }
 
   if (changed) {
-    paintface_flush_flags(ob, true, false);
+    paintface_flush_flags(*vc->depsgraph, ob, true, false);
   }
   return changed;
 }
@@ -5020,7 +5041,7 @@ static bool paint_vertsel_circle_select(const ViewContext *vc,
   }
   else {
     bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
-    bke::SpanAttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write_span<bool>(
+    bke::SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_span<bool>(
         ".select_vert", bke::AttrDomain::Point);
 
     CircleSelectUserData_ForMeshObjectVert data;
@@ -5552,7 +5573,7 @@ static void view3d_circle_select_recalc(void *user_data)
             vc.bmain, vc.scene, vc.view_layer, vc.v3d, vc.obact->type, vc.obact->mode, ob_iter)
         {
           ED_view3d_viewcontext_init_object(&vc, ob_iter);
-          BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+          BMesh *bm = BKE_editmesh_bmesh_ensure(vc.obedit);
           BM_mesh_select_mode_flush_ex(bm, vc.em->selectmode, BMSelectFlushFlag_All);
         }
         FOREACH_OBJECT_IN_MODE_END;
@@ -5593,11 +5614,11 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
 
   /* Allow each selection type to allocate their own data that's used between executions. */
   wmGesture *gesture = static_cast<wmGesture *>(op->customdata); /* nullptr when non-modal. */
-  wmGenericUserData wm_userdata_buf = {nullptr, nullptr, false};
+  wmGenericUserData wm_userdata_buf;
   wmGenericUserData *wm_userdata = gesture ? &gesture->user_data : &wm_userdata_buf;
 
-  const eSelectOp sel_op = ED_select_op_modal(
-      static_cast<eSelectOp>(RNA_enum_get(op->ptr, "mode")), WM_gesture_is_modal_first(gesture));
+  const eSelectOp sel_op = ED_select_op_modal(RNA_enum_get<eSelectOp>(op->ptr, "mode"),
+                                              WM_gesture_is_modal_first(gesture));
 
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 

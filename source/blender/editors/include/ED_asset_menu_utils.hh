@@ -18,6 +18,8 @@
 
 namespace blender {
 
+using BIFIconID = int;
+
 struct AssetWeakReference;
 
 namespace asset_system {
@@ -44,11 +46,26 @@ void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
                           StringRefNull opname,
                           wm::OpCallContext operator_call_context,
                           ui::Layout &layout);
+/**
+ * Overload that allows adding the actual menu item button in a callback, with a layout prepared
+ * for listing assets.
+ * \param draw_item_fn: The function to insert the button. The passed layout will have the asset
+ *     context pointer assigned so the context menu can show operations (like "Download Asset"),
+ *     and the layout will be grayed out in case the asset needs downloading. The passed icon
+ *     represents the online asset status.
+ */
+void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
+                          ui::Layout &layout,
+                          FunctionRef<void(ui::Layout &, BIFIconID)> draw_item_fn);
 
 void operator_asset_reference_props_set(const asset_system::AssetRepresentation &asset,
                                         PointerRNA &ptr);
 bool operator_asset_reference_props_is_set(PointerRNA &ptr);
 void operator_asset_reference_props_register(StructRNA &srna);
+/**
+ * Create a weak reference from the #operator_asset_reference_props_register properties.
+ */
+AssetWeakReference operator_asset_reference_props_get_weak_ref(PointerRNA &ptr);
 
 const asset_system::AssetRepresentation *find_asset_from_weak_ref(
     const bContext &C, const AssetWeakReference &weak_ref, ReportList *reports);

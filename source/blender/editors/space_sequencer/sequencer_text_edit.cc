@@ -7,10 +7,9 @@
  */
 
 #include <cstddef>
+#include <string>
 
 #include "DNA_sequence_types.h"
-
-#include "BLF_api.hh"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
@@ -184,7 +183,6 @@ static void text_runtime_update(TextVars &text)
 {
   std::scoped_lock runtime_lock(seq::text_runtime_mutex_get());
   seq::text_effect_update_runtime(nullptr, text, text.runtime->image_size);
-  BLF_disable(text.runtime->font, BLF_BOLD | BLF_ITALIC);
 }
 
 static void delete_selected_text(TextVars *data)
@@ -306,11 +304,8 @@ static void text_edit_copy(TextVars *data)
   BLI_assert(offset_start <= offset_end);
 
   const size_t len = offset_end - offset_start;
-  char *buf = MEM_new_array_uninitialized<char>(len + 1, "text clipboard");
-  memcpy(buf, data->text_ptr + offset_start, len);
-  buf[len] = 0;
-  WM_clipboard_text_set(buf, false);
-  MEM_delete(buf);
+  const std::string text(data->text_ptr + offset_start, len);
+  WM_clipboard_text_set(text.c_str(), false);
 
   text_runtime_update(*data);
 }
@@ -805,7 +800,7 @@ static wmOperatorStatus sequencer_text_insert_invoke(bContext *C,
   }
 #endif
 
-  char str[6];
+  char str[BLI_UTF8_MAX + 1];
   BLI_strncpy_utf8(str, event->utf8_buf, BLI_str_utf8_size_safe(event->utf8_buf) + 1);
   RNA_string_set(op->ptr, "string", str);
   return sequencer_text_insert_exec(C, op);

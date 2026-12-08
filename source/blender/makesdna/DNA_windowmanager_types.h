@@ -20,7 +20,6 @@
 
 namespace blender {
 
-/** Workaround to forward-declare C++ type in C header. */
 namespace bke {
 struct WindowManagerRuntime;
 struct WindowRuntime;
@@ -101,7 +100,6 @@ enum eWM_OutlinerSyncSelectDirty : short {
   WM_OUTLINER_SYNC_SELECT_FROM_EDIT_BONE = (1 << 1),
   WM_OUTLINER_SYNC_SELECT_FROM_POSE_BONE = (1 << 2),
   WM_OUTLINER_SYNC_SELECT_FROM_SEQUENCE = (1 << 3),
-  WM_OUTLINER_SYNC_SELECT_FROM_COLLECTION = (1 << 4),
 };
 ENUM_OPERATORS(eWM_OutlinerSyncSelectDirty)
 

@@ -8,6 +8,8 @@
  * Guarded memory allocation, and boundary-write detection.
  */
 
+#include <atomic>
+#include <cassert>
 #include <stdarg.h>
 #include <stddef.h> /* offsetof */
 #include <stdio.h>  /* printf */
@@ -30,14 +32,13 @@
 /* to ensure strict conversions */
 #include "../../source/blender/blenlib/BLI_strict_flags.hh"
 
-#include "atomic_ops.h"
 #include "mallocn_intern.hh"
 #include "mallocn_intern_function_pointers.hh"
 
 using namespace mem_guarded::internal;
 
 /* Only for debugging:
- * store original buffer's name when doing MEM_dupalloc_void
+ * store original buffer's name when doing MEM_dupalloc
  * helpful to profile issues with non-freed "dup_alloc" buffers,
  * but this introduces some overhead to memory header and makes
  * things slower a bit, so better to keep disabled by default
@@ -330,7 +331,7 @@ void *MEM_guarded_dupallocN(const void *vmemh)
 
     if ((memh->flag & MEMHEAD_FLAG_NONTRIVIAL_DESTRUCTOR) != 0) {
       report_error_on_address(vmemh,
-                              "Attempt to use C-style MEM_dupalloc_void on a pointer created with "
+                              "Attempt to use MEM_dupalloc on a pointer created with "
                               "CPP-style MEM_new or new\n");
     }
 
@@ -375,99 +376,6 @@ void *MEM_guarded_dupallocN(const void *vmemh)
 #endif
 
     memcpy(newp, vmemh, memh->len);
-  }
-
-  return newp;
-}
-
-void *MEM_guarded_reallocN_id(void *vmemh, size_t len, const char *str)
-{
-  PRF_scope(blender::ProfileCategory::Core);
-  void *newp = nullptr;
-
-  if (vmemh) {
-    MemHead *memh = static_cast<MemHead *>(vmemh);
-    memh--;
-
-    if ((memh->flag & MEMHEAD_FLAG_NONTRIVIAL_DESTRUCTOR) != 0) {
-      report_error_on_address(
-          vmemh,
-          "Attempt to use C-style MEM_realloc_uninitialized on a pointer created with "
-          "CPP-style MEM_new or new\n");
-    }
-
-    if (memh->alignment == 0) [[likely]] {
-      newp = MEM_guarded_mallocN(len, memh->name);
-    }
-    else {
-      newp = MEM_guarded_mallocN_aligned(
-          len, size_t(memh->alignment), memh->name, DestructorType::Trivial);
-    }
-
-    if (newp) {
-      if (len < memh->len) {
-        /* shrink */
-        memcpy(newp, vmemh, len);
-      }
-      else {
-        /* grow (or remain same size) */
-        memcpy(newp, vmemh, memh->len);
-      }
-    }
-
-    MEM_guarded_freeN(vmemh, DestructorType::Trivial);
-  }
-  else {
-    newp = MEM_guarded_mallocN(len, str);
-  }
-
-  return newp;
-}
-
-void *MEM_guarded_recallocN_id(void *vmemh, size_t len, const char *str)
-{
-  PRF_scope(blender::ProfileCategory::Core);
-  void *newp = nullptr;
-
-  if (vmemh) {
-    MemHead *memh = static_cast<MemHead *>(vmemh);
-    memh--;
-
-    if ((memh->flag & MEMHEAD_FLAG_NONTRIVIAL_DESTRUCTOR) != 0) {
-      report_error_on_address(
-          vmemh,
-          "Attempt to use C-style MEM_realloc_zeroed on a pointer created with "
-          "CPP-style MEM_new or new\n");
-    }
-
-    if (memh->alignment == 0) [[likely]] {
-      newp = MEM_guarded_mallocN(len, memh->name);
-    }
-    else {
-      newp = MEM_guarded_mallocN_aligned(
-          len, size_t(memh->alignment), memh->name, DestructorType::Trivial);
-    }
-
-    if (newp) {
-      if (len < memh->len) {
-        /* shrink */
-        memcpy(newp, vmemh, len);
-      }
-      else {
-        memcpy(newp, vmemh, memh->len);
-
-        if (len > memh->len) {
-          /* grow */
-          /* zero new bytes */
-          memset(((char *)newp) + memh->len, 0, len - memh->len);
-        }
-      }
-    }
-
-    MEM_guarded_freeN(vmemh, DestructorType::Trivial);
-  }
-  else {
-    newp = MEM_guarded_callocN(len, str);
   }
 
   return newp;
@@ -521,8 +429,8 @@ static void make_memhead_header(MemHead *memh,
   memt = (MemTail *)(((char *)memh) + sizeof(MemHead) + len);
   memt->tag3 = MEMTAG3;
 
-  atomic_add_and_fetch_u(&totblock, 1);
-  atomic_add_and_fetch_z(&mem_in_use, len);
+  std::atomic_ref<uint>(totblock).fetch_add(1);
+  std::atomic_ref<size_t>(mem_in_use).fetch_add(len);
 
   mem_lock_thread();
   addtail(membase, &memh->next);
@@ -537,6 +445,15 @@ void *MEM_guarded_mallocN(size_t len, const char *str)
 {
   PRF_scope(blender::ProfileCategory::Core);
   MemHead *memh;
+
+  if (!MEM_size_fits_with_overhead(len, sizeof(MemHead) + sizeof(MemTail))) [[unlikely]] {
+    print_error("Malloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                mem_in_use);
+    return nullptr;
+  }
 
 #ifdef WITH_MEM_VALGRIND
   const size_t len_unaligned = len;
@@ -625,6 +542,17 @@ void *MEM_guarded_mallocN_aligned(size_t len,
    */
   size_t extra_padding = MEMHEAD_ALIGN_PADDING(alignment);
 
+  if (!MEM_size_fits_with_overhead(len, extra_padding + sizeof(MemHead) + sizeof(MemTail)))
+      [[unlikely]]
+  {
+    print_error("aligned_malloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                mem_in_use);
+    return nullptr;
+  }
+
 #ifdef WITH_MEM_VALGRIND
   const size_t len_unaligned = len;
 #endif
@@ -676,6 +604,15 @@ void *MEM_guarded_callocN(size_t len, const char *str)
 {
   PRF_scope(blender::ProfileCategory::Core);
   MemHead *memh;
+
+  if (!MEM_size_fits_with_overhead(len, sizeof(MemHead) + sizeof(MemTail))) [[unlikely]] {
+    print_error("Calloc returns null due to integer overflow: len=" SIZET_FORMAT
+                " in %s, total " SIZET_FORMAT "\n",
+                SIZET_ARG(len),
+                str,
+                mem_in_use);
+    return nullptr;
+  }
 
   len = SIZET_ALIGN_4(len);
 
@@ -1206,8 +1143,8 @@ static void rem_memblock(MemHead *memh)
   }
   mem_unlock_thread();
 
-  atomic_sub_and_fetch_u(&totblock, 1);
-  atomic_sub_and_fetch_z(&mem_in_use, memh->len);
+  std::atomic_ref<uint>(totblock).fetch_sub(1);
+  std::atomic_ref<size_t>(mem_in_use).fetch_sub(memh->len);
 
 #ifdef DEBUG_MEMDUPLINAME
   if (memh->need_free_name) {

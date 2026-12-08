@@ -136,9 +136,9 @@ class NodeSocketViewItem : public BasicTreeViewItem {
     return socket_.flag & NODE_INTERFACE_SOCKET_SELECT;
   }
 
-  void set_selected(const bool select) override
+  void set_selected(const bContext &C, const bool select) override
   {
-    AbstractViewItem::set_selected(select);
+    AbstractViewItem::set_selected(C, select);
     SET_FLAG_FROM_TEST(socket_.flag, select, NODE_INTERFACE_SOCKET_SELECT);
   }
 
@@ -229,9 +229,9 @@ class NodePanelViewItem : public BasicTreeViewItem {
     return panel_.flag & NODE_INTERFACE_PANEL_SELECT;
   }
 
-  void set_selected(const bool select) override
+  void set_selected(const bContext &C, const bool select) override
   {
-    AbstractViewItem::set_selected(select);
+    AbstractViewItem::set_selected(C, select);
     SET_FLAG_FROM_TEST(panel_.flag, select, NODE_INTERFACE_PANEL_SELECT);
     /* `NodeSocketViewItem::set_selected` doesn't handle toggle sockets, so handle it here. */
     if (toggle_) {
@@ -547,7 +547,8 @@ bool on_drop_interface_items(bContext *C,
     position = parent->item_position(*drag_item) + 1;
   }
 
-  interface.active_item_set(original_active);
+  /* Selection follows the moved sockets. The old active index may point to a selected socket. */
+  interface.active_item_set(original_active, false);
 
   /* General update */
   BKE_main_ensure_invariants(*CTX_data_main(C), ntree.id);

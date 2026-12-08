@@ -387,8 +387,9 @@ static void console_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   }
 }
 
-static void console_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void console_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
+  BlendWriter *writer = screen_writer.writer;
   SpaceConsole *con = reinterpret_cast<SpaceConsole *>(sl);
 
   for (ConsoleLine &cl : con->history) {
@@ -408,6 +409,7 @@ void ED_spacetype_console()
 
   st->spaceid = SPACE_CONSOLE;
   STRNCPY_UTF8(st->name, "Console");
+  st->struct_size = sizeof(SpaceConsole);
 
   st->create = console_create;
   st->free = console_free;

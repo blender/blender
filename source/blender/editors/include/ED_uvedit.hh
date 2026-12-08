@@ -11,20 +11,23 @@
 #include "DNA_listBase.h"
 
 #include "BLI_function_ref.hh"
+#include "BLI_vector.hh"
 #include "BLI_vector_list.hh"
 
 #include "BKE_customdata.hh"
+#include "BKE_mesh_uvselect.hh"
 
 namespace blender {
 
 struct ARegion;
 struct ARegionType;
 struct BMEdge;
-struct BMEditMesh;
+struct EditMesh;
 struct BMFace;
 struct BMLoop;
 struct BMVert;
 struct BMesh;
+struct Mesh;
 struct Image;
 struct ImageUser;
 struct Main;
@@ -175,6 +178,38 @@ bool uvedit_uv_select_test(const Scene *scene,
                            const BMLoop *l,
                            const BMUVOffsets &offsets);
 
+namespace ed::uv {
+
+/**
+ * The #Mesh state the UV selection tests below read, which a #BMesh keeps in its element flags
+ * instead. Gathered once so that the tests can be called per element. Missing selection
+ * attributes are read as unselected.
+ */
+struct MeshUVSelectState {
+  bke::mesh::UVSelectTopology topology;
+  /** #ME_FLAG_UV_SELECT_SYNC_VALID, the counterpart of #BMesh::uv_select_sync_valid. */
+  bool uv_select_sync_valid = false;
+  VArraySpan<bool> select_vert;
+  VArraySpan<bool> select_edge;
+  VArraySpan<bool> select_poly;
+  VArraySpan<bool> uv_select_vert;
+  VArraySpan<bool> uv_select_edge;
+  VArraySpan<bool> uv_select_face;
+
+  static MeshUVSelectState from_mesh(const Mesh &mesh);
+};
+
+/** Mirror of #uvedit_face_visible_test_ex. */
+bool face_visible_test(const ToolSettings &ts, const MeshUVSelectState &state, int face);
+/** Mirror of #uvedit_face_select_test_ex. */
+bool face_select_test(const ToolSettings &ts, const MeshUVSelectState &state, int face);
+/** Mirror of #uvedit_edge_select_test_ex, for the edge starting at \a corner. */
+bool edge_select_test(const ToolSettings &ts, const MeshUVSelectState &state, int corner);
+/** Mirror of #uvedit_uv_select_test_ex. */
+bool uv_select_test(const ToolSettings &ts, const MeshUVSelectState &state, int corner);
+
+}  // namespace ed::uv
+
 /* Low level loop selection, this ignores the selection modes. */
 
 bool uvedit_loop_vert_select_get(const ToolSettings *ts, const BMesh *bm, const BMLoop *l);
@@ -307,9 +342,9 @@ bool ED_uvedit_nearest_uv_multi(const View2D *v2d,
                                 float *dist_sq,
                                 float r_uv[2]);
 
-BMFace **ED_uvedit_selected_faces(const Scene *scene, BMesh *bm, int len_max, int *r_faces_len);
-BMLoop **ED_uvedit_selected_edges(const Scene *scene, BMesh *bm, int len_max, int *r_edges_len);
-BMLoop **ED_uvedit_selected_verts(const Scene *scene, BMesh *bm, int len_max, int *r_verts_len);
+Vector<BMFace *> ED_uvedit_selected_faces(const Scene *scene, BMesh *bm, int len_max);
+Vector<BMLoop *> ED_uvedit_selected_edges(const Scene *scene, BMesh *bm, int len_max);
+Vector<BMLoop *> ED_uvedit_selected_verts(const Scene *scene, BMesh *bm, int len_max);
 
 void ED_uvedit_active_vert_loop_set(BMesh *bm, BMLoop *l);
 BMLoop *ED_uvedit_active_vert_loop_get(const ToolSettings *ts, BMesh *bm);

@@ -20,15 +20,9 @@ void DoBasicAlignmentChecks(const int alignment)
   foo = (int *)MEM_new_uninitialized_aligned(sizeof(int) * 10, alignment, "test");
   CHECK_ALIGNMENT(foo, alignment);
 
-  bar = (int *)MEM_dupalloc_void(foo);
+  bar = MEM_dupalloc(foo);
   CHECK_ALIGNMENT(bar, alignment);
   MEM_delete(bar);
-
-  foo = (int *)MEM_realloc_uninitialized(foo, sizeof(int) * 5);
-  CHECK_ALIGNMENT(foo, alignment);
-
-  foo = (int *)MEM_realloc_zeroed(foo, sizeof(int) * 5);
-  CHECK_ALIGNMENT(foo, alignment);
 
   MEM_delete(foo);
 }

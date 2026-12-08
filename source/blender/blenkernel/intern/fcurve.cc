@@ -6,6 +6,7 @@
  * \ingroup bke
  */
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstddef>
@@ -257,7 +258,7 @@ FCurve *id_data_find_fcurve(
   }
 
   /* Only use the current action ??? */
-  if (ELEM(nullptr, adt, adt->action)) {
+  if (adt == nullptr || (adt->action == nullptr && adt->drivers.is_empty())) {
     return nullptr;
   }
 
@@ -548,7 +549,8 @@ int BKE_fcurve_bezt_binarysearch_index(const BezTriple array[],
  *
  * \param selected_keys_only: Only accept indices of bezt that are selected.
  * Is a subset of frame_range.
- * \param frame_range: Only consider keyframes in that frame interval. Can be nullptr.
+ * \param frame_range: Only consider keyframes in that frame interval. Can be nullptr. Treated as
+ * inclusive on both ends.
  */
 static bool get_bounding_bezt_indices(const FCurve *fcu,
                                       const bool selected_keys_only,
@@ -567,11 +569,12 @@ static bool get_bounding_bezt_indices(const FCurve *fcu,
   bool found = false;
   if (frame_range != nullptr) {
     /* If a range is passed in find the first and last keyframe within that range. */
-    bool replace = false;
+    bool is_on_first_frame = false;
     *r_first = BKE_fcurve_bezt_binarysearch_index(
-        fcu->bezt, frame_range[0], fcu->totvert, &replace);
+        fcu->bezt, frame_range[0], fcu->totvert, &is_on_first_frame);
+    bool is_on_last_frame = false;
     *r_last = BKE_fcurve_bezt_binarysearch_index(
-        fcu->bezt, frame_range[1], fcu->totvert, &replace);
+        fcu->bezt, frame_range[1], fcu->totvert, &is_on_last_frame);
 
     /* If first and last index are the same, no keyframes were found in the range. */
     if (*r_first == *r_last) {
@@ -581,7 +584,7 @@ static bool get_bounding_bezt_indices(const FCurve *fcu,
     /* The binary search returns an index where a keyframe would be inserted,
      * so it needs to be clamped to ensure it is in range of the array. */
     *r_first = clamp_i(*r_first, 0, fcu->totvert - 1);
-    *r_last = clamp_i(*r_last - 1, 0, fcu->totvert - 1);
+    *r_last = clamp_i(is_on_last_frame ? *r_last : *r_last - 1, 0, fcu->totvert - 1);
   }
 
   /* Only include selected items? */
@@ -943,11 +946,18 @@ bool BKE_fcurve_has_selected_control_points(const FCurve &fcu)
 {
   int i;
   BezTriple *bezt;
+
+  if (!fcu.bezt) {
+    /* Sampled FCurves not supported. */
+    return false;
+  }
+
   for (bezt = fcu.bezt, i = 0; i < fcu.totvert; ++i, ++bezt) {
     if ((bezt->f2 & SELECT) != 0) {
       return true;
     }
   }
+
   return false;
 }
 
@@ -1276,19 +1286,37 @@ void BKE_fcurve_update_handle_flag_from_opposite(BezTriple &key, const HandleSid
     }
   }
 
+  /*
+   * Allowed combinations:
+   * - both handles are the same of any type.
+   * - Vector <> Align, Blender handles that correctly during transforms.
+   * - Vector <> Free, simply no conflicts.
+   *
+   * Explicitly not allowed:
+   * - Align <> Free, is not really meaningful, just use Free or Aligned on both.
+   */
+
   switch (source) {
-    /* Need to ensure that both sides are the same. */
     case HD_AUTO:
-    case HD_ALIGN:
     case HD_AUTO_ANIM:
     case HD_ALIGN_DOUBLESIDE:
       *target = source;
       break;
 
-    case HD_FREE:
+    case HD_ALIGN:
+      if (!ELEM(*target, HD_VECT)) {
+        *target = source;
+      }
+      break;
+
     case HD_VECT:
-      /* If the source was set to either of those, the handle has to be either free or vector. */
-      if (!ELEM(*target, HD_FREE, HD_VECT)) {
+      if (!ELEM(*target, HD_VECT, HD_ALIGN)) {
+        *target = HD_FREE;
+      }
+      break;
+
+    case HD_FREE:
+      if (!ELEM(*target, HD_VECT)) {
         *target = HD_FREE;
       }
       break;
@@ -1668,15 +1696,17 @@ void BKE_fcurve_bezt_resize(FCurve &fcu, const int new_totvert)
     return;
   }
 
-  fcu.bezt = static_cast<BezTriple *>(
-      MEM_realloc_uninitialized(fcu.bezt, new_totvert * sizeof(*(fcu.bezt))));
+  const int old_totvert = fcu.totvert;
+  BezTriple *new_bezt = MEM_new_array_uninitialized<BezTriple>(new_totvert, __func__);
+  std::copy_n(fcu.bezt, std::min(old_totvert, new_totvert), new_bezt);
 
   /* Zero out all the newly-allocated beztriples. This is necessary, as it is likely that only some
    * of the fields will actually be updated by the caller. */
-  const int old_totvert = fcu.totvert;
   if (new_totvert > old_totvert) {
-    std::fill_n(fcu.bezt + old_totvert, new_totvert - old_totvert, BezTriple{});
+    std::fill_n(new_bezt + old_totvert, new_totvert - old_totvert, BezTriple{});
   }
+  MEM_delete(fcu.bezt);
+  fcu.bezt = new_bezt;
 
   fcu.totvert = new_totvert;
 }
@@ -1771,15 +1801,13 @@ BezTriple *BKE_bezier_array_merge(
     (*r_merged_size)++;
   }
 
-  BezTriple *minimal_array;
-  if (*r_merged_size < size_a + size_b) {
-    minimal_array = static_cast<BezTriple *>(
-        MEM_realloc_uninitialized(large_array, sizeof(BezTriple) * (*r_merged_size)));
-  }
-  else {
-    minimal_array = large_array;
+  if (*r_merged_size == size_a + size_b) {
+    return large_array;
   }
 
+  BezTriple *minimal_array = MEM_new_array_uninitialized<BezTriple>(*r_merged_size, __func__);
+  std::copy_n(large_array, *r_merged_size, minimal_array);
+  MEM_delete(large_array);
   return minimal_array;
 }
 
@@ -2675,12 +2703,7 @@ void BKE_fcurve_blend_read_data(BlendDataReader *reader, FCurve *fcu)
   }
 
   /* group */
-  BLO_read_struct(reader, bActionGroup, &fcu->grp);
-
-  /* clear disabled flag - allows disabled drivers to be tried again (#32155),
-   * but also means that another method for "reviving disabled F-Curves" exists
-   */
-  fcu->flag &= ~FCURVE_DISABLED;
+  BLO_read_struct_multi_users(reader, bActionGroup, &fcu->grp);
 
   /* driver */
   BLO_read_struct(reader, ChannelDriver, &fcu->driver);

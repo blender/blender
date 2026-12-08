@@ -80,8 +80,7 @@ void uiTemplateReportsBanner(Layout *layout, bContext *C)
     add_v3_uchar_clamped(report_icon_color, brighten_amount);
   }
 
-  fontstyle_set(&style->widget);
-  int width = BLF_width(style->widget.uifont_id, report->message, report->len);
+  int width = BLF_width(fontstyle_blf(&style->widget), StringRef(report->message, report->len));
   width = min_ii(width, int(REPORT_BANNER_MAX_WIDTH));
   width = min_ii(int(rti->widthfac * width), width);
   width = max_ii(width, 10 * UI_SCALE_FAC);
@@ -381,8 +380,7 @@ static std::string template_status_tooltip(bContext *C, void * /*argN*/, const S
 
   if (bmain->has_forward_compatibility_issues) {
     char writer_ver_str[12];
-    BKE_blender_version_blendfile_string_from_values(
-        writer_ver_str, sizeof(writer_ver_str), bmain->versionfile, -1);
+    BKE_blender_version_blendfile_string_from_values(writer_ver_str, bmain->versionfile, -1);
     tooltip_message += fmt::format(
         fmt::runtime(RPT_("File saved by newer Blender\n({}), expect loss of data")),
         writer_ver_str);
@@ -548,10 +546,8 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
   Block *block = ui_abs.block();
   EmbossType previous_emboss = block_emboss_get(block);
 
-  fontstyle_set(&style->widget);
-  const int width = max_ii(
-      int(BLF_width(style->widget.uifont_id, warning_message.c_str(), warning_message.size())),
-      int(10 * UI_SCALE_FAC));
+  const int width = max_ii(int(BLF_width(fontstyle_blf(&style->widget), warning_message)),
+                           int(10 * UI_SCALE_FAC));
 
   block_align_begin(block);
 

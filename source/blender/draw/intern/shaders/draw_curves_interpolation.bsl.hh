@@ -291,7 +291,7 @@ void evaluate_segment<InterpPosition, float4>(
   const float rad_0 = p0.w;
   const float rad_1 = p1.w;
 
-  assert(result.size > 0);
+  assert(result.size() > 0);
   const float inv_len = 1.0f / float(result.size());
   const float inv_len_squared = inv_len * inv_len;
   const float inv_len_cubed = inv_len_squared * inv_len;
@@ -395,7 +395,9 @@ void copy_curve_data([[resource_table]] const CurvesData &srt,
                      const IndexRange evaluated_points,
                      const int curve_index)
 {
-  assert(points.size == evaluated_points.size);
+  /* Evaluated range is padded with the closing point when any curve is cyclic. */
+  assert(points.size() + int(srt.use_cyclic) == evaluated_points.size());
+
   const bool is_curve_cyclic = srt.curve_cyclic_get(curve_index);
 
   for (int i = 0; i < points.size(); i++) {

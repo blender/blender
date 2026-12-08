@@ -19,13 +19,13 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_implicit_sharing.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_multi_value_map.hh"
 #include "BLI_string.hh"
 #include "BLI_task.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_attribute_legacy_convert.hh"
@@ -155,6 +155,7 @@ struct UndoMesh {
 
   Mesh *mesh;
   char selectmode;
+  short mat_nr;
 
   /**
    * The active shape key associated with this mesh.
@@ -221,7 +222,7 @@ static struct {
   TaskPool *task_pool;
 #  endif
 
-} um_arraystore = {{{nullptr}}};
+} um_arraystore;
 
 static void store_layer(const eCustomDataType type,
                         const void *data,
@@ -334,7 +335,7 @@ static BArrayCustomData *um_arraystore_cd_create(CustomData *cdata,
   for (bke::Attribute *attribute : attributes) {
     const eCustomDataType type = *bke::attr_type_to_custom_data_type(attribute->data_type());
     switch (attribute->storage_type()) {
-      case bke::AttrStorageType::Array: {
+      case bke::GList::StorageType::Array: {
         const auto &data = std::get<bke::GList::ArrayData>(attribute->data().data());
         store_layer(type,
                     data.data,
@@ -347,7 +348,7 @@ static BArrayCustomData *um_arraystore_cd_create(CustomData *cdata,
         attribute->assign_data(bke::GList(attribute->data().cpp_type()));
         break;
       }
-      case bke::AttrStorageType::Single: {
+      case bke::GList::StorageType::Single: {
         int &i = index_in_type.lookup_or_add(type, 0);
         BLI_SCOPED_DEFER([&]() { i++; });
         if (CustomData_layertype_is_dynamic(type)) {
@@ -469,7 +470,7 @@ static void um_arraystore_cd_expand(const BArrayCustomData *bcd,
     int &i = index_in_type.lookup_or_add(type, 0);
     BLI_SCOPED_DEFER([&]() { i++; });
 
-    if (attribute->storage_type() == bke::AttrStorageType::Single) {
+    if (attribute->storage_type() == bke::GList::StorageType::Single) {
       continue;
     }
 
@@ -619,10 +620,8 @@ static void um_arraystore_compact(UndoMesh *um, const UndoMesh *um_ref)
             um->store.keyblocks[i] = BLI_array_store_state_add(
                 bs, keyblock->data, size_t(keyblock->totelem) * stride, state_reference);
 
-            if (keyblock->data) {
-              MEM_delete_void(keyblock->data);
-              keyblock->data = nullptr;
-            }
+            MEM_delete(static_cast<float3 *>(keyblock->data));
+            keyblock->data = nullptr;
           }
         }
       },
@@ -657,7 +656,7 @@ static void um_arraystore_expand_clear(UndoMesh *um)
   um_arraystore_cd_clear(&mesh->corner_data);
   um_arraystore_cd_clear(&mesh->face_data);
   for (bke::Attribute &attr : mesh->attribute_storage.wrap()) {
-    if (attr.storage_type() == bke::AttrStorageType::Single) {
+    if (attr.storage_type() == bke::GList::StorageType::Single) {
       continue;
     }
     attr.assign_data(bke::GList(attr.data().cpp_type()));
@@ -669,10 +668,8 @@ static void um_arraystore_expand_clear(UndoMesh *um)
   if (mesh->key && mesh->key->totkey) {
     KeyBlock *keyblock = mesh->key->block.first();
     for (int i = 0; i < mesh->key->totkey; i++, keyblock = keyblock->next) {
-      if (keyblock->data) {
-        MEM_delete_void(keyblock->data);
-        keyblock->data = nullptr;
-      }
+      MEM_delete(static_cast<float3 *>(keyblock->data));
+      keyblock->data = nullptr;
     }
   }
   if (mesh->mselect && mesh->totselect) {
@@ -929,13 +926,13 @@ static UndoMesh **mesh_undostep_reference_elems_from_objects(Object **object, in
  * \note See #undomesh_to_editmesh for an explanation for why passing in data-blocks is avoided.
  */
 static void *undomesh_from_editmesh(UndoMesh *um,
-                                    BMEditMesh *em,
+                                    EditMesh *em,
                                     Key *key,
                                     const ListBaseT<bDeformGroup> *vertex_group_names,
                                     const int vertex_group_active_index,
                                     UndoMesh *um_ref)
 {
-  BLI_assert(BLI_array_is_zeroed(um, 1));
+  BLI_assert(memory_is_zero(um, sizeof(*um)));
 #ifdef USE_ARRAY_STORE_THREAD
   /* changes this waits is low, but must have finished */
   if (um_arraystore.task_pool) {
@@ -989,6 +986,7 @@ static void *undomesh_from_editmesh(UndoMesh *um,
   um->mesh->vertex_group_active_index = vertex_group_active_index;
 
   um->selectmode = em->selectmode;
+  um->mat_nr = em->mat_nr;
   um->shapenr = bm->shapenr;
 
 #ifdef USE_ARRAY_STORE
@@ -1026,11 +1024,11 @@ static void *undomesh_from_editmesh(UndoMesh *um,
  * what the source of truth is for mesh data - which can make the logic difficult to reason about.
  */
 static void undomesh_to_editmesh(UndoMesh *um,
-                                 BMEditMesh *em,
+                                 EditMesh *em,
                                  ListBaseT<bDeformGroup> *vertex_group_names,
                                  int *vertex_group_active_index)
 {
-  BMEditMesh *em_tmp;
+  EditMesh *em_tmp;
 
 #ifdef USE_ARRAY_STORE
 #  ifdef USE_ARRAY_STORE_THREAD
@@ -1077,6 +1075,7 @@ static void undomesh_to_editmesh(UndoMesh *um,
 
   em->selectmode = um->selectmode;
   bm->selectmode = um->selectmode;
+  em->mat_nr = um->mat_nr;
 
   bm->spacearr_dirty = BM_SPACEARR_DIRTY_ALL;
 
@@ -1206,7 +1205,7 @@ static bool mesh_undosys_step_encode(bContext *C, Main *bmain, UndoStep *us_p)
 
     elem->obedit_ref.ptr = obedit;
     Mesh *mesh = id_cast<Mesh *>(elem->obedit_ref.ptr->data);
-    BMEditMesh *em = mesh->runtime->edit_mesh.get();
+    EditMesh *em = mesh->runtime->edit_mesh.get();
     undomesh_from_editmesh(&elem->data,
                            em,
                            mesh->key,
@@ -1258,7 +1257,7 @@ static void mesh_undosys_step_decode(
                  obedit->id.name);
       continue;
     }
-    BMEditMesh *em = mesh->runtime->edit_mesh.get();
+    EditMesh *em = mesh->runtime->edit_mesh.get();
     undomesh_to_editmesh(
         &elem->data, em, &mesh->vertex_group_names, &mesh->vertex_group_active_index);
 

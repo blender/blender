@@ -293,26 +293,24 @@ static void SOUND_OT_update_animation_flags(wmOperatorType *ot)
 
 /* ******************************************************* */
 
-static wmOperatorStatus sound_bake_animation_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus sound_bake_animation_exec(bContext *C, wmOperator *op)
 {
+  Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   /* NOTE: We will be forcefully evaluating dependency graph at every frame, so no need to ensure
    * current scene state is evaluated as it will be lost anyway. */
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  int oldfra = scene->r.cfra;
-  int cfra;
+
+  /* A Mixdown of the Scene reads the animation that is replaced, stop it first. */
+  WM_jobs_kill_type(CTX_wm_manager(C), scene, WM_JOB_TYPE_SOUND_MIXDOWN);
 
   sound_update_animation_flags_exec(C, nullptr);
-
-  for (cfra = (scene->r.sfra > 0) ? (scene->r.sfra - 1) : 0; cfra <= scene->r.efra + 1; cfra++) {
-    scene->r.cfra = cfra;
-    /* Make sure the camera is updated, since it will affect stereo/surround output. */
-    BKE_scene_camera_switch_update(scene);
-    BKE_scene_graph_update_for_newframe(depsgraph);
+  if (!BKE_sound_bake_animation(bmain, scene, depsgraph, scene->r.sfra, scene->r.efra)) {
+    BKE_report(op->reports,
+               RPT_ERROR,
+               "Cannot update the audio animation cache while it is used for rendering");
+    return OPERATOR_CANCELLED;
   }
-
-  scene->r.cfra = oldfra;
-  BKE_scene_graph_update_for_newframe(depsgraph);
 
   return OPERATOR_FINISHED;
 }
@@ -354,6 +352,8 @@ struct SoundMixdownJobData {
   int bitrate = 0;
   int accuracy = 0;
   bool split = false;
+  /* The job reads the audio animation of the Scene, changes only mark it as outdated. */
+  std::shared_ptr<bke::SoundAnimationUse> animation_use;
 
   bool succeeded = false;
   std::string error_message;
@@ -392,22 +392,33 @@ static void sound_mixdown_startjob(void *customdata, wmJobWorkerStatus *worker_s
                                    worker_status);
 
   BKE_sound_reset_scene_specs(scene_eval);
+  /* Also in background mode, where the job doesn't end. */
+  mixdown_job_data->animation_use.reset();
 
   mixdown_job_data->succeeded = result;
   mixdown_job_data->error_message = error_message;
 }
 
-static void sound_mixdown_endjob(void *customdata)
+static void sound_mixdown_endjob_ex(SoundMixdownJobData *mixdown_job_data, ReportList *reports)
 {
-  SoundMixdownJobData *mixdown_job_data = static_cast<SoundMixdownJobData *>(customdata);
-
   if (mixdown_job_data->interface_locked) {
     WM_locked_interface_set(mixdown_job_data->wm, false);
   }
 
   if (!mixdown_job_data->succeeded) {
-    WM_global_report(RPT_ERROR, mixdown_job_data->error_message.c_str());
+    if (reports) {
+      BKE_report(reports, RPT_ERROR, mixdown_job_data->error_message.c_str());
+    }
+    else {
+      WM_global_report(RPT_ERROR, mixdown_job_data->error_message.c_str());
+    }
   }
+}
+
+static void sound_mixdown_endjob(void *customdata)
+{
+  SoundMixdownJobData *mixdown_job_data = static_cast<SoundMixdownJobData *>(customdata);
+  sound_mixdown_endjob_ex(mixdown_job_data, nullptr);
 }
 #endif
 
@@ -428,16 +439,18 @@ static wmOperatorStatus sound_mixdown_exec(bContext *C, wmOperator *op)
   int bitrate, accuracy;
   aud::DeviceSpecs specs;
 
-  sound_bake_animation_exec(C, op);
+  if (sound_bake_animation_exec(C, op) == OPERATOR_CANCELLED) {
+    return OPERATOR_CANCELLED;
+  }
 
   RNA_string_get(op->ptr, "filepath", filepath);
   bitrate = RNA_int_get(op->ptr, "bitrate") * 1000;
   accuracy = RNA_int_get(op->ptr, "accuracy");
-  specs.format = aud::SampleFormat(RNA_enum_get(op->ptr, "format"));
-  aud::Container container = aud::Container(RNA_enum_get(op->ptr, "container"));
-  aud::Codec codec = aud::Codec(RNA_enum_get(op->ptr, "codec"));
+  specs.format = RNA_enum_get<aud::SampleFormat>(op->ptr, "format");
+  aud::Container container = RNA_enum_get<aud::Container>(op->ptr, "container");
+  aud::Codec codec = RNA_enum_get<aud::Codec>(op->ptr, "codec");
   bool split = RNA_boolean_get(op->ptr, "split_channels");
-  specs.channels = aud::Channels(RNA_enum_get(op->ptr, "channels"));
+  specs.channels = RNA_enum_get<aud::Channels>(op->ptr, "channels");
   specs.rate = RNA_int_get(op->ptr, "mixrate");
 
   BLI_path_abs(filepath, BKE_main_blendfile_path(bmain));
@@ -452,6 +465,7 @@ static wmOperatorStatus sound_mixdown_exec(bContext *C, wmOperator *op)
   mixdown_job_data->bitrate = bitrate;
   mixdown_job_data->accuracy = accuracy;
   mixdown_job_data->split = split;
+  mixdown_job_data->animation_use = BKE_sound_audio_animation_use(scene_eval);
 
   if (scene_eval->r.use_lock_interface) {
     WM_locked_interface_set(mixdown_job_data->wm, true);
@@ -482,9 +496,14 @@ static wmOperatorStatus sound_mixdown_exec(bContext *C, wmOperator *op)
     wmJobWorkerStatus worker_status = {};
 
     sound_mixdown_startjob(mixdown_job_data, &worker_status);
-    sound_mixdown_endjob(mixdown_job_data);
+    sound_mixdown_endjob_ex(mixdown_job_data, op->reports);
+    const bool succeeded = mixdown_job_data->succeeded;
 
     MEM_delete(mixdown_job_data);
+
+    if (!succeeded) {
+      return OPERATOR_CANCELLED;
+    }
   }
 
 #else  /* WITH_AUDASPACE */
@@ -525,7 +544,7 @@ static const char *snd_ext_sound[] = {
 
 static bool sound_mixdown_check(bContext * /*C*/, wmOperator *op)
 {
-  aud::Container container = aud::Container(RNA_enum_get(op->ptr, "container"));
+  aud::Container container = RNA_enum_get<aud::Container>(op->ptr, "container");
 
   const char *extension = nullptr;
 
@@ -555,10 +574,10 @@ static bool sound_mixdown_check(bContext * /*C*/, wmOperator *op)
     RNA_property_string_get(op->ptr, prop, filepath);
 
     if (BLI_path_extension_check_array(filepath, snd_ext_sound)) {
-      check = BLI_path_extension_replace(filepath, FILE_MAX, extension);
+      check = BLI_path_extension_replace(filepath, extension);
     }
     else {
-      check = BLI_path_extension_ensure(filepath, FILE_MAX, extension);
+      check = BLI_path_extension_ensure(filepath, extension);
     }
 
     if (!check) {
@@ -649,8 +668,8 @@ static void sound_mixdown_draw(bContext *C, wmOperator *op)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
 
-  aud::Container container = aud::Container(RNA_enum_get(op->ptr, "container"));
-  aud::Codec codec = aud::Codec(RNA_enum_get(op->ptr, "codec"));
+  aud::Container container = RNA_enum_get<aud::Container>(op->ptr, "container");
+  aud::Codec codec = RNA_enum_get<aud::Codec>(op->ptr, "codec");
 
   prop_format = RNA_struct_find_property(op->ptr, "format");
   prop_codec = RNA_struct_find_property(op->ptr, "codec");

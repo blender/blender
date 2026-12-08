@@ -38,11 +38,14 @@ set(SRC
   intern/metadata.cc
   intern/module.cc
   intern/partial_update.cc
+  intern/pixel_pool.cc
+  intern/pixel_pool.hh
   intern/readimage.cc
   intern/rectop.cc
   intern/rotate.cc
   intern/scaling.cc
   intern/stereoimbuf.cc
+  intern/svg.cc
   intern/thumbs.cc
   intern/thumbs_blend.cc
   intern/thumbs_font.cc
@@ -60,6 +63,7 @@ set(SRC
   IMB_metadata.hh
   IMB_openexr.hh
   IMB_partial_update.hh
+  IMB_svg.hh
   IMB_thumbs.hh
   intern/IMB_colormanagement_intern.hh
   intern/IMB_filetype.hh
@@ -76,12 +80,11 @@ set(LIB
   PRIVATE bf::gpu
   bf_imbuf_openimageio
   bf_imbuf_openexr
-  PRIVATE bf::intern::atomic
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
   bf_intern_memutil
   PRIVATE bf::imbuf::opencolorio
-  PRIVATE bf::extern::nanosvg
+  PRIVATE bf::dependencies::thorvg
 
   PRIVATE bf::sequencer
   PRIVATE bf::dependencies::zlib
@@ -136,7 +139,9 @@ if(WITH_GTESTS)
   set(TEST_SRC
     tests/IMB_colormanagement_test.cc
     tests/IMB_partial_update_test.cc
+    tests/IMB_pixel_pool_test.cc
     tests/IMB_scaling_test.cc
+    tests/IMB_svg_test.cc
     tests/IMB_transform_test.cc
   )
   blender_add_test_suite_lib(imbuf "${TEST_SRC}" "${INC}" "${INC_SYS}" "${LIB}")

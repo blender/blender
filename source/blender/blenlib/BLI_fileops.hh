@@ -10,6 +10,7 @@
 #pragma once
 
 #include <fstream>
+#include <optional>
 #include <stdint.h>
 #include <stdio.h>
 #include <string>
@@ -23,7 +24,9 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_fileops_types.hh"
+#include "BLI_span.hh"
 #include "BLI_string_ref.hh"
+#include "BLI_vector.hh"
 
 namespace blender {
 
@@ -227,12 +230,11 @@ bool BLI_dir_create_recursive(const char *dirname) ATTR_NONNULL();
  */
 double BLI_dir_free_space(const char *dir) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 /**
- * Copies the current working directory into *dir (max size maxncpy), and
- * returns a pointer to same.
+ * Copies the current working directory into `dir`, and returns a pointer to same.
  *
  * \note can return NULL when the size is not big enough
  */
-char *BLI_current_working_dir(char *dir, size_t maxncpy) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
+char *BLI_current_working_dir(MutableCStr dir) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Get the user's home directory, i.e.
@@ -321,8 +323,10 @@ void BLI_filelist_entry_owner_to_string(const struct stat *st,
 /** \name Files
  * \{ */
 
-FILE *BLI_fopen(const char *filepath, const char *mode) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
-void *BLI_gzopen(const char *filepath, const char *mode) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
+FILE *BLI_fopen(const char *filepath, const char *mode) ATTR_MALLOC ATTR_WARN_UNUSED_RESULT
+    ATTR_NONNULL();
+void *BLI_gzopen(const char *filepath, const char *mode) ATTR_MALLOC ATTR_WARN_UNUSED_RESULT
+    ATTR_NONNULL();
 int BLI_open(const char *filepath, int oflag, int pmode) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 int BLI_access(const char *filepath, int mode) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 
@@ -401,49 +405,21 @@ struct LinkNode *BLI_file_read_as_lines(const char *filepath) ATTR_WARN_UNUSED_R
     ATTR_NONNULL();
 
 /**
- * Read the contents of `fp`, returning the result as a buffer or null when it can't be read.
+ * Read the contents of `fp`, returning none when it can't be read.
  *
- * \param r_size: The size of the file contents read into the buffer (excluding `pad_bytes`).
+ * \param read_size_exact: Fail when fewer bytes than the file size are read. Otherwise the
+ * result is shortened, which is expected when reading text mode files on WIN32.
+ * \param pad_bytes: Extra capacity reserved past the end of the file contents, so the caller can
+ * append data (e.g. a null terminator) without reallocating, not included in the Vector size.
  */
-void *BLI_file_read_data_as_mem_from_handle(FILE *fp,
-                                            bool read_size_exact,
-                                            size_t pad_bytes,
-                                            size_t *r_size);
+std::optional<Vector<char>> BLI_file_read_data_as_mem_from_handle(FILE *fp,
+                                                                  bool read_size_exact,
+                                                                  int64_t pad_bytes = 0);
 
-char *BLI_file_read_text_as_mem(const char *filepath, size_t pad_bytes, size_t *r_size);
-/**
- * Return the text file data with:
- *
- * - Newlines replaced with '\0'.
- * - Optionally trim white-space, replacing trailing <space> & <tab> with '\0'.
- *
- * This is an alternative to using #BLI_file_read_as_lines,
- * allowing us to loop over lines without converting it into a linked list
- * with individual allocations.
- *
- * \param trim_trailing_space: Replace trailing spaces & tabs with nil.
- * This arguments prevents the caller from counting blank lines (if that's important).
- * \param pad_bytes: When this is non-zero, the first byte is set to nil,
- * to simplify parsing the file.
- * It's recommended to pass in 1, so all text is nil terminated.
- * \param r_size: The size of the file contents read into the buffer (excluding `pad_bytes`).
- *
- * Example looping over lines:
- *
- * \code{.c}
- * size_t data_len;
- * char *data = BLI_file_read_text_as_mem_with_newline_as_nil(filepath, true, 1, &data_len);
- * char *data_end = data + data_len;
- * for (char *line = data; line != data_end; line = strlen(line) + 1) {
- *  printf("line='%s'\n", line);
- * }
- * \endcode
- */
-char *BLI_file_read_text_as_mem_with_newline_as_nil(const char *filepath,
-                                                    bool trim_trailing_space,
-                                                    size_t pad_bytes,
-                                                    size_t *r_size);
-void *BLI_file_read_binary_as_mem(const char *filepath, size_t pad_bytes, size_t *r_size);
+std::optional<Vector<char>> BLI_file_read_text_as_mem(const char *filepath, int64_t pad_bytes = 0);
+std::optional<Vector<char>> BLI_file_read_binary_as_mem(const char *filepath,
+                                                        int64_t pad_bytes = 0);
+
 /**
  * Frees memory from a previous call to #BLI_file_read_as_lines.
  */

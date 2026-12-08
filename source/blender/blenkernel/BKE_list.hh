@@ -13,6 +13,7 @@
 #include "BLI_generic_pointer.hh"
 #include "BLI_generic_virtual_array.hh"
 #include "BLI_implicit_sharing_ptr.hh"
+#include "BLI_index_range.hh"
 #include "BLI_memory_counter_fwd.hh"
 
 #include "BKE_list_fwd.hh"
@@ -27,8 +28,12 @@ class GList {
      * This is const because it uses implicit sharing. In some contexts the const can be cast away
      * when it's clear that the data is not shared.
      */
-    const void *data;
+    const void *data = nullptr;
     ImplicitSharingPtr<> sharing_info;
+
+    ArrayData() {} /* NOLINT: modernize-use-equals-default, needed for Clang. */
+    ArrayData(const void *data, ImplicitSharingPtr<> sharing_info);
+
     static ArrayData ForValue(const GPointer &value, int64_t size);
     static ArrayData ForDefaultValue(const CPPType &type, int64_t size);
     static ArrayData ForConstructed(const CPPType &type, int64_t size);
@@ -45,7 +50,7 @@ class GList {
      * This is const because it uses implicit sharing. In some contexts the const can be cast away
      * when it's clear that the data is not shared.
      */
-    const void *value;
+    const void *value = nullptr;
     ImplicitSharingPtr<> sharing_info;
     static SingleData ForValue(const GPointer &value);
     static SingleData ForDefaultValue(const CPPType &type);
@@ -56,6 +61,12 @@ class GList {
   };
 
   using DataVariant = std::variant<ArrayData, SingleData>;
+
+  /** The kind of data currently stored in #DataVariant. */
+  enum class StorageType : int8_t {
+    Array,
+    Single,
+  };
 
  private:
   const CPPType *cpp_type_;
@@ -84,6 +95,9 @@ class GList {
   const DataVariant &data() const;
   const CPPType &cpp_type() const;
   int64_t size() const;
+  bool is_empty() const;
+  IndexRange index_range() const;
+  StorageType storage_type() const;
 
   /**
    * Access values stored in the list. This is a variant because lists support different storage
@@ -102,7 +116,9 @@ class GList {
   void resize(int64_t new_size);
 
   /** Replace single value storage with an array that contains the value for every element. */
-  void ensure_array_storage();
+  GSpan ensure_array_storage();
+  /** Ensure array storage and return a mutable span of all elements. */
+  GMutableSpan ensure_span_for_write();
 
   void count_memory(MemoryCounter &memory) const;
 
@@ -141,12 +157,17 @@ template<typename T> class List {
   DataVariant &data();
   const DataVariant &data() const;
   int64_t size() const;
+  bool is_empty() const;
+  IndexRange index_range() const;
 
   /** Access the list as virtual array. */
   VArray<T> varray() const;
 
   std::variant<Span<T>, const T *> values() const;
   std::variant<MutableSpan<T>, T *> values_for_write();
+
+  Span<T> ensure_array_storage();
+  MutableSpan<T> ensure_span_for_write();
 
   template<typename Fn> void foreach(Fn &&fn) const;
   template<typename Fn> void foreach_for_write(Fn &&fn);
@@ -189,10 +210,13 @@ template<typename T> class ListPtr {
 
   const List<T> &get() const;
   List<T> &get_for_write();
+  bool is_mutable() const;
 };
 
-template<typename T> constexpr bool is_ListPtr_v = false;
-template<typename T> constexpr bool is_ListPtr_v<ListPtr<T>> = true;
+inline GList::ArrayData::ArrayData(const void *data, ImplicitSharingPtr<> sharing_info)
+    : data(data), sharing_info(std::move(sharing_info))
+{
+}
 
 template<typename ContainerT> inline GListPtr GList::from_container(ContainerT &&container)
 {
@@ -234,6 +258,33 @@ inline int64_t GList::size() const
   return size_;
 }
 
+inline bool GList::is_empty() const
+{
+  return size_ == 0;
+}
+
+inline IndexRange GList::index_range() const
+{
+  return IndexRange(size_);
+}
+
+inline GList::StorageType GList::storage_type() const
+{
+  return std::visit(
+      []<typename T>(const T & /*data*/) {
+        if constexpr (std::is_same_v<T, ArrayData>) {
+          return StorageType::Array;
+        }
+        else if constexpr (std::is_same_v<T, SingleData>) {
+          return StorageType::Single;
+        }
+        else {
+          BLI_assert_unreachable_static_t(T);
+        }
+      },
+      data_);
+}
+
 template<typename T> inline const List<T> &GList::typed() const
 {
   static_assert(sizeof(GList) == sizeof(List<T>));
@@ -268,6 +319,26 @@ template<typename T> inline const GList::DataVariant &List<T>::data() const
 template<typename T> inline int64_t List<T>::size() const
 {
   return list_.size();
+}
+
+template<typename T> inline bool List<T>::is_empty() const
+{
+  return list_.is_empty();
+}
+
+template<typename T> inline IndexRange List<T>::index_range() const
+{
+  return list_.index_range();
+}
+
+template<typename T> inline Span<T> List<T>::ensure_array_storage()
+{
+  return list_.ensure_array_storage().template typed<T>();
+}
+
+template<typename T> inline MutableSpan<T> List<T>::ensure_span_for_write()
+{
+  return list_.ensure_span_for_write().template typed<T>();
 }
 
 template<typename T> inline VArray<T> List<T>::varray() const
@@ -414,6 +485,11 @@ template<typename T> inline const List<T> &ListPtr<T>::get() const
 template<typename T> inline List<T> &ListPtr<T>::get_for_write()
 {
   return data_.get_for_write().template typed<T>();
+}
+
+template<typename T> inline bool ListPtr<T>::is_mutable() const
+{
+  return data_.is_mutable();
 }
 
 }  // namespace blender::bke

@@ -4,6 +4,8 @@
 
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
+#include "BLI_math_matrix_types.hh"
 #include "BLI_memory_utils.hh"
 #include "BLI_set.hh"
 #include "BLI_string.hh"
@@ -281,6 +283,7 @@ class ImageOperation : public NodeOperation {
 
     if (identifier == "Alpha") {
       this->compute_alpha();
+      this->set_output_pixel_size(result);
       return;
     }
 
@@ -294,6 +297,7 @@ class ImageOperation : public NodeOperation {
     result.set_type(cached_image.type());
     result.set_precision(cached_image.precision());
     result.share_data(cached_image);
+    this->set_output_pixel_size(result);
   }
 
   void compute_alpha()
@@ -333,6 +337,18 @@ class ImageOperation : public NodeOperation {
     extract_alpha(this->context(), cached_combined_image, result);
   }
 
+  void set_output_pixel_size(Result &output)
+  {
+    if (!output.is_allocated() || output.is_single_value()) {
+      return;
+    }
+
+    const float2 pixel_size = this->context().get_compositing_domain().pixel_size;
+    output.domain().transformation = math::from_scale<float3x3>(pixel_size) *
+                                     output.domain().transformation;
+    output.domain().pixel_size = pixel_size;
+  }
+
   Image *get_image()
   {
     return reinterpret_cast<Image *>(node().id);
@@ -370,8 +386,10 @@ static void node_register()
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "ImageUser", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "ImageUser",
+                         node_free_standard_storage<ImageUser>,
+                         node_copy_standard_storage<ImageUser>);
   ntype.get_compositor_operation = get_compositor_operation;
   ntype.labelfunc = node_image_label;
   ntype.flag |= NODE_PREVIEW;

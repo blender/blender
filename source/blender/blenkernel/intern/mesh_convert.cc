@@ -19,6 +19,7 @@
 
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_base.hh"
 #include "BLI_span.hh"
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
@@ -114,12 +115,12 @@ static Mesh *mesh_nurbs_displist_to_mesh(const Curve *cu, const ListBaseT<DispLi
   MutableSpan<int> corner_verts = mesh->corner_verts_for_write();
 
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
-  SpanAttributeWriter<int> material_indices = attributes.lookup_or_add_for_write_only_span<int>(
+  SpanAttributeWriter<int> material_indices = attributes.ensure_for_write_only_span<int>(
       "material_index", AttrDomain::Face);
-  SpanAttributeWriter<bool> sharp_faces = attributes.lookup_or_add_for_write_span<bool>(
-      "sharp_face", AttrDomain::Face);
+  SpanAttributeWriter<bool> sharp_faces = attributes.ensure_for_write_span<bool>("sharp_face",
+                                                                                 AttrDomain::Face);
   const StringRef uv_name = DATA_("UVMap");
-  SpanAttributeWriter<float2> uv_attribute = attributes.lookup_or_add_for_write_span<float2>(
+  SpanAttributeWriter<float2> uv_attribute = attributes.ensure_for_write_span<float2>(
       uv_name, AttrDomain::Corner);
   mesh->uv_maps_active_set(uv_name);
   mesh->uv_maps_default_set(uv_name);
@@ -949,6 +950,18 @@ Mesh *BKE_mesh_new_from_object(Depsgraph *depsgraph,
    * one duplicates the objects and applies all the modifiers). */
   new_mesh->runtime->edit_mesh = nullptr;
 
+  /* Object slots overriding material. */
+  if (new_mesh->mat != nullptr && object->matbits != nullptr) {
+    const bool is_evaluated = DEG_is_evaluated(object);
+    const int slots_num = math::min<int>(new_mesh->totcol, object->totcol);
+    for (int i = 0; i < slots_num; i++) {
+      if (object->matbits[i]) {
+        new_mesh->mat[i] = is_evaluated ? BKE_object_material_get_eval(object, i + 1) :
+                                          BKE_object_material_get(object, i + 1);
+      }
+    }
+  }
+
   return new_mesh;
 }
 
@@ -1094,7 +1107,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
     const CustomDataLayer &layer = custom_data.layers[layer_index];
 
     KeyBlock *kb = keyblock_ensure_from_uid(key_dst, layer.uid, layer.name);
-    MEM_SAFE_DELETE_VOID(kb->data);
+    MEM_delete(static_cast<float3 *>(kb->data));
 
     kb->totelem = mesh.verts_num;
     kb->data = MEM_new_array_uninitialized<float3>(size_t(kb->totelem), __func__);
@@ -1109,7 +1122,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
 
   for (KeyBlock &kb : key_dst.block) {
     if (kb.totelem != mesh.verts_num) {
-      MEM_SAFE_DELETE_VOID(kb.data);
+      MEM_delete(static_cast<float3 *>(kb.data));
       kb.totelem = mesh.verts_num;
       kb.data = MEM_new_array_zeroed<float3>(kb.totelem, __func__);
       CLOG_ERROR(&LOG, "Data for shape key '%s' on mesh missing from evaluated mesh ", kb.name);
@@ -1157,8 +1170,14 @@ void BKE_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool pr
   std::swap(mesh_dst->clone_uv_map_attribute, mesh_src->clone_uv_map_attribute);
   std::swap(mesh_dst->default_uv_map_attribute, mesh_src->default_uv_map_attribute);
   std::swap(mesh_dst->vertex_group_names, mesh_src->vertex_group_names);
+  mesh_dst->mselect = std::exchange(mesh_src->mselect, nullptr);
+  mesh_dst->totselect = std::exchange(mesh_src->totselect, 0);
+  mesh_validate_selection_history(*mesh_dst);
 
   BKE_mesh_copy_parameters(mesh_dst, mesh_src);
+  mesh_dst->act_face = IndexRange(mesh_src->faces_num).contains(mesh_src->act_face) ?
+                           mesh_src->act_face :
+                           -1;
 
   /* For original meshes, shape key data is stored in the #Key data-block, so it
    * must be moved from the storage in #CustomData layers used for evaluation. */

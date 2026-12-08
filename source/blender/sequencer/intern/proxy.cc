@@ -69,8 +69,9 @@ struct ProxyBuildContext {
 static MovieReader *movie_reader_open(Strip &strip, const char *filepath, const bool open_file)
 {
   /* Sequencer performs colorspace conversion, so keep the decoded input unchanged. */
-  const ImBufFlags flags = (strip.flag & SEQ_DEINTERLACE) ? ImBufFlags::Deinterlace :
-                                                            ImBufFlags::Zero;
+  const ImBufFlags flags = ImBufFlags::PoolPixels |
+                           ((strip.flag & SEQ_DEINTERLACE) ? ImBufFlags::Deinterlace :
+                                                             ImBufFlags::Zero);
   if (open_file) {
     return openanim(filepath, flags, strip.streamindex, true, &strip.data->colorspace_settings);
   }
@@ -96,7 +97,7 @@ static Vector<MovieReaderPtr> movie_readers_open(Scene &scene, Strip &strip, con
   Vector<MovieReaderPtr> readers;
   Editing &ed = *scene.ed;
   char filepath[FILE_MAX];
-  BLI_path_join(filepath, sizeof(filepath), strip.data->dirpath, strip.data->stripdata->filename);
+  BLI_path_join(filepath, strip.data->dirpath, strip.data->stripdata->filename);
   BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&scene.id));
 
   const bool use_multiview = (strip.flag & SEQ_USE_VIEWS) != 0 &&
@@ -106,9 +107,7 @@ static Vector<MovieReaderPtr> movie_readers_open(Scene &scene, Strip &strip, con
     for (int view_id = 0; view_id < files_num; view_id++) {
       char filepath_view[FILE_MAX];
       const char *suffix = nullptr;
-      if (!seq_multiview_view_filepath_get(
-              scene, filepath, view_id, filepath_view, sizeof(filepath_view), &suffix))
-      {
+      if (!seq_multiview_view_filepath_get(scene, filepath, view_id, filepath_view, &suffix)) {
         readers.clear();
         break;
       }
@@ -175,7 +174,7 @@ bool seq_proxy_get_custom_file_filepath(const Strip *strip, char *filepath, cons
     return false;
   }
 
-  BLI_path_join(filepath_temp, sizeof(filepath_temp), proxy->dirpath, proxy->filename);
+  BLI_path_join(filepath_temp, proxy->dirpath, proxy->filename);
   BLI_path_abs(filepath_temp, BKE_main_blendfile_path_from_global());
 
   if (view_id > 0) {
@@ -313,7 +312,7 @@ ImBuf *seq_proxy_fetch(const RenderData *context, Strip *strip, int timeline_fra
       /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
        * kept unchanged for the performance reasons. */
       proxy->anim = openanim(
-          filepath, ImBufFlags::Zero, 0, true, &strip->data->colorspace_settings);
+          filepath, ImBufFlags::PoolPixels, 0, true, &strip->data->colorspace_settings);
     }
     if (proxy->anim == nullptr) {
       return nullptr;
@@ -335,7 +334,8 @@ ImBuf *seq_proxy_fetch(const RenderData *context, Strip *strip, int timeline_fra
         context->scene->sequencer_colorspace_settings;
     return IMB_load_image_from_filepath(filepath,
                                         ImBufFlags::ByteData | ImBufFlags::Metadata |
-                                            ImBufFlags::NoColorspaceConvert,
+                                            ImBufFlags::NoColorspaceConvert |
+                                            ImBufFlags::PoolPixels,
                                         &colorspace_settings);
   }
 
@@ -376,8 +376,7 @@ static bool seq_proxy_multiview_context_invalid(Strip *strip,
       prefix_vars->ext[0] = '\0';
 
       char filepath[FILE_MAX];
-      BLI_path_join(
-          filepath, sizeof(filepath), strip->data->dirpath, strip->data->stripdata->filename);
+      BLI_path_join(filepath, strip->data->dirpath, strip->data->stripdata->filename);
       BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&scene->id));
       const char *ext_ptr = nullptr;
       BKE_scene_multiview_view_prefix_get(scene, filepath, prefix_vars->prefix, &ext_ptr);
@@ -391,7 +390,7 @@ static bool seq_proxy_multiview_context_invalid(Strip *strip,
     }
 
     char filepath[FILE_MAX];
-    seq_multiview_name(scene, view_id, prefix_vars->prefix, prefix_vars->ext, filepath, FILE_MAX);
+    seq_multiview_name(scene, view_id, prefix_vars->prefix, prefix_vars->ext, filepath);
     if (BLI_access(filepath, R_OK) == 0) {
       return false;
     }
@@ -601,7 +600,7 @@ static ImBuf *render_image_strip_frame(const ProxyBuildContext &context,
 {
   ImBuf *ibuf = nullptr;
 
-  ImBufFlags flag = ImBufFlags::ByteData | ImBufFlags::Metadata;
+  ImBufFlags flag = ImBufFlags::ByteData | ImBufFlags::Metadata | ImBufFlags::PoolPixels;
   if (strip.alpha_mode == SEQ_ALPHA_PREMUL) {
     flag |= ImBufFlags::AlphaPremul;
   }
@@ -612,7 +611,7 @@ static ImBuf *render_image_strip_frame(const ProxyBuildContext &context,
   else {
     char filepath_view[FILE_MAX];
     if (!seq_multiview_view_filepath_get(
-            *context.scene, filepath, view_id, filepath_view, sizeof(filepath_view), nullptr))
+            *context.scene, filepath, view_id, filepath_view, nullptr))
     {
       return nullptr;
     }
@@ -652,7 +651,7 @@ static void image_proxy_builder_process(ProxyBuildContext &context,
   const char *base_path = ID_BLEND_PATH_FROM_GLOBAL(&context.scene->id);
   const int tot_views = BKE_scene_multiview_num_views_get(&context.scene->r);
 
-  for (int elem_index = 0; elem_index < strip.content_length(); elem_index++) {
+  for (int elem_index = 0; elem_index < strip.source_duration(); elem_index++) {
     const StripElem &s_elem = strip.data->stripdata[elem_index];
 
     char filepath[FILE_MAX];
@@ -660,7 +659,7 @@ static void image_proxy_builder_process(ProxyBuildContext &context,
 
     ImBuf *ibuf = nullptr;
 
-    BLI_path_join(filepath, sizeof(filepath), strip.data->dirpath, s_elem.filename);
+    BLI_path_join(filepath, strip.data->dirpath, s_elem.filename);
     BLI_path_abs(filepath, base_path);
 
     const bool do_multiview_render = seq_strip_do_multiview_render(
@@ -714,7 +713,7 @@ static void image_proxy_builder_process(ProxyBuildContext &context,
       }
 
       if (set_progress_fn) {
-        float progress = float(elem_index) / float(strip.content_length());
+        float progress = float(elem_index) / float(strip.source_duration());
         set_progress_fn(progress);
       }
 
@@ -786,8 +785,8 @@ void seq_proxy_index_dir_set(MovieReader *anim, const char *base_dir)
   char dirname[FILE_MAX];
   char filename[FILE_MAXFILE];
 
-  MOV_get_filename(anim, filename, FILE_MAXFILE);
-  BLI_path_join(dirname, sizeof(dirname), base_dir, filename);
+  MOV_get_filename(anim, filename);
+  BLI_path_join(dirname, base_dir, filename);
   MOV_set_custom_proxy_dir(anim, dirname);
 }
 

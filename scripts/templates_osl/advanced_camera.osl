@@ -27,7 +27,7 @@ float invertDistortionModel(float x, float y, float k1, float k2, float k3)
 }
 
 shader camera(float focal_length = 50.0 [[ float min = 0.0,
-                                           string unit = "mm",
+                                           string units = "mm",
                                            float sensitivity = 0.2 ]],
               int do_distortion = 0 [[ string widget = "checkBox"]],
               int do_swirl = 0 [[ string widget = "checkBox"]],

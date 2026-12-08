@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BKE_list.hh"
+
 #include "GEO_join_geometries.hh"
 
 #include "node_geometry_util.hh"
@@ -20,16 +22,20 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_geo_exec(GeoNodeExecParams params)
 {
-  GeoNodesMultiInput<GeometrySet> geometries =
-      params.extract_input<GeoNodesMultiInput<GeometrySet>>("Geometry"_ustr);
+  List<GeometrySet> geometries_list = params.extract_input<List<GeometrySet>>("Geometry"_ustr);
+  if (geometries_list.is_empty()) {
+    params.set_default_remaining_outputs();
+    return;
+  }
 
   const NodeAttributeFilter &attribute_filter = params.get_attribute_filter("Geometry"_ustr);
+  MutableSpan<GeometrySet> geometries = geometries_list.ensure_span_for_write();
 
-  for (GeometrySet &geometry : geometries.values) {
+  for (GeometrySet &geometry : geometries) {
     GeometryComponentEditData::remember_deformed_positions_if_necessary(geometry);
   }
 
-  GeometrySet geometry_set_result = geometry::join_geometries(geometries.values, attribute_filter);
+  GeometrySet geometry_set_result = geometry::join_geometries(geometries, attribute_filter);
 
   params.set_output("Geometry"_ustr, std::move(geometry_set_result));
 }

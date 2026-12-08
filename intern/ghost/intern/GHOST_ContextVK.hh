@@ -37,6 +37,7 @@ struct SDL_Window; /* Avoid pulling in the full SDL3 headers. */
 #  endif
 #endif
 
+#include <deque>
 #include <map>
 #include <optional>
 #include <vector>
@@ -277,7 +278,8 @@ class GHOST_ContextVK : public GHOST_Context {
   VkSurfaceKHR surface_;
   VkSwapchainKHR swapchain_;
   std::vector<GHOST_SwapchainImage> swapchain_images_;
-  std::vector<GHOST_Frame> frame_data_;
+  /** Deque so growing it keeps references to existing frames valid. */
+  std::deque<GHOST_Frame> frame_data_;
   uint64_t render_frame_;
   uint64_t image_count_;
 
@@ -285,6 +287,12 @@ class GHOST_ContextVK : public GHOST_Context {
   VkExtent2D render_extent_min_;
   VkSurfaceFormatKHR surface_format_;
   bool use_hdr_swapchain_;
+
+  /* Image usages the surface supports on its swapchain images.
+   *
+   * HDR capable swapchains require support of storage usage.
+   */
+  VkImageUsageFlags supported_swapchain_usage_ = 0;
 
   std::optional<uint32_t> acquired_swapchain_image_index_;
 

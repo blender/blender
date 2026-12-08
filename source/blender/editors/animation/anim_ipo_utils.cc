@@ -61,7 +61,8 @@ std::optional<int> getname_anim_fcurve(char *name, ID *id, FCurve *fcu)
     return {};
   }
   const StringRefNull rna_path = fcu->rna_path();
-  if (rna_path.is_empty()) {
+  const ParsedRNAPathRef parsed_rna_path = fcu->rna_path_parsed();
+  if (parsed_rna_path.is_empty()) {
     BLI_strncpy_utf8(name, RPT_("<no path>"), name_maxncpy);
     return {};
   }
@@ -75,12 +76,9 @@ std::optional<int> getname_anim_fcurve(char *name, ID *id, FCurve *fcu)
   PointerRNA ptr;
   PropertyRNA *prop;
 
-  if (!RNA_path_resolve_property(&id_ptr, rna_path.c_str(), &ptr, &prop)) {
+  if (!RNA_path_resolve_property(&id_ptr, parsed_rna_path, &ptr, &prop)) {
     /* Could not resolve the path, so just use the path itself as 'name'. */
     BLI_snprintf_utf8(name, name_maxncpy, "\"%s[%d]\"", rna_path.c_str(), fcu->array_index);
-
-    /* Tag F-Curve as disabled - as not usable path. */
-    fcu->flag |= FCURVE_DISABLED;
     return {};
   }
 
@@ -112,8 +110,8 @@ std::optional<int> getname_anim_fcurve(char *name, ID *id, FCurve *fcu)
    */
 
   char pchanName[name_maxncpy], constName[name_maxncpy];
-  if (BLI_str_quoted_substr(rna_path.c_str(), "bones[", pchanName, sizeof(pchanName)) &&
-      BLI_str_quoted_substr(rna_path.c_str(), "constraints[", constName, sizeof(constName)))
+  if (BLI_str_quoted_substr(rna_path.c_str(), "bones[", pchanName) &&
+      BLI_str_quoted_substr(rna_path.c_str(), "constraints[", constName))
   {
     structname = BLI_sprintfN("%s : %s", pchanName, constName);
     free_structname = true;
@@ -121,7 +119,7 @@ std::optional<int> getname_anim_fcurve(char *name, ID *id, FCurve *fcu)
   else if (ptr.data != ptr.owner_id) {
     PropertyRNA *nameprop = RNA_struct_name_property(ptr.type);
     if (nameprop) {
-      structname = RNA_property_string_get_alloc(&ptr, nameprop, nullptr, 0, nullptr);
+      structname = RNA_property_string_get_alloc(&ptr, nameprop, std::nullopt, nullptr);
       free_structname = true;
     }
     else {
@@ -134,9 +132,7 @@ std::optional<int> getname_anim_fcurve(char *name, ID *id, FCurve *fcu)
      * So display strip name alongside as well. */
     if (GS(ptr.owner_id->name) == ID_SCE) {
       char stripname[name_maxncpy];
-      if (BLI_str_quoted_substr(
-              rna_path.c_str(), "sequence_editor.strips_all[", stripname, sizeof(stripname)))
-      {
+      if (BLI_str_quoted_substr(rna_path.c_str(), "sequence_editor.strips_all[", stripname)) {
         if (strstr(rna_path.c_str(), ".transform.") || strstr(rna_path.c_str(), ".crop.") ||
             strstr(rna_path.c_str(), ".modifiers["))
         {
@@ -250,14 +246,12 @@ std::string getname_anim_fcurve_for_slot(Main &bmain, const animrig::Slot &slot,
   if (!slot.users(bmain).is_empty()) {
     /* This slot is assigned to at least one ID, and still the property it animates could not be
      * found. There is no use in continuing. */
-    fcurve.flag |= FCURVE_DISABLED;
     return fmt::format("\"{}[{}]\"", fcurve.rna_path().c_str(), fcurve.array_index);
   }
 
   /* If this part of the code is hit, the slot is not assigned to anything. The remainder of
-   * this function is all a best-effort attempt. Because of that, it will not set the
-   * FCURVE_DISABLED flag on the F-Curve, as having unassigned animation data is not an error (and
-   * that flag indicates an error). */
+   * this function is all a best-effort attempt. Having unassigned animation data is not an
+   * error. */
 
   /* Fall back to the ID type of the slot for simple properties. */
   if (!slot.has_idtype()) {

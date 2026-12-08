@@ -37,12 +37,12 @@
   - rot 1.571, 0.000, 0.000 (XYZ)
   - scl 0.010, 0.010, 0.010
   - posed bone 'Bottom'
-      2.000 0.000 0.000 0.000
-      0.000 1.000 0.000 0.000
+      1.000 0.000 0.000 0.000
+      0.000 2.000 0.000 0.000
       0.000 0.000 1.000 0.000
   - posed bone 'Middle'
-      0.707 1.414 0.000 0.000
-      -0.707 1.414 0.000 0.000
+      1.414 0.707 0.000 0.000
+      -1.414 0.707 0.000 0.000
       0.000 0.000 1.000 0.000
   - posed bone 'Skeleton'
     - props: int:Look=1
@@ -53,9 +53,9 @@
   - anim act:Take 001 slot:OBArmature blend:REPLACE drivers:0
 - Obj 'Skin' MESH data:'Mesh' par:'Armature'
   - matrix_parent_inverse:
-      0.000 -1.000 0.000 0.000
+      1.000 0.000 0.000 0.000
       0.000 0.000 1.000 0.000
-      -1.000 0.000 0.000 0.000
+      0.000 -1.000 0.000 0.000
   - pos 0.000, 0.000, 0.000
   - rot 0.000, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
@@ -80,7 +80,7 @@
   - props: f3:Ambient=(1.000, 1.000, 1.000) f3:Diffuse=(0.640, 0.640, 0.640) f3:Emissive=(0.000, 0.000, 0.000) fl:Opacity=1.000 fl:Reflectivity=0.000 fl:Shininess=12.300 f3:Specular=(0.500, 0.500, 0.500)
 
 ==== Actions: 1
-- Action 'Take 001' curverange:(1.0 .. 49.0) layers:1
+- Action 'Take 001' curverange:(1.0 .. 49.0) framerange:(1.0 .. 121.0) layers:1
 - ActionLayer Layer strips:1
  - Keyframe strip channelbags:1
  - Channelbag slot 'OBArmature' curves:20
@@ -106,11 +106,11 @@
     - (1.000, 0.000) lh:(-7.000, 0.000 AUTO_CLAMPED) rh:(9.000, 0.000 AUTO_CLAMPED)
     - (25.000, 0.000) lh:(17.000, 0.000 AUTO_CLAMPED) rh:(33.000, 0.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bottom"].scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Bottom'
-    - (1.000, 2.000) lh:(-7.000, 2.000 AUTO_CLAMPED) rh:(9.000, 2.000 AUTO_CLAMPED)
-    - (25.000, 3.000) lh:(17.000, 3.000 AUTO_CLAMPED) rh:(33.000, 3.000 AUTO_CLAMPED)
-  - fcu 'pose.bones["Bottom"].scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Bottom'
     - (1.000, 1.000) lh:(-7.000, 1.000 AUTO_CLAMPED) rh:(9.000, 1.000 AUTO_CLAMPED)
     - (25.000, 1.000) lh:(17.000, 1.000 AUTO_CLAMPED) rh:(33.000, 1.000 AUTO_CLAMPED)
+  - fcu 'pose.bones["Bottom"].scale[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Bottom'
+    - (1.000, 2.000) lh:(-7.000, 2.000 AUTO_CLAMPED) rh:(9.000, 2.000 AUTO_CLAMPED)
+    - (25.000, 3.000) lh:(17.000, 3.000 AUTO_CLAMPED) rh:(33.000, 3.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bottom"].scale[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:2 grp:'Bottom'
     - (1.000, 1.000) lh:(-7.000, 1.000 AUTO_CLAMPED) rh:(9.000, 1.000 AUTO_CLAMPED)
     - (25.000, 1.000) lh:(17.000, 1.000 AUTO_CLAMPED) rh:(33.000, 1.000 AUTO_CLAMPED)
@@ -132,20 +132,20 @@
 
 ==== Armatures: 1
 - Armature 'Armature' 4 bones
-  - bone 'Bottom' parent:'Skeleton' h:(0.000, -0.010, 0.000) t:(-1.900, -0.010, 0.000) radius h:0.100 t:0.050
-      0.000 -1.000 0.000 0.000
+  - bone 'Bottom' parent:'Skeleton' h:(0.000, -0.010, 0.000) t:(0.000, -1.910, 0.000) radius h:0.100 t:0.050
       1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 0.000
       0.000 0.000 1.000 0.000
-  - bone 'Middle' parent:'Bottom' h:(1.900, -1.900, 0.000) t:(1.900, 0.000, 0.000) radius h:0.100 t:0.050
-      0.000 -1.000 0.000 0.000
-      1.000 0.000 0.000 1.900
-      0.000 0.000 1.000 0.000
-  - bone 'Skeleton' h:(0.000, 0.000, 0.000) t:(0.000, 0.000, -0.010) radius h:0.100 t:0.050
+  - bone 'Middle' parent:'Bottom' h:(0.000, 0.000, 0.000) t:(0.000, 1.900, 0.000) connect radius h:0.100 t:0.050
       1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 1.900
       0.000 0.000 1.000 0.000
+  - bone 'Skeleton' h:(0.000, 0.000, 0.000) t:(0.000, -0.010, 0.000) radius h:0.100 t:0.050
+      1.000 0.000 0.000 0.000
       0.000 -1.000 0.000 0.000
-  - bone 'Top' parent:'Middle' h:(1.900, -1.900, 0.000) t:(1.900, 0.000, 0.000) radius h:0.100 t:0.050
-      0.000 -1.000 0.000 0.000
-      1.000 0.000 0.000 3.800
+      0.000 0.000 -1.000 0.000
+  - bone 'Top' parent:'Middle' h:(0.000, 0.000, 0.000) t:(0.000, 1.900, 0.000) connect radius h:0.100 t:0.050
+      1.000 0.000 0.000 0.000
+      0.000 1.000 0.000 3.800
       0.000 0.000 1.000 0.000
 

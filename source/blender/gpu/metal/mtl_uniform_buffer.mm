@@ -30,18 +30,7 @@ MTLUniformBuf::~MTLUniformBuf()
     metal_buffer_ = nullptr;
   }
 
-  /* Ensure UBO is not bound to active CTX.
-   * UBO bindings are reset upon Context-switch so we do not need
-   * to check deactivated context's. */
-  MTLContext *ctx = MTLContext::get();
-  if (ctx) {
-    for (MTLUniformBufferBinding &slot : ctx->pipeline_state.ubo_bindings) {
-      if (slot.bound && slot.ubo == this) {
-        slot.bound = false;
-        slot.ubo = nullptr;
-      }
-    }
-  }
+  this->unbind();
 
   if (ssbo_wrapper_) {
     delete ssbo_wrapper_;
@@ -101,7 +90,14 @@ void MTLUniformBuf::bind(int slot)
     return;
   }
 
-  BLI_assert(slot < MTL_MAX_BUFFER_BINDINGS);
+  if (slot >= MTL_MAX_UBO) {
+    MTL_LOG_ERROR("Failed to bind UBO %p. Uniform buffer slot %d exceeds the maximum of %d.",
+                  this,
+                  slot,
+                  MTL_MAX_UBO);
+    BLI_assert(false);
+    return;
+  }
 
   /* Bind current UBO to active context. */
   MTLContext *ctx = MTLContext::get();
@@ -110,9 +106,6 @@ void MTLUniformBuf::bind(int slot)
   MTLUniformBufferBinding &ctx_ubo_bind_slot = ctx->pipeline_state.ubo_bindings[slot];
   ctx_ubo_bind_slot.ubo = this;
   ctx_ubo_bind_slot.bound = true;
-
-  bind_slot_ = slot;
-  bound_ctx_ = ctx;
 
   /* Check if we have any deferred data to upload. */
   if (data_ != nullptr) {
@@ -156,28 +149,22 @@ void MTLUniformBuf::bind_as_ssbo(int slot)
 
 void MTLUniformBuf::unbind()
 {
-  /* Unbind in debug mode to validate missing binds.
-   * Otherwise, only perform a full unbind upon destruction
-   * to ensure no lingering references. */
-#ifndef NDEBUG
-  if (true)
-#else
-  if (G.debug & G_DEBUG_GPU)
-#endif
-  {
-    if (bound_ctx_ != nullptr && bind_slot_ > -1) {
-      MTLUniformBufferBinding &ctx_ubo_bind_slot =
-          bound_ctx_->pipeline_state.ubo_bindings[bind_slot_];
-      if (ctx_ubo_bind_slot.bound && ctx_ubo_bind_slot.ubo == this) {
-        ctx_ubo_bind_slot.bound = false;
-        ctx_ubo_bind_slot.ubo = nullptr;
+  /* Only remove the bindings from the context active on this thread. Other contexts must not be
+   * accessed, as they may be in use on another thread or already be destroyed. Their bindings are
+   * reset when they are activated or destroyed. */
+  MTLContext *ctx = MTLContext::get();
+  if (ctx) {
+    for (MTLUniformBufferBinding &slot : ctx->pipeline_state.ubo_bindings) {
+      if (slot.bound && slot.ubo == this) {
+        slot.bound = false;
+        slot.ubo = nullptr;
       }
     }
   }
 
-  /* Reset bind index. */
-  bind_slot_ = -1;
-  bound_ctx_ = nullptr;
+  if (ssbo_wrapper_) {
+    ssbo_wrapper_->unbind();
+  }
 }
 
 id<MTLBuffer> MTLUniformBuf::get_metal_buffer()

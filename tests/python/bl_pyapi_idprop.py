@@ -89,6 +89,13 @@ class TestIdPropertyCreation(TestHelper, unittest.TestCase):
         self.assertEqual(self.id[self.key_id],
                          self.id.path_resolve('["%s"]' % bpy.utils.escape_identifier(self.key_id)))
 
+    def test_bytes_reassign_with_null(self):
+        # Reassigning to an existing property must not truncate at null bytes.
+        self.id[self.key_id] = b"a"
+        value = b"a\0bc"
+        self.id[self.key_id] = value
+        self.assertEqual(self.id[self.key_id], value)
+
     def test_enum(self):
         # Note: Fake enum, this merely creates a PROP_INT idprop.
         value = 5

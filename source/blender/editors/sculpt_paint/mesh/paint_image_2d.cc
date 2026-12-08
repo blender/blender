@@ -228,9 +228,12 @@ static void brush_imbuf_tex_co(const rctf *mapping, int x, int y, float texco[3]
 }
 
 /* create a mask with the mask texture */
-static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter, const int size)
+static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter,
+                                           const int size,
+                                           const float pressure)
 {
   Brush *brush = painter->brush;
+  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
   rctf mask_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
 
@@ -245,7 +248,7 @@ static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter, const int size
     for (x = 0; x < size; x++, m++) {
       float res;
       brush_imbuf_tex_co(&mask_mapping, x, y, texco);
-      res = BKE_brush_sample_masktex(painter->paint, brush, texco, thread, pool);
+      res = BKE_brush_sample_masktex(painter->paint, brush, mtex, texco, pressure, thread, pool);
       *m = ushort(65535.0f * res);
     }
   }
@@ -263,9 +266,11 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
                                             int h,
                                             int xt,
                                             int yt,
-                                            const int diameter)
+                                            const int diameter,
+                                            const float pressure)
 {
   Brush *brush = painter->brush;
+  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
   BrushPainterCache *cache = &tile->cache;
   rctf tex_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
@@ -290,8 +295,8 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
 
       if (!use_texture_old) {
         brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-        res = ushort(65535.0f *
-                     BKE_brush_sample_masktex(painter->paint, brush, texco, thread, pool));
+        res = ushort(65535.0f * BKE_brush_sample_masktex(
+                                    painter->paint, brush, mtex, texco, pressure, thread, pool));
       }
 
       /* read from old texture buffer */
@@ -315,7 +320,8 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
 static void brush_painter_mask_imbuf_partial_update(BrushPainter *painter,
                                                     ImagePaintTile *tile,
                                                     const float pos[2],
-                                                    const int diameter)
+                                                    const int diameter,
+                                                    const float pressure)
 {
   BrushPainterCache *cache = &tile->cache;
   ushort *tex_mask_old;
@@ -361,7 +367,7 @@ static void brush_painter_mask_imbuf_partial_update(BrushPainter *painter,
   /* blend existing texture in new position */
   if ((x1 < x2) && (y1 < y2)) {
     brush_painter_mask_imbuf_update(
-        painter, tile, tex_mask_old, x1, y1, x2, y2, srcx, srcy, diameter);
+        painter, tile, tex_mask_old, x1, y1, x2, y2, srcx, srcy, diameter, pressure);
   }
 
   if (tex_mask_old) {
@@ -370,17 +376,20 @@ static void brush_painter_mask_imbuf_partial_update(BrushPainter *painter,
 
   /* sample texture in new areas */
   if ((0 < x1) && (0 < diameter)) {
-    brush_painter_mask_imbuf_update(painter, tile, nullptr, 0, 0, x1, diameter, 0, 0, diameter);
+    brush_painter_mask_imbuf_update(
+        painter, tile, nullptr, 0, 0, x1, diameter, 0, 0, diameter, pressure);
   }
   if ((x2 < diameter) && (0 < diameter)) {
     brush_painter_mask_imbuf_update(
-        painter, tile, nullptr, x2, 0, diameter, diameter, 0, 0, diameter);
+        painter, tile, nullptr, x2, 0, diameter, diameter, 0, 0, diameter, pressure);
   }
   if ((x1 < x2) && (0 < y1)) {
-    brush_painter_mask_imbuf_update(painter, tile, nullptr, x1, 0, x2, y1, 0, 0, diameter);
+    brush_painter_mask_imbuf_update(
+        painter, tile, nullptr, x1, 0, x2, y1, 0, 0, diameter, pressure);
   }
   if ((x1 < x2) && (y2 < diameter)) {
-    brush_painter_mask_imbuf_update(painter, tile, nullptr, x1, y2, x2, diameter, 0, 0, diameter);
+    brush_painter_mask_imbuf_update(
+        painter, tile, nullptr, x1, y2, x2, diameter, 0, 0, diameter, pressure);
   }
 
   /* through with sampling, now update sizes */
@@ -439,7 +448,7 @@ static ImBuf *brush_painter_imbuf_new(
       if (is_texbrush) {
         brush_imbuf_tex_co(&tex_mapping, x, y, texco);
         const MTex *mtex = &brush->mtex;
-        BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, rgba, thread, pool);
+        BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, thread, pool, rgba);
         if (cache->is_srgb) {
           IMB_colormanagement_scene_linear_to_srgb_v3(rgba, rgba);
         }
@@ -536,7 +545,7 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
       if (!use_texture_old) {
         if (is_texbrush) {
           brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-          BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, rgba, thread, pool);
+          BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, thread, pool, rgba);
           if (cache->is_srgb) {
             IMB_colormanagement_scene_linear_to_srgb_v3(rgba, rgba);
           }
@@ -750,8 +759,12 @@ static void brush_painter_2d_refresh_cache(ImagePaintState *s,
                              BRUSH_GRADIENT_SPACING_CLAMP) ||
                         (cache->last_pressure != pressure))) ||
                       BKE_brush_color_jitter_get_settings(painter->paint, brush);
-  float tex_rotation = -brush->mtex.rot;
-  float mask_rotation = -brush->mask_mtex.rot;
+  float tex_rotation = (brush->mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) ?
+                           -brush->mtex.stencil_angle :
+                           -brush->tip_settings.angle;
+  float mask_rotation = (brush->mask_mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) ?
+                            -brush->mask_mtex.stencil_angle :
+                            -brush->tip_settings.angle;
 
   painter->pool = BKE_image_pool_new();
 
@@ -776,7 +789,7 @@ static void brush_painter_2d_refresh_cache(ImagePaintState *s,
     bool do_partial_update_mask = false;
     /* invalidate case for all mapping modes */
     if (brush->mask_mtex.brush_map_mode == MTEX_MAP_MODE_VIEW) {
-      mask_rotation += paint_runtime->brush_rotation_sec;
+      mask_rotation += paint_runtime->brush_rotation;
     }
     else if (brush->mask_mtex.brush_map_mode == MTEX_MAP_MODE_RANDOM) {
       renew_maxmask = true;
@@ -800,10 +813,10 @@ static void brush_painter_2d_refresh_cache(ImagePaintState *s,
           s, tile, diameter, pos, mouse, brush->mask_mtex.brush_map_mode, &painter->mask_mapping);
 
       if (do_partial_update_mask) {
-        brush_painter_mask_imbuf_partial_update(painter, tile, pos, diameter);
+        brush_painter_mask_imbuf_partial_update(painter, tile, pos, diameter, pressure);
       }
       else {
-        cache->tex_mask = brush_painter_mask_ibuf_new(painter, diameter);
+        cache->tex_mask = brush_painter_mask_ibuf_new(painter, diameter, pressure);
       }
       cache->last_mask_rotation = mask_rotation;
     }
@@ -1779,7 +1792,7 @@ void paint_2d_redraw(const bContext *C, void *ps, bool final)
   }
 }
 
-void paint_2d_stroke_done(void *ps, wmPaintCursor *cursor)
+void paint_2d_stroke_done(void *ps, wmCursorOverlay *cursor)
 {
   ImagePaintState *s = static_cast<ImagePaintState *>(ps);
 
@@ -1792,7 +1805,7 @@ void paint_2d_stroke_done(void *ps, wmPaintCursor *cursor)
   paint_brush_exit_tex(s->brush);
 
   MEM_delete(s);
-  WM_paint_cursor_end(cursor);
+  WM_cursor_overlay_end(cursor);
 }
 
 static void paint_2d_fill_add_pixel_byte(const int x_px,

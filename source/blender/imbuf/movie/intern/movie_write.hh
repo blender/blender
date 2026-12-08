@@ -35,6 +35,8 @@ extern "C" {
 #  include "ffmpeg_compat.h"
 }
 
+#  include "BLI_span.hh"
+
 #  ifdef WITH_AUDASPACE
 #    include "BKE_sound_types.hh"
 #  endif
@@ -44,6 +46,9 @@ namespace blender {
 struct Scene;
 struct ReportList;
 struct StampData;
+namespace bke {
+struct SoundRecording;
+}
 
 struct MovieWriter {
   int ffmpeg_type = 0;
@@ -62,12 +67,17 @@ struct MovieWriter {
   int ffmpeg_preset = 0; /* see eFFMpegPreset */
   int ffmpeg_profile = 0;
 
+  AVBufferRef *hw_device_ctx = nullptr;
+
   AVFormatContext *outfile = nullptr;
   AVCodecContext *video_codec = nullptr;
   AVCodecContext *audio_codec = nullptr;
   AVStream *video_stream = nullptr;
   AVStream *audio_stream = nullptr;
-  AVFrame *current_frame = nullptr; /* Image frame in output pixel format. */
+  /* CPU frame in the encoder's software pixel format, uploaded for hardware encoding. */
+  AVFrame *current_sw_frame = nullptr;
+  /* Hardware surface sent to the encoder (or null for software encoding). */
+  AVFrame *current_hw_frame = nullptr;
   int video_time = 0;
 
   /* Image frame in Blender's own pixel format, may need conversion to the output pixel format. */
@@ -81,11 +91,22 @@ struct MovieWriter {
   double audio_time_total = 0.0;
   bool audio_deinterleave = false;
   int audio_sample_size = 0;
+  /* Position of the audio mixdown, to find the frames that the next audio samples depend on. */
+  int64_t audio_mixdown_sample = 0;
+  int audio_mixdown_rate = 0;
+  double audio_mixdown_fps = 0.0;
+  int audio_start_frame = 0;
+  /* End of the last video frame that was written successfully, in seconds. */
+  double video_time_end = 0.0;
+  /* Earlier file of an autosplit movie that is still open to write the audio of its last video
+   * frames. */
+  MovieWriter *autosplit_previous = nullptr;
 
   StampData *stamp_data = nullptr;
 
 #  ifdef WITH_AUDASPACE
-  AUD_Device audio_mixdown_device;
+  /* Audio state of the rendered frames and their mixdown. */
+  std::shared_ptr<bke::SoundRecording> audio_recording;
 #  endif
 };
 
@@ -102,10 +123,13 @@ AVStream *alloc_audio_stream(MovieWriter *context,
                              int audio_channels,
                              AVCodecID codec_id,
                              AVFormatContext *of,
-                             char *error,
-                             int error_maxncpy,
+                             MutableCStr error,
                              ReportList *reports);
-void write_audio_frames(MovieWriter *context, double to_pts);
+/**
+ * Write audio up to the given time, but only as long as it doesn't depend on animation after
+ * \a frame_final, since the audio properties of later frames might not be known yet.
+ */
+void write_audio_frames(MovieWriter *context, double to_pts, int frame_final);
 
 }  // namespace blender
 

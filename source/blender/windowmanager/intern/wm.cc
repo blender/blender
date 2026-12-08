@@ -23,6 +23,7 @@
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
+#include "BLI_resource_scope.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
@@ -132,6 +133,10 @@ static void window_manager_blend_write(BlendWriter *writer, ID *id, const void *
   BKE_id_blend_write(writer, &wm->id);
   write_wm_xr_data(writer, &wm->xr);
 
+  /* Shared by the global area maps of all windows, so that allocated pointers stay unique within
+   * the window-manager ID. */
+  ResourceScope scope;
+
   for (wmWindow &win : wm->windows) {
     /* Update deprecated screen member (for so loading in 2.7x uses the correct screen). */
     win.screen = BKE_workspace_active_screen_get(win.workspace_hook);
@@ -152,7 +157,7 @@ static void window_manager_blend_write(BlendWriter *writer, ID *id, const void *
     writer->write_struct(win.workspace_hook);
     writer->write_struct(win.stereo3d_format);
 
-    BKE_screen_area_map_blend_write(writer, &win.global_areas);
+    BKE_screen_area_map_blend_write(writer, scope, &win.global_areas);
 
     /* Data is written, clear deprecated data again. */
     win.screen = nullptr;
@@ -172,7 +177,7 @@ static void window_manager_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct_list(reader, wmWindow, &wm->windows);
 
   for (wmWindow &win : wm->windows) {
-    BLO_read_struct(reader, wmWindow, &win.parent);
+    BLO_read_struct_multi_users(reader, wmWindow, &win.parent);
 
     WorkSpaceInstanceHook *hook = win.workspace_hook;
     BLO_read_struct(reader, WorkSpaceInstanceHook, &win.workspace_hook);
@@ -189,7 +194,9 @@ static void window_manager_blend_read_data(BlendDataReader *reader, ID *id)
       win.workspace_hook->temp_layout_store = nullptr;
     }
 
-    BKE_screen_area_map_blend_read_data(reader, &win.global_areas);
+    if (!BKE_screen_area_map_blend_read_data(reader, &win.global_areas)) {
+      BLO_read_data_invalidate(reader, "Corrupt .blend file, failed to read window areas.");
+    }
 
     win.active = 0;
 
@@ -253,6 +260,7 @@ IDTypeInfo IDType_ID_WM = {
     .init_data = nullptr,
     .copy_data = nullptr,
     .free_data = window_manager_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = window_manager_foreach_id,
     .foreach_cache = nullptr,
@@ -260,6 +268,7 @@ IDTypeInfo IDType_ID_WM = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = window_manager_blend_write,
     .blend_read_data = window_manager_blend_read_data,

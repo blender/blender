@@ -8,6 +8,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_screen.hh"
 
@@ -86,9 +87,9 @@ static SpaceLink *project_duplicate(SpaceLink *sl)
   return (SpaceLink *)space_project;
 }
 
-static void project_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void project_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
-  writer->write_struct_cast<SpaceProject>(sl);
+  screen_writer.writer->write_struct_cast<SpaceProject>(sl);
 }
 
 static void project_operatortypes()
@@ -96,6 +97,12 @@ static void project_operatortypes()
   WM_operatortype_append(PROJECT_OT_new);
   WM_operatortype_append(PROJECT_OT_open);
   WM_operatortype_append(PROJECT_OT_close);
+  WM_operatortype_append(PROJECT_OT_config_save);
+  WM_operatortype_append(PROJECT_OT_asset_library_add);
+  WM_operatortype_append(PROJECT_OT_asset_library_remove);
+  WM_operatortype_append(PROJECT_OT_variable_add);
+  WM_operatortype_append(PROJECT_OT_variable_remove);
+  WM_operatortype_append(PROJECT_OT_variable_move);
   WM_operatortype_append(PROJECT_OT_splash_image_create);
   WM_operatortype_append(PROJECT_OT_splash_image_clear);
 }
@@ -191,7 +198,8 @@ void ED_spacetype_project()
   ARegionType *art;
 
   st->spaceid = SPACE_PROJECT;
-  STRNCPY(st->name, "Project Settings");
+  STRNCPY_UTF8(st->name, "Project Settings");
+  st->struct_size = sizeof(SpaceProject);
 
   st->create = project_create;
   st->free = project_free;
@@ -210,7 +218,6 @@ void ED_spacetype_project()
   art->draw = project_main_region_draw;
   art->listener = project_main_region_listener;
   art->keymapflag = ED_KEYMAP_UI;
-  project_asset_panel_register(*art);
 
   BLI_addhead(&st->regiontypes, art);
 

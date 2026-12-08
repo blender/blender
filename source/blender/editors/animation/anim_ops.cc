@@ -51,6 +51,7 @@
 #include "ED_anim_transformable.hh"
 #include "ED_keyframes_keylist.hh"
 #include "ED_markers.hh"
+#include "ED_scene.hh"
 #include "ED_screen.hh"
 #include "ED_sequencer.hh"
 #include "ED_space_graph.hh"
@@ -590,7 +591,7 @@ static void change_frame_apply(bContext *C, wmOperator *op, const bool always_up
     if (screen->animtimer) {
       wmTimer *wt = screen->animtimer;
       ScreenAnimData *sad = static_cast<ScreenAnimData *>(wt->customdata);
-      BKE_scene_frame_clamp_for_playback(scene, (sad->flag & ANIMPLAY_FLAG_REVERSE) == 0);
+      ED_scene_frame_clamp_for_playback(*C, scene, (sad->flag & ANIMPLAY_FLAG_REVERSE) == 0);
     }
   }
   FRAMENUMBER_MIN_CLAMP(scene->r.cfra);
@@ -629,7 +630,7 @@ static float frame_from_event(bContext *C, const wmEvent *event)
 
   /* respect preview range restrictions (if only allowed to move around within that range) */
   if ((scene->r.flag & SCER_LOCK_FRAME_SELECTION) || (region->regiontype == RGN_TYPE_SCRUBBING)) {
-    const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+    const ScenePlaybackRange playback_range = ED_scene_get_effective_playback_range(*C, scene);
     CLAMP(frame, playback_range.start_frame, playback_range.end_frame);
   }
 
@@ -814,6 +815,9 @@ static wmOperatorStatus change_frame_modal(bContext *C, wmOperator *op, const wm
       if (event->val == KM_PRESS) {
         change_frame_restore_initial(C, op);
         ret = OPERATOR_CANCELLED;
+      }
+      else if (event->val == KM_RELEASE) {
+        ret = OPERATOR_FINISHED;
       }
       break;
 
@@ -1231,7 +1235,7 @@ static wmOperatorStatus scene_range_frame_exec(bContext *C, wmOperator * /*op*/)
   }
   ARegion *region = CTX_wm_region(C);
   View2D &v2d = region->v2d;
-  const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+  const ScenePlaybackRange playback_range = ED_scene_get_effective_playback_range(*C, scene);
   v2d.cur.xmin = playback_range.start_frame;
   v2d.cur.xmax = playback_range.end_frame;
 
@@ -1714,7 +1718,7 @@ static std::string visited_slot_users_to_message(
 static wmOperatorStatus rotation_mode_convert_exec(bContext *C, wmOperator *op)
 {
 
-  const eRotationModes mode = eRotationModes(RNA_enum_get(op->ptr, "mode"));
+  const eRotationModes mode = RNA_enum_get<eRotationModes>(op->ptr, "mode");
   const bool bake = RNA_boolean_get(op->ptr, "bake");
   ID *prev_id = nullptr;
 
@@ -1749,7 +1753,11 @@ static wmOperatorStatus rotation_mode_convert_exec(bContext *C, wmOperator *op)
             return true;
           }
           const animrig::Slot *slot = action.slot_for_handle(slot_handle);
-          BLI_assert(slot != nullptr);
+          if (!slot) {
+            /* No slot is assigned (e.g. a new, empty Action), so there is no animation to convert
+             * for this data-block. */
+            return true;
+          }
           SlotTransformableID identifier = {slot, transformable.rna_path()};
           int *unmodified_count = num_slot_users_to_visit.lookup_ptr(identifier);
           if (unmodified_count) {

@@ -25,6 +25,8 @@
 #include "gpu_shader_math_matrix_normalize.bsl.hh"    /* IWYU pragma: export */
 #include "gpu_shader_math_matrix_projection.bsl.hh"   /* IWYU pragma: export */
 #include "gpu_shader_math_matrix_transform.bsl.hh"    /* IWYU pragma: export */
+#include "gpu_shader_math_octahedral.bsl.hh"          /* IWYU pragma: export */
+#include "gpu_shader_math_precise.bsl.hh"             /* IWYU pragma: export */
 #include "gpu_shader_math_quaternion.bsl.hh"          /* IWYU pragma: export */
 #include "gpu_shader_math_rotation.bsl.hh"            /* IWYU pragma: export */
 #include "gpu_shader_math_rotation_conversion.bsl.hh" /* IWYU pragma: export */
@@ -36,6 +38,7 @@
 #include "gpu_shader_offset_indices_lib.glsl"         /* IWYU pragma: export */
 #include "gpu_shader_ray.bsl.hh"                      /* IWYU pragma: export */
 #include "gpu_shader_ray_utils.bsl.hh"                /* IWYU pragma: export */
+#include "gpu_shader_sampling.bsl.hh"                 /* IWYU pragma: export */
 #include "gpu_shader_shared_exponent.bsl.hh"          /* IWYU pragma: export */
 #include "gpu_shader_test_lib.bsl.hh"                 /* IWYU pragma: export */
 #include "gpu_shader_tiled_image_lookup.bsl.hh"       /* IWYU pragma: export */

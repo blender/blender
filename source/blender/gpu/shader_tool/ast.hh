@@ -29,17 +29,24 @@ enum class NodeType : char {
   NamespaceSeparator,
   ClassDecl,
   AccessSpecifier,
+  PureSpecifier,
+  VirtualSpecifier,
+  DefaultedBody,
+  DeletedBody,
   EnumValue,
   Id,
   IdQualified,
   IdType,
   Const,
+  Constexpr,
+  Pointer,
   Reference,
   AssignStmt,
   PipelineDecl,
   VarDecl,
   Declarator,
   StaticStmt,
+  VirtualStmt,
   BitField,
   FuncDecl,
   FuncForwardDecl,
@@ -146,8 +153,8 @@ struct Node {
   NodeID id = -1;
 
 #ifdef LEXIT_DEBUG
-  NodeType debug_type;
-  const NodeData *debug_data;
+  NodeType debug_type = NodeType::Invalid;
+  const NodeData *debug_data = nullptr;
   std::string_view debug_str;
 #endif
 
@@ -415,7 +422,11 @@ template<typename NodeT> struct Node::RecursiveTypedRange {
   Node end_node;
   RecursiveTypedIterator<NodeT> begin() const
   {
-    return {Node::first_node_of_type(start.child_first(), NodeT::NodeEnumVal, end_node), end_node};
+    const Node first = start.child_first();
+    if (!first.is_valid()) {
+      return {end_node, end_node};
+    }
+    return {Node::first_node_of_type(first, NodeT::NodeEnumVal, end_node), end_node};
   }
   RecursiveTypedIterator<NodeT> end() const
   {
@@ -518,8 +529,28 @@ struct StaticStmt : Node {
   NODE_COMMON(StaticStmt);
 };
 
+struct VirtualStmt : Node {
+  NODE_COMMON(VirtualStmt);
+};
+
 struct AccessSpecifier : Node {
   NODE_COMMON(AccessSpecifier);
+};
+
+struct PureSpecifier : Node {
+  NODE_COMMON(PureSpecifier);
+};
+
+struct VirtualSpecifier : Node {
+  NODE_COMMON(VirtualSpecifier);
+};
+
+struct DefaultedBody : Node {
+  NODE_COMMON(DefaultedBody);
+};
+
+struct DeletedBody : Node {
+  NODE_COMMON(DeletedBody);
 };
 
 struct TemplateExplicit : Node {
@@ -614,8 +645,16 @@ struct Const : Node {
   NODE_COMMON(Const);
 };
 
+struct Constexpr : Node {
+  NODE_COMMON(Constexpr);
+};
+
 struct Reference : Node {
   NODE_COMMON(Reference);
+};
+
+struct Pointer : Node {
+  NODE_COMMON(Pointer);
 };
 
 struct Expr : Node {
@@ -628,22 +667,6 @@ struct ExprSub : Node {
   Expr expr()
   {
     return child_first();
-  }
-};
-
-struct UsingStmt : Node {
-  NODE_COMMON(UsingStmt);
-
-  bool is_namespace() const;
-
-  IdQualified identifier() const
-  {
-    return child_first();
-  }
-
-  IdQualified aliased() const
-  {
-    return child_last();
   }
 };
 
@@ -673,16 +696,29 @@ struct IdType : Node {
     return constant().is_valid();
   }
 
-  bool is_constexpr() const;
+  bool is_constexpr() const
+  {
+    return constant_expr().is_valid();
+  }
 
   bool is_static() const
   {
     return child_first(NodeType::StaticStmt).is_valid();
   }
 
+  bool is_decltype() const
+  {
+    return decltype_expr().is_valid();
+  }
+
   Const constant() const
   {
     return child_first(NodeType::Const);
+  }
+
+  Constexpr constant_expr() const
+  {
+    return child_first(NodeType::Constexpr);
   }
 
   IdQualified identifier() const
@@ -693,6 +729,27 @@ struct IdType : Node {
   Reference reference() const
   {
     return child_first(NodeType::Reference);
+  }
+
+  Expr decltype_expr() const
+  {
+    return child_first(NodeType::Expr);
+  }
+};
+
+struct UsingStmt : Node {
+  NODE_COMMON(UsingStmt);
+
+  bool is_namespace() const;
+
+  IdQualified identifier() const
+  {
+    return child_first();
+  }
+
+  IdType aliased() const
+  {
+    return child_last();
   }
 };
 
@@ -837,6 +894,11 @@ struct BitField : Node {
 struct Declarator : Node {
   NODE_COMMON(Declarator);
 
+  bool is_pointer() const
+  {
+    return pointer().is_valid();
+  }
+
   bool is_reference() const
   {
     return reference().is_valid();
@@ -852,9 +914,14 @@ struct Declarator : Node {
     return prev(NodeType::IdType);
   }
 
+  Pointer pointer() const
+  {
+    return child_first(NodeType::Pointer);
+  }
+
   Reference reference() const
   {
-    return child_first();
+    return child_first(NodeType::Reference);
   }
 
   IdQualified identifier() const
@@ -905,6 +972,12 @@ struct VarDecl : Node {
   bool is_reference() const
   {
     return Declarator(child_first(NodeType::Declarator)).is_reference();
+  }
+
+  /* Return true if the first declarator is a reference. */
+  bool is_pointer() const
+  {
+    return Declarator(child_first(NodeType::Declarator)).is_pointer();
   }
 
   bool has_single_declarator() const
@@ -1043,6 +1116,11 @@ struct FuncForwardDecl : Node {
     return child_first();
   }
 
+  VirtualStmt virtual_qualifier() const
+  {
+    return child_first(NodeType::VirtualStmt);
+  }
+
   IdType return_type() const
   {
     return child_first(NodeType::IdType);
@@ -1056,6 +1134,26 @@ struct FuncForwardDecl : Node {
   FuncArgList arguments() const
   {
     return child_first(NodeType::FuncArgList);
+  }
+
+  VirtualSpecifier virtual_specifier() const
+  {
+    return child_last(NodeType::VirtualSpecifier);
+  }
+
+  PureSpecifier pure_specifier() const
+  {
+    return child_last(NodeType::PureSpecifier);
+  }
+
+  DefaultedBody defaulted_body() const
+  {
+    return child_last(NodeType::DefaultedBody);
+  }
+
+  DeletedBody deleted_body() const
+  {
+    return child_last(NodeType::DeletedBody);
   }
 
   /* Associated class if this function is a class method. */
@@ -1090,6 +1188,11 @@ struct FuncDecl : Node {
     return child_first();
   }
 
+  VirtualStmt virtual_qualifier() const
+  {
+    return child_first(NodeType::VirtualStmt);
+  }
+
   IdType return_type() const
   {
     return child_first(NodeType::IdType);
@@ -1103,6 +1206,26 @@ struct FuncDecl : Node {
   FuncArgList arguments() const
   {
     return child_first(NodeType::FuncArgList);
+  }
+
+  VirtualSpecifier virtual_specifier() const
+  {
+    return child_last(NodeType::VirtualSpecifier);
+  }
+
+  PureSpecifier pure_specifier() const
+  {
+    return child_last(NodeType::PureSpecifier);
+  }
+
+  DefaultedBody defaulted_body() const
+  {
+    return child_last(NodeType::DefaultedBody);
+  }
+
+  DeletedBody deleted_body() const
+  {
+    return child_last(NodeType::DeletedBody);
   }
 
   /* Associated class if this function is a class method. */

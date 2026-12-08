@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'b7e0de734d8e')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-12-07 10:03+0000\n"
 "PO-Revision-Date: 2025-12-04 22:18+0000\n"
 "Last-Translator: Jackson Zheng <business.jackson.zheng@gmail.com>\n"
 "Language-Team: Hindi <https://translate.blender.org/projects/blender-ui/ui/hi/>\n"
@@ -729,14 +729,6 @@ msgstr "पुनरूक्तियाँ"
 
 msgid "Hue"
 msgstr "छटा"
-
-
-msgid "Fill"
-msgstr "भरण"
-
-
-msgid "Both"
-msgstr "दोनों"
 
 
 msgid "Background Image"
@@ -1553,6 +1545,10 @@ msgid "Sound"
 msgstr "ध्वनि"
 
 
+msgid "Dynamic"
+msgstr "गतिकी"
+
+
 msgid "Border"
 msgstr "सीमांत"
 
@@ -1571,10 +1567,6 @@ msgstr "रेखा खंड"
 
 msgid "Grid"
 msgstr "जालक"
-
-
-msgid "Dynamic"
-msgstr "गतिकी"
 
 
 msgid "Items"
@@ -2590,24 +2582,28 @@ msgid "Bone Roll"
 msgstr "हड्डी पंजी"
 
 
-msgid "Snap"
-msgstr "स्नैप"
+msgid "Import"
+msgstr "आयात करें"
 
 
 msgid "Math"
 msgstr "गणित"
 
 
+msgid "UV"
+msgstr "यूवी"
+
+
+msgid "Snap"
+msgstr "स्नैप"
+
+
 msgid "Mirror"
 msgstr "दर्पण"
 
 
-msgid "Import"
-msgstr "आयात करें"
-
-
-msgid "UV"
-msgstr "यूवी"
+msgid "Keying"
+msgstr "कुंजीयन"
 
 
 msgid "Light"
@@ -2644,10 +2640,6 @@ msgstr "हड्डी विकल्प बंद/बुझ"
 
 msgid "Enable Bone Options"
 msgstr "हड्डी विकल्प को सक्षम करें"
-
-
-msgid "Keying"
-msgstr "कुंजीयन"
 
 
 msgid "Merge"
@@ -2901,6 +2893,10 @@ msgid "Grow"
 msgstr "विस्तार"
 
 
+msgid "Fill"
+msgstr "भरण"
+
+
 msgctxt "Curve"
 msgid "Curve"
 msgstr "वक्र"
@@ -3049,6 +3045,10 @@ msgstr "बराबर"
 
 msgid "Bake"
 msgstr "भर्जन"
+
+
+msgid "Both"
+msgstr "दोनों"
 
 
 msgid "Warning"
@@ -4486,10 +4486,6 @@ msgid "Shaded"
 msgstr "छायांकित"
 
 
-msgid "Text Style"
-msgstr "पाठ शैली"
-
-
 msgctxt "Operator"
 msgid "Draw"
 msgstr "चित्रण"
@@ -4867,6 +4863,10 @@ msgstr "अशुद्ध"
 
 msgid "Clip Editor"
 msgstr "छांटन संपादक"
+
+
+msgid "Text Style"
+msgstr "पाठ शैली"
 
 
 msgid "Theme Bone Color Set"
@@ -6310,10 +6310,6 @@ msgid "Size:"
 msgstr "आकार:"
 
 
-msgid "fps: %i"
-msgstr "एफपीएस: %i"
-
-
 msgid "(Sphere)"
 msgstr "(गोला)"
 
@@ -6361,10 +6357,6 @@ msgstr "रिक्त स्थान"
 
 msgid "Overwrite %s"
 msgstr "अधिलेखित करें %s"
-
-
-msgid "Error writing frame"
-msgstr "गठन लेखन में त्रुटि"
 
 
 msgid "No valid formats found"

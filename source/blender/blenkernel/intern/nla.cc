@@ -154,6 +154,8 @@ NlaStrip *BKE_nlastrip_copy(Main *bmain,
   NlaStrip *strip_d;
   NlaStrip *cs_d;
 
+  BLI_assert_msg(use_same_action || bmain, "Duplicating Action IDs requires a valid Main pointer");
+
   const bool do_id_user = (flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0;
 
   /* sanity check */
@@ -1984,8 +1986,7 @@ void BKE_nlastrip_validate_name(AnimData *adt, NlaStrip *strip)
       [&](const StringRefNull check_name) { return BLI_ghash_haskey(gh, check_name.c_str()); },
       DATA_("NlaStrip"),
       '.',
-      strip->name,
-      sizeof(strip->name));
+      strip->name);
 
   /* free the hash... */
   BLI_ghash_free(gh, nullptr, nullptr);

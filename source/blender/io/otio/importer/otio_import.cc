@@ -228,8 +228,7 @@ static Strip *clip_to_strip(StripImportContext &ctx,
       return seq::add_movie_strip(ctx.bmain, ctx.scene, &seqbase, &load_data);
     }
     char dirpath[FILE_MAX], filename[FILE_MAXFILE];
-    BLI_path_split_dir_file(
-        filepath.c_str(), dirpath, sizeof(dirpath), filename, sizeof(filename));
+    BLI_path_split_dir_file(filepath.c_str(), dirpath, filename);
     load_data.start_frame = start;
     return add_image_strip(ctx, seqbase, load_data, dirpath, {filename});
   }
@@ -239,7 +238,6 @@ static Strip *clip_to_strip(StripImportContext &ctx,
     for (const int i : IndexRange(sequence->number_of_images_in_sequence())) {
       char filename[FILE_MAX];
       BLI_path_sequence_encode(filename,
-                               sizeof(filename),
                                sequence->name_prefix().c_str(),
                                sequence->name_suffix().c_str(),
                                sequence->frame_zero_padding(),
@@ -324,6 +322,7 @@ static void add_strip_effects(StripImportContext &ctx,
     load_data.effect.type = *type;
     load_data.effect.input1 = &input;
     Strip *strip = seq::add_effect_strip(ctx.scene, &seqbase, &load_data);
+    SET_FLAG_FROM_TEST(strip->flag, !effect->enabled(), SEQ_MUTE);
 
     if (time_warp) {
       SpeedControlVars *speed = static_cast<SpeedControlVars *>(strip->effectdata);
@@ -399,6 +398,7 @@ static void add_transition(StripImportContext &ctx,
   load_data.effect.input1 = &from;
   load_data.effect.input2 = &to;
   Strip *strip = seq::add_effect_strip(ctx.scene, &seqbase, &load_data);
+  SET_FLAG_FROM_TEST(strip->flag, !transition.enabled(), SEQ_MUTE);
   ctx.strip_metadata.append({strip, &transition});
 }
 

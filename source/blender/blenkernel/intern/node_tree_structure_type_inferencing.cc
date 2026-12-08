@@ -31,6 +31,10 @@ namespace rl = nodes::reference_lifetimes;
 static StructureType ensure_supported_structure_type(const eNodeSocketDatatype socket_type,
                                                      const StructureType structure_type)
 {
+  if (socket_type == SOCK_DYNAMIC) {
+    /* The data type is only known at runtime, so any structure type is possible. */
+    return structure_type;
+  }
   if (structure_type == StructureType::Field && !nodes::socket_type_supports_fields(socket_type)) {
     return StructureType::Single;
   }
@@ -49,11 +53,8 @@ static StructureType ensure_supported_structure_type(const bNodeSocket &socket,
 static StructureType ensure_supported_structure_type(const bNodeTreeInterfaceSocket &io_socket,
                                                      const StructureType structure_type)
 {
-  const bke::bNodeSocketType *socket_type = io_socket.socket_typeinfo();
-  if (!socket_type) {
-    return structure_type;
-  }
-  return ensure_supported_structure_type(eNodeSocketDatatype(socket_type->type), structure_type);
+  return ensure_supported_structure_type(eNodeSocketDatatype(io_socket.socket_typeinfo().type),
+                                         structure_type);
 }
 
 static nodes::StructureTypeInterface calc_node_interface(const bNode &node)

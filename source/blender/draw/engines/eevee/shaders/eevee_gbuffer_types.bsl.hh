@@ -20,10 +20,12 @@
  * without dealing with none-closures.
  */
 
+#include "eevee_bxdf_types.bsl.hh"
 #include "eevee_defines.hh"
 
 #include "eevee_thickness_lib.bsl.hh"
 #include "gpu_shader_codegen_lib.glsl"
+#include "gpu_shader_math_octahedral.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
 #include "gpu_shader_math_vector_reduce.bsl.hh"
 #include "gpu_shader_utildefines.bsl.hh"
@@ -66,6 +68,9 @@ enum GBufferMode : uchar {
   /** Used for surfaces that have no lit closure and just encode a normal layer. */
   GBUF_UNLIT = 4u,
 
+  GBUF_OREN_NAYAR = 5u,
+  GBUF_SHEEN = 6u,
+
   /**
    * Special bit that marks all closures with refraction.
    * Allows to detect the presence of transmission more easily.
@@ -90,6 +95,8 @@ GBufferMode closure_type_to_mode(ClosureType type, bool is_grayscale)
   switch (type) {
     case CLOSURE_BSDF_DIFFUSE_ID:
       return GBUF_DIFFUSE;
+    case CLOSURE_BSDF_OREN_NAYAR_ID:
+      return GBUF_OREN_NAYAR;
     case CLOSURE_BSDF_TRANSLUCENT_ID:
       return GBUF_TRANSLUCENT;
     case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
@@ -100,6 +107,8 @@ GBufferMode closure_type_to_mode(ClosureType type, bool is_grayscale)
       return is_grayscale ? GBUF_THIN_REFRACTION_COLORLESS : GBUF_THIN_REFRACTION;
     case CLOSURE_BSSRDF_BURLEY_ID:
       return GBUF_SUBSURFACE;
+    case CLOSURE_BSDF_SHEEN_ID:
+      return GBUF_SHEEN;
     case CLOSURE_NONE_ID:
       return GBUF_NONE;
   }
@@ -111,6 +120,8 @@ ClosureType mode_to_closure_type(uint mode)
   switch (GBufferMode(mode)) {
     case GBUF_DIFFUSE:
       return ClosureType(CLOSURE_BSDF_DIFFUSE_ID);
+    case GBUF_OREN_NAYAR:
+      return ClosureType(CLOSURE_BSDF_OREN_NAYAR_ID);
     case GBUF_TRANSLUCENT:
       return ClosureType(CLOSURE_BSDF_TRANSLUCENT_ID);
     case GBUF_SUBSURFACE:
@@ -124,6 +135,8 @@ ClosureType mode_to_closure_type(uint mode)
     case GBUF_THIN_REFRACTION_COLORLESS:
     case GBUF_THIN_REFRACTION:
       return ClosureType(CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID);
+    case GBUF_SHEEN:
+      return ClosureType(CLOSURE_BSDF_SHEEN_ID);
     case GBUF_NONE:
     case GBUF_UNLIT:
       return ClosureType(CLOSURE_NONE_ID);
@@ -137,11 +150,6 @@ bool color_is_grayscale(float3 color)
   return all(equal(color.rgb, color.gbr));
 }
 
-bool closure_is_empty(ClosureUndetermined cl)
-{
-  return cl.weight() <= CLOSURE_WEIGHT_CUTOFF || cl.type == CLOSURE_NONE_ID;
-}
-
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -151,22 +159,11 @@ bool closure_is_empty(ClosureUndetermined cl)
 
 float2 normal_pack(float3 N)
 {
-  N /= length_manhattan(N);
-  float2 _sign = sign(N.xy);
-  _sign.x = _sign.x == 0.0f ? 1.0f : _sign.x;
-  _sign.y = _sign.y == 0.0f ? 1.0f : _sign.y;
-  N.xy = (N.z >= 0.0f) ? N.xy : ((1.0f - abs(N.yx)) * _sign);
-  N.xy = N.xy * 0.5f + 0.5f;
-  return N.xy;
+  return octahedral_uv_from_direction(N);
 }
 float3 normal_unpack(float2 N_packed)
 {
-  N_packed = N_packed * 2.0f - 1.0f;
-  float3 N = float3(N_packed.x, N_packed.y, 1.0f - abs(N_packed.x) - abs(N_packed.y));
-  float t = clamp(-N.z, 0.0f, 1.0f);
-  N.x += (N.x >= 0.0f) ? -t : t;
-  N.y += (N.y >= 0.0f) ? -t : t;
-  return normalize(N);
+  return normalize(octahedral_uv_to_direction(N_packed));
 }
 
 /* Keep IOR 1.0 stable across 10-bit quantization. */
@@ -191,7 +188,7 @@ float ior_unpack(float ior_packed)
                                           (ior_packed / ior_packed_lt_1_scale);
 }
 
-float thickness_pack(Thickness thickness)
+float thickness_pack(const Thickness thickness)
 {
   /* TODO(fclem): If needed, we could increase precision by defining a ceiling value like the view
    * distance and remap to it. Or tweak the hyperbole equality. */
@@ -199,7 +196,7 @@ float thickness_pack(Thickness thickness)
   /* Remap [0..+inf) to [0..1/2]. */
   float thickness_packed = thickness.value() / (1.0f + 2.0f * thickness.value());
   /* Mirror the negative from [0..1/2] to [1..1/2]. O is mapped to 0 for precision. */
-  return thickness.mode() == ThicknessMode::Slab ? 1.0f - thickness_packed : thickness_packed;
+  return thickness.is_sphere() ? thickness_packed : 1.0f - thickness_packed;
 }
 
 Thickness thickness_unpack(float thickness_packed)
@@ -519,7 +516,7 @@ struct AdditionalInfo {
   }
 };
 
-/* Almost 1:1 match with ClosureUndetermined but has packed data. */
+/* Almost 1:1 match with BsdfClosure but has packed data. */
 struct ClosurePacking {
   /* Packed data layer 0. Always used. */
   float4 data0;
@@ -543,7 +540,8 @@ struct ClosurePacking {
   bool use_data1() const
   {
     return this->mode == GBUF_REFLECTION || this->mode == GBUF_REFRACTION ||
-           this->mode == GBUF_THIN_REFRACTION || this->mode == GBUF_SUBSURFACE;
+           this->mode == GBUF_THIN_REFRACTION || this->mode == GBUF_SUBSURFACE ||
+           this->mode == GBUF_OREN_NAYAR || this->mode == GBUF_SHEEN;
   }
 
   bool is_empty() const
@@ -566,36 +564,36 @@ using ClosurePacking = gbuffer::ClosurePacking;
  * \{ */
 
 struct Subsurface {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data1 = gbuffer::sss_radii_pack(cl.data.xyz);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data1)
+  static void unpack_additional(BsdfClosure &cl, float4 data1)
   {
     cl.data.rgb = gbuffer::sss_radii_unpack(data1);
   }
 };
 
 struct Reflection {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data1 = float4(cl.data.x, 0.0f, 0.0f, 0.0f);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data1)
+  static void unpack_additional(BsdfClosure &cl, float4 data1)
   {
     cl.data.x = data1.x; /* Roughness. */
   }
 };
 
 struct Refraction {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data1 = float4(cl.data.x, gbuffer::ior_pack(cl.data.y), 0.0f, 0.0f);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data1)
+  static void unpack_additional(BsdfClosure &cl, float4 data1)
   {
     cl.data.x = data1.x; /* Roughness. */
     cl.data.y = gbuffer::ior_unpack(data1.y);
@@ -603,12 +601,12 @@ struct Refraction {
 };
 
 struct ThinRefraction {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data1 = float4(cl.data.x, 0.0f, 0.0f, 0.0f);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data1)
+  static void unpack_additional(BsdfClosure &cl, float4 data1)
   {
     cl.data.x = data1.x; /* Roughness. */
   }
@@ -616,12 +614,12 @@ struct ThinRefraction {
 
 /* Special case where we can save 1 data layers per closure. */
 struct ReflectionColorless {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data0 = float4(cl.data.x, 0.0f, cl_packed.data0.zw);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data0)
+  static void unpack_additional(BsdfClosure &cl, float4 data0)
   {
     cl.color = cl.color.zzz;
     cl.data.x = data0.x; /* Roughness. */
@@ -630,12 +628,12 @@ struct ReflectionColorless {
 
 /* Special case where we can save 1 data layers per closure. */
 struct RefractionColorless {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data0 = float4(cl.data.x, gbuffer::ior_pack(cl.data.y), cl_packed.data0.zw);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data0)
+  static void unpack_additional(BsdfClosure &cl, float4 data0)
   {
     cl.color = cl.color.zzz;
     cl.data.x = data0.x; /* Roughness. */
@@ -645,15 +643,39 @@ struct RefractionColorless {
 
 /* Special case where we can save 1 data layers per closure. */
 struct ThinRefractionColorless {
-  static void pack_additional(ClosurePacking &cl_packed, ClosureUndetermined cl)
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
   {
     cl_packed.data0 = float4(cl.data.x, 0.0f, cl_packed.data0.zw);
   }
 
-  static void unpack_additional(ClosureUndetermined &cl, float4 data0)
+  static void unpack_additional(BsdfClosure &cl, float4 data0)
   {
     cl.color = cl.color.zzz;
     cl.data.x = data0.x; /* Roughness. */
+  }
+};
+
+struct OrenNayar {
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
+  {
+    cl_packed.data1 = float4(cl.data.x, 0.0f, 0.0f, 0.0f);
+  }
+
+  static void unpack_additional(BsdfClosure &cl, float4 data1)
+  {
+    cl.data.x = data1.x; /* Roughness. */
+  }
+};
+
+struct Sheen {
+  static void pack_additional(ClosurePacking &cl_packed, BsdfClosure cl)
+  {
+    cl_packed.data1 = float4(cl.data.x, 0.0f, 0.0f, 0.0f);
+  }
+
+  static void unpack_additional(BsdfClosure &cl, float4 data1)
+  {
+    cl.data.x = data1.x; /* Roughness. */
   }
 };
 

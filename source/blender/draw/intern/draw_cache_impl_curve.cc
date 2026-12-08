@@ -493,7 +493,6 @@ static void curve_create_attribute(CurveRenderData *rdata, gpu::VertBuf &vbo_att
   GPU_vertbuf_data_alloc(vbo_attr, vert_len);
 
   const bke::CurvesGeometry &curves = rdata->curve_eval->geometry.wrap();
-  curves.ensure_can_interpolate_to_evaluated();
   const VArraySpan colors = *curves.attributes().lookup<ColorGeometry4f>(".viewer",
                                                                          bke::AttrDomain::Point);
   curves.interpolate_to_evaluated(colors, vbo_attr.data<ColorGeometry4f>());

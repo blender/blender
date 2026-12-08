@@ -589,8 +589,6 @@ void draw_grease_pencil_strokes(const RegionView3D &rv3d,
   const bke::AttributeAccessor attributes = curves.attributes();
   const VArray<bool> cyclic = curves.cyclic();
 
-  curves.ensure_can_interpolate_to_evaluated();
-
   const VArray<float> radii =
       attribute_interpolate(VArraySpan(drawing.radii()), curves).typed<float>();
   const VArray<ColorGeometry4f> eval_colors =

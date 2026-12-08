@@ -155,7 +155,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Adjusts the saturation of the glare");
   mix_panel.add_input<decl::Color>("Tint"_ustr)
       .default_value({1.0f, 1.0f, 1.0f, 1.0f})
-      .description("Tints the glare. Consider desaturating the glare to more accurate tinting");
+      .description("Tints the glare. Consider desaturating the glare for more accurate tinting");
 
   PanelDeclarationBuilder &glare_panel = b.add_panel("Glare"_ustr);
   glare_panel.add_input<decl::Float>("Size"_ustr)
@@ -249,16 +249,13 @@ static void node_init(bNodeTree * /*ntree*/, bNode *node)
   node->storage = ndg;
 }
 
-static void node_update_glare_label(const bNodeTree *ntree,
-                                    const bNode *node,
-                                    char *label,
-                                    int maxlen)
+static void node_update_glare_label(const bNodeTree *ntree, const bNode *node, MutableCStr label)
 {
   ntree->ensure_topology_cache();
   const bNodeSocket *type_input = node->input_by_identifier("Type"_ustr);
 
   if (type_input->is_logically_linked()) {
-    BLI_strncpy(label, IFACE_("Glare"), maxlen);
+    STRNCPY(label, IFACE_("Glare"));
     return;
   }
 
@@ -266,7 +263,7 @@ static void node_update_glare_label(const bNodeTree *ntree,
 
   for (const EnumPropertyItem *item = type_items; item->identifier != nullptr; item++) {
     if (item->value == type_value) {
-      BLI_strncpy(label, IFACE_(item->name), maxlen);
+      STRNCPY(label, IFACE_(item->name));
       return;
     }
   }
@@ -2840,8 +2837,10 @@ static void node_register()
   ntype.initfunc = node_init;
   ntype.labelfunc = node_update_glare_label;
   ntype.gather_link_search_ops = gather_link_searches;
-  bke::node_type_storage(
-      ntype, "NodeGlare", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeGlare",
+                         node_free_standard_storage<NodeGlare>,
+                         node_copy_standard_storage<NodeGlare>);
   ntype.get_compositor_operation = get_compositor_operation;
 
   bke::node_register_type(ntype);

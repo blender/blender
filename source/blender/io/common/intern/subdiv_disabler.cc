@@ -18,9 +18,15 @@
 
 namespace blender::io {
 
-ModifierData *SubdivModifierDisabler::get_subdiv_modifier(Scene *scene,
-                                                          const Object *ob,
-                                                          ModifierMode mode)
+/**
+ * Return the subdiv modifier on the mesh, if it's the last modifier in the list
+ * or if it's the last modifier preceding any particle system modifiers.
+ * Simple subdiv modifiers are ignored unless \a include_simple is true.
+ */
+static ModifierData *get_subdiv_modifier(const Scene *scene,
+                                         const Object *ob,
+                                         const ModifierMode mode,
+                                         const bool include_simple)
 {
   /* Returns the last subdiv modifier associated with an object,
    * if that modifier should be disabled.
@@ -30,23 +36,24 @@ ModifierData *SubdivModifierDisabler::get_subdiv_modifier(Scene *scene,
    * Returns nullptr if there is not any subdiv modifier to disable.
    */
 
-  ModifierData *md = ob->modifiers.last();
-
-  for (; md; md = md->prev) {
+  for (ModifierData *md = ob->modifiers.last(); md; md = md->prev) {
     /* Ignore disabled modifiers. */
     if (!BKE_modifier_is_enabled(scene, md, mode)) {
       continue;
     }
 
     if (md->type == eModifierType_Subsurf) {
-      SubsurfModifierData *smd = reinterpret_cast<SubsurfModifierData *>(md);
+      const SubsurfModifierData *smd = reinterpret_cast<const SubsurfModifierData *>(md);
 
-      if (smd->subdivType == ME_CC_SUBSURF) {
-        /* This is a Catmull-Clark modifier. */
+      if (smd->subdivType == SUBSURF_TYPE_CATMULL_CLARK) {
         return md;
       }
 
-      /* Not Catmull-Clark, so ignore it. */
+      if (include_simple && smd->subdivType == SUBSURF_TYPE_SIMPLE) {
+        return md;
+      }
+
+      /* Not a supported subdivision type, so ignore it. */
       return nullptr;
     }
 
@@ -75,13 +82,13 @@ SubdivModifierDisabler::~SubdivModifierDisabler()
   }
 }
 
-void SubdivModifierDisabler::disable_modifiers()
+void SubdivModifierDisabler::disable_modifiers(bool include_simple)
 {
   eEvaluationMode eval_mode = DEG_get_mode(depsgraph_);
   const ModifierMode mode = eval_mode == DAG_EVAL_VIEWPORT ? eModifierMode_Realtime :
                                                              eModifierMode_Render;
 
-  Scene *scene = DEG_get_input_scene(depsgraph_);
+  const Scene *scene = DEG_get_input_scene(depsgraph_);
   ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph_);
 
   BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph_), scene, view_layer);
@@ -93,7 +100,7 @@ void SubdivModifierDisabler::disable_modifiers()
     }
 
     /* Check if a subdiv modifier exists, and should be disabled. */
-    ModifierData *mod = get_subdiv_modifier(scene, object, mode);
+    ModifierData *mod = get_subdiv_modifier(scene, object, mode, include_simple);
     if (!mod) {
       continue;
     }

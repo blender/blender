@@ -12,8 +12,8 @@
 
 #include "CLG_log.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_listbase.hh"
+#include "BLI_utildefines.hh"
 
 #include "DNA_layer_types.h"
 #include "DNA_meta_types.h"
@@ -81,7 +81,7 @@ static void undomball_to_editmball(UndoMBall *umb, MetaBall *mb)
 
 static void *editmball_from_undomball(UndoMBall *umb, MetaBall *mb)
 {
-  BLI_assert(BLI_array_is_zeroed(umb, 1));
+  BLI_assert(memory_is_zero(umb, sizeof(*umb)));
 
   /* allocate memory for undo ListBaseT */
   umb->lastelem_index = -1;

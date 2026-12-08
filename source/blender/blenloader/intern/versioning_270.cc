@@ -306,7 +306,7 @@ static void do_version_hue_sat_node(bNodeTree *ntree, bNode *node)
   AnimData *adt = BKE_animdata_from_id(&ntree->id);
   if (adt != nullptr && adt->action != nullptr) {
     char node_name_esc[sizeof(node->name) * 2];
-    BLI_str_escape(node_name_esc, node->name, sizeof(node_name_esc));
+    BLI_str_escape(node_name_esc, node->name);
     const char *prefix = BLI_sprintfN("nodes[\"%s\"]", node_name_esc);
     for (FCurve &fcu : adt->action->curves) {
       if (fcu.rna_path().startswith(prefix)) {
@@ -724,15 +724,15 @@ void blo_do_versions_270(FileData *fd, Library * /*lib*/, Main *bmain)
 
     for (Brush &br : bmain->brushes) {
       if (br.flag & BRUSH_RAKE) {
-        br.mtex.brush_angle_mode |= MTEX_ANGLE_RAKE;
-        br.mask_mtex.brush_angle_mode |= MTEX_ANGLE_RAKE;
+        br.mtex.brush_angle_mode_legacy |= MTEX_ANGLE_RAKE;
+        br.mask_mtex.brush_angle_mode_legacy |= MTEX_ANGLE_RAKE;
       }
       else if (br.flag & BRUSH_RANDOM_ROTATION) {
-        br.mtex.brush_angle_mode |= MTEX_ANGLE_RANDOM;
-        br.mask_mtex.brush_angle_mode |= MTEX_ANGLE_RANDOM;
+        br.mtex.brush_angle_mode_legacy |= MTEX_ANGLE_RANDOM;
+        br.mask_mtex.brush_angle_mode_legacy |= MTEX_ANGLE_RANDOM;
       }
-      br.mtex.random_angle = 2.0 * M_PI;
-      br.mask_mtex.random_angle = 2.0 * M_PI;
+      br.mtex.random_angle_legacy = 2.0 * M_PI;
+      br.mask_mtex.random_angle_legacy = 2.0 * M_PI;
     }
   }
 

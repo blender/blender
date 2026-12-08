@@ -156,14 +156,19 @@ static void workspace_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct_list(reader, wmOwnerID, &workspace->owner_ids);
   BLO_read_struct_list(reader, bToolRef, &workspace->tools);
 
-  for (WorkSpaceDataRelation &relation : workspace->hook_layout_relations) {
+  for (WorkSpaceDataRelation &relation : workspace->hook_layout_relations.items_mutable()) {
     /* Parent pointer does not belong to workspace data and is therefore restored in lib_link step
      * of window manager. */
-    /* FIXME: Should not use that untyped #BLO_read_raw_address call, especially since it's
-     * reference-counting the matching data in readfile code. Problem currently is that there is no
-     * type info available for this void pointer (_should_ be pointing to a #WorkSpaceLayout ?), so
-     * #BLO_read_struct_no_us cannot be used here. */
-    BLO_read_raw_address(reader, &relation.value);
+    /* FIXME: Should not use that untyped #BLO_read_raw_address_no_us call. Problem currently is
+     * that there is no type info available for this void pointer (_should_ be pointing to a
+     * #WorkSpaceLayout ?), so #BLO_read_struct_no_us cannot be used here. */
+    BLO_read_raw_address_no_us(reader, &relation.value);
+
+    /* Data not owned by #WorkSpace.layouts is freed after reading, don't keep dangling pointers
+     * to it. */
+    if (relation.value && BLI_findindex(&workspace->layouts, relation.value) == -1) {
+      BLI_freelinkN(&workspace->hook_layout_relations, &relation);
+    }
   }
 
   for (bToolRef &tref : workspace->tools) {
@@ -239,6 +244,7 @@ IDTypeInfo IDType_ID_WS = {
     .init_data = workspace_init_data,
     .copy_data = workspace_copy_data,
     .free_data = workspace_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = workspace_foreach_id,
     .foreach_cache = nullptr,
@@ -246,6 +252,7 @@ IDTypeInfo IDType_ID_WS = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = workspace_blend_write,
     .blend_read_data = workspace_blend_read_data,
@@ -586,21 +593,19 @@ void BKE_workspace_tool_id_replace_table(WorkSpace *workspace,
                                          int replace_table_num)
 {
   const size_t idname_prefix_len = idname_prefix_skip ? strlen(idname_prefix_skip) : 0;
-  const size_t idname_suffix_maxncpy = sizeof(bToolRef::idname) - idname_prefix_len;
 
   for (bToolRef &tref : workspace->tools) {
     if (!(tref.space_type == space_type && tref.mode == mode)) {
       continue;
     }
-    char *idname_suffix = tref.idname;
+    MutableCStr idname_suffix = tref.idname;
     if (idname_prefix_skip) {
-      if (!STRPREFIX(idname_suffix, idname_prefix_skip)) {
+      if (!STRPREFIX(idname_suffix.data(), idname_prefix_skip)) {
         continue;
       }
-      idname_suffix += idname_prefix_len;
+      idname_suffix = idname_suffix.drop_front(idname_prefix_len);
     }
-    BLI_string_replace_table_exact(
-        idname_suffix, idname_suffix_maxncpy, replace_table, replace_table_num);
+    BLI_string_replace_table_exact(idname_suffix, replace_table, replace_table_num);
   }
 }
 
@@ -614,7 +619,7 @@ bool BKE_workspace_owner_id_check(const WorkSpace *workspace, const char *owner_
   return BLI_findstring(&workspace->owner_ids, owner_id, offsetof(wmOwnerID, name)) != nullptr;
 }
 
-void BKE_workspace_id_tag_all_visible(Main *bmain, int tag)
+void BKE_workspace_id_tag_all_visible(Main *bmain, const eID_Tag tag)
 {
   BKE_main_id_tag_listbase(&bmain->workspaces.cast<ID>(), tag, false);
   wmWindowManager *wm = bmain->wm.first();

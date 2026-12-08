@@ -5,9 +5,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_action.hh"
 #include "BKE_armature.hh"
+#include "BKE_idprop.hh"
 #include "BKE_idtype.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
@@ -39,11 +41,13 @@ class TransformableTest : public testing::Test {
     /* BKE_id_free() hits a code path that uses CLOG, which crashes if not initialized properly. */
     CLG_init();
     BKE_idtype_init();
+    IDP_struct_type_init();
     RNA_init();
   }
 
   static void TearDownTestSuite()
   {
+    IDP_struct_type_exit();
     CLG_exit();
     RNA_exit();
   }
@@ -53,7 +57,7 @@ class TransformableTest : public testing::Test {
     bmain = BKE_main_new();
 
     Bone *bone = MEM_new<Bone>("BONE");
-    STRNCPY(bone->name, "Bone");
+    STRNCPY_UTF8(bone->name, "Bone");
 
     armature = BKE_armature_add(bmain, "Armature");
     BLI_addtail(&armature->bonebase, bone);

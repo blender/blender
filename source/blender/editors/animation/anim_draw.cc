@@ -14,7 +14,6 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 #include "DNA_workspace_types.h"
@@ -32,6 +31,7 @@
 #include "BKE_mask.hh"
 #include "BKE_nla.hh"
 #include "BKE_scene_context.hh"
+#include "BKE_unit.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_keyframes_edit.hh"
@@ -46,10 +46,6 @@
 
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"
-
-#include "SEQ_time.hh"
-
-#include <utility>
 
 namespace blender {
 
@@ -127,15 +123,11 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   if (!workspace) {
     return;
   }
-  if ((workspace->flags & WORKSPACE_SYNC_SCENE_TIME) == 0) {
+  if ((workspace->flags & WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK) == 0) {
     return;
   }
-  const Scene *sequencer_scene = workspace->sequencer_scene;
-  if (!sequencer_scene) {
-    return;
-  }
-  const Strip *scene_strip = ed::vse::get_scene_strip_for_time_sync(sequencer_scene);
-  if (!scene_strip || !scene_strip->scene) {
+  const std::optional<ScenePlaybackRange> range = ed::vse::get_scene_strip_frame_range(*C);
+  if (!range) {
     return;
   }
   GPU_blend(GPU_BLEND_ALPHA);
@@ -146,23 +138,8 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformThemeColorShadeAlpha(TH_ANIM_SCENE_STRIP_RANGE, -25, -30);
 
-  /* ..._handle are frames in "sequencer logic", meaning that on the right_handle point in time,
-   * the strip is not visible any more. The last visible frame of the strip is actually on
-   * (right_handle-1), hence the -1 when computing the end_frame. */
-  const float left_handle = scene_strip->left_handle();
-  const float right_handle = scene_strip->right_handle(sequencer_scene);
-  float start_frame = seq::give_frame_index(sequencer_scene, scene_strip, left_handle) +
-                      scene_strip->scene->r.sfra + scene_strip->anim_startofs;
-  float end_frame = seq::give_frame_index(sequencer_scene, scene_strip, right_handle - 1) +
-                    scene_strip->scene->r.sfra + scene_strip->anim_startofs;
-
-  /* This can happen when the strip time is reversed. */
-  if (start_frame > end_frame) {
-    std::swap(start_frame, end_frame);
-  }
-
-  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, start_frame, v2d->cur.ymax);
-  immRectf(pos, end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
+  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, range->start_frame, v2d->cur.ymax);
+  immRectf(pos, range->end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
 
   immUnbindProgram();
 
@@ -380,7 +357,7 @@ void ANIM_nla_mapping_apply_fcurve(AnimData *adt, FCurve *fcu, bool restore, boo
   if (adt == nullptr || adt->nla_tracks.is_empty()) {
     return;
   }
-  KeyframeEditData ked = {{nullptr}};
+  KeyframeEditData ked{};
   KeyframeEditFunc map_cb;
 
   /* init edit data
@@ -413,21 +390,65 @@ void ANIM_nla_mapping_apply_if_needed_fcurve(bAnimListElem *ale,
   ANIM_nla_mapping_apply_fcurve(ale->adt, fcu, restore, only_keys);
 }
 
+TimeMapping ANIM_nla_time_mapping_get(bAnimListElem &ale)
+{
+  if (!ANIM_nla_mapping_allowed(&ale)) {
+    return {};
+  }
+  AnimData *adt = ale.adt;
+  if ((adt == nullptr) || !(adt->flag & ADT_NLA_EDIT_ON) || (adt->flag & ADT_NLA_EDIT_NOMAP)) {
+    return {};
+  }
+  if (adt->act_track == nullptr) {
+    if (adt->actstrip) {
+      adt->act_track = BKE_nlatrack_find_tweaked(adt);
+    }
+    else {
+      adt->act_track = BKE_nlatrack_find_active(&adt->nla_tracks);
+    }
+  }
+  if (adt->actstrip == nullptr) {
+    adt->actstrip = BKE_nlastrip_find_active(adt->act_track);
+  }
+  NlaStrip *strip = adt->actstrip;
+  if (!strip || (strip->flag & NLASTRIP_FLAG_USR_TIME)) {
+    /* No strip or the strip is using a curve to define the time for which we cannot determine a
+     * linear mapping. */
+    return {};
+  }
+  TimeMapping time_mapping;
+  if (strip->flag & NLASTRIP_FLAG_REVERSE) {
+    time_mapping.scale = -strip->scale;
+    time_mapping.offset = strip->end;
+    time_mapping.scale_offset = strip->actstart;
+    return time_mapping;
+  }
+  time_mapping.scale = strip->scale;
+  time_mapping.offset = strip->start;
+  time_mapping.scale_offset = strip->actstart;
+  return time_mapping;
+}
+
 /* *************************************************** */
 /* UNITS CONVERSION MAPPING (required for drawing and editing keyframes) */
 
 short ANIM_get_normalization_flags(SpaceLink *space_link)
 {
   if (space_link->spacetype == SPACE_GRAPH) {
-    SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(space_link);
-    bool use_normalization = (sipo->flag & SIPO_NORMALIZE) != 0;
-    bool freeze_normalization = (sipo->flag & SIPO_NORMALIZE_FREEZE) != 0;
-    return use_normalization ? (ANIM_UNITCONV_NORMALIZE |
-                                (freeze_normalization ? ANIM_UNITCONV_NORMALIZE_FREEZE : 0)) :
-                               0;
+    const SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(space_link);
+    return ANIM_get_normalization_flags(sipo);
   }
 
   return 0;
+}
+
+short ANIM_get_normalization_flags(const SpaceGraph *space_graph)
+{
+  bool use_normalization = (space_graph->flag & SIPO_NORMALIZE) != 0;
+  bool freeze_normalization = (space_graph->flag & SIPO_NORMALIZE_FREEZE) != 0;
+  return use_normalization ? (ANIM_UNITCONV_NORMALIZE |
+                              (freeze_normalization ? ANIM_UNITCONV_NORMALIZE_FREEZE : 0)) :
+                             0;
 }
 
 static void fcurve_scene_coord_range_get(Scene *scene,
@@ -557,40 +578,36 @@ static void fcurve_scene_coord_range_get(Scene *scene,
   }
 }
 
-static float normalization_factor_get(Scene *scene, FCurve *fcu, short flag, float *r_offset)
+static UnitMapping normalization_factor_get(Scene *scene, FCurve *fcu, const short flag)
 {
-  float factor = 1.0f, offset = 0.0f;
+  UnitMapping unit_mapping;
 
   if (flag & ANIM_UNITCONV_RESTORE) {
-    if (r_offset) {
-      *r_offset = fcu->prev_offset;
-    }
-
-    return 1.0f / fcu->prev_norm_factor;
+    unit_mapping.offset = fcu->prev_offset;
+    unit_mapping.scale = 1.0f / fcu->prev_norm_factor;
+    return unit_mapping;
   }
 
   if (flag & ANIM_UNITCONV_NORMALIZE_FREEZE) {
-    if (r_offset) {
-      *r_offset = fcu->prev_offset;
-    }
+    unit_mapping.offset = fcu->prev_offset;
     if (fcu->prev_norm_factor == 0.0f) {
       /* Happens when Auto Normalize was disabled before
        * any curves were displayed.
        */
-      return 1.0f;
+      return unit_mapping;
     }
-    return fcu->prev_norm_factor;
+    unit_mapping.scale = fcu->prev_norm_factor;
+    return unit_mapping;
   }
 
   if (G.moving & G_TRANSFORM_FCURVES) {
-    if (r_offset) {
-      *r_offset = fcu->prev_offset;
-    }
+    unit_mapping.offset = fcu->prev_offset;
     if (fcu->prev_norm_factor == 0.0f) {
       /* Same as above. */
-      return 1.0f;
+      return unit_mapping;
     }
-    return fcu->prev_norm_factor;
+    unit_mapping.scale = fcu->prev_norm_factor;
+    return unit_mapping;
   }
 
   fcu->prev_norm_factor = 1.0f;
@@ -606,40 +623,33 @@ static float normalization_factor_get(Scene *scene, FCurve *fcu, short flag, flo
   if (min_coord < max_coord && ulp_diff_ff(min_coord, max_coord) > 256) {
     /* Normalize. */
     const float range = max_coord - min_coord;
-    factor = 2.0f / range;
-    offset = -min_coord - range / 2.0f;
+    unit_mapping.scale = 2.0f / range;
+    unit_mapping.offset = -min_coord - range / 2.0f;
   }
   else {
     /* Skip normalization in 2 cases. Either the y difference of all keyframes is too small to
      * normalize or there are no keys at all in the range. In the first case, the curve should be
      * brought to the 0 line. In the second case we cannot do that since we have no information. */
-    factor = 1.0f;
+    unit_mapping.scale = 1.0f;
     if (min_coord == FLT_MAX) {
-      offset = 0.0f;
+      unit_mapping.offset = 0.0f;
     }
     else {
-      offset = -min_coord;
+      unit_mapping.offset = -min_coord;
     }
   }
 
-  BLI_assert(factor != 0.0f);
-  if (r_offset) {
-    *r_offset = offset;
-  }
+  BLI_assert(unit_mapping.scale != 0.0f);
 
-  fcu->prev_norm_factor = factor;
-  fcu->prev_offset = offset;
-  return factor;
+  fcu->prev_norm_factor = unit_mapping.scale;
+  fcu->prev_offset = unit_mapping.offset;
+  return unit_mapping;
 }
 
-float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag, float *r_offset)
+UnitMapping ANIM_unit_mapping_get(Scene *scene, ID *id, FCurve *fcu, short flag)
 {
   if (flag & ANIM_UNITCONV_NORMALIZE) {
-    return normalization_factor_get(scene, fcu, flag, r_offset);
-  }
-
-  if (r_offset) {
-    *r_offset = 0.0f;
+    return normalization_factor_get(scene, fcu, flag);
   }
 
   /* TODO: change the pointer parameters to references, as this function should not be called
@@ -647,12 +657,12 @@ float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag
 
   if (!id || !fcu || !scene) {
     /* Not enough information to do the remapping, so just show the data as-is. */
-    return 1.0f;
+    return {};
   }
 
   const ParsedRNAPathRef rna_path = fcu->rna_path_parsed();
   if (rna_path.is_empty()) {
-    return 1.0f;
+    return {};
   }
 
   PointerRNA ptr;
@@ -660,28 +670,48 @@ float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag
   PointerRNA id_ptr = RNA_id_pointer_create(id);
   if (!RNA_path_resolve_property(&id_ptr, rna_path, &ptr, &prop)) {
     /* Without resolving the property, its type & subtype are unknown; remapping is impossible. */
-    return 1.0f;
+    return {};
   }
 
   const PropertyUnit prop_unit = PropertyUnit(RNA_SUBTYPE_UNIT(RNA_property_subtype(prop)));
 
+  UnitConversion unit_conversion;
+  const int b_unit = RNA_SUBTYPE_UNIT_VALUE(prop_unit);
+
   switch (prop_unit) {
+    /* Units not affected by the scene's unit scale. */
     case PROP_UNIT_ROTATION:
-      if (scene->unit.system_rotation == USER_UNIT_ROT_RADIANS) {
-        return 1.0f;
+    case PROP_UNIT_TIME:
+      unit_conversion = BKE_unit_preferred_conversion_get(scene->unit, b_unit);
+      break;
+    /* Units that BKE_unit_value_scale() also scales by the scene's unit scale.
+     * Assumption: BKE_unit_value_scale() is linear and zero maps to zero for these
+     * unit types, so the scaled value can be used as a scalar factor. */
+    case PROP_UNIT_LENGTH:
+    case PROP_UNIT_MASS: {
+      unit_conversion = BKE_unit_preferred_conversion_get(scene->unit, b_unit);
+      const double scene_scale = BKE_unit_value_scale(scene->unit, b_unit, 1.0);
+      if (scene_scale != 0.0) {
+        unit_conversion.scalar /= scene_scale;
       }
-
-      if (flag & ANIM_UNITCONV_RESTORE) {
-        return DEG2RADF(1.0f);
-      }
-      return RAD2DEGF(1.0f);
-
+      break;
+    }
     default:
-      /* TODO: other rotation types here as necessary */
+      /* Other units are not scaled. */
       break;
   }
+  BLI_assert_msg(unit_conversion.bias == 0.0,
+                 "Only linear units (without bias) are supported for now.");
+  BLI_assert(unit_conversion.scalar != 0.0);
+  UnitMapping unit_mapping;
 
-  return 1.0f;
+  if (flag & ANIM_UNITCONV_RESTORE) {
+    unit_mapping.scale = float(unit_conversion.scalar);
+    return unit_mapping;
+  }
+
+  unit_mapping.scale = float(1.0 / unit_conversion.scalar);
+  return unit_mapping;
 }
 
 static bool find_prev_next_keyframes(bContext *C, int *r_nextfra, int *r_prevfra)

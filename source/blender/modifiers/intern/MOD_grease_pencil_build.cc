@@ -111,11 +111,13 @@ static Array<int> point_counts_to_keep_concurrent(
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   const VArray<bool> cyclic = curves.cyclic();
 
-  curves.ensure_evaluated_lengths();
+  const OffsetIndices<int> evaluated_points_by_curve = curves.evaluated_points_by_curve();
+  const Span<float> evaluated_lengths = curves.evaluated_lengths();
   float max_length = 0;
   for (const int stroke : curves.curves_range()) {
     const bool stroke_cyclic = cyclic[stroke];
-    const float len = curves.evaluated_length_total_for_curve(stroke, stroke_cyclic);
+    const float len = bke::curves::evaluated_length_total_for_curve(
+        evaluated_lengths, evaluated_points_by_curve, stroke, stroke_cyclic);
     max_length = math::max(max_length, len);
   }
 
@@ -128,7 +130,8 @@ static Array<int> point_counts_to_keep_concurrent(
 
   auto get_stroke_factor = [&](const float factor, const int index) {
     const bool stroke_cyclic = cyclic[index];
-    const float total_length = curves.evaluated_length_total_for_curve(index, stroke_cyclic);
+    const float total_length = bke::curves::evaluated_length_total_for_curve(
+        evaluated_lengths, evaluated_points_by_curve, index, stroke_cyclic);
     if (total_length == 0) {
       return factor > 0.5f ? 1.0f : 0.0f;
     }
@@ -375,6 +378,9 @@ static bke::CurvesGeometry build_sequential(bke::greasepencil::Drawing &drawing,
     next_curve++;
   });
 
+  const int untouched_curves_num = next_curve - 1;
+  const int untouched_points_num = next_point;
+
   const int stroke_count = curves.curves_num();
   bool done_scanning = false;
   selection.foreach_index([&](const int i) {
@@ -414,10 +420,30 @@ static bke::CurvesGeometry build_sequential(bke::greasepencil::Drawing &drawing,
       }
     }
     dst_offsets[next_curve] = next_point;
-    dst_to_src_curve[next_curve - 1] = i;
+    dst_to_src_curve[next_curve - 1] = stroke;
     next_curve++;
   });
   weights.finish();
+
+  if (is_vanishing) {
+    /* The selected strokes were built last-to-first with reversed points (to pick which points
+     * to keep). Flip the built range back so the kept strokes keep their original order and
+     * point direction. */
+    MutableSpan<int> built_points = dst_to_src_point.as_mutable_span().drop_front(
+        untouched_points_num);
+    MutableSpan<int> built_curves = dst_to_src_curve.as_mutable_span().drop_front(
+        untouched_curves_num);
+    std::reverse(built_points.begin(), built_points.end());
+    std::reverse(built_curves.begin(), built_curves.end());
+    MutableSpan<int> built_offsets = dst_offsets.drop_front(untouched_curves_num);
+    Array<int> sizes(built_curves.size());
+    for (const int i : sizes.index_range()) {
+      sizes[i] = built_offsets[i + 1] - built_offsets[i];
+    }
+    std::reverse(sizes.begin(), sizes.end());
+    built_offsets.take_front(sizes.size()).copy_from(sizes);
+    offset_indices::accumulate_counts_to_offsets(built_offsets, untouched_points_num);
+  }
 
   BLI_assert(next_curve == (dst_curves_num + 1));
   BLI_assert(next_point == dst_points_num);
@@ -468,8 +494,9 @@ static bke::CurvesGeometry reorder_strokes(const bke::CurvesGeometry &curves,
     distances[stroke].selected = select[stroke];
   }
 
-  parallel_sort(
-      distances.begin(), distances.end(), [](Pair &a, Pair &b) { return a.value < b.value; });
+  parallel_sort(distances.begin(), distances.end(), [](const Pair &a, const Pair &b) {
+    return a.value < b.value;
+  });
 
   Array<int> new_order(curves.curves_num());
   for (const int i : curves.curves_range()) {
@@ -774,8 +801,8 @@ static void panel_draw(const bContext *C, Panel *panel)
   PointerRNA ob_ptr;
   PointerRNA *ptr = modifier_panel_get_property_pointers(panel, &ob_ptr);
 
-  const GreasePencilBuildMode mode = GreasePencilBuildMode(RNA_enum_get(ptr, "mode"));
-  GreasePencilBuildTimeMode time_mode = GreasePencilBuildTimeMode(RNA_enum_get(ptr, "time_mode"));
+  const GreasePencilBuildMode mode = RNA_enum_get<GreasePencilBuildMode>(ptr, "mode");
+  GreasePencilBuildTimeMode time_mode = RNA_enum_get<GreasePencilBuildTimeMode>(ptr, "time_mode");
 
   layout.use_property_split_set(true);
 

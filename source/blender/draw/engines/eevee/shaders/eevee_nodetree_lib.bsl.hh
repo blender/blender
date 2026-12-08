@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include "draw_gsplat_lib.bsl.hh"
 #include "draw_intersect.bsl.hh"
 #include "draw_model.bsl.hh"
 #include "draw_view.bsl.hh"
@@ -30,6 +29,7 @@
 #include "eevee_utility_tx.bsl.hh"
 #include "gpu_shader_codegen_lib.glsl"
 #include "gpu_shader_math_base.bsl.hh"
+#include "gpu_shader_sampling.bsl.hh"
 #include "gpu_shader_utildefines.bsl.hh"
 
 namespace eevee {
@@ -208,6 +208,14 @@ struct KernelGlobals {
     return view.get(view_id_get(sd));
   }
 
+  ViewMatrices camera_matrices_get(const ShadingData & /*sd*/)
+  {
+    return {.viewmat = uniforms.uniform_buf.camera.shading_viewmat,
+            .viewinv = uniforms.uniform_buf.camera.shading_viewinv,
+            .winmat = uniforms.uniform_buf.camera.winmat,
+            .wininv = uniforms.uniform_buf.camera.wininv};
+  }
+
   ObjectMatrices light_matrices_get(int light_index)
   {
     if (pipe.use_lighting_nodes) [[static_branch]] {
@@ -251,12 +259,14 @@ template<typename T> void closure_base_copy(ClosureUndetermined &cl, T in_cl)
 }
 
 template void closure_base_copy<ClosureDiffuse>(ClosureUndetermined &, ClosureDiffuse);
+template void closure_base_copy<ClosureOrenNayar>(ClosureUndetermined &, ClosureOrenNayar);
 template void closure_base_copy<ClosureSubsurface>(ClosureUndetermined &, ClosureSubsurface);
 template void closure_base_copy<ClosureTranslucent>(ClosureUndetermined &, ClosureTranslucent);
 template void closure_base_copy<ClosureReflection>(ClosureUndetermined &, ClosureReflection);
 template void closure_base_copy<ClosureRefraction>(ClosureUndetermined &, ClosureRefraction);
 template void closure_base_copy<ClosureThinRefraction>(ClosureUndetermined &,
                                                        ClosureThinRefraction);
+template void closure_base_copy<ClosureSheen>(ClosureUndetermined &, ClosureSheen);
 
 /* Single BSDFs. */
 Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureDiffuse diffuse)
@@ -264,6 +274,26 @@ Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureDiffuse diffuse)
   if (kg.pipe.use_diffuse) [[static_branch]] {
     ClosureUndetermined cl;
     closure_base_copy(cl, diffuse);
+    if (!kg.pipe.use_clearcoat && kg.pipe.use_translucent && kg.pipe.closure_bin_count > 1)
+        [[static_branch]]
+    {
+      /* Use second slot so we can have diffuse + translucent without noise. */
+      closure_select(sd.closure_bins[1], cl);
+    }
+    else {
+      /* Either is single closure or use same bin as transmission bin. */
+      closure_select(sd.closure_bins[0], cl);
+    }
+  }
+  return Closure(0);
+}
+
+Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureOrenNayar oren_nayar)
+{
+  if (kg.pipe.use_diffuse) [[static_branch]] {
+    ClosureUndetermined cl;
+    closure_base_copy(cl, oren_nayar);
+    cl.data.x = oren_nayar.roughness;
     if (!kg.pipe.use_clearcoat && kg.pipe.use_translucent && kg.pipe.closure_bin_count > 1)
         [[static_branch]]
     {
@@ -335,7 +365,7 @@ Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureReflection refle
       }
       else {
         /* Clearcoat should always have at least 2 bins. */
-        assert(0);
+        assert(false);
       }
       sd.closure_reflection_bin = !sd.closure_reflection_bin;
     }
@@ -476,18 +506,24 @@ Closure closure_eval(KernelGlobals &kg,
   return Closure(0);
 }
 
-/* Principled BSDF. */
-Closure closure_eval(KernelGlobals &kg,
-                     ShadingData &sd,
-                     ClosureDiffuse diffuse,
-                     ClosureReflection reflection,
-                     ClosureReflection coat,
-                     ClosureRefraction refraction)
+/* Sheen BSDF. */
+Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureSheen sheen)
 {
-  closure_eval(kg, sd, diffuse);
-  closure_eval(kg, sd, reflection);
-  closure_eval(kg, sd, coat);
-  closure_eval(kg, sd, refraction);
+  if (kg.pipe.use_diffuse) [[static_branch]] {
+    ClosureUndetermined cl;
+    closure_base_copy(cl, sheen);
+    cl.data.x = sheen.roughness;
+    if (!kg.pipe.use_clearcoat && kg.pipe.use_translucent && kg.pipe.closure_bin_count > 1)
+        [[static_branch]]
+    {
+      /* Use second slot so we can have sheen + translucent without noise. */
+      closure_select(sd.closure_bins[1], cl);
+    }
+    else {
+      /* Either is single closure or use same bin as transmission bin. */
+      closure_select(sd.closure_bins[0], cl);
+    }
+  }
   return Closure(0);
 }
 
@@ -538,7 +574,7 @@ float ambient_occlusion_eval(const KernelGlobals &kg,
                                                  max_distance,
                                                  uni.uniform_buf.ao.angle_bias,
                                                  2,
-                                                 int(sample_count / 2.0f),
+                                                 int(sample_count),
                                                  inverted != 0.0f,
                                                  true);
 
@@ -645,7 +681,7 @@ float f0_from_ior(float eta)
 }
 
 /**
- * Simplified form of F_eta(eta, 1.0).
+ * Simplified form of F_eta(eta, 1.0f).
  * This is the power reflection coefficient also denoted R.
  * https://en.wikipedia.org/wiki/Fresnel_equations#Complex_amplitude_reflection_and_transmission_coefficients
  */
@@ -831,6 +867,36 @@ float3 brdf_lut(KernelGlobals &kg,
   return float3(0.0f);
 }
 
+float3 oren_nayar_lut(const KernelGlobals &kg,
+                      const float3 color,
+                      const float cos_theta,
+                      const float roughness)
+{
+  if (!kg.pipe.is_occupancy_pipe) [[static_branch]] {
+    eevee::lut::OrenNayarData lut = eevee::lut::OrenNayarData::sample_utility_tx(
+        kg.util_tx, cos_theta, roughness);
+
+    const OrenNayar oren_nayar = OrenNayar::init(saturate(roughness));
+
+    /* Average albedo, [portsmouth2024] Eq. (15). */
+    const float Eavg = oren_nayar.A + ((2.0f - 5.6f * M_1_PI) / 3.0f) * oren_nayar.B;
+    /* Multiscatter lobe, [portsmouth2024] Eq. (19). */
+    const float3 albedo = saturate(color);
+    const float3 Fms = albedo * Eavg * safe_rcp((1.0f - Eavg) * (1.0f - albedo * (1.0f - Eavg)));
+
+    return max(color, float3(0.0f)) * (lut.Ess + Fms * lut.Ems);
+  }
+  return float3(0.0f);
+}
+
+float sheen_albedo(const KernelGlobals &kg, const float cos_theta, const float roughness)
+{
+  if (!kg.pipe.is_occupancy_pipe) [[static_branch]] {
+    return Sheen::init(kg.util_tx, roughness, cos_theta).R;
+  }
+  return 0.0f;
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Mixed render resolution
  *
@@ -935,24 +1001,36 @@ Coordinates coordinate_impl(KernelGlobals &kg, const ShadingData &sd, float3 P, 
   }
   else {
     const eevee::Uniform &uni = kg.uniforms;
+    const CameraData cam = uni.uniform_buf.camera;
+    const ViewMatrices camera_matrices = kg.camera_matrices_get(sd);
     if (kg.pipe.is_world) [[static_branch]] {
-      coords.camera = view.normal_world_to_view(P);
-      coords.screen.xy = view.point_world_to_screen(P + view.position()).xy;
-      coords.screen.xy = coords.screen.xy * uni.uniform_buf.camera.uv_scale +
-                         uni.uniform_buf.camera.uv_bias;
+      coords.camera = camera_matrices.normal_world_to_view(P);
+      if (is_panoramic(cam.type)) {
+        coords.screen.xy = eevee::camera::uv_from_world(cam, P) * cam.uv_scale + cam.uv_bias;
+      }
+      else {
+        if (kg.pipe.is_volume_pipe) [[static_branch]] {
+          /* World volume: P is the froxel position and N is zero. */
+          coords.screen.xy = view.point_world_to_screen(P).xy;
+        }
+        else {
+          /* World background: P is the view direction, transform it as a direction for
+           * precision when the camera is far from the origin. */
+          coords.screen.xy = view.point_view_to_screen(view.normal_world_to_view(P)).xy;
+        }
+        coords.screen.xy = coords.screen.xy * cam.uv_scale + cam.uv_bias;
+      }
     }
     else {
-      const CameraData cam = uni.uniform_buf.camera;
+      coords.camera = camera_matrices.point_world_to_view(P);
       if (is_panoramic(cam.type)) {
         /* Panoramic camera render through per-face sub-views.
          * Can't use `view` here because that's only one sub-view, not the camera. */
-        coords.camera = transform_point(cam.viewmat, P);
         float3 dir = P - cam.viewinv[3].xyz;
-        coords.screen.xy = fract(eevee::camera::uv_from_world(cam, dir) + cam.uv_bias);
+        coords.screen.xy = eevee::camera::uv_from_world(cam, dir) * cam.uv_scale + cam.uv_bias;
       }
       else {
         const ViewMatrices view = kg.view_matrices_get(sd);
-        coords.camera = view.point_world_to_view(P);
         coords.screen.xy = view.point_world_to_screen(P).xy;
         coords.screen.xy = coords.screen.xy * cam.uv_scale + cam.uv_bias;
       }
@@ -1171,7 +1249,7 @@ void node_light_evaluation_impl(KernelGlobals &kg,
       ltc_data = eevee::LTCData::identity(normal, V);
     }
     else {
-      ltc_data = eevee::LTCData::sample_ltc_lut(util_tx, normal, V, dot(normal, V), roughness);
+      ltc_data = eevee::LTCData::sample_ggx_lut(util_tx, normal, V, dot(normal, V), roughness);
     }
     factor = eevee::ltc::evaluate(util_tx.utility_tx, light, light_shape_vertices, lv, ltc_data);
 

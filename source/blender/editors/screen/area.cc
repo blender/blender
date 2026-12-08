@@ -38,7 +38,6 @@
 #include "ED_asset_shelf.hh"
 #include "ED_buttons.hh"
 #include "ED_image.hh"
-#include "ED_ime.hh"
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
 #include "ED_space_api.hh"
@@ -118,6 +117,7 @@ void ED_region_do_listen(wmRegionListenerParams *params)
       if (notifier->data == ND_UI_FONT) {
         ui::invalidate_text_wrap_cache(*region);
         ED_region_tag_redraw(region);
+        ED_region_tag_refresh_ui(region);
       }
       break;
   }
@@ -358,10 +358,10 @@ static void region_draw_status_text(ScrArea * /*area*/, ARegion *region)
     ui::draw_roundbox_3fv_alpha(&rect, true, 0.0f, header_color, 1.0f);
   }
 
-  const int fontid = BLF_set_default();
+  const BLFStyle font_style = BLF_default_style();
   float x = 12.0f * UI_SCALE_FAC;
   const float y = 0.4f * UI_UNIT_Y;
-  const float width = BLF_width(fontid, region->runtime->headerstr, BLF_DRAW_STR_DUMMY_MAX);
+  const float width = BLF_width(font_style, region->runtime->headerstr);
   GPU_blend(GPU_BLEND_ALPHA);
 
   /* Center the text horizontally. */
@@ -380,9 +380,10 @@ static void region_draw_status_text(ScrArea * /*area*/, ARegion *region)
     ui::draw_roundbox_4fv(&rect, true, 4.0f * UI_SCALE_FAC, header_color);
   }
 
-  ui::theme::font_theme_color_set(fontid, TH_TEXT);
-  BLF_position(fontid, x, y, 0.0f);
-  BLF_draw(fontid, region->runtime->headerstr, BLF_DRAW_STR_DUMMY_MAX);
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT, params.color);
+  params.position = float3(x, y, 0.0f);
+  BLF_draw(font_style, params, region->runtime->headerstr);
 }
 
 /** \} */
@@ -545,17 +546,15 @@ void ED_region_do_draw(bContext *C, ARegion *region)
   }
 
 #ifdef WITH_INPUT_IME
-  /* Evaluated by the refresh below, reused by the preview so `cursor_ime` runs once per draw. */
-  ARegionIMECursor ime_cursor;
-  bool ime_cursor_is_set = false;
-
   /* Manage the IME candidate window for the active region based on `cursor_ime`,
    * see #ARegionIMECursorState for how each result is handled.
-   * Deferred during animation playback, keeping `do_ime` set for when it stops. */
+   * Deferred during animation playback, keeping `do_ime` set for when it stops,
+   * the preview keeps its last position meanwhile. */
   if (at->cursor_ime && region->runtime->do_ime) {
     const bScreen *screen = WM_window_get_active_screen(win);
     if (!screen->animtimer && !screen->scrubbing && region == screen->active_region) {
-      ime_cursor_is_set = WM_window_IME_region_refresh(win, area, region, true, &ime_cursor);
+      /* Store the cursor for the preview, drawn over the region by the window. */
+      region->runtime->ime_cursor = WM_window_IME_region_refresh(win, area, region, true);
       region->runtime->do_ime = false;
     }
   }
@@ -568,14 +567,6 @@ void ED_region_do_draw(bContext *C, ARegion *region)
   /* Remove sRGB override by rebinding the framebuffer. */
   gpu::FrameBuffer *fb = GPU_framebuffer_active_get();
   GPU_framebuffer_bind(fb);
-
-#ifdef WITH_INPUT_IME
-  /* Draw over the region contents, using the pixel space set up above.
-   * Skipped whenever the refresh above was, e.g. during animation playback. */
-  if (ime_cursor_is_set) {
-    ed::ime::region_overlay_draw(win, region, U.pixelsize, ime_cursor);
-  }
-#endif
 
   ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
 
@@ -693,10 +684,8 @@ void ED_region_tag_redraw(ARegion *region)
   }
 }
 
-void ED_region_activate_rna_prop(bContext *C,
-                                 ARegion *region,
-                                 const void *data,
-                                 StringRefNull prop_name)
+void ED_region_activate_rna_prop(
+    bContext *C, ScrArea *area, ARegion *region, const void *data, StringRefNull prop_name)
 {
   /* Try first to open the button, otherwise try after region redraw. */
   if (!(region->runtime->do_draw & (RGN_DRAW | RGN_DRAWING)) &&
@@ -712,7 +701,7 @@ void ED_region_activate_rna_prop(bContext *C,
       });
 
   if (region->flag & RGN_FLAG_HIDDEN) {
-    ED_region_toggle_hidden(C, region);
+    ED_region_toggle_hidden(C, area, region);
   }
   ED_region_tag_redraw(region);
 }
@@ -720,7 +709,7 @@ void ED_region_activate_rna_prop(bContext *C,
 void ED_region_tag_redraw_cursor(ARegion *region)
 {
   if (region) {
-    region->runtime->do_draw_paintcursor = RGN_DRAW;
+    region->runtime->do_draw_cursor_overlay = RGN_DRAW;
   }
 }
 
@@ -2603,14 +2592,14 @@ void ED_region_visibility_change_update(bContext *C, ScrArea *area, ARegion *reg
   ED_region_visibility_change_update_ex(C, area, region, is_hidden, do_init);
 }
 
-void region_toggle_hidden(bContext *C, ARegion *region, const bool do_fade)
+void region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region, const bool do_fade)
 {
-  ScrArea *area = CTX_wm_area(C);
+  BLI_assert(area != nullptr);
 
   region->flag ^= RGN_FLAG_HIDDEN;
 
   if (do_fade && region->overlap && !(U.uiflag & USER_REDUCE_MOTION) &&
-      !region->runtime->regiontimer)
+      !region->runtime->regiontimer && (area == CTX_wm_area(C)))
   {
     /* starts a timer, and in end calls the stuff below itself (region_sblend_invoke()) */
     ED_region_visibility_change_update_animated(C, area, region);
@@ -2620,9 +2609,9 @@ void region_toggle_hidden(bContext *C, ARegion *region, const bool do_fade)
   }
 }
 
-void ED_region_toggle_hidden(bContext *C, ARegion *region)
+void ED_region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region)
 {
-  region_toggle_hidden(C, region, true);
+  region_toggle_hidden(C, area, region, true);
 }
 
 void ED_area_data_copy(ScrArea *area_dst, ScrArea *area_src, const bool do_free)
@@ -2907,16 +2896,6 @@ void ED_area_swapspace(bContext *C, ScrArea *sa1, ScrArea *sa2)
   BKE_screen_area_free(tmp);
   MEM_delete(tmp);
 
-  /* The areas being swapped could be between different windows,
-   * so clear screen active region pointers. This is set later
-   * through regular operations. #141313. */
-  wmWindowManager *wm = CTX_wm_manager(C);
-  for (wmWindow &win : wm->windows) {
-    if (bScreen *screen = WM_window_get_active_screen(&win)) {
-      screen->active_region = nullptr;
-    }
-  }
-
   /* tell WM to refresh, cursor types etc */
   WM_event_add_mousemove(win);
 
@@ -3013,6 +2992,9 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
       /* put in front of list */
       BLI_remlink(&area->spacedata, sl);
       BLI_addhead(&area->spacedata, sl);
+      if (st && st->on_show) {
+        st->on_show(area);
+      }
     }
     else {
       /* new space */
@@ -3028,6 +3010,9 @@ void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_regi
         }
         area->regionbase = sl->regionbase;
         sl->regionbase.clear_no_delete();
+        if (st->on_show) {
+          st->on_show(area);
+        }
       }
     }
 
@@ -3243,7 +3228,7 @@ static void ed_panel_draw(const bContext *C,
   char block_name[BKE_ST_MAXNAME + INSTANCED_PANEL_UNIQUE_STR_SIZE];
   if (unique_panel_str) {
     /* Instanced panels should have already been added at this point. */
-    BLI_string_join(block_name, sizeof(block_name), pt->idname, unique_panel_str);
+    BLI_string_join(block_name, pt->idname, unique_panel_str);
   }
   else {
     STRNCPY_UTF8(block_name, pt->idname);
@@ -4530,23 +4515,19 @@ void ED_region_info_draw_multiline(ARegion *region,
 {
   const int header_height = UI_UNIT_Y;
   const uiStyle *style = ui::style_get_dpi();
-  int fontid = style->widget.uifont_id;
+  const BLFStyle font_style = ui::fontstyle_blf(&style->widget);
   int scissor[4];
   int num_lines = 0;
 
   /* background box */
   rcti rect = *ED_region_visible_rect(region);
 
-  /* Needed in case scripts leave the font size at an unexpected value, see: #102213. */
-  BLF_size(fontid, style->widget.points * UI_SCALE_FAC);
-
   /* Box fill entire width or just around text. */
   if (!full_redraw) {
     const char **text = &text_array[0];
     while (*text) {
       rect.xmax = min_ii(rect.xmax,
-                         rect.xmin + BLF_width(fontid, *text, BLF_DRAW_STR_DUMMY_MAX) +
-                             1.2f * U.widget_unit);
+                         rect.xmin + BLF_width(font_style, *text) + 1.2f * U.widget_unit);
       text++;
       num_lines++;
     }
@@ -4576,24 +4557,21 @@ void ED_region_info_draw_multiline(ARegion *region,
   GPU_blend(GPU_BLEND_NONE);
 
   /* text */
-  ui::theme::font_theme_color_set(fontid, TH_TEXT_HI);
-  BLF_clipping(fontid, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
-  BLF_enable(fontid, BLF_CLIPPING);
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT_HI, params.color);
+  params.clip_rect = rect;
   int offset = num_lines - 1;
   {
     const char **text = &text_array[0];
     while (*text) {
-      BLF_position(fontid,
-                   rect.xmin + 0.6f * U.widget_unit,
-                   rect.ymin + 0.3f * U.widget_unit + offset * header_height,
-                   0.0f);
-      BLF_draw(fontid, *text, BLF_DRAW_STR_DUMMY_MAX);
+      params.position = float3(rect.xmin + 0.6f * U.widget_unit,
+                               rect.ymin + 0.3f * U.widget_unit + offset * header_height,
+                               0.0f);
+      BLF_draw(font_style, params, *text);
       text++;
       offset--;
     }
   }
-
-  BLF_disable(fontid, BLF_CLIPPING);
 
   /* restore scissor as it was before */
   GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
@@ -4819,15 +4797,15 @@ void ED_region_cache_draw_background(ARegion *region)
 void ED_region_cache_draw_curfra_label(const int framenr, const float x, const float y)
 {
   const uiStyle *style = ui::style_get();
-  int fontid = style->widget.uifont_id;
+  BLFStyle font_style = ui::fontstyle_blf(&style->widget);
 
   /* Format frame number. */
   char numstr[32];
-  BLF_size(fontid, 11.0f * UI_SCALE_FAC);
+  font_style.size = 11.0f * UI_SCALE_FAC;
   SNPRINTF_UTF8(numstr, "%d", framenr);
 
   float2 text_dims = {0.0f, 0.0f};
-  BLF_width_and_height(fontid, numstr, sizeof(numstr), &text_dims.x, &text_dims.y);
+  BLF_width_and_height(font_style, numstr, &text_dims.x, &text_dims.y);
   float padding = 3.0f * UI_SCALE_FAC;
 
   /* Rounded corner background box. */
@@ -4846,9 +4824,10 @@ void ED_region_cache_draw_curfra_label(const int framenr, const float x, const f
       &rect, bg_color, nullptr, 1.0f, outline_color, U.pixelsize, 3 * UI_SCALE_FAC);
 
   /* Text label. */
-  ui::theme::font_theme_color_set(fontid, TH_TEXT_HI);
-  BLF_position(fontid, x - text_dims.x * 0.5f, y + padding, 0.0f);
-  BLF_draw(fontid, numstr, sizeof(numstr));
+  BLFDrawParams params;
+  ui::theme::get_color_4fv(TH_TEXT_HI, params.color);
+  params.position = float3(x - text_dims.x * 0.5f, y + padding, 0.0f);
+  BLF_draw(font_style, params, numstr);
 }
 
 void ED_region_cache_draw_cached_segments(

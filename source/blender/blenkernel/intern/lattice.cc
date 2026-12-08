@@ -179,6 +179,7 @@ IDTypeInfo IDType_ID_LT = {
     .init_data = lattice_init_data,
     .copy_data = lattice_copy_data,
     .free_data = lattice_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = lattice_foreach_id,
     .foreach_cache = nullptr,
@@ -186,6 +187,7 @@ IDTypeInfo IDType_ID_LT = {
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = lattice_blend_write,
     .blend_read_data = lattice_blend_read_data,

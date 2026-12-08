@@ -136,8 +136,9 @@ struct wmOperatorTypeMacro;
 struct wmWindowManager;
 
 namespace asset_system {
+class AssetLibrary;
 class AssetRepresentation;
-}
+}  // namespace asset_system
 
 namespace ui {
 struct View2DEdgePanData;
@@ -146,10 +147,9 @@ struct View2DEdgePanData;
 using wmGenericUserDataFreeFn = void (*)(void *data);
 
 struct wmGenericUserData {
-  void *data;
-  /** When NULL, use #MEM_delete_void. */
-  wmGenericUserDataFreeFn free_fn;
-  bool use_free;
+  void *data = nullptr;
+  /** When set, #data is owned and freed with this function. */
+  wmGenericUserDataFreeFn free_fn = nullptr;
 };
 
 using wmGenericCallbackFn = void (*)(bContext *C, void *user_data);
@@ -672,10 +672,6 @@ struct wmGesture {
   int type;
   /** Bounds of region to draw gesture within. */
   rcti winrct;
-  /** Optional, amount of points stored. */
-  int points;
-  /** Optional, maximum amount of points stored. */
-  int points_alloc;
   int modal_state;
   /** Optional, draw the active side of the straight-line gesture. */
   bool draw_active_side;
@@ -716,10 +712,14 @@ struct wmGesture {
    * customdata
    * - for border is a #rcti.
    * - for circle is #rcti, (`xmin`, `ymin`) is center, `xmax` radius.
-   * - for lasso is short array.
    * - for straight line is a #rcti: (`xmin`, `ymin`) is start, (`xmax`, `ymax`) is end.
    */
   void *customdata;
+
+  /** Points of #WM_GESTURE_LASSO and #WM_GESTURE_LINES gestures. */
+  Vector<float2> lasso_points;
+  /** Points of #WM_GESTURE_POLYLINE gestures. */
+  Vector<short2> polyline_points;
 
   /** Free pointer to use for operator allocations (if set, its freed on exit). */
   wmGenericUserData user_data;
@@ -828,7 +828,7 @@ struct wmEvent {
    * - #BLI_str_utf8_size_or_error() must _always_ return a valid value,
    *   check when assigning so we don't need to check on every access after.
    */
-  char utf8_buf[6];
+  char utf8_buf[/*BLI_UTF8_MAX*/ 4];
 
   /** Modifier states: #KM_SHIFT, #KM_CTRL, #KM_ALT, #KM_OSKEY & #KM_HYPER. */
   wmEventModifierFlag modifier;
@@ -1267,21 +1267,21 @@ struct wmIMEData {
 };
 #endif
 
-/* **************** Paint Cursor ******************* */
+/* **************** Cursor Overlay ******************* */
 
-using wmPaintCursorPoll = bool (*)(bContext *C);
-using wmPaintCursorDraw = void (*)(bContext *C,
-                                   const int2 &xy,
-                                   const float2 &tilt,
-                                   void *customdata);
+using wmCursorOverlayPoll = bool (*)(bContext *C);
+using wmCursorOverlayDraw = void (*)(bContext *C,
+                                     const int2 &xy,
+                                     const float2 &tilt,
+                                     void *customdata);
 
-struct wmPaintCursor {
-  wmPaintCursor *next, *prev;
+struct wmCursorOverlay {
+  wmCursorOverlay *next, *prev;
 
   void *customdata;
 
-  wmPaintCursorPoll poll;
-  wmPaintCursorDraw draw;
+  wmCursorOverlayPoll poll;
+  wmCursorOverlayDraw draw;
 
   short space_type;
   short region_type;
@@ -1340,6 +1340,8 @@ struct wmDragAsset {
 
 struct wmDragAssetCatalog {
   bUUID drag_catalog_id;
+  /** The asset library the catalog belongs to. Catalogs can only be dropped into this library. */
+  const asset_system::AssetLibrary *drag_library;
 };
 
 /**

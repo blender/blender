@@ -24,6 +24,7 @@
 #include "BKE_object.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -75,7 +76,7 @@ struct SnapCursorDataIntern {
   int snap_on;
 #endif
 
-  wmPaintCursor *handle;
+  wmCursorOverlay *handle;
 
   bool is_initiated;
 };
@@ -853,7 +854,7 @@ static bool v3d_cursor_snap_poll_fn(bContext *C)
   }
 
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  if (rv3d->rflag & RV3D_NAVIGATING) {
+  if (rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING) {
     /* Don't draw the cursor while navigating. It can be distracting. */
     return false;
   };
@@ -991,7 +992,7 @@ static void v3d_cursor_snap_activate()
       data_intern->is_initiated = true;
     }
 
-    wmPaintCursor *pc = WM_paint_cursor_activate(
+    wmCursorOverlay *pc = WM_cursor_overlay_activate(
         SPACE_VIEW3D, RGN_TYPE_WINDOW, v3d_cursor_snap_poll_fn, v3d_cursor_snap_draw_fn, nullptr);
     data_intern->handle = pc;
   }
@@ -1002,7 +1003,7 @@ static void v3d_cursor_snap_free()
   SnapCursorDataIntern *data_intern = &g_data_intern;
   if (data_intern->handle) {
     if (G_MAIN->wm.first_) {
-      WM_paint_cursor_end(data_intern->handle);
+      WM_cursor_overlay_end(data_intern->handle);
     }
     data_intern->handle = nullptr;
   }

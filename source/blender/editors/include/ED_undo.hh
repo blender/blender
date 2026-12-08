@@ -65,7 +65,7 @@ bool ED_undo_operator_repeat(bContext *C, wmOperator *op);
  * Convenience since UI callbacks use this mostly.
  */
 void ED_undo_operator_repeat_cb(bContext *C, void *arg_op, void *arg_unused);
-void ED_undo_operator_repeat_cb_evt(bContext *C, void *arg_op, int arg_unused);
+void ED_undo_operator_repeat_cb_evt(bContext *C, void *arg_op);
 
 /**
  * Name optionally, function used to check for operator redo panel.

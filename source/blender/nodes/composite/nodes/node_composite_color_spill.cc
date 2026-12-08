@@ -201,8 +201,10 @@ static void node_register()
   ntype.nclass = NODE_CLASS_MATTE;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  bke::node_type_storage(
-      ntype, "NodeColorspill", node_free_standard_storage, node_copy_standard_storage);
+  bke::node_type_storage(ntype,
+                         "NodeColorspill",
+                         node_free_standard_storage<NodeColorspill>,
+                         node_copy_standard_storage<NodeColorspill>);
   ntype.gpu_fn = node_gpu_material;
   ntype.build_multi_function = node_build_multi_function;
   ntype.default_width = bke::NodeWidth::_160;

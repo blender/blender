@@ -161,9 +161,11 @@ elseif(WITH_GHOST_SDL)
   )
 elseif(APPLE AND NOT WITH_GHOST_X11)
   list(APPEND SRC
+    intern/GHOST_GestureHandlerCocoa.mm
     intern/GHOST_SystemCocoa.mm
     intern/GHOST_WindowCocoa.mm
 
+    intern/GHOST_GestureHandlerCocoa.hh
     intern/GHOST_SystemCocoa.hh
     intern/GHOST_WindowCocoa.hh
     intern/GHOST_WindowViewCocoa.hh
@@ -519,13 +521,11 @@ if(UNIX AND NOT APPLE)
 endif()
 
 if(APPLE)
-  if(WITH_METAL_BACKEND)
-    list(APPEND SRC
-      intern/GHOST_ContextMTL.mm
+  list(APPEND SRC
+    intern/GHOST_ContextMTL.mm
 
-      intern/GHOST_ContextMTL.hh
-    )
-  endif()
+    intern/GHOST_ContextMTL.hh
+  )
 endif()
 
 if(APPLE)
@@ -546,7 +546,7 @@ elseif(UNIX)
     add_definitions(-DPREFIX="${CMAKE_INSTALL_PREFIX}")
 
     # NOTE: A Python module is itself a library: its wrapper libraries are bundled in the package
-    # beside the add-on, so it doesn't need a separate system libraries path.
+    # (`bpy/lib`), so it doesn't need a separate system libraries path.
     if(NOT WITH_PYTHON_MODULE)
       # The standard variable for this path is `CMAKE_INSTALL_LIBDIR` (typically `lib` or `lib64`).
       # It isn't set by default, but systems that build packages may define it.

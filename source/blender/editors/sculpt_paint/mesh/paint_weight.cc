@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_array_utils_c.hh"
 #include "BLI_color_mix.hh"
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
 #include "BLI_task.hh"
@@ -1045,7 +1045,9 @@ bool WeightPaintStroke::test_start(wmOperator *op, const float2 mouse)
     bool *tmpflags;
     tmpflags = MEM_new_array_uninitialized<bool>(defbase_tot, __func__);
     if (wpd->lock_flags) {
-      BLI_array_binary_or(tmpflags, wpd->defbase_sel, wpd->lock_flags, wpd->defbase_tot);
+      for (const int i : IndexRange(wpd->defbase_tot)) {
+        tmpflags[i] = wpd->defbase_sel[i] || wpd->lock_flags[i];
+      }
     }
     else {
       memcpy(tmpflags, wpd->defbase_sel, sizeof(*tmpflags) * wpd->defbase_tot);

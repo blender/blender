@@ -4,6 +4,7 @@
 
 #include "BKE_geometry_set_instances.hh"
 #include "BKE_instances.hh"
+#include "BKE_list.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
@@ -144,10 +145,11 @@ static void node_geo_exec(GeoNodeExecParams params)
     }
   }
 
-  GeoNodesMultiInput<GeometrySet> geometry_sets =
-      params.extract_input<GeoNodesMultiInput<GeometrySet>>("Mesh 2"_ustr);
+  const List<GeometrySet> geometry_sets_list = params.extract_input<List<GeometrySet>>(
+      "Mesh 2"_ustr);
+  const VArraySpan<GeometrySet> geometry_sets = geometry_sets_list.varray();
 
-  for (const GeometrySet &geometry : geometry_sets.values) {
+  for (const GeometrySet &geometry : geometry_sets) {
     if (const Mesh *mesh = geometry.get_mesh()) {
       meshes.append(mesh);
       transforms.append(float4x4::identity());
@@ -248,20 +250,21 @@ static void node_geo_exec(GeoNodeExecParams params)
   /* Store intersecting edges in attribute. */
   if (attribute_outputs.intersecting_edges_id) {
     MutableAttributeAccessor attributes = result->attributes_for_write();
-    SpanAttributeWriter<bool> selection = attributes.lookup_or_add_for_write_only_span<bool>(
-        *attribute_outputs.intersecting_edges_id, AttrDomain::Edge);
-
-    selection.span.fill(false);
-    for (const int i : intersecting_edges) {
-      selection.span[i] = true;
+    if (SpanAttributeWriter<bool> selection = attributes.lookup_or_add_for_write_only_span<bool>(
+            *attribute_outputs.intersecting_edges_id, AttrDomain::Edge))
+    {
+      selection.span.fill(false);
+      for (const int i : intersecting_edges) {
+        selection.span[i] = true;
+      }
+      selection.finish();
     }
-    selection.finish();
   }
   geometry::debug_randomize_mesh_order(result);
 
   Vector<GeometrySet> all_geometries;
   all_geometries.append(set_a);
-  all_geometries.extend(geometry_sets.values);
+  all_geometries.extend(geometry_sets);
 
   const std::array types_to_join = {GeometryComponent::Type::Edit};
   GeometrySet result_geometry = geometry::join_geometries(

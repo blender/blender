@@ -213,6 +213,7 @@ namespace blender {
 
 #  define MTL_MAX_TOTAL_THREADS_PER_THREADGROUP(value) \
     .mtl_max_total_threads_per_threadgroup(value)
+#  define NO_FAST_MATH() .no_fast_math()
 
 #else
 
@@ -316,6 +317,7 @@ namespace blender {
 #  define TYPEDEF_SOURCE(filename)
 
 #  define MTL_MAX_TOTAL_THREADS_PER_THREADGROUP(value)
+#  define NO_FAST_MATH()
 #endif
 
 #define _INFO_EXPAND2(a, b) ADDITIONAL_INFO(a) ADDITIONAL_INFO(b)
@@ -641,10 +643,13 @@ enum class Qualifier {
   no_restrict = (1 << 0),
   read = (1 << 1),
   write = (1 << 2),
+  coherent = (1 << 3),
+  /** Coherent is paired with read_write for simplification.  */
+  read_write_coherent = coherent | read | write,
   /** Shorthand version of combined flags. */
   read_write = read | write,
   read_no_restrict = read | no_restrict,
-  QUALIFIER_MAX = (write << 1) - 1,
+  QUALIFIER_MAX = (coherent << 1) - 1,
 };
 ENUM_OPERATORS(Qualifier);
 
@@ -1001,12 +1006,14 @@ struct ShaderCreateInfo {
   };
 
   struct UniformBuf {
+    bool type_is_ptr;
     StringRefNull type_name;
     ResourceString name;
   };
 
   struct StorageBuf {
     Qualifier qualifiers;
+    bool type_is_ptr;
     StringRefNull type_name;
     ResourceString name;
   };
@@ -1049,11 +1056,13 @@ struct ShaderCreateInfo {
       TEST_EQUAL(*this, b, slot);
       switch (bind_type) {
         case UNIFORM_BUFFER:
+          TEST_EQUAL(*this, b, uniformbuf.type_is_ptr);
           TEST_EQUAL(*this, b, uniformbuf.type_name);
           TEST_EQUAL(*this, b, uniformbuf.name);
           break;
         case STORAGE_BUFFER:
           TEST_EQUAL(*this, b, storagebuf.qualifiers);
+          TEST_EQUAL(*this, b, storagebuf.type_is_ptr);
           TEST_EQUAL(*this, b, storagebuf.type_name);
           TEST_EQUAL(*this, b, storagebuf.name);
           break;
@@ -1127,6 +1136,7 @@ struct ShaderCreateInfo {
   Vector<StageInterfaceInfoHandle, 0> geometry_out_interfaces_;
 
   struct PushConst {
+    bool type_is_ptr;
     Type type;
     ResourceString name;
     int array_size;
@@ -1144,6 +1154,7 @@ struct ShaderCreateInfo {
 
     bool operator==(const PushConst &b) const
     {
+      TEST_EQUAL(*this, b, type_is_ptr);
       TEST_EQUAL(*this, b, type);
       TEST_EQUAL(*this, b, name);
       TEST_EQUAL(*this, b, array_size);
@@ -1184,6 +1195,8 @@ struct ShaderCreateInfo {
 #  ifdef WITH_METAL_BACKEND
   ushort mtl_max_threads_per_threadgroup_ = 0;
 #  endif
+
+  bool with_fast_math_ = true;
 
  public:
   ShaderCreateInfo(const char *name);
@@ -1408,10 +1421,12 @@ struct ShaderCreateInfo {
                     StringRefNull type_name,
                     StringRefNull name,
                     Frequency freq = Frequency::PASS,
+                    bool is_ptr = false,
                     ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::UNIFORM_BUFFER, slot, cond);
     res.uniformbuf.name = name;
+    res.uniformbuf.type_is_ptr = is_ptr;
     res.uniformbuf.type_name = type_name;
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
@@ -1423,10 +1438,12 @@ struct ShaderCreateInfo {
                     StringRefNull type_name,
                     StringRefNull name,
                     Frequency freq = Frequency::PASS,
+                    bool is_ptr = false,
                     ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::STORAGE_BUFFER, slot, cond);
     res.storagebuf.qualifiers = qualifiers;
+    res.storagebuf.type_is_ptr = is_ptr;
     res.storagebuf.type_name = type_name;
     res.storagebuf.name = name;
     resources_get_(freq).append(res);
@@ -1533,6 +1550,7 @@ struct ShaderCreateInfo {
   Self &push_constant(Type type,
                       StringRefNull name,
                       int array_size = 0,
+                      bool is_ptr = false,
                       ConditionFn cond = nullptr)
   {
     /* We don't have support for UINT push constants yet, use INT instead. */
@@ -1540,7 +1558,8 @@ struct ShaderCreateInfo {
     BLI_assert_msg(name.find("[") == -1,
                    "Array syntax is forbidden for push constants."
                    "Use the array_size parameter instead.");
-    push_constants_.append_as(type, name, array_size, cond ? Conditions(cond) : Conditions());
+    push_constants_.append_as(
+        is_ptr, type, name, array_size, cond ? Conditions(cond) : Conditions());
     interface_names_size_ += name.size() + 1;
     return *static_cast<Self *>(this);
   }
@@ -1656,6 +1675,17 @@ struct ShaderCreateInfo {
     return *static_cast<Self *>(this);
   }
 
+  /**
+   * Allow to disable fast math for this shader.
+   * Might not be available on all platform or API.
+   * Will propagate to other create infos.
+   */
+  Self &no_fast_math()
+  {
+    with_fast_math_ = false;
+    return *static_cast<Self *>(this);
+  }
+
   /** \} */
 
   /* -------------------------------------------------------------------- */
@@ -1671,13 +1701,19 @@ struct ShaderCreateInfo {
   void finalize(const bool recursive = false);
 
   std::string resource_guard_defines(Span<CompilationConstant> constants) const;
+  std::string iface_guard_defines() const;
 
-  void extend_predicate(Vector<Resource, 0> &resource_vector,
-                        ShaderCreateInfo::Resource res_copy,
-                        Span<ConditionFn> additional_conditions) const;
-  void extend_predicate(Vector<PushConst, 0> &resource_vector,
-                        ShaderCreateInfo::PushConst res_copy,
-                        Span<ConditionFn> additional_conditions) const;
+  /** Append #copy with #additional_conditions added to its own. */
+  template<typename T>
+  void extend_predicate(Vector<T, 0> &vector,
+                        T copy,
+                        Span<ConditionFn> additional_conditions) const
+  {
+    copy.conditions.extend(additional_conditions);
+    /* IMPORTANT: We keep duplicates until we evaluate the conditions. */
+    vector.append(copy);
+  }
+
   void assert_no_overlap(const ShaderCreateInfo &info,
                          const bool test,
                          const StringRefNull error) const;

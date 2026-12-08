@@ -44,6 +44,12 @@ Each crashed the reader before its fix; the expected rejection is checked in `te
 An embedded struct's `TLEN` is increased, so its size no longer matches the sum of its members.
 Reconstruction ran past the block end (heap-buffer-overflow).
 
+`invalid_sdna_members_total.blend`
+----------------------------------
+
+An extra struct with 32767 `char` members is added, so the total member count exceeds `SHRT_MAX`.
+The short member index of the expanded alias names overflowed (out of bounds access).
+
 `invalid_block_count.blend`
 ---------------------------
 
@@ -206,3 +212,87 @@ as full IDs, due to the library flag marking it as archive library (crash).
 An object preview's pixel block is truncated to 4 bytes.
 Loading the preview from the file browser read past the end (buffer overflow).
 Opening it leaked the rejected pixel block.
+
+`invalid_boid_rule_type.blend`
+------------------------------
+
+A boid rule with an out-of-range type, saved at a frame after its memory point cache so opening
+it simulates a step (crash).
+
+`invalid_struct_size_*.blend`
+-----------------------------
+
+A block of a struct with a type member, retyped and truncated to its base struct
+(e.g. `SubsurfModifierData` to `ModifierData`), while its type member still indicates the
+larger struct (crash).
+
+`invalid_area_space_type.blend`
+-------------------------------
+
+An area with 3D viewport space data, but its space type changed to Info.
+
+`invalid_bone_collection_root_count.blend`
+------------------------------------------
+
+An armature with a negative bone collection root count (buffer overflow).
+
+`invalid_screen_edge_vertex.blend`
+----------------------------------
+
+A screen edge without second vertex (crash on mouse move).
+
+`invalid_window_area_edge_vertex.blend`
+---------------------------------------
+
+A window global area edge without second vertex (crash on mouse move).
+
+`invalid_node_tree_interface_root_panel.blend`
+----------------------------------------------
+
+A node group interface with its root panel changed to socket type (buffer overflow).
+
+`invalid_screen_failed_read_id_property.blend`
+----------------------------------------------
+
+A screen with a scene custom property, failing to read due to an edge without first vertex.
+Freeing the screen decremented users of the unresolved scene pointer (crash).
+
+`invalid_pointer_map_key.blend`
+-------------------------------
+
+An image's preview pointer set to all ones, the hash map's empty key (crash).
+
+`invalid_list_last_pointer.blend`
+---------------------------------
+
+An image's empty packed files list with an arbitrary last pointer (crash).
+
+`invalid_id_property_array_type.blend`
+--------------------------------------
+
+A scene custom property array with an unknown subtype, keeping its unresolved data pointer (crash).
+
+`invalid_scene_tool_settings_missing.blend`
+-------------------------------------------
+
+A scene with an unresolvable tool settings pointer (crash).
+
+`invalid_custom_data_active_layer.blend`
+----------------------------------------
+
+A mesh vertex group layer with an out of range active layer offset (buffer overflow).
+
+`invalid_struct_size_view_layer.blend`
+--------------------------------------
+
+A view layer retyped to `ListBase` and truncated (buffer overflow) - tests also handling of GLOB data.
+
+`invalid_shared_material_bits.blend`
+------------------------------------
+
+An object's material bits pointing to its animation data, freed twice (crash).
+
+`invalid_shared_socket_default_value.blend`
+-------------------------------------------
+
+A node socket's default value pointing to its node, freed twice (crash).

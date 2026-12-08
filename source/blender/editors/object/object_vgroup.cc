@@ -340,7 +340,7 @@ void vgroup_parray_mirror_assign(Object *ob, MDeformVert **dvert_array, const in
     return;
   }
   BLI_assert(dvert_tot == dvert_tot_all);
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob)) {
+  if (BMesh *bm = BKE_editmesh_bmesh_ensure(ob)) {
     BM_mesh_elem_table_ensure(bm, BM_VERT);
   }
 
@@ -552,7 +552,7 @@ static void mesh_defvert_mirror_update_em(
     Object *ob, BMVert *eve, int def_nr, int vidx, const int cd_dvert_offset)
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
   BMVert *eve_mirr;
   bool use_topology = (mesh->editflag & ME_EDIT_MIRROR_TOPO) != 0;
 
@@ -1154,9 +1154,8 @@ static void vgroup_select_verts(const ToolSettings &tool_settings,
         bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
         const VArray<bool> hide_vert = *attributes.lookup_or_default<bool>(
             ".hide_vert", bke::AttrDomain::Point, false);
-        bke::SpanAttributeWriter<bool> select_vert =
-            attributes.lookup_or_add_for_write_only_span<bool>(".select_vert",
-                                                               bke::AttrDomain::Point);
+        bke::SpanAttributeWriter<bool> select_vert = attributes.ensure_for_write_only_span<bool>(
+            ".select_vert", bke::AttrDomain::Point);
 
         for (const int i : select_vert.span.index_range()) {
           if (!hide_vert[i]) {
@@ -1697,7 +1696,7 @@ static void vgroup_smooth_subset(Object *ob,
   const float iexpand = 1.0f - expand;
 
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
 
   float *weight_accum_prev;
   float *weight_accum_curr;
@@ -1983,8 +1982,9 @@ static int vgroup_limit_total_subset(Object *ob,
           dv->totweight -= num_to_drop;
           /* Do we want to clean/normalize here? */
           MEM_delete(dv->dw);
-          dv->dw = static_cast<MDeformWeight *>(
-              MEM_realloc_uninitialized(dw_temp, sizeof(MDeformWeight) * dv->totweight));
+          dv->dw = MEM_new_array_uninitialized<MDeformWeight>(dv->totweight, __func__);
+          std::copy_n(dw_temp, dv->totweight, dv->dw);
+          MEM_delete(dw_temp);
           remove_tot += num_to_drop;
         }
         else {
@@ -2183,8 +2183,8 @@ void vgroup_mirror(Object *ob,
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-    if (BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    if (EditMesh *em = mesh->runtime->edit_mesh.get()) {
+      BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
       const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
       BMIter iter;
 
@@ -3061,8 +3061,7 @@ static wmOperatorStatus vertex_group_levels_exec(bContext *C, wmOperator *op)
 
   float offset = RNA_float_get(op->ptr, "offset");
   float gain = RNA_float_get(op->ptr, "gain");
-  eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
 
   int subset_count, vgroup_tot;
 
@@ -3181,8 +3180,7 @@ static wmOperatorStatus vertex_group_normalize_all_exec(bContext *C, wmOperator 
   RNA_enum_set(op->ptr, "group_select_mode", target_group);
 
   bool lock_active = RNA_boolean_get(op->ptr, "lock_active");
-  eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
   bool changed;
   int subset_count, vgroup_tot;
   const bool *vgroup_validmap = BKE_object_defgroup_subset_from_select_type(
@@ -3368,8 +3366,7 @@ static wmOperatorStatus vertex_group_invert_exec(bContext *C, wmOperator *op)
   bool auto_assign = RNA_boolean_get(op->ptr, "auto_assign");
   bool auto_remove = RNA_boolean_get(op->ptr, "auto_remove");
 
-  eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
 
   int subset_count, vgroup_tot;
 
@@ -3422,8 +3419,7 @@ static wmOperatorStatus vertex_group_smooth_exec(bContext *C, wmOperator *op)
 {
   const float fac = RNA_float_get(op->ptr, "factor");
   const int repeat = RNA_int_get(op->ptr, "repeat");
-  const eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  const eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
   const float fac_expand = RNA_float_get(op->ptr, "expand");
 
   bool has_vgroup_multi = false;
@@ -3514,8 +3510,7 @@ static wmOperatorStatus vertex_group_clean_exec(bContext *C, wmOperator *op)
 {
   const float limit = RNA_float_get(op->ptr, "limit");
   const bool keep_single = RNA_boolean_get(op->ptr, "keep_single");
-  const eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  const eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
 
   const Vector<Object *> objects = object_array_for_wpaint(C);
   for (Object *ob : objects) {
@@ -3577,8 +3572,7 @@ static wmOperatorStatus vertex_group_quantize_exec(bContext *C, wmOperator *op)
   Object *ob = context_object(C);
 
   const int steps = RNA_int_get(op->ptr, "steps");
-  eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
 
   int subset_count, vgroup_tot;
 
@@ -3621,8 +3615,7 @@ void OBJECT_OT_vertex_group_quantize(wmOperatorType *ot)
 static wmOperatorStatus vertex_group_limit_total_exec(bContext *C, wmOperator *op)
 {
   const int limit = RNA_int_get(op->ptr, "limit");
-  const eVGroupSelect subset_type = static_cast<eVGroupSelect>(
-      RNA_enum_get(op->ptr, "group_select_mode"));
+  const eVGroupSelect subset_type = RNA_enum_get<eVGroupSelect>(op->ptr, "group_select_mode");
   int remove_multi_count = 0;
 
   const Vector<Object *> objects = object_array_for_wpaint(C);
@@ -3922,7 +3915,7 @@ static wmOperatorStatus vgroup_do_remap(Object *ob, const char *name_array, wmOp
   }
   else if (ob->mode == OB_MODE_EDIT) {
     if (ob->type == OB_MESH) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
       const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
 
       if (cd_dvert_offset != -1) {

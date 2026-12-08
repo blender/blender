@@ -133,7 +133,6 @@ static void nla_free(SpaceLink *sl)
   SpaceNla *snla = reinterpret_cast<SpaceNla *>(sl);
 
   if (snla->ads) {
-    BLI_freelistN(&snla->ads->chanbase);
     MEM_delete(snla->ads);
   }
 }
@@ -645,8 +644,9 @@ static void nla_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   BLO_read_struct(reader, bDopeSheet, &snla->ads);
 }
 
-static void nla_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+static void nla_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
+  BlendWriter *writer = screen_writer.writer;
   SpaceNla *snla = reinterpret_cast<SpaceNla *>(sl);
 
   writer->write_struct_cast<SpaceNla>(snla);
@@ -662,6 +662,7 @@ void ED_spacetype_nla()
 
   st->spaceid = SPACE_NLA;
   STRNCPY_UTF8(st->name, "NLA");
+  st->struct_size = sizeof(SpaceNla);
 
   st->create = nla_create;
   st->free = nla_free;

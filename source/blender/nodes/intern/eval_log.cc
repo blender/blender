@@ -34,6 +34,7 @@
 #include "BKE_report.hh"
 #include "BKE_scene_runtime.hh"
 #include "BKE_type_conversions.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_volume.hh"
 #include "BKE_volume_grid.hh"
 #include "BKE_volume_openvdb.hh"
@@ -41,12 +42,17 @@
 #include "DNA_grease_pencil_types.h"
 #include "DNA_modifier_types.h"
 #include "DNA_space_types.h"
+#include "DNA_windowmanager_types.h"
+
+#include "WM_api.hh"
 
 #include "ED_geometry.hh"
 #include "ED_node.hh"
 #include "ED_viewer_path.hh"
 
 #include "MOD_nodes.hh"
+
+#include "WM_api.hh"
 
 #include "UI_resources.hh"
 
@@ -268,6 +274,7 @@ ListInfoLog::ListInfoLog(const GListPtr &list)
 ImageInfoLog::ImageInfoLog(const int2 data_size,
                            const int2 display_size,
                            const int2 data_offset,
+                           const float2 pixel_size,
                            const float3x3 transformation,
                            const StringRefNull interpolation,
                            const StringRefNull extension_x,
@@ -276,6 +283,7 @@ ImageInfoLog::ImageInfoLog(const int2 data_size,
     : data_size(data_size),
       display_size(display_size),
       data_offset(data_offset),
+      pixel_size(pixel_size),
       transformation(transformation),
       interpolation(interpolation),
       extension_x(extension_x),
@@ -1014,49 +1022,103 @@ static NodesEvalLog *get_geometry_nodes_root_log(const SpaceNode &snode)
   return nullptr;
 }
 
-static NodesEvalLog *get_compositor_root_log(const SpaceNode &space_node)
+/* Stores a nodes evaluation log as well as the node editor it corresponds to. */
+struct LogWithNodeEditor {
+  NodesEvalLog *log;
+  const SpaceNode *space_node;
+};
+
+static LogWithNodeEditor get_root_log(const bContext &C)
 {
-  switch (SpaceNodeCompositorNodesType(space_node.node_tree_sub_type)) {
-    case SNODE_COMPOSITOR_SCENE: {
-      const Scene *scene = reinterpret_cast<Scene *>(space_node.id);
-      if (!scene) {
-        return nullptr;
+  const SpaceNode *snode = CTX_wm_space_node(&C);
+  if (snode && ED_node_is_geometry(snode)) {
+    return {get_geometry_nodes_root_log(*snode), snode};
+  }
+
+  if (snode && !ED_node_is_compositor(snode)) {
+    return {nullptr, nullptr};
+  }
+
+  /* First, check if an interactive compositor log corresponds to the active region. */
+  ScrArea *area = CTX_wm_area(&C);
+  if (area && bke::compositor::is_compositor_viewer_visible(*area)) {
+    const Scene *scene = CTX_data_scene(&C);
+    if (snode && ED_node_is_compositor(snode)) {
+      return {scene->runtime->compositor.nodes_evaluation_log.get(), snode};
+    }
+    const SpaceNode *space_node = bke::compositor::get_active_compositor_node_editor(C);
+    return {scene->runtime->compositor.nodes_evaluation_log.get(), space_node};
+  }
+
+  /* If not, check if a viewport compositor log corresponds to the active region. */
+  if (area && area->spacedata.first()->spacetype == SPACE_VIEW3D) {
+    const ARegion *region = CTX_wm_region(&C);
+    if (region && region->regiontype == RGN_TYPE_WINDOW) {
+      const View3D *view_3d = reinterpret_cast<const View3D *>(area->spacedata.first());
+      const RegionView3D *region_view_3d = static_cast<RegionView3D *>(CTX_wm_region_data(&C));
+      if (bke::compositor::is_viewport_compositor_enabled(*view_3d, *region_view_3d)) {
+        const SpaceNode *space_node = bke::compositor::get_active_compositor_node_editor(C);
+        return {region_view_3d->runtime->nodes_evaluation_log.get(), space_node};
       }
-      return scene->runtime->compositor.nodes_evaluation_log.get();
-    }
-    case SNODE_COMPOSITOR_SEQUENCER: {
-      return nullptr;
     }
   }
 
-  return nullptr;
-}
-
-static NodesEvalLog *get_root_log(const SpaceNode &snode)
-{
-  if (ED_node_is_geometry(&snode)) {
-    return get_geometry_nodes_root_log(snode);
+  /* If not, check if an interactive compositor log exist for any arbitrary region. */
+  wmWindowManager *window_manager = CTX_wm_manager(&C);
+  for (const wmWindow &window : window_manager->windows) {
+    const bScreen *screen = WM_window_get_active_screen(&window);
+    for (const ScrArea &area : screen->areabase) {
+      if (bke::compositor::is_compositor_viewer_visible(area)) {
+        const Scene *scene = CTX_data_scene(&C);
+        NodesEvalLog *log = scene->runtime->compositor.nodes_evaluation_log.get();
+        if (log) {
+          const SpaceNode *space_node = bke::compositor::get_active_compositor_node_editor(C);
+          return {log, space_node};
+        }
+      }
+    }
   }
 
-  if (ED_node_is_compositor(&snode)) {
-    return get_compositor_root_log(snode);
+  /* If not, check if a viewport compositor log exist for any arbitrary region. */
+  for (const wmWindow &window : window_manager->windows) {
+    const bScreen *screen = WM_window_get_active_screen(&window);
+    for (const ScrArea &area : screen->areabase) {
+      const SpaceLink &space = *area.spacedata.first();
+      if (space.spacetype == SPACE_VIEW3D) {
+        const View3D &view_3d = reinterpret_cast<const View3D &>(space);
+        for (ARegion &region : area.regionbase) {
+          if (region.regiontype == RGN_TYPE_WINDOW) {
+            const RegionView3D &region_view_3d = *static_cast<RegionView3D *>(region.regiondata);
+            if (bke::compositor::is_viewport_compositor_enabled(view_3d, region_view_3d)) {
+              NodesEvalLog *log = region_view_3d.runtime->nodes_evaluation_log.get();
+              if (log) {
+                const SpaceNode *space_node = bke::compositor::get_active_compositor_node_editor(
+                    C);
+                return {log, space_node};
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
-  return nullptr;
+  return {nullptr, nullptr};
 }
 
-ContextualNodeTreeLogs NodesEvalLog::get_contextual_tree_logs(const SpaceNode &snode)
+ContextualNodeTreeLogs NodesEvalLog::get_contextual_tree_logs(const bContext &C)
 {
-  NodesEvalLog *log = get_root_log(snode);
-  if (!log) {
+  const LogWithNodeEditor log_with_node_editor = get_root_log(C);
+  if (!log_with_node_editor.log || !log_with_node_editor.space_node) {
     return {};
   }
   bke::ComputeContextCache compute_context_cache;
   const Map<const bNodeTreeZone *, ComputeContextHash> hash_by_zone =
-      NodesEvalLog::get_context_hash_by_zone_for_node_editor(snode, compute_context_cache);
+      NodesEvalLog::get_context_hash_by_zone_for_node_editor(*log_with_node_editor.space_node,
+                                                             compute_context_cache);
   Map<const bke::bNodeTreeZone *, NodeTreeLog *> tree_logs_by_zone;
   for (const auto item : hash_by_zone.items()) {
-    NodeTreeLog &tree_log = log->get_tree_log(item.value);
+    NodeTreeLog &tree_log = log_with_node_editor.log->get_tree_log(item.value);
     tree_logs_by_zone.add(item.key, &tree_log);
   }
   return {tree_logs_by_zone};

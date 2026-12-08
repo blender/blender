@@ -159,6 +159,7 @@ IDTypeInfo IDType_ID_CV = {
     .init_data = curves_init_data,
     .copy_data = curves_copy_data,
     .free_data = curves_free_data,
+    .sanitize_data = nullptr,
     .make_local = nullptr,
     .foreach_id = curves_foreach_id,
     .foreach_cache = nullptr,
@@ -166,6 +167,7 @@ IDTypeInfo IDType_ID_CV = {
     .foreach_working_space_color = curves_foreach_working_space_color,
     .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = nullptr,
 
     .blend_write = curves_blend_write,
     .blend_read_data = curves_blend_read_data,

@@ -40,6 +40,7 @@
 #include "BKE_paint.hh"
 #include "BKE_scene.hh"
 #include "BKE_scene_runtime.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "RE_engine.h"
 #include "RE_pipeline.h"
@@ -95,7 +96,9 @@ void ED_render_view3d_update(Depsgraph *depsgraph,
     }
 
     RegionView3D *rv3d = static_cast<RegionView3D *>(region.regiondata);
-    RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) : nullptr;
+    RenderEngine *engine = rv3d->runtime->view_render ?
+                               RE_view_engine_get(rv3d->runtime->view_render) :
+                               nullptr;
 
     if (engine && (updated || (engine->flag & RE_ENGINE_DO_UPDATE))) {
       bContext *C = render_view3d_context_create(
@@ -128,8 +131,8 @@ static void render_view3d_engines_foreach(
         }
 
         const RegionView3D *rv3d = static_cast<RegionView3D *>(region.regiondata);
-        RenderEngine *engine = (rv3d && rv3d->view_render) ?
-                                   RE_view_engine_get(rv3d->view_render) :
+        RenderEngine *engine = (rv3d && rv3d->runtime->view_render) ?
+                                   RE_view_engine_get(rv3d->runtime->view_render) :
                                    nullptr;
         if (!engine) {
           continue;
@@ -367,15 +370,26 @@ static void update_sequencer(const DEGEditorUpdateContext *update_ctx, Main *bma
   const uint ignored = ID_RECALC_SELECT | ID_RECALC_FRAME_CHANGE | ID_RECALC_AUDIO_FPS |
                        ID_RECALC_AUDIO_VOLUME | ID_RECALC_AUDIO_MUTE | ID_RECALC_AUDIO_LISTENER |
                        ID_RECALC_AUDIO;
-  if ((id->recalc & ~ignored) == 0) {
+  /* For most datablocks, we want to apply the update "ignore-list" to the original ID, as the
+   * depsgraph's evaluated version may have extra recalc flags (e.g. shading for edit mode
+   * selection), which would trigger cache clears we don't need. */
+  const bool changed = (id->recalc & ~ignored) != 0;
+  /* Node trees are the exception, as when a datablock they use is changed (e.g. movie clip), only
+   * the evaluated copy is flagged, so if we used the original, we'd miss updating. See #165314. */
+  const ID *id_eval = DEG_get_evaluated_id(update_ctx->depsgraph, id);
+  const bool ntree_output_changed = (id_eval->recalc & ID_RECALC_NTREE_OUTPUT) != 0;
+  if (!changed && !ntree_output_changed) {
     return;
   }
-  Scene *changed_scene = update_ctx->scene;
 
-  /* Changed datablocks invalidate camera-input scene strips.
-   * Changed strips invalidate sequencer-input scene strips. */
-  if (id->id_type() != ID_SCE || id->recalc & ID_RECALC_SEQUENCER_STRIPS) {
+  Scene *changed_scene = update_ctx->scene;
+  /* Changed datablocks invalidate camera-input scene strips. */
+  if (id->id_type() != ID_SCE) {
     seq::relations_invalidate_scene_strips(bmain, changed_scene);
+  }
+  /* Changed strips invalidate sequencer-input scene strips. */
+  else if (id->recalc & ID_RECALC_SEQUENCER_STRIPS) {
+    seq::relations_invalidate_scene_strips(bmain, id_cast<Scene *>(id));
   }
 
   /* Invalidate rendered VSE caches in `changed_scene`, because strip animation may have been
@@ -389,6 +403,10 @@ static void update_sequencer(const DEGEditorUpdateContext *update_ctx, Main *bma
       seq::cache_cleanup(changed_scene, seq::CacheCleanup::FinalAndIntra);
       seq::relations_invalidate_generator_strips(changed_scene);
     }
+  }
+
+  if (id->id_type() == ID_MC) {
+    seq::relations_invalidate_movieclip_strips(bmain, reinterpret_cast<MovieClip *>(id));
   }
 
   /* Invalidate cache for strips that use this compositing tree. */

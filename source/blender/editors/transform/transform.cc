@@ -18,6 +18,7 @@
 #include "BKE_layer.hh"
 #include "BKE_mask.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_workspace.hh"
 
 #include "GPU_state.hh"
@@ -525,7 +526,7 @@ static void viewRedrawForce(const bContext *C, TransInfo *t)
   else if (t->spacetype == SPACE_VIEW3D) {
     if (t->options & CTX_PAINT_CURVE) {
       wmWindow *window = CTX_wm_window(C);
-      WM_paint_cursor_tag_redraw(window, t->region);
+      WM_cursor_overlay_tag_redraw(window, t->region);
     }
     else {
       /* Do we need more refined tags? */
@@ -571,7 +572,7 @@ static void viewRedrawForce(const bContext *C, TransInfo *t)
     }
     else if (t->options & CTX_PAINT_CURVE) {
       wmWindow *window = CTX_wm_window(C);
-      WM_paint_cursor_tag_redraw(window, t->region);
+      WM_cursor_overlay_tag_redraw(window, t->region);
     }
     else if (t->options & CTX_CURSOR) {
       ED_area_tag_redraw(t->area);
@@ -622,7 +623,7 @@ static void viewRedrawPost(bContext *C, TransInfo *t)
   if (t->spacetype == SPACE_VIEW3D) {
     /* If auto-keying is enabled, send notifiers that keyframes were added. */
     if (animrig::is_autokey_on(t->scene)) {
-      WM_main_add_notifier(NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
+      WM_main_add_notifier(NC_ANIMATION | ND_KEYFRAME | NA_ADDED, nullptr);
     }
 
     /* Redraw UV editor. */
@@ -708,6 +709,12 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
       break;
     case TFM_MODAL_CONS_OFF: {
       if ((t->con.mode & CON_APPLY) == 0) {
+        return false;
+      }
+      break;
+    }
+    case TFM_MODAL_PRECISION: {
+      if (t->mode_info == &TransMode_timetranslate) {
         return false;
       }
       break;
@@ -816,6 +823,9 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
         return false;
       }
       if (t->data_type == &TransConvertType_SequencerRetiming) {
+        return false;
+      }
+      if (t->mode_info == &TransMode_timetranslate) {
         return false;
       }
       break;
@@ -1113,9 +1123,10 @@ static void tool_settings_update_snap_toggle(TransInfo *t)
 
 wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *event)
 {
-  bool is_navigating = t->vod ? ((static_cast<RegionView3D *>(t->region->regiondata))->rflag &
-                                 RV3D_NAVIGATING) != 0 :
-                                false;
+  bool is_navigating = t->vod ?
+                           ((static_cast<RegionView3D *>(t->region->regiondata))->runtime->tags &
+                            bke::RV3D_TAG_NAVIGATING) != 0 :
+                           false;
 
   /* Handle modal numinput events first, if already activated. */
   if (!is_navigating && ((event->val == KM_PRESS) || (event->type == EVT_MODAL_MAP)) &&
@@ -1735,9 +1746,8 @@ static void drawAutoKeyWarning(TransInfo *t, ARegion *region)
     scene = t->scene;
   }
 
-  const int font_id = BLF_set_default();
-  BLF_width_and_height(
-      font_id, printable, BLF_DRAW_STR_DUMMY_MAX, &printable_size[0], &printable_size[1]);
+  const BLFStyle font_style = BLF_default_style();
+  BLF_width_and_height(font_style, printable, &printable_size[0], &printable_size[1]);
 
   /* Check to see if the Navigation Gizmo is enabled. */
   if ((t->spacetype != SPACE_VIEW3D) || (v3d == nullptr) ||
@@ -1775,11 +1785,15 @@ static void drawAutoKeyWarning(TransInfo *t, ARegion *region)
   }
   else {
     ui::theme::get_color_4fv(TH_TEXT_HI, text_color);
-    ui::theme::get_color_4fv(TH_BACK, text_color);
+    ui::theme::get_color_4fv(TH_BACK, shadow_color);
   }
-  BLF_color4fv(BLF_default(), text_color);
-  BLF_shadow(BLF_default(), FontShadowType::Outline, shadow_color);
-  BLF_draw_default(xco, yco, 0.0f, printable, BLF_DRAW_STR_DUMMY_MAX);
+  /* Outline for readability, like other viewport overlay text. */
+  BLFDrawParams params;
+  params.position = float3(xco, yco, 0.0f);
+  params.color = float4(text_color);
+  params.shadow = FontShadowType::Outline;
+  params.shadow_color = float4(shadow_color);
+  BLF_draw(font_style, params, printable);
 
   /* Auto-key recording icon. */
   GPU_blend(GPU_BLEND_ALPHA);
@@ -2132,7 +2146,7 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
           t->region->runtime->type, drawTransformView, t, REGION_DRAW_POST_VIEW);
       t->draw_handle_pixel = ED_region_draw_cb_activate(
           t->region->runtime->type, drawTransformPixel, t, REGION_DRAW_POST_PIXEL);
-      t->draw_handle_cursor = WM_paint_cursor_activate(
+      t->draw_handle_cursor = WM_cursor_overlay_activate(
           SPACE_TYPE_ANY, RGN_TYPE_ANY, transform_draw_cursor_poll, transform_draw_cursor_draw, t);
     }
     else if (ELEM(t->spacetype,
@@ -2145,7 +2159,7 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     {
       t->draw_handle_view = ED_region_draw_cb_activate(
           t->region->runtime->type, drawTransformView, t, REGION_DRAW_POST_VIEW);
-      t->draw_handle_cursor = WM_paint_cursor_activate(
+      t->draw_handle_cursor = WM_cursor_overlay_activate(
           SPACE_TYPE_ANY, RGN_TYPE_ANY, transform_draw_cursor_poll, transform_draw_cursor_draw, t);
     }
   }
@@ -2294,8 +2308,12 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     if ((t->flag & T_EDIT) && t->obedit_type == OB_MESH) {
 
       FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
-        bool do_skip = false;
+        if (t->flag & T_MODAL) {
+          RNA_property_boolean_set(op->ptr, prop, false);
+          continue;
+        }
+
+        BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
 
         /* Currently only used for two of three most frequent transform ops,
          * can include more ops.
@@ -2304,21 +2322,16 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
         if (ELEM(t->mode, TFM_TRANSLATION, TFM_ROTATION)) {
           if (bm->totvertsel == bm->totvert) {
             /* No need to invalidate if whole mesh is selected. */
-            do_skip = true;
+            continue;
           }
         }
 
-        if (t->flag & T_MODAL) {
-          RNA_property_boolean_set(op->ptr, prop, false);
+        const bool preserve_clnor = RNA_property_boolean_get(op->ptr, prop);
+        if (preserve_clnor) {
+          BKE_editmesh_lnorspace_update(bm);
+          t->flag |= T_CLNOR_REBUILD;
         }
-        else if (!do_skip) {
-          const bool preserve_clnor = RNA_property_boolean_get(op->ptr, prop);
-          if (preserve_clnor) {
-            BKE_editmesh_lnorspace_update(bm);
-            t->flag |= T_CLNOR_REBUILD;
-          }
-          BM_lnorspace_invalidate(bm, true);
-        }
+        BM_lnorspace_invalidate(bm, true);
       }
     }
   }
@@ -2375,7 +2388,7 @@ wmOperatorStatus transformEnd(bContext *C, TransInfo *t)
     else {
       if (t->flag & T_CLNOR_REBUILD) {
         FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-          BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+          BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
           BM_lnorspace_rebuild(bm, true);
         }
       }

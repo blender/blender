@@ -606,17 +606,15 @@ int BKE_icon_geom_ensure(Icon_Geom *geom)
   return geom->icon_id;
 }
 
-Icon_Geom *BKE_icon_geom_from_memory(uchar *data, size_t data_len)
+Icon_Geom *BKE_icon_geom_from_memory(const Span<uchar> data)
 {
   BLI_assert(BLI_thread_is_main());
-  if (data_len <= 8) {
+  if (data.size() <= 8) {
     return nullptr;
   }
-  /* Wrapper for RAII early exit cleanups. */
-  std::unique_ptr<uchar> data_wrapper(std::move(data));
 
   /* Skip the header. */
-  data_len -= 8;
+  const int64_t data_len = data.size() - 8;
   const int div = 3 * 2 * 3;
   const int coords_len = data_len / div;
   if (coords_len * div != data_len) {
@@ -624,11 +622,13 @@ Icon_Geom *BKE_icon_geom_from_memory(uchar *data, size_t data_len)
   }
 
   const uchar header[4] = {'V', 'C', 'O', 0};
-  uchar *p = data_wrapper.get();
-  if (memcmp(p, header, ARRAY_SIZE(header)) != 0) {
+  if (memcmp(data.data(), header, ARRAY_SIZE(header)) != 0) {
     return nullptr;
   }
-  p += 4;
+
+  uchar *mem = MEM_new_array_uninitialized<uchar>(data.size(), __func__);
+  memcpy(mem, data.data(), data.size());
+  uchar *p = mem + 4;
 
   Icon_Geom *geom = MEM_new_uninitialized<Icon_Geom>(__func__);
   geom->coords_range[0] = int(*p++);
@@ -640,20 +640,18 @@ Icon_Geom *BKE_icon_geom_from_memory(uchar *data, size_t data_len)
   geom->coords = reinterpret_cast<decltype(geom->coords)>(p);
   geom->colors = reinterpret_cast<decltype(geom->colors)>(p + (data_len / 3));
   geom->icon_id = 0;
-  /* Move buffer ownership to C buffer. */
-  geom->mem = data_wrapper.release();
+  geom->mem = mem;
   return geom;
 }
 
 Icon_Geom *BKE_icon_geom_from_file(const char *filename)
 {
   BLI_assert(BLI_thread_is_main());
-  size_t data_len;
-  uchar *data = static_cast<uchar *>(BLI_file_read_binary_as_mem(filename, 0, &data_len));
-  if (data == nullptr) {
+  const std::optional<Vector<char>> data = BLI_file_read_binary_as_mem(filename);
+  if (!data) {
     return nullptr;
   }
-  return BKE_icon_geom_from_memory(data, data_len);
+  return BKE_icon_geom_from_memory(data->as_span().cast<uchar>());
 }
 
 /** \} */

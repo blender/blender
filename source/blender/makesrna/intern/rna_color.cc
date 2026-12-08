@@ -401,12 +401,16 @@ static void rna_ColorRamp_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr
         WM_main_add_notifier(NC_LINESTYLE, linestyle);
         break;
       }
-      /* Color Ramp for particle display is owned by the object (see #54422) */
-      case ID_OB:
+      case ID_OB: {
+        Object *ob = id_cast<Object *>(ptr->owner_id);
+        /* Color Ramp for particle display is owned by the object (see #54422) */
+        WM_main_add_notifier(NC_OBJECT | ND_PARTICLE | NA_EDITED, ob);
+        break;
+      }
       case ID_PA: {
         ParticleSettings *part = id_cast<ParticleSettings *>(ptr->owner_id);
-
         WM_main_add_notifier(NC_OBJECT | ND_PARTICLE | NA_EDITED, part);
+        break;
       }
       default:
         break;
@@ -511,7 +515,8 @@ static void rna_ColorManagedDisplaySettings_display_device_set(PointerRNA *ptr, 
   ColorManagedDisplaySettings *display = static_cast<ColorManagedDisplaySettings *>(ptr->data);
   const char *name = IMB_colormanagement_display_get_indexed_name(value);
 
-  if (name) {
+  /* Keep the current display for invalid indices, that may come from animation. */
+  if (name && name[0]) {
     STRNCPY_UTF8(display->display_device, name);
   }
 }

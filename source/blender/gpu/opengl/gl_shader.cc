@@ -488,6 +488,9 @@ static std::ostream &print_qualifier(std::ostream &os, const Qualifier &qualifie
   if (!flag_is_set(qualifiers, Qualifier::write)) {
     os << "readonly ";
   }
+  if (flag_is_set(qualifiers, Qualifier::coherent)) {
+    os << "coherent ";
+  }
   return os;
 }
 

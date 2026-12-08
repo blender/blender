@@ -889,7 +889,7 @@ struct UserDef_TempWinBounds {
  * or the #USER_DEVELOPER_TOOL_TEST() macro.
  */
 struct UserDef_Experimental {
-  /** Debug options, always available. */
+  /* Debug options, always available. */
   char use_undo_legacy = 0;
   char no_override_auto_resync = 0;
   char use_cycles_debug = 0;
@@ -905,20 +905,21 @@ struct UserDef_Experimental {
   char use_paint_debug = 0;
   char use_video_decoding_debug = 0;
   char SANITIZE_AFTER_HERE = {};
-  /**
-   * The following options are automatically sanitized (set to 0)
-   * when the release cycle is not alpha.
-   */
+  /* The following options are automatically sanitized (set to 0)
+   * when the release cycle is not alpha. */
   char use_new_curves_tools = 0;
   char use_extended_asset_browser = 0;
   char use_3d_texture_paint = 0;
   char use_shader_node_previews = 0;
+  char use_new_animfilter = 0;
   /**
    * As a temporary exception to the above sanitation rules, this flag is always ON. The work to
    * actually remove this flag is tracked in #158903.
    */
   char use_remote_asset_libraries = 1;
-  char _pad[4] = {};
+
+  char use_new_datablock_id_selector = 0;
+  char _pad[2] = {};
 };
 
 #define USER_EXPERIMENTAL_TEST(userdef, member) (((userdef)->experimental).member)
@@ -1154,7 +1155,9 @@ struct UserDef {
   char gizmo_size = 75;
   /** Navigate gizmo size. */
   char gizmo_size_navigate_v3d = 80;
-  char _pad3[5] = {};
+  /** Curving of node links. */
+  char noodle_curving = 4;
+  char _pad3[4] = {};
   short edit_studio_light = 0;
   short lookdev_sphere_size = 150;
   short vbotimeout = 120, vbocollectrate = 60;
@@ -1189,7 +1192,7 @@ struct UserDef {
   eZoomFrame_Mode view_frame_type = ZOOM_FRAME_MODE_KEEP_RANGE;
 
   /** Number of keyframes to zoom around current frame. */
-  int view_frame_keyframes = 0;
+  int view_frame_keyframes = 1;
   /** Seconds to zoom around current frame. */
   float view_frame_seconds = 0;
 
