@@ -22,6 +22,7 @@
 #include "BLT_translation.hh"
 
 #include "BLI_listbase.hh"
+#include "BLI_math_base.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_noise.hh"
 #include "BLI_noise_c.hh"
@@ -1091,7 +1092,7 @@ static void fcm_smooth_evaluate(
   prev_value = fcm_smooth_frame(fcu, fcm, prev_frame, prev_value);
   next_value = fcm_smooth_frame(fcu, fcm, next_frame, prev_value);
 
-  *cvalue = interpf(next_value, prev_value, evaltime - prev_frame);
+  *cvalue = math::interpolate(prev_value, next_value, evaltime - prev_frame);
 }
 
 static FModifierTypeInfo FMI_SMOOTH = {
@@ -1545,7 +1546,7 @@ float evaluate_time_fmodifiers(FModifiersStackStorage *storage,
           float nval = fmi->evaluate_modifier_time(fcu, fcm, cvalue, evaltime, storage_ptr);
 
           float influence = eval_fmodifier_influence(fcm, evaltime);
-          evaltime = interpf(nval, evaltime, influence);
+          evaltime = math::interpolate(evaltime, nval, influence);
         }
       }
     }
@@ -1595,7 +1596,7 @@ void evaluate_value_fmodifiers(FModifiersStackStorage *storage,
           fmi->evaluate_modifier(fcu, fcm, &nval, evaltime, storage_ptr);
 
           float influence = eval_fmodifier_influence(fcm, evaltime);
-          *cvalue = interpf(nval, *cvalue, influence);
+          *cvalue = math::interpolate(*cvalue, nval, influence);
         }
       }
     }

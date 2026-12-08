@@ -625,15 +625,16 @@ static void blend_bbone_values(const bPoseChannel &copy_bone,
   const float roll2 = copy_bone.roll2 * flip_factor;
 
   /* B-Bone posing options should also be included... */
-  paste_bone.curve_in_x = interpf(curve_in_x, paste_bone.curve_in_x, factor);
-  paste_bone.curve_in_z = interpf(copy_bone.curve_in_z, paste_bone.curve_in_z, factor);
-  paste_bone.curve_out_x = interpf(curve_out_x, paste_bone.curve_out_x, factor);
-  paste_bone.curve_out_z = interpf(copy_bone.curve_out_z, paste_bone.curve_out_z, factor);
+  paste_bone.curve_in_x = math::interpolate(paste_bone.curve_in_x, curve_in_x, factor);
+  paste_bone.curve_in_z = math::interpolate(paste_bone.curve_in_z, copy_bone.curve_in_z, factor);
+  paste_bone.curve_out_x = math::interpolate(paste_bone.curve_out_x, curve_out_x, factor);
+  paste_bone.curve_out_z = math::interpolate(
+      paste_bone.curve_out_z, copy_bone.curve_out_z, factor);
 
-  paste_bone.roll1 = interpf(roll1, paste_bone.roll1, factor);
-  paste_bone.roll2 = interpf(roll2, paste_bone.roll2, factor);
-  paste_bone.ease1 = interpf(copy_bone.ease1, paste_bone.ease1, factor);
-  paste_bone.ease2 = interpf(copy_bone.ease2, paste_bone.ease2, factor);
+  paste_bone.roll1 = math::interpolate(paste_bone.roll1, roll1, factor);
+  paste_bone.roll2 = math::interpolate(paste_bone.roll2, roll2, factor);
+  paste_bone.ease1 = math::interpolate(paste_bone.ease1, copy_bone.ease1, factor);
+  paste_bone.ease2 = math::interpolate(paste_bone.ease2, copy_bone.ease2, factor);
 
   interp_v3_v3v3(paste_bone.scale_in, paste_bone.scale_in, copy_bone.scale_in, factor);
   interp_v3_v3v3(paste_bone.scale_out, paste_bone.scale_out, copy_bone.scale_out, factor);
@@ -653,19 +654,20 @@ static void blend_id_property(IDProperty &prop, const IDProperty &target, const 
     case IDP_INT: {
       const int prop_val = IDP_int_get(&prop);
       const int target_val = IDP_int_get(&target);
-      IDP_int_set(&prop, round_fl_to_int(interpf(target_val, prop_val, factor)));
+      IDP_int_set(&prop,
+                  round_fl_to_int(math::interpolate(float(prop_val), float(target_val), factor)));
       return;
     }
     case IDP_FLOAT: {
       const float prop_val = IDP_float_get(&prop);
       const float target_val = IDP_float_get(&target);
-      IDP_float_set(&prop, interpf(target_val, prop_val, factor));
+      IDP_float_set(&prop, math::interpolate(prop_val, target_val, factor));
       return;
     }
     case IDP_DOUBLE: {
       const double prop_val = IDP_double_get(&prop);
       const double target_val = IDP_double_get(&target);
-      IDP_double_set(&prop, interpd(target_val, prop_val, factor));
+      IDP_double_set(&prop, math::interpolate(prop_val, target_val, factor));
       return;
     }
     case IDP_ARRAY: {
@@ -678,7 +680,8 @@ static void blend_id_property(IDProperty &prop, const IDProperty &target, const 
           int *prop_val = IDP_array_int_get(&prop);
           const int *target_val = IDP_array_int_get(&target);
           for (int i = 0; i < prop.len; i++) {
-            prop_val[i] = round_fl_to_int(interpf(target_val[i], prop_val[i], factor));
+            prop_val[i] = round_fl_to_int(
+                math::interpolate(float(prop_val[i]), float(target_val[i]), factor));
           }
           return;
         }
@@ -686,7 +689,7 @@ static void blend_id_property(IDProperty &prop, const IDProperty &target, const 
           float *prop_val = IDP_array_float_get(&prop);
           const float *target_val = IDP_array_float_get(&target);
           for (int i = 0; i < prop.len; i++) {
-            prop_val[i] = interpf(target_val[i], prop_val[i], factor);
+            prop_val[i] = math::interpolate(prop_val[i], target_val[i], factor);
           }
           return;
         }
@@ -694,7 +697,7 @@ static void blend_id_property(IDProperty &prop, const IDProperty &target, const 
           double *prop_val = IDP_array_double_get(&prop);
           const double *target_val = IDP_array_double_get(&target);
           for (int i = 0; i < prop.len; i++) {
-            prop_val[i] = interpd(target_val[i], prop_val[i], factor);
+            prop_val[i] = math::interpolate(prop_val[i], target_val[i], factor);
           }
           return;
         }

@@ -12,6 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_math_base.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_stack_c.hh"
 #include "BLI_vector.hh"
@@ -131,7 +132,7 @@ static float bmo_vert_calc_edge_angle_blended(const BMVert *v)
 
     /* Blend the two ways of computing the angle. */
     float normal_angle = M_PI - angle_on_axis_v3v3v3_v3(v_a->co, v->co, v_b->co, v->no);
-    angle = interpf(angle, normal_angle, raw_factor);
+    angle = math::interpolate(normal_angle, angle, raw_factor);
   }
 
   return angle;

@@ -630,9 +630,9 @@ static void insert_bezt_to_nurb(Nurb *nu, const CutData *data, Curve *cu)
   }
 
   /* Interpolate radius, tilt, weight */
-  new_bezt->tilt = interpf(next_bezt->tilt, (new_bezt - 1)->tilt, data->parameter);
-  new_bezt->radius = interpf(next_bezt->radius, (new_bezt - 1)->radius, data->parameter);
-  new_bezt->weight = interpf(next_bezt->weight, (new_bezt - 1)->weight, data->parameter);
+  new_bezt->tilt = math::interpolate((new_bezt - 1)->tilt, next_bezt->tilt, data->parameter);
+  new_bezt->radius = math::interpolate((new_bezt - 1)->radius, next_bezt->radius, data->parameter);
+  new_bezt->weight = math::interpolate((new_bezt - 1)->weight, next_bezt->weight, data->parameter);
 
   new_bezt->h1 = new_bezt->h2 = HD_ALIGN;
 
@@ -685,9 +685,9 @@ static void insert_bp_to_nurb(Nurb *nu, const CutData *data, Curve *cu)
   }
 
   /* Interpolate radius, tilt, weight */
-  new_bp->tilt = interpf(next_bp->tilt, (new_bp - 1)->tilt, data->parameter);
-  new_bp->radius = interpf(next_bp->radius, (new_bp - 1)->radius, data->parameter);
-  new_bp->weight = interpf(next_bp->weight, (new_bp - 1)->weight, data->parameter);
+  new_bp->tilt = math::interpolate((new_bp - 1)->tilt, next_bp->tilt, data->parameter);
+  new_bp->radius = math::interpolate((new_bp - 1)->radius, next_bp->radius, data->parameter);
+  new_bp->weight = math::interpolate((new_bp - 1)->weight, next_bp->weight, data->parameter);
 
   MEM_delete(nu->bp);
   nu->bp = new_bp_array;

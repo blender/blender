@@ -3600,7 +3600,7 @@ static void stretchto_evaluate(bConstraint *con,
         float scale_fac = (range > 0.0f) ? 1.0f / range : 0.0f;
         float soft = 1.0f + range * atanf((bulge - 1.0f) * scale_fac) / float(M_PI_2);
 
-        bulge = interpf(soft, hard, data->bulge_smooth);
+        bulge = math::interpolate(hard, soft, data->bulge_smooth);
       }
     }
     if (bulge < 1.0f) {
@@ -3612,7 +3612,7 @@ static void stretchto_evaluate(bConstraint *con,
         float scale_fac = (range > 0.0f) ? 1.0f / range : 0.0f;
         float soft = 1.0f - range * atanf((1.0f - bulge) * scale_fac) / float(M_PI_2);
 
-        bulge = interpf(soft, hard, data->bulge_smooth);
+        bulge = math::interpolate(hard, soft, data->bulge_smooth);
       }
     }
 

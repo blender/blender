@@ -105,7 +105,7 @@ Array<float> property_interpolated(const Span<float> a, const Span<float> b, con
   BLI_assert(a.size() == b.size());
   Array<float> interpolated(a.size());
   for (const int i : a.index_range()) {
-    interpolated[i] = interpf(b[i], a[i], factor);
+    interpolated[i] = math::interpolate(a[i], b[i], factor);
   }
   return interpolated;
 }
@@ -275,7 +275,7 @@ Rotation rotation_interpolated(const Rotation &a, const Rotation &b, const float
     default:
       /* Should axis angle use a different interpolation mode? */
       for (const int i : interpolated.values.index_range()) {
-        interpolated.values[i] = interpf(b_aligned.values[i], a.values[i], factor);
+        interpolated.values[i] = math::interpolate(a.values[i], b_aligned.values[i], factor);
       }
       break;
   }

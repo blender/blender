@@ -1916,12 +1916,12 @@ static bool uiAlignPanelStep(ARegion *region, const float factor, const bool dra
     }
 
     if (ps.new_offset_x != ps.panel->ofsx) {
-      const float x = interpf(float(ps.new_offset_x), float(ps.panel->ofsx), factor);
+      const float x = math::interpolate(float(ps.panel->ofsx), float(ps.new_offset_x), factor);
       ps.panel->ofsx = round_fl_to_int(x);
       changed = true;
     }
     if (ps.new_offset_y != ps.panel->ofsy) {
-      const float y = interpf(float(ps.new_offset_y), float(ps.panel->ofsy), factor);
+      const float y = math::interpolate(float(ps.panel->ofsy), float(ps.new_offset_y), factor);
       ps.panel->ofsy = round_fl_to_int(y);
       changed = true;
     }

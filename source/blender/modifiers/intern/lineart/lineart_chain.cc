@@ -278,7 +278,8 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
           double global_at = lfb[3] * es.ratio / (es.ratio * lfb[3] + (1 - es.ratio) * rfb[3]);
           interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es.ratio);
           interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = interpf(new_e->v2->fbcoord[3], new_e->v1->fbcoord[3], global_at);
+          use_fbcoord[3] = math::interpolate(
+              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
           POS_TO_FLOAT(lpos, gpos)
           lineart_chain_prepend_point(ld,
                                       ec,
@@ -307,7 +308,8 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
           double global_at = lfb[3] * es->ratio / (es->ratio * lfb[3] + (1 - es->ratio) * rfb[3]);
           interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es->ratio);
           interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = interpf(new_e->v2->fbcoord[3], new_e->v1->fbcoord[3], global_at);
+          use_fbcoord[3] = math::interpolate(
+              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
           POS_TO_FLOAT(lpos, gpos)
           lineart_chain_prepend_point(ld,
                                       ec,
@@ -365,7 +367,7 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
       double global_at = lfb[3] * es->ratio / (es->ratio * lfb[3] + (1 - es->ratio) * rfb[3]);
       interp_v3_v3v3_db(lpos, e->v1->fbcoord, e->v2->fbcoord, es->ratio);
       interp_v3_v3v3_db(gpos, e->v1->gloc, e->v2->gloc, global_at);
-      use_fbcoord[3] = interpf(e->v2->fbcoord[3], e->v1->fbcoord[3], global_at);
+      use_fbcoord[3] = math::interpolate(e->v1->fbcoord[3], e->v2->fbcoord[3], global_at);
       POS_TO_FLOAT(lpos, gpos)
       lineart_chain_append_point(ld,
                                  ec,
@@ -435,7 +437,8 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
           double global_at = lfb[3] * es.ratio / (es.ratio * lfb[3] + (1 - es.ratio) * rfb[3]);
           interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es.ratio);
           interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = interpf(new_e->v2->fbcoord[3], new_e->v1->fbcoord[3], global_at);
+          use_fbcoord[3] = math::interpolate(
+              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
           last_occlusion = es.prev ? es.prev->occlusion : last_occlusion;
           last_transparency = es.prev ? es.prev->material_mask_bits : last_transparency;
           last_shadow = es.prev ? es.prev->shadow_mask_bits : last_shadow;
@@ -467,7 +470,8 @@ void MOD_lineart_chain_feature_lines(LineartData *ld)
           double global_at = lfb[3] * es->ratio / (es->ratio * lfb[3] + (1 - es->ratio) * rfb[3]);
           interp_v3_v3v3_db(lpos, new_e->v1->fbcoord, new_e->v2->fbcoord, es->ratio);
           interp_v3_v3v3_db(gpos, new_e->v1->gloc, new_e->v2->gloc, global_at);
-          use_fbcoord[3] = interpf(new_e->v2->fbcoord[3], new_e->v1->fbcoord[3], global_at);
+          use_fbcoord[3] = math::interpolate(
+              new_e->v1->fbcoord[3], new_e->v2->fbcoord[3], global_at);
           POS_TO_FLOAT(lpos, gpos)
           lineart_chain_append_point(ld,
                                      ec,
@@ -1218,7 +1222,7 @@ static LineartEdgeChainItem *lineart_chain_create_crossing_point(LineartData *ld
   memcpy(eci, eci1, sizeof(LineartEdgeChainItem));
   interp_v3_v3v3(eci->gpos, eci1->gpos, eci2->gpos, gratio);
   interp_v3_v3v3(eci->pos, eci1->pos, eci2->pos, ratio);
-  eci->pos[3] = interpf(eci2->pos[3], eci1->pos[3], gratio);
+  eci->pos[3] = math::interpolate(eci1->pos[3], eci2->pos[3], gratio);
   eci->next = eci->prev = nullptr;
   return eci;
 }

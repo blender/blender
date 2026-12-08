@@ -3476,9 +3476,9 @@ static void interp_bpoint(BPoint *bp_target,
                           const float factor)
 {
   interp_v4_v4v4(bp_target->vec, bp_a->vec, bp_b->vec, factor);
-  bp_target->tilt = interpf(bp_b->tilt, bp_a->tilt, factor);
-  bp_target->weight = interpf(bp_b->weight, bp_a->weight, factor);
-  bp_target->radius = interpf(bp_b->radius, bp_a->radius, factor);
+  bp_target->tilt = math::interpolate(bp_a->tilt, bp_b->tilt, factor);
+  bp_target->weight = math::interpolate(bp_a->weight, bp_b->weight, factor);
+  bp_target->radius = math::interpolate(bp_a->radius, bp_b->radius, factor);
 }
 
 /**
@@ -3577,9 +3577,11 @@ static void subdividenurb(Object *obedit, View3D *v3d, int number_cuts)
                 copy_v3_v3(nextbezt->vec[0], vec + 6);
               }
 
-              beztn->tilt = prev_tilt = interpf(nextbezt->tilt, prev_tilt, factor);
-              beztn->radius = prev_radius = interpf(nextbezt->radius, prev_radius, factor);
-              beztn->weight = prev_weight = interpf(nextbezt->weight, prev_weight, factor);
+              beztn->tilt = prev_tilt = math::interpolate(prev_tilt, nextbezt->tilt, factor);
+              beztn->radius = prev_radius = math::interpolate(
+                  prev_radius, nextbezt->radius, factor);
+              beztn->weight = prev_weight = math::interpolate(
+                  prev_weight, nextbezt->weight, factor);
 
               memcpy(prevvec, beztn->vec, sizeof(float[9]));
 

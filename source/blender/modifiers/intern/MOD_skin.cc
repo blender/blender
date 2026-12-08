@@ -1044,7 +1044,7 @@ static Mesh *subdivide_base(const Mesh *orig)
         float weight;
 
         vg = &vgroups[k];
-        weight = interpf(vg->w2, vg->w1, t);
+        weight = math::interpolate(vg->w1, vg->w2, t);
 
         if (weight > 0) {
           BKE_defvert_add_index_notest(&outdvert[v], vg->def_nr, weight);

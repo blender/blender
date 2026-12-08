@@ -3321,7 +3321,7 @@ static wmOperatorStatus weight_set_exec(bContext *C, wmOperator *op)
 
     LOOP_SELECTED_KEYS {
       hkey = pa->hair + k;
-      hkey->weight = interpf(weight, hkey->weight, factor);
+      hkey->weight = math::interpolate(hkey->weight, weight, factor);
     }
   }
 

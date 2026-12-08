@@ -1199,8 +1199,8 @@ static bool bm_decim_edge_collapse(BMesh *bm,
     int i;
 
     if (vweights) {
-      float v_other_weight = interpf(
-          vweights[v_clear_index], vweights[v_other_index], customdata_fac);
+      float v_other_weight = math::interpolate(
+          vweights[v_other_index], vweights[v_clear_index], customdata_fac);
       CLAMP(v_other_weight, 0.0f, 1.0f);
       vweights[v_other_index] = v_other_weight;
     }

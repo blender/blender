@@ -24,6 +24,7 @@
 #include "BLI_easing.hh"
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_base.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_rect.hh"
@@ -2387,7 +2388,7 @@ static float fcurve_eval_samples(const FCurve *fcu, const FPoint *fpts, float ev
 
     /* If not exactly on the frame, perform linear interpolation with the next one. */
     if (t != 0.0f && t < 1.0f) {
-      cvalue = interpf(fpt->vec[1], (fpt + 1)->vec[1], 1.0f - t);
+      cvalue = math::interpolate((fpt + 1)->vec[1], fpt->vec[1], 1.0f - t);
     }
     else {
       cvalue = fpt->vec[1];

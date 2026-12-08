@@ -438,8 +438,8 @@ static void view3d_smoothview_apply_with_interp(
     interp_v3_v3v3(rv3d->ofs, sms->src.ofs, sms->dst.ofs, factor);
   }
 
-  rv3d->dist = interpf(sms->dst.dist, sms->src.dist, factor);
-  v3d->lens = interpf(sms->dst.lens, sms->src.lens, factor);
+  rv3d->dist = math::interpolate(sms->src.dist, sms->dst.dist, factor);
+  v3d->lens = math::interpolate(sms->src.lens, sms->dst.lens, factor);
 
   const Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   if (ED_view3d_camera_lock_sync(depsgraph, v3d, rv3d)) {

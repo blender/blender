@@ -3679,7 +3679,7 @@ static void update_timestep(ParticleSystem *psys, ParticleSimulationData *sim)
 
   /* Decrease time step instantly, but increase slowly. */
   if (dt_target > psys->dt_frac) {
-    psys->dt_frac = interpf(dt_target, psys->dt_frac, TIMESTEP_EXPANSION_FACTOR);
+    psys->dt_frac = math::interpolate(psys->dt_frac, dt_target, TIMESTEP_EXPANSION_FACTOR);
   }
   else {
     psys->dt_frac = dt_target;

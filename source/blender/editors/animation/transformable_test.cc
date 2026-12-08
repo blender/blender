@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0 */
 
 #include "BLI_listbase.hh"
+#include "BLI_math_base.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -163,8 +164,8 @@ TEST_F(TransformableTest, transformable_blend_rotation_to)
   EXPECT_NEAR(current_rotation.values[1], 0.38268f, 0.001);
 
   /* Checking that the result is different from linear interpolation. */
-  EXPECT_NE(current_rotation.values[0], interpf(0.707107f, 1.0f, 0.5f));
-  EXPECT_NE(current_rotation.values[1], interpf(0.707107f, 0.0f, 0.5f));
+  EXPECT_NE(current_rotation.values[0], math::interpolate(1.0f, 0.707107f, 0.5f));
+  EXPECT_NE(current_rotation.values[1], math::interpolate(0.0f, 0.707107f, 0.5f));
 
   transformable.set_rotation(identity_rotation(ROT_MODE_QUAT));
   /* Using the generic blend function assumes that the given values are in the rotation mode that

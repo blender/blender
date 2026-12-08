@@ -1730,7 +1730,7 @@ int BKE_pchan_bbone_spline_compute(BBoneSplineParameters *param,
 
   for (int i = 0; i < param->segments; i++) {
     const float fac = float(i) / (param->segments - 1);
-    segment_scales[i] = expf(interpf(log_scale_out_len, log_scale_in_len, fac));
+    segment_scales[i] = expf(math::interpolate(log_scale_in_len, log_scale_out_len, fac));
   }
 
   /* Compute segment vertex offsets along the curve length. */
@@ -1766,9 +1766,9 @@ int BKE_pchan_bbone_spline_compute(BBoneSplineParameters *param,
       evaluate_cubic_bezier(bezt_controls, bezt_points[a], cur, axis);
 
       float fac = float(a) / param->segments;
-      float roll = interpf(roll2, roll1, fac);
-      float scalex = interpf(param->scale_out[0], param->scale_in[0], fac);
-      float scalez = interpf(param->scale_out[2], param->scale_in[2], fac);
+      float roll = math::interpolate(roll1, roll2, fac);
+      float scalex = math::interpolate(param->scale_in[0], param->scale_out[0], fac);
+      float scalez = math::interpolate(param->scale_in[2], param->scale_out[2], fac);
 
       make_bbone_spline_matrix(
           param, scalemats, cur, axis, roll, scalex, scalez, result_array[a].mat);
@@ -1795,9 +1795,9 @@ int BKE_pchan_bbone_spline_compute(BBoneSplineParameters *param,
       sub_v3_v3v3(axis, cur, prev);
 
       float fac = (a + 0.5f) / param->segments;
-      float roll = interpf(roll2, roll1, fac);
-      float scalex = interpf(param->scale_out[0], param->scale_in[0], fac);
-      float scalez = interpf(param->scale_out[2], param->scale_in[2], fac);
+      float roll = math::interpolate(roll1, roll2, fac);
+      float scalex = math::interpolate(param->scale_in[0], param->scale_out[0], fac);
+      float scalez = math::interpolate(param->scale_in[2], param->scale_out[2], fac);
 
       make_bbone_spline_matrix(
           param, scalemats, prev, axis, roll, scalex, scalez, result_array[a].mat);
@@ -2152,7 +2152,7 @@ static void find_bbone_segment_index_curved(const bke::PChanBoneConst pchanbone,
     /* Blend towards the point on the ideal slope. */
     const float target_pos = boundary_pos + point_dist;
 
-    head_tail = interpf(target_pos, head_tail, slope_coeff * dist_coeff_smooth);
+    head_tail = math::interpolate(head_tail, target_pos, slope_coeff * dist_coeff_smooth);
   }
 
   /* Calculate the indices of the 2 affecting b_bone segments. */

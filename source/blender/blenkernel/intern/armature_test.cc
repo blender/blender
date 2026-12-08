@@ -321,7 +321,8 @@ static void test_vec_roll_to_mat3_orthogonal(double s, double x1, double x2, dou
 
   for (int i = 0; i <= count; i++) {
     double t = double(i) / count;
-    double det = test_vec_roll_to_mat3_orthogonal(s, interpd(x2, x1, t), interpd(y2, y1, t));
+    double det = test_vec_roll_to_mat3_orthogonal(
+        s, math::interpolate(x1, x2, t), math::interpolate(y1, y2, t));
 
     /* Find and report maximum error in the matrix determinant. */
     double curdelta = abs(det - 1);

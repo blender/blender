@@ -13,6 +13,7 @@
 #include "DNA_curve_types.h"
 #include "DNA_curveprofile_types.h"
 
+#include "BLI_math_base.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
@@ -973,8 +974,10 @@ static void create_samples_even_spacing(CurveProfile *profile,
     /* We're at the last table point that fits inside the current segment, use interpolation. */
     float factor = (distance_to_previous_table_point + segment_left) /
                    (distance_to_previous_table_point + distance_to_next_table_point);
-    r_samples[i].x = interpf(profile->table[i_table + 1].x, profile->table[i_table].x, factor);
-    r_samples[i].y = interpf(profile->table[i_table + 1].y, profile->table[i_table].y, factor);
+    r_samples[i].x = math::interpolate(
+        profile->table[i_table].x, profile->table[i_table + 1].x, factor);
+    r_samples[i].y = math::interpolate(
+        profile->table[i_table].y, profile->table[i_table + 1].y, factor);
     BLI_assert(factor <= 1.0f && factor >= 0.0f);
 #ifdef DEBUG_CURVEPROFILE_EVALUATE
     printf("segment_left: %.3f\n", segment_left);
@@ -1180,8 +1183,8 @@ void BKE_curveprofile_evaluate_length_portion(const CurveProfile *profile,
   printf("  next point(%f, %f)\n", double(profile->path[i + 1].x), double(profile->path[i + 1].y));
 #endif
 
-  *x_out = interpf(profile->table[i + 1].x, profile->table[i].x, lerp_factor);
-  *y_out = interpf(profile->table[i + 1].y, profile->table[i].y, lerp_factor);
+  *x_out = math::interpolate(profile->table[i].x, profile->table[i + 1].x, lerp_factor);
+  *y_out = math::interpolate(profile->table[i].y, profile->table[i + 1].y, lerp_factor);
 }
 
 static void *idp_struct_curveprofile_create()

@@ -11,6 +11,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_math_base.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -664,7 +665,7 @@ static void splineik_evaluate_bone(
               float scale = (range > 0.0f) ? 1.0f / range : 0.0f;
               float soft = 1.0f + range * atanf((bulge - 1.0f) * scale) / float(M_PI_2);
 
-              bulge = interpf(soft, hard, ik_data->bulge_smooth);
+              bulge = math::interpolate(hard, soft, ik_data->bulge_smooth);
             }
           }
           if (bulge < 1.0f) {
@@ -676,7 +677,7 @@ static void splineik_evaluate_bone(
               float scale = (range > 0.0f) ? 1.0f / range : 0.0f;
               float soft = 1.0f - range * atanf((1.0f - bulge) * scale) / float(M_PI_2);
 
-              bulge = interpf(soft, hard, ik_data->bulge_smooth);
+              bulge = math::interpolate(hard, soft, ik_data->bulge_smooth);
             }
           }
 

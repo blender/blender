@@ -39,7 +39,7 @@ static void imm_draw_circle_partial_aspect(const GPUPrimType prim_type,
   const float angle_end = -(DEG2RADF(sweep) - angle_start);
   immBegin(prim_type, nsegments + 1);
   for (int i = 0; i < nsegments + 1; i++) {
-    const float angle = interpf(angle_start, angle_end, (float(i) / float(nsegments)));
+    const float angle = math::interpolate(angle_end, angle_start, (float(i) / float(nsegments)));
     const float angle_sin = sinf(angle);
     const float angle_cos = cosf(angle);
     immVertex2f(pos, x + radius.x * angle_cos, y + radius.y * angle_sin);
@@ -62,7 +62,7 @@ static void imm_draw_circle_partial_aspect_3d(const GPUPrimType prim_type,
   const float angle_end = -(DEG2RADF(sweep) - angle_start);
   immBegin(prim_type, nsegments + 1);
   for (int i = 0; i < nsegments + 1; i++) {
-    const float angle = interpf(angle_start, angle_end, (float(i) / float(nsegments)));
+    const float angle = math::interpolate(angle_end, angle_start, (float(i) / float(nsegments)));
     const float angle_sin = sinf(angle);
     const float angle_cos = cosf(angle);
     immVertex3f(pos, x + radius.x * angle_cos, y + radius.y * angle_sin, z);
@@ -430,7 +430,8 @@ static void imm_draw_circle_partial(GPUPrimType prim_type,
   nsegments += 1;
   immBegin(prim_type, nsegments);
   for (int i = 0; i < nsegments; i++) {
-    const float angle = interpf(angle_start, angle_end, (float(i) / float(nsegments - 1)));
+    const float angle = math::interpolate(
+        angle_end, angle_start, (float(i) / float(nsegments - 1)));
     const float angle_sin = sinf(angle);
     const float angle_cos = cosf(angle);
     immVertex2f(pos, x + radius * angle_cos, y + radius * angle_sin);
@@ -454,7 +455,8 @@ static void imm_draw_circle_partial_3d(GPUPrimType prim_type,
   nsegments += 1;
   immBegin(prim_type, nsegments);
   for (int i = 0; i < nsegments; i++) {
-    const float angle = interpf(angle_start, angle_end, (float(i) / float(nsegments - 1)));
+    const float angle = math::interpolate(
+        angle_end, angle_start, (float(i) / float(nsegments - 1)));
     const float angle_sin = sinf(angle);
     const float angle_cos = cosf(angle);
     immVertex3f(pos, x + rad * angle_cos, y + rad * angle_sin, z);
@@ -494,7 +496,8 @@ static void imm_draw_disk_partial(GPUPrimType prim_type,
   nsegments += 1;
   immBegin(prim_type, nsegments * 2);
   for (int i = 0; i < nsegments; i++) {
-    const float angle = interpf(angle_start, angle_end, (float(i) / float(nsegments - 1)));
+    const float angle = math::interpolate(
+        angle_end, angle_start, (float(i) / float(nsegments - 1)));
     const float angle_sin = sinf(angle);
     const float angle_cos = cosf(angle);
     immVertex2f(pos, x + rad_inner * angle_cos, y + rad_inner * angle_sin);
@@ -524,7 +527,8 @@ static void imm_draw_disk_partial_3d(GPUPrimType prim_type,
   nsegments += 1;
   immBegin(prim_type, nsegments * 2);
   for (int i = 0; i < nsegments; i++) {
-    const float angle = interpf(angle_start, angle_end, (float(i) / float(nsegments - 1)));
+    const float angle = math::interpolate(
+        angle_end, angle_start, (float(i) / float(nsegments - 1)));
     const float angle_sin = sinf(angle);
     const float angle_cos = cosf(angle);
     immVertex3f(pos, x + rad_inner * angle_cos, y + rad_inner * angle_sin, z);

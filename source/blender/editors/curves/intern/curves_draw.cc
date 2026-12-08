@@ -165,7 +165,7 @@ static void stroke_elem_interp(StrokeElem *selem_out,
   interp_v2_v2v2(selem_out->mval, selem_a->mval, selem_b->mval, t);
   interp_v3_v3v3(selem_out->location_world, selem_a->location_world, selem_b->location_world, t);
   interp_v3_v3v3(selem_out->location_local, selem_a->location_local, selem_b->location_local, t);
-  selem_out->pressure = interpf(selem_b->pressure, selem_a->pressure, t);
+  selem_out->pressure = math::interpolate(selem_a->pressure, selem_b->pressure, t);
 }
 
 /**

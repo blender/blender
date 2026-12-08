@@ -196,7 +196,7 @@ static void lineart_shadow_segment_slice_get(double *fb_co_1,
     ga = fb_co_1[3] * real_at / ga_div;
   }
   interp_v3_v3v3_db(r_fb_co, fb_co_1, fb_co_2, real_at);
-  r_fb_co[3] = interpd(fb_co_2[3], fb_co_1[3], ga);
+  r_fb_co[3] = math::interpolate(fb_co_1[3], fb_co_2[3], ga);
   interp_v3_v3v3_db(r_gloc, gloc_1, gloc_2, ga);
 }
 
@@ -301,7 +301,7 @@ static bool lineart_do_closest_segment(bool is_persp,
   *r_new_at = is_persp ? s2_fb_co_2[3] * ga / ga_div : ga;
 
   interp_v3_v3v3_db(r_new_in_the_middle, s2_fb_co_1, s2_fb_co_2, *r_new_at);
-  r_new_in_the_middle[3] = interpd(s2_fb_co_2[3], s2_fb_co_1[3], ga);
+  r_new_in_the_middle[3] = math::interpolate(s2_fb_co_1[3], s2_fb_co_2[3], ga);
   interp_v3_v3v3_db(r_new_in_the_middle_global, s1_gloc_1, s1_gloc_2, ga);
   *use_new_ref = true;
 
@@ -699,7 +699,7 @@ static void lineart_shadow_edge_cut(LineartData *ld,
                                                  &use_new_ref)))
     {
       LineartShadowSegment *ss_middle = lineart_give_shadow_segment(ld);
-      ss_middle->ratio = interpf(seg_2->ratio, seg_1->ratio, r_new_at);
+      ss_middle->ratio = math::interpolate(seg_1->ratio, seg_2->ratio, r_new_at);
       ss_middle->flag = LRT_SHADOW_CASTED |
                         (use_new_ref ? (facing_light ? LRT_SHADOW_FACING_LIGHT : 0) : seg_1->flag);
       ss_middle->target_reference = (use_new_ref ? (target_reference) : seg_1->target_reference);
@@ -857,14 +857,14 @@ static bool lineart_shadow_cast_onto_triangle(LineartData *ld,
     if (at1 < 0) {
       interp_v3_v3v3_db(t_gpos1, gpos1, gpos2, gat1);
       interp_v3_v3v3_db(t_fbc1, fbc1, fbc2, rat1);
-      t_fbc1[3] = interpd(fbc2[3], fbc1[3], gat1);
+      t_fbc1[3] = math::interpolate(fbc1[3], fbc2[3], gat1);
       at1 = 0;
       trimmed1 = true;
     }
     if (at2 > 1) {
       interp_v3_v3v3_db(t_gpos2, gpos1, gpos2, gat2);
       interp_v3_v3v3_db(t_fbc2, fbc1, fbc2, rat2);
-      t_fbc2[3] = interpd(fbc2[3], fbc1[3], gat2);
+      t_fbc2[3] = math::interpolate(fbc1[3], fbc2[3], gat2);
       at2 = 1;
       trimmed2 = true;
     }
@@ -1087,8 +1087,8 @@ static void lineart_shadow_register_silhouette(LineartData *ld)
       uint32_t silhouette_flags = (sseg.target_reference & LRT_OBINDEX_HIGHER) |
                                   LRT_SHADOW_SILHOUETTE_ERASED_GROUP;
 
-      double at_start = interpd(es_end, es_start, sseg.ratio);
-      double at_end = interpd(es_end, es_start, sseg.next->ratio);
+      double at_start = math::interpolate(es_start, es_end, sseg.ratio);
+      double at_end = math::interpolate(es_start, es_end, sseg.next->ratio);
       lineart_edge_cut(ld, e, at_start, at_end, 0, 0, silhouette_flags);
     }
   }

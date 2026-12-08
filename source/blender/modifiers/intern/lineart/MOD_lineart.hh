@@ -730,14 +730,14 @@ BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
       return 0;
     }
     double r2 = ratiod(b1[0], b2[0], a1[0]);
-    x = interpd(b2[0], b1[0], r2);
-    y = interpd(b2[1], b1[1], r2);
+    x = math::interpolate(b1[0], b2[0], r2);
+    y = math::interpolate(b1[1], b2[1], r2);
     *r_ratio = ratio = ratiod(a1[1], a2[1], y);
   }
   else {
     if (LRT_DOUBLE_CLOSE_ENOUGH(x_diff2, 0)) {
       ratio = ratiod(a1[0], a2[0], b1[0]);
-      x = interpd(a2[0], a1[0], ratio);
+      x = math::interpolate(a1[0], a2[0], ratio);
       *r_ratio = ratio;
     }
     else {
@@ -773,7 +773,7 @@ BLI_INLINE int lineart_intersect_seg_seg(const double a1[2],
   }
 
   if (LRT_DOUBLE_CLOSE_ENOUGH(b1[0], b2[0])) {
-    y = interpd(a2[1], a1[1], ratio);
+    y = math::interpolate(a1[1], a2[1], ratio);
     if (y > std::max(b1[1], b2[1]) || y < std::min(b1[1], b2[1])) {
       return 0;
     }
@@ -857,14 +857,14 @@ BLI_INLINE int lineart_line_isec_2d_ignore_line2pos(const double a1[2],
       return 0;
     }
     double r2 = ratiod(b1[0], b2[0], a1[0]);
-    x = interpd(b2[0], b1[0], r2);
-    y = interpd(b2[1], b1[1], r2);
+    x = math::interpolate(b1[0], b2[0], r2);
+    y = math::interpolate(b1[1], b2[1], r2);
     *r_a_ratio = ratio = ratiod(a1[1], a2[1], y);
   }
   else {
     if (LRT_DOUBLE_CLOSE_ENOUGH(x_diff2, 0)) {
       ratio = ratiod(a1[0], a2[0], b1[0]);
-      x = interpd(a2[0], a1[0], ratio);
+      x = math::interpolate(a1[0], a2[0], ratio);
       *r_a_ratio = ratio;
     }
     else {

@@ -970,7 +970,7 @@ void WM_xr_session_state_vignette_activate(wmXrData *xr)
     constexpr float min_aperture = M_SQRT1_2; /* Intensity at 0%, aperture out of view square. */
     constexpr float max_aperture = 0.0f;      /* Intensity at 100%, aperture fully closed. */
 
-    const float initial_aperture = interpf(max_aperture, min_aperture, intensity_pref);
+    const float initial_aperture = math::interpolate(min_aperture, max_aperture, intensity_pref);
 
     wmXrSessionState *state = &xr->runtime->session_state;
     state->vignette_aperture = min_ff(state->vignette_aperture, initial_aperture);

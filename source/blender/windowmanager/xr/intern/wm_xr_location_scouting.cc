@@ -1067,7 +1067,7 @@ static void wm_xr_viewfinder_ui_draw_capture_flash(wmXrSessionState *state,
 
   if (last_flash_delta < flash_duration_sec) {
     const float flash_progress = last_flash_delta / flash_duration_sec;
-    const float flash_alpha = interpf(0.0f, full_flash_alpha, flash_progress);
+    const float flash_alpha = math::interpolate(full_flash_alpha, 0.0f, flash_progress);
 
     GPUVertFormat *flash_format = immVertexFormat();
     uint flash_pos = GPU_vertformat_attr_add(flash_format, "pos", gpu::VertAttrType::SFLOAT_32_32);

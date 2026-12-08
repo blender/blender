@@ -14,6 +14,7 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
+#include "BLI_math_base.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_string.hh"
@@ -480,7 +481,7 @@ float data_transfer_interp_float_do(const int mix_mode,
       val_ret = val_src;
       break;
   }
-  return interpf(val_ret, val_dst, mix_factor);
+  return math::interpolate(val_dst, val_ret, mix_factor);
 }
 
 /* Helpers to match sources and destinations data layers
