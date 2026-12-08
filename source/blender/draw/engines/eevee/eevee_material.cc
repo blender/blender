@@ -348,12 +348,13 @@ Material &MaterialModule::material_sync(const ObjectHandle &ob_handle,
       mat.shadow = material_pass_get(ob, blender_mat, MAT_PIPE_SHADOW, geometry_type);
     }
 
-    mat.is_alpha_blend_transparent = use_forward_pipeline &&
-                                     GPU_material_flag_get(mat.shading.gpumat,
-                                                           GPU_MATFLAG_TRANSPARENT);
-    mat.has_transparent_shadows = blender_mat->blend_flag & MA_BL_TRANSPARENT_SHADOW &&
-                                  GPU_material_flag_get(mat.shading.gpumat,
-                                                        GPU_MATFLAG_TRANSPARENT);
+    const bool is_transparent = GPU_material_flag_get(mat.shading.gpumat,
+                                                      GPU_MATFLAG_TRANSPARENT) ||
+                                geometry_type == MAT_GEOM_GSPLAT;
+
+    mat.is_alpha_blend_transparent = is_transparent && use_forward_pipeline;
+    mat.has_transparent_shadows = is_transparent &&
+                                  (blender_mat->blend_flag & MA_BL_TRANSPARENT_SHADOW);
 
     return mat;
   });

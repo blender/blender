@@ -62,8 +62,8 @@ constexpr uint32_t radiance_degs_max = 3;
 /* Number of coefficients matching 3 degree spherical harmonics. */
 constexpr uint32_t radiance_coeffs_max = (radiance_degs_max + 1u) * (radiance_degs_max + 1u);
 
-/* Sane defaults for missing but non-zero attribute data. */
-constexpr float value_scale_default = 1e-2f;
+/* Sane defaults for missing but non-zero attribute data, matching defaults in Cycles. */
+constexpr float value_scale_default = 1e-3f;
 constexpr float value_opacity_default = 0.5f;
 
 namespace detail {

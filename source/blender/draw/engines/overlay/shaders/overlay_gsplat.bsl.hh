@@ -104,7 +104,7 @@ struct FragOut {
 {
   /* Discard outline parts below a threshold. Otherwise, the gsplat outline shows billboards. */
   float alpha = draw::gsplat::evaluate_gaussian(v_in.P, v_in.alpha);
-  if (alpha < 0.1f) {
+  if (alpha < OVERLAY_GSPLAT_OUTLINE_THRESHOLD) {
     gpu_discard_fragment();
   }
 
@@ -263,7 +263,7 @@ struct VertOut {
 {
   /* Discard outline parts below a threshold. Otherwise, the gsplat outline shows billboards. */
   float alpha = draw::gsplat::evaluate_gaussian(v_in.P, v_in.alpha);
-  if (alpha < 0.1f) {
+  if (alpha < OVERLAY_GSPLAT_OUTLINE_THRESHOLD) {
     gpu_discard_fragment();
   }
 
@@ -377,7 +377,7 @@ struct FragOut {
 {
   /* Discard outline parts below a threshold. Otherwise, the gsplat outline shows billboards. */
   float alpha = draw::gsplat::evaluate_gaussian(v_in.P, v_in.alpha);
-  if (alpha < 0.1f) {
+  if (alpha < OVERLAY_GSPLAT_OUTLINE_THRESHOLD) {
     gpu_discard_fragment();
   }
 
