@@ -52,6 +52,11 @@ static constexpr int GPU_UBO_TRACKING_MAX = 16;
  * this. */
 static constexpr int GPU_SSBO_TRACKING_MAX = 16;
 
+/** Maximum number of TLAS slots that can be validated: #ShaderInterface::enabled_tlas_mask_ and
+ * the backends' bound-TLAS masks are 16-bit wide. Backends may support binding fewer TLAS than
+ * this. */
+static constexpr int GPU_TLAS_TRACKING_MAX = 16;
+
 /** Maximum number of texture slots that can be validated: #ShaderInterface::enabled_tex_mask_ and
  * the backends' bound-texture masks are 64-bit wide. Backends may support binding more textures
  * than this. */
@@ -95,6 +100,7 @@ class ShaderInterface {
   uint16_t enabled_ssbo_mask_ = 0;
   /* Bitmask to apply to enabled_ssbo_mask_ to get attributes that are sourced from SSBOs. */
   uint16_t ssbo_attr_mask_ = 0;
+  uint16_t enabled_tlas_mask_ = 0;
   /** Location of builtin uniforms. Fast access, no lookup needed. */
   int32_t builtins_[GPU_NUM_UNIFORMS];
   int32_t builtin_blocks_[GPU_NUM_UNIFORM_BLOCKS];

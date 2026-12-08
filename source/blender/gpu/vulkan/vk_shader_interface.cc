@@ -192,6 +192,10 @@ void VKShaderInterface::populate_shader_inputs(InitContext &ctx)
       copy_input_name(
           ctx.input_ptr, res.acceleration_structure.name, name_buffer_, ctx.name_buffer_offset);
       ctx.input_ptr->location = ctx.input_ptr->binding = res.slot;
+      /* Skip slots that do not fit the TLAS binding mask. */
+      if (res.slot >= 0 && res.slot < GPU_TLAS_TRACKING_MAX) {
+        enabled_tlas_mask_ |= (1u << res.slot);
+      }
       ctx.input_ptr++;
     }
   }

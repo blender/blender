@@ -83,6 +83,7 @@ void VKImmediate::end()
                            state_manager.bound_texture_mask_get(),
                            state_manager.bound_image_mask_get(),
                            state_manager.bound_ubo_mask_get(),
+                           state_manager.bound_tlas_mask_get(),
                            "Immediate");
   }
   if (shader.is_polyline) {

@@ -46,6 +46,7 @@ void VKBatch::draw(int vertex_first, int vertex_count, int instance_first, int i
                            state_manager.bound_texture_mask_get(),
                            state_manager.bound_image_mask_get(),
                            state_manager.bound_ubo_mask_get(),
+                           state_manager.bound_tlas_mask_get(),
                            "Batch");
   }
   ensure_data_uploaded();
@@ -121,6 +122,7 @@ void VKBatch::multi_draw_indirect(const VKStorageBuffer &indirect_buffer,
                            state_manager.bound_texture_mask_get(),
                            state_manager.bound_image_mask_get(),
                            state_manager.bound_ubo_mask_get(),
+                           state_manager.bound_tlas_mask_get(),
                            "Batch");
   }
   ensure_data_uploaded();

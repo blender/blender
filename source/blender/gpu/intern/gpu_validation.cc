@@ -65,6 +65,28 @@ void gpu_shader_validate_ssbo_bindings(const Shader *shader, uint16_t bound_mask
   BLI_assert_msg(false, "Missing SSBO bind, the slot is logged above");
 }
 
+void gpu_shader_validate_tlas_bindings(const Shader *shader, uint16_t bound_mask, const char *info)
+{
+  const ShaderInterface *interface = shader->interface;
+  uint16_t missing = interface->enabled_tlas_mask_ & ~bound_mask;
+  if (missing == 0) {
+    return;
+  }
+  for (int slot = 0; missing != 0; slot++, missing >>= 1) {
+    if ((missing & 1) == 0) {
+      continue;
+    }
+    const ShaderInput *tlas_input = interface->tlas_get(slot);
+    CLOG_ERROR(&LOG,
+               "Missing TLAS bind at slot %d : %s > %s : %s",
+               slot,
+               shader->name_get().c_str(),
+               interface->input_name_get(tlas_input),
+               info);
+  }
+  BLI_assert_msg(false, "Missing TLAS bind, the slot is logged above");
+}
+
 void gpu_shader_validate_texture_bindings(const Shader *shader,
                                           uint64_t bound_mask,
                                           const char *info)
@@ -120,12 +142,14 @@ void gpu_validate_resources(const Shader *shader,
                             uint64_t bound_texture_mask,
                             uint8_t bound_image_mask,
                             uint16_t bound_ubo_mask,
+                            uint16_t bound_tlas_mask,
                             const char *info)
 {
   gpu_shader_validate_ssbo_bindings(shader, bound_ssbo_mask, info);
   gpu_shader_validate_texture_bindings(shader, bound_texture_mask, info);
   gpu_shader_validate_image_bindings(shader, bound_image_mask, info);
   gpu_shader_validate_ubo_bindings(shader, bound_ubo_mask, info);
+  gpu_shader_validate_tlas_bindings(shader, bound_tlas_mask, info);
 }
 
 namespace {

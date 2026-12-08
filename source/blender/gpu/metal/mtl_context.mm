@@ -958,7 +958,7 @@ static void ensure_buffer_bindings(MTLContext &ctx,
   }
 
   /* Bind acceleration structures for any shader stage that declares one. */
-  uint32_t bind_accel = shader_interface.enabled_accel_mask() &
+  uint32_t bind_accel = shader_interface.enabled_tlas_mask_ &
                         (stage_buf_mask >> MTL_ACCELERATION_STRUCTURE_SLOT);
   for (const uint slot : bits::iter_1_indices(bind_accel)) {
     MTLAccelerationStructureBinding &bind =
@@ -1526,6 +1526,7 @@ void MTLContext::compute_dispatch(int groups_x_len, int groups_y_len, int groups
                            bound_texture_mask_get(),
                            bound_image_mask_get(),
                            bound_ubo_mask_get(),
+                           bound_tlas_mask_get(),
                            "Compute");
   }
   /* Ensure all resources required by upcoming compute submission are correctly bound to avoid
@@ -1606,6 +1607,7 @@ void MTLContext::compute_dispatch_indirect(StorageBuf *indirect_buf)
                            bound_texture_mask_get(),
                            bound_image_mask_get(),
                            bound_ubo_mask_get(),
+                           bound_tlas_mask_get(),
                            "Compute");
   }
 #if MTL_DEBUG_SINGLE_DISPATCH_PER_ENCODER == 1

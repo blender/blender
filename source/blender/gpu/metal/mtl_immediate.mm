@@ -194,6 +194,7 @@ void MTLImmediate::end()
                              context_->bound_texture_mask_get(),
                              context_->bound_image_mask_get(),
                              context_->bound_ubo_mask_get(),
+                             context_->bound_tlas_mask_get(),
                              "Immediate");
     }
 

@@ -444,6 +444,7 @@ void MTLBatch::draw_advanced(int v_first, int v_count, int i_first, int i_count)
                            ctx->bound_texture_mask_get(),
                            ctx->bound_image_mask_get(),
                            ctx->bound_ubo_mask_get(),
+                           ctx->bound_tlas_mask_get(),
                            "Batch");
   }
   id<MTLRenderCommandEncoder> rec = this->bind();
@@ -588,6 +589,7 @@ void MTLBatch::draw_advanced_indirect_internal(StorageBuf *indirect_buf,
                            ctx->bound_texture_mask_get(),
                            ctx->bound_image_mask_get(),
                            ctx->bound_ubo_mask_get(),
+                           ctx->bound_tlas_mask_get(),
                            "Batch");
   }
   id<MTLRenderCommandEncoder> rec = this->bind();

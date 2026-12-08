@@ -207,6 +207,8 @@ void check_gl_resources(const char *info)
                          state_manager->bound_texture_slots(),
                          state_manager->bound_image_slots(),
                          ctx->bound_ubo_slots,
+                         /* OpenGL has no acceleration structures. */
+                         0,
                          info);
 }
 

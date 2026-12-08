@@ -722,6 +722,7 @@ void VKBackend::compute_dispatch(int groups_x_len, int groups_y_len, int groups_
                            state_manager.bound_texture_mask_get(),
                            state_manager.bound_image_mask_get(),
                            state_manager.bound_ubo_mask_get(),
+                           state_manager.bound_tlas_mask_get(),
                            "Compute");
   }
   render_graph::VKResourceAccessInfo &resources = context.reset_and_get_access_info();
@@ -744,6 +745,7 @@ void VKBackend::compute_dispatch_indirect(StorageBuf *indirect_buf)
                            state_manager.bound_texture_mask_get(),
                            state_manager.bound_image_mask_get(),
                            state_manager.bound_ubo_mask_get(),
+                           state_manager.bound_tlas_mask_get(),
                            "Compute");
   }
   VKStorageBuffer &indirect_buffer = *unwrap(indirect_buf);

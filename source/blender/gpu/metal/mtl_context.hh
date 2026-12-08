@@ -687,6 +687,18 @@ class MTLContext : public Context {
     return mask;
   }
 
+  /** Bitmask of TLAS slots with a bound TLAS, bit #slot set when the slot is bound. */
+  uint16_t bound_tlas_mask_get() const
+  {
+    uint16_t mask = 0;
+    for (int slot = 0; slot < int(pipeline_state.acceleration_structure_bindings.size()); slot++) {
+      if (pipeline_state.acceleration_structure_bindings[slot].bound) {
+        mask |= 1u << slot;
+      }
+    }
+    return mask;
+  }
+
   /* Metal API Resource Handles. */
   id<MTLCommandQueue> queue = nil;
   id<MTLDevice> device = nil;

@@ -281,6 +281,18 @@ class BindSpaceTopLevelAS {
     return bound_resources[binding];
   }
 
+  uint16_t bound_mask_get() const
+  {
+    uint16_t mask = 0;
+    for (int slot : IndexRange(bound_resources.size())) {
+      /* Skip slots that do not fit the TLAS binding mask. */
+      if ((slot < GPU_TLAS_TRACKING_MAX) && bound_resources[slot] != nullptr) {
+        mask |= 1u << slot;
+      }
+    }
+    return mask;
+  }
+
   void unbind(void *resource)
   {
     for (int index : IndexRange(bound_resources.size())) {
@@ -331,6 +343,12 @@ class VKStateManager : public StateManager {
   uint8_t bound_image_mask_get() const
   {
     return images_.bound_mask_get();
+  }
+
+  /** Bitmask of TLAS slots with a bound TLAS, bit #slot set when the slot is bound. */
+  uint16_t bound_tlas_mask_get() const
+  {
+    return acceleration_structures_.bound_mask_get();
   }
 
   void apply_state() override;

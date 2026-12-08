@@ -52,6 +52,26 @@ void gpu_shader_validate_ssbo_bindings(const Shader *shader,
                                        const char *info);
 
 /**
+ * Check that every TLAS slot the #shader's interface reads from has an acceleration structure
+ * bound.
+ *
+ * Backends must call this when `G.debug & G_DEBUG_GPU` is set; the check itself is not gated.
+ * On a missing bind the error is logged for each slot (category `gpu.validation`) and an
+ * assert is raised. The log is emitted before the assert so it is also visible in builds where
+ * asserts are disabled.
+ *
+ * NOTE: This only checks binding. To be valid, the bound acceleration structure needs to contain
+ * the geometry the shader expects.
+ *
+ * \param bound_mask: bitmask of TLAS slots with a bound acceleration structure, bit #slot set
+ * when the slot is bound.
+ * \param info: short description of the caller ("Batch", "Compute", "Immediate").
+ */
+void gpu_shader_validate_tlas_bindings(const Shader *shader,
+                                       uint16_t bound_mask,
+                                       const char *info);
+
+/**
  * Check that every texture slot the #shader's interface reads from has a texture bound.
  *
  * Backends must call this when `G.debug & G_DEBUG_GPU` is set; the check itself is not gated.
@@ -90,7 +110,7 @@ void gpu_shader_validate_image_bindings(const Shader *shader,
                                         const char *info);
 
 /**
- * Run every resource-binding validation for #shader: SSBO, texture, image and UBO binds. See
+ * Run every resource-binding validation for #shader: SSBO, texture, image, UBO and TLAS binds. See
  * the individual `gpu_shader_validate_*_bindings` functions for the per-resource checks and
  * the meaning of each bound mask. Checks run in that order so all missing bindings of a
  * category are logged before that category's assert.
@@ -105,6 +125,7 @@ void gpu_validate_resources(const Shader *shader,
                             uint64_t bound_texture_mask,
                             uint8_t bound_image_mask,
                             uint16_t bound_ubo_mask,
+                            uint16_t bound_tlas_mask,
                             const char *info);
 
 /**
