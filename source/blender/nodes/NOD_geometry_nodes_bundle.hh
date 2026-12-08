@@ -95,7 +95,12 @@ class Bundle : public ImplicitSharingMixin {
   BundleItemMap items_;
 
  public:
-  static inline BundleKey type_item_name = *BundleKey::from_str("Type");
+  static const BundleKey &type_item_name()
+  {
+    /* Construct on first use, a static member would create a #UString before `main`. */
+    static const BundleKey key = *BundleKey::from_str("Type");
+    return key;
+  }
   static BundlePtr create();
 
   bool add(BundleKey key, const BundleItemValue &value);

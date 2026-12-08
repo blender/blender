@@ -3391,7 +3391,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   if (!solver_path.empty()) {
     BundlePtr solver_data_ptr = Bundle::create();
     Bundle &solver_data = solver_data_ptr.ensure_mutable_inplace();
-    solver_data.add(Bundle::type_item_name, std::string(XPBDSolverDataBundle::name));
+    solver_data.add(Bundle::type_item_name(), std::string(XPBDSolverDataBundle::name));
     solver_data.add_path("residual_error", step.result().total_residual_error);
     world.add_path_override(solver_path, std::move(solver_data_ptr));
   }

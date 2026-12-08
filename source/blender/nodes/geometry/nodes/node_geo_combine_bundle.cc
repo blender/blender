@@ -68,7 +68,7 @@ static void node_declare(NodeDeclarationBuilder &b)
         }
       }
 
-      if (i == 0 && socket_type == SOCK_STRING && name == Bundle::type_item_name.ustr()) {
+      if (i == 0 && socket_type == SOCK_STRING && name == Bundle::type_item_name().ustr()) {
         decl.optional_label();
         b.add_separator();
       }
@@ -328,7 +328,7 @@ std::optional<StringRefNull> combine_bundle_node_type(const bNodeTree & /*tree*/
     if (socket.type != SOCK_STRING) {
       continue;
     }
-    if (socket.name != Bundle::type_item_name.ustr()) {
+    if (socket.name != Bundle::type_item_name().ustr()) {
       continue;
     }
     return socket.default_value_typed<bNodeSocketValueString>()->value;

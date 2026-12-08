@@ -356,7 +356,7 @@ void Bundle::clear()
 
 std::optional<StringRef> Bundle::type() const
 {
-  const std::string *type = this->lookup_ptr<std::string>(Bundle::type_item_name);
+  const std::string *type = this->lookup_ptr<std::string>(Bundle::type_item_name());
   return type ? std::optional<StringRef>(*type) : std::nullopt;
 }
 
