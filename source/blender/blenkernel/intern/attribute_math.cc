@@ -395,4 +395,28 @@ void mix_groups(const GSpan src,
   });
 }
 
+float4x4 mix_span(const Span<float4x4> src)
+{
+  if (src.is_empty()) {
+    return float4x4::identity();
+  }
+  float3 location_accum(0);
+  float3 expmap_accum(0);
+  float3 scale_accum(0);
+  for (const float4x4 &value : src) {
+    float3 location;
+    math::Quaternion rotation;
+    float3 scale;
+    math::to_loc_rot_scale_safe<true>(value, location, rotation, scale);
+    location_accum += location;
+    expmap_accum += rotation.expmap();
+    scale_accum += scale;
+  }
+
+  const float weight_inv = math::rcp(float(src.size()));
+  return math::from_loc_rot_scale<float4x4>(location_accum * weight_inv,
+                                            math::Quaternion::expmap(expmap_accum * weight_inv),
+                                            scale_accum * weight_inv);
+}
+
 }  // namespace blender::bke::attribute_math

@@ -552,6 +552,71 @@ inline ColorGeometry4f mix_indices(const Span<ColorGeometry4f> src,
 
 float4x4 mix_indices(Span<float4x4> src, Span<int> indices, Span<float> weights);
 
+template<typename T> inline T mix_span(const Span<T> src)
+{
+  T accum(0);
+  const float weight = math::rcp(float(src.size()));
+  for (const T &value : src) {
+    accum += value * weight;
+  }
+  return accum;
+}
+
+template<typename T, typename ToAccumFn, typename ToFinalFn>
+inline T mix_span(const Span<T> src, const ToAccumFn &to_accum_fn, const ToFinalFn &to_final_fn)
+{
+  using AccumT = std::invoke_result_t<ToAccumFn, T>;
+  static_assert(std::is_same_v<std::invoke_result_t<ToFinalFn, AccumT>, T>);
+  const float weight = math::rcp(float(src.size()));
+  AccumT accum(0);
+  for (const T &value : src) {
+    accum += to_accum_fn(value) * weight;
+  }
+  return to_final_fn(accum);
+}
+
+inline bool mix_span(const Span<bool> src)
+{
+  return std::ranges::any_of(src, [](const bool value) { return value; });
+}
+
+inline int mix_span(const Span<int> src)
+{
+  return mix_span(src, detail::int_to_double, detail::double_to_int);
+}
+
+inline int2 mix_span(const Span<int2> src)
+{
+  return mix_span(src, detail::int2_to_double2, detail::double2_to_int2);
+}
+
+inline int8_t mix_span(const Span<int8_t> src)
+{
+  return mix_span(src, detail::int8_t_to_float, detail::float_to_int8_t);
+}
+
+inline short2 mix_span(const Span<short2> src)
+{
+  return mix_span(src, detail::short2_to_float2, detail::float2_to_short2);
+}
+
+inline math::Quaternion mix_span(const Span<math::Quaternion> src)
+{
+  return mix_span(src, detail::quat_to_expmap, detail::expmap_to_quat);
+}
+
+inline ColorGeometry4b mix_span(const Span<ColorGeometry4b> src)
+{
+  return mix_span(src, detail::byte_color_to_float4, detail::float4_to_byte_color);
+}
+
+inline ColorGeometry4f mix_span(const Span<ColorGeometry4f> src)
+{
+  return ColorGeometry4f(mix_span(src.cast<float4>()));
+}
+
+float4x4 mix_span(Span<float4x4> src);
+
 template<typename T> class SimpleMixer {
  private:
   MutableSpan<T> buffer_;

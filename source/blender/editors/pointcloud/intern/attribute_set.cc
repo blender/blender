@@ -160,16 +160,12 @@ static wmOperatorStatus set_attribute_invoke(bContext *C, wmOperator *op, const 
     return WM_operator_props_popup(C, op, event);
   }
 
+  GArray<> values(type, selection.size());
+  attribute.varray.materialize_compressed(selection, values.data());
   BUFFER_FOR_CPP_TYPE_VALUE(type, buffer);
   BLI_SCOPED_DEFER([&]() { type.destruct(buffer); });
-
   bke::attribute_math::to_static_type(type, [&]<typename T>() {
-    if constexpr (!std::is_void_v<bke::attribute_math::DefaultMixer<T>>) {
-      const VArray<T> values_typed = attribute.varray.typed<T>();
-      bke::attribute_math::DefaultMixer<T> mixer{MutableSpan(static_cast<T *>(buffer), 1)};
-      selection.foreach_index([&](const int i) { mixer.mix_in(0, values_typed[i]); });
-      mixer.finalize();
-    }
+    new (buffer) T(bke::attribute_math::mix_span(values.as_span().typed<T>()));
   });
 
   geometry::rna_property_for_attribute_type_set_value(*op->ptr, *prop, GPointer(type, buffer));
