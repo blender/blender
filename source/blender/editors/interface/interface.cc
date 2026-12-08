@@ -574,15 +574,27 @@ static void block_bounds_calc_centered_pie(Block *block)
 }
 
 static void block_bounds_calc_popup(
-    wmWindow *window, Block *block, BlockBoundsCalc bounds_calc, const int xy[2], int r_xy[2])
+    wmWindow *window, Block *block, BlockBoundsCalc bounds_calc, const int xy_init[2], int r_xy[2])
 {
   const int oldbounds = block->bounds;
 
+  /* The cursor location which may be adjusted if needed. */
+  int xy[2] = {xy_init[0], xy_init[1]};
+
   /* Place the default button under the cursor. */
   if (bounds_calc == BLOCK_BOUNDS_POPUP_MOUSE) {
-    if (const Button *but = block_active_default_button_find(block)) {
-      block->bounds_offset[0] = -(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect));
-      block->bounds_offset[1] = -BLI_rctf_cent_y(&but->rect);
+    /* Manipulate `xy` to simulate the cursor being positioned where the active-default button is.
+     * Use this instead of `block->bounds_offset` so refreshing keeps the popup's location,
+     * see: #167690. */
+    if (!block->handle->refresh) {
+      if (const Button *but = block_active_default_button_find(block)) {
+        const int but_offset[2] = {
+            int(-(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect))),
+            int(-BLI_rctf_cent_y(&but->rect)),
+        };
+        xy[0] += but_offset[0] - block->bounds_offset[0];
+        xy[1] += but_offset[1] - block->bounds_offset[1];
+      }
     }
   }
 
