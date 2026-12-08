@@ -1290,6 +1290,73 @@ static void update_triangle_and_offsets_changed(const Span<float3> positions,
       exec_mode::grain_size(512));
 }
 
+/**
+ * Update the plane normals and triangles of the changed curves, starting from the values computed
+ * before the change, which are used for the other curves.
+ *
+ * \return False when there are no earlier values to start from.
+ */
+static bool update_caches_for_changed_curves(Drawing &drawing, const IndexMask &changed_curves)
+{
+  DrawingRuntime &runtime = *drawing.runtime;
+  if (!runtime.triangle_cache.is_cached() || !runtime.curve_plane_normals_cache.is_cached()) {
+    return false;
+  }
+  /* Positions needs to be tagged first, because the triangle cache updates just after need the
+   * positions to be up-to-date. */
+  drawing.strokes_for_write().tag_positions_changed();
+  runtime.curve_plane_normals_cache.update([&](Vector<float3> &normals) {
+    const CurvesGeometry &curves = drawing.strokes();
+    update_curve_plane_normal_cache(
+        curves.positions(), curves.points_by_curve(), changed_curves, normals);
+  });
+
+  drawing.tag_texture_matrices_changed();
+
+  /* Fills cache needs to be up-to-date. */
+  runtime.fill_cache.tag_dirty();
+
+  if (const std::optional<TriangleCache> src_triangle_cache = runtime.triangle_cache.data()) {
+    /* Copy the triangle data. */
+    const Array<int> src_triangle_offsets(src_triangle_cache->triangle_offsets.as_span());
+    const Array<int3> src_triangles_data(src_triangle_cache->triangles.as_span());
+    const GroupedSpan<int3> src_triangles(src_triangle_offsets.as_span(),
+                                          src_triangles_data.as_span());
+    const Array<int> src_intersection_point_offsets(
+        src_triangle_cache->intersection_point_offsets.as_span());
+    const Array<float3> src_intersection_points_data(
+        src_triangle_cache->intersection_points.as_span());
+    const GroupedSpan<float3> src_intersection_points(src_intersection_point_offsets.as_span(),
+                                                      src_intersection_points_data.as_span());
+
+    runtime.triangle_cache.update([&](std::optional<TriangleCache> &r_triangle_cache) {
+      const std::optional<GroupedSpan<int>> fills = drawing.fills();
+      BLI_assert(fills.has_value());
+
+      TriangleCache triangle_cache;
+      triangle_cache.triangle_offsets.resize(fills->size() + 1);
+      triangle_cache.intersection_point_offsets.resize(fills->size() + 1);
+
+      update_triangle_and_offsets_changed(drawing.strokes().evaluated_positions(),
+                                          drawing.curve_plane_normals(),
+                                          drawing.strokes().evaluated_points_by_curve(),
+                                          changed_curves,
+                                          fills,
+                                          src_triangles,
+                                          src_intersection_points,
+                                          triangle_cache.triangles,
+                                          triangle_cache.triangle_offsets,
+                                          triangle_cache.intersection_points,
+                                          triangle_cache.intersection_point_offsets);
+      r_triangle_cache = std::move(triangle_cache);
+    });
+  }
+  else {
+    runtime.triangle_cache.tag_dirty();
+  }
+  return true;
+}
+
 void Drawing::tag_positions_changed(const IndexMask &changed_curves)
 {
   if (changed_curves.is_empty()) {
@@ -1304,64 +1371,8 @@ void Drawing::tag_positions_changed(const IndexMask &changed_curves)
     this->tag_positions_changed();
     return;
   }
-  if (!this->runtime->triangle_cache.is_cached() ||
-      !this->runtime->curve_plane_normals_cache.is_cached())
-  {
+  if (!update_caches_for_changed_curves(*this, changed_curves)) {
     this->tag_positions_changed();
-    return;
-  }
-  /* Positions needs to be tagged first, because the triangle cache updates just after need the
-   * positions to be up-to-date. */
-  this->strokes_for_write().tag_positions_changed();
-  this->runtime->curve_plane_normals_cache.update([&](Vector<float3> &normals) {
-    const CurvesGeometry &curves = this->strokes();
-    update_curve_plane_normal_cache(
-        curves.positions(), curves.points_by_curve(), changed_curves, normals);
-  });
-
-  this->tag_texture_matrices_changed();
-
-  /* Fills cache needs to be up-to-date. */
-  this->runtime->fill_cache.tag_dirty();
-
-  if (const std::optional<TriangleCache> src_triangle_cache = this->runtime->triangle_cache.data())
-  {
-    /* Copy the triangle data. */
-    const Array<int> src_triangle_offsets(src_triangle_cache->triangle_offsets.as_span());
-    const Array<int3> src_triangles_data(src_triangle_cache->triangles.as_span());
-    const GroupedSpan<int3> src_triangles(src_triangle_offsets.as_span(),
-                                          src_triangles_data.as_span());
-    const Array<int> src_intersection_point_offsets(
-        src_triangle_cache->intersection_point_offsets.as_span());
-    const Array<float3> src_intersection_points_data(
-        src_triangle_cache->intersection_points.as_span());
-    const GroupedSpan<float3> src_intersection_points(src_intersection_point_offsets.as_span(),
-                                                      src_intersection_points_data.as_span());
-
-    this->runtime->triangle_cache.update([&](std::optional<TriangleCache> &r_triangle_cache) {
-      const std::optional<GroupedSpan<int>> fills = this->fills();
-      BLI_assert(fills.has_value());
-
-      TriangleCache triangle_cache;
-      triangle_cache.triangle_offsets.resize(fills->size() + 1);
-      triangle_cache.intersection_point_offsets.resize(fills->size() + 1);
-
-      update_triangle_and_offsets_changed(this->strokes().evaluated_positions(),
-                                          this->curve_plane_normals(),
-                                          this->strokes().evaluated_points_by_curve(),
-                                          changed_curves,
-                                          fills,
-                                          src_triangles,
-                                          src_intersection_points,
-                                          triangle_cache.triangles,
-                                          triangle_cache.triangle_offsets,
-                                          triangle_cache.intersection_points,
-                                          triangle_cache.intersection_point_offsets);
-      r_triangle_cache = std::move(triangle_cache);
-    });
-  }
-  else {
-    this->runtime->triangle_cache.tag_dirty();
   }
 }
 
@@ -1386,65 +1397,9 @@ void Drawing::tag_topology_changed(const IndexMask &changed_curves)
     this->tag_topology_changed();
     return;
   }
-  if (!this->runtime->triangle_cache.is_cached() ||
-      !this->runtime->curve_plane_normals_cache.is_cached())
-  {
+  if (!update_caches_for_changed_curves(*this, changed_curves)) {
     this->tag_topology_changed();
-    return;
   }
-  /* Positions needs to be tagged first, because the triangle cache updates just after need the
-   * positions to be up-to-date. */
-  this->strokes_for_write().tag_positions_changed();
-  this->runtime->curve_plane_normals_cache.update([&](Vector<float3> &normals) {
-    const CurvesGeometry &curves = this->strokes();
-    update_curve_plane_normal_cache(
-        curves.positions(), curves.points_by_curve(), changed_curves, normals);
-  });
-
-  /* Fills cache needs to be up-to-date. */
-  this->runtime->fill_cache.tag_dirty();
-
-  if (const std::optional<TriangleCache> src_triangle_cache = this->runtime->triangle_cache.data())
-  {
-    /* Copy the triangle data. */
-    const Array<int> src_triangle_offsets(src_triangle_cache->triangle_offsets.as_span());
-    const Array<int3> src_triangles_data(src_triangle_cache->triangles.as_span());
-    const GroupedSpan<int3> src_triangles(src_triangle_offsets.as_span(),
-                                          src_triangles_data.as_span());
-    const Array<int> src_intersection_point_offsets(
-        src_triangle_cache->intersection_point_offsets.as_span());
-    const Array<float3> src_intersection_points_data(
-        src_triangle_cache->intersection_points.as_span());
-    const GroupedSpan<float3> src_intersection_points(src_intersection_point_offsets.as_span(),
-                                                      src_intersection_points_data.as_span());
-
-    this->runtime->triangle_cache.update([&](std::optional<TriangleCache> &r_triangle_cache) {
-      const std::optional<GroupedSpan<int>> fills = this->fills();
-      BLI_assert(fills.has_value());
-
-      TriangleCache triangle_cache;
-      triangle_cache.triangle_offsets.resize(fills->size() + 1);
-      triangle_cache.intersection_point_offsets.resize(fills->size() + 1);
-
-      update_triangle_and_offsets_changed(this->strokes().evaluated_positions(),
-                                          this->curve_plane_normals(),
-                                          this->strokes().evaluated_points_by_curve(),
-                                          changed_curves,
-                                          fills,
-                                          src_triangles,
-                                          src_intersection_points,
-                                          triangle_cache.triangles,
-                                          triangle_cache.triangle_offsets,
-                                          triangle_cache.intersection_points,
-                                          triangle_cache.intersection_point_offsets);
-      r_triangle_cache = std::move(triangle_cache);
-    });
-  }
-  else {
-    this->runtime->triangle_cache.tag_dirty();
-  }
-
-  this->tag_texture_matrices_changed();
 }
 
 DrawingReference::DrawingReference()
