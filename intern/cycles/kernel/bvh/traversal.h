@@ -21,10 +21,17 @@
  * BVH_MOTION: motion blur rendering
  */
 
-ccl_device_noinline bool BVH_FUNCTION_FULL_NAME(BVH)(KernelGlobals kg,
-                                                     const ccl_private Ray *ray,
-                                                     ccl_private Intersection *isect,
-                                                     const uint visibility)
+/* On Metal, a function call here makes closest hit intersection about 15-20% slower on M1,
+ * while inlining hardly affects compile times. */
+#if defined(__KERNEL_METAL__)
+ccl_device
+#else
+ccl_device_noinline
+#endif
+    bool BVH_FUNCTION_FULL_NAME(BVH)(KernelGlobals kg,
+                                     const ccl_private Ray *ray,
+                                     ccl_private Intersection *isect,
+                                     const uint visibility)
 {
   /* todo:
    * - test if pushing distance on the stack helps (for non shadow rays)
