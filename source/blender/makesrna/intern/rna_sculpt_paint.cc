@@ -673,6 +673,9 @@ static std::optional<std::string> rna_UnifiedPaintSettings_path(const PointerRNA
   {
     return "tool_settings.curves_sculpt.unified_paint_settings";
   }
+  if (rna_UnifiedPaintSettings_address_get(&tool_settings->imapaint.paint) == ptr->data) {
+    return "tool_settings.image_paint.unified_paint_settings";
+  }
   return std::nullopt;
 }
 
