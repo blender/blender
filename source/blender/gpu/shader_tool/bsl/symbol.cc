@@ -1031,10 +1031,16 @@ struct SymbolParser : NodeErrorHandler {
 
       if (overload != &fn) {
         if (overload->has_same_signature(fn)) {
-          ast::Node decl = overload->fwd.is_valid() ? overload->fwd.identifier() :
-                                                      overload->decl.identifier();
-          NOTE(decl, Diag::NotePreviousDefinition, id.str());
-          error(id, Diag::RedefinitionFunction, id.str());
+          if (overload->is_builtin) {
+            NOTE(id, Diag::NotePreviousDefinition, "Builtin Function");
+            error(id, Diag::RedefinitionFunction, id.str());
+          }
+          else {
+            ast::Node decl = overload->fwd.is_valid() ? overload->fwd.identifier() :
+                                                        overload->decl.identifier();
+            NOTE(decl, Diag::NotePreviousDefinition, id.str());
+            error(id, Diag::RedefinitionFunction, id.str());
+          }
         }
       }
     }
@@ -1095,6 +1101,7 @@ struct SymbolParser : NodeErrorHandler {
        * instantiation. */
       SymbolFunction *fn = &table.fun_arena.alloc(scope, *table.err_cls, fn_decl);
       fn->is_complete = false;
+      fn->decl = fn_decl;
 
       auto [existing, inserted] = scope.functions.emplace(fn);
       if (!inserted && existing->is_method() && scope.as_class() != existing->parent_class()) {

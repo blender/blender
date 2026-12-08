@@ -41,7 +41,7 @@ void eevee_test_shadows([[resource_table]] [[maybe_unused]] const ShaderTestOutp
 
     EXPECT_EQ(light.sun.clipmap_lod_min, 1);
     EXPECT_EQ(light.sun.clipmap_lod_max, 2);
-    EXPECT_EQ(light.sun.clipmap_origin, float2(3.0f, 4.0f));
+    EXPECT_NEAR(light.sun.clipmap_origin, float2(3.0f, 4.0f), 0.0f);
     EXPECT_EQ(light.sun.clipmap_base_offset_pos, int2(5, 6));
   }
 
