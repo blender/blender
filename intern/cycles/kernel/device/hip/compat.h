@@ -67,6 +67,9 @@ typedef unsigned long long uint64_t;
 #define ccl_gpu_block_idx_x (blockIdx.x)
 #define ccl_gpu_grid_dim_x (gridDim.x)
 #define ccl_gpu_warp_size (warpSize)
+#define ccl_gpu_thread_warp (ccl_gpu_thread_idx_x % ccl_gpu_warp_size)
+#define ccl_gpu_warp_index (ccl_gpu_thread_idx_x / ccl_gpu_warp_size)
+#define ccl_gpu_num_warps (ccl_gpu_block_dim_x / ccl_gpu_warp_size)
 #define ccl_gpu_thread_mask(thread_warp) uint64_t((1ull << thread_warp) - 1)
 
 #define ccl_gpu_global_id_x() (ccl_gpu_block_idx_x * ccl_gpu_block_dim_x + ccl_gpu_thread_idx_x)
@@ -101,3 +104,57 @@ ccl_device_forceinline T ccl_gpu_image_object_read_2D(const ccl_gpu_image_object
 
 #include "util/half.h"
 #include "util/types.h"
+
+/* GPU warp collective operations */
+
+#ifdef __HIP_DEVICE_COMPILE__
+ccl_device_forceinline bool ccl_gpu_warp_leader()
+{
+  return ccl_gpu_thread_warp == 0;
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_broadcast(const T val, const uint lane)
+{
+  return __shfl(val, lane);
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_add(T val)
+{
+  for (int offset = ccl_gpu_warp_size >> 1; offset > 0; offset >>= 1) {
+    val += __shfl_xor(val, offset);
+  }
+  return val;
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_reduce_add(const bool predicate)
+{
+  return __popcll(ccl_gpu_ballot(predicate));
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_min(T val)
+{
+  for (int offset = ccl_gpu_warp_size >> 1; offset > 0; offset >>= 1) {
+    const T other = __shfl_xor(val, offset);
+    val = (other < val) ? other : val;
+  }
+  return val;
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_exclusive_scan_add(const T val)
+{
+  const uint lane = ccl_gpu_thread_warp;
+  T scan = val;
+  for (uint offset = 1; offset < uint(ccl_gpu_warp_size); offset <<= 1) {
+    const T n = __shfl_up(scan, offset);
+    if (lane >= offset) {
+      scan += n;
+    }
+  }
+  return scan - val;
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_exclusive_scan_add(const bool predicate)
+{
+  return __popcll(ccl_gpu_ballot(predicate) & ccl_gpu_thread_mask(ccl_gpu_thread_warp));
+}
+#endif /* __HIP_DEVICE_COMPILE__ */

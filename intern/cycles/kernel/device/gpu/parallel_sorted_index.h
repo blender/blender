@@ -8,9 +8,7 @@ CCL_NAMESPACE_BEGIN
 
 /* Given an array of states, build an array of indices for which the states
  * are active and sorted by a given key. The prefix sum of the number of active
- * states per key must have already been computed.
- *
- * TODO: there may be ways to optimize this to avoid this many atomic ops? */
+ * states per key must have already been computed. */
 
 #include "kernel/device/gpu/block_sizes.h"
 #include "util/atomic.h"
@@ -26,6 +24,9 @@ ccl_device_inline void gpu_parallel_sort_bucket_pass_impl(const uint num_states,
                                                           const ushort local_id,
                                                           const ushort local_size,
                                                           const uint grid_id,
+                                                          const uint warp_size,
+                                                          const uint thread_warp,
+                                                          const uint warp_index,
 #endif
                                                           ccl_global ushort *d_queued_kernel,
                                                           ccl_global uint *d_shader_sort_key,
@@ -39,6 +40,9 @@ ccl_device_inline void gpu_parallel_sort_bucket_pass_impl(const uint num_states,
   const ushort local_id = ccl_gpu_thread_idx_x;
   const ushort local_size = ccl_gpu_block_dim_x;
   const uint grid_id = ccl_gpu_block_idx_x;
+  const uint warp_size = ccl_gpu_warp_size;
+  const uint thread_warp = ccl_gpu_thread_warp;
+  const uint warp_index = ccl_gpu_warp_index;
 #endif
 
   /* Zero the bucket sizes. */
@@ -46,48 +50,51 @@ ccl_device_inline void gpu_parallel_sort_bucket_pass_impl(const uint num_states,
     atomic_store_local(&buckets[i], 0);
   }
 
-#ifdef __KERNEL_ONEAPI__
-  /* NOTE(@nsirgien): For us here only local memory writing (buckets) is important,
-   * so faster local barriers can be used. */
-  ccl_gpu_local_syncthreads();
-#else
   ccl_gpu_syncthreads();
-#endif
 
   /* Determine bucket sizes within the partitions. */
 
   const uint partition_start = partition_size * uint(grid_id);
   const uint partition_end = min(num_states, partition_start + partition_size);
 
-  for (int state_index = partition_start + uint(local_id); state_index < partition_end;
-       state_index += uint(local_size))
-  {
-    ushort kernel_index = d_queued_kernel[state_index];
-    if (kernel_index == queued_kernel) {
-      uint key = d_shader_sort_key[state_index] % max_shaders;
-      atomic_fetch_and_add_uint32_shared(&buckets[key], 1);
+  for (uint base = partition_start; base < partition_end; base += uint(local_size)) {
+    const uint state_index = base + uint(local_id);
+    const bool active = state_index < partition_end &&
+                        d_queued_kernel[state_index] == queued_kernel;
+    const uint key = active ? (d_shader_sort_key[state_index] % max_shaders) : max_shaders;
+    const uint min_key = ccl_gpu_warp_reduce_min(key);
+    if (min_key < max_shaders) {
+      const bool match = (key == min_key);
+      const uint total_match = ccl_gpu_warp_reduce_add(match);
+      if (active && !match) {
+        atomic_fetch_and_add_uint32_shared(&buckets[key], 1);
+      }
+      if (ccl_gpu_warp_leader()) {
+        atomic_fetch_and_add_uint32_shared(&buckets[min_key], int(total_match));
+      }
     }
   }
 
-#ifdef __KERNEL_ONEAPI__
-  /* NOTE(@nsirgien): For us here only local memory writing (buckets) is important,
-   * so faster local barriers can be used. */
-  ccl_gpu_local_syncthreads();
-#else
   ccl_gpu_syncthreads();
-#endif
 
   /* Calculate the partition's local offsets from the prefix sum of bucket sizes. */
 
-  if (local_id == 0) {
+  if (warp_index == 0) {
     int offset = 0;
-    for (int i = 0; i < max_shaders; i++) {
-      partition_key_offsets[i + uint(grid_id) * (max_shaders + 1)] = offset;
-      offset = offset + atomic_load_local(&buckets[i]);
+    for (uint first = 0; first < max_shaders; first += warp_size) {
+      const uint i = first + thread_warp;
+      const int count = (i < max_shaders) ? atomic_load_local(&buckets[i]) : 0;
+      const int exc_offset = ccl_gpu_warp_exclusive_scan_add(count);
+      if (i < max_shaders) {
+        partition_key_offsets[i + uint(grid_id) * (max_shaders + 1)] = offset + exc_offset;
+      }
+      offset += ccl_gpu_warp_reduce_add(count);
     }
 
     /* Store the number of active states in this partition. */
-    partition_key_offsets[max_shaders + uint(grid_id) * (max_shaders + 1)] = offset;
+    if (ccl_gpu_warp_leader()) {
+      partition_key_offsets[max_shaders + uint(grid_id) * (max_shaders + 1)] = offset;
+    }
   }
 }
 
@@ -108,6 +115,9 @@ ccl_device_inline void gpu_parallel_sort_bucket_pass_impl(const uint num_states,
                                        metal_local_id, \
                                        metal_local_size, \
                                        metal_grid_id, \
+                                       simdgroup_size, \
+                                       simd_lane_index, \
+                                       simd_group_index, \
                                        d_queued_kernel, \
                                        d_shader_sort_key, \
                                        partition_key_offsets)
@@ -149,6 +159,9 @@ ccl_device_inline void gpu_parallel_sort_write_pass_impl(const uint num_states,
                                                          const ushort local_id,
                                                          const ushort local_size,
                                                          const uint grid_id,
+                                                         const uint warp_size,
+                                                         const uint thread_warp,
+                                                         const uint warp_index,
 #endif
                                                          ccl_global ushort *d_queued_kernel,
                                                          ccl_global uint *d_shader_sort_key,
@@ -162,43 +175,59 @@ ccl_device_inline void gpu_parallel_sort_write_pass_impl(const uint num_states,
   const ushort local_id = ccl_gpu_thread_idx_x;
   const ushort local_size = ccl_gpu_block_dim_x;
   const uint grid_id = ccl_gpu_block_idx_x;
+  const uint warp_size = ccl_gpu_warp_size;
+  const uint thread_warp = ccl_gpu_thread_warp;
+  const uint warp_index = ccl_gpu_warp_index;
 #endif
 
   /* Calculate each partition's global offset from the prefix sum of the active state counts per
    * partition. */
 
-  int partition_offset = 0;
-  for (uint i = 0; i < grid_id; i++) {
-    partition_offset += partition_key_offsets[max_shaders + i * (max_shaders + 1)];
+  if (warp_index * warp_size < max_shaders) {
+    int partition_count = 0;
+    for (uint i = thread_warp; i < grid_id; i += warp_size) {
+      partition_count += partition_key_offsets[max_shaders + i * (max_shaders + 1)];
+    }
+    const int partition_offset = ccl_gpu_warp_reduce_add(partition_count);
+
+    ccl_global int *key_offsets = partition_key_offsets + grid_id * (max_shaders + 1);
+    for (uint i = local_id; i < max_shaders; i += local_size) {
+      atomic_store_local(&local_offset[i], key_offsets[i] + partition_offset);
+    }
   }
 
-  ccl_global int *key_offsets = partition_key_offsets + grid_id * (max_shaders + 1);
-  for (uint i = local_id; i < max_shaders; i += local_size) {
-    atomic_store_local(&local_offset[i], key_offsets[i] + partition_offset);
-  }
-
-#ifdef __KERNEL_ONEAPI__
-  /* NOTE(@nsirgien): For us here only local memory writing (local_offset) is important,
-   * so faster local barriers can be used. */
-  ccl_gpu_local_syncthreads();
-#else
   ccl_gpu_syncthreads();
-#endif
 
   /* Write the sorted active indices. */
 
   const uint partition_start = partition_size * uint(grid_id);
   const uint partition_end = min(num_states, partition_start + partition_size);
 
-  for (int state_index = partition_start + uint(local_id); state_index < partition_end;
-       state_index += uint(local_size))
-  {
-    ushort kernel_index = d_queued_kernel[state_index];
-    if (kernel_index == queued_kernel) {
-      uint key = d_shader_sort_key[state_index] % max_shaders;
-      int index = atomic_fetch_and_add_uint32_shared(&local_offset[key], 1);
-      if (index < num_states_limit) {
-        indices[index] = state_index;
+  for (uint base = partition_start; base < partition_end; base += uint(local_size)) {
+    const uint state_index = base + uint(local_id);
+    const bool active = state_index < partition_end &&
+                        d_queued_kernel[state_index] == queued_kernel;
+    const uint key = active ? (d_shader_sort_key[state_index] % max_shaders) : max_shaders;
+    const uint min_key = ccl_gpu_warp_reduce_min(key);
+    if (min_key < max_shaders) {
+      const bool match = (key == min_key);
+      const uint match_rank = ccl_gpu_warp_exclusive_scan_add(match);
+      const uint total_match = ccl_gpu_warp_reduce_add(match);
+      int index = 0;
+      if (active && !match) {
+        index = atomic_fetch_and_add_uint32_shared(&local_offset[key], 1);
+      }
+      int match_offset = 0;
+      if (ccl_gpu_warp_leader()) {
+        match_offset = atomic_fetch_and_add_uint32_shared(&local_offset[min_key],
+                                                          int(total_match));
+      }
+      match_offset = ccl_gpu_warp_broadcast(match_offset, 0);
+      if (match) {
+        index = match_offset + int(match_rank);
+      }
+      if (active && index < num_states_limit) {
+        indices[index] = int(state_index);
       }
     }
   }
@@ -225,6 +254,9 @@ ccl_device_inline void gpu_parallel_sort_write_pass_impl(const uint num_states,
                                       metal_local_id, \
                                       metal_local_size, \
                                       metal_grid_id, \
+                                      simdgroup_size, \
+                                      simd_lane_index, \
+                                      simd_group_index, \
                                       d_queued_kernel, \
                                       d_shader_sort_key, \
                                       partition_key_offsets)

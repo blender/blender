@@ -67,6 +67,9 @@
 
 #define ccl_gpu_global_id_x() metal_global_id
 #define ccl_gpu_warp_size simdgroup_size
+#define ccl_gpu_thread_warp simd_lane_index
+#define ccl_gpu_warp_index simd_group_index
+#define ccl_gpu_num_warps num_simd_groups
 #define ccl_gpu_thread_idx_x simd_group_index
 #define ccl_gpu_thread_mask(thread_warp) uint64_t((1ull << thread_warp) - 1)
 
@@ -415,6 +418,43 @@ struct MetalAncillaries {
 
 #include "util/half.h"
 #include "util/types.h"
+
+/* GPU warp collective operations. */
+
+ccl_device_forceinline bool ccl_gpu_warp_leader()
+{
+  return metal::simd_is_first();
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_broadcast(const T val, const uint lane)
+{
+  return (lane == 0) ? metal::simd_broadcast_first(val) : metal::simd_broadcast(val, ushort(lane));
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_add(const T val)
+{
+  return metal::simd_sum(val);
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_reduce_add(const bool predicate)
+{
+  return metal::simd_sum(ushort(predicate));
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_min(const T val)
+{
+  return metal::simd_min(val);
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_exclusive_scan_add(const T val)
+{
+  return metal::simd_prefix_exclusive_sum(val);
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_exclusive_scan_add(const bool predicate)
+{
+  return metal::simd_prefix_exclusive_sum(ushort(predicate));
+}
 
 #ifdef __METAL_GLOBAL_BUILTINS__
 const uint metal_global_id [[thread_position_in_grid]];

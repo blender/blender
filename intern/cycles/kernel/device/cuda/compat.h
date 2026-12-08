@@ -63,6 +63,9 @@ typedef unsigned long long uint64_t;
 #define ccl_gpu_block_idx_x (blockIdx.x)
 #define ccl_gpu_grid_dim_x (gridDim.x)
 #define ccl_gpu_warp_size (warpSize)
+#define ccl_gpu_thread_warp (ccl_gpu_thread_idx_x % ccl_gpu_warp_size)
+#define ccl_gpu_warp_index (ccl_gpu_thread_idx_x / ccl_gpu_warp_size)
+#define ccl_gpu_num_warps (ccl_gpu_block_dim_x / ccl_gpu_warp_size)
 #define ccl_gpu_thread_mask(thread_warp) uint(0xFFFFFFFF >> (ccl_gpu_warp_size - thread_warp))
 
 #define ccl_gpu_global_id_x() (ccl_gpu_block_idx_x * ccl_gpu_block_dim_x + ccl_gpu_thread_idx_x)
@@ -117,3 +120,64 @@ ccl_device_forceinline float __half2float(const half h)
 
 #include "util/half.h"
 #include "util/types.h"
+
+/* GPU warp collective operations. */
+
+ccl_device_forceinline bool ccl_gpu_warp_leader()
+{
+  return ccl_gpu_thread_warp == 0;
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_broadcast(const T val, const uint lane)
+{
+  return __shfl_sync(0xFFFFFFFF, val, lane);
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_add(T val)
+{
+#if __CUDA_ARCH__ >= 800
+  return __reduce_add_sync(0xFFFFFFFF, val);
+#else
+  for (int offset = 16; offset > 0; offset >>= 1) {
+    val += __shfl_xor_sync(0xFFFFFFFF, val, offset);
+  }
+  return val;
+#endif
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_reduce_add(const bool predicate)
+{
+  return __popc(ccl_gpu_ballot(predicate));
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_min(T val)
+{
+#if __CUDA_ARCH__ >= 800
+  return __reduce_min_sync(0xFFFFFFFF, val);
+#else
+  for (int offset = 16; offset > 0; offset >>= 1) {
+    const T other = __shfl_xor_sync(0xFFFFFFFF, val, offset);
+    val = (other < val) ? other : val;
+  }
+  return val;
+#endif
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_exclusive_scan_add(const T val)
+{
+  const uint lane = ccl_gpu_thread_warp;
+  T scan = val;
+#pragma unroll
+  for (uint offset = 1; offset < 32; offset <<= 1) {
+    const T n = __shfl_up_sync(0xFFFFFFFF, scan, offset);
+    if (lane >= offset) {
+      scan += n;
+    }
+  }
+  return scan - val;
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_exclusive_scan_add(const bool predicate)
+{
+  return __popc(ccl_gpu_ballot(predicate) & ccl_gpu_thread_mask(ccl_gpu_thread_warp));
+}

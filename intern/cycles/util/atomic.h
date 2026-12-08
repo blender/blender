@@ -276,7 +276,7 @@ ccl_device_inline int atomic_fetch_and_add_uint32_shared(int *p, const int x)
 {
   sycl::atomic_ref<int,
                    sycl::memory_order::relaxed,
-                   sycl::memory_scope::device,
+                   sycl::memory_scope::work_group,
                    sycl::access::address_space::local_space>
       atomic(*p);
   return atomic.fetch_add(x);
@@ -348,7 +348,7 @@ ccl_device_inline void atomic_store_local(int *p, const int x)
 {
   sycl::atomic_ref<int,
                    sycl::memory_order::relaxed,
-                   sycl::memory_scope::device,
+                   sycl::memory_scope::work_group,
                    sycl::access::address_space::local_space>
       atomic(*p);
   atomic.store(x);
@@ -358,7 +358,7 @@ ccl_device_inline int atomic_load_local(int *p)
 {
   sycl::atomic_ref<int,
                    sycl::memory_order::relaxed,
-                   sycl::memory_scope::device,
+                   sycl::memory_scope::work_group,
                    sycl::access::address_space::local_space>
       atomic(*p);
   return atomic.load();

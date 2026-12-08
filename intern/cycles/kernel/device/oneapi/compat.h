@@ -103,6 +103,9 @@ void oneapi_kernel_##name(KernelParamsOneAPI *ccl_restrict kernel_params, \
 #  define ccl_gpu_block_idx_x (sycl::ext::oneapi::this_work_item::get_nd_item<1>().get_group(0))
 #  define ccl_gpu_grid_dim_x (sycl::ext::oneapi::this_work_item::get_nd_item<1>().get_group_range(0))
 #  define ccl_gpu_warp_size (sycl::ext::oneapi::this_work_item::get_sub_group().get_local_range()[0])
+#  define ccl_gpu_thread_warp (sycl::ext::oneapi::this_work_item::get_sub_group().get_local_id()[0])
+#  define ccl_gpu_warp_index (sycl::ext::oneapi::this_work_item::get_sub_group().get_group_id()[0])
+#  define ccl_gpu_num_warps (sycl::ext::oneapi::this_work_item::get_sub_group().get_group_range()[0])
 #  define ccl_gpu_thread_mask(thread_warp) uint(0xFFFFFFFF >> (ccl_gpu_warp_size - thread_warp))
 
 #  define ccl_gpu_global_id_x() (sycl::ext::oneapi::this_work_item::get_nd_item<1>().get_global_id(0))
@@ -110,7 +113,6 @@ void oneapi_kernel_##name(KernelParamsOneAPI *ccl_restrict kernel_params, \
 
 /* GPU warp synchronization */
 #  define ccl_gpu_syncthreads() sycl::ext::oneapi::this_work_item::get_nd_item<1>().barrier()
-#  define ccl_gpu_local_syncthreads() sycl::ext::oneapi::this_work_item::get_nd_item<1>().barrier(sycl::access::fence_space::local_space)
 
 /* A ballot in SYCL is only available as an Intel extension and its DPC++ v6.3 implementation
  * does not support devices with sub-group sizes above 64. Summing values (of any type) within
@@ -197,6 +199,48 @@ ccl_device_forceinline int __float_as_int(const float x)
 /* Types */
 #include "util/half.h"
 #include "util/types.h"
+
+/* GPU warp collective operations */
+
+ccl_device_forceinline bool ccl_gpu_warp_leader()
+{
+  return sycl::ext::oneapi::this_work_item::get_sub_group().leader();
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_broadcast(const T val, const uint lane)
+{
+  return sycl::group_broadcast(sycl::ext::oneapi::this_work_item::get_sub_group(), val, lane);
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_add(const T val)
+{
+  return sycl::reduce_over_group(
+      sycl::ext::oneapi::this_work_item::get_sub_group(), val, std::plus<>());
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_reduce_add(const bool predicate)
+{
+  return sycl::reduce_over_group(
+      sycl::ext::oneapi::this_work_item::get_sub_group(), uint(predicate), std::plus<>());
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_reduce_min(const T val)
+{
+  return sycl::reduce_over_group(
+      sycl::ext::oneapi::this_work_item::get_sub_group(), val, sycl::minimum<T>());
+}
+
+template<typename T> ccl_device_forceinline T ccl_gpu_warp_exclusive_scan_add(const T val)
+{
+  return sycl::exclusive_scan_over_group(
+      sycl::ext::oneapi::this_work_item::get_sub_group(), val, std::plus<>());
+}
+
+ccl_device_forceinline uint ccl_gpu_warp_exclusive_scan_add(const bool predicate)
+{
+  return sycl::exclusive_scan_over_group(
+      sycl::ext::oneapi::this_work_item::get_sub_group(), uint(predicate), std::plus<>());
+}
 
 static_assert(
     sizeof(sycl::ext::oneapi::experimental::sampled_image_handle::raw_image_handle_type) ==
