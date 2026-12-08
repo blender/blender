@@ -217,6 +217,7 @@ void Instances::resize(int size)
 {
   attributes_.resize(AttrDomain::Instance, size);
   instances_num_ = size;
+  this->tag_reference_handles_changed();
 }
 
 Span<int> Instances::reference_handles() const
