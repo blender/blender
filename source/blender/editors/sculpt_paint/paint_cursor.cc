@@ -1182,7 +1182,8 @@ static void paint_cursor_update_rake_rotation(PaintCursorOverlayContext &pcontex
   float2 mouse = {pcontext.translation.x - region->winrct.xmin,
                   pcontext.translation.y - region->winrct.ymin};
   if (!paint_runtime->stroke_active) {
-    BKE_paint_calculate_rake_rotation(*pcontext.paint, *pcontext.brush, mouse, false, false);
+    BKE_paint_calculate_rake_rotation(
+        *pcontext.paint, pcontext.mode, *pcontext.brush, mouse, false, false);
   }
 }
 

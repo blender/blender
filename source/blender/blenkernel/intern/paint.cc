@@ -2001,24 +2001,39 @@ static float paint_rake_rotation_spacing(const Paint & /*paint*/,
   }
 }
 
-static bool paint_rake_rotation_active(const Brush &brush)
+static bool paint_rake_rotation_active(const PaintMode mode, const Brush &brush)
 {
-  return bke::brush::supports_rake(brush) && (brush.tip_settings.flags & BRUSH_TIP_RAKE);
+  if (!ELEM(
+          mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Texture2D, PaintMode::Texture3D))
+  {
+    return false;
+  }
+  const bool feature_needs_rake_rotation = BKE_brush_has_cube_tip(&brush, mode) ||
+                                           brush.mtex.tex || brush.mask_mtex.tex;
+  return feature_needs_rake_rotation && bke::brush::supports_rake(brush) &&
+         (brush.tip_settings.flags & BRUSH_TIP_RAKE);
 }
 
-void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
+void BKE_paint_update_brush_rake_rotation(Paint &paint,
+                                          const PaintMode mode,
+                                          const Brush &brush,
+                                          float rotation)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.brush_rotation = paint_rake_rotation_active(brush) ? rotation : 0.0f;
+  paint_runtime.brush_rotation = paint_rake_rotation_active(mode, brush) ? rotation : 0.0f;
 }
 
-bool BKE_paint_calculate_rake_rotation(
-    Paint &paint, const Brush &brush, const float mouse_pos[2], bool in_stroke, bool is_first_dab)
+bool BKE_paint_calculate_rake_rotation(Paint &paint,
+                                       const PaintMode mode,
+                                       const Brush &brush,
+                                       const float mouse_pos[2],
+                                       bool in_stroke,
+                                       bool is_first_dab)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
 
   bool ok = false;
-  if (paint_rake_rotation_active(brush)) {
+  if (paint_rake_rotation_active(mode, brush)) {
     const float r = paint_rake_rotation_spacing(paint, brush, in_stroke, is_first_dab);
     float rotation;
 
@@ -2033,13 +2048,13 @@ bool BKE_paint_calculate_rake_rotation(
 
       paint_runtime.last_rake_angle = rotation;
 
-      BKE_paint_update_brush_rake_rotation(paint, brush, rotation);
+      BKE_paint_update_brush_rake_rotation(paint, mode, brush, rotation);
       ok = true;
     }
     /* Make sure we reset here to the last rotation to avoid accumulating
      * values in case a random rotation is also added. */
     else {
-      BKE_paint_update_brush_rake_rotation(paint, brush, paint_runtime.last_rake_angle);
+      BKE_paint_update_brush_rake_rotation(paint, mode, brush, paint_runtime.last_rake_angle);
       ok = false;
     }
   }
