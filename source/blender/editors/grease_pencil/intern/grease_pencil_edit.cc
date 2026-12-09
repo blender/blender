@@ -2373,6 +2373,9 @@ static bool grease_pencil_separate_layer(bContext &C,
                            src_to_dst_layer_indices.as_span(),
                            grease_pencil_dst.attributes_for_write());
 
+    /* Set the separated layer as active. */
+    grease_pencil_dst.set_active_layer(&layer_dst);
+
     BKE_object_material_remove_unused(&bmain, object_dst);
 
     DEG_id_tag_update(&grease_pencil_dst.id, ID_RECALC_GEOMETRY);
