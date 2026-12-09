@@ -912,6 +912,7 @@ void ED_buttons_set_context(const bContext *C,
 {
   ButsContextPath path;
   if (buttons_context_path(C, sbuts, &path, context, 0) && is_pointer_in_path(&path, ptr)) {
+    sbuts->visible_tabs |= (1 << context);
     sbuts->mainbuser = context;
     sbuts->mainb = sbuts->mainbuser;
   }

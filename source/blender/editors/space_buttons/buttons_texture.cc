@@ -636,6 +636,7 @@ static void template_texture_show(bContext *C, void *data_p, void *prop_p)
     template_texture_select(C, user, nullptr);
 
     /* change context */
+    sbuts->visible_tabs |= (1 << BCONTEXT_TEXTURE);
     sbuts->mainb = BCONTEXT_TEXTURE;
     sbuts->mainbuser = sbuts->mainb;
     sbuts->preview = 1;
