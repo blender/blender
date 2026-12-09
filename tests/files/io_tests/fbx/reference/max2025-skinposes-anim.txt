@@ -19,13 +19,13 @@
     - (0, 0)
     - (0, 0)
   - attr 'position' FLOAT_VECTOR POINT
-    - (0.249, -0.076, 0.074)
-    - (0.247, -0.117, 0.000)
-    - (0.273, -0.035, 0.000)
+    - (0.024, -0.273, 0.074)
+    - (0.000, -0.295, 0.000)
+    - (0.078, -0.273, 0.000)
       ...
-    - (0.132, 0.145, -0.078)
-    - (0.068, 0.107, -0.046)
-    - (0.122, 0.165, 0.000)
+    - (0.107, -0.082, -0.078)
+    - (0.063, -0.022, -0.046)
+    - (0.126, -0.070, 0.000)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 0 0 0 0 0 ... 0 0 0 0 0 
   - vertex groups:
@@ -47,13 +47,13 @@
     - (0, 0)
     - (0, 0)
   - attr 'position' FLOAT_VECTOR POINT
-    - (-0.130, -0.067, -0.064)
-    - (-0.127, -0.141, -0.064)
-    - (-0.085, -0.169, -0.064)
+    - (-0.294, -0.144, -0.064)
+    - (-0.287, -0.176, -0.064)
+    - (-0.281, -0.208, -0.064)
       ...
-    - (-0.201, -0.162, 0.063)
-    - (-0.175, -0.096, 0.063)
-    - (-0.160, -0.087, 0.000)
+    - (-0.376, -0.179, 0.063)
+    - (-0.383, -0.147, 0.063)
+    - (-0.383, -0.147, 0.000)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 1 0 0 1 0 ... 1 0 0 0 0 
   - vertex groups:
@@ -75,13 +75,13 @@
     - (32767, 32767)
     - (32767, 32767)
   - attr 'position' FLOAT_VECTOR POINT
-    - (0.000, 0.000, 0.000)
-    - (0.096, 0.000, 0.000)
-    - (0.083, 0.000, 0.048)
+    - (-0.231, 0.080, 0.000)
+    - (-0.147, 0.035, 0.000)
+    - (-0.158, 0.041, 0.048)
       ...
-    - (0.000, -0.242, 0.000)
-    - (0.000, -0.242, 0.000)
-    - (0.000, -0.242, 0.000)
+    - (-0.345, -0.133, 0.000)
+    - (-0.345, -0.133, 0.000)
+    - (-0.345, -0.133, 0.000)
   - attr 'sharp_edge' BOOLEAN EDGE
     - 0 1 0 0 1 ... 0 0 0 0 0 
   - vertex groups:
@@ -97,14 +97,11 @@
   - rot 0.000, 0.000, 0.000 (XYZ)
   - scl 1.000, 1.000, 1.000
   - posed bone 'Bone001'
-      0.156 -0.988 0.000 0.000
-      0.988 0.156 0.000 0.000
+      0.998 0.067 0.000 0.000
+      -0.067 0.998 0.000 0.000
       0.000 0.000 1.000 0.000
     - props: int:MaxHandle=18
   - posed bone 'Bone002'
-      0.546 0.838 0.000 -0.116
-      -0.838 0.546 0.000 -0.221
-      0.000 0.000 1.000 0.000
     - props: int:MaxHandle=19
   - posed bone 'Bone003'
     - props: int:MaxHandle=20
@@ -155,9 +152,9 @@
     - (6.000, 0.000) lh:(4.333, 0.000 AUTO_CLAMPED) rh:(7.667, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone001"].rotation_quaternion[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone001'
-    - (1.000, 0.760) lh:(-0.667, 0.760 AUTO_CLAMPED) rh:(2.667, 0.760 AUTO_CLAMPED)
-    - (6.000, 0.419) lh:(4.333, 0.419 AUTO_CLAMPED) rh:(7.667, 0.419 AUTO_CLAMPED)
-    - (11.000, 0.753) lh:(9.333, 0.753 AUTO_CLAMPED) rh:(12.667, 0.753 AUTO_CLAMPED)
+    - (1.000, 0.999) lh:(-0.667, 0.999 AUTO_CLAMPED) rh:(2.667, 0.999 AUTO_CLAMPED)
+    - (6.000, 0.922) lh:(4.333, 0.922 AUTO_CLAMPED) rh:(7.667, 0.922 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(9.333, 1.000 AUTO_CLAMPED) rh:(12.667, 1.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone001"].rotation_quaternion[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone001'
     - (1.000, 0.000) lh:(-0.667, 0.000 AUTO_CLAMPED) rh:(2.667, 0.000 AUTO_CLAMPED)
     - (6.000, 0.000) lh:(4.333, 0.000 AUTO_CLAMPED) rh:(7.667, 0.000 AUTO_CLAMPED)
@@ -167,9 +164,9 @@
     - (6.000, 0.000) lh:(4.333, 0.000 AUTO_CLAMPED) rh:(7.667, 0.000 AUTO_CLAMPED)
     - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone001"].rotation_quaternion[3]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone001'
-    - (1.000, 0.649) lh:(-0.667, 0.649 AUTO_CLAMPED) rh:(2.667, 0.649 AUTO_CLAMPED)
-    - (6.000, 0.908) lh:(4.333, 0.908 AUTO_CLAMPED) rh:(7.667, 0.908 AUTO_CLAMPED)
-    - (11.000, 0.658) lh:(9.333, 0.658 AUTO_CLAMPED) rh:(12.667, 0.658 AUTO_CLAMPED)
+    - (1.000, -0.033) lh:(-0.667, -0.033 AUTO_CLAMPED) rh:(2.667, -0.033 AUTO_CLAMPED)
+    - (6.000, 0.387) lh:(4.333, 0.387 AUTO_CLAMPED) rh:(7.667, 0.387 AUTO_CLAMPED)
+    - (11.000, -0.022) lh:(9.333, -0.022 AUTO_CLAMPED) rh:(12.667, -0.022 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone001"].scale[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone001'
     - (1.000, 1.000) lh:(-0.667, 1.000 AUTO_CLAMPED) rh:(2.667, 1.000 AUTO_CLAMPED)
     - (6.000, 1.000) lh:(4.333, 1.000 AUTO_CLAMPED) rh:(7.667, 1.000 AUTO_CLAMPED)
@@ -183,38 +180,38 @@
     - (6.000, 1.000) lh:(4.333, 1.000 AUTO_CLAMPED) rh:(7.667, 1.000 AUTO_CLAMPED)
     - (11.000, 1.000) lh:(9.333, 1.000 AUTO_CLAMPED) rh:(12.667, 1.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].location[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
-    - (11.000, -0.116) lh:(9.333, -0.116 AUTO_CLAMPED) rh:(12.667, -0.116 AUTO_CLAMPED)
-    - (16.000, -0.116) lh:(14.333, -0.116 AUTO_CLAMPED) rh:(17.667, -0.116 AUTO_CLAMPED)
-    - (21.000, -0.116) lh:(19.333, -0.116 AUTO_CLAMPED) rh:(22.667, -0.116 AUTO_CLAMPED)
+    - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
+    - (16.000, 0.000) lh:(14.333, 0.000 AUTO_CLAMPED) rh:(17.667, 0.000 AUTO_CLAMPED)
+    - (21.000, 0.000) lh:(19.333, 0.000 AUTO_CLAMPED) rh:(22.667, 0.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].location[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
-    - (11.000, -0.221) lh:(9.333, -0.221 AUTO_CLAMPED) rh:(12.667, -0.221 AUTO_CLAMPED)
-    - (16.000, -0.221) lh:(14.333, -0.221 AUTO_CLAMPED) rh:(17.667, -0.221 AUTO_CLAMPED)
-    - (21.000, -0.221) lh:(19.333, -0.221 AUTO_CLAMPED) rh:(22.667, -0.221 AUTO_CLAMPED)
+    - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
+    - (16.000, 0.000) lh:(14.333, 0.000 AUTO_CLAMPED) rh:(17.667, 0.000 AUTO_CLAMPED)
+    - (21.000, 0.000) lh:(19.333, 0.000 AUTO_CLAMPED) rh:(22.667, 0.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].location[2]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
     - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
     - (16.000, 0.000) lh:(14.333, 0.000 AUTO_CLAMPED) rh:(17.667, 0.000 AUTO_CLAMPED)
     - (21.000, 0.000) lh:(19.333, 0.000 AUTO_CLAMPED) rh:(22.667, 0.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].rotation_quaternion[0]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
-    - (11.000, 0.879) lh:(9.333, 0.879 AUTO_CLAMPED) rh:(12.667, 0.879 AUTO_CLAMPED)
-    - (16.000, 0.703) lh:(14.333, 0.703 AUTO_CLAMPED) rh:(17.667, 0.703 AUTO_CLAMPED)
-    - (21.000, 0.879) lh:(19.333, 0.879 AUTO_CLAMPED) rh:(22.667, 0.879 AUTO_CLAMPED)
+    - (11.000, 1.000) lh:(9.333, 1.000 AUTO_CLAMPED) rh:(12.667, 1.000 AUTO_CLAMPED)
+    - (16.000, 0.800) lh:(14.333, 0.800 AUTO_CLAMPED) rh:(17.667, 0.800 AUTO_CLAMPED)
+    - (21.000, 1.000) lh:(19.333, 1.000 AUTO_CLAMPED) rh:(22.667, 1.000 AUTO_CLAMPED)
   - fcu 'pose.bones["Bone002"].rotation_quaternion[1]' smooth:CONT_ACCEL extra:CONSTANT keyframes:3 grp:'Bone002'
     - (11.000, 0.000) lh:(9.333, 0.000 AUTO_CLAMPED) rh:(12.667, 0.000 AUTO_CLAMPED)
-    - (16.000, 0.261) lh:(14.333, 0.261 AUTO_CLAMPED) rh:(17.667, 0.261 AUTO_CLAMPED)
-    - (21.000, 0.002) lh:(19.333, 0.002 AUTO_CLAMPED) rh:(22.667, 0.002 AUTO_CLAMPED)
+    - (16.000, -0.600) lh:(14.333, -0.600 AUTO_CLAMPED) rh:(17.667, -0.600 AUTO_CLAMPED)
+    - (21.000, -0.005) lh:(19.333, -0.005 AUTO_CLAMPED) rh:(22.667, -0.005 AUTO_CLAMPED)
 
 ==== Armatures: 1
 - Armature 'Armature' 3 bones
-  - bone 'Bone001' h:(0.001, 0.000, -0.034) t:(-0.026, 0.000, 0.226) radius h:0.100 t:0.050
-      0.995 -0.102 0.000 0.001
+  - bone 'Bone001' h:(0.001, 0.000, -0.034) t:(-0.002, 0.000, 0.227) radius h:0.100 t:0.050
+      1.000 -0.012 0.000 0.001
       0.000 0.000 -1.000 0.000
-      0.102 0.995 0.000 -0.034
-  - bone 'Bone002' parent:'Bone001' h:(0.143, -0.042, 0.000) t:(-0.036, 0.078, 0.000) radius h:0.100 t:0.050
-      0.471 -0.882 0.000 0.121
+      0.012 1.000 0.000 -0.034
+  - bone 'Bone002' parent:'Bone001' h:(0.000, 0.000, 0.000) t:(0.003, 0.216, 0.000) connect radius h:0.100 t:0.050
+      1.000 0.003 0.000 -0.002
       0.000 0.000 -1.000 0.000
-      0.882 0.471 0.000 0.198
-  - bone 'Bone003' parent:'Bone002' h:(0.216, -0.216, 0.000) t:(0.216, 0.000, 0.000) radius h:0.100 t:0.050
-      0.471 -0.882 0.000 0.222
+      -0.003 1.000 0.000 0.227
+  - bone 'Bone003' parent:'Bone002' h:(0.000, 0.000, 0.000) t:(0.000, 0.216, 0.000) connect radius h:0.100 t:0.050
+      1.000 0.003 0.000 -0.002
       0.000 0.000 -1.000 0.000
-      0.882 0.471 0.000 0.389
+      -0.003 1.000 0.000 0.443
 

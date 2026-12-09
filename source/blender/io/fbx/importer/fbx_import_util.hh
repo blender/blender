@@ -68,8 +68,8 @@ struct FbxElementMapping {
    * or duplicate, they might not match what was in FBX file. */
   Map<const ufbx_node *, std::string> node_to_name;
   /* Bone node to "bind matrix", i.e. matrix that transforms from bone (in skin bind pose) local
-   * space to world space. This records bone pose or skin cluster bind matrix (skin cluster taking
-   * precedence if it exists). */
+   * space to world space. This records bone pose or skin cluster bind matrix, see
+   * #calc_bone_bind_matrices. */
   Map<const ufbx_node *, ufbx_matrix> bone_to_bind_matrix;
   Map<const ufbx_node *, ufbx_real> bone_to_length;
   /* Bone orientation correction (only rotations).

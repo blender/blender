@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <tuple>
 
 #include "BKE_action.hh"
@@ -921,28 +922,133 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
   }
 }
 
+static const ufbx_node *find_common_ancestor(const ufbx_node *a, const ufbx_node *b)
+{
+  while (a != b) {
+    if (a->node_depth >= b->node_depth) {
+      a = a->parent;
+    }
+    else {
+      b = b->parent;
+    }
+  }
+  return a;
+}
+
+/* How far the bind matrix is from the current bone transform: distance between bone positions,
+ * and positions of child nodes when they would be attached to the bind matrix instead. */
+static double calc_distance_to_current_pose(const ufbx_node *node, const ufbx_matrix &bind)
+{
+  auto distance = [](const ufbx_vec3 &a, const ufbx_vec3 &b) {
+    return math::distance(double3(a.x, a.y, a.z), double3(b.x, b.y, b.z));
+  };
+  const ufbx_matrix current_inv = ufbx_matrix_invert(&node->node_to_world);
+  const ufbx_matrix current_to_bind = ufbx_matrix_mul(&bind, &current_inv);
+  double result = distance(bind.cols[3], node->node_to_world.cols[3]);
+  for (const ufbx_node *child : node->children) {
+    const ufbx_vec3 &pos = child->node_to_world.cols[3];
+    result += distance(ufbx_transform_position(&current_to_bind, pos), pos);
+  }
+  return result;
+}
+
 void ArmatureImportContext::calc_bone_bind_matrices()
 {
   /* Figure out bind matrices for bone nodes:
    * - Get them from "pose" objects in FBX that are marked as "bind pose",
    * - From all "skin deformer" objects in FBX; these override the ones from "poses".
    * - For all the bone nodes that do not have a matrix yet, record their world matrix
-   *   as bind matrix. */
+   *   as bind matrix, see #get_node_bind_matrix.
+   *
+   * Each skinned mesh could be bound to a different pose, but in Blender armature has just
+   * one rest pose, and meshes are "baked" into it (see #calc_mesh_bind_corrections).
+   * If bone bind matrices were picked independently, this could produce a rest pose
+   * that is a mix of very different bind poses, which then looks distorted in edit mode.
+   *
+   * So process bones down from the root, and attach the skin bind pose rigidly to the already
+   * processed bones of the same skin. When several skins bind the bone, pick the one closest to
+   * the current bone transform. */
+  Map<const ufbx_node *, ufbx_matrix> &resolved = this->mapping.bone_to_bind_matrix;
   for (const ufbx_pose *fpose : this->fbx.poses) {
     if (!fpose->is_bind_pose) {
       continue;
     }
     for (const ufbx_bone_pose &bone_pose : fpose->bone_poses) {
-      const ufbx_matrix &bind_matrix = bone_pose.bone_to_world;
-      this->mapping.bone_to_bind_matrix.add_overwrite(bone_pose.bone_node, bind_matrix);
+      resolved.add_overwrite(bone_pose.bone_node, bone_pose.bone_to_world);
     }
   }
 
-  for (const ufbx_skin_deformer *fskin : this->fbx.skin_deformers) {
-    for (const ufbx_skin_cluster *fbone : fskin->clusters) {
-      const ufbx_matrix &bind_matrix = fbone->bind_to_world;
-      this->mapping.bone_to_bind_matrix.add_overwrite(fbone->bone_node, bind_matrix);
+  struct SkinBinds {
+    Map<const ufbx_node *, ufbx_matrix> bind_matrices;
+    Vector<const ufbx_node *> resolved_bones;
+  };
+  Vector<SkinBinds> skins(this->fbx.skin_deformers.count);
+  for (const int64_t index : skins.index_range()) {
+    for (const ufbx_skin_cluster *fbone : this->fbx.skin_deformers[index]->clusters) {
+      skins[index].bind_matrices.add_overwrite(fbone->bone_node, fbone->bind_to_world);
       this->mapping.bone_is_skinned.add(fbone->bone_node);
+    }
+  }
+
+  /* Process nodes in depth first order. */
+  Stack<const ufbx_node *> stack;
+  stack.push(this->fbx.root_node);
+  while (!stack.is_empty()) {
+    const ufbx_node *node = stack.pop();
+    for (size_t i = node->children.count; i > 0; i--) {
+      stack.push(node->children[i - 1]);
+    }
+
+    /* Prefer skins with uniform scale relative to the parent bone (non-uniform scale can't be
+     * represented by armature rest pose, but meshes baked into it can absorb it), then skins
+     * attached to bones closest in the hierarchy, then ones closest to the current bone
+     * transform. */
+    const ufbx_matrix *parent_bind = node->parent ? resolved.lookup_ptr(node->parent) : nullptr;
+    const ufbx_matrix parent_inv = parent_bind ? ufbx_matrix_invert(parent_bind) :
+                                                 ufbx_identity_matrix;
+    std::optional<ufbx_matrix> best_bind;
+    std::tuple<bool, int64_t, double> best_score;
+    for (const SkinBinds &skin : skins) {
+      const ufbx_matrix *skin_bind = skin.bind_matrices.lookup_ptr(node);
+      if (skin_bind == nullptr) {
+        continue;
+      }
+      /* Attach to the already processed bone of this skin that is closest in the hierarchy
+       * through a common ancestor bone. */
+      ufbx_matrix bind = *skin_bind;
+      const ufbx_node *anchor = nullptr;
+      int64_t anchor_depth = -1;
+      for (const ufbx_node *bone : skin.resolved_bones) {
+        const ufbx_node *ancestor = find_common_ancestor(bone, node);
+        if (resolved.contains(ancestor) && ancestor->node_depth > anchor_depth) {
+          anchor = bone;
+          anchor_depth = ancestor->node_depth;
+        }
+      }
+      if (anchor != nullptr) {
+        const ufbx_matrix anchor_inv = ufbx_matrix_invert(&skin.bind_matrices.lookup(anchor));
+        const ufbx_matrix offset = ufbx_matrix_mul(&resolved.lookup(anchor), &anchor_inv);
+        bind = ufbx_matrix_mul(&offset, &bind);
+      }
+      const ufbx_matrix local = ufbx_matrix_mul(&parent_inv, &bind);
+      const float3 scale(math::length(double3(local.cols[0].x, local.cols[0].y, local.cols[0].z)),
+                         math::length(double3(local.cols[1].x, local.cols[1].y, local.cols[1].z)),
+                         math::length(double3(local.cols[2].x, local.cols[2].y, local.cols[2].z)));
+      const std::tuple<bool, int64_t, double> score = {
+          is_uniform_scale(scale), anchor_depth, -calc_distance_to_current_pose(node, bind)};
+      if (!best_bind.has_value() || score > best_score) {
+        best_bind = bind;
+        best_score = score;
+      }
+    }
+
+    if (best_bind.has_value()) {
+      resolved.add_overwrite(node, *best_bind);
+      for (SkinBinds &skin : skins) {
+        if (skin.bind_matrices.contains(node)) {
+          skin.resolved_bones.append(node);
+        }
+      }
     }
   }
 }
