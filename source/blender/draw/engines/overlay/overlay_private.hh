@@ -719,6 +719,7 @@ struct Resources : public select::SelectMap {
     shaders->fluid_velocity_streamline.ensure_compile_async();
     shaders->grid.ensure_compile_async();
     shaders->gsplat_points.ensure_compile_async();
+    shaders->image_plane.ensure_compile_async();
     shaders->lattice.ensure_compile_async();
     shaders->lattice_points.ensure_compile_async();
     shaders->lattice_wire.ensure_compile_async();
