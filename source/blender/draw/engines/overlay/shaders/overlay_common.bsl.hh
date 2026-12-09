@@ -36,7 +36,7 @@ struct Clipping {
 
   [[uniform(DRW_CLIPPING_UBO_SLOT), condition(use_clipping)]] const float4 (&drw_clipping_)[6];
 
-  void set_clipping_distances(float3 ws_P,
+  void set_clipping_distances(float3 P,
                               float &dist0,
                               float &dist1,
                               float &dist2,
@@ -45,7 +45,7 @@ struct Clipping {
                               float &dist5) const
   {
     if (constants.use_clipping) [[static_branch]] {
-      float4 pos_4d = float4(ws_P, 1.0f);
+      float4 pos_4d = float4(P, 1.0f);
       dist0 = dot(drw_clipping_[0], pos_4d);
       dist1 = dot(drw_clipping_[1], pos_4d);
       dist2 = dot(drw_clipping_[2], pos_4d);

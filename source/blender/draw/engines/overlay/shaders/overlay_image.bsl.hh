@@ -59,13 +59,13 @@ void vert_main([[resource_table]] const Resources &srt,
   const ObjectMatrices obj = models.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos = obj.point_object_to_world(v_in.pos);
+  float3 P = obj.point_object_to_world(v_in.pos);
   if (srt.is_camera_background) {
     /* Model matrix converts to view position to avoid jittering (see #91398). */
-    out_pos = srt.winmat * float4(world_pos, 1.0f);
+    out_pos = srt.winmat * float4(P, 1.0f);
   }
   else {
-    out_pos = srt.winmat * (view.viewmat * float4(world_pos, 1.0f));
+    out_pos = srt.winmat * (view.viewmat * float4(P, 1.0f));
   }
 
   if (srt.depth_set) {
@@ -79,7 +79,7 @@ void vert_main([[resource_table]] const Resources &srt,
 
   if (clip.constants.use_clipping) [[static_branch]] {
     if (!srt.is_camera_background && !srt.depth_set) {
-      clip.set_clipping_distances(world_pos,
+      clip.set_clipping_distances(P,
                                   clip_distances[0],
                                   clip_distances[1],
                                   clip_distances[2],

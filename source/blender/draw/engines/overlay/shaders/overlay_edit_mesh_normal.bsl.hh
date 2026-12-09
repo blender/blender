@@ -95,16 +95,16 @@ struct Resources {
     return float4(0.0f);
   }
 
-  float normal_display_length(ViewMatrices view, float3 ws_P, float3 ws_N) const
+  float normal_display_length(ViewMatrices view, float3 P, float3 N) const
   {
     const UniformData &theme = uni.uniform_buf;
     if (is_constant_screen_size_normals) {
       if (view.is_perspective()) {
-        float dist_fac = length(view.position() - ws_P);
-        float cos_fac = dot(view.forward(), view.world_incident_vector(ws_P));
+        float dist_fac = length(view.position() - P);
+        float cos_fac = dot(view.forward(), view.world_incident_vector(P));
         return normal_screen_size * dist_fac * cos_fac * theme.pixel_fac * theme.sizes.pixel;
       }
-      float frustrum_fac = mul_project_m4_v3_zfac(view, theme.pixel_fac, ws_N) * theme.sizes.pixel;
+      float frustrum_fac = mul_project_m4_v3_zfac(view, theme.pixel_fac, N) * theme.sizes.pixel;
       return normal_screen_size * frustrum_fac;
     }
     return normal_size;
@@ -137,22 +137,22 @@ void vert_main([[resource_table]] const Resources &srt,
 
   uint vert_i = indices.load(in_primitive_first_vertex);
 
-  float3 ls_P = gpu_attr_load_float3(srt.pos, srt.gpu_attr_1, vert_i);
-  float3 ls_N = srt.normal_load(vert_i);
+  float3 lP = gpu_attr_load_float3(srt.pos, srt.gpu_attr_1, vert_i);
+  float3 lN = srt.normal_load(vert_i);
   v_out.final_color = srt.color_get();
 
   uint id = srt.resources.get(inst_index).resource_id<1>();
   ObjectMatrices model = srt.models.get(id);
   ViewMatrices view = srt.views.get(0);
 
-  float3 ws_N = normalize(model.normal_object_to_world(ls_N));
-  float3 ws_P = model.point_object_to_world(ls_P);
+  float3 N = normalize(model.normal_object_to_world(lN));
+  float3 P = model.point_object_to_world(lP);
 
   if ((vert_id & 1) == 0) {
-    ws_P += ws_N * srt.normal_display_length(view, ws_P, ws_N);
+    P += N * srt.normal_display_length(view, P, N);
   }
 
-  out_pos = view.point_world_to_homogenous(ws_P);
+  out_pos = view.point_world_to_homogenous(P);
 
   /* Convert to screen position [0..sizeVp]. */
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
@@ -161,7 +161,7 @@ void vert_main([[resource_table]] const Resources &srt,
   v_out.final_color.a *= srt.test_occlusion(out_pos) ? srt.alpha : 1.0f;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],

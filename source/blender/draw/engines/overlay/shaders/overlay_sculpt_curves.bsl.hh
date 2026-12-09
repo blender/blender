@@ -56,15 +56,15 @@ void vert_main([[resource_table]] const Resources &srt,
 
   const draw::curves::Point ls_pt = curves.point_get(uint(vert_id));
   const draw::curves::Point ws_pt = curves.object_to_world(ls_pt, model.model);
-  float3 world_pos = curves.shape_point_get(ws_pt, view.world_incident_vector(ws_pt.P)).P;
+  float3 P = curves.shape_point_get(ws_pt, view.world_incident_vector(ws_pt.P)).P;
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.mask_weight = 1.0f - (srt.selection_opacity -
                               srt.retrieve_selection(ws_pt) * srt.selection_opacity);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -112,8 +112,8 @@ void vert_main([[resource_table]] const Resources &srt,
   const ObjectMatrices model = models.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos = model.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = model.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
   /* Small bias to always be on top of the geom. */
   out_pos.z -= 1e-3f;
 
@@ -125,7 +125,7 @@ void vert_main([[resource_table]] const Resources &srt,
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

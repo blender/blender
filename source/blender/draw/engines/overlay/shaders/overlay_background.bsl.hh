@@ -168,8 +168,8 @@ void clip_bound_vert([[resource_table]] const ClipBound &srt,
                      [[vertex_id]] const int vert_id,
                      [[position]] float4 &out_pos)
 {
-  float3 world_pos = srt.boundbox[vert_id].xyz;
-  out_pos = views.get(0).point_world_to_homogenous(world_pos);
+  float3 P = srt.boundbox[vert_id].xyz;
+  out_pos = views.get(0).point_world_to_homogenous(P);
 
   /* Result in a position at 1.0 (far plane). Small epsilon to avoid precision issue.
    * This mimics the effect of infinite projection matrix

@@ -45,7 +45,7 @@ struct Lines {
   }
 
   struct VertOut {
-    float3 ws_P;
+    float3 P;
     float4 hs_P;
     float2 ss_P;
     float4 color;
@@ -62,8 +62,8 @@ struct Lines {
 
     VertOut vert_out;
     /* Optionally transform from view space to world space for screen space motion paths. */
-    vert_out.ws_P = project_point(camera_object_persinv, vert_in.P);
-    vert_out.hs_P = view.point_world_to_homogenous(vert_out.ws_P);
+    vert_out.P = project_point(camera_object_persinv, vert_in.P);
+    vert_out.hs_P = view.point_world_to_homogenous(vert_out.P);
     vert_out.ss_P = view.ndc_to_screen(view.perspective_divide(vert_out.hs_P)).xy *
                     uni.uniform_buf.size_viewport;
 
@@ -92,7 +92,7 @@ struct Lines {
   struct GeomOut {
     float4 gpu_position;
     float4 color;
-    float3 ws_P;
+    float3 P;
   };
 
   void strip_EmitVertex(const uint strip_index,
@@ -136,7 +136,7 @@ struct Lines {
     float2 t0 = edge_dir * (line_size * (is_persp ? geom_in[0].hs_P.w : 1.0f));
     geom_out.gpu_position = geom_in[0].hs_P + float4(t0, 0.0f, 0.0f);
     geom_out.color = geom_in[0].color;
-    geom_out.ws_P = geom_in[0].ws_P;
+    geom_out.P = geom_in[0].P;
     strip_EmitVertex(0, out_vertex_id, out_primitive_id, geom_out, out_geom);
 
     geom_out.gpu_position = geom_in[0].hs_P - float4(t0, 0.0f, 0.0f);
@@ -144,7 +144,7 @@ struct Lines {
 
     float2 t1 = edge_dir * (line_size * (is_persp ? geom_in[1].hs_P.w : 1.0f));
     geom_out.gpu_position = geom_in[1].hs_P + float4(t1, 0.0f, 0.0f);
-    geom_out.ws_P = geom_in[1].ws_P;
+    geom_out.P = geom_in[1].P;
     geom_out.color = geom_in[1].color;
     strip_EmitVertex(2, out_vertex_id, out_primitive_id, geom_out, out_geom);
 
@@ -201,7 +201,7 @@ void vert_main([[resource_table]] const Lines &srt,
   v_out.edge_pos = v_out.edge_start = float2(0.0f);
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(geom.ws_P,
+    srt.clip.set_clipping_distances(geom.P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -249,8 +249,8 @@ void vert_main([[resource_table]] const Points &srt,
   int cacheStart = srt.mpath_point_settings.z;
   int stepSize = srt.mpath_point_settings.w;
 
-  float3 ws_P = project_point(srt.camera_object_persinv, v_in.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = project_point(srt.camera_object_persinv, v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
   out_pt_size = float(pt_size + 2);
 
   int frame = vert_id + cacheStart;
@@ -296,7 +296,7 @@ void vert_main([[resource_table]] const Points &srt,
   out_pt_size *= theme.sizes.pixel;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_P,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

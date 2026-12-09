@@ -54,15 +54,15 @@ void wire_vert([[resource_table]] const Resources &srt,
   ObjectMatrices model = srt.models.get(id);
   ViewMatrices view = srt.views.get(0);
 
-  float3 ws_P = model.point_object_to_world(v_weight.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = model.point_object_to_world(v_weight.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.final_color = float4(weight_map.weight_to_rgb(v_weight.weight), 1.0f);
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                       uni.uniform_buf.size_viewport;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -86,8 +86,8 @@ void point_vert([[resource_table]] const Resources &srt,
   ObjectMatrices model = srt.models.get(id);
   ViewMatrices view = srt.views.get(0);
 
-  float3 ws_P = model.point_object_to_world(v_edit.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = model.point_object_to_world(v_edit.pos);
+  out_pos = view.point_world_to_homogenous(P);
   /* Small offset in Z */
   out_pos.z -= 3e-4f;
 
@@ -97,7 +97,7 @@ void point_vert([[resource_table]] const Resources &srt,
   out_point_size = uni.uniform_buf.sizes.vert * 2.0f;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],

@@ -121,31 +121,31 @@ struct Resources {
     ls_pos = v_in.pos;
   }
 
-  float3 ws_pos = model.point_object_to_world(ls_pos);
+  float3 P = model.point_object_to_world(ls_pos);
 
   if (srt.use_point_radius) [[static_branch]] {
-    ws_pos += view.world_incident_vector(ws_pos) * v_point_rad.pos_rad.w;
+    P += view.world_incident_vector(P) * v_point_rad.pos_rad.w;
   }
 
   if (srt.pass_type == POINTS) [[static_branch]] {
     pt_size = theme.sizes.vert * 2.0f;
   }
 
-  float3 ws_nor = float3(0.0f);
+  float3 N = float3(0.0f);
   float facing = no_nor_facing;
   if (!srt.use_point_radius && srt.pass_type == MESH) [[static_branch]] {
-    const float3 V = view.world_incident_vector(ws_pos);
-    ws_nor = safe_normalize(model.normal_object_to_world(v_in.nor));
+    const float3 V = view.world_incident_vector(P);
+    N = safe_normalize(model.normal_object_to_world(v_in.nor));
     if (!all(equal(v_in.nor, float3(0)))) {
-      facing = dot(ws_nor, V);
+      facing = dot(N, V);
     }
   }
 
-  out_pos = view.point_world_to_homogenous(ws_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (srt.use_gsplat) [[static_branch]] {
     const draw::gsplat::PointShape gs = shape.get_point(uint(vert_id), model, view);
-    ws_pos = gs.wP;
+    P = gs.wP;
     out_pos = gs.hP;
   }
 
@@ -154,7 +154,7 @@ struct Resources {
       float facing_ratio = clamp(1.0f - facing * facing, 0.0f, 1.0f);
       float flip = sign(facing); /* Flip when not facing the normal (i.e.: back-facing). */
       float curvature = (1.0f - v_in.wd * 0.75f); /* Avoid making things worse for curvy areas. */
-      float3 ws_ofs = ws_nor * (facing_ratio * curvature * flip);
+      float3 ws_ofs = N * (facing_ratio * curvature * flip);
       float3 vs_ofs = view.normal_world_to_view(ws_ofs);
 
       /* Push vertex half a pixel (maximum) in normal direction. */
@@ -209,7 +209,7 @@ struct Resources {
   }
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

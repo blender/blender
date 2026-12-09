@@ -43,9 +43,9 @@ void vert_main([[resource_table]] const Resources &srt,
 
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos = srt.axis_x * pos.x + srt.axis_y * pos.y + srt.origin;
+  float3 P = srt.axis_x * pos.x + srt.axis_y * pos.y + srt.origin;
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.final_color = srt.color;
 
@@ -53,7 +53,7 @@ void vert_main([[resource_table]] const Resources &srt,
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

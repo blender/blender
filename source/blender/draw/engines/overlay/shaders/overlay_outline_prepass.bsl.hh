@@ -88,9 +88,9 @@ void vert_main([[resource_table]] const Prepass &srt,
   const ObjectMatrices obj = models.get(resource_id);
   const eObjectInfoFlag ob_flag = infos.get(resource_id).flag;
 
-  float3 world_pos;
+  float3 P;
   if (srt.object_type == 0 /*MESH*/) [[static_branch]] {
-    world_pos = obj.point_object_to_world(v_in.pos);
+    P = obj.point_object_to_world(v_in.pos);
   }
   else if (srt.object_type == 1 /*CURVES*/) [[static_branch]] {
     const draw::curves::Point ls_pt = curves.point_get(uint(vert_id));
@@ -105,7 +105,7 @@ void vert_main([[resource_table]] const Prepass &srt,
 
     const draw::curves::ShapePoint pt = curves.shape_point_get(
         ws_pt, view.world_incident_vector(ws_pt.P));
-    world_pos = pt.P;
+    P = pt.P;
   }
   else if (srt.object_type == 2 /*POINTCLOUD*/) [[static_branch]] {
     const draw::pointcloud::Point ls_pt = pt_cloud.point_get(uint(vert_id));
@@ -113,10 +113,10 @@ void vert_main([[resource_table]] const Prepass &srt,
     const draw::pointcloud::ShapePoint pt = draw::pointcloud::shape_point_get(
         ws_pt, view.world_incident_vector(ws_pt.P), view.up(), ob_flag);
 
-    world_pos = pt.P;
+    P = pt.P;
   }
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
   /* Small bias to always be on top of the geom. */
   out_pos.z -= 1e-3f;
 
@@ -128,7 +128,7 @@ void vert_main([[resource_table]] const Prepass &srt,
   v_out.ob_id = outline_id_pack(outline_id, ob_id);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -185,7 +185,7 @@ void vert_main([[resource_table]] const Prepass &srt,
   const ObjectMatrices obj = models.get(resource_id);
   const ObjectInfos info = infos.get(resource_id);
 
-  float3 world_pos;
+  float3 P;
   float3 unused_N;
   float4 unused_color;
   float unused_strength;
@@ -197,7 +197,7 @@ void vert_main([[resource_table]] const Prepass &srt,
       info,
       view,
       float4(uni.uniform_buf.size_viewport, uni.uniform_buf.size_viewport_inv),
-      world_pos,
+      P,
       unused_N,
       unused_color,
       unused_strength,
@@ -222,7 +222,7 @@ void vert_main([[resource_table]] const Prepass &srt,
   v_out.ob_id = outline_id_pack(outline_id, ob_id);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -292,20 +292,20 @@ struct Wire {
   [[push_constant]] const int2 gpu_attr_0;
 
   struct VertIn {
-    float3 ls_P;
+    float3 lP;
   };
 
   VertIn input_assembly(uint in_vertex_id) const
   {
     uint v_i = indices.load(in_vertex_id);
     float3 P = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
-    return {.ls_P = P};
+    return {.lP = P};
   }
 
   struct VertOut {
-    float3 ws_P;
+    float3 P;
     float4 hs_P;
-    float3 vs_P;
+    float3 vP;
     uint ob_id;
   };
 
@@ -318,9 +318,9 @@ struct Wire {
     const eObjectInfoFlag ob_flag = infos.get(resource_id).flag;
 
     VertOut vert_out;
-    vert_out.ws_P = obj.point_object_to_world(v_in.ls_P);
-    vert_out.hs_P = view.point_world_to_homogenous(vert_out.ws_P);
-    vert_out.vs_P = view.point_world_to_view(vert_out.ws_P);
+    vert_out.P = obj.point_object_to_world(v_in.lP);
+    vert_out.hs_P = view.point_world_to_homogenous(vert_out.P);
+    vert_out.vP = view.point_world_to_view(vert_out.P);
     /* Small bias to always be on top of the geom. */
     vert_out.hs_P.z -= 1e-3f;
 
@@ -340,24 +340,24 @@ struct Wire {
                      uint /*out_invocation_id*/,
                      outline::VertOut &v_out,
                      float4 &out_pos,
-                     float3 &out_world_pos) const
+                     float3 &out_P) const
   {
     const ViewMatrices view = views.get(0);
-    float3 view_vec = -view.view_incident_vector(geom_in[1].vs_P);
+    float3 vV = -view.view_incident_vector(geom_in[1].vP);
 
-    float3 v10 = geom_in[0].vs_P - geom_in[1].vs_P;
-    float3 v12 = geom_in[2].vs_P - geom_in[1].vs_P;
-    float3 v13 = geom_in[3].vs_P - geom_in[1].vs_P;
+    float3 v10 = geom_in[0].vP - geom_in[1].vP;
+    float3 v12 = geom_in[2].vP - geom_in[1].vP;
+    float3 v13 = geom_in[3].vP - geom_in[1].vP;
 
     /* Known Issue: This also generates outlines for connected-overlapping edges, since their
      * vector is zero-length. */
-    float3 n0 = cross(v12, v10);
-    n0 *= safe_rcp(length(n0));
-    float3 n3 = cross(v13, v12);
-    n3 *= safe_rcp(length(n3));
+    float3 vN0 = cross(v12, v10);
+    vN0 *= safe_rcp(length(vN0));
+    float3 vN3 = cross(v13, v12);
+    vN3 *= safe_rcp(length(vN3));
 
-    float fac0 = dot(view_vec, n0);
-    float fac3 = dot(view_vec, n3);
+    float fac0 = dot(vV, vN0);
+    float fac3 = dot(vV, vN3);
 
     /* If one of the face is perpendicular to the view,
      * consider it an outline edge. */
@@ -373,7 +373,7 @@ struct Wire {
 
     out_pos = export_vert.hs_P;
     v_out.ob_id = export_vert.ob_id;
-    out_world_pos = export_vert.ws_P;
+    out_P = export_vert.P;
   }
 };
 
@@ -419,12 +419,12 @@ void vert_main([[resource_table]] const Wire &srt,
 
   /* Discard by default. */
   out_pos = float4(NAN_FLT);
-  float3 world_pos = float3(NAN_FLT);
+  float3 P = float3(NAN_FLT);
   srt.geometry_main(
-      vert_out, out_vertex_id, out_primitive_id, out_invocation_id, v_out, out_pos, world_pos);
+      vert_out, out_vertex_id, out_primitive_id, out_invocation_id, v_out, out_pos, P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

@@ -71,10 +71,10 @@ void vert_main([[resource_table]] const Resources &srt,
   const ObjectInfos info = infos.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos;
+  float3 P;
   float4 color;
   if (srt.object_type == MESH) [[static_branch]] {
-    world_pos = obj.point_object_to_world(v_in.pos);
+    P = obj.point_object_to_world(v_in.pos);
     color = v_in.attribute_value;
   }
   else if (srt.object_type == CURVES) [[static_branch]] {
@@ -83,7 +83,7 @@ void vert_main([[resource_table]] const Resources &srt,
 
     const draw::curves::ShapePoint pt = curves.shape_point_get(
         ws_pt, view.world_incident_vector(ws_pt.P));
-    world_pos = pt.P;
+    P = pt.P;
     color = texelFetch(srt.color_tx, srt.is_point_domain ? ws_pt.point_id : ws_pt.curve_id);
   }
   else if (srt.object_type == POINTCLOUD) [[static_branch]] {
@@ -92,7 +92,7 @@ void vert_main([[resource_table]] const Resources &srt,
     const draw::pointcloud::ShapePoint pt = draw::pointcloud::shape_point_get(
         ws_pt, view.world_incident_vector(ws_pt.P), view.up(), info.flag);
 
-    world_pos = pt.P;
+    P = pt.P;
     color = texelFetch(srt.attribute_tx, ws_pt.point_id);
   }
 
@@ -101,10 +101,10 @@ void vert_main([[resource_table]] const Resources &srt,
   v_out.final_color = color;
   v_out.edge_start = v_out.edge_pos = float2(0.0f);
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

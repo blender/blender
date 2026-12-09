@@ -150,12 +150,12 @@ struct Resources {
     return frag_co.z > texelFetch(depth_tx, int2(frag_co.xy), 0).r;
   }
 
-  float4 facing_coloring(float4 color, float3 vs_N, float3 vs_V) const
+  float4 facing_coloring(float4 color, float3 vN, float3 vV) const
   {
     const UniformData &theme = uni.uniform_buf;
     /* Facing based color blend */
-    vs_N = normalize(vs_N + 1e-4f);
-    float facing = 1.0f - abs(dot(vs_N, vs_V)) * 0.2f;
+    vN = normalize(vN + 1e-4f);
+    float facing = 1.0f - abs(dot(vN, vV)) * 0.2f;
 
     /* Do interpolation in a non-linear space to have a better visual result. */
     color.rgb = mix(color.rgb,
@@ -211,13 +211,13 @@ void vert_main([[resource_table]] const Resources &srt,
   ViewMatrices view = srt.views.get(0);
   EditVertData edit = srt.unpack_vert_data(v_in.data);
 
-  float3 ws_N = model.normal_object_to_world(v_in.vnor);
-  float3 ws_P = model.point_object_to_world(v_in.pos);
-  float3 vs_N = view.normal_world_to_view(ws_N);
-  float3 vs_P = view.point_world_to_view(ws_P);
-  out_pos = view.point_view_to_homogenous(vs_P);
+  float3 N = model.normal_object_to_world(v_in.vnor);
+  float3 P = model.point_object_to_world(v_in.pos);
+  float3 vN = view.normal_world_to_view(N);
+  float3 vP = view.point_world_to_view(P);
+  out_pos = view.point_view_to_homogenous(vP);
   /* Offset Z position for retopology overlay. */
-  out_pos.z += get_homogenous_z_offset(view.winmat, vs_P.z, out_pos.w, srt.retopology_offset);
+  out_pos.z += get_homogenous_z_offset(view.winmat, vP.z, out_pos.w, srt.retopology_offset);
   /* Make selected and active vertex always on top. */
   if (flag_test(edit.vert_edge_flag, VERT_SELECTED)) {
     out_pos.z -= 5e-7f * abs(out_pos.w);
@@ -233,13 +233,13 @@ void vert_main([[resource_table]] const Resources &srt,
   /* Occluded geometry fading. */
   v_out.color.a *= srt.test_occlusion(out_pos) ? srt.alpha : 1.0f;
   /* Viewing angle dependent (aka "Fresnel") coloring. */
-  v_out.color = srt.facing_coloring(v_out.color, vs_N, view.view_incident_vector(vs_P));
+  v_out.color = srt.facing_coloring(v_out.color, vN, view.view_incident_vector(vP));
 
   /* Make point bigger when crease is visible. */
   out_point_size = theme.sizes.vert * ((edit.vertex_crease > 0.0f) ? 3.0f : 2.0f);
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -348,7 +348,7 @@ struct EditEdge {
   struct VertOut {
     float4 color;
     float4 color_outer;
-    float3 ws_P;
+    float3 P;
     float4 hs_P;
     bool select_override;
   };
@@ -362,14 +362,13 @@ struct EditEdge {
 
     VertOut vert;
 
-    vert.ws_P = model.point_object_to_world(v_in.lP);
-    float3 ws_N = model.normal_object_to_world(v_in.lN);
-    float3 vs_P = view.point_world_to_view(vert.ws_P);
-    float3 vs_N = view.normal_world_to_view(ws_N);
-    vert.hs_P = view.point_view_to_homogenous(vs_P);
+    vert.P = model.point_object_to_world(v_in.lP);
+    float3 N = model.normal_object_to_world(v_in.lN);
+    float3 vP = view.point_world_to_view(vert.P);
+    float3 vN = view.normal_world_to_view(N);
+    vert.hs_P = view.point_view_to_homogenous(vP);
     /* Offset Z position for retopology overlay. */
-    vert.hs_P.z += get_homogenous_z_offset(
-        view.winmat, vs_P.z, vert.hs_P.w, res.retopology_offset);
+    vert.hs_P.z += get_homogenous_z_offset(view.winmat, vP.z, vert.hs_P.w, res.retopology_offset);
     /* Draw flagged edges (seam, sharp, crease, ...) on top of plain edges. */
     vert.color_outer = res.edge_color_outer(edit);
     if (vert.color_outer.a > 0.0f) {
@@ -385,13 +384,13 @@ struct EditEdge {
       vert.color = res.edge_color_inner(edit);
       vert.select_override = true;
     }
-    vert.color = res.facing_coloring(vert.color, vs_N, view.view_incident_vector(vs_P));
+    vert.color = res.facing_coloring(vert.color, vN, view.view_incident_vector(vP));
 
     return vert;
   }
 
   struct GeomOut {
-    float3 ws_P;
+    float3 P;
     float4 hs_P;
     float4 color;
     float4 color_outer;
@@ -419,13 +418,13 @@ struct EditEdge {
                  uint out_primitive_id,
                  float4 final_color,
                  float4 hs_P,
-                 float3 ws_P,
+                 float3 P,
                  float coord,
                  float2 offset,
                  GeomOut &out_geom) const
   {
     GeomOut geom_out;
-    geom_out.ws_P = ws_P;
+    geom_out.P = P;
     geom_out.color = final_color;
     /* Flat color, set once for the whole edge by `geometry_main()`. */
     geom_out.color_outer = out_geom.color_outer;
@@ -443,31 +442,31 @@ struct EditEdge {
                      GeomOut &out_geom) const
   {
     const UniformData &theme = res.uni.uniform_buf;
-    float2 ss_pos[2];
+    float2 ndc_pos[2];
 
     /* Clip line against near plane to avoid deformed lines. */
-    float4 pos0 = geom_in[0].hs_P;
-    float4 pos1 = geom_in[1].hs_P;
-    float2 pz_ndc = float2(pos0.z / pos0.w, pos1.z / pos1.w);
+    float4 hs_P0 = geom_in[0].hs_P;
+    float4 hs_P1 = geom_in[1].hs_P;
+    float2 pz_ndc = float2(hs_P0.z / hs_P0.w, hs_P1.z / hs_P1.w);
     bool2 clipped = lessThan(pz_ndc, float2(-1.0f));
     if (all(clipped)) {
       /* Totally clipped. */
       return;
     }
 
-    float4 pos01 = pos0 - pos1;
+    float4 hs_P01 = hs_P0 - hs_P1;
     float ofs = abs((pz_ndc.y + 1.0f) / (pz_ndc.x - pz_ndc.y));
     if (clipped.y) {
-      pos1 += pos01 * ofs;
+      hs_P1 += hs_P01 * ofs;
     }
     else if (clipped.x) {
-      pos0 -= pos01 * (1.0f - ofs);
+      hs_P0 -= hs_P01 * (1.0f - ofs);
     }
 
-    ss_pos[0] = pos0.xy / pos0.w;
-    ss_pos[1] = pos1.xy / pos1.w;
+    ndc_pos[0] = hs_P0.xy / hs_P0.w;
+    ndc_pos[1] = hs_P1.xy / hs_P1.w;
 
-    float2 line = ss_pos[0] - ss_pos[1];
+    float2 line = ndc_pos[0] - ndc_pos[1];
     line = abs(line) * res.uni.uniform_buf.size_viewport;
 
     out_geom.color_outer = geom_in[0].color_outer;
@@ -485,35 +484,21 @@ struct EditEdge {
     bool horizontal = line.x > line.y;
     edge_ofs = (horizontal) ? edge_ofs.zyz : edge_ofs.xzz;
 
-    float3 wpos0 = geom_in[0].ws_P;
-    float3 wpos1 = geom_in[1].ws_P;
+    float3 P0 = geom_in[0].P;
+    float3 P1 = geom_in[1].P;
 
     float4 final_color1 = geom_in[0].color;
     float4 final_color2 = (geom_in[0].select_override) ? geom_in[0].color : geom_in[1].color;
 
     do_vertex(
-        0, out_vert_id, out_prim_id, final_color1, pos0, wpos0, half_size, edge_ofs.xy, out_geom);
-    do_vertex(1,
-              out_vert_id,
-              out_prim_id,
-              final_color1,
-              pos0,
-              wpos0,
-              -half_size,
-              -edge_ofs.xy,
-              out_geom);
+        0, out_vert_id, out_prim_id, final_color1, hs_P0, P0, half_size, edge_ofs.xy, out_geom);
+    do_vertex(
+        1, out_vert_id, out_prim_id, final_color1, hs_P0, P0, -half_size, -edge_ofs.xy, out_geom);
 
     do_vertex(
-        2, out_vert_id, out_prim_id, final_color2, pos1, wpos1, half_size, edge_ofs.xy, out_geom);
-    do_vertex(3,
-              out_vert_id,
-              out_prim_id,
-              final_color2,
-              pos1,
-              wpos1,
-              -half_size,
-              -edge_ofs.xy,
-              out_geom);
+        2, out_vert_id, out_prim_id, final_color2, hs_P1, P1, half_size, edge_ofs.xy, out_geom);
+    do_vertex(
+        3, out_vert_id, out_prim_id, final_color2, hs_P1, P1, -half_size, -edge_ofs.xy, out_geom);
   }
 };
 
@@ -569,7 +554,7 @@ void vert_main([[resource_table]] const EditEdge &srt,
   out_pos = geom.hs_P;
 
   if (srt.res.clip.constants.use_clipping) [[static_branch]] {
-    srt.res.clip.set_clipping_distances(geom.ws_P,
+    srt.res.clip.set_clipping_distances(geom.P,
                                         clip_distances[0],
                                         clip_distances[1],
                                         clip_distances[2],
@@ -637,11 +622,11 @@ void vert_main([[resource_table]] const Resources &srt,
   ViewMatrices view = srt.views.get(0);
   EditVertData edit = srt.unpack_vert_data(v_in.data);
 
-  float3 ws_P = model.point_object_to_world(v_in.pos);
-  float3 vs_P = view.point_world_to_view(ws_P);
-  out_pos = view.point_view_to_homogenous(vs_P);
+  float3 P = model.point_object_to_world(v_in.pos);
+  float3 vP = view.point_world_to_view(P);
+  out_pos = view.point_view_to_homogenous(vP);
   /* Offset Z position for retopology overlay. */
-  out_pos.z += get_homogenous_z_offset(view.winmat, vs_P.z, out_pos.w, srt.retopology_offset);
+  out_pos.z += get_homogenous_z_offset(view.winmat, vP.z, out_pos.w, srt.retopology_offset);
 #ifdef GPU_METAL
   /* Apply depth bias to overlay in order to prevent z-fighting on Apple Silicon GPUs. */
   out_pos.z -= 5e-5f;
@@ -653,7 +638,7 @@ void vert_main([[resource_table]] const Resources &srt,
   v_out.color.a *= srt.alpha;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -710,11 +695,11 @@ void vert_main([[resource_table]] const Resources &srt,
   ObjectMatrices model = srt.models.get(id);
   ViewMatrices view = srt.views.get(0);
 
-  float3 ws_P = model.point_object_to_world(v_in.pos);
-  float3 vs_P = view.point_world_to_view(ws_P);
-  out_pos = view.point_view_to_homogenous(vs_P);
+  float3 P = model.point_object_to_world(v_in.pos);
+  float3 vP = view.point_world_to_view(P);
+  out_pos = view.point_view_to_homogenous(vP);
   /* Offset Z position for retopology overlay. */
-  out_pos.z += get_homogenous_z_offset(view.winmat, vs_P.z, out_pos.w, srt.retopology_offset);
+  out_pos.z += get_homogenous_z_offset(view.winmat, vP.z, out_pos.w, srt.retopology_offset);
   /* Bias Face-dot Z position in clip-space. */
   out_pos.z -= (view.winmat[3][3] == 0.0f) ? 0.00035f : 1e-6f;
   /* NDC offset to avoid Z fighting. */
@@ -724,13 +709,13 @@ void vert_main([[resource_table]] const Resources &srt,
   /* Occluded geometry fading. */
   v_out.color.a *= srt.test_occlusion(out_pos) ? srt.alpha : 1.0f;
   /* Viewing angle dependent (aka "Fresnel") coloring. */
-  float3 vs_N = view.normal_world_to_view(model.normal_object_to_world(v_in.norAndFlag.xyz));
-  v_out.color = srt.facing_coloring(v_out.color, vs_N, view.view_incident_vector(vs_P));
+  float3 vN = view.normal_world_to_view(model.normal_object_to_world(v_in.norAndFlag.xyz));
+  v_out.color = srt.facing_coloring(v_out.color, vN, view.view_incident_vector(vP));
 
   out_point_size = theme.sizes.face_dot;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -801,14 +786,14 @@ void vert_main([[resource_table]] const Resources &srt,
   ObjectMatrices model = srt.models.get(id);
   ViewMatrices view = srt.views.get(0);
 
-  float3 ws_P = model.point_object_to_world(v_in.pos);
-  float3 vs_P = view.point_world_to_view(ws_P);
-  out_pos = view.point_view_to_homogenous(vs_P);
+  float3 P = model.point_object_to_world(v_in.pos);
+  float3 vP = view.point_world_to_view(P);
+  out_pos = view.point_view_to_homogenous(vP);
   /* Offset Z position for retopology overlay. */
-  out_pos.z += get_homogenous_z_offset(view.winmat, vs_P.z, out_pos.w, srt.retopology_offset);
+  out_pos.z += get_homogenous_z_offset(view.winmat, vP.z, out_pos.w, srt.retopology_offset);
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -884,12 +869,12 @@ struct Resources {
   ObjectMatrices model = srt.models.get(id);
   ViewMatrices view = srt.views.get(0);
 
-  float3 ws_P = model.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = model.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
   v_out.final_color = float4(srt.weight_to_rgb(v_in.weight), 1.0f);
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],

@@ -57,15 +57,15 @@ void vert_main([[resource_table]] const Resources &srt,
   const float3 circle_P = float3(cos(theta), 0.0f, sin(theta));
   v_out.final_color = theme.colors.skinroot;
 
-  const float3 screen_pos = (right * circle_P.x + up * circle_P.z) * circle_size;
-  const float3 world_pos = model.point_object_to_world(lP + screen_pos);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  const float3 ls_screen_pos = (right * circle_P.x + up * circle_P.z) * circle_size;
+  const float3 P = model.point_object_to_world(lP + ls_screen_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

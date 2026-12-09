@@ -43,14 +43,14 @@ void vert_main([[resource_table]] const Resources &srt,
   const ObjectMatrices model = models.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos = model.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = model.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.faceset_color = mix(float3(1.0f), v_in.fset, srt.face_sets_opacity);
   v_out.mask_color = 1.0f - (v_in.msk * srt.mask_opacity);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

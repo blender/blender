@@ -51,8 +51,8 @@ struct Resources {
   const ViewMatrices view = views.get(0);
   const ObjectMatrices obj = models.get(resource_id);
 
-  float3 world_pos = obj.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = obj.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   /* Separate actual weight and alerts for independent interpolation */
   v_out.weight = max(v_in.weight, 0.0f);
@@ -63,15 +63,15 @@ struct Resources {
   }
   else {
     /* Arbitrary light to give a hint of the geometry behind the weights. */
-    const float3 light_dir = normalize(float3(0.0f, 0.5f, 0.86602f));
+    const float3 vL = normalize(float3(0.0f, 0.5f, 0.86602f));
     /* Saturate the weight to give a hint of the geometry behind the weights. */
-    float3 view_normal = normalize(obj.normal_object_to_view(view, v_in.nor));
-    v_out.color_fac = abs(dot(view_normal, light_dir));
+    float3 vN = normalize(obj.normal_object_to_view(view, v_in.nor));
+    v_out.color_fac = abs(dot(vN, vL));
     v_out.color_fac = v_out.color_fac * 0.9f + 0.1f;
   }
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

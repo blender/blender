@@ -44,7 +44,7 @@ struct Resources {
   const ViewMatrices view = views.get(0);
   const ObjectMatrices obj = models.get(resource_id);
 
-  const float3 world_pos = obj.point_object_to_world(v_in.pos);
+  const float3 P = obj.point_object_to_world(v_in.pos);
 
   const bool is_select = (v_in.paint_overlay_flag > 0) && srt.use_select;
   const bool is_hidden = (v_in.paint_overlay_flag < 0) && srt.use_select;
@@ -55,7 +55,7 @@ struct Resources {
   else {
     /* Add offset in Z to avoid Z-fighting and render selected wires on top. */
     /* TODO: scale this bias using Z-near and Z-far range. */
-    out_pos = view.point_world_to_homogenous(world_pos);
+    out_pos = view.point_world_to_homogenous(P);
     out_pos.z -= is_select ? 2e-4f : 1e-4f;
   }
 
@@ -71,7 +71,7 @@ struct Resources {
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -109,7 +109,7 @@ struct Resources {
   const ViewMatrices view = views.get(0);
   const ObjectMatrices obj = models.get(resource_id);
 
-  const float3 world_pos = obj.point_object_to_world(v_in.pos);
+  const float3 P = obj.point_object_to_world(v_in.pos);
 
   const bool is_select = (v_in.paint_overlay_flag > 0);
   const bool is_hidden = (v_in.paint_overlay_flag < 0);
@@ -121,7 +121,7 @@ struct Resources {
   else {
     /* Add offset in Z to avoid Z-fighting and render selected wires on top. */
     /* TODO: scale this bias using Z-near and Z-far range. */
-    out_pos = view.point_world_to_homogenous(world_pos);
+    out_pos = view.point_world_to_homogenous(P);
 #ifdef GPU_METAL
     /* Small bias to always be on top of the geom. */
     out_pos.z -= 5e-5f;
@@ -132,7 +132,7 @@ struct Resources {
   v_out.edge_pos = v_out.edge_start = float2(0.0f);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -168,7 +168,7 @@ namespace vert {
   const ViewMatrices view = views.get(0);
   const ObjectMatrices obj = models.get(resource_id);
 
-  const float3 world_pos = obj.point_object_to_world(v_in.pos);
+  const float3 P = obj.point_object_to_world(v_in.pos);
 
   const bool is_select = (v_in.paint_overlay_flag > 0);
   const bool is_hidden = (v_in.paint_overlay_flag < 0);
@@ -179,7 +179,7 @@ namespace vert {
   else {
     /* Add offset in Z to avoid Z-fighting and render selected wires on top. */
     /* TODO: scale this bias using Z-near and Z-far range. */
-    out_pos = view.point_world_to_homogenous(world_pos);
+    out_pos = view.point_world_to_homogenous(P);
     out_pos.z -= is_select ? 2e-4f : 1e-4f;
   }
 
@@ -190,7 +190,7 @@ namespace vert {
   out_pt_size = theme.sizes.vert * 2.0f;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

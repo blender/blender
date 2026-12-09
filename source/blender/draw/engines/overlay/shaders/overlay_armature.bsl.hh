@@ -63,10 +63,10 @@ void vert([[resource_table]] const Resources &srt,
   float3 final_pos = sphere_project(v_in.pos.x * abs((v_in.pos.x > 0.0f) ? amax.x : amin.x),
                                     v_in.pos.y * abs((v_in.pos.y > 0.0f) ? amax.y : amin.y));
 
-  float3 world_pos = (model_mat * float4(final_pos, 1.0f)).xyz;
+  float3 P = (model_mat * float4(final_pos, 1.0f)).xyz;
 
   ViewMatrices view = views.get(0);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
   v_out.final_color = srt.data_buf[inst_index].color_;
   v_out.final_color.a *= armature.alpha;
 
@@ -74,7 +74,7 @@ void vert([[resource_table]] const Resources &srt,
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -181,14 +181,14 @@ float3 get_outline_point(float2 pos,
   /* Compute outline position on the nearest sphere and check
    * if it penetrates the capsule body. If it does, put this
    * vertex on the farthest sphere. */
-  float3 wpos = mat_near * float3(pos * sph_near.w, z_ofs_near);
-  if (bone_blend_starts(wpos, b)) {
-    wpos = sph_far.xyz + mat_far * float3(pos * sph_far.w, z_ofs_far);
+  float3 P = mat_near * float3(pos * sph_near.w, z_ofs_near);
+  if (bone_blend_starts(P, b)) {
+    P = sph_far.xyz + mat_far * float3(pos * sph_far.w, z_ofs_far);
   }
   else {
-    wpos += sph_near.xyz;
+    P += sph_near.xyz;
   }
-  return wpos;
+  return P;
 }
 
 [[vertex]]
@@ -237,15 +237,15 @@ void vert([[resource_table]] const Resources &srt,
   float3x3 mat_near = compute_mat(view, sph_near, bone_vec, z_ofs_near);
   float3x3 mat_far = compute_mat(view, sph_far, bone_vec, z_ofs_far);
 
-  float3 wpos0 = get_outline_point(
+  float3 P0 = get_outline_point(
       v_in.pos0, sph_near, sph_far, mat_near, mat_far, z_ofs_near, z_ofs_far, b);
-  float3 wpos1 = get_outline_point(
+  float3 P1 = get_outline_point(
       v_in.pos1, sph_near, sph_far, mat_near, mat_far, z_ofs_near, z_ofs_far, b);
-  float3 wpos2 = get_outline_point(
+  float3 P2 = get_outline_point(
       v_in.pos2, sph_near, sph_far, mat_near, mat_far, z_ofs_near, z_ofs_far, b);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(wpos1,
+    clip.set_clipping_distances(P1,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -254,17 +254,17 @@ void vert([[resource_table]] const Resources &srt,
                                 clip_distances[5]);
   }
 
-  float4 p0 = view.point_world_to_homogenous(wpos0);
-  float4 p1 = view.point_world_to_homogenous(wpos1);
-  float4 p2 = view.point_world_to_homogenous(wpos2);
+  float4 hs_P0 = view.point_world_to_homogenous(P0);
+  float4 hs_P1 = view.point_world_to_homogenous(P1);
+  float4 hs_P2 = view.point_world_to_homogenous(P2);
 
-  out_pos = p1;
+  out_pos = hs_P1;
 
   /* compute position from 3 vertex because the change in direction
    * can happen very quickly and lead to very thin edges. */
-  float2 ss0 = uni.proj(p0);
-  float2 ss1 = uni.proj(p1);
-  float2 ss2 = uni.proj(p2);
+  float2 ss0 = uni.proj(hs_P0);
+  float2 ss1 = uni.proj(hs_P1);
+  float2 ss2 = uni.proj(hs_P2);
   float2 ofs_dir = compute_dir(ss0, ss1, ss2);
 
   /* Offset away from the center to avoid overlap with solid shape. */
@@ -292,7 +292,7 @@ struct VertIn {
 struct VertOut {
   [[flat]] float3 final_state_color;
   [[flat]] float3 final_bone_color;
-  [[smooth]] float3 view_normal;
+  [[smooth]] float3 vN;
 };
 
 [[vertex]]
@@ -329,27 +329,26 @@ void vert([[resource_table]] const Resources &srt,
   /* cannot trust srt.data_buf[inst_index].x_axis.xyz to be orthogonal. */
   float3 x_axis = cross(y_axis, z_axis);
 
-  float3 sp, nor;
-  nor = sp = v_in.pos.xyz;
+  float3 P, nor;
+  nor = P = v_in.pos.xyz;
 
   /* In bone space */
   bool is_head = (v_in.pos.z < -sinb);
-  sp *= (is_head) ? srt.data_buf[inst_index].head_sphere.w :
-                    srt.data_buf[inst_index].tail_sphere.w;
-  sp.z += (is_head) ? 0.0f : bone_len;
+  P *= (is_head) ? srt.data_buf[inst_index].head_sphere.w : srt.data_buf[inst_index].tail_sphere.w;
+  P.z += (is_head) ? 0.0f : bone_len;
 
   /* Convert to world space */
   float3x3 bone_mat = float3x3(x_axis, y_axis, z_axis);
-  sp = bone_mat * sp.xzy + srt.data_buf[inst_index].head_sphere.xyz;
+  P = bone_mat * P.xzy + srt.data_buf[inst_index].head_sphere.xyz;
   nor = bone_mat * nor.xzy;
 
-  v_out.view_normal = to_float3x3(view.viewmat) * nor;
+  v_out.vN = to_float3x3(view.viewmat) * nor;
 
   v_out.final_state_color = srt.data_buf[inst_index].state_color.xyz;
   v_out.final_bone_color = srt.data_buf[inst_index].bone_color_and_wire_width.xyz;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(sp,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -358,7 +357,7 @@ void vert([[resource_table]] const Resources &srt,
                                 clip_distances[5]);
   }
 
-  float4 pos_4d = float4(sp, 1.0f);
+  float4 pos_4d = float4(P, 1.0f);
   out_pos = view.winmat * (view.viewmat * pos_4d);
 }
 
@@ -371,7 +370,7 @@ void frag([[resource_table]] const Resources &srt,
           [[in, condition(selectable)]] const draw::SelectOut &sel_out,
           [[out]] FragOut &frag_out)
 {
-  float n = normalize(v_out.view_normal).z;
+  float n = normalize(v_out.vN).z;
   if (srt.is_distance) {
     n = 1.0f - clamp(-n, 0.0f, 1.0f);
     frag_out.color = float4(1.0f, 1.0f, 1.0f, 0.33f * armature.alpha) * n;
@@ -441,13 +440,13 @@ namespace shape {
 namespace outline {
 
 struct VertIn {
-  float3 ls_P;
+  float3 lP;
   float4x4 inst_matrix;
 };
 
 struct VertOut {
-  float3 vs_P;
-  float3 ws_P;
+  float3 vP;
+  float3 P;
   float4 hs_P;
   float2 ss_P;
   float4 color_size;
@@ -465,8 +464,8 @@ struct Resources {
   VertIn input_assembly(uint in_vertex_id, float4x4 inst_matrix) const
   {
     uint v_i = indices.load(in_vertex_id);
-    float3 ls_P = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
-    return {.ls_P = ls_P, .inst_matrix = inst_matrix};
+    float3 lP = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
+    return {.lP = lP, .inst_matrix = inst_matrix};
   }
 
   VertOut vertex_main(const ViewMatrices view, VertIn v_in) const
@@ -475,9 +474,9 @@ struct Resources {
     float4x4 model_mat = extract_matrix_packed_data(v_in.inst_matrix, state_color, bone_color);
 
     VertOut v_out;
-    v_out.ws_P = transform_point(model_mat, v_in.ls_P);
-    v_out.vs_P = view.point_world_to_view(v_out.ws_P);
-    v_out.hs_P = view.point_view_to_homogenous(v_out.vs_P);
+    v_out.P = transform_point(model_mat, v_in.lP);
+    v_out.vP = view.point_world_to_view(v_out.P);
+    v_out.hs_P = view.point_view_to_homogenous(v_out.vP);
     v_out.ss_P = view.perspective_divide(v_out.hs_P).xy * uni.uniform_buf.size_viewport;
     v_out.inverted = int(dot(cross(model_mat[0].xyz, model_mat[1].xyz), model_mat[2].xyz) < 0.0f);
     v_out.color_size = bone_color;
@@ -490,12 +489,12 @@ struct Resources {
                    uint out_primitive_id,
                    float4 color,
                    float4 hs_P,
-                   float3 ws_P,
+                   float3 P,
                    float2 offset,
                    bool is_persp,
                    overlay::VertOut &v_out,
                    float4 &out_pos,
-                   float3 &out_wP) const
+                   float3 &out_P) const
   {
     bool is_odd_primitive = (out_primitive_id & 1u) != 0u;
     /* Maps triangle list primitives to triangle strip indices. */
@@ -517,7 +516,7 @@ struct Resources {
     v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                         uni.uniform_buf.size_viewport;
 
-    out_wP = ws_P;
+    out_P = P;
   }
 
   void geometry_main(const ViewMatrices view,
@@ -527,24 +526,24 @@ struct Resources {
                      uint /*out_invocation_id*/,
                      overlay::VertOut &v_out,
                      float4 &out_pos,
-                     float3 &out_wP) const
+                     float3 &out_P) const
   {
     bool is_persp = (view.winmat[3][3] == 0.0f);
 
-    float3 view_vec = (is_persp) ? normalize(geom_in[1].vs_P) : float3(0.0f, 0.0f, -1.0f);
-    float3 v10 = geom_in[0].vs_P - geom_in[1].vs_P;
-    float3 v12 = geom_in[2].vs_P - geom_in[1].vs_P;
-    float3 v13 = geom_in[3].vs_P - geom_in[1].vs_P;
+    float3 vV = (is_persp) ? normalize(geom_in[1].vP) : float3(0.0f, 0.0f, -1.0f);
+    float3 v10 = geom_in[0].vP - geom_in[1].vP;
+    float3 v12 = geom_in[2].vP - geom_in[1].vP;
+    float3 v13 = geom_in[3].vP - geom_in[1].vP;
 
     /* Known Issue: This also generates outlines for connected-overlapping edges, since their
      * vector is zero-length. */
-    float3 n0 = cross(v12, v10);
-    n0 *= safe_rcp(length(n0));
-    float3 n3 = cross(v13, v12);
-    n3 *= safe_rcp(length(n3));
+    float3 vN0 = cross(v12, v10);
+    vN0 *= safe_rcp(length(vN0));
+    float3 vN3 = cross(v13, v12);
+    vN3 *= safe_rcp(length(vN3));
 
-    float fac0 = dot(view_vec, n0);
-    float fac3 = dot(view_vec, n3);
+    float fac0 = dot(vV, vN0);
+    float fac3 = dot(vV, vN3);
 
     /* If one of the face is perpendicular to the view,
      * consider it an outline edge. */
@@ -556,9 +555,9 @@ struct Resources {
       }
     }
 
-    n0 = (geom_in[0].inverted == 1) ? -n0 : n0;
+    vN0 = (geom_in[0].inverted == 1) ? -vN0 : vN0;
     /* Don't outline if concave edge. */
-    if (dot(n0, v13) > 0.0001f) {
+    if (dot(vN0, v13) > 0.0001f) {
       return;
     }
 
@@ -571,7 +570,7 @@ struct Resources {
      * If the chosen point is parallel to the edge in screen space,
      * choose the other point anyway.
      * This fixes some issue with cubes in orthographic views. */
-    if (geom_in[0].vs_P.z < geom_in[3].vs_P.z) {
+    if (geom_in[0].vP.z < geom_in[3].vP.z) {
       hidden_point = (abs(fac0) > 1e-5f) ? geom_in[0].ss_P : geom_in[3].ss_P;
     }
     else {
@@ -587,24 +586,24 @@ struct Resources {
                 out_primitive_id,
                 float4(geom_in[0].color_size.rgb, 1.0f),
                 geom_in[1].hs_P,
-                geom_in[1].ws_P,
+                geom_in[1].P,
                 edge_dir - perp,
                 is_persp,
                 v_out,
                 out_pos,
-                out_wP);
+                out_P);
 
     emit_vertex(1,
                 out_vertex_id,
                 out_primitive_id,
                 float4(geom_in[0].color_size.rgb, 1.0f),
                 geom_in[2].hs_P,
-                geom_in[2].ws_P,
+                geom_in[2].P,
                 edge_dir + perp,
                 is_persp,
                 v_out,
                 out_pos,
-                out_wP);
+                out_P);
   }
 };
 
@@ -661,13 +660,13 @@ void vert([[resource_table]] const Resources &srt,
   vert_out[3] = srt.vertex_main(view, vert_in[3]);
 
   /* Discard by default. */
-  float3 ws_P = float3(NAN_FLT);
+  float3 P = float3(NAN_FLT);
   out_pos = float4(NAN_FLT);
   srt.geometry_main(
-      view, vert_out, out_vertex_id, out_primitive_id, out_invocation_id, v_out, out_pos, ws_P);
+      view, vert_out, out_vertex_id, out_primitive_id, out_invocation_id, v_out, out_pos, P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_P,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -723,13 +722,13 @@ void vert([[resource_table]] const Resources &srt,
   /* This is slow and run per vertex, but it's still faster than
    * doing it per instance on CPU and sending it on via instance attribute. */
   float3x3 normal_mat = transpose(inverse(to_float3x3(model_mat)));
-  float3 normal = normalize(view.normal_world_to_view(normal_mat * v_in.nor));
+  float3 vN = normalize(view.normal_world_to_view(normal_mat * v_in.nor));
 
   v_out.inverted = int(dot(cross(model_mat[0].xyz, model_mat[1].xyz), model_mat[2].xyz) < 0.0f);
 
   /* Do lighting at an angle to avoid flat shading on front facing bone. */
-  constexpr float3 light = float3(0.1f, 0.1f, 0.8f);
-  float n = dot(normal, light);
+  constexpr float3 vL = float3(0.1f, 0.1f, 0.8f);
+  float n = dot(vN, vL);
 
   /* Smooth lighting factor. */
   constexpr float s = 0.2f; /* [0.0f-0.5f] range */
@@ -737,11 +736,11 @@ void vert([[resource_table]] const Resources &srt,
   v_out.final_color.rgb = mix(state_color.rgb, bone_color.rgb, fac * fac);
   v_out.final_color.a = armature.alpha;
 
-  float3 ws_P = transform_point(model_mat, v_in.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = transform_point(model_mat, v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_P,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -786,7 +785,7 @@ struct VertIn {
 struct VertOut {
   float4 gpu_position;
   float4 final_color;
-  float3 world_pos;
+  float3 P;
   float wire_width;
 };
 
@@ -814,8 +813,8 @@ struct Resources {
   VertIn input_assembly(uint in_vertex_id, float4x4 inst_matrix) const
   {
     uint v_i = indices.load(in_vertex_id);
-    float3 ls_P = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
-    return {.lP = ls_P, .inst_matrix = inst_matrix};
+    float3 lP = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
+    return {.lP = lP, .inst_matrix = inst_matrix};
   }
 
   VertOut vertex_main(const ViewMatrices view, VertIn v_in) const
@@ -842,13 +841,13 @@ struct Resources {
       /* Scale uniformly by axis length */
       vpos *= length(model_mat[axis].xyz);
       /* World sized, camera facing geometry. */
-      float3 screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
-      v_out.world_pos = (model_mat * float4(vofs, 1.0f)).xyz + screen_pos;
+      float3 ws_screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
+      v_out.P = (model_mat * float4(vofs, 1.0f)).xyz + ws_screen_pos;
     }
     else {
-      v_out.world_pos = (model_mat * float4(v_in.lP, 1.0f)).xyz;
+      v_out.P = (model_mat * float4(v_in.lP, 1.0f)).xyz;
     }
-    v_out.gpu_position = view.point_world_to_homogenous(v_out.world_pos);
+    v_out.gpu_position = view.point_world_to_homogenous(v_out.P);
 
     v_out.final_color.rgb = mix(state_color.rgb, bone_color.rgb, 0.5f);
     v_out.final_color.a = 1.0f;
@@ -863,12 +862,12 @@ struct Resources {
                  uint out_primitive_id,
                  float4 color,
                  float4 hs_P,
-                 float3 ws_P,
+                 float3 P,
                  float coord,
                  float2 offset,
                  GeomOut &v_out,
                  float4 &out_pos,
-                 float3 &out_wP) const
+                 float3 &out_P) const
   {
     bool is_odd_primitive = (out_primitive_id & 1u) != 0u;
     /* Maps triangle list primitives to triangle strip indices. */
@@ -884,7 +883,7 @@ struct Resources {
     out_pos = hs_P;
     /* Multiply offset by 2 because gl_Position range is [-1..1]. */
     out_pos.xy += offset * 2.0f * hs_P.w;
-    out_wP = ws_P;
+    out_P = P;
   }
 
   void geometry_main(VertOut geom_in[2],
@@ -893,30 +892,30 @@ struct Resources {
                      uint /*out_invocation_id*/,
                      GeomOut &v_out,
                      float4 &out_pos,
-                     float3 &out_wP) const
+                     float3 &out_P) const
   {
     /* Clip line against near plane to avoid deformed lines. */
-    float4 pos0 = geom_in[0].gpu_position;
-    float4 pos1 = geom_in[1].gpu_position;
-    float2 pz_ndc = float2(pos0.z / pos0.w, pos1.z / pos1.w);
+    float4 hs_P0 = geom_in[0].gpu_position;
+    float4 hs_P1 = geom_in[1].gpu_position;
+    float2 pz_ndc = float2(hs_P0.z / hs_P0.w, hs_P1.z / hs_P1.w);
     bool2 clipped = lessThan(pz_ndc, float2(-1.0f));
     if (all(clipped)) {
       /* Totally clipped. */
       return;
     }
 
-    float4 pos01 = pos0 - pos1;
+    float4 hs_P01 = hs_P0 - hs_P1;
     float ofs = abs((pz_ndc.y + 1.0f) / (pz_ndc.x - pz_ndc.y));
     if (clipped.y) {
-      pos1 += pos01 * ofs;
+      hs_P1 += hs_P01 * ofs;
     }
     else if (clipped.x) {
-      pos0 -= pos01 * (1.0f - ofs);
+      hs_P0 -= hs_P01 * (1.0f - ofs);
     }
 
-    float2 screen_space_pos[2];
-    screen_space_pos[0] = pos0.xy / pos0.w;
-    screen_space_pos[1] = pos1.xy / pos1.w;
+    float2 ndc_pos[2];
+    ndc_pos[0] = hs_P0.xy / hs_P0.w;
+    ndc_pos[1] = hs_P1.xy / hs_P1.w;
 
     /* `theme.sizes.edge` is defined as the distance from the center to the outer edge.
      * As such to get the total width it needs to be doubled. */
@@ -928,7 +927,7 @@ struct Resources {
       half_size += 0.5f;
     }
 
-    float2 line = (screen_space_pos[0] - screen_space_pos[1]) * uni.uniform_buf.size_viewport;
+    float2 line = (ndc_pos[0] - ndc_pos[1]) * uni.uniform_buf.size_viewport;
     float2 line_norm = normalize(float2(line[1], -line[0]));
     float2 edge_ofs = (half_size * line_norm) * uni.uniform_buf.size_viewport_inv;
 
@@ -937,47 +936,47 @@ struct Resources {
               out_vertex_id,
               out_primitive_id,
               final_color,
-              pos0,
-              geom_in[0].world_pos,
+              hs_P0,
+              geom_in[0].P,
               half_size,
               edge_ofs,
               v_out,
               out_pos,
-              out_wP);
+              out_P);
     do_vertex(1,
               out_vertex_id,
               out_primitive_id,
               final_color,
-              pos0,
-              geom_in[0].world_pos,
+              hs_P0,
+              geom_in[0].P,
               -half_size,
               -edge_ofs,
               v_out,
               out_pos,
-              out_wP);
+              out_P);
 
     do_vertex(2,
               out_vertex_id,
               out_primitive_id,
               final_color,
-              pos1,
-              geom_in[1].world_pos,
+              hs_P1,
+              geom_in[1].P,
               half_size,
               edge_ofs,
               v_out,
               out_pos,
-              out_wP);
+              out_P);
     do_vertex(3,
               out_vertex_id,
               out_primitive_id,
               final_color,
-              pos1,
-              geom_in[1].world_pos,
+              hs_P1,
+              geom_in[1].P,
               -half_size,
               -edge_ofs,
               v_out,
               out_pos,
-              out_wP);
+              out_P);
   }
 };
 
@@ -1047,15 +1046,15 @@ void vert([[resource_table]] const Resources &srt,
   vert_out[1] = srt.vertex_main(view, vert_in[1]);
 
   /* Discard by default. */
-  float3 ws_P = float3(NAN_FLT);
+  float3 P = float3(NAN_FLT);
   out_pos = float4(NAN_FLT);
   srt.geometry_main(
-      vert_out, out_vertex_id, out_primitive_id, out_invocation_id, v_out, out_pos, ws_P);
+      vert_out, out_vertex_id, out_primitive_id, out_invocation_id, v_out, out_pos, P);
 
   v_out.final_color.a = armature.alpha;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_P,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -1259,9 +1258,9 @@ void vert([[resource_table]] const Resources &srt,
   }
 
   /* Camera oriented position (but still in local space) */
-  float3 cam_pos0 = x_axis * v_in.pos.x + y_axis * v_in.pos.y + z_axis * z_ofs;
+  float3 ls_cam_pos = x_axis * v_in.pos.x + y_axis * v_in.pos.y + z_axis * z_ofs;
 
-  float4 V = model_view_matrix * float4(cam_pos0, 1.0f);
+  float4 V = model_view_matrix * float4(ls_cam_pos, 1.0f);
   out_pos = view.winmat * V;
   float4 center = view.winmat * float4(model_view_matrix[3].xyz, 1.0f);
 
@@ -1273,10 +1272,10 @@ void vert([[resource_table]] const Resources &srt,
 
   v_out.final_color = float4(bone_color.rgb, armature.alpha);
 
-  float3 world_pos = transform_point(model_mat, cam_pos0);
+  float3 P = transform_point(model_mat, ls_cam_pos);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -1304,7 +1303,7 @@ struct VertOut {
   [[flat]] float4 sphere_matrix1;
   [[flat]] float4 sphere_matrix2;
   [[flat]] float4 sphere_matrix3;
-  [[smooth]] float3 view_position;
+  [[smooth]] float3 vP;
 };
 
 struct Resources {
@@ -1391,20 +1390,20 @@ void vert([[resource_table]] const Resources &srt,
   }
 
   /* Camera oriented position (but still in local space) */
-  float3 cam_pos = x_axis * v_in.pos.x + y_axis * v_in.pos.y + z_axis * z_ofs;
+  float3 ls_cam_pos = x_axis * v_in.pos.x + y_axis * v_in.pos.y + z_axis * z_ofs;
 
-  float4 pos_4d = float4(cam_pos, 1.0f);
+  float4 pos_4d = float4(ls_cam_pos, 1.0f);
   float4 V = model_view_matrix * pos_4d;
   out_pos = view.winmat * V;
-  v_out.view_position = V.xyz;
+  v_out.vP = V.xyz;
 
   v_out.final_state_color = state_color.xyz;
   v_out.final_bone_color = bone_color.xyz;
 
-  float3 world_pos = transform_point(model_mat, cam_pos);
+  float3 P = transform_point(model_mat, ls_cam_pos);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -1434,11 +1433,11 @@ void frag([[resource_table]] const Armature &armature,
   sphere_matrix[3] = v_out.sphere_matrix3;
 
   bool is_perp = (view.winmat[3][3] == 0.0f);
-  float3 ray_ori_view = (is_perp) ? float3(0.0f) : v_out.view_position.xyz;
-  float3 ray_dir_view = (is_perp) ? v_out.view_position : float3(0.0f, 0.0f, -1.0f);
+  float3 vs_ray_ori = (is_perp) ? float3(0.0f) : v_out.vP.xyz;
+  float3 vs_ray_dir = (is_perp) ? v_out.vP : float3(0.0f, 0.0f, -1.0f);
 
   /* Single matrix mul without branch. */
-  float4 mul_vec = (is_perp) ? float4(ray_dir_view, 0.0f) : float4(ray_ori_view, 1.0f);
+  float4 mul_vec = (is_perp) ? float4(vs_ray_dir, 0.0f) : float4(vs_ray_ori, 1.0f);
   float3 mul_res = (sphere_matrix * mul_vec).xyz;
 
   /* Reminder :
@@ -1481,7 +1480,7 @@ void frag([[resource_table]] const Armature &armature,
     sel.select_id_output(sel_out.select_id, frag_co);
   }
   else {
-    depth_out = view.depth_view_to_screen(ray_dir_view.z * t + ray_ori_view.z);
+    depth_out = view.depth_view_to_screen(vs_ray_dir.z * t + vs_ray_ori.z);
   }
 }
 
@@ -1704,14 +1703,14 @@ void vert([[resource_table]] const Resources &srt,
   v_out.final_color.rgb = srt.data_buf[vert_id].color_.rgb;
   v_out.final_color.a = armature.alpha;
 
-  float3 world_pos = srt.data_buf[vert_id].pos_.xyz;
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = srt.data_buf[vert_id].pos_.xyz;
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

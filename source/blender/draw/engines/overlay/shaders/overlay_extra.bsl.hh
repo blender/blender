@@ -203,22 +203,22 @@ void vert_main([[resource_table]] const Resources &srt,
     v_out.final_color *= float4(float3(color_intensity), color.g);
   }
 
-  float3 world_pos;
+  float3 P;
   if (flag_test(v_in.vclass, VCLASS_SCREENSPACE)) {
     /* Relative to DPI scaling. Have constant screen size. */
-    float3 screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
-    float3 p = (obmat * float4(vofs, 1.0f)).xyz;
-    float screen_size = mul_project_m4_v3_zfac(view, uni.uniform_buf.pixel_fac, p) *
+    float3 ws_screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
+    float3 ws_p = (obmat * float4(vofs, 1.0f)).xyz;
+    float screen_size = mul_project_m4_v3_zfac(view, uni.uniform_buf.pixel_fac, ws_p) *
                         uni.uniform_buf.sizes.pixel;
-    world_pos = p + screen_pos * screen_size;
+    P = ws_p + ws_screen_pos * screen_size;
   }
   else if (flag_test(v_in.vclass, VCLASS_SCREENALIGNED)) {
     /* World sized, camera facing geometry. */
-    float3 screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
-    world_pos = (obmat * float4(vofs, 1.0f)).xyz + screen_pos;
+    float3 ws_screen_pos = view.viewinv[0].xyz * vpos.x + view.viewinv[1].xyz * vpos.y;
+    P = (obmat * float4(vofs, 1.0f)).xyz + ws_screen_pos;
   }
   else {
-    world_pos = (obmat * float4(vofs + vpos, 1.0f)).xyz;
+    P = (obmat * float4(vofs + vpos, 1.0f)).xyz;
   }
 
   if (flag_test(v_in.vclass, VCLASS_LIGHT_SPOT_CONE)) {
@@ -226,28 +226,28 @@ void vert_main([[resource_table]] const Resources &srt,
     float2 perp = float2(v_in.pos.y, -v_in.pos.x);
     constexpr float incr_angle = 2.0f * 3.1415f / 32.0f;
     const float2 slope = float2(cos(incr_angle), sin(incr_angle));
-    float3 p0 = float3((v_in.pos.xy * slope.x + perp * slope.y) * lamp_spot_sine,
+    float3 P0 = float3((v_in.pos.xy * slope.x + perp * slope.y) * lamp_spot_sine,
                        -lamp_spot_cosine);
-    float3 p1 = float3((v_in.pos.xy * slope.x - perp * slope.y) * lamp_spot_sine,
+    float3 P1 = float3((v_in.pos.xy * slope.x - perp * slope.y) * lamp_spot_sine,
                        -lamp_spot_cosine);
-    p0 = (obmat * float4(p0, 1.0f)).xyz;
-    p1 = (obmat * float4(p1, 1.0f)).xyz;
+    P0 = (obmat * float4(P0, 1.0f)).xyz;
+    P1 = (obmat * float4(P1, 1.0f)).xyz;
     /* Compute normals of each side. */
-    float3 edge = obmat[3].xyz - world_pos;
-    float3 n0 = normalize(cross(edge, p0 - world_pos));
-    float3 n1 = normalize(cross(edge, world_pos - p1));
+    float3 edge = obmat[3].xyz - P;
+    float3 N0 = normalize(cross(edge, P0 - P));
+    float3 N1 = normalize(cross(edge, P - P1));
     bool persp = (view.winmat[3][3] == 0.0f);
-    float3 V = (persp) ? normalize(view.viewinv[3].xyz - world_pos) : view.viewinv[2].xyz;
+    float3 V = (persp) ? normalize(view.viewinv[3].xyz - P) : view.viewinv[2].xyz;
     /* Discard non-silhouette edges. */
-    bool facing0 = dot(n0, V) > 0.0f;
-    bool facing1 = dot(n1, V) > 0.0f;
+    bool facing0 = dot(N0, V) > 0.0f;
+    bool facing1 = dot(N1, V) > 0.0f;
     if (facing0 == facing1) {
       /* Hide line by making it cover 0 pixels. */
-      world_pos = obmat[3].xyz;
+      P = obmat[3].xyz;
     }
   }
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                       uni.uniform_buf.size_viewport;
@@ -261,7 +261,7 @@ void vert_main([[resource_table]] const Resources &srt,
   }
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -302,21 +302,21 @@ void vert_ground_line([[resource_table]] const GroundLines &srt,
   const ViewMatrices view = views.get(0);
 
   /* Relative to DPI scaling. Have constant screen size. */
-  float3 screen_pos = view.viewinv[0].xyz * v_in.pos.x + view.viewinv[1].xyz * v_in.pos.y;
+  float3 ws_screen_pos = view.viewinv[0].xyz * v_in.pos.x + view.viewinv[1].xyz * v_in.pos.y;
   float3 inst_pos = srt.data_buf[inst_index].xyz;
-  float3 p = inst_pos;
-  p.z *= (v_in.pos.z == 0.0f) ? 0.0f : 1.0f;
-  float screen_size = mul_project_m4_v3_zfac(view, uni.uniform_buf.pixel_fac, p) *
+  float3 ws_p = inst_pos;
+  ws_p.z *= (v_in.pos.z == 0.0f) ? 0.0f : 1.0f;
+  float screen_size = mul_project_m4_v3_zfac(view, uni.uniform_buf.pixel_fac, ws_p) *
                       uni.uniform_buf.sizes.pixel;
-  float3 world_pos = p + screen_pos * screen_size;
+  float3 P = ws_p + ws_screen_pos * screen_size;
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                       uni.uniform_buf.size_viewport;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -369,8 +369,8 @@ struct ExtraWire {
 
   VertexData v_in = srt.data_buf[vert_id];
 
-  float3 world_pos = obj.point_object_to_world(v_in.pos_.xyz);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = obj.point_object_to_world(v_in.pos_.xyz);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (sel.consts.selectable) [[static_branch]] {
     /* HACK: to avoid losing sub-pixel object in selections, we add a bit of randomness to the
@@ -394,7 +394,7 @@ struct ExtraWire {
   }
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -446,13 +446,13 @@ struct ExtraWire {
   v_out.final_color = v_in.color_;
   v_out.edge_start = v_out.edge_pos = float2(0.0f); /* Unused, but needs to be written. */
 
-  float3 world_pos = (obj.model * float4(v_in.pos_.xyz, 1.0f)).xyz;
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = (obj.model * float4(v_in.pos_.xyz, 1.0f)).xyz;
+  out_pos = view.point_world_to_homogenous(P);
 
   out_pt_size = theme.sizes.vert * 2.0f;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -530,8 +530,8 @@ struct ExtraWire {
 
   VertexData v_in = srt.data_buf[vert_id];
 
-  float3 world_pos = obj.point_object_to_world(v_in.pos_.xyz);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = obj.point_object_to_world(v_in.pos_.xyz);
+  out_pos = view.point_world_to_homogenous(P);
 
   out_pt_size = theme.sizes.object_center;
   float radius = 0.5f * theme.sizes.object_center;
@@ -552,7 +552,7 @@ struct ExtraWire {
   }
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -590,8 +590,8 @@ struct ExtraWire {
   ObjectMatrices obj = models.get(resource_id);
   ViewMatrices view = views.get(0);
 
-  float3 world_pos = obj.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  float3 P = obj.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (sel.consts.selectable) [[static_branch]] {
     /* HACK: to avoid losing sub-pixel object in selections, we add a bit of randomness to the
@@ -607,7 +607,7 @@ struct ExtraWire {
   v_out.final_color = float4(obj.model[0][3], obj.model[1][3], obj.model[2][3], obj.model[3][3]);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

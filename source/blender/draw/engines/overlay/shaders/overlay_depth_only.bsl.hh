@@ -71,9 +71,9 @@ void vert_main([[resource_table]] const Resources &srt,
   const ObjectInfos info = infos.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos;
+  float3 P;
   if (srt.object_type == MESH) [[static_branch]] {
-    world_pos = obj.point_object_to_world(v_in.pos);
+    P = obj.point_object_to_world(v_in.pos);
   }
   else if (srt.object_type == CURVES) [[static_branch]] {
     const draw::curves::Point ls_pt = curves.point_get(uint(vert_id));
@@ -81,7 +81,7 @@ void vert_main([[resource_table]] const Resources &srt,
 
     const draw::curves::ShapePoint pt = curves.shape_point_get(
         ws_pt, view.world_incident_vector(ws_pt.P));
-    world_pos = pt.P;
+    P = pt.P;
   }
   else if (srt.object_type == POINTCLOUD) [[static_branch]] {
     const draw::pointcloud::Point ls_pt = pt_cloud.point_get(uint(vert_id));
@@ -89,13 +89,13 @@ void vert_main([[resource_table]] const Resources &srt,
     const draw::pointcloud::ShapePoint pt = draw::pointcloud::shape_point_get(
         ws_pt, view.world_incident_vector(ws_pt.P), view.up(), info.flag);
 
-    world_pos = pt.P;
+    P = pt.P;
   }
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -130,7 +130,7 @@ void frag_main([[resource_table, condition(selectable)]] const Uniform &uni,
 namespace conservative {
 
 struct VertIn {
-  float3 ls_P;
+  float3 lP;
 };
 
 struct Resources {
@@ -144,20 +144,20 @@ struct Resources {
   VertIn input_assembly(uint in_vertex_id) const
   {
     uint v_i = indices.load(in_vertex_id);
-    float3 ls_P = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
-    return {.ls_P = ls_P};
+    float3 lP = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
+    return {.lP = lP};
   }
 
   struct VertOut {
     float4 hs_P;
-    float3 ws_P;
+    float3 P;
   };
 
   VertOut vertex_main(const ViewMatrices view, const ObjectMatrices obj, VertIn v_in) const
   {
     VertOut v_out;
-    v_out.ws_P = obj.point_object_to_world(v_in.ls_P);
-    v_out.hs_P = view.point_world_to_homogenous(v_out.ws_P);
+    v_out.P = obj.point_object_to_world(v_in.lP);
+    v_out.hs_P = view.point_world_to_homogenous(v_out.P);
     return v_out;
   }
 
@@ -169,13 +169,13 @@ struct Resources {
                  bool2 is_subpixel,
                  bool is_coplanar,
                  float4 &out_pos,
-                 float3 &out_ws_pos) const
+                 float3 &out_P) const
   {
     if (out_vertex_id != i) {
       return;
     }
 
-    out_ws_pos = geom_in.ws_P;
+    out_P = geom_in.P;
 
     /* WORKAROUND: The sub-pixel hack that does the small triangle expansion needs to have correct
      * winding w.r.t. the culling mode. Otherwise, the fragment shader will discard valid triangles
@@ -214,15 +214,16 @@ struct Resources {
                      uint /*out_invocation_id*/,
                      const ObjectMatrices obj,
                      float4 &out_pos,
-                     float3 &out_ws_pos) const
+                     float3 &out_P) const
   {
     /* Compute plane normal in NDC space. */
-    float3 pos0 = geom_in[0].hs_P.xyz / geom_in[0].hs_P.w;
-    float3 pos1 = geom_in[1].hs_P.xyz / geom_in[1].hs_P.w;
-    float3 pos2 = geom_in[2].hs_P.xyz / geom_in[2].hs_P.w;
-    float3 plane = normalize(cross(pos1 - pos0, pos2 - pos0));
+    float3 ndc_P0 = geom_in[0].hs_P.xyz / geom_in[0].hs_P.w;
+    float3 ndc_P1 = geom_in[1].hs_P.xyz / geom_in[1].hs_P.w;
+    float3 ndc_P2 = geom_in[2].hs_P.xyz / geom_in[2].hs_P.w;
+    float3 plane = normalize(cross(ndc_P1 - ndc_P0, ndc_P2 - ndc_P0));
     /* Compute NDC bound box. */
-    float4 bbox = float4(min(min(pos0.xy, pos1.xy), pos2.xy), max(max(pos0.xy, pos1.xy), pos2.xy));
+    float4 bbox = float4(min(min(ndc_P0.xy, ndc_P1.xy), ndc_P2.xy),
+                         max(max(ndc_P0.xy, ndc_P1.xy), ndc_P2.xy));
     /* Convert to pixel space. */
     bbox = (bbox * 0.5f + 0.5f) * uni.uniform_buf.size_viewport.xyxy;
     /* Detect failure cases where triangles would produce no fragments. */
@@ -239,7 +240,7 @@ struct Resources {
               is_subpixel,
               is_coplanar,
               out_pos,
-              out_ws_pos);
+              out_P);
     do_vertex(1,
               out_vertex_id,
               out_primitive_id,
@@ -248,7 +249,7 @@ struct Resources {
               is_subpixel,
               is_coplanar,
               out_pos,
-              out_ws_pos);
+              out_P);
     do_vertex(2,
               out_vertex_id,
               out_primitive_id,
@@ -257,7 +258,7 @@ struct Resources {
               is_subpixel,
               is_coplanar,
               out_pos,
-              out_ws_pos);
+              out_P);
   }
 };
 
@@ -317,13 +318,12 @@ void vert_main([[resource_table]] const Resources &srt,
   vert_out[2] = srt.vertex_main(view, obj, vert_in[2]);
 
   /* Discard by default. */
-  float3 ws_pos = float3(NAN_FLT);
+  float3 P = float3(NAN_FLT);
   out_pos = float4(NAN_FLT);
-  srt.geometry_main(
-      vert_out, out_vertex_id, out_primitive_id, out_invocation_id, obj, out_pos, ws_pos);
+  srt.geometry_main(vert_out, out_vertex_id, out_primitive_id, out_invocation_id, obj, out_pos, P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -385,7 +385,7 @@ void vert_main([[resource_table]] const Uniform &uni,
   const ObjectInfos info = infos.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  float3 world_pos;
+  float3 P;
   float3 unused_N;
   float4 unused_color;
   float unused_strength;
@@ -397,7 +397,7 @@ void vert_main([[resource_table]] const Uniform &uni,
       info,
       view,
       float4(uni.uniform_buf.size_viewport, uni.uniform_buf.size_viewport_inv),
-      world_pos,
+      P,
       unused_N,
       unused_color,
       unused_strength,
@@ -419,7 +419,7 @@ void vert_main([[resource_table]] const Uniform &uni,
   }
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

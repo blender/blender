@@ -41,7 +41,7 @@ struct Handles {
 
   struct VertIn {
     /* Local Position. */
-    float3 ls_P;
+    float3 lP;
     float radius;
     /* Edit Flags and Data. */
     uint e_data;
@@ -52,9 +52,9 @@ struct Handles {
   {
     uint v_i = indices.load(in_vertex_id);
 
-    float3 ls_P = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
+    float3 lP = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
     return {
-        .ls_P = ls_P,
+        .lP = lP,
         .radius = rad[gpu_attr_load_index(v_i, gpu_attr_1)],
         .e_data = data[gpu_attr_load_index(v_i, gpu_attr_2)],
         .sel = selection[gpu_attr_load_index(v_i, gpu_attr_3)],
@@ -62,7 +62,7 @@ struct Handles {
   }
 
   struct VertOut {
-    float3 ws_P;
+    float3 P;
     float4 gpu_position;
     uint flag;
     float sel;
@@ -72,28 +72,28 @@ struct Handles {
   {
     VertOut vert;
     vert.flag = vert_in.e_data;
-    vert.ws_P = obj.point_object_to_world(vert_in.ls_P);
+    vert.P = obj.point_object_to_world(vert_in.lP);
     {
       /* Offset the curve radius in the incoming direction,
        * so the curve geometry doesn't occlude the handle.
        * But ensure we don't offset past the near plane. */
-      float3 I = view.world_incident_vector(vert.ws_P);
-      float vs_depth = dot(view.position() - vert.ws_P, I);
+      float3 I = view.world_incident_vector(vert.P);
+      float vs_depth = dot(view.position() - vert.P, I);
       float near_plane_distance = abs(view.near()) / dot(I, view.forward());
       float max_offset = vs_depth - (near_plane_distance * 1.01f);
       max_offset = max(0.0f, max_offset);
       /* Compensate for view angle. */
       float radius = abs(vert_in.radius) * 1.5f;
-      vert.ws_P += I * min(radius, max_offset);
+      vert.P += I * min(radius, max_offset);
     }
-    vert.gpu_position = view.point_world_to_homogenous(vert.ws_P);
+    vert.gpu_position = view.point_world_to_homogenous(vert.P);
     vert.sel = vert_in.sel;
     return vert;
   }
 
   struct GeomOut {
     float4 gpu_position;
-    float3 ws_P;
+    float3 P;
     float2 offset;
     float4 color;
   };
@@ -127,11 +127,11 @@ struct Handles {
     geom_out.offset = offset;
 
     geom_out.gpu_position = geom_in[0].gpu_position;
-    geom_out.ws_P = geom_in[0].ws_P;
+    geom_out.P = geom_in[0].P;
     strip_EmitVertex(line_id * 2 + 0, out_vertex_id, out_primitive_id, geom_out, out_geom);
 
     geom_out.gpu_position = geom_in[1].gpu_position;
-    geom_out.ws_P = geom_in[1].ws_P;
+    geom_out.P = geom_in[1].P;
     strip_EmitVertex(line_id * 2 + 1, out_vertex_id, out_primitive_id, geom_out, out_geom);
   }
 
@@ -284,7 +284,7 @@ void handle_lines_vert([[resource_table]] const Handles &srt,
   Handles::GeomOut geom_out = {
       /* Discard by default. */
       .gpu_position = float4(NAN_FLT),
-      .ws_P = float3(0.0f),
+      .P = float3(0.0f),
       .offset = float2(0.0f),
       .color = float4(0.0f),
   };
@@ -298,7 +298,7 @@ void handle_lines_vert([[resource_table]] const Handles &srt,
   out_pos.xy += geom_out.offset * out_pos.w;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(geom_out.ws_P,
+    srt.clip.set_clipping_distances(geom_out.P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -370,21 +370,21 @@ void points_vert([[resource_table]] const Resources &srt,
     return;
   }
 
-  float3 ws_P = model.point_object_to_world(v_in.pos);
+  float3 P = model.point_object_to_world(v_in.pos);
   {
     /* Offset the curve radius in the incoming direction,
      * so the curve geometry doesn't occlude the handle.
      * But ensure we don't offset past the near plane. */
-    float3 I = view.world_incident_vector(ws_P);
-    float vs_depth = dot(view.position() - ws_P, I);
+    float3 I = view.world_incident_vector(P);
+    float vs_depth = dot(view.position() - P, I);
     float near_plane_distance = abs(view.near()) / dot(I, view.forward());
     float max_offset = vs_depth - (near_plane_distance * 1.01f);
     max_offset = max(0.0f, max_offset);
     /* Compensate for view angle. */
     float radius = abs(v_in.rad) * 1.5f;
-    ws_P += I * min(radius, max_offset);
+    P += I * min(radius, max_offset);
   }
-  out_pos = view.point_world_to_homogenous(ws_P);
+  out_pos = view.point_world_to_homogenous(P);
 
   float end_point_size_factor = 1.0f;
 
@@ -419,7 +419,7 @@ void points_vert([[resource_table]] const Resources &srt,
   out_point_size = vsize * 2.0f * end_point_size_factor;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_P,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
@@ -478,8 +478,8 @@ void lines_vert([[resource_table]] const Resources &srt,
     return;
   }
 
-  float3 ws_P = model.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = model.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (srt.use_weight) {
     v_out.final_color = float4(weight_map.weight_to_rgb(v_in.selection), 1.0f);
@@ -495,7 +495,7 @@ void lines_vert([[resource_table]] const Resources &srt,
   v_out.edge_start = v_out.edge_pos = float2(0.0f);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(ws_P,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

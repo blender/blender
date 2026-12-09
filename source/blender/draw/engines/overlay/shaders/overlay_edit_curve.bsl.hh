@@ -58,8 +58,8 @@ void handle_points_vert([[resource_table]] const Resources &srt,
     v_out.final_color = theme.colors.edit_mesh_active;
   }
 
-  float3 ws_P = obj.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = obj.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
   out_point_size = 2.0f * (is_gpencil ? theme.sizes.vertex_gpencil : theme.sizes.vert);
 
   bool show_handle = srt.show_curve_handles;
@@ -75,7 +75,7 @@ void handle_points_vert([[resource_table]] const Resources &srt,
   }
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -114,7 +114,7 @@ struct Handles {
 
   struct VertIn {
     /* Local Position. */
-    float3 ls_P;
+    float3 lP;
     /* Edit Flags and Data. */
     uint e_data;
   };
@@ -122,15 +122,15 @@ struct Handles {
   VertIn input_assembly(uint in_vertex_id) const
   {
     uint v_i = indices.load(in_vertex_id);
-    float3 ls_P = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
+    float3 lP = gpu_attr_load_float3(pos, gpu_attr_0, v_i);
     return {
-        .ls_P = ls_P,
+        .lP = lP,
         .e_data = data[gpu_attr_load_index(v_i, gpu_attr_1)],
     };
   }
 
   struct VertOut {
-    float3 ws_P;
+    float3 P;
     float4 gpu_position;
     uint flag;
   };
@@ -139,14 +139,14 @@ struct Handles {
   {
     VertOut vert;
     vert.flag = vert_in.e_data;
-    vert.ws_P = obj.point_object_to_world(vert_in.ls_P);
-    vert.gpu_position = view.point_world_to_homogenous(vert.ws_P);
+    vert.P = obj.point_object_to_world(vert_in.lP);
+    vert.gpu_position = view.point_world_to_homogenous(vert.P);
     return vert;
   }
 
   struct GeomOut {
     float4 gpu_position;
-    float3 ws_P;
+    float3 P;
     float2 offset;
     float4 color;
   };
@@ -181,11 +181,11 @@ struct Handles {
     geom_out.offset = offset;
 
     geom_out.gpu_position = geom_in[0].gpu_position;
-    geom_out.ws_P = geom_in[0].ws_P;
+    geom_out.P = geom_in[0].P;
     strip_EmitVertex(line_id * 2 + 0, out_vertex_id, out_primitive_id, geom_out, out_geom);
 
     geom_out.gpu_position = geom_in[1].gpu_position;
-    geom_out.ws_P = geom_in[1].ws_P;
+    geom_out.P = geom_in[1].P;
     strip_EmitVertex(line_id * 2 + 1, out_vertex_id, out_primitive_id, geom_out, out_geom);
   }
 
@@ -329,7 +329,7 @@ void handle_lines_vert([[resource_table]] const Handles &srt,
   Handles::GeomOut geom_out = {
       /* Discard by default. */
       .gpu_position = float4(NAN_FLT),
-      .ws_P = float3(0.0f),
+      .P = float3(0.0f),
       .offset = float2(0.0f),
       .color = float4(0.0f),
   };
@@ -343,7 +343,7 @@ void handle_lines_vert([[resource_table]] const Handles &srt,
   out_pos.xy += geom_out.offset * out_pos.w;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(geom_out.ws_P,
+    srt.clip.set_clipping_distances(geom_out.P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -400,8 +400,8 @@ void wire_vert([[resource_table]] const Resources &srt,
                                                 v_in.pos + srt.normal_size * v_in.rad *
                                                                (flip * v_in.nor - v_in.tangent);
 
-  const float3 ws_P = obj.point_object_to_world(final_pos);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  const float3 P = obj.point_object_to_world(final_pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
                                       theme.size_viewport;
@@ -409,7 +409,7 @@ void wire_vert([[resource_table]] const Resources &srt,
   v_out.final_color = theme.colors.wire_edit;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],
@@ -496,18 +496,18 @@ void normal_vert([[resource_table]] const Normals &srt,
   uint in_primitive_first_vertex = in_primitive_id * input_primitive_vertex_count;
 
   uint v_i = srt.indices.load(in_primitive_first_vertex);
-  float3 ls_P = gpu_attr_load_float3(srt.pos, srt.gpu_attr_0, v_i);
+  float3 lP = gpu_attr_load_float3(srt.pos, srt.gpu_attr_0, v_i);
   float radius = srt.rad[gpu_attr_load_index(v_i, srt.gpu_attr_1)];
-  float3 ls_N = srt.load_normal(v_i).xyz;
-  float3 ls_T = srt.load_tangent(v_i).xyz;
+  float3 lN = srt.load_normal(v_i).xyz;
+  float3 lT = srt.load_tangent(v_i).xyz;
 
   if ((vert_id & 1) == 0) {
     float flip = ((vert_id & 2) == 0) ? -1.0f : 1.0f;
-    ls_P += srt.normal_size * radius * (flip * ls_N - ls_T);
+    lP += srt.normal_size * radius * (flip * lN - lT);
   }
 
-  float3 ws_P = obj.point_object_to_world(ls_P);
-  out_pos = view.point_world_to_homogenous(ws_P);
+  float3 P = obj.point_object_to_world(lP);
+  out_pos = view.point_world_to_homogenous(P);
 
   /* Convert to screen position [0..sizeVp]. */
   v_out.edge_start = v_out.edge_pos = ((out_pos.xy / out_pos.w) * 0.5f + 0.5f) *
@@ -516,7 +516,7 @@ void normal_vert([[resource_table]] const Normals &srt,
   v_out.final_color = theme.colors.wire_edit;
 
   if (srt.clip.constants.use_clipping) [[static_branch]] {
-    srt.clip.set_clipping_distances(ws_P,
+    srt.clip.set_clipping_distances(P,
                                     clip_distances[0],
                                     clip_distances[1],
                                     clip_distances[2],

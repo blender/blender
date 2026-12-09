@@ -42,14 +42,14 @@ void vert_main([[resource_table]] const Resources &srt,
 
   float radius = v_in.pos_rad.w;
 
-  float3 world_pos = model.point_object_to_world(v_in.pos_rad.xyz);
-  float3 V = view.world_incident_vector(world_pos);
+  float3 P = model.point_object_to_world(v_in.pos_rad.xyz);
+  float3 V = view.world_incident_vector(P);
 
   /* Offset the position so the selection point is always
    * drawn in from of the point, regardless of the radius. */
-  world_pos += V * radius;
+  P += V * radius;
 
-  out_pos = view.point_world_to_homogenous(world_pos);
+  out_pos = view.point_world_to_homogenous(P);
   /* Small offset in Z for depth precision. */
   out_pos.z -= 3e-4f;
 
@@ -60,7 +60,7 @@ void vert_main([[resource_table]] const Resources &srt,
   out_point_size = theme.sizes.vert * 2.0f;
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],

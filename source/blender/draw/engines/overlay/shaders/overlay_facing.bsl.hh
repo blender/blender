@@ -34,11 +34,11 @@ struct VertIn {
   const ObjectMatrices obj = models.get(resource_id);
   const ViewMatrices view = views.get(0);
 
-  const float3 world_pos = obj.point_object_to_world(v_in.pos);
-  out_pos = view.point_world_to_homogenous(world_pos);
+  const float3 P = obj.point_object_to_world(v_in.pos);
+  out_pos = view.point_world_to_homogenous(P);
 
   if (clip.constants.use_clipping) [[static_branch]] {
-    clip.set_clipping_distances(world_pos,
+    clip.set_clipping_distances(P,
                                 clip_distances[0],
                                 clip_distances[1],
                                 clip_distances[2],
