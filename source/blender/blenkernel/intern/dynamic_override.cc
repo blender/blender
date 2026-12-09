@@ -965,6 +965,8 @@ bool rule_property_rna_path_set(Main &bmain,
 
     DEG_id_tag_update_ex(&bmain, target_id, ID_RECALC_DYNAMIC_OVERRIDE);
     DEG_id_tag_update_ex(&bmain, &dynamic_override.id, ID_RECALC_SYNC_TO_EVAL);
+    /* Depsgraph operations refer to the rule properties by their RNA path. */
+    DEG_relations_tag_update(&bmain);
     BKE_main_ensure_invariants(bmain, dynamic_override.id);
   };
 
@@ -1155,6 +1157,8 @@ void fix_rna_paths_rename(Main &bmain,
   if (is_changed) {
     DEG_id_tag_update(&target_id, ID_RECALC_DYNAMIC_OVERRIDE);
     DEG_id_tag_update(&dynamic_override.id, ID_RECALC_SYNC_TO_EVAL);
+    /* Depsgraph operations refer to the rule properties by their RNA path. */
+    DEG_relations_tag_update(&bmain);
     BKE_main_ensure_invariants(bmain, dynamic_override.id);
   }
 }

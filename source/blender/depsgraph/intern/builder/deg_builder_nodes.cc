@@ -1440,7 +1440,10 @@ void DepsgraphNodeBuilder::build_dynamic_property_override_rule(
         reinterpret_cast<const DynamicOverrideRuleIDData &>(*rule_cow);
     const DynamicOverrideRuleProperty *property_cow = bke::dynoverride::rule_rna_property_lookup(
         *rule_cow, rna_path);
-    BLI_assert(property_cow);
+    if (!property_cow) {
+      /* The path was changed, relations are being rebuilt. */
+      return;
+    }
 
     PointerRNA id_cow_ptr = RNA_id_pointer_create(id_cow);
     PointerRNA data_cow_ptr;
