@@ -132,7 +132,7 @@ void GLBackend::platform_init()
   const char *vendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR));
   const char *renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
   const char *version = reinterpret_cast<const char *>(glGetString(GL_VERSION));
-  GPUDeviceType device = GPU_DEVICE_ANY;
+  GPUDeviceType device = GPU_DEVICE_UNKNOWN;
   GPUOSType os = GPU_OS_ANY;
   GPUDriverType driver = GPU_DRIVER_ANY;
   GPUSupportLevel support_level = GPU_SUPPORT_LEVEL_SUPPORTED;
