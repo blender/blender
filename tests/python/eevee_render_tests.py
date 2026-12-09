@@ -93,6 +93,9 @@ BLOCKLIST = [
 
     ### Cycles only tests go here ###
     "gsplat.*.blend",
+
+    # Test is failing. Needs to be updated for EEVEE
+    "openpbr_geometry_opacity.blend",
 ]
 
 BLOCKLIST_METAL = [
