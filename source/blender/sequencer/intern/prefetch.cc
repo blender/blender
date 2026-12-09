@@ -367,6 +367,7 @@ static void seq_prefetch_update_context(const RenderData *context)
                          nullptr,
                          &pfjob->context_cpy);
   pfjob->context_cpy.is_prefetch_render = true;
+  pfjob->context_cpy.use_proxies = context->use_proxies;
 
   render_new_render_data(pfjob->bmain,
                          pfjob->depsgraph,
