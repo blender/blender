@@ -2669,7 +2669,7 @@ static int BPy_IDArray_getbuffer(BPy_IDArray *self, Py_buffer *view, int flags)
   IDProperty *prop = self->prop;
   const IDP_ArrayTypeInfo &type_info = idp_array_subtype_info(self->prop->subtype);
   if (!type_info.is_valid) {
-    PyErr_Format(PyExc_RuntimeError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
+    PyErr_Format(PyExc_BufferError, "%s: %s", __func__, type_info.invalid_type_info.c_str());
     view->obj = nullptr;
     return -1;
   }
