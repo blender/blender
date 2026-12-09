@@ -1267,6 +1267,8 @@ static bool delete_action_keys(bContext &C)
           changed_final |= changed;
           break;
         }
+        case DataChannelType::SENTINEL:
+          break;
       }
     });
   }

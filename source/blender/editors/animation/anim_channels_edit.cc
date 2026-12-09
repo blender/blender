@@ -6398,6 +6398,9 @@ void delete_datachannel_source(ed::animfilter::DataChannel &data_channel,
       DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
       break;
     }
+
+    case DataChannelType::SENTINEL:
+      break;
   }
 }
 
