@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
@@ -1005,9 +1006,6 @@ void Result::share_data(const Result &source)
   reference_count_ = reference_count;
 
   meta_data_ = source.meta_data_ ? new MetaData(*source.meta_data_) : nullptr;
-
-  /* Derived resources can't be shared, so reset them. */
-  derived_resources_ = nullptr;
 }
 
 /* Returns true if the given GPU texture is compatible with the type of the given result. */
@@ -1109,8 +1107,7 @@ void Result::free()
     return;
   }
 
-  delete derived_resources_;
-  derived_resources_ = nullptr;
+  derived_resources_.reset();
 
   delete meta_data_;
   meta_data_ = nullptr;
@@ -1137,7 +1134,7 @@ bool Result::should_compute() const
 DerivedResources &Result::derived_resources()
 {
   if (!derived_resources_) {
-    derived_resources_ = new DerivedResources();
+    derived_resources_ = std::make_shared<DerivedResources>();
   }
   return *derived_resources_;
 }

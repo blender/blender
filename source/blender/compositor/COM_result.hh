@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
@@ -187,7 +188,7 @@ class Result {
   Domain domain_ = Domain::identity();
   /* Stores resources that are derived from this result. Lazily allocated if needed. See the class
    * description for more information. */
-  DerivedResources *derived_resources_ = nullptr;
+  std::shared_ptr<DerivedResources> derived_resources_ = nullptr;
   /* Stores extra information about the result such as image meta data that can eventually be
    * written to file. Lazily allocated if needed. */
   MetaData *meta_data_ = nullptr;
