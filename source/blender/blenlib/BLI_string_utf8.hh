@@ -192,10 +192,6 @@ const char *BLI_str_find_next_char_utf8(const char *p, const char *str_end)
     ATTR_WARN_UNUSED_RESULT ATTR_RETURNS_NONNULL ATTR_NONNULL(1, 2);
 
 /**
- * \return the `wchar_t` length in UTF8.
- */
-size_t BLI_wstrlen_utf8(const wchar_t *src) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
-/**
  * \copydoc #BLI_strlen_utf8
  * \param r_len_bytes: the length in bytes (the same as `strlen(strc)`).
  */
@@ -223,10 +219,6 @@ size_t BLI_strnlen_utf8_ex(const char *strc, size_t strc_maxlen, size_t *r_len_b
  */
 size_t BLI_strnlen_utf8(const char *strc, size_t strc_maxlen)
     ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
-size_t BLI_strncpy_wchar_as_utf8(MutableCStr dst, const wchar_t *__restrict src) ATTR_NONNULL(2);
-size_t BLI_strncpy_wchar_from_utf8(wchar_t *__restrict dst_w,
-                                   const char *__restrict src_c,
-                                   size_t dst_w_maxncpy) ATTR_NONNULL(1, 2);
 
 /**
  * Portable replacement for `snprintf` that truncates partial UTF8 code-points.

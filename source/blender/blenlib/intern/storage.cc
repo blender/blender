@@ -35,7 +35,6 @@
 #include <fcntl.h>
 
 #ifdef WIN32
-#  include "BLI_string_utf8.hh"
 #  include "BLI_winstuff.hh"
 #  include "utfconv.hh"
 #  include <ShObjIdl.h>
@@ -85,7 +84,7 @@ char *BLI_current_working_dir(MutableCStr dir)
 #  if defined(WIN32)
   wchar_t path[MAX_PATH];
   if (_wgetcwd(path, MAX_PATH)) {
-    if (BLI_strncpy_wchar_as_utf8(dir, path) != dir.size()) {
+    if (conv_utf_16_to_8(path, dir.data(), size_t(dir.size())) == 0) {
       return dir.data();
     }
   }

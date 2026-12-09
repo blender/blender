@@ -32,7 +32,6 @@
 #include "CLG_log.h"
 
 #ifdef WIN32
-#  include "BLI_string_utf8.hh"
 #  include "utf_winfunc.hh"
 #  include "utfconv.hh"
 #  include <io.h>
@@ -234,7 +233,9 @@ bool BKE_appdir_font_folder_default(MutableCStr dir)
 #ifdef WIN32
   wchar_t wpath[MAX_PATH];
   if (SHGetSpecialFolderPathW(0, wpath, CSIDL_FONTS, 0)) {
-    BLI_strncpy_wchar_as_utf8(test_dir, wpath);
+    if (conv_utf_16_to_8(wpath, test_dir, sizeof(test_dir)) != 0) {
+      test_dir[0] = '\0';
+    }
   }
 #elif defined(__APPLE__)
   if (const char *home_dir = BLI_dir_home()) {

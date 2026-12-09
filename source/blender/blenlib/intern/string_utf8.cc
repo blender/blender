@@ -16,7 +16,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <cwchar>
 #include <cwctype>
 #include <wcwidth.h>
 
@@ -24,9 +23,6 @@
 
 #include "BLI_string.hh"      /* #BLI_string_debug_size. */
 #include "BLI_string_utf8.hh" /* own include */
-#ifdef WIN32
-#  include "utfconv.hh"
-#endif
 #ifdef __GNUC__
 #  pragma GCC diagnostic error "-Wsign-conversion"
 #endif
@@ -419,39 +415,6 @@ size_t BLI_strncpy_utf8_rlen_unterminated(MutableCStr dst, const char *__restric
   return size_t(dst_end - dst.data());
 }
 
-/* -------------------------------------------------------------------- */
-/* wchar_t / UTF8 functions */
-
-size_t BLI_strncpy_wchar_as_utf8(MutableCStr dst, const wchar_t *__restrict src)
-{
-  BLI_assert(!dst.is_empty());
-  BLI_string_debug_size(dst);
-
-  const size_t dst_len_max = size_t(dst.size()) - 1;
-  size_t len = 0;
-  while (*src && len < dst_len_max) {
-    len += BLI_str_utf8_from_unicode(uint(*src++),
-                                     dst.slice(int64_t(len), int64_t(dst_len_max - len)));
-  }
-  dst.data()[len] = '\0';
-  /* Return the correct length when part of the final byte did not fit into the string. */
-  while ((len > 0) && UNLIKELY(dst.data()[len - 1] == '\0')) {
-    len--;
-  }
-  return len;
-}
-
-size_t BLI_wstrlen_utf8(const wchar_t *src)
-{
-  size_t len = 0;
-
-  while (*src) {
-    len += BLI_str_utf8_from_unicode_len(uint(*src++));
-  }
-
-  return len;
-}
-
 /**
  * Count characters the same way as #BLI_str_utf8_as_utf32,
  * invalid bytes count as one character.
@@ -499,23 +462,6 @@ size_t BLI_strnlen_utf8(const char *strc, const size_t strc_maxlen)
   size_t len_bytes;
   return BLI_strnlen_utf8_ex(strc, strc_maxlen, &len_bytes);
 }
-
-size_t BLI_strncpy_wchar_from_utf8(wchar_t *__restrict dst_w,
-                                   const char *__restrict src_c,
-                                   const size_t dst_w_maxncpy)
-{
-#ifdef WIN32
-  BLI_string_debug_size(dst_w, dst_w_maxncpy);
-  conv_utf_8_to_16(src_c, dst_w, dst_w_maxncpy);
-  /* NOTE: it would be more efficient to calculate the length as part of #conv_utf_8_to_16. */
-  return wcslen(dst_w);
-#else
-  return BLI_str_utf8_as_utf32(reinterpret_cast<char32_t *>(dst_w), src_c, dst_w_maxncpy);
-#endif
-}
-
-/* End wchar_t / UTF8 functions. */
-/* -------------------------------------------------------------------- */
 
 size_t BLI_vsnprintf_utf8(char *__restrict dst,
                           size_t dst_maxncpy,
