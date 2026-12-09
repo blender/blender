@@ -580,8 +580,7 @@ void rule_name_set(DynamicOverride &dynamic_override,
                    StringRef rule_name)
 {
   MEM_SAFE_DELETE(rule.name);
-  std::string rule_name_final = BLI_str_escape(rule_name);
-  rule.name = BLI_strdup(rule_unique_name_get(dynamic_override, rule, rule_name_final).c_str());
+  rule.name = BLI_strdup(rule_unique_name_get(dynamic_override, rule, rule_name).c_str());
 }
 
 void rule_remove(Main &bmain,
