@@ -1004,8 +1004,6 @@ void Result::share_data(const Result &source)
   const int reference_count = reference_count_;
   *this = source;
   reference_count_ = reference_count;
-
-  meta_data_ = source.meta_data_ ? new MetaData(*source.meta_data_) : nullptr;
 }
 
 /* Returns true if the given GPU texture is compatible with the type of the given result. */
@@ -1108,8 +1106,6 @@ void Result::free()
   }
 
   derived_resources_.reset();
-
-  delete meta_data_;
   meta_data_ = nullptr;
 
   sharing_info_ = {};
@@ -1142,16 +1138,16 @@ DerivedResources &Result::derived_resources()
 MetaData &Result::meta_data_for_write()
 {
   if (!meta_data_) {
-    meta_data_ = new MetaData();
+    meta_data_ = MetaData::create();
   }
-  return *meta_data_;
+  return meta_data_.ensure_mutable_inplace();
 }
 
 const MetaData &Result::meta_data() const
 {
   if (!meta_data_) {
-    static const MetaData empty_meta_data;
-    return empty_meta_data;
+    static const MetaDataPtr empty_meta_data = MetaData::create();
+    return *empty_meta_data;
   }
   return *meta_data_;
 }
