@@ -10,6 +10,7 @@
  * then makes all paths relative to that. */
 
 #include <cstdio>
+#include <functional>
 
 #include "util/string.h"
 #include "util/vector.h"
@@ -38,6 +39,9 @@ bool path_is_directory(const string &path);
 bool path_is_file(const string &path);
 string path_files_md5_hash(const string &dir);
 uint64_t path_modified_time(const string &path);
+
+bool path_files_in_directory_foreach(const string &dir,
+                                     const std::function<void(const string &)> &callback);
 
 /* directory utility */
 bool path_create_directories(const string &path);
