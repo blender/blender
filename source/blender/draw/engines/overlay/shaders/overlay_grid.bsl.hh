@@ -360,7 +360,7 @@ bool line_orthogonal_unused(Line ws_line, [[resource_table]] const Grid &grid)
 /** Discard lines if their level exceeds the maximum. */
 bool line_level_exceeded(Line ws_line)
 {
-  return ws_line.level >= OVERLAY_GRID_STEPS_LEN;
+  return uint(ws_line.level) >= OVERLAY_GRID_STEPS_LEN;
 }
 
 /** Discard lines if they are overlapped by higher-level or axis lines. */
@@ -372,8 +372,8 @@ bool line_occluded(Line ls_line,
   /* Check whether a higher-level grid line occludes this one: given step sizes s1
    * (current) and s2 (one up) and integer position i*s1, compute j = i*s1/s2.
    * If j is close to integer, we can discard the current line. */
-  if (ls_line.level < OVERLAY_GRID_STEPS_DRAW - 1 && ws_line.level < OVERLAY_GRID_STEPS_LEN - 1 &&
-      view.is_perspective())
+  if (uint(ls_line.level) < OVERLAY_GRID_STEPS_DRAW - 1 &&
+      uint(ws_line.level) < OVERLAY_GRID_STEPS_LEN - 1 && view.is_perspective())
   {
     const Axis other = flip_axis(ws_line.plane, ws_line.axis);
     const float f = swizzle_axis_get<float, float3>(ws_line.P, other);
@@ -492,9 +492,9 @@ struct FragOut {
     /* To minimize z-fighting, the grid is drawn N times with progressive z-bias, making it fade
      * through geometry. The slight negative z-offset makes the grid "ghost" over geometry on the
      * same plane, while the offset range determines how much fade-in there is. */
-    static constexpr float z_near_offset = -0.00020f;
-    static constexpr float z_far_offset = 0.00025f;
-    static constexpr float z_steps = float(OVERLAY_GRID_ITER_LEN * OVERLAY_GRID_STEPS_DRAW);
+    constexpr float z_near_offset = -0.00020f;
+    constexpr float z_far_offset = 0.00025f;
+    constexpr float z_steps = float(OVERLAY_GRID_ITER_LEN * OVERLAY_GRID_STEPS_DRAW);
     const float z_factor = float(grid.grid_iter * OVERLAY_GRID_STEPS_DRAW + ls_line.level) /
                            z_steps;
     position.z += mix(z_far_offset, z_near_offset, z_factor);
@@ -556,8 +556,8 @@ struct FragOut {
 
   /* Alpha discard by stipple pattern; for low alpha we dither to account
    * for overlays incompatible with depth+blending, like MeshEdit. */
-  static constexpr float dash_length = 4.0f; /* Length of dash pattern line segments. */
-  static constexpr float fade_start = 0.1f; /* Cutoff for dash fade; alpha above is fully drawn. */
+  constexpr float dash_length = 4.0f; /* Length of dash pattern line segments. */
+  constexpr float fade_start = 0.1f;  /* Cutoff for dash fade; alpha above is fully drawn. */
   float dist = distance(v_in.edge_start, v_in.edge_pos);
   if (f_out.color.a < (1.0f / fade_start) &&
       (f_out.color.a / fade_start) < fract(dist / dash_length))
@@ -568,7 +568,7 @@ struct FragOut {
   /* Grid iteration additive alpha in perspective view; lower iterations
    * are given stronger alpha to minimize pop-in of upper iterations. */
   if (view.is_perspective()) {
-    static float additive_alpha[OVERLAY_GRID_ITER_LEN] = {1.0f, 0.50f, 0.25f, 0.125f};
+    float additive_alpha[OVERLAY_GRID_ITER_LEN] = {1.0f, 0.50f, 0.25f, 0.125f};
     f_out.color.a *= additive_alpha[grid.grid_iter];
   }
 
