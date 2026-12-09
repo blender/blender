@@ -27,7 +27,7 @@ struct VertOut {
 struct Resources {
   [[sampler(0)]] sampler1D weight_tx;
   /* Draw-size packed in alpha. */
-  [[push_constant]] float4 ucolor;
+  [[push_constant]] float4 color;
 };
 
 [[vertex]]
@@ -52,7 +52,7 @@ void vert_main([[resource_table]] const Resources &srt,
   const ViewMatrices view = views.get(0);
 
   /* Draw-size packed in alpha. */
-  float draw_size = srt.ucolor.a;
+  float draw_size = srt.color.a;
 
   float3 world_pos = v_in.part_pos;
 
@@ -62,7 +62,7 @@ void vert_main([[resource_table]] const Resources &srt,
 
   /* Coloring */
   if (v_in.part_val < 0.0f) {
-    v_out.final_color = float4(srt.ucolor.rgb, 1.0f);
+    v_out.final_color = float4(srt.color.rgb, 1.0f);
   }
   else {
     v_out.final_color = float4(texture(srt.weight_tx, v_in.part_val).rgb, 1.0f);
@@ -213,7 +213,7 @@ struct Resources {
   [[resource_table]] Uniform uni;
 
   /* Draw-size packed in alpha. */
-  [[push_constant]] float4 ucolor;
+  [[push_constant]] float4 color;
   [[push_constant]] int shape_type;
 
   [[sampler(0)]] sampler1D weight_tx;
@@ -300,12 +300,12 @@ void vert_main([[resource_table]] const Resources &srt,
     v_out.final_color.rgb = shape_pos;
   }
   else {
-    v_out.final_color.rgb = part.value < 0.0f ? srt.ucolor.rgb :
+    v_out.final_color.rgb = part.value < 0.0f ? srt.color.rgb :
                                                 texture(srt.weight_tx, part.value).rgb;
   }
 
   /* Draw-size packed in alpha. */
-  shape_pos *= srt.ucolor.a;
+  shape_pos *= srt.color.a;
 
   float3 world_pos = part.position;
   if (srt.shape_type == PART_SHAPE_CIRCLE) {

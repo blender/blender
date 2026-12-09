@@ -157,7 +157,7 @@ void background_frag([[resource_table]] const Background &srt,
 }
 
 struct ClipBound {
-  [[push_constant]] float4 ucolor;
+  [[push_constant]] float4 color;
 
   [[uniform(0)]] const float4 (&boundbox)[8];
 };
@@ -180,7 +180,7 @@ void clip_bound_vert([[resource_table]] const ClipBound &srt,
 [[fragment]]
 void clip_bound_frag([[resource_table]] const ClipBound &srt, [[out]] FragOut &frag_out)
 {
-  frag_out.color = srt.ucolor;
+  frag_out.color = srt.color;
 }
 
 }  // namespace overlay::background

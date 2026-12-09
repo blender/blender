@@ -77,7 +77,7 @@ class Paints : Overlay {
                           DRW_STATE_BLEND_ALPHA,
                       state.clipping_plane_count);
         sub.shader_set(res.shaders->paint_region_face.get());
-        sub.push_constant("ucolor", float4(1.0, 1.0, 1.0, 0.2));
+        sub.push_constant("color", float4(1.0, 1.0, 1.0, 0.2));
         paint_region_face_ps_ = &sub;
       }
       {

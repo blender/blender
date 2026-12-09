@@ -25,7 +25,7 @@ struct Resources {
   [[push_constant]] bool is_camera_background;
   [[push_constant]] bool img_premultiplied;
   [[push_constant]] bool img_alpha_blend;
-  [[push_constant]] float4 ucolor;
+  [[push_constant]] float4 color;
 
   [[push_constant]] float4x4 winmat;
 
@@ -112,7 +112,7 @@ void frag_main([[resource_table]] const Resources &srt,
   float4 tex_color;
   tex_color = texture_read_as_linearrgb(srt.img_tx, srt.img_premultiplied, uvs_clamped);
 
-  frag_out.color = tex_color * srt.ucolor;
+  frag_out.color = tex_color * srt.color;
 
   if (!srt.img_alpha_blend) {
     /* Arbitrary discard anything below 5% opacity.

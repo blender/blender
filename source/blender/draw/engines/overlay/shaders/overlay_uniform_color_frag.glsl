@@ -8,7 +8,7 @@ FRAGMENT_SHADER_CREATE_INFO(overlay_uniform_color)
 
 void main()
 {
-  frag_color = ucolor;
+  frag_color = color;
 #ifdef LINE_OUTPUT
   line_output = float4(0.0f);
 #endif

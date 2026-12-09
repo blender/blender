@@ -89,7 +89,7 @@ struct Resources {
 namespace face {
 
 struct Resources {
-  [[push_constant]] float4 ucolor;
+  [[push_constant]] float4 color;
 };
 
 [[vertex]] void vert_main([[resource_table]] const Resources &srt,
@@ -128,7 +128,7 @@ struct Resources {
 #endif
   }
 
-  v_out.final_color = srt.ucolor;
+  v_out.final_color = srt.color;
   v_out.edge_pos = v_out.edge_start = float2(0.0f);
 
   if (clip.constants.use_clipping) [[static_branch]] {

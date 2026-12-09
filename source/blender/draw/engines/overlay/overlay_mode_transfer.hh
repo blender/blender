@@ -58,7 +58,7 @@ class ModeTransfer : Overlay {
     constexpr float flash_alpha = 0.25f;
     const float alpha = *alpha_opt * flash_alpha;
 
-    ps_.push_constant("ucolor", float4(flash_color_.xyz() * alpha, alpha));
+    ps_.push_constant("color", float4(flash_color_.xyz() * alpha, alpha));
 
     const bool use_sculpt_pbvh = BKE_sculptsession_use_pbvh_draw(ob_ref.object, state.rv3d) &&
                                  !state.is_image_render;

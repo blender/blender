@@ -621,7 +621,7 @@ class Cameras : Overlay {
         pass.push_constant("img_alpha_blend", true);
         pass.push_constant("is_camera_background", true);
         pass.push_constant("depth_set", true);
-        pass.push_constant("ucolor", color_premult_alpha);
+        pass.push_constant("color", color_premult_alpha);
         ResourceHandleRange res_handle = manager.resource_handle(mat);
         pass.draw(res.shapes.quad_solid.get(), res_handle, select_id.get());
       }
