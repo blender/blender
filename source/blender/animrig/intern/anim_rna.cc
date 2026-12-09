@@ -106,6 +106,22 @@ std::optional<std::string> pose_bone_name_from_rna_path(const ParsedRNAPathRef r
   return bone_name->key.string();
 }
 
+std::optional<UString> shape_key_name_from_rna_path(const ParsedRNAPathRef rna_path)
+{
+  /* The path should have at least two elements, "key_blocks", and a shape key name. */
+  if (rna_path.size() < 2) {
+    return std::nullopt;
+  }
+  const rna_path::Member *key_blocks = std::get_if<rna_path::Member>(&rna_path.first());
+  const rna_path::LookupKey *shape_key_name = std::get_if<rna_path::LookupKey>(&rna_path[1]);
+  if (!key_blocks || key_blocks->identifier != "key_blocks"_ustr || !shape_key_name ||
+      shape_key_name->key.size() >= MAX_NAME)
+  {
+    return std::nullopt;
+  }
+  return shape_key_name->key;
+}
+
 StringRefNull get_rotation_mode_path(const eRotationModes rotation_mode)
 {
   switch (rotation_mode) {

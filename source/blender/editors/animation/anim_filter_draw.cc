@@ -73,7 +73,7 @@ uchar4 channel_color_from_rna_pointer(const PointerRNA &ptr)
     blender::ui::theme::get_color_4ubv(TH_DOPESHEET_CHANNELSUBOB, color);
   }
   else if (ptr.type == RNA_PoseBone || ptr.type == RNA_ActionGroup ||
-           ptr.type == RNA_GreasePencilLayerGroup)
+           ptr.type == RNA_GreasePencilLayerGroup || ptr.type == RNA_ShapeKey)
   {
     blender::ui::theme::get_color_4ubv(TH_GROUP, color);
   }

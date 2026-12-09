@@ -400,6 +400,10 @@ static bool is_any_data_selected(ed::animfilter::DataChannel &channel)
       }
       break;
     }
+    case DataChannelType::SENTINEL: {
+      /* Sentinel channels have no data. */
+      break;
+    }
   }
 
   return false;

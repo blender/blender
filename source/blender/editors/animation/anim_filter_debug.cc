@@ -23,6 +23,9 @@ std::ostream &operator<<(std::ostream &stream, const DataChannelType type)
     case DataChannelType::DRIVER:
       stream << "DRIVER";
       break;
+    case DataChannelType::SENTINEL:
+      stream << "SENTINEL";
+      break;
   }
   return stream;
 }

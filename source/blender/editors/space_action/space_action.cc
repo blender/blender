@@ -483,6 +483,11 @@ static void action_channel_region_draw(const bContext *C, ARegion *region)
     settings.setting_blocklist = {ChannelSettingKey::VISIBLE_ANIM_EDITOR};
     settings.show_channel_group_color_rect = U.animation_flag &
                                              USER_ANIM_SHOW_CHANNEL_GROUP_COLORS;
+    if (saction->mode == SACTCONT_SHAPEKEY) {
+      settings.is_shape_key_editor = true;
+      settings.show_property_sliders = true;
+    }
+
     std::unique_ptr<ui::AbstractTreeView> tree_view = build_channel_tree_view(channels, settings);
     draw_channel_tree(*C, std::move(tree_view));
 

@@ -38,6 +38,7 @@
 #include "BKE_anim_data.hh"
 #include "BKE_context.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_key.hh"
 #include "BKE_main.hh"
 #include "BKE_material.hh"
 #include "BKE_modifier.hh"
@@ -128,6 +129,46 @@ static PointerRNA pose_bone_for_fcurve(const FCurve &fcurve, const ChannelTagSta
 }
 
 /**
+ * Find the KeyBlock that this FCurve references, if any.
+ *
+ * If it does not reference a KeyBlock, a null (dataless) RNA pointer is returned.
+ *
+ * `tags` must contain a tag of type ANIMATED_ID that is a Key, for resolving
+ * the fcurve data path to an actual KeyBlock.
+ */
+static PointerRNA shape_key_for_fcurve(const FCurve &fcurve, const ChannelTagStack &tags)
+{
+  std::optional<UString> shape_key_name = animrig::shape_key_name_from_rna_path(
+      fcurve.rna_path_parsed());
+  if (!shape_key_name) {
+    /* Not an fcurve for a shape key property. */
+    return {};
+  }
+
+  const ChannelTag *id_tag = tags.find_type(ChannelTagType::ANIMATED_ID);
+  if (!id_tag || id_tag->source_data().type != RNA_Key) {
+    /* No animated `Key` ID to resolve the fcurve datapath to. */
+    return {};
+  }
+
+  Key *key = id_tag->source_data().data_as<Key>();
+  KeyBlock *shape_key = nullptr;
+  for (KeyBlock &key_block : key->block) {
+    if (key_block.name == shape_key_name) {
+      shape_key = &key_block;
+      break;
+    }
+  }
+
+  if (shape_key == nullptr) {
+    /* No matching shape key in the `Key` ID. */
+    return {};
+  }
+
+  return RNA_pointer_create_discrete(&key->id, RNA_ShapeKey, shape_key);
+}
+
+/**
  * \param rna_path: the RNA path that points to this channelbag.
  */
 static void collect_channels_for_channelbag(const PointerRNA &channelbag_ptr,
@@ -172,6 +213,7 @@ static void collect_channels_for_channelbag(const PointerRNA &channelbag_ptr,
     rna_path.append_lookup(fcurve_index);
 
     PointerRNA pose_bone_pointer = pose_bone_for_fcurve(*fcu, tags);
+    PointerRNA shape_key_pointer = shape_key_for_fcurve(*fcu, tags);
 
     bool skip_fcurve = false;
 
@@ -197,6 +239,26 @@ static void collect_channels_for_channelbag(const PointerRNA &channelbag_ptr,
                  pose_bone_pointer,
                  fcu->rna_path_parsed().slice(0, 3)});
     }
+    else if (shape_key_pointer.has_data()) {
+      KeyBlock *shape_key = shape_key_pointer.data_as<KeyBlock>();
+      tags.push({ChannelTagType::SHAPE_KEY,
+                 shape_key->name,
+                 shape_key_pointer,
+                 fcu->rna_path_parsed().slice(0, 2)});
+    }
+
+    if (arena.filters.only_shape_key_eval_time) {
+      /* This is a little hacky, but this is only done in the context of the shape key
+       * mode of the dopesheet, where this simple check suffices. */
+      const bool is_eval_time_path = fcu->rna_path_parsed().size() > 0 &&
+                                     fcu->rna_path_parsed().last() ==
+                                         rna_path::Item(rna_path::Member("eval_time"_ustr));
+      skip_fcurve = !is_eval_time_path;
+    }
+
+    if (arena.filters.only_shape_keys && !shape_key_pointer.has_data()) {
+      skip_fcurve = true;
+    }
 
     if (!skip_fcurve) {
       PointerRNA fcurve_ptr = RNA_pointer_create_with_parent(channelbag_ptr, RNA_FCurve, fcu);
@@ -219,6 +281,9 @@ static void collect_channels_for_channelbag(const PointerRNA &channelbag_ptr,
     rna_path.remove_last(2);
 
     if (pose_bone_pointer.has_data()) {
+      tags.pop();
+    }
+    else if (shape_key_pointer.has_data()) {
       tags.pop();
     }
 
@@ -827,6 +892,135 @@ void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
 
   Main *bmain = CTX_data_main(&C);
   collect_action_channels(*bmain, action, arena, &active_object->id);
+}
+
+/**
+ * Collect all shape key channels, including unanimated ones, from the given Key datablock.
+ *
+ * This is only intended to be used for the shape key mode of the dope sheet editor. Simply
+ * collecting animated shape key channels is already handled normally by
+ * `collect_channels_for_id()`.
+ *
+ * Summary channels for any unanimated shape keys are created via sentinal data channels.
+ *
+ * \see `collect_channels_for_id()`
+ */
+static void collect_shape_key_channels(ChannelArena &arena, Key &key)
+{
+  using namespace animrig;
+  PRF_scope_with_name("ed::animfilter::collect_shape_key_channels", ProfileCategory::Editor);
+
+  /* Get the animated channels. */
+  ChannelSourcingContext ctx(arena);
+  collect_channels_for_id(&key.id, ctx);
+
+  /* Build a map of `shape_key -> shape_key_tags` for the collected channels so far. */
+  Map<KeyBlock *, Vector<ChannelTag *>> shape_key_tag_map;
+  for (DataChannel *channel : arena.data_channels) {
+    ChannelTag *shape_key_tag = channel->tags().first_by_type(ChannelTagType::SHAPE_KEY);
+    if (shape_key_tag == nullptr) {
+      continue;
+    }
+    KeyBlock *shape_key = shape_key_tag->source_data().data_as<KeyBlock>();
+    shape_key_tag_map.lookup_or_add_default(shape_key).append(shape_key_tag);
+  }
+
+  Vector<rna_path::Item> rna_path_items;
+  ChannelTagStack tags;
+  assert_tag_count(tags);
+
+  /* Push the `Key` tag. */
+  PointerRNA key_ptr = RNA_id_pointer_create(&key.id);
+  tags.push({ChannelTagType::ANIMATED_ID, key.id.name + 2, key_ptr, ParsedRNAPathRef()});
+
+  /* Loop over the shape keys in the `Key` and:
+   *
+   * - For shape keys that already have channels, set the sorting priority of the shape
+   *   key tags to match the order of the shape keys in `Key`.
+   * - For shape keys without channels, create sentinel channels for them, also with
+   *   appropriate tag sorting priority. */
+  int shape_key_index = 0;
+  rna_path_items.append(rna_path::Member{UString("key_blocks")});
+  for (KeyBlock &shape_key : key.block) {
+    /* Increment at the top so we don't have to worry about the early continues.
+     *
+     * Weirdly, the basis (first) key is index 1, not 0, for some reason. So this
+     * is actually correct. */
+    shape_key_index++;
+    const int sort_priority = -shape_key_index;
+
+    if (&shape_key == key.refkey) {
+      /* Skip the basis key. */
+      continue;
+    }
+
+    /* If tags for the shape key already exist, assign it the right sorting priority. */
+    if (const Vector<ChannelTag *> *vec = shape_key_tag_map.lookup_ptr(&shape_key)) {
+      for (ChannelTag *tag : *vec) {
+        tag->set_sort_priority(sort_priority);
+      }
+      continue;
+    }
+
+    /* Skip creating a sentinel channel for the shape key if it doesn't match the
+     * current filter. */
+    if (!arena.filters.text_matches_filter(shape_key.name)) {
+      continue;
+    }
+
+    /* Push shape key lookup key. */
+    rna_path_items.append(rna_path::LookupKey{UString(shape_key.name)});
+
+    /* Push shape key tag. */
+    tags.push({ChannelTagType::SHAPE_KEY,
+               shape_key.name,
+               RNA_pointer_create_discrete(&key.id, RNA_ShapeKey, &shape_key),
+               ParsedRNAPathRef(rna_path_items),
+               sort_priority});
+
+    /* Create sentinel data channel. */
+    PointerRNA shape_key_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &shape_key);
+    SentinelChannel *channel = arena.allocate_data_channel<SentinelChannel>(
+        shape_key_ptr, ParsedRNAPathRef(rna_path_items));
+    channel->tags().set(tags.snapshot());
+
+    /* Pop shape key lookup key. */
+    rna_path_items.pop_last();
+
+    /* Pop the shape key tag. */
+    tags.pop();
+  }
+  rna_path_items.pop_last();
+
+  /* Pop the `Key` tag. */
+  tags.pop();
+  BLI_assert(tags.is_empty());
+  BLI_assert(rna_path_items.is_empty());
+}
+
+void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
+{
+  /* The shape key animation editor only shows the shape keys of the active Object. */
+  Object *active_object = CTX_data_active_object(&C);
+  if (!active_object) {
+    return;
+  }
+
+  Key *active_object_key = BKE_key_from_object(active_object);
+  if (!active_object_key) {
+    return;
+  }
+
+  if (active_object_key->type != ShapekeyContainerType::KEY_RELATIVE) {
+    /* Non-relative shape keys just show shape key eval time, and only if keyed. */
+    arena.filters.only_shape_key_eval_time = true;
+    ChannelSourcingContext ctx(arena);
+    collect_channels_for_id(&active_object_key->id, ctx);
+  }
+  else {
+    arena.filters.only_shape_keys = true;
+    collect_shape_key_channels(arena, *active_object_key);
+  }
 }
 
 void collect_animation_channels(const bContext &C, ChannelArena &arena)

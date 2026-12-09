@@ -4275,7 +4275,12 @@ AnimationChannel *ChannelArena::channel_for_identifier(const ChannelIdentifier &
     }
   }
 
-  for (AnimationChannel *chan : this->data_channels) {
+  for (DataChannel *chan : this->data_channels) {
+    if (chan->data_type() == DataChannelType::SENTINEL) {
+      /* Sentinel channels should never be returned, because they're not "real" channels. */
+      continue;
+    }
+
     if (chan->identifier() == identifier) {
       return chan;
     }

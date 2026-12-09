@@ -43,6 +43,12 @@ std::string get_pose_bone_rna_path(const bPoseChannel &pose_bone);
 std::optional<std::string> pose_bone_name_from_rna_path(ParsedRNAPathRef rna_path);
 
 /**
+ * Returns the name of the shape key encoded in this rna path.
+ * If the given path is not to a shape key, `std::nullopt` will be returned.
+ */
+std::optional<UString> shape_key_name_from_rna_path(const ParsedRNAPathRef rna_path);
+
+/**
  * Given an RNA path to a rotation property, return the corresponding rotation mode.
  *
  * \returns the rotation mode of the given rna path or a nullopt if the `rna_path` is not for a

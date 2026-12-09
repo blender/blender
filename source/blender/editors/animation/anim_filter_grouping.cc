@@ -220,13 +220,16 @@ void group_channels(ChannelArena &arena)
     }
   }
 
+  /* Note: we gather tags *prior* to removing sentinel channels, so the
+   * sentinel's tags get properly propagated to their parents. */
+  gather_tags(*root);
+
   for (SummaryChannel *channel : arena.summary_channels) {
+    channel->remove_sentinel_children();
     channel->sort_children();
   }
 
   root->finalize_after_grouping(arena.grouping_params.collapse_leaf_summaries);
-
-  gather_tags(*root);
 }
 
 }  // namespace blender::ed::animfilter

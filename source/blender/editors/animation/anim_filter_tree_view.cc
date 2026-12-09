@@ -404,6 +404,23 @@ class ChannelTreeView : public ui::AbstractTreeView {
     return tree_settings_.show_channel_group_color_rect;
   }
 
+  /**
+   * Whether this is a channel tree for the shape key editor.
+   *
+   * In general we want to avoid "is this X editor" queries for UI differences,
+   * but the shape key editor is different/strange in several ways that are
+   * nonsensical outside of its context. So rather than itemize them all, we
+   * just check if we're in the shape key editor or not.
+   *
+   * In the future we may want to revisit the shape key editor design to make
+   * it only differ in ways that are also (potentially) meaningful outside of
+   * its context, and then properly itemize those.
+   */
+  bool is_shape_key_editor() const
+  {
+    return tree_settings_.is_shape_key_editor;
+  }
+
   bool show_property_sliders() const
   {
     return tree_settings_.show_property_sliders;
@@ -478,6 +495,32 @@ std::optional<const uchar4> ChannelItem::get_row_channel_color()
 
 std::optional<ChannelItem::SliderProperty> ChannelItem::get_row_slider_property()
 {
+  const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
+
+  /* Special case for shape key summary channels in shape key mode of dopesheet. */
+  if (tree_view.is_shape_key_editor() && channel_.type() == AnimationChannelType::SUMMARY &&
+      channel_.source_is_type(RNA_ShapeKey))
+  {
+    const SummaryChannel &summary_channel = static_cast<const SummaryChannel &>(channel_);
+    if (!summary_channel.children().is_empty() && !this->is_collapsed()) {
+      return {};
+    }
+
+    PointerRNA key_block_ptr = this->channel_.source();
+    PointerRNA ptr;
+    PropertyRNA *prop;
+    if (!RNA_path_resolve_property(&key_block_ptr,
+                                   {
+                                       rna_path::Item(rna_path::Member("value"_ustr)),
+                                   },
+                                   &ptr,
+                                   &prop))
+    {
+      return {};
+    }
+    return SliderProperty{ptr, prop, {}};
+  }
+
   if (channel_.type() != AnimationChannelType::DATA) {
     return {};
   }
@@ -505,6 +548,24 @@ std::optional<ChannelItem::SliderProperty> ChannelItem::get_row_slider_property(
 
 void ChannelItem::build_row_settings(const ChannelTreeView &tree_view, ui::Layout &layout)
 {
+  /* Special case for shape key mode of dopesheet. */
+  if (tree_view.is_shape_key_editor()) {
+    if (channel_.type() != AnimationChannelType::SUMMARY || !channel_.source_is_type(RNA_ShapeKey))
+    {
+      /* Only the shape key summary channels get settings. Otherwise it's easy to
+       * confuse e.g. the checkbox for enabling/disabling f-curves with the checkbox
+       * for enabling/disabling the shape key itself.
+       *
+       * In the future we can revisit this, but for now this keeps things more consistent
+       * with the old animfilter system. */
+      return;
+    }
+    PointerRNA key_block_ptr = this->channel_.source();
+    layout.prop(&key_block_ptr, "mute", ui::eUI_Item_Flag(0), "", ICON_NONE);
+    layout.prop(&key_block_ptr, "lock_shape", ui::eUI_Item_Flag(0), "", ICON_NONE);
+    return;
+  }
+
   const ChannelSettings &settings = channel_.channel_settings();
   for (const int setting_int : IndexRange(int(ChannelSettingKey::_MAX))) {
     const ChannelSettingKey key = ChannelSettingKey(setting_int);

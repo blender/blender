@@ -25,6 +25,9 @@ static void collect_data_channels(const bContext &C,
     /* The Action editor has its own way to gather channels. */
     collect_action_editor_channels(C, arena);
   }
+  else if (dopesheet_mode == SACTCONT_SHAPEKEY) {
+    collect_shape_key_editor_channels(C, arena);
+  }
   else {
     collect_animation_channels(C, arena);
   }
@@ -90,7 +93,11 @@ static Span<ed::animfilter::ChannelTagType> tag_order_for_dope_sheet_mode(
       return tag_order;
     }
 
-    case SACTCONT_SHAPEKEY:
+    case SACTCONT_SHAPEKEY: {
+      static const Array<ChannelTagType> tag_order = {ChannelTagType::SHAPE_KEY};
+      return tag_order;
+    }
+
     case SACTCONT_MASK:
     case SACTCONT_CACHEFILE:
       return default_tag_order;
