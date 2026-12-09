@@ -119,8 +119,7 @@ ArchiveReader::ArchiveReader(const Main *bmain, const char *filename)
 
 #ifdef WIN32
   UTF16_ENCODE(abs_filepath);
-  std::wstring wstr(abs_filepath_16);
-  m_infile.open(wstr.c_str(), std::ios::in | std::ios::binary);
+  m_infile.open(abs_filepath_16, std::ios::in | std::ios::binary);
   UTF16_UN_ENCODE(abs_filepath);
 #else
   m_infile.open(abs_filepath, std::ios::in | std::ios::binary);

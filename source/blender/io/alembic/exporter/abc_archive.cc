@@ -83,8 +83,7 @@ static OArchive *create_archive(std::ofstream *abc_ostream,
   BLI_strncpy(filepath_cstr, filepath.c_str(), FILE_MAX);
 
   UTF16_ENCODE(filepath_cstr);
-  std::wstring wstr(filepath_cstr_16);
-  abc_ostream->open(wstr.c_str(), std::ios::out | std::ios::binary);
+  abc_ostream->open(filepath_cstr_16, std::ios::out | std::ios::binary);
   UTF16_UN_ENCODE(filepath_cstr);
 #else
   abc_ostream->open(filepath, std::ios::out | std::ios::binary);
