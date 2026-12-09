@@ -2621,10 +2621,8 @@ static PyObject *BPy_IDArray_subscript(BPy_IDArray *self, PyObject *item)
     return nullptr;
   }
 
-  PyErr_Format(PyExc_TypeError,
-               "vector indices must be integers, not %.200s",
-               __func__,
-               Py_TYPE(item)->tp_name);
+  PyErr_Format(
+      PyExc_TypeError, "vector indices must be integers, not %.200s", Py_TYPE(item)->tp_name);
   return nullptr;
 }
 
