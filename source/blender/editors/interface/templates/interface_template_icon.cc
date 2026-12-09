@@ -79,6 +79,7 @@ static Block *icon_view_menu_cb(bContext *C, ARegion *region, void *arg_litem)
                                std::nullopt);
     }
     def_but_icon(but, icon, UI_HAS_ICON | BUT_ICON_PREVIEW);
+    button_enum_prop_value_set(but, value);
   }
 
   block_bounds_set_normal(block, 0.3f * U.widget_unit);
