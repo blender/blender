@@ -619,6 +619,15 @@ class AnimationChannel {
   };
 
   /**
+   * Returns true if the given setting is ON. If the setting is OFF, MIXED or UNDEFINED, returns
+   * false.
+   *
+   * \note that this cannot be const because it may have to do a lookup of child channel settings
+   * which caches the result.
+   */
+  bool is_setting_on(ChannelSettingKey setting);
+
+  /**
    * Selects the channel itself (in contrast to selecting its datapoints).
    *
    * If selection syncing is used (do_sync_to_secondary is on) this can also select the secondary
@@ -1349,6 +1358,15 @@ void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to);
 void sync_runtime(const AnimfilterSpaceRuntime &from, AnimfilterSpaceRuntime &to);
 
 void sync_region_sizes(const ListBaseT<ARegion> &from, ListBaseT<ARegion> &to);
+
+/**
+ * Deletes the underlying data of the `data_channel`. The channel itself is not deleted.
+ *
+ * \param deleted_data Before deleting data, it is checked if the pointer is already in this set.
+ * The pointer of the deleted data (if any) is also added to this set. This is because multiple
+ * channels can point to the same source data potentially leading to double frees.
+ */
+void delete_datachannel_source(DataChannel &data_channel, Set<void *> &deleted_data);
 
 }  // namespace ed::animfilter
 }  // namespace blender

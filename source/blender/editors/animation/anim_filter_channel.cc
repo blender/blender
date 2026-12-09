@@ -774,6 +774,12 @@ const ChannelSettings &AnimationChannel::channel_settings()
   return this->channel_settings_;
 }
 
+bool AnimationChannel::is_setting_on(ChannelSettingKey setting)
+{
+  const ChannelSettings &settings = this->channel_settings();
+  return settings.get_state(setting).value == ChannelSettingValue::ON;
+}
+
 /* ===== SummaryChannel ===== */
 
 SummaryChannel::SummaryChannel(const StringRef label)
