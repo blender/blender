@@ -771,7 +771,10 @@ Vector<DynamicOverrideRuleProperty *> rule_rna_property_lookup_root_rnapath(
       reinterpret_cast<const DynamicOverrideRuleIDData &>(rule);
   Vector<DynamicOverrideRuleProperty *> rule_properties;
   for (DynamicOverrideRuleProperty &rule_property : rule_iddata.properties) {
-    BLI_assert(rule_property.runtime->parsed_rna_path.has_value());
+    /* The path may be invalid, e.g. when edited by the user. */
+    if (!rule_property.runtime->parsed_rna_path) {
+      continue;
+    }
     if (rule_property.runtime->parsed_rna_path->is_subpath(rna_path)) {
       rule_properties.append_as(&rule_property);
     }
@@ -1097,7 +1100,10 @@ static std::optional<std::string> rna_path_rename_fix(
 
   std::optional<ParsedRNAPath<>> new_parsed_rna_path_ref = ParsedRNAPath<>::from_string(
       modified_path);
-  BLI_assert(new_parsed_rna_path_ref.has_value());
+  if (!new_parsed_rna_path_ref) {
+    /* The old path may already be invalid, e.g. when edited by the user. */
+    return std::nullopt;
+  }
 
   /* If the new path is not valid, the renaming failed. */
   if (verify_paths && !rna_path_is_valid(*new_parsed_rna_path_ref)) {
