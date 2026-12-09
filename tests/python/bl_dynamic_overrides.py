@@ -124,6 +124,87 @@ class TestDynamicOverrides(TestHelper):
         obj_dynoverride_prop.update_from_target()
         self.assertEqual(tuple(obj.location), tuple(obj_dynoverride_rule.override_values.location))
 
+    def test_dynamic_override_long_conflicting_rna_paths(self):
+        """
+        Test both cases where:
+          - RNA path is longer than max idprop identifier size;
+          - Where different RNA paths evaluate to the same 'safe' escaped identifier.
+        """
+
+        bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+        bpy.data.orphans_purge()
+
+        link_dir = self.output_path / "Object"
+        bpy.ops.wm.append(directory=str(link_dir), filename=TestDynamicOverrides.OBJECT_LIBRARY_PARENT)
+
+        obj = bpy.data.objects[TestDynamicOverrides.OBJECT_LIBRARY_PARENT]
+        self.assertIsNone(obj.override_library)
+
+        dynoverride = bpy.data.dynamic_overrides.new(TestDynamicOverrides.DYNAMIC_OVERRIDE_SCENE)
+        bpy.context.scene.dynamic_override = dynoverride
+
+        obj_dynoverride_rule = dynoverride.rules.ensure_for_iddata(obj)
+        # No properties defined yet in this rule, so it does not have any custom RuntimeRNA,
+        # just the 'parent' empty type.
+        self.assertEqual(obj_dynoverride_rule.override_values.bl_rna.identifier,
+                         'DynamicOverrideRuleIDDataOverrideValues')
+        self.assertEqual(obj_dynoverride_rule.original_values.bl_rna.identifier,
+                         'DynamicOverrideRuleIDDataOriginalValues')
+        # Only one property, `rna_type`.
+        self.assertEqual(len(obj_dynoverride_rule.override_values.bl_rna.properties), 1)
+        self.assertEqual(len(obj_dynoverride_rule.original_values.bl_rna.properties), 1)
+
+        mod1 = obj.modifiers.new("AVeryVeryVeryLongAndBoringNameThatIsJustVerboseForFun_Test", 'SIMPLE_DEFORM')
+        mod2 = obj.modifiers.new("AVeryVeryVeryLongAndBoringNameThatIsJustVerboseForFun.Test", 'SIMPLE_DEFORM')
+
+        # This will generate a dedicated runtime RNA type (struct definition).
+        obj_dynoverride_prop_mod1 = obj_dynoverride_rule.properties.add_for_rnapath(
+            "modifiers[\"AVeryVeryVeryLongAndBoringNameThatIsJustVerboseForFun_Test\"].angle")
+        obj_dynoverride_prop_mod2 = obj_dynoverride_rule.properties.add_for_rnapath(
+            "modifiers[\"AVeryVeryVeryLongAndBoringNameThatIsJustVerboseForFun.Test\"].angle")
+
+        # Now there is the standard `rna_type`, and two hash-postfixed properties.
+        self.assertEqual(len(obj_dynoverride_rule.override_values.bl_rna.properties), 3)
+        self.assertEqual(len(obj_dynoverride_rule.original_values.bl_rna.properties), 3)
+
+        mod1_angle_identifier = "modifiers__AVeryVeryVeryLongAndBoringNameThatIsJustVer_c15b8691"
+        mod2_angle_identifier = "modifiers__AVeryVeryVeryLongAndBoringNameThatIsJustVer_02122dc9"
+        self.assertTrue(hasattr(obj_dynoverride_rule.override_values, mod1_angle_identifier))
+        self.assertTrue(hasattr(obj_dynoverride_rule.original_values, mod1_angle_identifier))
+        self.assertTrue(hasattr(obj_dynoverride_rule.override_values, mod2_angle_identifier))
+        self.assertTrue(hasattr(obj_dynoverride_rule.original_values, mod2_angle_identifier))
+
+        mod1_angle = mod1.angle
+        mod2_angle = mod2.angle
+        self.assertEqual(getattr(obj_dynoverride_rule.override_values, mod1_angle_identifier), mod1_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.original_values, mod1_angle_identifier), mod1_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.override_values, mod2_angle_identifier), mod2_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.original_values, mod2_angle_identifier), mod2_angle)
+
+        setattr(obj_dynoverride_rule.override_values, mod1_angle_identifier, mod1_angle + 1.0)
+        mod1_angle_override = getattr(obj_dynoverride_rule.override_values, mod1_angle_identifier)
+        self.assertNotEqual(mod1_angle_override, mod1_angle)
+        self.assertEqual(mod1.angle, mod1_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.original_values, mod1_angle_identifier), mod1_angle)
+        self.assertEqual(mod2.angle, mod2_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.override_values, mod2_angle_identifier), mod2_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.original_values, mod2_angle_identifier), mod2_angle)
+
+        bpy.context.view_layer.update()
+
+        self.assertEqual(mod1.angle, mod1_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.override_values, mod1_angle_identifier), mod1_angle_override)
+        self.assertEqual(getattr(obj_dynoverride_rule.original_values, mod1_angle_identifier), mod1_angle)
+        self.assertEqual(mod2.angle, mod2_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.override_values, mod2_angle_identifier), mod2_angle)
+        self.assertEqual(getattr(obj_dynoverride_rule.original_values, mod2_angle_identifier), mod2_angle)
+
+        obj_eval = bpy.context.view_layer.depsgraph.id_eval_get(obj)
+        mod1_eval = obj_eval.modifiers["AVeryVeryVeryLongAndBoringNameThatIsJustVerboseForFun_Test"]
+        mod2_eval = obj_eval.modifiers["AVeryVeryVeryLongAndBoringNameThatIsJustVerboseForFun.Test"]
+        self.assertEqual(mod1_eval.angle, mod1_angle_override)
+        self.assertEqual(mod2_eval.angle, mod2_angle)
+
 
 TESTS = (
     TestDynamicOverrides,

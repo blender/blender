@@ -13,6 +13,7 @@
 
 #include "BLI_build_config.hh"
 #include "BLI_enum_flags.hh"
+#include "BLI_hash_mm2a.hh"
 #include "BLI_listbase.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_string.hh"
@@ -67,10 +68,21 @@ struct RuleIDDataRuntime {
 };
 
 struct RulePropertyRuntime {
+  /**
+   * Cached safe & unique RNA property identifier generated from the full RNA path.
+   *
+   * Used for the generated runtime RNA structs, and the underlying IDProperty storages.
+   */
+  std::optional<std::string> rna_property_identifier;
+
   /** Cached parsed RNA path, computed eagerly when the string path is changed. */
   std::optional<ParsedRNAPath<>> parsed_rna_path;
 
   DynamicOverrideRulePropertyTag tag = {};
+
+  /** (Re-)Generate the unique RulePropertyRuntime::rna_property_identifier for the given rule
+   * property. */
+  void rna_property_identifier_generate(const DynamicOverrideRuleProperty &rule_property);
 };
 
 static void rule_copy(DynamicOverrideRule &dynoverride_rule_dst,
@@ -239,6 +251,8 @@ static void rule_property_copy(DynamicOverrideRuleProperty &dynoverride_rule_pro
 
   dynoverride_rule_property_dst.rna_path = MEM_dupalloc(dynoverride_rule_property_src.rna_path);
   dynoverride_rule_property_dst.runtime = MEM_new<RulePropertyRuntime>(__func__);
+  dynoverride_rule_property_dst.runtime->rna_property_identifier =
+      dynoverride_rule_property_src.runtime->rna_property_identifier;
   dynoverride_rule_property_dst.runtime->parsed_rna_path =
       dynoverride_rule_property_src.runtime->parsed_rna_path;
 }
@@ -402,6 +416,7 @@ static void rule_property_read_data(BlendDataReader &reader,
 {
   BLO_read_string(&reader, &dynoverride_rule_property.rna_path);
   dynoverride_rule_property.runtime = MEM_new<RulePropertyRuntime>(__func__);
+  dynoverride_rule_property.runtime->rna_property_identifier_generate(dynoverride_rule_property);
   dynoverride_rule_property.runtime->parsed_rna_path = ParsedRNAPath<>::from_string(
       dynoverride_rule_property.rna_path);
 }
@@ -969,11 +984,12 @@ bool rule_property_rna_path_set(Main &bmain,
   };
 
   const bool has_old_path = rule_property.rna_path != nullptr;
-  std::string old_identifier = rule_property_rna_identifier(rule_property);
+  std::string old_identifier = has_old_path ? rule_property_rna_identifier(rule_property) : "";
   MEM_SAFE_DELETE(rule_property.rna_path);
   rule_property.rna_path = BLI_strdupn(rna_path.data(), size_t(rna_path.size()));
   rule_property.runtime->parsed_rna_path = ParsedRNAPath<>::from_string(
       {rna_path.data(), rna_path.size()});
+  rule_property.runtime->rna_property_identifier_generate(rule_property);
 
   if (!has_old_path) {
     if (do_updates) {
@@ -995,8 +1011,7 @@ bool rule_property_rna_path_set(Main &bmain,
     }
     IDProperty *id_prop = IDP_GetPropertyFromGroup(group_container, old_identifier.c_str());
     if (!id_prop) {
-      /* No stored value for this property (e.g. never set, or its identifier does not fit in
-       * #MAX_IDPROP_NAME). */
+      /* No stored value for this property (e.g. never set). */
       return;
     }
     IDP_RemoveFromGroup(group_container, id_prop);
@@ -1024,9 +1039,45 @@ ParsedRNAPathRef rule_property_rna_path_parsed(const DynamicOverrideRuleProperty
 
 std::string rule_property_rna_identifier(const DynamicOverrideRuleProperty &rule_property)
 {
-  std::string safe_property_name = rule_property.rna_path ? rule_property.rna_path : "";
+  /* When this is called, the rule property should always have a rna path defined, and therefore a
+   * generated rna property identifier. */
+  BLI_assert(rule_property.runtime->rna_property_identifier.has_value());
+  return *rule_property.runtime->rna_property_identifier;
+}
+
+void RulePropertyRuntime::rna_property_identifier_generate(
+    const DynamicOverrideRuleProperty &rule_property)
+{
+  const StringRef rna_path = rule_property.rna_path ? rule_property.rna_path : "";
+  std::string safe_property_name = rna_path;
   RNA_identifier_sanitize(safe_property_name, true);
-  return safe_property_name;
+
+  /* Values are stored in ID properties with this name, so it must fit in #MAX_IDPROP_NAME.
+   * Sanitizing may also map different paths to the same name, e.g. `bones["A.L"]` and
+   * `bones["A_L"]` would both be sanitized to `bones__A_L__`.
+   * If none of this happens, the sanitized name can be used directly.
+   */
+  if (safe_property_name.size() < MAX_IDPROP_NAME && safe_property_name == rna_path) {
+    this->rna_property_identifier = safe_property_name;
+    return;
+  }
+
+  /* Shorten long names, keeping them unique with a hash of the full RNA path. The hash is saved in
+   * files, so it must not depend on the platform.
+   *
+   * Note: In theory, there is still a risk of collision. In practice though, it is extremely low,
+   * and is ignored here.
+   */
+  const uint32_t path_hash = BLI_hash_mm2(
+      reinterpret_cast<const unsigned char *>(rna_path.data()), size_t(rna_path.size()), 0);
+  const std::string hash = fmt::format("_{:08x}", path_hash);
+  const size_t max_idprop_name_size = MAX_IDPROP_NAME - hash.size() - 1;
+  if (safe_property_name.size() > max_idprop_name_size) {
+    safe_property_name.resize(max_idprop_name_size);
+  }
+  safe_property_name += hash;
+
+  this->rna_property_identifier = safe_property_name;
 }
 
 /** \} */
