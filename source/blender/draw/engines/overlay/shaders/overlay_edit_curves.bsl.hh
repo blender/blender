@@ -508,8 +508,8 @@ void lines_vert([[resource_table]] const Resources &srt,
 }  // namespace lines
 
 /* clang-format off */
-PipelineGraphic line(        lines::lines_vert, wire_frag_smooth, ClippingConstant{.use_clipping = false});
-PipelineGraphic line_clipped(lines::lines_vert, wire_frag_smooth, ClippingConstant{.use_clipping = true});
+PipelineGraphic line(        lines::lines_vert, wire_frag_smooth_no_aa, ClippingConstant{.use_clipping = false});
+PipelineGraphic line_clipped(lines::lines_vert, wire_frag_smooth_no_aa, ClippingConstant{.use_clipping = true});
 /* clang-format on */
 
 }  // namespace overlay::edit_curves
