@@ -117,10 +117,14 @@ void rna_DynamicOverrideRuleTargetFilter_relations__update(Main *bmain,
   DEG_relations_tag_update(bmain);
 }
 
-static std::optional<std::string> rna_DynamicOverrideRuleTargetFilter__path(
-    const PointerRNA * /*ptr*/)
+static std::optional<std::string> rna_DynamicOverrideRuleTargetFilter__path(const PointerRNA *ptr)
 {
-  return "target_filter";
+  auto ancestor = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_DynamicOverrideRule);
+  if (!ancestor) {
+    return std::nullopt;
+  }
+  const DynamicOverrideRule *rule = static_cast<DynamicOverrideRule *>(ancestor->data);
+  return fmt::format("rules[\"{}\"].target_filter", BLI_str_escape(rule->name));
 }
 
 static std::optional<std::string> rna_DynamicOverrideRuleProperty__path(const PointerRNA *ptr)
@@ -131,7 +135,7 @@ static std::optional<std::string> rna_DynamicOverrideRuleProperty__path(const Po
   }
   const DynamicOverrideRule *rule = static_cast<DynamicOverrideRule *>(ancestor->data);
   const DynamicOverrideRuleProperty *rule_prop = ptr->data_as<const DynamicOverrideRuleProperty>();
-  return fmt::format("rules['{}'].properties['{}']",
+  return fmt::format("rules[\"{}\"].properties[\"{}\"]",
                      BLI_str_escape(rule->name),
                      BLI_str_escape(rule_prop->rna_path));
 }
@@ -362,10 +366,10 @@ static std::optional<std::string> rna_DynamicOverrideRuleIDData_values__path(con
   }
   const DynamicOverrideRule *rule = static_cast<DynamicOverrideRule *>(ancestor->data);
   if (RNA_struct_is_a(ptr->type, RNA_DynamicOverrideRuleIDDataOverrideValues)) {
-    return fmt::format("rules['{}'].override_values", BLI_str_escape(rule->name));
+    return fmt::format("rules[\"{}\"].override_values", BLI_str_escape(rule->name));
   }
   else if (RNA_struct_is_a(ptr->type, RNA_DynamicOverrideRuleIDDataOriginalValues)) {
-    return fmt::format("rules['{}'].original_values", BLI_str_escape(rule->name));
+    return fmt::format("rules[\"{}\"].original_values", BLI_str_escape(rule->name));
   }
   return std::nullopt;
 }
@@ -403,7 +407,7 @@ static StructRNA *rna_DynamicOverrideRule__refine(PointerRNA *ptr)
 static std::optional<std::string> rna_DynamicOverrideRule__path(const PointerRNA *ptr)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
-  return fmt::format("rules['{}']", BLI_str_escape(rule->name));
+  return fmt::format("rules[\"{}\"]", BLI_str_escape(rule->name));
 }
 
 static void rna_DynamicOverride_rule_name__get(PointerRNA *ptr, char *value)
