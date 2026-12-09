@@ -35,9 +35,9 @@ class BoundaryFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     const bke::MeshFieldContext face_context{mesh, AttrDomain::Face};
     FieldEvaluator face_evaluator{face_context, mesh.faces_num};

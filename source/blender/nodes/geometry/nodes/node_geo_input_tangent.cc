@@ -96,9 +96,9 @@ class TangentFieldInput final : public bke::CurvesFieldInput {
  public:
   TangentFieldInput() : bke::CurvesFieldInput(CPPType::get<float3>(), "Tangent node") {}
 
-  GVArray get_varray_for_context(const bke::CurvesGeometry &curves,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     return construct_curve_tangent_gvarray(curves, domain);
   }

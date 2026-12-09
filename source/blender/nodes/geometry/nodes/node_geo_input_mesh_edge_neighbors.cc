@@ -24,9 +24,9 @@ class EdgeNeighborCountFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     Array<int> counts(mesh.edges_num, 0);
     array_utils::count_indices(mesh.corner_edges(), counts);

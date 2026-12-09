@@ -65,8 +65,8 @@ class PointsOfCurveInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask) const final
   {
     const bke::CurvesGeometry *curves_ptr = context.curves_or_strokes();
     if (!curves_ptr) {
@@ -165,9 +165,9 @@ class CurvePointCountInput final : public bke::CurvesFieldInput {
  public:
   CurvePointCountInput() : bke::CurvesFieldInput(CPPType::get<int>(), "Curve Point Count") {}
 
-  GVArray get_varray_for_context(const bke::CurvesGeometry &curves,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     if (domain != AttrDomain::Curve) {
       return {};

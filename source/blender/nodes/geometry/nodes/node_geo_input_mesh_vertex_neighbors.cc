@@ -26,9 +26,9 @@ class VertexCountFieldInput final : public bke::MeshFieldInput {
  public:
   VertexCountFieldInput() : bke::MeshFieldInput(CPPType::get<int>(), "Vertex Count Field") {}
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     if (domain != AttrDomain::Point) {
       return {};
@@ -56,9 +56,9 @@ class VertexFaceCountFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     if (domain != AttrDomain::Point) {
       return {};

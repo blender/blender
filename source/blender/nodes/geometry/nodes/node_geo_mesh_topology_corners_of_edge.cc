@@ -50,9 +50,9 @@ class CornersOfEdgeInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask &mask) const final
   {
     const IndexRange edge_range(mesh.edges_num);
     Array<int> map_offsets;
@@ -153,9 +153,9 @@ class CornersOfEdgeCountInput final : public bke::MeshFieldInput {
  public:
   CornersOfEdgeCountInput() : bke::MeshFieldInput(CPPType::get<int>(), "Edge Corner Count") {}
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     if (domain != AttrDomain::Edge) {
       return {};

@@ -27,9 +27,9 @@ class IslandFieldInput final : public bke::MeshFieldInput {
  public:
   IslandFieldInput() : bke::MeshFieldInput(CPPType::get<int>(), "Island Index") {}
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     const Span<int2> edges = mesh.edges();
 
@@ -69,9 +69,9 @@ class IslandCountFieldInput final : public bke::MeshFieldInput {
  public:
   IslandCountFieldInput() : bke::MeshFieldInput(CPPType::get<int>(), "Island Count") {}
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     const Span<int2> edges = mesh.edges();
 

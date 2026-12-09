@@ -47,8 +47,8 @@ class ClusterByConnectedFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask &mask) const override
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask) const override
   {
     if (context.type() != bke::GeometryComponent::Type::Mesh) {
       return fn::IndexFieldInput::get_index_varray(mask);

@@ -77,9 +77,9 @@ class Grid3DFieldContext : public FieldContext {
     return int64_t(resolution_.x) * int64_t(resolution_.y) * int64_t(resolution_.z);
   }
 
-  GVArray get_varray_for_input(const FieldInput &field_input,
-                               const IndexMask & /*mask*/,
-                               ResourceScope & /*scope*/) const override
+  fn::FieldInputValues get_values_for_input(const FieldInput &field_input,
+                                            const IndexMask & /*mask*/,
+                                            ResourceScope & /*scope*/) const override
   {
     const bke::AttributeFieldInput *attribute_field_input =
         dynamic_cast<const bke::AttributeFieldInput *>(&field_input);

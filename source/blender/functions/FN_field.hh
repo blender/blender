@@ -26,6 +26,8 @@
  * they share common sub-fields and a common context.
  */
 
+#include <variant>
+
 #include "BLI_cache_mutex.hh"
 #include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_map.hh"
@@ -290,6 +292,11 @@ class GFieldRef {
 };
 
 /**
+ * The values of a field input in a specific context.
+ */
+using FieldInputValues = std::variant<GVArray>;
+
+/**
  * A field is always evaluated in some context. This context determines the value of the field
  * inputs.
  */
@@ -297,9 +304,9 @@ class FieldContext {
  public:
   virtual ~FieldContext() = default;
 
-  virtual GVArray get_varray_for_input(const FieldInput &field_input,
-                                       const IndexMask &mask,
-                                       ResourceScope &scope) const;
+  virtual FieldInputValues get_values_for_input(const FieldInput &field_input,
+                                                const IndexMask &mask,
+                                                ResourceScope &scope) const;
 };
 
 /**
@@ -372,12 +379,16 @@ class FieldInput : public ImplicitSharingMixin {
    */
   virtual void foreach_recursive_field(FunctionRef<void(const GField &)> fn) const;
 
+  struct GetValuesParams {
+    const FieldContext &context;
+    const IndexMask &mask;
+    ResourceScope &scope;
+  };
+
   /**
-   * Output a virtual array for the given index mask in the given context.
+   * The values for the given index mask in the given context.
    */
-  virtual GVArray get_varray_for_context(const FieldContext &context,
-                                         const IndexMask &mask,
-                                         ResourceScope &scope) const = 0;
+  virtual FieldInputValues get_values_for_context(const GetValuesParams &params) const = 0;
 
   void delete_self() override;
 };
@@ -438,9 +449,7 @@ class IndexFieldInput final : public FieldInput {
 
   static GVArray get_index_varray(const IndexMask &mask);
 
-  GVArray get_varray_for_context(const FieldContext &context,
-                                 const IndexMask &mask,
-                                 ResourceScope &scope) const final;
+  FieldInputValues get_values_for_context(const GetValuesParams &params) const final;
 
   void hash_unique(UniqueHashBytes &hash, FieldHashDeep &deep_hash_cache) const override;
 

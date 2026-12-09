@@ -47,9 +47,9 @@ class CornersOfVertInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask &mask) const final
   {
     const IndexRange vert_range(mesh.verts_num);
     const GroupedSpan<int> vert_to_corner_map = mesh.vert_to_corner_map();
@@ -145,9 +145,9 @@ class CornersOfVertCountInput final : public bke::MeshFieldInput {
  public:
   CornersOfVertCountInput() : bke::MeshFieldInput(CPPType::get<int>(), "Vertex Corner Count") {}
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     if (domain != AttrDomain::Point) {
       return {};

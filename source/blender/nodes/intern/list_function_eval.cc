@@ -16,9 +16,9 @@
 
 namespace blender::nodes {
 
-GVArray ListFieldContext::get_varray_for_input(const FieldInput &field_input,
-                                               const IndexMask &mask,
-                                               ResourceScope & /*scope*/) const
+fn::FieldInputValues ListFieldContext::get_values_for_input(const FieldInput &field_input,
+                                                            const IndexMask &mask,
+                                                            ResourceScope & /*scope*/) const
 {
   const auto *id_field_input = dynamic_cast<const bke::IDAttributeFieldInput *>(&field_input);
 

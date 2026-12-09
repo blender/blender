@@ -19,8 +19,8 @@ class InstanceScaleFieldInput final : public bke::InstancesFieldInput {
  public:
   InstanceScaleFieldInput() : bke::InstancesFieldInput(CPPType::get<float3>(), "Scale") {}
 
-  GVArray get_varray_for_context(const bke::Instances &instances,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::Instances &instances,
+                                              const IndexMask & /*mask*/) const final
   {
     const Span<float4x4> transforms = instances.transforms();
     return VArray<float3>::from_func(instances.instances_num(), [transforms](const int i) {

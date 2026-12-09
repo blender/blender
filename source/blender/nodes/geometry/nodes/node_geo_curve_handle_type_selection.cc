@@ -85,9 +85,9 @@ class HandleTypeFieldInput final : public bke::CurvesFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::CurvesGeometry &curves,
-                                 const AttrDomain domain,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
+                                              const AttrDomain domain,
+                                              const IndexMask &mask) const final
   {
     if (domain != AttrDomain::Point) {
       return {};

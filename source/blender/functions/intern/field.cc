@@ -522,13 +522,14 @@ const FieldInputsPtr &GField::field_inputs() const
       this->variant_);
 }
 
-GVArray FieldContext::get_varray_for_input(const FieldInput &field_input,
-                                           const IndexMask &mask,
-                                           ResourceScope &scope) const
+FieldInputValues FieldContext::get_values_for_input(const FieldInput &field_input,
+                                                    const IndexMask &mask,
+                                                    ResourceScope &scope) const
 {
   /* By default ask the field input to create the varray. Another field context might overwrite
    * the context here. */
-  return field_input.get_varray_for_context(*this, mask, scope);
+  const FieldInput::GetValuesParams params{*this, mask, scope};
+  return field_input.get_values_for_context(params);
 }
 
 IndexFieldInput::IndexFieldInput() : FieldInput(CPPType::get<int>(), "Index") {}
@@ -539,12 +540,10 @@ GVArray IndexFieldInput::get_index_varray(const IndexMask &mask)
   return VArray<int>::from_func(mask.min_array_size(), index_func);
 }
 
-GVArray IndexFieldInput::get_varray_for_context(const fn::FieldContext & /*context*/,
-                                                const IndexMask &mask,
-                                                ResourceScope & /*scope*/) const
+FieldInputValues IndexFieldInput::get_values_for_context(const GetValuesParams &params) const
 {
   /* TODO: Investigate a similar method to IndexRange::as_span() */
-  return get_index_varray(mask);
+  return get_index_varray(params.mask);
 }
 
 void IndexFieldInput::hash_unique(UniqueHashBytes &hash,

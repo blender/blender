@@ -77,8 +77,8 @@ class EditSelectionFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask & /*mask*/) const override
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask & /*mask*/) const override
   {
     const AttrDomain domain = context.domain();
     const bke::AttrType data_type = bke::cpp_type_to_attribute_type(*type_);
@@ -105,8 +105,8 @@ class SculptSelectionFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask) const final
   {
     const AttrDomain domain = context.domain();
     const bke::AttrType data_type = bke::cpp_type_to_attribute_type(*type_);

@@ -191,9 +191,9 @@ class CurveParameterFieldInput final : public bke::CurvesFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::CurvesGeometry &curves,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     switch (domain) {
       case AttrDomain::Point:
@@ -220,9 +220,9 @@ class CurveLengthParameterFieldInput final : public bke::CurvesFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::CurvesGeometry &curves,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     switch (domain) {
       case AttrDomain::Point:
@@ -247,9 +247,9 @@ class IndexOnSplineFieldInput final : public bke::CurvesFieldInput {
  public:
   IndexOnSplineFieldInput() : bke::CurvesFieldInput(CPPType::get<int>(), "Spline Index") {}
 
-  GVArray get_varray_for_context(const bke::CurvesGeometry &curves,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::CurvesGeometry &curves,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     if (domain != AttrDomain::Point) {
       return {};

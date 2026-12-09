@@ -63,8 +63,8 @@ class MaterialSelectionFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask) const final
   {
     switch (context.type()) {
       case GeometryComponent::Type::Mesh: {

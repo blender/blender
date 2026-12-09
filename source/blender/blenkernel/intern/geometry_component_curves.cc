@@ -284,9 +284,8 @@ CurveLengthFieldInput::CurveLengthFieldInput()
 {
 }
 
-GVArray CurveLengthFieldInput::get_varray_for_context(const CurvesGeometry &curves,
-                                                      const AttrDomain domain,
-                                                      const IndexMask & /*mask*/) const
+fn::FieldInputValues CurveLengthFieldInput::get_values_for_context(
+    const CurvesGeometry &curves, const AttrDomain domain, const IndexMask & /*mask*/) const
 {
   return construct_curve_length_gvarray(curves, domain);
 }

@@ -22,8 +22,8 @@ class InstanceRotationFieldInput final : public bke::InstancesFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::Instances &instances,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const bke::Instances &instances,
+                                              const IndexMask & /*mask*/) const final
   {
     const Span<float4x4> transforms = instances.transforms();
     return VArray<math::Quaternion>::from_func(

@@ -104,9 +104,9 @@ class ShortestEdgePathsNextVertFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask &mask) const final
   {
     const bke::MeshFieldContext edge_context{mesh, AttrDomain::Edge};
     fn::FieldEvaluator edge_evaluator{edge_context, mesh.edges_num};
@@ -185,9 +185,9 @@ class ShortestEdgePathsCostFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     const bke::MeshFieldContext edge_context{mesh, AttrDomain::Edge};
     fn::FieldEvaluator edge_evaluator{edge_context, mesh.edges_num};

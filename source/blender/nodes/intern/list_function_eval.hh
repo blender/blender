@@ -19,9 +19,9 @@ class ListFieldContext : public FieldContext {
  public:
   ListFieldContext() = default;
 
-  GVArray get_varray_for_input(const FieldInput &field_input,
-                               const IndexMask &mask,
-                               ResourceScope & /*scope*/) const override;
+  fn::FieldInputValues get_values_for_input(const FieldInput &field_input,
+                                            const IndexMask &mask,
+                                            ResourceScope & /*scope*/) const override;
 };
 
 class SampleIndexFunction : public mf::MultiFunction {

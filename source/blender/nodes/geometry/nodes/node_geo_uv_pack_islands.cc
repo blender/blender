@@ -195,9 +195,9 @@ class PackIslandsFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     return construct_uv_gvarray(
         mesh, selection_field_, uv_field_, rotate_, margin_, shape_method_, bottom_, top_, domain);

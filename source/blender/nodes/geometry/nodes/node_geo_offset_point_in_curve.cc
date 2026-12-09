@@ -44,8 +44,8 @@ class ControlPointNeighborFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask) const final
   {
     const bke::CurvesGeometry *curves_ptr = context.curves_or_strokes();
     if (!curves_ptr) {
@@ -106,8 +106,8 @@ class OffsetValidFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const bke::GeometryFieldContext &context,
-                                 const IndexMask &mask) const final
+  fn::FieldInputValues get_values_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask) const final
   {
     const bke::CurvesGeometry *curves_ptr = context.curves_or_strokes();
     if (!curves_ptr) {

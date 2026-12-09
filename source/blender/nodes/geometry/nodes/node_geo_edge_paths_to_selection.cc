@@ -74,9 +74,9 @@ class PathToEdgeSelectionFieldInput final : public bke::MeshFieldInput {
   {
   }
 
-  GVArray get_varray_for_context(const Mesh &mesh,
-                                 const AttrDomain domain,
-                                 const IndexMask & /*mask*/) const final
+  fn::FieldInputValues get_values_for_context(const Mesh &mesh,
+                                              const AttrDomain domain,
+                                              const IndexMask & /*mask*/) const final
   {
     const bke::MeshFieldContext context{mesh, AttrDomain::Point};
     fn::FieldEvaluator evaluator{context, mesh.verts_num};
