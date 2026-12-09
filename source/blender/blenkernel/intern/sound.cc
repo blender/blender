@@ -152,6 +152,9 @@ struct SoundRuntimeGeneration {
   AUD_Sound handle;
   bSoundFrequencySamplerMap samplers;
   std::shared_ptr<SoundReaderCache> reader_cache;
+
+  std::mutex info_mutex;
+  std::optional<SoundInfo> info;
 };
 #endif
 
@@ -5089,6 +5092,26 @@ const Vector<float> *BKE_sound_runtime_get_waveform(const bSound *sound)
 }
 
 namespace bke {
+
+std::optional<SoundInfo> sound_info_get_cached(const bSound &sound)
+{
+#ifdef WITH_AUDASPACE
+  const std::shared_ptr<SoundRuntimeGeneration> generation = sound_runtime_generation_get(sound);
+  if (!generation) {
+    return std::nullopt;
+  }
+
+  std::lock_guard lock(generation->info_mutex);
+
+  if (!generation->info) {
+    generation->info = sound_info_get(generation->handle);
+  }
+  return generation->info;
+#else
+  UNUSED_VARS(sound);
+  return std::nullopt;
+#endif
+}
 
 std::shared_ptr<const bSoundFrequencySampler> bSoundFrequencySampler::get_cached(
     const bSound &sound, const Key &key)

@@ -9,6 +9,7 @@
  */
 
 #include <mutex>
+#include <optional>
 #include <string>
 
 #include "BKE_sound_types.hh"
@@ -349,8 +350,8 @@ void BKE_sound_runtime_clear_waveform_loading_tag(bSound *sound);
 bool BKE_sound_runtime_start_waveform_loading(bSound *sound);
 const Vector<float> *BKE_sound_runtime_get_waveform(const bSound *sound);
 
-#if defined(WITH_AUDASPACE)
 namespace bke {
+#if defined(WITH_AUDASPACE)
 void sound_system_initialize();
 AUD_Device sound_device_init(const char *device,
                              const aud::DeviceSpecs &specs,
@@ -389,7 +390,9 @@ bool sound_mixdown(AUD_Sequence sequence,
                    bool (*progress_callback)(float, void *),
                    void *progress_data);
 
-}  // namespace bke
 #endif  // #if defined(WITH_AUDASPACE)
+
+std::optional<SoundInfo> sound_info_get_cached(const bSound &sound);
+}  // namespace bke
 
 }  // namespace blender
