@@ -672,20 +672,32 @@ void ANIM_deselect_keys_in_animation_editors(bContext *C)
       CTX_wm_window_set(C, &win);
       CTX_wm_area_set(C, &area);
       CTX_wm_region_set(C, window_region);
-      bAnimContext ac;
-      if (!ANIM_animdata_get_context(C, &ac)) {
-        continue;
+      if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+        ed::animfilter::ChannelArenaMaybeOwner channels =
+            ed::animfilter::get_summary_tree_for_context(*C);
+        if (!channels->root()) {
+          return;
+        }
+        /* This automatically deselects any keys that are visible in this editor. Regardless of
+         * FCurves or Grease Pencil. */
+        channels->root()->change_datapoint_selection(ed::animfilter::SelectionMode::SUBTRACT);
       }
-      ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-      eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_FCURVESONLY);
-      ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
-      for (bAnimListElem &ale : anim_data) {
-        if (!ale.adt || !ale.adt->action) {
+      else {
+        bAnimContext ac;
+        if (!ANIM_animdata_get_context(C, &ac)) {
           continue;
         }
-        dna_actions.add(ale.adt->action);
+        ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+        eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_FCURVESONLY);
+        ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
+        for (bAnimListElem &ale : anim_data) {
+          if (!ale.adt || !ale.adt->action) {
+            continue;
+          }
+          dna_actions.add(ale.adt->action);
+        }
+        ANIM_animdata_freelist(&anim_data);
       }
-      ANIM_animdata_freelist(&anim_data);
     }
   }
 
@@ -693,6 +705,7 @@ void ANIM_deselect_keys_in_animation_editors(bContext *C)
   CTX_wm_area_set(C, ctx_area);
   CTX_wm_region_set(C, ctx_region);
 
+  /* This is only used in the legacy animfilter system. Remove when the system is removed. */
   for (bAction *dna_action : dna_actions) {
     animrig::action_deselect_keys(dna_action->wrap());
   }
