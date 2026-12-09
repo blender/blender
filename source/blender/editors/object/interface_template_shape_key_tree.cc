@@ -91,8 +91,8 @@ class ShapeKeyDragController : public ui::AbstractViewItemDragController {
     }();
 
     /* Allocate one extra element, to use it as null-delimiter. */
-    KeyBlock **selected_keys_ = MEM_new_array_zeroed<KeyBlock *>(selected_count + 1,
-                                                                 "Selected Key Blocks");
+    ShapeKey *selected_keys_ = MEM_new_array_zeroed<ShapeKey>(selected_count + 1,
+                                                              "Selected Key Blocks");
 
     selected_count = 0;
     for (const auto [index, kb] : drag_key_.key->block.enumerate()) {
@@ -102,11 +102,14 @@ class ShapeKeyDragController : public ui::AbstractViewItemDragController {
       }
 
       if (kb.flag & KEYBLOCK_SEL) {
-        selected_keys_[selected_count] = &kb;
+        selected_keys_[selected_count].object = drag_key_.object;
+        selected_keys_[selected_count].key = drag_key_.key;
+        selected_keys_[selected_count].kb = &kb;
+        selected_keys_[selected_count].index = index;
         selected_count++;
       }
     }
-    BLI_assert_msg(selected_keys_[selected_count] == nullptr,
+    BLI_assert_msg(selected_keys_[selected_count].kb == nullptr,
                    "Expected last element to be null (null-delimiter)");
     return selected_keys_;
   }
@@ -114,26 +117,33 @@ class ShapeKeyDragController : public ui::AbstractViewItemDragController {
 
 class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
  private:
+  Key &key_;
   KeyBlock &drop_kb_;
   int drop_index_;
 
  public:
   ShapeKeyDropTarget(ui::AbstractTreeViewItem &item,
                      ui::DropBehavior behavior,
+                     Key &key,
                      KeyBlock &drop_kb,
                      int index)
-      : TreeViewItemDropTarget(item, behavior), drop_kb_(drop_kb), drop_index_(index)
+      : TreeViewItemDropTarget(item, behavior), key_(key), drop_kb_(drop_kb), drop_index_(index)
   {
   }
 
-  bool can_drop(const wmDrag &drag, const char ** /*r_disabled_hint*/) const override
+  bool can_drop(const wmDrag &drag, const char **r_disabled_hint) const override
   {
     if (drag.type != WM_DRAG_SHAPE_KEY) {
       return false;
     }
 
-    const KeyBlock **drag_shapekey = static_cast<const KeyBlock **>(drag.poin);
-    if (!drag_shapekey || !drag_shapekey[0]) {
+    const ShapeKey *drag_shapekeys = static_cast<const ShapeKey *>(drag.poin);
+    if (!drag_shapekeys || !drag_shapekeys[0].kb) {
+      return false;
+    }
+
+    if (drag_shapekeys[0].key != &key_) {
+      *r_disabled_hint = "Cannot drag & drop Shape Keys between different keys.";
       return false;
     }
 
@@ -168,9 +178,9 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
   {
     Object *ob = ed::object::context_active_object(C);
     Key *key = BKE_key_from_object(ob);
-    const KeyBlock **drag_shapekey = static_cast<const KeyBlock **>(drag_info.drag_data.poin);
+    const ShapeKey *drag_shapekeys = static_cast<const ShapeKey *>(drag_info.drag_data.poin);
 
-    const int first_drag_index = BLI_findindex(&key->block, drag_shapekey[0]);
+    const int first_drag_index = BLI_findindex(&key->block, drag_shapekeys[0].kb);
     int drop_index = BLI_findindex(&key->block, &drop_kb_);
     switch (drag_info.drop_location) {
       case ui::DropLocation::Into:
@@ -187,8 +197,8 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
         break;
     }
 
-    for (int8_t i = 0; drag_shapekey[i] != nullptr; i++) {
-      const int drag_index = BLI_findindex(&key->block, drag_shapekey[i]);
+    for (int8_t i = 0; drag_shapekeys[i].kb != nullptr; i++) {
+      const int drag_index = BLI_findindex(&key->block, drag_shapekeys[i].kb);
       if (drag_index == -1) {
         continue;
       }
@@ -330,7 +340,7 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
   std::unique_ptr<ui::TreeViewItemDropTarget> create_drop_target() override
   {
     return std::make_unique<ShapeKeyDropTarget>(
-        *this, ui::DropBehavior::Reorder, *shape_key_.kb, shape_key_.index);
+        *this, ui::DropBehavior::Reorder, *shape_key_.key, *shape_key_.kb, shape_key_.index);
   }
 };
 
