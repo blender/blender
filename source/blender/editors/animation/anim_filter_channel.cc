@@ -733,7 +733,16 @@ bool AnimationChannel::is_source_editable() const
   if (!this->source_) {
     return false;
   }
-  return ID_IS_EDITABLE(this->source_.owner_id);
+
+  /* We use `BKE_id_is_editable()` rather than `ID_IS_EDITABLE()` because
+   * the latter doesn't account for higher-level things like system overrides
+   * that shouldn't be treated as editable outside of e.g. library override
+   * internals and such.
+   *
+   * `nullptr` is passed as the bmain parameter because that
+   * parameter isn't actually needed (and appears to not even
+   * be used?). */
+  return BKE_id_is_editable(nullptr, this->source_.owner_id);
 }
 
 void AnimationChannel::source_set(PointerRNA &&source_ptr)
