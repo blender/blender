@@ -176,6 +176,9 @@ template<
     /** Value type of the class. */
     eValueType V>
 class PrimitiveValue : public Value {
+ public:
+  static constexpr eValueType static_type = V;
+
  private:
   T inner_value_{};
 
@@ -190,10 +193,16 @@ class PrimitiveValue : public Value {
 
 class NullValue : public Value {
  public:
+  static constexpr eValueType static_type = eValueType::Null;
+
+ public:
   NullValue() : Value(eValueType::Null) {}
 };
 
 class StringValue : public Value {
+ public:
+  static constexpr eValueType static_type = eValueType::String;
+
  private:
   std::string string_;
 
@@ -207,6 +216,10 @@ class StringValue : public Value {
 };
 
 class ArrayValue : public Value {
+ public:
+  static constexpr eValueType static_type = eValueType::Array;
+
+ private:
   Vector<std::shared_ptr<Value>> values_;
 
  public:
@@ -239,6 +252,8 @@ class DictionaryValue : public Value {
    */
   using Item = std::pair<std::string, std::shared_ptr<Value>>;
   using Lookup = Map<std::string, std::shared_ptr<Value>>;
+
+  static constexpr eValueType static_type = eValueType::Dictionary;
 
  private:
   Vector<Item> values_;

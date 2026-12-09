@@ -604,6 +604,15 @@ std::unique_ptr<IDProperty, IDPropertyDeleter> create(StringRef prop_name,
                                                       eIDPropertyFlag flags = {});
 
 /**
+ * \brief Allocate a new IDProperty of type IDP_ARRAY and sub-type IDP_BOOLEAN.
+ *
+ * \param values: The values will be copied into the IDProperty.
+ */
+std::unique_ptr<IDProperty, IDPropertyDeleter> create(StringRef prop_name,
+                                                      Span<bool> values,
+                                                      eIDPropertyFlag flags = {});
+
+/**
  * \brief Allocate a new IDProperty of type IDP_GROUP.
  *
  * \param prop_name: The name of the newly created property.
