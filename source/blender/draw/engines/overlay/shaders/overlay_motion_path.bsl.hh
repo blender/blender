@@ -155,7 +155,6 @@ struct Lines {
 
 [[vertex]]
 void vert_main([[resource_table]] const Lines &srt,
-               [[instance_index]] const int inst_index,
                [[vertex_id]] const int vert_id,
                [[clip_distance, condition(use_clipping)]] float (&clip_distances)[6],
                [[out]] VertOutSmooth &v_out,
@@ -233,7 +232,6 @@ void vert_main([[resource_table]] const Points &srt,
                [[resource_table]] Uniform uni,
                [[resource_table]] Clipping clip,
                [[resource_table]] draw::View views,
-               [[instance_index]] const int inst_index,
                [[vertex_id]] const int vert_id,
                [[clip_distance, condition(use_clipping)]] float (&clip_distances)[6],
                [[in]] const VertIn &v_in,

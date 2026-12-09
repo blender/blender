@@ -509,7 +509,6 @@ struct FragOut {
 }
 
 [[fragment]] void frag([[resource_table]] const Grid &grid,
-                       [[resource_table]] const Uniform &uni,
                        [[resource_table]] const draw::View &views,
                        [[frag_coord]] const float4 &frag_coord,
                        [[in]] const VertOut &v_in,

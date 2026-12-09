@@ -387,7 +387,6 @@ struct OpaqueOut {
                               [[resource_table]] World &world,
                               [[in]] const VertOutCommon &v_out,
                               [[in, condition(use_gsplat)]] const VertOutGsplat &v_out_gs,
-                              [[frag_coord]] const float4 frag_co,
                               [[front_facing]] const bool facing,
                               [[out]] OpaqueOut &frag_out)
 {

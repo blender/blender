@@ -150,7 +150,6 @@ float4 apply_color_fac(float4 color_in, float color_fac)
 [[fragment]]
 void frag_main([[resource_table]] const Resources &srt,
                [[resource_table]] const Uniform &uni,
-               [[frag_coord]] const float4 frag_coord,
                [[in]] const VertOut &v_out,
                [[out]] FragOut &frag_out)
 {

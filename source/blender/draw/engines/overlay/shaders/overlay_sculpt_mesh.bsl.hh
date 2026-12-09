@@ -28,7 +28,6 @@ struct Resources {
 
 [[vertex]]
 void vert_main([[resource_table]] const Resources &srt,
-               [[resource_table]] const Uniform &uni,
                [[resource_table]] const Clipping &clip,
                [[resource_table]] const draw::Model &models,
                [[resource_table]] const draw::View &views,

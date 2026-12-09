@@ -40,7 +40,6 @@ struct Resources {
 
 [[vertex]]
 void vert_main([[resource_table]] const Resources &srt,
-               [[resource_table]] const Uniform &uni,
                [[resource_table, condition(!selectable)]] draw::Resource &resources,
                [[resource_table, condition(selectable)]] draw::ResourceCustomID &resources_with_id,
                [[resource_table, condition(selectable)]] const draw::Select &sel,
