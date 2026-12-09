@@ -564,9 +564,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_uv_image.bsl.hh
   engines/overlay/shaders/overlay_extra.bsl.hh
   engines/overlay/shaders/overlay_facing.bsl.hh
-  engines/overlay/shaders/overlay_grid_frag.glsl
-  engines/overlay/shaders/overlay_grid_vert.glsl
-  engines/overlay/shaders/overlay_grid_common_lib.glsl
+  engines/overlay/shaders/overlay_grid.bsl.hh
   engines/overlay/shaders/overlay_gsplat.bsl.hh
   engines/overlay/shaders/overlay_image.bsl.hh
   engines/overlay/shaders/overlay_image_border.bsl.hh
